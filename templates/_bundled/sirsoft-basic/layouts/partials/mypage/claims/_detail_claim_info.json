@@ -2079,7 +2079,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white text-right break-all"
                             },
-                            "text": "{{claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{claim.data?.claim?.refund_bank_account ?? ''}} {{claim.data?.claim?.refund_bank_holder ?? ''}}"
+                            "text": "{{raw:claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{raw:claim.data?.claim?.refund_bank_account ?? ''}} {{raw:claim.data?.claim?.refund_bank_holder ?? ''}}"
                         }
                     ]
                 },

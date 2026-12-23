@@ -17,7 +17,7 @@
       <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.amount</div>
       <div class="ecommerce-text-primary">{{Number(personalPayment?.data?.cash_receipt?.active?.amount ?? 0).toLocaleString()}}</div>
       <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.identifier</div>
-      <div class="ecommerce-text-primary">{{personalPayment?.data?.cash_receipt?.active?.identifier_masked ?? '-'}}</div>
+      <div class="ecommerce-text-primary">{{raw:personalPayment?.data?.cash_receipt?.active?.identifier_masked ?? '-'}}</div>
       <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue_number</div>
       <div class="ecommerce-text-primary">{{personalPayment?.data?.cash_receipt?.active?.issue_number ?? '-'}}</div>
     </div>
@@ -84,7 +84,7 @@
         <span class="ecommerce-text-primary">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.transaction_' + (receipt.transaction_type ?? 'issue'))}}</span>
         <span class="ecommerce-text-secondary">{{receipt.amount_formatted ?? ''}}</span>
         <span class="ecommerce-text-secondary">{{$t('sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.status_' + String(receipt.issue_status ?? 'IN_PROGRESS').toLowerCase())}}</span>
-        <span data-if="{{!!receipt.error_message}}" class="ecommerce-text-danger-soft">{{receipt.error_message ?? ''}}</span>
+        <span data-if="{{!!receipt.error_message}}" class="ecommerce-text-danger-soft">{{raw:receipt.error_message ?? ''}}</span>
       </div>
     </div>
   </div>

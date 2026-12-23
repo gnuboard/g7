@@ -15,7 +15,7 @@
     <div data-ref="report_toolbar" class="flex-between flex-wrap gap-3 mb-4">
       <div class="relative flex-1 min-w-[200px]">
         <icon name="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none"/>
-        <input data-ref="report_search" name="analytics_report_q" type="text" placeholder="$t:admin.analytics.common.search_placeholder" class="input pl-10" value="{{query.q || ''}}">
+        <input data-ref="report_search" name="analytics_report_q" type="text" placeholder="$t:admin.analytics.common.search_placeholder" class="input pl-10" value="{{raw:query.q || ''}}">
           <on type="keydown" key="Enter">
             <!-- 라벨 부분 검색. Enter 로만 보낸다 — 타이핑마다 다녀오면 표가 깜박인다. -->
             <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
@@ -68,7 +68,7 @@
         값을 싣는 차원(검색어의 결과 없음·전환 금액·확장)에만 둔다. 화면은 `_computed.reportName` 을 채운다.
         0건이면 표(빈 문구·쪽 번호 「1」)를 숨기고 아래 빈 화면 안내 하나만 남긴다 — 둘 다 그리면 「선택 기간에 기록이
         없습니다」가 두 번 보였다. 불러오는 동안은 표 뼈대를 그대로 둔다. -->
-      <data-grid pageHref="{{_local.periodPath}}?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_report_grid" data-if="{{analytics_report === undefined || (analytics_report?.data?.data ?? []).length &gt; 0}}" visibleColumns="{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); const deletable = name === 'site_search' &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.analytics.update'); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend'], deletable ? ['row_actions'] : []); })(_computed.reportName)}}" data="{{analytics_report?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_report?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="label" :selectable="false" :sortable="false" emptyMessage="{{analytics_report === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
+      <data-grid pageHref="{{_local.periodPath}}?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="analytics_report_grid" data-if="{{analytics_report === undefined || (analytics_report?.data?.data ?? []).length &gt; 0}}" visibleColumns="{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); const deletable = name === 'site_search' &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.analytics.update'); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend'], deletable ? ['row_actions'] : []); })(_computed.reportName)}}" data="{{raw:analytics_report?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{+(query.page || 1)}}" :serverTotalPages="null" serverHasMorePages="{{analytics_report?.data?.pagination?.has_more ?? false}}" pageSize="{{+(query.per_page || 25)}}" :alwaysShowPagination="true" idField="label" :selectable="false" :sortable="false" emptyMessage="{{analytics_report === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
         <on type="action" event="onPageChange">
           <!-- 쪽 이동 — 주소를 갈아 끼워 다시 받는다. 돌아온 목록이 곧 화면이다. -->
           <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
@@ -81,13 +81,13 @@
               유입 경로>유입 사이트 하나가 쓴다 — 도메인 행을 누르면 그 도메인의 전체 유입 주소가 열린다.
               질의 키(`host`)는 링크 주소(href)에 박아 두고, 켤지 말지만 화면이 정한다 — 링크라 새 탭으로도 열린다.
               켜지 않은 화면은 종전대로 글자다. -->
-            <a data-ref="report_label_link" href="{{_local.periodPath}}?host={{row.label ?? ''}}&amp;page=1" :mergeQuery="true" data-if="{{_local.labelDrilldownKey === 'host'}}" class="button justify-start text-link whitespace-normal break-all text-left" title="{{row.label ?? ''}}">
+            <a data-ref="report_label_link" href="{{_local.periodPath}}?host={{row.label ?? ''}}&amp;page=1" :mergeQuery="true" data-if="{{_local.labelDrilldownKey === 'host'}}" class="button justify-start text-link whitespace-normal break-all text-left" title="{{raw:row.label ?? ''}}">
               <on type="click">
                 <navigate :mergeQuery="true"><query/></navigate>
               </on>
-              {{row.label_display ?? row.label ?? '-'}}
+              {{raw:row.label_display ?? row.label ?? '-'}}
             </a>
-            <span data-if="{{_local.labelDrilldownKey !== 'host'}}" class="text-heading whitespace-normal break-all" title="{{row.label ?? ''}}"><span data-if="{{analytics_report?.data?.report === 'country' &amp;&amp; (row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.label_display ?? row.label ?? '-'}}</span></span>
+            <span data-if="{{_local.labelDrilldownKey !== 'host'}}" class="text-heading whitespace-normal break-all" title="{{raw:row.label ?? ''}}"><span data-if="{{analytics_report?.data?.report === 'country' &amp;&amp; (row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{raw:row.label_display ?? row.label ?? '-'}}</span></span>
           </cell>
         </column>
         <column field="visits" header="$t:admin.analytics.common.visits" width="90px" align="right">

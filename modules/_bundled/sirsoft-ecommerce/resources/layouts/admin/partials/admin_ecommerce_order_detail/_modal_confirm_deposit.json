@@ -151,7 +151,7 @@
                                 "name": "depositor_name",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.confirm_deposit.depositor_name_placeholder",
                                 "className": "ecommerce-text-primary ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500 ecommerce:dark:focus:ring-blue-400 ecommerce:focus:border-blue-500 ecommerce:dark:focus:border-blue-400",
-                                "value": "{{_local.depositorName ?? ''}}"
+                                "value": "{{raw:_local.depositorName ?? ''}}"
                             }
                         }
                     ]

@@ -119,6 +119,7 @@
 - [ ] 로그인 관련 변경은 코어 로그인 인계 계약(`docs/backend/authentication.md` 「외부 인증 로그인」)과 맞는지 확인하고, 플러그인이 토큰을 직접 만들지 않는지 `grep -rnE "createToken\(|Auth::login\(" src` 로 0 을 확인
 - [ ] 제공자로 나가는 새 HTTP 호출을 더하면 주소를 `OutboundUrl::isAllowed()`(드라이버 안에서는 `assertOutboundUrl()`)로 **호출 직전** 검사하고, 클라이언트에 `OutboundRedirectGuard::options()` 를 붙여 리다이렉트 목적지도 매 홉 같은 검사를 받게 한다 — 최초 주소만 보면 302 로 내부 주소를 가리키는 제공자에 뚫린다(KVE-2026-3422). 저장 시점 검사는 FormRequest 에 코어 `PublicOutboundUrl` 규칙으로 넣고, **제공자 응답에서 온 주소**(`jwks_uri`)는 저장 검사가 닿지 않으므로 호출 직전 검사가 유일한 방어선이다
 - [ ] 브라우저가 만드는 주소는 `resources/js/apiUrl.ts` 의 `apiUrl()`, `sitePath()`, `routePath()` 만 쓴다 — 이동, 링크, 요청 주소는 `sitePath()`/`apiUrl()` 로 접두사를 붙이고, `location.pathname` 을 화면 판정에 쓸 때는 `routePath()` 로 벗긴다. 이 파일은 번들 확장 전체가 바이트 동일한 사본으로 갖는다. 어기면 하위 폴더 설치(`https://host/g7/`)에서만 오류 없이 로그인/가입 버튼이 사이트 밖 시작 주소로 간다. 제공자 인가 주소(https 절대 주소)는 대상이 아니므로 그 줄 위에 예외 사유 주석을 단다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(소셜 계정 이름·이메일 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

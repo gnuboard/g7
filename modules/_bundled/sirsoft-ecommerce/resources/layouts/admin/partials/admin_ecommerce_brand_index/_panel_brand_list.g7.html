@@ -19,7 +19,7 @@
       <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-3 ecommerce:flex-wrap ecommerce:items-center"/>
         <div class="ecommerce:flex-1 ecommerce:min-w-0">
-          <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.brand.list.search_placeholder" value="{{query.search || ''}}" class="ecommerce:w-full" :showButton="true">
+          <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.brand.list.search_placeholder" value="{{raw:query.search || ''}}" class="ecommerce:w-full" :showButton="true">
             <on type="submit">
               <!-- 검색어를 URL 에 실어 다시 들어간다. `mergeQuery` 로 기존 조건을 남기면서도 정렬을
                 명시로 다시 넣는 이유는, 정렬이 없던 주소에서 검색했을 때 기본값이 URL 에도 박혀

@@ -49,10 +49,10 @@
         </div>
         <p data-ref="history_reject_reason_{{$idx}}" data-if="{{item.status === 'rejected' &amp;&amp; item.reject_reason_label}}" class="mt-2 text-label break-words">{{item.reject_reason_label}}</p>
         <div data-if="{{item.output}}" class="mt-2">
-          <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg">{{item.output}}</pre>
+          <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg">{{raw:item.output}}</pre>
         </div>
         <div data-if="{{item.error_output}}" class="mt-2">
-          <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{item.error_output}}</pre>
+          <pre class="max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{raw:item.error_output}}</pre>
         </div>
       </div>
     </div>

@@ -114,6 +114,8 @@ trait PlacesCheckoutOrders
             $this->actingAs($user, 'sanctum');
         }
 
+        $this->registerDepositAccount();
+
         return $this->postJson(self::ORDERS_URL, array_merge([
             'orderer' => ['name' => '홍길동', 'phone' => '010-1234-5678', 'email' => 'buyer@example.test'],
             'shipping' => [

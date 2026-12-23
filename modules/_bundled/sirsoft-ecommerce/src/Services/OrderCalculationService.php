@@ -307,7 +307,7 @@ class OrderCalculationService
         $allAppliedCoupons = $this->collectAllCouponsForCombination($coupons, $itemCouponIssues);
         $combinationViolations = $this->findNonCombinableViolations($allAppliedCoupons);
         foreach ($combinationViolations as $violationIssue) {
-            $validationErrors[] = ValidationError::notCombinable($violationIssue->coupon->id);
+            $validationErrors[] = ValidationError::notCombinable($violationIssue->coupon->id)->forIssue($violationIssue->id);
         }
         // 위반(중복불가) 쿠폰은 할인 적용에서 제외 — 에러만 담고 할인은 먹는 모순 방지 (소프트 표면화/MP06).
         // 적용 입력(주문/배송/상품 슬롯 + itemCoupons 매핑)에서 위반 발급ID 를 미리 걸러낸다.
@@ -797,6 +797,8 @@ class OrderCalculationService
         $couponUsageCount = [];
         // 공통 조건 한도를 쿠폰별로 누적한다
         $itemCouponCapUsed = [];
+        // 이번 주문에서 할인에 쓴 발급 ID — 발급 쿠폰 한 장은 한 주문에서 한 번만 쓴다. 상품별 자리와 주문 자리가 함께 쓴다.
+        $usedIssueIds = [];
 
         // 상품별 쿠폰 적용 (itemCoupons)
         if (! empty($itemCoupons) && ! empty($itemCouponIssues)) {
@@ -822,11 +824,21 @@ class OrderCalculationService
                     $coupon = $couponIssue->coupon;
                     $snapshot = $couponSnapshots[$couponIssueId] ?? null;
 
+                    // 이미 확정된 주문의 재계산은 주문 당시 금액을 재현해야 하므로 새로 판정하지 않는다
+                    if (! $snapshotMode) {
+                        $slotError = $this->checkItemCouponSlot($couponIssue, $optionId, $preparedItems, $usedIssueIds);
+                        if ($slotError !== null) {
+                            $validationErrors[] = $slotError;
+
+                            continue;
+                        }
+                    }
+
                     // 「쿠폰 사용 불가」 판매가 할인 줄·판매가 할인 받은 줄 제외 쿠폰,
                     // 쿠폰 공통 조건의 대상·제외·이미 할인 중 제외 (4-G 「target_scope 와 AND」)
                     if ($this->lineBlockedForCoupon($discountedItems[$optionId] ?? [], $coupon, $snapshot)
                         || ! $this->couponLineMatches($coupon, $discountedItems[$optionId] ?? [], $optionId, $preparedItems)) {
-                        $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+                        $validationErrors[] = ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
 
                         continue;
                     }
@@ -910,6 +922,7 @@ class OrderCalculationService
                             ],
                         ],
                     ));
+                    $usedIssueIds[$couponIssue->id] = true;
                 }
             }
         }
@@ -920,6 +933,13 @@ class OrderCalculationService
             foreach ($coupons as $couponIssue) {
                 $coupon = $couponIssue->coupon;
                 $snapshot = $couponSnapshots[$couponIssue->id] ?? null;
+
+                // 상품별 자리에서 이미 쓴 발급분은 다시 할인하지 않는다
+                if (! $snapshotMode && isset($usedIssueIds[$couponIssue->id])) {
+                    $validationErrors[] = ValidationError::duplicateIssue($coupon->id)->forIssue($couponIssue->id);
+
+                    continue;
+                }
 
                 // 쿠폰 검증 (주문레벨 상품쿠폰: 전체 합계 기준 유지 — override 미전달)
                 $error = $this->validateCoupon(
@@ -963,7 +983,7 @@ class OrderCalculationService
                     );
                 }
                 if (empty($targetItems)) {
-                    $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+                    $validationErrors[] = ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
 
                     continue;
                 }
@@ -1052,10 +1072,40 @@ class OrderCalculationService
                         'discount_amount_formatted' => $this->currencyService->formatPrice($item['discount_amount'], $defaultCurrency),
                     ], $appliedItems),
                 ));
+                $usedIssueIds[$couponIssue->id] = true;
             }
         }
 
         return [$discountedItems, $appliedPromotions, $validationErrors];
+    }
+
+    /**
+     * 상품별 쿠폰 자리에 놓인 쿠폰이 그 자리에 쓸 수 있는 것인지 판정합니다.
+     *
+     * 주문 단위 상품 쿠폰은 종류(`filterCouponsByType`)와 적용 상품(`filterItemsByScope`)을 거르고 들어온다. 상품별
+     * 자리는 요청이 준 발급 ID 를 그대로 받으므로 같은 규칙을 여기서 적용한다. 다른 종류의 쿠폰은 제자리로 옮겨 주지
+     * 않고 거절한다.
+     *
+     * @param  CouponIssue  $couponIssue  쿠폰 발급
+     * @param  int|string  $optionId  쿠폰을 놓은 상품옵션 ID
+     * @param  array  $preparedItems  준비된 아이템 배열
+     * @param  array<int, bool>  $usedIssueIds  이번 주문에서 이미 할인에 쓴 발급 ID
+     * @return ValidationError|null 쓸 수 없으면 오류
+     */
+    protected function checkItemCouponSlot(CouponIssue $couponIssue, int|string $optionId, array $preparedItems, array $usedIssueIds): ?ValidationError
+    {
+        $coupon = $couponIssue->coupon;
+
+        if (isset($usedIssueIds[$couponIssue->id])) {
+            return ValidationError::duplicateIssue($coupon->id)->forIssue($couponIssue->id);
+        }
+
+        $lineItems = array_filter($preparedItems, fn ($item) => (int) $item['product_option_id'] === (int) $optionId);
+        if ($coupon->target_type !== CouponTargetType::PRODUCT_AMOUNT || $this->filterItemsByScope($lineItems, $coupon) === []) {
+            return ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
+        }
+
+        return null;
     }
 
     /**
@@ -1658,7 +1708,7 @@ class OrderCalculationService
             // 대상 등급·공통 조건 (모든 쿠폰, 상품쿠폰의 validateCoupon 과 같은 판정). v2 새 계산에서만 본다
             // (스냅샷 재계산은 주문 당시 이미 충족, v1 은 그때 규칙).
             if (! $snapshotMode && $this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $discountedItems)) {
-                $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+                $validationErrors[] = ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
 
                 continue;
             }
@@ -1673,7 +1723,7 @@ class OrderCalculationService
                     $coupon->id,
                     $minAmount,
                     $totalOrderAmount
-                );
+                )->forIssue($couponIssue->id);
 
                 continue;
             }
@@ -1747,7 +1797,7 @@ class OrderCalculationService
             // 대상 등급·공통 조건 (모든 쿠폰, 상품쿠폰의 validateCoupon 과 같은 판정). v2 새 계산에서만 본다
             // (스냅샷 재계산은 주문 당시 이미 충족, v1 은 그때 규칙).
             if (! $snapshotMode && $this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $discountedItems)) {
-                $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+                $validationErrors[] = ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
 
                 continue;
             }
@@ -1762,7 +1812,7 @@ class OrderCalculationService
                     $coupon->id,
                     $minAmount,
                     $totalOrderAmount
-                );
+                )->forIssue($couponIssue->id);
 
                 continue;
             }
@@ -1781,7 +1831,7 @@ class OrderCalculationService
                     }
                 }
                 if ($remaining === [] || array_sum($remaining) <= 0) {
-                    $validationErrors[] = ValidationError::invalidTarget($coupon->id);
+                    $validationErrors[] = ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
 
                     continue;
                 }
@@ -2266,17 +2316,17 @@ class OrderCalculationService
         if (! $snapshotMode) {
             // 만료·유효기간(valid_from, valid_to) 검증
             if ($this->couponRules()->isOutOfPeriod($couponIssue)) {
-                return ValidationError::couponExpired($coupon->id);
+                return ValidationError::couponExpired($coupon->id)->forIssue($couponIssue->id);
             }
 
             // 이미 사용된 쿠폰 검증
             if ($couponIssue->used_at !== null) {
-                return ValidationError::alreadyUsed($coupon->id);
+                return ValidationError::alreadyUsed($coupon->id)->forIssue($couponIssue->id);
             }
 
             // 대상 등급·공통 조건 (모든 쿠폰). v2 계산에서만 본다(v1 주문 재계산은 그때 규칙).
             if ($this->activeRules?->hasSaleDiscountStep() && ! $this->couponAudienceMatches($coupon, $itemSubtotals)) {
-                return ValidationError::invalidTarget($coupon->id);
+                return ValidationError::invalidTarget($coupon->id)->forIssue($couponIssue->id);
             }
         }
 
@@ -2292,7 +2342,7 @@ class OrderCalculationService
                     $coupon->id,
                     $minAmount,
                     $amount
-                );
+                )->forIssue($couponIssue->id);
             }
         }
 
@@ -2309,7 +2359,7 @@ class OrderCalculationService
     {
         $errors = [];
         foreach ($this->findNonCombinableViolations($coupons) as $couponIssue) {
-            $errors[] = ValidationError::notCombinable($couponIssue->coupon->id);
+            $errors[] = ValidationError::notCombinable($couponIssue->coupon->id)->forIssue($couponIssue->id);
         }
 
         return $errors;
@@ -2372,7 +2422,7 @@ class OrderCalculationService
                 $coupon->id,
                 $limit,
                 $priorUsed + $current
-            );
+            )->forIssue($couponIssue->id);
         }
 
         $couponUsageCount[$coupon->id] = $current + 1;
@@ -4126,6 +4176,9 @@ class OrderCalculationService
     /**
      * 자동 적용 쿠폰의 검증 오류를 걷어냅니다 — 적용 단계에서 빠진 자동 쿠폰은 후보에서 빠진 것으로 본다.
      *
+     * 고객이 고른 쿠폰의 오류는 쿠폰이 같아도 남긴다. 자동 쿠폰의 임시 발급은 ID 가 음수라 발급 ID 로 가린다. 발급 ID 를
+     * 적지 않은 오류(확장이 만든 것)만 쿠폰 ID 로 본다.
+     *
      * @param  array<int, ValidationError>  $errors  검증 오류
      * @return array<int, ValidationError> 남은 오류
      */
@@ -4139,7 +4192,9 @@ class OrderCalculationService
         $dropped = [];
         $kept = [];
         foreach ($errors as $error) {
-            if ($error instanceof ValidationError && $error->isCouponError() && in_array((int) $error->couponId, $autoIds, true)) {
+            if ($error instanceof ValidationError && $error->isCouponError()
+                && ($error->couponIssueId === null || $error->couponIssueId < 0)
+                && in_array((int) $error->couponId, $autoIds, true)) {
                 $dropped[] = (int) $error->couponId;
 
                 continue;

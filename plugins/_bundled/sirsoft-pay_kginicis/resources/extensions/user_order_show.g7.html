@@ -55,7 +55,7 @@
           </div>
           <div data-if="{{!!order.data.payment?.vbank_holder}}" class="paykginicis:flex paykginicis:items-center paykginicis:justify-between">
             <span class="pay-kginicis-text-muted paykginicis:text-sm">$t:sirsoft-pay_kginicis.user.vbank_holder</span>
-            <span class="paykginicis:text-sm paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{order.data.payment?.vbank_holder}}</span>
+            <span class="paykginicis:text-sm paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{raw:order.data.payment?.vbank_holder}}</span>
           </div>
           <!-- 입금 금액 — 실제로 입금할 결제예정금액(마일리지 차감 뒤). 비회원 응답에는 없어(비회원은 마일리지를 못 쓴다) 주문금액으로 대신한다. 나이스·KCP 와 같은 구성 -->
           <div data-if="{{!!(order.data.total_due_amount_formatted ?? order.data.total_amount_formatted)}}" class="paykginicis:flex paykginicis:items-center paykginicis:justify-between">

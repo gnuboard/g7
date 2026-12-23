@@ -124,6 +124,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 - [ ] 확장·언어팩 작업(설치·활성화·업데이트·레이아웃 갱신) 성공 갈래를 새로 만들면 응답 `data.warnings` 를 `_global.lifecycleWarnings` 에 담고(`lifecycleWarningsOpen` 은 false) 경고가 있을 때만 `lifecycle_warnings_modal` 을 연다 — 그 화면에 `layouts/partials/_modal_lifecycle_warnings.g7.html` 을 포함한다. 항목 `level` 이 `notice`(실패 아닌 안내)뿐이면 창이 안내 제목·파란 상자로 바뀐다(코어 7.1.3). 항목 `cause` 가 `declaration`(확장 manifest 선언 형식 오류 — 다시 실행해도 같음)이면 항목 아래에 「확장 개발자가 고칠 선언」 안내가 붙고, 실패가 모두 그런 항목이면 「다시 실행하세요」 문구 대신 `declaration_description` 을 쓴다(코어 7.1.5). `admin-extension-lifecycle-warnings-modal.test.tsx` 가 성공 갈래 전수를 잠근다
 - [ ] 확장(모듈·플러그인·템플릿)·언어팩·코어 업데이트의 수명주기 단추(설치·켜기/끄기·업데이트·삭제·시작)를 새로 만들면 검수 서버(셸 설정 `_global.appConfig?.runtime_role === 'stage'`)에서 잠근다 — 단추는 `disabled` + `title`(`$t:admin.stage_role.locked_hint`), 카드 항목은 `disabled`·`title`/`disabledReason`. 서버는 그 API 를 409 `errors.stage_role_locked` 로 막으므로 화면이 먼저 알린다. `admin-stage-role-gating.test.tsx` 가 지금 자리들을 잠근다
 - [ ] `_admin_base` 자식 레이아웃에 progressive 데이터소스를 추가하면 `transition_overlay.wait_for` 에도 같은 ID 를 넣는다 — 레이아웃 테스트(`admin-base-transition-overlay`)가 누락을 잡는다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(회원 이름·이메일·메뉴와 역할 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

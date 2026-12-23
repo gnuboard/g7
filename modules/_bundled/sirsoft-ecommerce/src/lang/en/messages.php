@@ -446,6 +446,7 @@ return [
         'already_used' => 'This coupon has already been used.',
         'not_found' => 'Coupon not found.',
         'per_user_limit_exceeded' => 'You have exceeded the usage limit for this coupon.',
+        'duplicate_issue' => 'The same coupon can only be used once per order.',
     ],
 
     // User Mileage Messages (마이페이지/체크아웃용)
@@ -1832,6 +1833,24 @@ return [
             'dry_run' => 'Unlinked temporary product images past retention (days: :days): :count',
             'done' => 'Deleted :deleted of :scanned temporary product images past retention (days: :days). (Failed: :failed)',
         ],
+        'audit_coupon_applications' => [
+            'invalid_date' => ':option must be in YYYY-MM-DD format.',
+            'none' => 'Checked :scanned orders. No suspicious coupon applications found.',
+            'found' => 'Found :items suspicious coupon applications in :orders of :scanned orders. No orders were changed.',
+            'columns' => [
+                'order_number' => 'Order number',
+                'order_status' => 'Order status',
+                'coupon_name' => 'Coupon',
+                'coupon_issue_id' => 'Issue ID',
+                'discount' => 'Discount',
+                'reason' => 'Reason',
+            ],
+            'reasons' => [
+                'target_type' => 'Type mismatch (not a product coupon)',
+                'target_scope' => 'Product out of scope (current scope, needs review)',
+                'duplicate' => 'Applied more than once (same issued coupon)',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => 'Recalculating the mileage balance cache...',
             'done' => 'Mileage balance cache recalculation complete.',
@@ -2244,8 +2263,8 @@ return [
         'updated' => 'Time sale saved.',
         'deleted' => 'Time sale deleted.',
         'visibility_updated' => 'Time sale visibility changed.',
-        'bulk_visibility_updated' => 'Changed the visibility of :count time sale(s).',
-        'bulk_deleted' => 'Deleted :count time sale(s).',
+        'bulk_visibility_updated' => 'Time sales with visibility changed: :count.',
+        'bulk_deleted' => 'Time sales deleted: :count.',
         'subscribed' => 'You will be notified when the sale starts.',
         'unsubscribed' => 'Start notification cancelled.',
     ],

@@ -360,7 +360,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:font-medium"
                             },
-                            "text": "{{[personalPayment?.data?.payment?.vbank_name, personalPayment?.data?.payment?.vbank_number, personalPayment?.data?.payment?.vbank_holder].filter(Boolean).join(' · ')}}"
+                            "text": "{{raw:[personalPayment?.data?.payment?.vbank_name, personalPayment?.data?.payment?.vbank_number, personalPayment?.data?.payment?.vbank_holder].filter(Boolean).join(' · ')}}"
                         },
                         {
                             "type": "basic",
@@ -474,7 +474,7 @@
                                     "props": {
                                         "className": "ecommerce-text-danger-soft"
                                     },
-                                    "text": "{{tx.pg_error_code ?? ''}}"
+                                    "text": "{{raw:tx.pg_error_code ?? ''}}"
                                 }
                             ]
                         }

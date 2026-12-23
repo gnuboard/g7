@@ -319,7 +319,8 @@ describe('sirsoft-admin_basic — 받는 중 노출 전수', () => {
    * @scenario load_state=loading
    * @effects loading_hides_post_load_only_state, loading_blurs_zero_counts
    */
-  it('받는 중에 받은 뒤에만 뜻이 있는 요소가 보이지 않고 숫자는 흐려진다', () => {
+  // 전체 레이아웃을 읽는 전수 시험 — 단독 1초 안쪽, 전체 병렬 실행에서 기본 5초를 넘긴다
+  it('받는 중에 받은 뒤에만 뜻이 있는 요소가 보이지 않고 숫자는 흐려진다', { timeout: 30_000 }, () => {
     const offenders: string[] = [];
     let checked = 0;
     const visit = (node: any, file: string, scope: Scope, blurChain: Node[], depth: number, ready: Set<string>) => {

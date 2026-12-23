@@ -460,7 +460,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/boards/reactions?page={page}",
                             "rowLabelField": "target_title",
-                            "data": "{{reactions?.data?.data}}",
+                            "data": "{{raw:reactions?.data?.data}}",
                             "sortable": true,
                             "sortField": "created_at",
                             "sortDirection": "{{query.sort_order || 'desc'}}",
@@ -587,10 +587,10 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
-                                                                        "title": "{{row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
+                                                                        "title": "{{raw:row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
                                                                         "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                                     },
-                                                                    "text": "{{row.member?.name}}"
+                                                                    "text": "{{raw:row.member?.name}}"
                                                                 }
                                                             ]
                                                         },
@@ -601,7 +601,7 @@
                                                             "props": {
                                                                 "className": "board-text-heading"
                                                             },
-                                                            "text": "{{row.member?.name}}"
+                                                            "text": "{{raw:row.member?.name}}"
                                                         },
                                                         {
                                                             "type": "composite",
@@ -621,9 +621,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board-text-tertiary board:sr-only",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
                                                             },
-                                                            "text": "{{row.member?.real_name}}"
+                                                            "text": "{{raw:row.member?.real_name}}"
                                                         }
                                                     ]
                                                 }
@@ -675,7 +675,7 @@
                                                                 "href": "/admin/board/{{row.board?.slug}}/post/{{row.post_id}}",
                                                                 "className": "board:font-medium board:truncate board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.target_title}}"
+                                                            "text": "{{raw:row.target_title}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -684,7 +684,7 @@
                                                             "props": {
                                                                 "className": "board:font-medium board:truncate board:line-through board-text-muted"
                                                             },
-                                                            "text": "{{row.target_title}}"
+                                                            "text": "{{raw:row.target_title}}"
                                                         }
                                                     ]
                                                 },
@@ -696,7 +696,7 @@
                                                     "props": {
                                                         "className": "board-text-tertiary board:truncate"
                                                     },
-                                                    "text": "{{row.target_excerpt}}"
+                                                    "text": "{{raw:row.target_excerpt}}"
                                                 }
                                             ]
                                         }

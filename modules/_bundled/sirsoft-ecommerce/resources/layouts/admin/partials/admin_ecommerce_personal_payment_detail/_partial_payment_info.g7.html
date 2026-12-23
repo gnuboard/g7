@@ -66,7 +66,7 @@
       <div data-ref="payment_vbank_block" data-if="{{!!personalPayment?.data?.payment?.vbank_number}}" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3">
         <responsive on="768-" class-merge="ecommerce:col-span-2"/>
         <span class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment.deposit_account</span>
-        <span class="ecommerce-text-primary ecommerce:font-medium">{{[personalPayment?.data?.payment?.vbank_name, personalPayment?.data?.payment?.vbank_number, personalPayment?.data?.payment?.vbank_holder].filter(Boolean).join(' · ')}}</span>
+        <span class="ecommerce-text-primary ecommerce:font-medium">{{raw:[personalPayment?.data?.payment?.vbank_name, personalPayment?.data?.payment?.vbank_number, personalPayment?.data?.payment?.vbank_holder].filter(Boolean).join(' · ')}}</span>
         <span data-if="{{!!personalPayment?.data?.payment?.vbank_due_at}}" class="ecommerce-text-secondary ecommerce:block ecommerce:mt-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment.deposit_due|date={{personalPayment?.data?.payment?.vbank_due_at ?? ''}}</span>
         <span data-if="{{!!personalPayment?.data?.payment?.depositor_name}}" class="ecommerce-text-secondary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.payment.depositor|name={{personalPayment?.data?.payment?.depositor_name ?? ''}}</span>
       </div>
@@ -81,7 +81,7 @@
           <span class="ecommerce-text-primary ecommerce:font-medium">{{tx.payment_method_label ?? tx.payment_method}}</span>
           <span class="ecommerce-text-secondary">{{tx.status_label ?? tx.status}}</span>
           <span class="ecommerce-text-secondary">{{tx.pg_amount_formatted ?? ''}}</span>
-          <span data-if="{{!!tx.pg_error_code}}" class="ecommerce-text-danger-soft">{{tx.pg_error_code ?? ''}}</span>
+          <span data-if="{{!!tx.pg_error_code}}" class="ecommerce-text-danger-soft">{{raw:tx.pg_error_code ?? ''}}</span>
         </div>
       </div>
     </div>

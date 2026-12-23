@@ -530,7 +530,7 @@
                                                     "props": {
                                                         "className": "text-primary text-sm font-medium"
                                                     },
-                                                    "text": "{{_global.selectedMenu?.creator?.name ?? 'System'}}"
+                                                    "text": "{{raw:_global.selectedMenu?.creator?.name ?? 'System'}}"
                                                 },
                                                 {
                                                     "comment": "실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
@@ -542,7 +542,7 @@
                                                         "title": "$t:admin.common.real_name.label",
                                                         "className": "block text-tertiary"
                                                     },
-                                                    "text": "{{_global.selectedMenu?.creator?.real_name}}"
+                                                    "text": "{{raw:_global.selectedMenu?.creator?.real_name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -550,7 +550,7 @@
                                                     "props": {
                                                         "className": "block text-tertiary"
                                                     },
-                                                    "text": "{{_global.selectedMenu?.creator?.email ?? 'system@g7platform.com'}}"
+                                                    "text": "{{raw:_global.selectedMenu?.creator?.email ?? 'system@g7platform.com'}}"
                                                 }
                                             ]
                                         }

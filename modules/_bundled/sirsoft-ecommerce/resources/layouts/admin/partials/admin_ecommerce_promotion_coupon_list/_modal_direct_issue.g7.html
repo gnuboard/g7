@@ -11,7 +11,7 @@
     <p class="ecommerce-text-label ecommerce:mb-4">$t:sirsoft-ecommerce.admin.promotion_coupon.modal.direct_issue.subtitle|name={{_global.directIssueCoupon?.name}}</p>
     <!-- 회원 검색 입력 (타이핑 시 실시간 검색, 250ms 디바운스) -->
     <div class="ecommerce:mb-3">
-      <input type="text" name="directIssueSearchKeyword" class="ecommerce-input ecommerce:w-full" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.direct_issue.search_placeholder" value="{{_global.directIssueSearchKeyword ?? ''}}">
+      <input type="text" name="directIssueSearchKeyword" class="ecommerce-input ecommerce:w-full" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.direct_issue.search_placeholder" value="{{raw:_global.directIssueSearchKeyword ?? ''}}">
         <prop name="debounce">250</prop>
         <on type="input">
           <!-- 검색어를 담는 것과 회원을 찾는 것을 한 블록에서 한다. 검색어가 비거나 공백뿐이면 `if` 가 요청을 막고 이전 결과를 비운다 — 회원 검색은 빈 검색어를 422 로 거절하고(공백은 서버 요청 정리에서 지워진다) 길이만 보면 공백이 통과해 오류 토스트가 떴다. -->
@@ -38,8 +38,8 @@
     <div data-if="{{(_global.directIssueSearchResults ?? []).length > 0 &amp;&amp; (_global.directIssueSearchResultsKeyword ?? null) === (_global.directIssueSearchKeyword ?? '').trim()}}" class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-md ecommerce:max-h-40 ecommerce:overflow-y-auto ecommerce:mb-4 ecommerce:divide-y ecommerce:divide-gray-100 ecommerce:dark:divide-gray-700">
       <div data-each="member, memberIdx in {{_global.directIssueSearchResults ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:px-3 ecommerce:py-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700">
         <div class="ecommerce:flex ecommerce:flex-col">
-          <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{member.name}}</span>
-          <span class="ecommerce:text-xs ecommerce:text-gray-500 ecommerce:dark:text-gray-300">{{member.email}}</span>
+          <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{raw:member.name}}</span>
+          <span class="ecommerce:text-xs ecommerce:text-gray-500 ecommerce:dark:text-gray-300">{{raw:member.email}}</span>
         </div>
         <button data-if="{{!(_global.directIssueSelectedUsers ?? []).some(u => u.uuid === member.uuid)}}" type="button" class="ecommerce:px-2 ecommerce:py-1 ecommerce:text-xs ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-300 ecommerce:border ecommerce:border-blue-300 ecommerce:dark:border-blue-600 ecommerce:rounded ecommerce:hover:bg-blue-50 ecommerce:dark:hover:bg-blue-900/20">
           <on type="click">
@@ -55,7 +55,7 @@
     <div class="ecommerce:mb-2 ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.modal.direct_issue.selected|count={{(_global.directIssueSelectedUsers ?? []).length}}</div>
     <div data-if="{{(_global.directIssueSelectedUsers ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2 ecommerce:mb-4">
       <div data-each="selected, selectedIdx in {{_global.directIssueSelectedUsers ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-1 ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900/30 ecommerce:text-blue-700 ecommerce:dark:text-blue-300 ecommerce:rounded-full ecommerce:text-xs">
-        <span>{{selected.name}}</span>
+        <span>{{raw:selected.name}}</span>
         <button type="button" class="ecommerce:ml-1 ecommerce:p-0.5 ecommerce:hover:bg-blue-200 ecommerce:dark:hover:bg-blue-800 ecommerce:rounded-full" aria-label="$t:sirsoft-ecommerce.common.remove">
           <on type="click">
             <!-- 고른 회원 칩에서 빼기. 배열에서 지우는 것뿐이고 서버로는 아무것도 나가지 않는다(발급은 아래 버튼이 한다). -->

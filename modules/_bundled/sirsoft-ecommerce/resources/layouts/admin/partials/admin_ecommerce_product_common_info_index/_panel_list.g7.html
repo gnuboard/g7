@@ -18,7 +18,7 @@
       </div>
     </div>
     <div data-ref="search_area" class="ecommerce:px-4 ecommerce-panel-header">
-      <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.common_info.list.search_placeholder" value="{{query.search || ''}}" class="ecommerce:w-full" :showButton="true">
+      <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.common_info.list.search_placeholder" value="{{raw:query.search || ''}}" class="ecommerce:w-full" :showButton="true">
         <on type="submit">
           <!-- 검색 — 조건을 URL 에 실어 다시 들어간다. 화면이 다시 뜨면서 무한 스크롤 상태도 함께 처음으로 돌아간다. -->
           <navigate path="/admin/ecommerce/common-info" :mergeQuery="true">

@@ -237,7 +237,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-secondary ecommerce:text-xs"
                                             },
-                                            "text": "{{ch.address ?? ''}}"
+                                            "text": "{{raw:ch.address ?? ''}}"
                                         },
                                         {
                                             "type": "basic",

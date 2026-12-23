@@ -34,6 +34,7 @@ import { evaluateComputedDefinitions, isInheritableDefinitions } from './helpers
 import { inheritsThroughIterationScope, markIterationContext } from './helpers/ComputedIterationScope';
 import { splitExtensionClassPrefix, applyResponsiveClassMerge } from './helpers/StyleHelpers';
 import { makeLayoutListenerResult } from './helpers/componentEventResult';
+import { paramSourceOptions } from './helpers/translationParamSources';
 import { toExpressionData } from './helpers/expressionData';
 import { getEngineFlags } from './EngineFlags';
 import {
@@ -230,6 +231,8 @@ function isSameComputed(inherited: Record<string, any>, computed: Record<string,
  * 핸들러로 전달되는 값에서 `$t:board.form.content_placeholder` 같은 평문 i18n
  * 키를 풀어준다. 일반 props 의 `resolveTranslationsDeep` 와 동일 의미.
  *
+ * @param definition 해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
+ *
  * @since engine-v1.50.0
  */
 function resolveTranslationsInValue(
@@ -237,11 +240,12 @@ function resolveTranslationsInValue(
   translationEngine: TranslationEngine,
   translationContext: TranslationContext,
   dataContext: Record<string, any>,
+  definition: unknown,
 ): any {
   if (typeof value === 'string') {
     if (/\$t:[a-zA-Z_][a-zA-Z0-9_.\-]*/.test(value)) {
       try {
-        return translationEngine.resolveTranslations(value, translationContext, dataContext);
+        return translationEngine.resolveTranslations(value, translationContext, dataContext, paramSourceOptions(value, definition));
       } catch {
         return value;
       }
@@ -249,12 +253,12 @@ function resolveTranslationsInValue(
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => resolveTranslationsInValue(item, translationEngine, translationContext, dataContext));
+    return value.map((item) => resolveTranslationsInValue(item, translationEngine, translationContext, dataContext, definition));
   }
   if (value && typeof value === 'object') {
     const result: Record<string, any> = {};
     for (const [k, v] of Object.entries(value)) {
-      result[k] = resolveTranslationsInValue(v, translationEngine, translationContext, dataContext);
+      result[k] = resolveTranslationsInValue(v, translationEngine, translationContext, dataContext, definition);
     }
     return result;
   }
@@ -2542,7 +2546,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           isInsideIteration ? { skipCache: true } : undefined
         );
         result.extensionPointProps = isEditMode && translationEngine
-          ? resolveTranslationsInValue(resolved, translationEngine, translationContext, result)
+          ? resolveTranslationsInValue(resolved, translationEngine, translationContext, result, componentDef.extensionPointProps)
           : resolved;
       }
 
@@ -2949,11 +2953,14 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
      * $t:defer: prefix가 있는 번역 문자열은 건너뛰고 원본을 유지합니다.
      * 이 문자열은 renderItemChildren에서 올바른 iteration 컨텍스트와 함께 처리됩니다.
      *
+     * `definition` 은 값의 해석 전 원문이다 — 번역 인자 식은 여기 적힌 것만 계산하고, 데이터에서 온 식은 글자 그대로 둔다
+     * (engine-v1.103.0).
+     *
      * @example
      * - "$t:common.hello" → 즉시 번역
      * - "$t:defer:admin.modules.vendor|vendor={{row.vendor}}" → 번역 건너뜀 (renderItemChildren에서 처리)
      */
-    const resolveTranslationsDeep = useCallback((value: any): any => {
+    const resolveTranslationsDeep = useCallback((value: any, definition: unknown): any => {
       if (typeof value === 'string') {
         // raw 마커: 번역 면제 — 마커 제거 후 원본 반환
         // @since engine-v1.27.0
@@ -2980,7 +2987,8 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
             translated = translationEngine.resolveTranslations(
               protectedValue,
               translationContext,
-              extendedDataContext
+              extendedDataContext,
+              paramSourceOptions(protectedValue, definition)
             );
           }
           // 플레이스홀더를 원본으로 복원 (번역하지 않은 경우의 `$t:` 인자 값 보호 표식도 걷는다 — engine-v1.80.1)
@@ -3013,14 +3021,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           return translationEngine.resolveTranslations(
             value,
             translationContext,
-            extendedDataContext
+            extendedDataContext,
+            paramSourceOptions(value, definition)
           );
         }
         return value;
       }
 
       if (Array.isArray(value)) {
-        return value.map((item) => resolveTranslationsDeep(item));
+        return value.map((item) => resolveTranslationsDeep(item, definition));
       }
 
       if (value && typeof value === 'object') {
@@ -3038,7 +3047,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
         const result: Record<string, any> = {};
         for (const [k, v] of Object.entries(value)) {
-          result[k] = resolveTranslationsDeep(v);
+          result[k] = resolveTranslationsDeep(v, definition);
         }
         return result;
       }
@@ -3228,7 +3237,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
       // 2. 다국어 번역 (재귀적 처리)
       for (const [key, value] of Object.entries(props)) {
-        props[key] = resolveTranslationsDeep(value);
+        props[key] = resolveTranslationsDeep(value, effectiveComponentDef.props?.[key]);
       }
 
       // 2.5. style prop이 문자열인 경우 React style 객체로 변환
@@ -3657,7 +3666,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           }
 
           // 2단계: 다국어 번역 처리 (기존 헬퍼 재사용)
-          resolvedText = resolveTranslationsDeep(resolvedText);
+          resolvedText = resolveTranslationsDeep(resolvedText, text);
 
           return resolvedText ?? '';
         }

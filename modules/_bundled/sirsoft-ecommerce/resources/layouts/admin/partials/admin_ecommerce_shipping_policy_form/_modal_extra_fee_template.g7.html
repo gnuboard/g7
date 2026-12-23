@@ -12,7 +12,7 @@
   <modal data-type="composite" data-ref="extra_fee_template" title="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.title" width="900px" class="ecommerce:max-w-[calc(100vw-2rem)]">
     <div data-ref="modal_content">
       <div data-ref="search_section" class="ecommerce:flex ecommerce:gap-2">
-        <input id="extra_fee_template_search" type="text" value="{{$parent._local.templateSearch ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.search_placeholder" class="ecommerce-input ecommerce:flex-1">
+        <input id="extra_fee_template_search" type="text" value="{{raw:$parent._local.templateSearch ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.search_placeholder" class="ecommerce-input ecommerce:flex-1">
           <on type="change">
             <!-- 검색어 담기 — 조회는 하지 않는다. 엔터나 옆 돋보기 버튼이 실제 조회를 맡는다. -->
             <set-state :debounce="300" target="$parent._local" templateSearch="{{$event.target.value}}"/>

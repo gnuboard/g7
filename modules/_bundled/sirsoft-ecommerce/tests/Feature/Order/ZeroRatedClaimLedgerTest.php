@@ -69,6 +69,7 @@ class ZeroRatedClaimLedgerTest extends ModuleTestCase
             ->postJson('/api/modules/sirsoft-ecommerce/checkout', ['item_ids' => $cartIds])
             ->assertStatus(201);
 
+        $this->registerDepositAccount();
         $this->actingAs($user, 'sanctum')->postJson('/api/modules/sirsoft-ecommerce/user/orders', [
             'orderer' => ['name' => '홍길동', 'phone' => '010-1234-5678', 'email' => 'zero@test.com'],
             'shipping' => [

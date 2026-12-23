@@ -345,7 +345,7 @@
                                                                             "props": {
                                                                                 "className": "inline-block truncate max-w-32 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0"
                                                                             },
-                                                                            "text": "{{item.category ?? ''}}"
+                                                                            "text": "{{raw:item.category ?? ''}}"
                                                                         },
                                                                         {
                                                                             "comment": "제목 또는 내용 미리보기 (비밀글: can_update 또는 소유자만 노출)",
@@ -354,7 +354,7 @@
                                                                             "props": {
                                                                                 "className": "text-sm text-gray-900 dark:text-white truncate"
                                                                             },
-                                                                            "text": "{{(item.is_secret && !item.is_owner && !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}"
+                                                                            "text": "{{raw:(item.is_secret && !item.is_owner && !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -383,7 +383,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-gray-600 dark:text-gray-300"
                                                             },
-                                                            "text": "{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}"
+                                                            "text": "{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}"
                                                         }
                                                     ]
                                                 },
@@ -468,7 +468,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-gray-600 dark:text-gray-300"
                                                             },
-                                                            "text": "{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}"
+                                                            "text": "{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -825,7 +825,7 @@
                                                                     "props": {
                                                                         "className": "text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed"
                                                                     },
-                                                                    "text": "{{item.content ?? ''}}"
+                                                                    "text": "{{raw:item.content ?? ''}}"
                                                                 }
                                                             ]
                                                         }

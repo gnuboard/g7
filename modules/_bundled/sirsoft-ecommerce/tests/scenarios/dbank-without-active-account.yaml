@@ -10,9 +10,14 @@ description: |
   설치 기본값 그대로 다른 값만 바꾸는 주문설정 저장은 통과하고, 은행만 골라 둔 빈 「사용 안 함」 행은 검사·저장에서 뺀다.
   그 상태의 주문서 노출은 공개 결제 설정이 무통장입금을 걸러 내는 것으로 막는다.
 
+  주문 생성은 요청의 계좌(은행코드·계좌번호·예금주)를 사용 중 계좌 목록과 대조하고, 없으면 422 로 거절한다.
+
 axes:
-  surface: [public_payment_settings, admin_settings_save]
+  surface: [public_payment_settings, admin_settings_save, order_create]
   active_account: [none, present]
+
+exclusions:
+  - { surface: order_create, active_account: none, reason: "계좌가 없으면 무통장입금 자체가 고를 수 없는 수단이다 — 공개 결제 설정 축이 잰다" }
 
 effects:
   - dbank_hidden_without_active_account
@@ -23,7 +28,14 @@ effects:
   - settings_blank_inactive_bank_account_row_is_dropped  # 사용 안 함 + 계좌번호·예금주 빈 행은 저장에서 빠진다
   - settings_active_blank_bank_account_row_still_required  # 「사용」 으로 둔 빈 계좌 행은 자리표시 행이 아니다 — 종전대로 계좌번호 필수 422
   - settings_dbank_newly_enabled_without_account_rejected_422  # 무통장을 새로 켜거나 계좌를 바꿔 사용 중 계좌가 0 이 되면 422
+  - order_with_unregistered_deposit_account_rejected_422  # 목록에 없거나 일부만 다르거나 사용 안 함인 계좌 → 422, 주문 없음
+  - order_with_registered_deposit_account_created         # 목록에서 고른 계좌 → 201, 목록 값 저장
+  - deposit_bank_name_comes_from_settings                 # 요청의 은행명은 쓰지 않는다
+  - missing_deposit_account_keeps_required_message        # 계좌를 비운 요청은 종전 문구 그대로
+  - deposit_due_date_follows_settings                     # 입금기한은 요청 값이 아니라 설정을 따른다
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Cart/CartQuantityAndPurchaseLimitTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Checkout/DbankAccountMustBeRegisteredTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/DbankWithoutActiveAccountTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/EcommerceSettingsDefaultBankAccountTest.php

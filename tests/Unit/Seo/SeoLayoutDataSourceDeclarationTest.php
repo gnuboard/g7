@@ -198,6 +198,7 @@ class SeoLayoutDataSourceDeclarationTest extends TestCase
     {
         $withoutDeclarations = preg_replace('/"id"\s*:\s*"'.preg_quote($id, '/').'"/', '', $body) ?? $body;
 
-        return preg_match('/[{(\s|!?,]'.preg_quote($id, '/').'[?.\s)]/', $withoutDeclarations) === 1;
+        // `{{raw:id…}}` 의 접두사 뒤도 식별자 자리다
+        return preg_match('/(?:[{(\s|!?,]|\braw:)'.preg_quote($id, '/').'[?.\s)]/', $withoutDeclarations) === 1;
     }
 }

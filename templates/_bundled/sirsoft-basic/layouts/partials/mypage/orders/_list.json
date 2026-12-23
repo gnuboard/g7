@@ -678,7 +678,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{item.additional_options_summary?.label}}"
+                                                                    "text": "{{raw:item.additional_options_summary?.label}}"
                                                                 },
                                                                 {
                                                                     "comment": "「외 N건」 은 번역 키로 — 한국어를 이어 붙이면 다른 언어 화면에 한국어가 섞인다.",

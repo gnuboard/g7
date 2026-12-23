@@ -36,9 +36,15 @@ use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
  */
 class CheckoutVerificationGuardTest extends ModuleTestCase
 {
+    /**
+     * 무통장 주문에 쓸 입금 계좌와 본인확인 정책을 준비한다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $helper = app(IdentityPolicySyncHelper::class);
         $module = new Module(
@@ -59,9 +65,11 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
     /**
      * G1 — 주문 생성 진입(실경로)이 checkout.before_payment 훅을 발동하는지.
      *
-     * @scenario policy=checkout, enabled=off, actor=member, verified_state=unverified
+     * @scenario case=order_fires_hook
      *
      * @effects checkout_fires_for_self_member
+     *
+     * @return void 반환값 없음
      */
     public function test_order_creation_fires_checkout_before_payment_hook(): void
     {
@@ -166,9 +174,11 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
      * 이 테스트는 그 셋이 실제 HTTP 흐름에서 연결되어 최종적으로 428 이 나오는지를 통합 검증한다.
      * (검수: 조각 테스트는 green 인데 실제로 본인인증이 발동하지 않던 결함의 회귀 가드)
      *
-     * @scenario policy=checkout, enabled=on, actor=member, verified_state=unverified, path=http_order_create
+     * @scenario case=http_order_unverified
      *
      * @effects http_order_create_blocked_with_428_when_checkout_policy_enabled
+     *
+     * @return void 반환값 없음
      */
     public function test_http_order_creation_returns_428_when_checkout_policy_enabled_and_unverified(): void
     {
@@ -280,6 +290,12 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
 
     /**
      * 코어 가드 — 정책 비활성: enforce() 가 예외 없이 통과.
+     *
+     * @scenario case=policy_off
+     *
+     * @effects disabled_checkout_policy_lets_order_through
+     *
+     * @return void 반환값 없음
      */
     public function test_enforce_passes_when_policy_disabled(): void
     {
@@ -297,6 +313,12 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
 
     /**
      * 코어 가드 — 정책 활성 + 미인증 사용자: enforce() 가 IdentityVerificationRequiredException throw.
+     *
+     * @scenario case=policy_on_unverified
+     *
+     * @effects enabled_checkout_policy_requires_verification
+     *
+     * @return void 반환값 없음
      */
     public function test_enforce_throws_when_policy_enabled_and_unverified(): void
     {
@@ -318,9 +340,11 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
     /**
      * L4-8 — checkout 정책(applies_to=self)은 관리자 actor 에게는 우회된다(예외 없음).
      *
-     * @scenario policy=checkout, enabled=on, actor=admin, verified_state=unverified
+     * @scenario case=admin_actor
      *
      * @effects checkout_bypassed_for_admin_actor
+     *
+     * @return void 반환값 없음
      */
     public function test_enforce_bypasses_for_admin_actor_on_checkout_policy(): void
     {
@@ -347,6 +371,12 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
      *
      * (이전: getSubscribedHooks() 반환 목록만 검사 → 자동발견 시점 경합으로 실제 등록이 누락돼도
      *  통과하던 결함. 이제 HookManager 실제 등록 상태로 통합 검증한다.)
+     *
+     * @scenario case=hook_subscription
+     *
+     * @effects checkout_policy_hooks_are_subscribed
+     *
+     * @return void 반환값 없음
      */
     public function test_listener_subscribes_module_hook_targets_dynamically(): void
     {
@@ -374,6 +404,12 @@ class CheckoutVerificationGuardTest extends ModuleTestCase
     /**
      * 멱등성 — syncDynamicHookSubscriptions() 를 반복 호출해도 동일 hook 에 enforce 콜백이
      * 중복 등록되지 않는다 (이중 428/이중 부작용 회귀 차단).
+     *
+     * @scenario case=hook_subscription
+     *
+     * @effects repeated_sync_registers_hook_once
+     *
+     * @return void 반환값 없음
      */
     public function test_repeated_sync_does_not_double_register(): void
     {

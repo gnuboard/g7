@@ -66,6 +66,8 @@ export interface ConditionalValueEditorProps {
    * 본 prop 은 조건/폴백/이어붙이기 모든 분기·중첩 리프로 전파돼 한 칸도 키화로 새지 않게 한다.
    */
   renderLeafInput?: LeafInputRenderer;
+  /** 번역 면제 식(`{{raw:…}}`)의 트리인지 — [원본 식 보기] 가 저장되는 식과 같게 보이도록 한다. */
+  raw?: boolean;
 }
 
 /** 단순 비교 연산 목록(드롭다운) */
@@ -95,6 +97,7 @@ export function ConditionalValueEditor({
   depth = 0,
   showSourceToggle = true,
   renderLeafInput,
+  raw = false,
 }: ConditionalValueEditorProps): React.ReactElement {
   const [showSource, setShowSource] = useState(false);
 
@@ -132,7 +135,7 @@ export function ConditionalValueEditor({
         </button>
         {showSource && (
           <code data-testid={`${testidPrefix}-source-code`} style={sourceCode}>
-            {serializeValueNode(node, false)}
+            {serializeValueNode(node, false, raw)}
           </code>
         )}
       </div>

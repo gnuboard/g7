@@ -114,7 +114,7 @@
                     "props": {
                         "className": "ecommerce-text-primary"
                     },
-                    "text": "{{personalPayment?.data?.cash_receipt?.active?.identifier_masked ?? '-'}}"
+                    "text": "{{raw:personalPayment?.data?.cash_receipt?.active?.identifier_masked ?? '-'}}"
                 },
                 {
                     "type": "basic",
@@ -420,7 +420,7 @@
                             "props": {
                                 "className": "ecommerce-text-danger-soft"
                             },
-                            "text": "{{receipt.error_message ?? ''}}"
+                            "text": "{{raw:receipt.error_message ?? ''}}"
                         }
                     ]
                 }

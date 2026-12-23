@@ -108,7 +108,7 @@
                                         "type": "text",
                                         "placeholder": "$t:admin.identity.logs.search_placeholder",
                                         "className": "input pl-10",
-                                        "value": "{{_local.filter.search || ''}}"
+                                        "value": "{{raw:_local.filter.search || ''}}"
                                     }
                                 }
                             ]
@@ -786,7 +786,7 @@
                                 "name": "sourceIdentifier",
                                 "placeholder": "$t:admin.identity.logs.filter.source_identifier_placeholder",
                                 "className": "input w-64",
-                                "value": "{{_local.filter.sourceIdentifier || ''}}"
+                                "value": "{{raw:_local.filter.sourceIdentifier || ''}}"
                             }
                         }
                     ]

@@ -1982,7 +1982,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator",
-                                        "options": "{{_local.creatorSearchResults ?? []}}",
+                                        "options": "{{raw:_local.creatorSearchResults ?? []}}",
                                         "value": "{{_local.filter.createdBy || ''}}",
                                         "triggerLabel": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_select",
                                         "searchPlaceholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_placeholder",
@@ -2132,7 +2132,7 @@
                                 "name": "searchKeyword",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.search.placeholder",
-                                "value": "{{_local.filter.searchKeyword || ''}}"
+                                "value": "{{raw:_local.filter.searchKeyword || ''}}"
                             }
                         }
                     ]

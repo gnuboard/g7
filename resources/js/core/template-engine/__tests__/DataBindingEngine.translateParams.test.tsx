@@ -16,6 +16,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import { DataBindingEngine } from '../DataBindingEngine';
 import { TranslationEngine, type TranslationContext } from '../TranslationEngine';
+import { collectParamSources } from '../helpers/translationParamSources';
 import { TranslationProvider, useTranslation } from '../TranslationContext';
 
 const T = 'sirsoft-admin_basic';
@@ -93,8 +94,8 @@ describe('식 도우미 $t(키, 인자) — DataBindingEngine', () => {
   it('`$t:키|인자={{…}}` 의 인자 식 안에서 쓴다(레이아웃 R3 형식)', () => {
     const attr = "$t:common.row_cell|row={{row.name || $t('common.row_n', {n: index + 1})}}|column={{$t('product.price')}}";
     const data = { row: { name: '' }, index: 0, $templateId: T, $locale: 'ko' };
-    expect(engine.resolveTranslations(attr, ko, data)).toBe('1번째 행 판매가');
-    expect(engine.resolveTranslations(attr, ko, { ...data, row: { name: '기본 티셔츠' } })).toBe('기본 티셔츠 판매가');
+    expect(engine.resolveTranslations(attr, ko, data, { paramSources: collectParamSources(attr) })).toBe('1번째 행 판매가');
+    expect(engine.resolveTranslations(attr, ko, { ...data, row: { name: '기본 티셔츠' } }, { paramSources: collectParamSources(attr) })).toBe('기본 티셔츠 판매가');
   });
 
   // @scenario arg_shape=object, value_chars=separators
@@ -154,7 +155,7 @@ describe('번역 엔진 인자 객체 경로 — TranslationEngine.translate', (
   it('`|키=값` 문자열 경로도 값의 `$\'` 를 글자 그대로 넣는다', () => {
     // `&` 는 이 경로의 구분자라 `$'`(바꿈 패턴: 일치 뒤 글자)로 본다
     expect(engine.translate('common.select_item', ko, "|name=$'")).toBe("$' 선택");
-    expect(engine.translate('common.row_cell', ko, '|row={{r}}|column=판매가', { r: '{{column}}' })).toBe('{{column}} 판매가');
+    expect(engine.translate('common.row_cell', ko, '|row={{r}}|column=판매가', { r: '{{column}}' }, { paramSources: new Set(['{{r}}']) })).toBe('{{column}} 판매가');
   });
 
   // @scenario arg_shape=pipe_string, value_chars=plain

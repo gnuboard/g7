@@ -144,9 +144,9 @@
                                             "if": "{{post?.data?.category}}",
                                             "props": {
                                                 "className": "px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded truncate max-w-32",
-                                                "title": "{{post.data.category}}"
+                                                "title": "{{raw:post.data.category}}"
                                             },
-                                            "text": "{{post.data.category}}"
+                                            "text": "{{raw:post.data.category}}"
                                         },
                                         {
                                             "comment": "비밀글 아이콘",
@@ -248,7 +248,7 @@
                                             "name": "Avatar",
                                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
-                                                "author": "{{post?.data?.author}}",
+                                                "author": "{{raw:post?.data?.author}}",
                                                 "size": "md"
                                             }
                                         },
@@ -256,7 +256,7 @@
                                             "type": "composite",
                                             "name": "UserInfo",
                                             "props": {
-                                                "author": "{{post?.data?.author}}"
+                                                "author": "{{raw:post?.data?.author}}"
                                             }
                                         }
                                     ]
@@ -435,7 +435,7 @@
                                             "props": {
                                                 "className": "text-muted"
                                             },
-                                            "text": "{{post?.data?.parent?.author?.name || $t('board.unknown_author')}}"
+                                            "text": "{{raw:post?.data?.parent?.author?.name || $t('board.unknown_author')}}"
                                         },
                                         {
                                             "type": "basic",
@@ -476,9 +476,9 @@
                                     "if": "{{post?.data?.parent?.category}}",
                                     "props": {
                                         "className": "shrink-0 truncate max-w-32 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
-                                        "title": "{{post?.data?.parent?.category ?? ''}}"
+                                        "title": "{{raw:post?.data?.parent?.category ?? ''}}"
                                     },
-                                    "text": "{{post?.data?.parent?.category ?? ''}}"
+                                    "text": "{{raw:post?.data?.parent?.category ?? ''}}"
                                 },
                                 {
                                     "comment": "제목 (클릭 가능, 굵게)",
@@ -538,7 +538,7 @@
                                     "if": "{{post?.data?.parent?.status !== 'blinded' && !(post?.data?.parent?.is_secret && post?.data?.parent?.content === null)}}",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.data?.parent?.content ?? ''}}",
+                                        "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                         "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                     },
@@ -548,7 +548,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{post?.data?.parent?.content ?? ''}}",
+                                                "content": "{{raw:post?.data?.parent?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                             }
@@ -731,7 +731,7 @@
                                     "name": "html_content",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.data?.content ?? ''}}",
+                                        "content": "{{raw:post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none"
                                     },
@@ -741,7 +741,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{post?.data?.content ?? ''}}",
+                                                "content": "{{raw:post?.data?.content ?? ''}}",
                                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose dark:prose-invert max-w-none"
                                             }
@@ -1172,7 +1172,7 @@
                             "if": "{{post?.data?.status !== 'blinded' && post?.data?.content !== null}}",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{post?.data?.content ?? ''}}",
+                                "content": "{{raw:post?.data?.content ?? ''}}",
                                 "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                 "className": "prose dark:prose-invert max-w-none mb-6"
                             },
@@ -1182,7 +1182,7 @@
                                     "name": "HtmlContent",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.data?.content ?? ''}}",
+                                        "content": "{{raw:post?.data?.content ?? ''}}",
                                         "isHtml": "{{(post?.data?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose dark:prose-invert max-w-none mb-6"
                                     }
@@ -1198,7 +1198,7 @@
                             "props": {
                                 "className": "whitespace-pre-line text-sm text-muted border-t border-gray-200 dark:border-gray-700 pt-4 mt-6"
                             },
-                            "text": "{{post.data.author.signature}}"
+                            "text": "{{raw:post.data.author.signature}}"
                         },
                         {
                             "comment": "글쓴이 IP — 본문(서명까지) 아래 **오른쪽 끝**이다. 국내 게시판이 글 머리 메타 줄이 아니라\n          본문 끝 오른쪽에 IP 를 두는 관례를 따른다(2026-12-05 결정). 값이 있을 때만 그리고, 보일지 말지와\n          어디까지 가릴지는 서버가 정한다(게시판 설정·대상·관리 권한) — 화면은 받은 글자를 그대로 보인다.",

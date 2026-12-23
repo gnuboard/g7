@@ -22,7 +22,7 @@
               <success>
                 <set-state target="global" :isLanguagePackCheckingUpdates="false"/>
                 <!-- GitHub 최신 판 조회에 실패한 팩(details[].error)은 「확인하지 못함」이다 — 있으면 「모두 최신」을 띄우지 않고 경고로 알린다. -->
-                <toast if="{{!(response.data?.details ?? []).some(d =&gt; d.error) || response.data?.updates > 0}}" type="success" message="{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"/>
+                <toast if="{{!(response.data?.details ?? []).some(d =&gt; d.error) || response.data?.updates > 0}}" type="success" message="{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"/>
                 <toast if="{{(response.data?.details ?? []).some(d =&gt; d.error)}}" type="warning" message="$t:admin.language_packs.messages.check_updates_github_failed|count={{(response.data?.details ?? []).filter(d =&gt; d.error).length}}|names={{(response.data?.details ?? []).filter(d =&gt; d.error).map(d =&gt; d.identifier).join(', ')}}|reason={{(response.data?.details ?? []).filter(d =&gt; d.error)[0]?.error ?? ''}}"/>
                 <refetch-data-source dataSourceId="language_packs"/>
               </success>
@@ -65,7 +65,7 @@
               <success>
                 <set-state target="global" :isLanguagePackCheckingUpdates="false"/>
                 <!-- GitHub 최신 판 조회에 실패한 팩(details[].error)은 「확인하지 못함」이다 — 있으면 「모두 최신」을 띄우지 않고 경고로 알린다. -->
-                <toast if="{{!(response.data?.details ?? []).some(d =&gt; d.error) || response.data?.updates > 0}}" type="success" message="{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"/>
+                <toast if="{{!(response.data?.details ?? []).some(d =&gt; d.error) || response.data?.updates > 0}}" type="success" message="{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"/>
                 <toast if="{{(response.data?.details ?? []).some(d =&gt; d.error)}}" type="warning" message="$t:admin.language_packs.messages.check_updates_github_failed|count={{(response.data?.details ?? []).filter(d =&gt; d.error).length}}|names={{(response.data?.details ?? []).filter(d =&gt; d.error).map(d =&gt; d.identifier).join(', ')}}|reason={{(response.data?.details ?? []).filter(d =&gt; d.error)[0]?.error ?? ''}}"/>
                 <refetch-data-source dataSourceId="language_packs"/>
               </success>
@@ -197,7 +197,7 @@
         </input>
         <span>$t:admin.language_packs.filter.exclude_protected</span>
       </label>
-      <search-bar data-type="composite" data-ref="lp_search" name="search" placeholder="$t:admin.language_packs.search_placeholder" value="{{_local.filterSearch ?? query.search ?? ''}}" :showButton="true" class="w-72">
+      <search-bar data-type="composite" data-ref="lp_search" name="search" placeholder="$t:admin.language_packs.search_placeholder" value="{{raw:_local.filterSearch ?? query.search ?? ''}}" :showButton="true" class="w-72">
         <responsive on="portable" class="w-full"/>
         <on type="change">
           <!-- 검색어만은 즉시 조회하지 않고 담아 둔다 — 글자를 칠 때마다 주소가 바뀌면 뒤로 가기 이력이 글자 수만큼 쌓인다. -->

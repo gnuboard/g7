@@ -315,7 +315,7 @@
                                     "props": {
                                         "className": "paynhnkcp:font-mono paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100"
                                     },
-                                    "text": "{{kcp_status.data?.res_cd ?? '-'}}"
+                                    "text": "{{raw:kcp_status.data?.res_cd ?? '-'}}"
                                 },
                                 {
                                     "type": "basic",

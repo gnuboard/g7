@@ -46,11 +46,11 @@
             <tbody>
               <tr data-each="target in {{privacyTargets?.data?.data ?? []}}">
                 <td data-label="{{privacyTargets?.data?.columns?.title ?? ''}}">
-                  <a data-if="{{target.url}}" href="{{target.url}}" target="_blank" class="gdpr:text-blue-600 gdpr:dark:text-blue-400 gdpr:hover:underline">{{target.title}}</a>
-                  <span data-if="{{!target.url}}">{{target.title}}</span>
+                  <a data-if="{{target.url}}" href="{{target.url}}" target="_blank" class="gdpr:text-blue-600 gdpr:dark:text-blue-400 gdpr:hover:underline">{{raw:target.title}}</a>
+                  <span data-if="{{!target.url}}">{{raw:target.title}}</span>
                 </td>
-                <td data-label="{{privacyTargets?.data?.columns?.subtitle ?? ''}}" data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{target.subtitle ?? ''}}</td>
-                <td data-label="{{privacyTargets?.data?.columns?.context ?? ''}}" data-if="{{privacyTargets?.data?.columns?.context}}">{{target.context ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.subtitle ?? ''}}" data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{raw:target.subtitle ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.context ?? ''}}" data-if="{{privacyTargets?.data?.columns?.context}}">{{raw:target.context ?? ''}}</td>
                 <td data-label="{{privacyTargets?.data?.columns?.date ?? ''}}" data-if="{{privacyTargets?.data?.columns?.date}}" class="gdpr:tabular-nums">{{target.date ?? ''}}</td>
               </tr>
             </tbody>

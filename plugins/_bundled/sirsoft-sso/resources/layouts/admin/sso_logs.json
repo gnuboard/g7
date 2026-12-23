@@ -642,7 +642,7 @@
                         "props": {
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-sso/logs?page={page}",
-                            "data": "{{ssoAttempts?.data?.data}}",
+                            "data": "{{raw:ssoAttempts?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoAttempts?.data?.pagination?.current_page ?? 1}}",

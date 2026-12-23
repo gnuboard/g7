@@ -113,7 +113,7 @@
             <set-state target="global" productPicker.draft.search_field="{{$event.target.value}}"/>
           </on>
         </select>
-        <input data-ref="product_picker_keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_picker.search.keyword" placeholder="$t:sirsoft-ecommerce.admin.product_picker.search.keyword_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0" value="{{_global.productPicker?.draft?.search_keyword ?? ''}}">
+        <input data-ref="product_picker_keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_picker.search.keyword" placeholder="$t:sirsoft-ecommerce.admin.product_picker.search.keyword_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0" value="{{raw:_global.productPicker?.draft?.search_keyword ?? ''}}">
           <on type="change">
             <!-- 검색어 — 칸을 벗어날 때 담긴다 -->
             <set-state target="global" productPicker.draft.search_keyword="{{$event.target.value}}"/>

@@ -984,7 +984,7 @@
                                                                             "props": {
                                                                                 "className": "text-xs text-red-600 dark:text-red-400 truncate"
                                                                             },
-                                                                            "text": "{{entry.error_output ?? ''}}"
+                                                                            "text": "{{raw:entry.error_output ?? ''}}"
                                                                         }
                                                                     ]
                                                                 },

@@ -640,7 +640,7 @@
                                         "data-testid": "category-manager",
                                         "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:break-all"
                                     },
-                                    "text": "{{manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}"
+                                    "text": "{{raw:manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}"
                                 }
                             ]
                         }

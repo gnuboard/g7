@@ -37,8 +37,10 @@ axes:
     - admin_screen_title
     - required_vars_server
     - required_vars_engine
+    - raw_title_engine
 
 effects:
+  - raw_title_kept_verbatim                           # `{{raw:…}}` 제목 후보는 사용자가 쓴 글자 그대로 — 섞인 문구만 번역
   - server_title_rule_matches_fixture                 # 서버 규칙이 공용 판정 사례와 같은 답을 낸다
   - engine_title_rule_matches_fixture                 # 엔진 규칙이 공용 판정 사례와 같은 답을 낸다
   - server_substitute_matches_fixture                 # 서버 틀 치환이 공용 사례와 같다

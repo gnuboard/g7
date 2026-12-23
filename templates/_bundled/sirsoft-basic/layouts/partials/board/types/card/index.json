@@ -218,7 +218,7 @@
                             "props": {
                                 "scope": "sirsoft-board.posts",
                                 "name": "search",
-                                "value": "{{query.search || ''}}",
+                                "value": "{{raw:query.search || ''}}",
                                 "placeholder": "$t:board.search_placeholder",
                                 "submitEmpty": true,
                                 "showClear": true,
@@ -452,7 +452,7 @@
                                                     "props": {
                                                         "className": "inline-block truncate max-w-32 px-2 py-0.5 rounded-md text-sm font-medium bg-black/60 text-white backdrop-blur-sm"
                                                     },
-                                                    "text": "{{post?.category}}"
+                                                    "text": "{{raw:post?.category}}"
                                                 }
                                             ]
                                         },
@@ -569,10 +569,10 @@
                                     "name": "P",
                                     "if": "{{(post?.extra_fields ?? []).length > 0}}",
                                     "props": {
-                                        "title": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
+                                        "title": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
                                         "className": "mt-1 text-xs text-muted truncate"
                                     },
-                                    "text": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
+                                    "text": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
                                 },
                                 {
                                     "comment": "본문 요약 (비밀글 미열람/블라인드/삭제됨 제외)",
@@ -581,7 +581,7 @@
                                     "if": "{{post?.content_preview && !(post?.is_secret && !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.content_preview ?? ''}}",
+                                        "content": "{{raw:post?.content_preview ?? ''}}",
                                         "isHtml": false,
                                         "className": "text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"
                                     }
@@ -623,7 +623,7 @@
                                                     "name": "Avatar",
                                                     "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "size": "xs",
                                                         "className": "{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"
                                                     }
@@ -632,7 +632,7 @@
                                                     "type": "composite",
                                                     "name": "UserInfo",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "showDropdown": true,
                                                         "stopPropagation": true,
                                                         "className": "relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"

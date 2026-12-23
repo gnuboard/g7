@@ -5,6 +5,30 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.103.0] - 2026-12-23
+
+### Security
+
+- (engine-v1.103.0) `$t:키|이름={{식}}` 의 인자 식은 **화면 정의 원문에 글자 그대로 적힌 것만** 계산합니다(코어 7.2.3). 종전에는 바인딩을 푼 뒤의 문자열을 다시 훑어 계산했기 때문에, 회원 이름·글 제목 같은 데이터에 든 식도 계산됐습니다. 이제 데이터에서 온 식은 계산하지 않고 글자로 둡니다. 새 도우미 `helpers/translationParamSources.ts` 가 정의 원문(중첩 객체·배열·식 안쪽 조각 포함)에서 인자 식을 모으고(정의별 한 번, `$t:`·`|`·`{{` 가 모두 든 문자열만), `DynamicRenderer`(일반·반복·표 셀)·`RenderHelpers`·`ActionDispatcher`·`TemplateApp`·`DocumentTitle` 이 `TranslationOptions.paramSources` 로 넘깁니다. 서버 검색봇 렌더(`app/Seo/ExpressionEvaluator.php`·`ComponentHtmlMapper.php`)도 같은 규칙입니다.
+
+### Changed
+
+- (engine-v1.103.0) `resolveTranslations()` 를 `paramSources` 없이 부르면 인자 식을 계산하지 않습니다. 확장이 직접 부르며 식 인자를 넘기던 자리는 원문을 `paramSources` 로 함께 넘기세요. 값만 든 인자(`|count=3`)·`$t()`·`G7Core.t()` 는 종전과 같습니다. 데이터의 `$t:키`(식 인자 없음) 번역은 유지합니다 — 사용자 입력은 `{{raw:…}}` 로 묶습니다.
+
+### Fixed
+
+- (engine-v1.103.0) 탭 제목 후보(`meta.title`·`meta.seo.*`)가 `{{raw:식}}` 을 알아봅니다. 종전에는 접두사를 식의 일부로 읽어 평가에 실패했습니다. 글자와 섞인 값은 raw 구간 밖만 번역합니다.
+- (engine-v1.103.0) 확장 자리(`<extension-point>`)가 `{{raw:…}}` 로 넘긴 값을 받는 쪽이 다시 `{{raw:extensionPointProps.…}}` 로 읽으면 번역 면제 표식이 두 겹이 되어 표식 글자가 화면에 남던 것을 고쳤습니다. 표식은 한 겹만 두릅니다(`rawMarkers.test.ts`).
+- (engine-v1.103.0) `{{raw:이름}} {{raw:메일}}` 처럼 raw 바인딩 둘이 글자의 처음과 끝에 있으면 전체를 한 덩어리로 보아 가운데 표식 글자가 화면에 남고 사이의 `$t:` 가 번역되지 않던 것을 고쳤습니다. raw 구간마다 따로 다룹니다(`rawMarkers.test.ts`).
+- (engine-v1.103.0) 레이아웃 편집기가 번역 면제 바인딩(`{{raw:경로}}`)을 단일 데이터 연결로 읽습니다. 종전에는 「복합 바인딩(코드 편집)」으로 보아 데이터 바꾸기와 데이터소스 바로가기가 나오지 않았습니다. 편집기에서 데이터를 바꿔도 `raw:` 는 남습니다(`keepRawBinding`). 회귀 잠금 `rawBindingEditing.test.tsx`.
+- (engine-v1.103.0) 레이아웃 편집기가 조건·폴백·이어 붙이기가 든 `{{raw:식}}` 을 조각별 편집으로 엽니다. 종전에는 `raw:` 가 붙으면 코드 편집으로만 고칠 수 있었습니다. 조각에 넣은 문구는 `$t('키', { 이름: 값 })` 호출로 저장해 번역 면제 안에서도 문구로 보이고, 사용자 정의 번역 키의 사용 여부 판정도 이 호출을 셉니다.
+- (engine-v1.103.0) 레이아웃 편집기의 조각별 편집이 저장할 때 `(a ?? b) || c` 의 괄호와 `'글자' + (x ?? '')` 의 묶음, 문자열 안의 줄바꿈 표기(`\n`)를 잃던 것을 고쳤습니다.
+- (engine-v1.103.0) `setError` 핸들러가 이미 푼 메시지를 한 번 더 풀던 것을 없앴습니다.
+- (engine-v1.103.0) 반복·표 칸(`renderItemChildren`)이 글자와 섞인 `{{raw:…}}` 도 원문으로 둡니다. 종전에는 `({{raw:값}})` 처럼 쓰면 끼워 넣은 글자 전체를 번역해 값 안의 `$t:` 가 바뀌었습니다. 일반 렌더와 같이 raw 구간 밖만 번역합니다(`RenderHelpers.mixedRaw.test.tsx`). 검색봇 렌더러는 반대로 raw 가 섞이면 옆에 적힌 `$t:키` 까지 번역하지 않던 것을 같은 규칙으로 맞췄습니다.
+- (engine-v1.103.0) 액션 인자의 단일 바인딩(`{{식}}`) 결과가 `$t:` 로 시작하면 무조건 번역하던 것을, 식에 적힌 번역 키에서 온 결과일 때만 번역하도록 고쳤습니다(`isAuthoredTranslation`). 종전에는 회원 이름이나 입력 이벤트 값처럼 데이터가 번역 키 모양이면 `setState`·`apiCall` 인자에 번역된 문구가 담겼습니다. `{{값 ?? '$t:키'}}`·`{{'$t:키|이름=' + 값}}` 처럼 식에 적힌 키는 종전과 같습니다. 서버가 준 `$t:키` 를 액션 인자로 옮긴 뒤 번역되기를 기대한 확장은 표시하는 자리에서 번역하세요. 회귀 잠금 `ActionDispatcher.dataTranslationKey.test.ts`.
+
+회귀 잠금 `translationParamSources.test.ts`·`TranslationEngine.dataExpression.test.tsx`·`DocumentTitle.parity.test.ts`, 서버 `ExpressionEvaluatorTranslationParamTest`·`ComponentHtmlMapperTranslationLeakTest`.
+
 ## [engine-v1.102.1] - 2026-12-22
 
 ### Fixed

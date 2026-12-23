@@ -318,7 +318,7 @@
                                                         "type": "text",
                                                         "aria-label": "$t:common.row_cell|row={{claimAddGroup.name ?? ''}}|column={{$t('shop.additional_option_custom_text_label')}}",
                                                         "maxLength": 255,
-                                                        "value": "{{_local.changeProductAdditionalTexts?.[claimAddGroup.id] ?? ''}}",
+                                                        "value": "{{raw:_local.changeProductAdditionalTexts?.[claimAddGroup.id] ?? ''}}",
                                                         "placeholder": "$t:shop.additional_option_custom_text_placeholder",
                                                         "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                                                     }

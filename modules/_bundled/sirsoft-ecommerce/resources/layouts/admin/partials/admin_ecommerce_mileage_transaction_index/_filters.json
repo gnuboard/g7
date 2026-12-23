@@ -93,7 +93,7 @@
                             ],
                             "props": {
                                 "type": "text",
-                                "value": "{{_local.filter.searchKeyword ?? ''}}",
+                                "value": "{{raw:_local.filter.searchKeyword ?? ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.mileage_transactions.search.keyword_placeholder",
                                 "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10"
                             }

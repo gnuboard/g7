@@ -390,7 +390,7 @@ describe('타임세일 화면 식 파싱', () => {
             if (typeof v === 'string') {
                 for (const m of v.matchAll(/\{\{([\s\S]*?)\}\}(?!\})/g)) {
                     try {
-                        parseToAstCached(m[1]);
+                        parseToAstCached(m[1].replace(/^\s*raw:/, '')); // `raw:` 는 번역 면제 접두사라 식이 아니다
                     } catch (e) {
                         bad.push(m[1].slice(0, 80));
                     }
@@ -555,7 +555,7 @@ describe('상품별 할인 방식', () => {
 });
 
 describe('줄 방식 유도·미리보기·등급 줄 방식 전환·읽기 전용', () => {
-    // 상품 줄은 끌어 놓기 목록(sortable)이다 — 줄 원천 식은 sortable.source 에 있다(#1008 순서 끌기)
+    // 상품 줄은 끌어 놓기 목록(sortable)이다 — 줄 원천 식은 sortable.source 에 있다(순서 끌기)
     const row = findAll(productsPartial, (n) => !!n.sortable && JSON.stringify(n.sortable).includes('_lt:'))[0];
     const rowsOf = (form: Json): Json[] => ev(row.sortable.source, { _local: { form } });
 

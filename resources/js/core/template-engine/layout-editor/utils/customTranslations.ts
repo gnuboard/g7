@@ -171,7 +171,8 @@ export async function bulkDeleteCustomTranslations(
   }
 }
 
-const CUSTOM_KEY_RE = /\$t:(custom\.[A-Za-z0-9_\-]+\.\d+)/g;
+// `{{raw:…}}` 안의 문구는 `$t('custom.X.1')` 로 저장되므로 두 표기를 함께 센다.
+const CUSTOM_KEY_RE = /\$t(?::|\(\s*['"])(custom\.[A-Za-z0-9_\-]+\.\d+)/g;
 
 /**
  * 레이아웃 content 에서 참조되는 커스텀 키 집합을 수집한다 (백엔드
@@ -187,7 +188,7 @@ export function collectReferencedCustomKeys(content: unknown): Set<string> {
   const keys = new Set<string>();
   const walk = (value: unknown): void => {
     if (typeof value === 'string') {
-      if (value.includes('$t:custom.')) {
+      if (value.includes('$t') && value.includes('custom.')) {
         let m: RegExpExecArray | null;
         CUSTOM_KEY_RE.lastIndex = 0;
         while ((m = CUSTOM_KEY_RE.exec(value)) !== null) keys.add(m[1]);

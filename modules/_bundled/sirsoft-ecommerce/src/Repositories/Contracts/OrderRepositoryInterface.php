@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -451,4 +452,17 @@ interface OrderRepositoryInterface
      * @return int 바뀐 행 수
      */
     public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 상품 쿠폰 적용 점검에 쓸 주문을 묶음으로 읽어 넘깁니다. (조회 전용)
+     *
+     * 쿠폰 적용 기록이 있는 주문만 ID 순으로 읽는다. 주문 상품과 지금의 상품 분류(지운 상품 포함)를 함께 읽는다.
+     *
+     * @param  CarbonInterface|null  $from  주문일 시작 (없으면 처음부터)
+     * @param  CarbonInterface|null  $to  주문일 끝 (없으면 끝까지)
+     * @param  int  $size  한 묶음의 주문 수
+     * @param  callable(Collection<int, Order>): void  $callback  묶음을 받을 함수
+     * @return void 반환값 없음
+     */
+    public function chunkForCouponAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void;
 }

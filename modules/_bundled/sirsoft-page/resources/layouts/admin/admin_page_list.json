@@ -412,7 +412,7 @@
                                                                 "props": {
                                                                     "type": "text",
                                                                     "placeholder": "$t:sirsoft-page.admin.page.search_placeholder",
-                                                                    "value": "{{_local.filter.searchKeyword || ''}}",
+                                                                    "value": "{{raw:_local.filter.searchKeyword || ''}}",
                                                                     "className": "page-input page:flex-1 page:min-w-[120px]"
                                                                 }
                                                             }
@@ -608,7 +608,7 @@
                                         "props": {
                                             "type": "text",
                                             "placeholder": "$t:sirsoft-page.admin.page.search_placeholder",
-                                            "value": "{{_local.filter.searchKeyword || ''}}",
+                                            "value": "{{raw:_local.filter.searchKeyword || ''}}",
                                             "className": "page-input page:flex-1 page:min-w-[200px]"
                                         }
                                     },

@@ -284,7 +284,7 @@
                                     "props": {
                                         "searchResultsFor": "{{_global.boardBulkMembers?.searchTerm ?? ''}}",
                                         "value": "{{_global.boardBulkMembers?.userUuids ?? []}}",
-                                        "options": "{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                                        "options": "{{raw:[...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                         "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",
                                         "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                                         "className": "board:w-full",

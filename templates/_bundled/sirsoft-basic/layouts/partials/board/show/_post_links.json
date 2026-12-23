@@ -104,10 +104,10 @@
                                 "target": "_blank",
                                 "rel": "noopener noreferrer nofollow ugc",
                                 "data-testid": "post-link-anchor",
-                                "title": "{{link.url}}",
+                                "title": "{{raw:link.url}}",
                                 "className": "flex-1 min-w-0 truncate text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
                             },
-                            "text": "{{link.display_text}}"
+                            "text": "{{raw:link.display_text}}"
                         },
                         {
                             "type": "basic",

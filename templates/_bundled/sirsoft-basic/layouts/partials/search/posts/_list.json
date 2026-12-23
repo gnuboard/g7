@@ -50,7 +50,7 @@
                             ],
                             "props": {
                                 "href": "{{post?.url}}",
-                                "aria-label": "{{post?.title ?? ''}}",
+                                "aria-label": "{{raw:post?.title ?? ''}}",
                                 "className": "absolute inset-0 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400"
                             }
                         },
@@ -78,7 +78,7 @@
                                     "name": "HtmlContent",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{post?.title_highlighted ?? post?.title}}",
+                                        "content": "{{raw:post?.title_highlighted ?? post?.title}}",
                                         "className": "min-w-0 wrap-anywhere font-medium text-gray-900 dark:text-white [&_mark]:bg-yellow-200 [&_mark]:dark:bg-yellow-500/40 [&_mark]:px-0.5 [&_mark]:rounded"
                                     }
                                 },
@@ -105,7 +105,7 @@
                             "if": "{{post?.content_preview}}",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{post?.content_preview_highlighted ?? post?.content_preview}}",
+                                "content": "{{raw:post?.content_preview_highlighted ?? post?.content_preview}}",
                                 "isHtml": "{{post?.content_preview_highlighted ? true : (post?.content_mode ?? 'text') === 'html'}}",
                                 "className": "text-sm text-gray-600 dark:text-gray-400 mb-2 line-clamp-2 [&_mark]:bg-yellow-200 [&_mark]:dark:bg-yellow-500/40 [&_mark]:px-0.5 [&_mark]:rounded"
                             }
@@ -121,7 +121,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{post?.author_name}}"
+                                    "text": "{{raw:post?.author_name}}"
                                 },
                                 {
                                     "type": "basic",

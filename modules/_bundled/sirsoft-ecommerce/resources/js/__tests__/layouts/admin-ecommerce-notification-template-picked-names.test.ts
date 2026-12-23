@@ -33,7 +33,7 @@ function findAll(node: unknown, pred: (n: Json) => boolean, acc: Json[] = []): J
 
 /** `{{ … }}` 한 덩어리 바인딩을 값으로 평가한다. */
 function evalBinding(binding: string, context: Json): unknown {
-  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{|\}\}$/g, ''), context);
+  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{(?:raw:)?|\}\}$/g, ''), context);
 }
 
 const dropdowns = findAll(modal, (n) => n.name === 'SearchableDropdown');

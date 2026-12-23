@@ -9,7 +9,7 @@
           <set-state target="global" claimRequestEditReasonCode="{{$event.target.value}}"/>
         </on>
       </select>
-      <textarea data-ref="cre_003_detail" name="reasonDetail" :rows="3" :maxLength="1000" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.request_edit.detail_placeholder" value="{{_global.claimRequestEditReasonDetail ?? ''}}">
+      <textarea data-ref="cre_003_detail" name="reasonDetail" :rows="3" :maxLength="1000" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.request_edit.detail_placeholder" value="{{raw:_global.claimRequestEditReasonDetail ?? ''}}">
         <on type="change">
           <!-- 사유 상세 입력값을 _global 에 둔다 — 사유와 같은 이유 -->
           <set-state target="global" claimRequestEditReasonDetail="{{$event.target.value}}"/>

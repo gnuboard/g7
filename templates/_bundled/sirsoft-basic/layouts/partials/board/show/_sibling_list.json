@@ -87,7 +87,7 @@
                                     "props": {
                                         "className": "hidden"
                                     },
-                                    "text": "{{sibling.author?.name ?? ''}}"
+                                    "text": "{{raw:sibling.author?.name ?? ''}}"
                                 },
                                 {
                                     "id": "sibling_list_date_{{siblingIdx}}",

@@ -112,7 +112,7 @@ class GateMembershipGuardTest extends LayoutMarkupTestCase
         //    KG이니시스 매니페스트(`security-callback-defense`)에 등재해 `VbankNotifyReplayTest` 1행을 해소했다.
         'modules/_bundled/sirsoft-board/tests/Unit/Benchmark/ListIndexCoverageTest.php' => '성능 계측 트랙 소유 (목록 프로파일 ↔ 인덱스 선언 대조).',
         'modules/_bundled/sirsoft-board/tests/Unit/Repositories/UserCommentedActivityDeferredJoinTest.php' => '목록 지연 조인 트랙 소유 (그룹 쿼리 총 건수·컬럼 프루닝).',
-        'modules/_bundled/sirsoft-ecommerce/tests/Feature/Identity/CheckoutVerificationGuardTest.php' => '이커머스 IDV 트랙 소유 (체크아웃 본인인증 게이트).',
+        //    이커머스 매니페스트(`checkout-verification-guard`)에 등재해 `CheckoutVerificationGuardTest` 1행을 해소했다.
         'modules/_bundled/sirsoft-ecommerce/tests/Unit/Benchmark/ListIndexCoverageTest.php' => '성능 계측 트랙 소유 (목록 프로파일 ↔ 인덱스 선언 대조).',
         'modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/PgProviderSupportedMethodsVocabularyTest.php' => 'PG 트랙 소유 (결제수단 어휘 일치).',
         'modules/_bundled/sirsoft-page/tests/Unit/Benchmark/ListIndexCoverageTest.php' => '성능 계측 트랙 소유 (목록 프로파일 ↔ 인덱스 선언 대조).',

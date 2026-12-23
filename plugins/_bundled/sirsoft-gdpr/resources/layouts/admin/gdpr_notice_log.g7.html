@@ -50,7 +50,7 @@
           </on>
         </select>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-gdpr/notice-log?page={page}" data-type="composite" data-ref="gdpr_notice_log_grid" data="{{gdprNoticeLog?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{gdprNoticeLog?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" :selectable="false" idField="id" serverHasMorePages="{{gdprNoticeLog?.data?.pagination?.has_more_pages ?? false}}" emptyMessage="{{gdprNoticeLog === undefined ? '' : (gdprNoticeLog === null ? $t('sirsoft-gdpr.common.list_load_failed') : $t('sirsoft-gdpr.annual_notice.empty'))}}">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-gdpr/notice-log?page={page}" data-type="composite" data-ref="gdpr_notice_log_grid" data="{{raw:gdprNoticeLog?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{gdprNoticeLog?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" :selectable="false" idField="id" serverHasMorePages="{{gdprNoticeLog?.data?.pagination?.has_more_pages ?? false}}" emptyMessage="{{gdprNoticeLog === undefined ? '' : (gdprNoticeLog === null ? $t('sirsoft-gdpr.common.list_load_failed') : $t('sirsoft-gdpr.annual_notice.empty'))}}">
         <blur-until-loaded sources="gdprNoticeLog"/>
         <responsive on="mobile" visibleColumns="{{['created_at', 'user_id', 'status_label', 'is_test']}}"/>
         <column field="created_at" header="$t:sirsoft-gdpr.annual_notice.created_at" :sortable="false"/>
@@ -72,10 +72,10 @@
                     </case>
                   </switch>
                 </on>
-                <span title="{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline">{{row.user?.name ?? '-'}}</span>
+                <span title="{{raw:[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline">{{raw:row.user?.name ?? '-'}}</span>
               </action-menu>
               <!-- 실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="gdpr:sr-only">{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
+              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="gdpr:sr-only">{{raw:$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
               <!-- 완전 삭제된 회원은 연결이 끊겨 이력만 남는다 -->
               <span data-if="{{!row.user?.uuid}}" class="gdpr-text-body">-</span>
             </div>

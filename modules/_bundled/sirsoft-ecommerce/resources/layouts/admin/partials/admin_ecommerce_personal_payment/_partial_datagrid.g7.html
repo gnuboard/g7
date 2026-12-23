@@ -81,7 +81,7 @@
       </div>
     </div>
     <div data-ref="personal_payment_datagrid_card" class="ecommerce:p-0">
-      <data-grid data-type="composite" data-ref="personal_payment_datagrid" pageHref="/admin/ecommerce/personal-payment?page={page}" :pageHrefMergeQuery="true" rowLabelField="payment_number" idField="id" data="{{personal_payments?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{_local.visibleColumns || []}}" :responsiveBreakpoint="768" emptyMessage="{{personal_payments === undefined ? '' : $t((query.search_keyword || query['status[]'] || query['payment_method[]'] || query.start_date || query.user_uuid || query.min_amount || query.max_amount || query.order_link || query.recipient_type) ? 'sirsoft-ecommerce.admin.personal_payment.table.empty_filtered' : 'sirsoft-ecommerce.admin.personal_payment.table.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{personal_payments?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{personal_payments?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{personal_payments?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
+      <data-grid data-type="composite" data-ref="personal_payment_datagrid" pageHref="/admin/ecommerce/personal-payment?page={page}" :pageHrefMergeQuery="true" rowLabelField="payment_number" idField="id" data="{{raw:personal_payments?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{_local.visibleColumns || []}}" :responsiveBreakpoint="768" emptyMessage="{{personal_payments === undefined ? '' : $t((query.search_keyword || query['status[]'] || query['payment_method[]'] || query.start_date || query.user_uuid || query.min_amount || query.max_amount || query.order_link || query.recipient_type) ? 'sirsoft-ecommerce.admin.personal_payment.table.empty_filtered' : 'sirsoft-ecommerce.admin.personal_payment.table.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{personal_payments?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{personal_payments?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{personal_payments?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
         <blur-until-loaded sources="personal_payments"/>
         <column field="payment_number" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.payment_number" width="160px" :sortable="false" :required="true">
           <cell>
@@ -106,7 +106,7 @@
           <cell>
             <!-- 비회원 받는 사람 — 회원 메뉴가 없다 -->
             <div data-if="{{row.recipient?.type !== 'member'}}" class="ecommerce:min-w-0">
-              <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block">{{row.recipient?.name || '-'}}</span>
+              <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block">{{raw:row.recipient?.name || '-'}}</span>
               <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:block">$t:defer:sirsoft-ecommerce.admin.personal_payment.table.recipient_sub|type={{$t('sirsoft-ecommerce.admin.personal_payment.common.recipient_type.guest')}}|phone={{row.recipient?.phone_masked || ''}}</span>
             </div>
             <!-- 회원 받는 사람 — 이 회원으로 검색·회원 정보 메뉴 -->
@@ -129,7 +129,7 @@
               <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors">
                 <icon name="fa-regular fa-user" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
                 <div class="ecommerce:min-w-0 ecommerce:flex-1">
-                  <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{row.recipient?.name || row.recipient?.user_name || '-'}}</span>
+                  <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{raw:row.recipient?.name || row.recipient?.user_name || '-'}}</span>
                   <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:block">$t:defer:sirsoft-ecommerce.admin.personal_payment.table.recipient_sub|type={{$t('sirsoft-ecommerce.admin.personal_payment.common.recipient_type.member')}}|phone={{row.recipient?.phone_masked || ''}}</span>
                 </div>
               </div>
@@ -199,7 +199,7 @@
         </column>
         <column field="creator" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.creator" width="110px" :sortable="false" :required="false">
           <cell>
-            <span>{{row.creator_name || '-'}}</span>
+            <span>{{raw:row.creator_name || '-'}}</span>
           </cell>
         </column>
         <column field="tax_type" header="$t:sirsoft-ecommerce.admin.personal_payment.columns.tax_type" width="80px" :sortable="false" :required="false">

@@ -498,7 +498,7 @@
               </on>
             </select>
             <div class="ecommerce:flex-1 ecommerce:min-w-64 ecommerce:relative">
-              <input type="text" placeholder="$t:sirsoft-ecommerce.admin.product_review.search.placeholder" class="ecommerce-input ecommerce:pr-10" value="{{_local.filter.searchKeyword ?? ''}}">
+              <input type="text" placeholder="$t:sirsoft-ecommerce.admin.product_review.search.placeholder" class="ecommerce-input ecommerce:pr-10" value="{{raw:_local.filter.searchKeyword ?? ''}}">
                 <on type="change">
                   <!-- 검색어도 담아만 둔다 -->
                   <set-state target="local">
@@ -676,7 +676,7 @@
         </div>
       </div>
       <div data-ref="table_container" class="ecommerce:overflow-hidden ecommerce:mb-4">
-        <data-grid data-type="composite" rowLabelField="product.name" selectedCountText="" data-ref="review_datagrid" data="{{reviews.data?.data ?? []}}" idField="id" selectable="{{reviews.data?.abilities?.can_update === true}}" selectionScope="page" selectedIds="{{_local.selectedReviews ?? []}}" :expandable="true" expandedRowIds="{{_local.expandedRows ?? []}}" visibleColumns="{{_local.visibleColumns ?? []}}" emptyMessage="{{reviews === undefined ? '' : $t('sirsoft-ecommerce.admin.product_review.table.empty')}}">
+        <data-grid data-type="composite" rowLabelField="product.name" selectedCountText="" data-ref="review_datagrid" data="{{raw:reviews.data?.data ?? []}}" idField="id" selectable="{{reviews.data?.abilities?.can_update === true}}" selectionScope="page" selectedIds="{{_local.selectedReviews ?? []}}" :expandable="true" expandedRowIds="{{_local.expandedRows ?? []}}" visibleColumns="{{_local.visibleColumns ?? []}}" emptyMessage="{{reviews === undefined ? '' : $t('sirsoft-ecommerce.admin.product_review.table.empty')}}">
           <blur-until-loaded sources="reviews"/>
           <prop name="expandContext">
             <field name="rowId" value="{{row.id}}"/>
@@ -704,7 +704,7 @@
           <column field="content" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.content" width="200px" :sortable="false">
             <cell>
               <!-- HTML 본문(다른 쇼핑몰에서 이관한 후기)은 태그를 걷어 낸 글자만 한 줄로 보인다 -->
-              <div class="ecommerce:w-full ecommerce:max-w-[200px] ecommerce:truncate ecommerce-text-primary" title="{{row.content_plain ?? row.content ?? ''}}">{{row.content_plain ?? row.content ?? ''}}</div>
+              <div class="ecommerce:w-full ecommerce:max-w-[200px] ecommerce:truncate ecommerce-text-primary" title="{{raw:row.content_plain ?? row.content ?? ''}}">{{raw:row.content_plain ?? row.content ?? ''}}</div>
             </cell>
           </column>
           <column field="rating" header="$t:sirsoft-ecommerce.admin.product_review.table.columns.rating" width="100px" :sortable="false">
@@ -736,16 +736,16 @@
                       </case>
                     </switch>
                   </on>
-                  <span title="{{[(row.author_real_name ?? row.user?.real_name) ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{row.user?.name ?? ''}}</span>
+                  <span title="{{raw:[(row.author_real_name ?? row.user?.real_name) ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{raw:row.user?.name ?? ''}}</span>
                 </action-menu>
                 <!-- 회원이 없는 후기(다른 쇼핑몰에서 이관) — 저장된 작성자 이름 그대로 + 「이관」 표시 -->
                 <span data-if="{{!row.user_id}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-medium">
-                  <span>{{row.author_name ?? row.user?.name ?? ''}}</span>
+                  <span>{{raw:row.author_name ?? row.user?.name ?? ''}}</span>
                   <span data-if="{{row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.product_review.table.imported)</span>
                   <span data-if="{{!row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.order.detail.order_info.non_member)</span>
                 </span>
                 <!-- 실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다. -->
-                <span data-if="{{!!(row.author_real_name ?? row.user?.real_name)}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}" class="ecommerce:sr-only">{{row.author_real_name ?? row.user?.real_name}}</span>
+                <span data-if="{{!!(row.author_real_name ?? row.user?.real_name)}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}" class="ecommerce:sr-only">{{raw:row.author_real_name ?? row.user?.real_name}}</span>
               </div>
             </cell>
           </column>
@@ -842,9 +842,9 @@
                     <div class="ecommerce:space-y-3 ecommerce:text-sm">
                       <div class="ecommerce:flex ecommerce:justify-between">
                         <span class="ecommerce-text-label-subtle">$t:sirsoft-ecommerce.admin.product_review.detail.purchase_info.reviewer</span>
-                        <span data-if="{{!!row.user_id}}" class="ecommerce-text-primary ecommerce:font-medium">{{`${row.user?.name ?? ''} (${row.user?.email ?? ''})`}}</span>
+                        <span data-if="{{!!row.user_id}}" class="ecommerce-text-primary ecommerce:font-medium">{{raw:`${row.user?.name ?? ''} (${row.user?.email ?? ''})`}}</span>
                         <span data-if="{{!row.user_id}}" class="ecommerce-text-primary ecommerce:font-medium">
-                          <span>{{row.author_name ?? row.user?.name ?? ''}}</span>
+                          <span>{{raw:row.author_name ?? row.user?.name ?? ''}}</span>
                           <span data-if="{{row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.product_review.table.imported)</span>
                           <span data-if="{{!row.is_imported}}" class="ecommerce-text-muted ecommerce:ml-1">($t:sirsoft-ecommerce.admin.order.detail.order_info.non_member)</span>
                         </span>
@@ -882,9 +882,9 @@
                     <div class="ecommerce:px-4 ecommerce:py-3">
                       <!-- 반려 사유 — 작성자에게도 같은 글이 보인다 -->
                       <p data-if="{{row.status === 'rejected' &amp;&amp; !!row.reject_reason}}" data-ref="reject_reason_{{row.id}}" class="ecommerce:text-sm ecommerce:mb-3 ecommerce:text-red-700 ecommerce:dark:text-red-300 ecommerce:whitespace-pre-line ecommerce:break-words">$t:defer:sirsoft-ecommerce.admin.product_review.detail.reject_reason|reason={{row.reject_reason}}</p>
-                      <div data-if="{{row.content_mode !== 'html'}}" class="ecommerce-text-primary ecommerce:mb-4">{{row.content ?? ''}}</div>
+                      <div data-if="{{row.content_mode !== 'html'}}" class="ecommerce-text-primary ecommerce:mb-4">{{raw:row.content ?? ''}}</div>
                       <!-- HTML 본문(다른 쇼핑몰에서 이관한 후기) — 서버가 저장 때 정화했고 컴포넌트가 한 번 더 정화한다 -->
-                      <html-content data-if="{{row.content_mode === 'html'}}" data-type="composite" content="{{row.content ?? ''}}" :isHtml="true" class="ecommerce-text-primary ecommerce:mb-4 ecommerce:prose ecommerce:prose-sm ecommerce:dark:prose-invert ecommerce:max-w-none"/>
+                      <html-content data-if="{{row.content_mode === 'html'}}" data-type="composite" content="{{raw:row.content ?? ''}}" :isHtml="true" class="ecommerce-text-primary ecommerce:mb-4 ecommerce:prose ecommerce:prose-sm ecommerce:dark:prose-invert ecommerce:max-w-none"/>
                       <!-- 첨부 이미지 레이블 -->
                       <div data-if="{{rowImageCount > 0}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:mt-2 ecommerce-text-tertiary">
                         <icon name="image" size="sm"/>
@@ -1008,7 +1008,7 @@
                     <!-- 카드 푸터: 메타(관리자명·답변일) + 수정/삭제 버튼 (보기 모드) -->
                     <div data-if="{{_local.editingReviewId !== row.id}}" class="ecommerce-flex-between ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50">
                       <!-- 이관한 답변은 등록 관리자가 없다 — 관리자 이름·이메일 칸을 빼고 답변일만 -->
-                      <span class="ecommerce-text-secondary ecommerce:text-xs">{{`${row.reply_admin ? (row.reply_admin?.name ?? '') + ' (' + (row.reply_admin?.email ?? '') + ') · ' : ''}${row.replied_at ?? ''}${row.reply_updated_at ? ' · ' + $t('sirsoft-ecommerce.admin.product_review.detail.customer_review.updated_at_label') + row.reply_updated_at : ''}`}}</span>
+                      <span class="ecommerce-text-secondary ecommerce:text-xs">{{raw:`${row.reply_admin ? (row.reply_admin?.name ?? '') + ' (' + (row.reply_admin?.email ?? '') + ') · ' : ''}${row.replied_at ?? ''}${row.reply_updated_at ? ' · ' + $t('sirsoft-ecommerce.admin.product_review.detail.customer_review.updated_at_label') + row.reply_updated_at : ''}`}}</span>
                       <div class="ecommerce:flex ecommerce:gap-2 ecommerce:shrink-0">
                         <!-- 답글 고치기 — 어느 행이 편집 중인지 id 로 표시하고 지금 답글을 입력칸에 옮겨 담는다(행마다 폼을 따로 두지 않고 한 벌을 돌려 쓴다) -->
                         <button data-ref="review_reply_edit_button" type="button" class="ecommerce-btn ecommerce-btn-sm ecommerce-btn-outline" disabled="{{row.abilities?.can_update !== true}}">

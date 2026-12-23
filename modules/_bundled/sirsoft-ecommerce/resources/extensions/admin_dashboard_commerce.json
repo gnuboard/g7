@@ -987,7 +987,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
                                                                     },
-                                                                    "text": "{{(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}"
+                                                                    "text": "{{raw:(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}"
                                                                 }
                                                             ]
                                                         }
@@ -1118,7 +1118,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400"
                                                                     },
-                                                                    "text": "{{(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}"
+                                                                    "text": "{{raw:(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}"
                                                                 }
                                                             ]
                                                         }

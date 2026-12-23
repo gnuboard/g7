@@ -258,4 +258,12 @@ interface CouponRepositoryInterface
      * @return Collection<int, Coupon> 쿠폰 (id·name·total_quantity·issued_count 만)
      */
     public function getRunningOut(CarbonInterface $now, int $limit): Collection;
+
+    /**
+     * 쿠폰을 적용 상품·분류와 함께 ID 키 맵으로 조회합니다. 삭제한 쿠폰도 포함합니다.
+     *
+     * @param  array<int, int>  $ids  쿠폰 ID
+     * @return Collection<int, Coupon> ID 를 키로 하는 쿠폰 컬렉션
+     */
+    public function findWithTargetsIncludingTrashed(array $ids): Collection;
 }

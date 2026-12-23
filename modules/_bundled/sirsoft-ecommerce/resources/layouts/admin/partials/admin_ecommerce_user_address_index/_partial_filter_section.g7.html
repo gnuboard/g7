@@ -30,7 +30,7 @@
             <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input type="text" name="searchKeyword" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" placeholder="$t:sirsoft-ecommerce.admin.user_addresses.search.placeholder" value="{{_local.filter.searchKeyword || ''}}">
+        <input type="text" name="searchKeyword" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" placeholder="$t:sirsoft-ecommerce.admin.user_addresses.search.placeholder" value="{{raw:_local.filter.searchKeyword || ''}}">
           <responsive on="portable" class="ecommerce-input ecommerce:flex-1"/>
           <on type="change">
             <!-- 타이핑은 담기만 한다 — 실제 조회는 Enter 나 검색 버튼이다. -->
@@ -73,7 +73,7 @@
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.user_addresses.filter.member</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:flex-1">
-          <searchable-dropdown data-type="composite" data-ref="member_filter_dropdown" aria-label="$t:sirsoft-ecommerce.admin.user_addresses.filter.member" :multiple="true" options="{{(_local.memberSearchResultsKeyword ?? null) === (_local.memberSearchKeyword ?? '').trim() ? (_local.memberSearchResults ?? []) : []}}" value="{{_local.filter.memberUuids ?? []}}" triggerLabel="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_select" selectedCountLabel="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_selected_count" searchPlaceholder="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_search_initial" class="ecommerce:w-64">
+          <searchable-dropdown data-type="composite" data-ref="member_filter_dropdown" aria-label="$t:sirsoft-ecommerce.admin.user_addresses.filter.member" :multiple="true" options="{{raw:(_local.memberSearchResultsKeyword ?? null) === (_local.memberSearchKeyword ?? '').trim() ? (_local.memberSearchResults ?? []) : []}}" value="{{_local.filter.memberUuids ?? []}}" triggerLabel="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_select" selectedCountLabel="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_selected_count" searchPlaceholder="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.user_addresses.filter.member_search_initial" class="ecommerce:w-64">
             <on event="onSearch">
               <!-- 응답을 그대로 쓰지 않고 `{value,label,description}` 으로 접는다 — 드롭다운이 그 세 키만 읽는다.
                    실패하면 이전 결과를 남기지 않고 비운다(방금 친 검색어와 맞지 않는 목록이 붙어 있게 된다).
@@ -103,7 +103,7 @@ $t:sirsoft-ecommerce.admin.user_addresses.filter.member</span>
           </searchable-dropdown>
           <div data-ref="member_filter_chips" data-if="{{(_local.filter?.memberOptions ?? []).length > 0}}" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-1">
             <div data-each="member, memberIndex in {{_local.filter?.memberOptions ?? []}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:text-xs ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:text-gray-700 ecommerce:dark:text-gray-200 ecommerce:rounded-full">
-              <span>{{member.label}}</span>
+              <span>{{raw:member.label}}</span>
               <button type="button" class="ecommerce-text-muted ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200" aria-label="$t:sirsoft-ecommerce.common.remove">
                 <on type="click">
                   <!-- 칩 하나만 뗀다 — 두 칸(uuid·이름표)을 같은 손짓으로 함께 줄여야 어긋나지 않는다 -->

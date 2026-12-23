@@ -425,7 +425,7 @@
                                                 "props": {
                                                     "pageHref": "/admin/analytics/bots?page={page}",
                                                     "pageHrefMergeQuery": true,
-                                                    "data": "{{analytics_bots?.data?.data ?? []}}",
+                                                    "data": "{{raw:analytics_bots?.data?.data ?? []}}",
                                                     "pagination": true,
                                                     "serverSidePagination": true,
                                                     "serverCurrentPage": "{{+(query.page || 1)}}",
@@ -448,7 +448,7 @@
                                                                     "props": {
                                                                         "className": "text-heading"
                                                                     },
-                                                                    "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                                    "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                                 }
                                                             ]
                                                         },
@@ -659,7 +659,7 @@
                                                     "data_sources": "analytics_bots"
                                                 },
                                                 "props": {
-                                                    "data": "{{analytics_bots?.data?.recent_hits ?? []}}",
+                                                    "data": "{{raw:analytics_bots?.data?.recent_hits ?? []}}",
                                                     "pagination": true,
                                                     "pageSize": 10,
                                                     "idField": "id",
@@ -678,7 +678,7 @@
                                                                     "props": {
                                                                         "className": "text-heading"
                                                                     },
-                                                                    "text": "{{row.bot_name ?? '-'}}"
+                                                                    "text": "{{raw:row.bot_name ?? '-'}}"
                                                                 }
                                                             ]
                                                         },
@@ -692,7 +692,7 @@
                                                                     "props": {
                                                                         "className": "text-body break-all"
                                                                     },
-                                                                    "text": "{{row.url ?? '-'}}"
+                                                                    "text": "{{raw:row.url ?? '-'}}"
                                                                 }
                                                             ]
                                                         },

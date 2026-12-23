@@ -57,6 +57,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
 
     /**
      * 설정 상한을 넘는 담기는 차단되는지 테스트합니다.
+     *
+     * @scenario entry=bulk_add
+     *
+     * @effects cart_line_quantity_limit_blocks_over_setting
+     *
+     * @return void 반환값 없음
      */
     public function test_add_over_cart_quantity_limit_is_blocked(): void
     {
@@ -80,6 +86,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * 기존 수량과 합산해 상한을 넘으면 차단되는지 테스트합니다.
      *
      * 필드 규칙(`max:`)은 이번 요청분만 보므로 누적 경로는 서버가 따로 판정해야 한다.
+     *
+     * @scenario entry=bulk_add
+     *
+     * @effects cart_line_quantity_limit_blocks_over_setting
+     *
+     * @return void 반환값 없음
      */
     public function test_accumulated_quantity_over_limit_is_blocked(): void
     {
@@ -103,6 +115,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
 
     /**
      * 상한과 정확히 같은 합산 수량은 통과하는지 테스트합니다 (경계).
+     *
+     * @scenario entry=bulk_add
+     *
+     * @effects cart_line_quantity_at_setting_is_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_accumulated_quantity_at_limit_passes(): void
     {
@@ -130,6 +148,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
 
     /**
      * 담기 경로에서 구매수량 한도가 강제되는지 테스트합니다.
+     *
+     * @scenario entry=bulk_add
+     *
+     * @effects bulk_add_blocks_above_max_with_existing
+     *
+     * @return void 반환값 없음
      */
     public function test_add_to_cart_enforces_purchase_quantity_limit(): void
     {
@@ -155,6 +179,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=change_option
      *
      * @effects change_option_blocks_above_max_qty
+     *
+     * @return void 반환값 없음
      */
     public function test_change_option_enforces_purchase_quantity_limit(): void
     {
@@ -175,6 +201,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
 
     /**
      * 한도 이내 옵션 변경은 통과하는지 테스트합니다.
+     *
+     * @scenario entry=change_option
+     *
+     * @effects change_option_within_limit_is_accepted
+     *
+     * @return void 반환값 없음
      */
     public function test_change_option_within_limit_passes(): void
     {
@@ -199,6 +231,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * 규칙은 `config('sirsoft-ecommerce.cart.max_quantity')` 를 읽는데 안내 문구가 다른 숫자를
      * 고정하고 있으면, 사용자는 "최대 N개까지 가능" 이라는 안내를 보면서 그보다 적은 수량에서
      * 차단당한다 — 차단 사유와 안내가 서로 다른 말을 하는 상태다.
+     *
+     * @scenario entry=bulk_add
+     *
+     * @effects cart_line_quantity_message_states_setting
+     *
+     * @return void 반환값 없음
      */
     public function test_quantity_limit_message_states_the_configured_limit(): void
     {
@@ -230,6 +268,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * 비회원 병합은 예외 대신 상한까지 클램프하고 조정 내역을 남기는지 테스트합니다.
      *
      * 로그인 시 자동 병합이라 예외를 던지면 로그인 자체가 실패한다.
+     *
+     * @scenario entry=guest_merge
+     *
+     * @effects guest_merge_clamps_to_cart_quantity_setting
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_merge_clamps_instead_of_throwing(): void
     {
@@ -266,6 +310,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=guest_merge
      *
      * @effects guest_merge_reports_clamp_adjustments
+     *
+     * @return void 반환값 없음
      */
     public function test_merge_endpoint_exposes_clamp_adjustments(): void
     {
@@ -304,6 +350,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=guest_merge
      *
      * @effects guest_merge_clamps_to_product_limit
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_merge_clamps_to_product_purchase_limit(): void
     {
@@ -347,6 +395,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=guest_merge
      *
      * @effects guest_merge_limit_counts_existing_lines
+     *
+     * @return void 반환값 없음
      */
     public function test_guest_merge_limit_counts_existing_member_cart_lines(): void
     {
@@ -396,6 +446,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=reorder
      *
      * @effects reorder_skips_items_over_limit_with_reason
+     *
+     * @return void 반환값 없음
      */
     public function test_reorder_skips_items_over_purchase_limit_with_reason(): void
     {
@@ -432,6 +484,8 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      * @scenario entry=guest_merge
      *
      * @effects guest_merge_clamps_to_product_limit
+     *
+     * @return void 반환값 없음
      */
     public function test_login_with_over_limit_guest_cart_succeeds_and_merges_clamped(): void
     {
@@ -474,6 +528,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
 
     /**
      * 한도 이내 항목은 재주문으로 정상 담기는지 테스트합니다 (제외 로직이 과잉 차단하지 않음).
+     *
+     * @scenario entry=reorder
+     *
+     * @effects reorder_adds_items_within_limit
+     *
+     * @return void 반환값 없음
      */
     public function test_reorder_adds_items_within_purchase_limit(): void
     {
@@ -502,6 +562,12 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
      *
      * 수정 전: `dbank.due_days` 를 클라이언트가 보내면 그대로 반영되어 자동취소 스케줄러와
      * 안내 기한이 어긋났다. VBANK 는 이미 서버 설정 단일 SSoT 였다.
+     *
+     * @scenario surface=order_create, active_account=present
+     *
+     * @effects deposit_due_date_follows_settings
+     *
+     * @return void 반환값 없음
      */
     public function test_dbank_due_date_uses_server_setting_not_client_input(): void
     {
@@ -511,7 +577,10 @@ class CartQuantityAndPurchaseLimitTest extends ModuleTestCase
         if (! is_dir($settingsDir)) {
             mkdir($settingsDir, 0755, true);
         }
-        file_put_contents($settingsDir.'/order_settings.json', json_encode(['auto_cancel_days' => 1]));
+        file_put_contents($settingsDir.'/order_settings.json', json_encode([
+            'auto_cancel_days' => 1,
+            'bank_accounts' => [['bank_code' => 'KB', 'account_number' => '123-456-789012', 'account_holder' => '주식회사 테스트', 'is_active' => true]],
+        ]));
 
         try {
             $option = $this->makeOption();

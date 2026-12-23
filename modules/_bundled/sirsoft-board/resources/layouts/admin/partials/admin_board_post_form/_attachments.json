@@ -91,7 +91,7 @@
                                 "id": null
                             },
                             "triggerEvent": "upload:board_attachments",
-                            "initialFiles": "{{form_meta?.data?.attachments ?? []}}",
+                            "initialFiles": "{{raw:form_meta?.data?.attachments ?? []}}",
                             "disabled": "{{!!(_computed.isReadOnly || form_meta?.data?.board?.user_abilities?.can_upload !== true)}}",
                             "autoUpload": false,
                             "ui": {
@@ -154,7 +154,7 @@
                                 "maxFiles": "{{form_meta?.data?.board?.max_file_count ?? 5}}",
                                 "maxSize": "{{form_meta?.data?.board?.max_file_size ?? 10}}",
                                 "accept": "{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta.data.board.allowed_extensions.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}",
-                                "initialFiles": "{{form_meta?.data?.attachments ?? []}}",
+                                "initialFiles": "{{raw:form_meta?.data?.attachments ?? []}}",
                                 "autoUpload": false,
                                 "uploadTriggerEvent": "upload:board_attachments",
                                 "enableDescription": "{{form_meta?.data?.board?.use_file_description === true}}",

@@ -722,7 +722,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_account_placeholder",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500"
                                     }
@@ -745,7 +745,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_holder",
-                                        "value": "{{_local.refundBankHolder ?? ''}}",
+                                        "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_holder_placeholder",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500"
                                     }

@@ -10,6 +10,9 @@
  * 결함 2: 고를 수단이 0개면 기본 선택 계산값이 'dbank' 로 떨어져, 「지금 선택할 수 있는 결제 방법이 없습니다」 안내 밑에
  *   무통장 입력 칸(계좌가 하나도 없는 「입금할 계좌 선택*」·입금자명·환불 계좌)이 함께 그려졌다. 설치 기본값(입금 계좌 비활성)
  *   상점의 주문서가 그 화면이다. 무통장 칸은 무통장이 실제로 고를 수 있는 수단일 때만 그린다. (브라우저 실측 캠페인 D9)
+ *
+ * 결함 3: 고른 계좌 표시가 은행 코드만 봐서 같은 은행 계좌가 함께 켜졌다. 주문서를 연 뒤 운영자가 계좌번호를 바꾸면 거절 뒤 다시 받은
+ *   새 계좌가 고른 것으로 보이는데 보내는 값은 옛 계좌라, 다시 누르기 전에는 결제할 때마다 거절됐다.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -127,5 +130,28 @@ describe('주문서 결제수단 — 고객 선택 가능 수단만', () => {
     expect(evaluate(computedDefs.selectedPaymentMethod, { paymentSettings, _global, _local: {}, _computed: { selectablePaymentMethods: [] }, checkoutData: undefined })).toBe('dbank');
     expect(Boolean(evaluate(cond, { _computed: _computedNone }))).toBe(false);
     expect(Boolean(evaluate(cond, { _computed: _computedDbank }))).toBe(true);
+  });
+
+  /**
+   * @scenario method_set=dbank_accounts
+   * @effects only_the_picked_account_looks_selected
+   */
+  it('고른 표시는 은행·계좌번호·예금주가 모두 같은 계좌 하나에만 켜진다', () => {
+    const list = collect(checkoutPayment, (v) => (v.iteration as Record<string, unknown> | undefined)?.item_var === 'bank')[0];
+    const texts = [...JSON.stringify(list).matchAll(/"(\{\{[^"]*selectedDbank[^"]*\}\})"/g)].map((m) => m[1]);
+    const marks = [...new Set(texts.map((text) => text.slice(2).split(" ? '")[0]))];
+    expect(texts).toHaveLength(4); // 테두리 · 동그라미 모양 · 채움 · 색
+    expect(marks).toHaveLength(1);
+
+    const first = { bank_code: '004', account_number: '110-1', account_holder: '상점', bank_name: '은행', is_active: true };
+    const second = { ...first, account_number: '220-2' };
+    const isOn = (selectedDbank: unknown, bank: unknown): boolean => Boolean(evaluate(marks[0], { _local: { selectedDbank }, bank }));
+
+    expect(isOn(null, first)).toBe(false);
+    // 같은 은행 계좌가 둘이면 고른 쪽만 켜진다
+    expect([isOn(second, first), isOn(second, second)]).toEqual([false, true]);
+    // 주문서를 연 뒤 운영자가 계좌번호나 예금주를 바꾸면 새 계좌는 고르지 않은 것으로 보인다
+    expect(isOn(first, { ...first, account_number: '330-3' })).toBe(false);
+    expect(isOn(first, { ...first, account_holder: '새 상점' })).toBe(false);
   });
 });

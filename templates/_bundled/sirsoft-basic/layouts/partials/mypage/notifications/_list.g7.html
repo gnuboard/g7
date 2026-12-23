@@ -59,7 +59,7 @@
           <!-- 카드 전체가 링크다 — 안쪽 조작(작성자 메뉴·삭제 등)을 링크 밖에 두려고 빈 링크가 카드를 덮고, 그 조작은 링크 위(z-20)에 둔다.
                이동 주소가 이 사이트 주소가 아니면(실행 주소·다른 사이트·//host) href 를 알림 목록으로 바꾼다(fallbackHref) — 바깥 주소가 href 에 남아
                가운데 클릭·「새 탭에서 열기」로 열리던 것을 막는다. 보통 클릭도 같은 착지점으로 간다(navigate fallbackPath, 7.1.1). -->
-          <a href="{{notification.url || null}}" fallbackHref="/mypage/notifications" aria-label="{{notification.subject ?? notification.body ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
+          <a href="{{notification.url || null}}" fallbackHref="/mypage/notifications" aria-label="{{raw:notification.subject ?? notification.body ?? ''}}" class="absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400">
             <on type="click">
               <api-call if="{{!notification.read_at &amp;&amp; userNotifications?.data?.abilities?.can_update === true}}" :auth_required="true" target="/api/user/notifications/{{notification.id}}/read" method="PATCH">
                 <success>
@@ -94,7 +94,7 @@
               <!-- 제목 + 태그 + 삭제 버튼 -->
               <div class="flex items-center justify-between gap-2 mb-1">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-sm text-gray-900 dark:text-white truncate {{notification.read_at ? '' : 'font-semibold'}}">{{notification.subject ?? ''}}</span>
+                  <span class="text-sm text-gray-900 dark:text-white truncate {{notification.read_at ? '' : 'font-semibold'}}">{{raw:notification.subject ?? ''}}</span>
                   <!-- 타입 태그 — type_label은 BE의 NotificationDefinition.name(다국어)에서 해석된 값. 미정의 type은 식별자 fallback -->
                   <span data-if="{{notification.type_label}}" class="flex-shrink-0 px-2 py-0.5 text-xs rounded {{notification.type === 'order' ? 'bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300' : notification.type === 'comment' ? 'bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300' : notification.type === 'shipping' ? 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300' : notification.type === 'promotion' ? 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300' : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300'}}">{{notification.type_label}}</span>
                 </div>
@@ -116,7 +116,7 @@
                 </button>
               </div>
               <!-- 알림 메시지 -->
-              <p class="text-sm text-gray-600 dark:text-gray-400 mb-1 break-words">{{notification.body ?? ''}}</p>
+              <p class="text-sm text-gray-600 dark:text-gray-400 mb-1 break-words">{{raw:notification.body ?? ''}}</p>
               <!-- 날짜 -->
               <span class="text-xs text-muted">{{notification.created_at | datetime}}</span>
             </div>

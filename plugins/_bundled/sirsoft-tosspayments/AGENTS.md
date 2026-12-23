@@ -153,6 +153,7 @@
 - [ ] 토스페이먼츠가 SDK 호스트를 바꾸면 `plugin.json` 의 `trusted_script_hosts`(+`trusted_script_hosts_reason`)와 `resources/js/handlers/requestPayment.ts` 의 `KNOWN_SDK_HOSTS` 를 **함께** 갱신 — 두 목록이 어긋나면 테스트가 실패하며, 코드 상수에 없는 호스트는 주입 직전 확인에서 거부되어 결제가 진행되지 않는다(fail-closed). 변경 후 `php artisan ext:docgen --scope=plugin:sirsoft-tosspayments` 재실행
 - [ ] 서버가 주는 앱 내 복귀 경로(`claim_cancel_return_url` 등, 접두사 없음)로 전체 이동할 때도 `sitePath()` 를 거친다 — 그대로 `location.href` 에 넣으면 하위 폴더 설치에서 교환/반품 신청서로 돌아오지 못하고 사이트 밖으로 나간다
 - [ ] 클레임 추가결제(CP 채번) 분기가 있는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)를 고치거나 새로 만들면 개인결제(PP 채번) 분기도 함께 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 고치면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 판별은 브리지 `isClaimPaymentNumber`·`isPersonalPaymentNumber`
+- [ ] 사람이 입력했거나 바깥에서 받은 값(입금자명·PG 응답 값 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

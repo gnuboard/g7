@@ -160,11 +160,11 @@
                 <label class="text-label-subtle block font-medium mb-1">$t:admin.users.member_fields.status.display_name_current</label>
                 <div class="text-primary text-sm break-words">
                   <span class="text-label-subtle mr-1">$t:admin.users.member_fields.status.display_name_site</span>
-                  <span data-testid="member-status-display-name-site">{{memberFields?.data?.member?.display_name ?? '-'}}</span>
+                  <span data-testid="member-status-display-name-site">{{raw:memberFields?.data?.member?.display_name ?? '-'}}</span>
                 </div>
                 <div class="text-primary text-sm break-words">
                   <span class="text-label-subtle mr-1">$t:admin.users.member_fields.status.display_name_admin</span>
-                  <span data-testid="member-status-display-name-admin">{{memberFields?.data?.member?.display_name_admin ?? '-'}}</span>
+                  <span data-testid="member-status-display-name-admin">{{raw:memberFields?.data?.member?.display_name_admin ?? '-'}}</span>
                 </div>
               </div>
               <div data-ref="member_status_nickname_changed_at" data-if="{{!!memberFields?.data?.member?.nickname_changed_at}}">
@@ -232,7 +232,7 @@
               <responsive on="768-" class="grid grid-cols-2 gap-4"/>
               <div data-ref="field_email">
                 <label class="text-label-subtle block font-medium mb-1">$t:admin.users.form.fields.email</label>
-                <div class="text-primary text-sm">{{user?.data?.email ?? '-'}}</div>
+                <div class="text-primary text-sm">{{raw:user?.data?.email ?? '-'}}</div>
               </div>
             </div>
             <!-- 연락처 묶음(휴대폰, 전화번호, 홈페이지) — 항목 계약대로 보기 조각이 그린다. -->
@@ -449,7 +449,7 @@
             <div data-ref="search_history_site_empty" data-if="{{!!user?.data?.search_history &amp;&amp; ((user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []).length === 0}}" class="text-primary text-sm">$t:admin.users.detail.search_history.empty</div>
             <ul data-ref="search_history_site_list" data-if="{{((user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []).length > 0}}" class="divide-y divide-gray-200 dark:divide-gray-700">
               <li data-each="history in (user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []" class="flex items-center justify-between gap-3 py-2">
-                <span class="text-primary text-sm break-all">{{history.keyword}}</span>
+                <span class="text-primary text-sm break-all">{{raw:history.keyword}}</span>
                 <span class="text-xs text-muted whitespace-nowrap">{{history.searched_at ?? '-'}}</span>
               </li>
             </ul>

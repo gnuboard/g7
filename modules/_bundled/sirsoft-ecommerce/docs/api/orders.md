@@ -3128,8 +3128,8 @@ HTTP/1.1 200
 | guest_privacy_agreed | body | boolean | 조건부 | `true` | 비회원 개인정보 수집·이용 동의. 운영자가 동의 글을 적은 상점의 비회원 주문에만 필수(없거나 거짓이면 422). 동의 시각과 그때 글의 해시를 주문에 남긴다 |
 | guest_privacy_text | body | string | 아니오 | — | 구매자에게 보여 준 동의 글(주문서 응답의 `guest_privacy_consent.text` 그대로). 지금 글과 다르면 `guest_privacy_agreed` 오류로 422 — 주문서를 다시 받아 새 글에 동의를 받는다. 보내지 않으면 견주지 않는다 |
 | depositor_name | body | string | 조건부 | max 50 | 입금자명 (`payment_method` 가 `vbank`·`dbank` 이면 필수) |
-| dbank.bank_code | body | string | 아니오 | max 10 | 수동 무통장입금 계좌의 은행코드 (`payment_method=dbank` 이면 필수) |
-| dbank.bank_name | body | string | 아니오 | max 50 | 수동 무통장입금 계좌의 은행명 (표시용) |
+| dbank.bank_code | body | string | 아니오 | max 10 | 수동 무통장입금 계좌의 은행코드 (`payment_method=dbank` 이면 필수). 은행코드·계좌번호·예금주가 모두 상점의 사용 중 계좌(`GET settings/payment` 의 `bank_accounts`)와 같아야 한다 — 다르면 이 키로 422 |
+| dbank.bank_name | body | string | 아니오 | max 50 | 받기만 하고 쓰지 않는다. 주문에는 은행코드로 찾은 상점 은행 목록의 이름을 남긴다 |
 | dbank.account_number | body | string | 아니오 | max 50 | 수동 무통장입금 입금 계좌번호 (`payment_method=dbank` 이면 필수) |
 | dbank.account_holder | body | string | 아니오 | max 50 | 수동 무통장입금 계좌 예금주 (`payment_method=dbank` 이면 필수) |
 | dbank.due_days | body | integer | 아니오 | min 1, max 30 | 입금 기한 일수 (주문일로부터 며칠 이내 입금, 1~30일) |

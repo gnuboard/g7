@@ -176,7 +176,7 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.amount</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.personal_payment.filter.member</span>
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-1">
-          <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.member" options="{{_local.memberSearchResults ?? []}}" value="{{_local.filter.userUuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_initial" class="ecommerce:w-64">
+          <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.filter.member" options="{{raw:_local.memberSearchResults ?? []}}" value="{{_local.filter.userUuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_initial" class="ecommerce:w-64">
             <on event="onSearch">
               <!-- 받는 회원 검색 — 회원 수가 많아 입력할 때마다 코어 회원 검색 API 를 친다(300ms 로 묶는다). 빈 검색어는 부르지 않는다(422) -->
               <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/admin/users/search" method="GET">
@@ -317,7 +317,7 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.recipient_type</span>
         </select>
         <div data-ref="search_keyword_wrapper" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
-          <input id="personal_payment_filter_keyword" type="text" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+          <input id="personal_payment_filter_keyword" type="text" aria-label="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" placeholder="$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{raw:_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 타이핑은 300ms 묶어서 담기만 한다. 실제 조회는 Enter 나 검색 버튼이다 -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>

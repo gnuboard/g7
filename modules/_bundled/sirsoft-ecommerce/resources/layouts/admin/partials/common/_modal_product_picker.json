@@ -483,7 +483,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product_picker.search.keyword",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.product_picker.search.keyword_placeholder",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0",
-                                "value": "{{_global.productPicker?.draft?.search_keyword ?? ''}}"
+                                "value": "{{raw:_global.productPicker?.draft?.search_keyword ?? ''}}"
                             }
                         },
                         {

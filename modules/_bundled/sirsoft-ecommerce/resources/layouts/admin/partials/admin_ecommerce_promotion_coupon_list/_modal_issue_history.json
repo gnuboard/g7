@@ -85,7 +85,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{_global.issueHistoryFilterUser?.name}}"
+                                    "text": "{{raw:_global.issueHistoryFilterUser?.name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -200,7 +200,7 @@
             "name": "DataGrid",
             "blur_until_loaded": "{{couponIssues === undefined && _global.issueHistoryLoadFailed !== true}}",
             "props": {
-                "data": "{{_global.issueHistoryLoadFailed === true ? [] : (couponIssues?.data?.data || [])}}",
+                "data": "{{raw:_global.issueHistoryLoadFailed === true ? [] : (couponIssues?.data?.data || [])}}",
                 "emptyMessage": "{{couponIssues === undefined || _global.issueHistoryLoadFailed === true ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.empty')}}",
                 "columns": [
                     {
@@ -304,10 +304,10 @@
                                         "type": "basic",
                                         "name": "Span",
                                         "props": {
-                                            "title": "{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}",
+                                            "title": "{{raw:row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}",
                                             "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                         },
-                                        "text": "{{row.user_name}}"
+                                        "text": "{{raw:row.user_name}}"
                                     }
                                 ]
                             },
@@ -318,7 +318,7 @@
                                 "props": {
                                     "className": "ecommerce-text-muted"
                                 },
-                                "text": "{{row.user_name ?? '-'}}"
+                                "text": "{{raw:row.user_name ?? '-'}}"
                             },
                             {
                                 "comment": "실명 보조 — 이름 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다.",
@@ -328,10 +328,10 @@
                                 "props": {
                                     "data-testid": "real-name-sub",
                                     "role": "note",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}",
                                     "className": "ecommerce:sr-only"
                                 },
-                                "text": "{{row.user_real_name}}"
+                                "text": "{{raw:row.user_real_name}}"
                             }
                         ]
                     },

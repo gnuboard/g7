@@ -50,7 +50,7 @@
         </div>
         <div>
           <span class="ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1">$t:sirsoft-ecommerce.admin.personal_payment_detail.basic.creator</span>
-          <div class="ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{personalPayment?.data?.creator_name ?? '-'}}</div>
+          <div class="ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:personalPayment?.data?.creator_name ?? '-'}}</div>
         </div>
       </div>
       <div data-ref="basic_allowed_methods">
@@ -71,7 +71,7 @@
           </on>
           {{personalPayment?.data?.order?.order_number ?? ''}}
         </a>
-        <span class="ecommerce-text-secondary">{{personalPayment?.data?.order?.orderer_name ?? ''}}</span>
+        <span class="ecommerce-text-secondary">{{raw:personalPayment?.data?.order?.orderer_name ?? ''}}</span>
         <span class="ecommerce-text-muted">·</span>
         <span class="ecommerce-text-secondary">{{personalPayment?.data?.order?.total_amount_formatted ?? ''}}</span>
         <span class="ecommerce-text-muted">·</span>

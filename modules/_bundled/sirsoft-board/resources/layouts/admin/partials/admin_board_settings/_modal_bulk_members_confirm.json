@@ -207,7 +207,7 @@
                             "props": {
                                 "className": "board:px-2 board:py-0.5 board:text-xs board:bg-gray-100 board:dark:bg-gray-700 board:text-gray-700 board:dark:text-gray-300 board:rounded"
                             },
-                            "text": "{{member.name}}"
+                            "text": "{{raw:member.name}}"
                         }
                     ]
                 },

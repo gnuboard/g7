@@ -179,14 +179,14 @@ class BoardModuleSeoTest extends ModuleTestCase
     {
         $ogMeta = $this->module->seoOgDefaultMeta('post');
         $this->assertSame('{{post.data.thumbnail}}', $ogMeta['image']['expr']);
-        $this->assertSame('{{post.data.subject}}', $ogMeta['image_alt']['expr']);
+        $this->assertSame('{{raw:post.data.subject}}', $ogMeta['image_alt']['expr']);
         // label 은 번역 키(언어팩 대응) — __() 로 해석.
         $this->assertSame('sirsoft-board::seo.auto_value.post_title', $ogMeta['image_alt']['label']);
         $this->assertSame('게시글 제목', __($ogMeta['image_alt']['label'], [], 'ko'));
         $this->assertSame('Post title', __($ogMeta['image_alt']['label'], [], 'en'));
 
         $sdMeta = $this->module->seoStructuredDataMeta('post');
-        $this->assertSame('{{post.data.subject}}', $sdMeta['headline']['expr']);
+        $this->assertSame('{{raw:post.data.subject}}', $sdMeta['headline']['expr']);
         $this->assertSame('{{post.data.thumbnail}}', $sdMeta['image']['expr']);
 
         // 도메인 외 page_type 은 빈 배열(평문 폴백).

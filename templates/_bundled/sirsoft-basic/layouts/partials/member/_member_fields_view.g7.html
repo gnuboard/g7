@@ -8,12 +8,12 @@
       <!-- 한 줄 항목 — 라벨은 왼쪽, 값은 오른쪽. 긴 값(주소, 공백 없는 홈페이지 주소 등)은 줄 폭의 60% 안에서 줄을 바꾼다. -->
       <div data-if="{{field.type !== 'textarea' &amp;&amp; field.renderer !== 'file'}}" class="flex justify-between items-start gap-3">
         <span class="text-sm text-gray-600 dark:text-gray-400 min-w-0 break-words">{{field.label}}</span>
-        <span class="text-sm text-gray-900 dark:text-white text-right min-w-0 max-w-[60%] wrap-anywhere"><span data-if="{{!!(field.display_icon_class || field.display_country)}}" class="{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}" aria-hidden="true"/><span>{{field.display_value || '-'}}</span></span>
+        <span class="text-sm text-gray-900 dark:text-white text-right min-w-0 max-w-[60%] wrap-anywhere"><span data-if="{{!!(field.display_icon_class || field.display_country)}}" class="{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}" aria-hidden="true"/><span>{{raw:field.display_value || '-'}}</span></span>
       </div>
       <!-- 여러 줄 글 — 라벨 아래에 줄바꿈을 살려 그린다. -->
       <div data-if="{{field.type === 'textarea' &amp;&amp; field.renderer !== 'file'}}" class="space-y-2">
         <span class="block text-sm font-medium text-gray-600 dark:text-gray-400 break-words">{{field.label}}</span>
-        <p class="text-sm text-gray-900 dark:text-white whitespace-pre-wrap break-words">{{field.display_value || '-'}}</p>
+        <p class="text-sm text-gray-900 dark:text-white whitespace-pre-wrap break-words">{{raw:field.display_value || '-'}}</p>
       </div>
       <!-- 파일, 이미지 — 올라가 있는 파일 이름 목록. 없으면 「-」. -->
       <div data-if="{{field.renderer === 'file'}}" data-ref="mf_view_files_{{field.key}}" class="flex justify-between items-start gap-3">
@@ -26,7 +26,7 @@
                 <!-- 내려받기 — 본인만 받을 수 있는 파일이라 로그인 토큰이 실리는 경로로 받는다. -->
                 <action handler="downloadAttachment" url="{{fieldFile.url}}" filename="{{fieldFile.name}}"/>
               </on>
-              <span class="block truncate">{{fieldFile.name}}</span>
+              <span class="block truncate">{{raw:fieldFile.name}}</span>
             </button>
           </li>
         </ul>

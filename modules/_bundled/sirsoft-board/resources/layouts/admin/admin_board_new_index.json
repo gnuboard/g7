@@ -530,7 +530,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}",
+                                                                "title": "{{raw:row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}",
                                                                 "className": "board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline"
                                                             },
                                                             "text": "{{raw:row.author?.name ?? ''}}"
@@ -564,7 +564,7 @@
                                                     "props": {
                                                         "data-testid": "author-real-name",
                                                         "className": "board-text-tertiary board:sr-only",
-                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}"
+                                                        "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}"
                                                     },
                                                     "text": "{{raw:row.author.real_name}}"
                                                 }

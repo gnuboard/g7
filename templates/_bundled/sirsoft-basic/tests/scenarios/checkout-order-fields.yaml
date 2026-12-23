@@ -16,7 +16,7 @@ description: |
 
 # 축은 하나(case)로 편다 — 화면의 어느 부분을 재는지다. 부분끼리 교차하지 않는다.
 axes:
-  case: [defaults, orderer_email, address_detail, shipping_memo, extra_fields, request_body, validation_errors, orderer_name, orderer_cleared, order_complete]
+  case: [defaults, orderer_email, address_detail, shipping_memo, extra_fields, request_body, validation_errors, orderer_name, orderer_cleared, order_complete, payment_failure]
 
 effects:
   - defaults_match_legacy_screen_without_order_fields
@@ -44,6 +44,7 @@ effects:
   - orderer_initial_values_from_account
   - orderer_cleared_value_sent_as_shown
   - order_complete_lists_extra_fields_by_section
+  - payment_failure_message_is_raw   # 결제 실패로 돌아온 주소의 message 는 누구나 적을 수 있어 번역하지 않는다
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-order-fields.test.ts

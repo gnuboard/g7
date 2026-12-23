@@ -191,6 +191,8 @@
 
 자동 점검: `php artisan template:check-compat {식별자}`(관리자 템플릿 관리 › 상세 › 「호환성 점검」과 같다, 코어 7.2.3+)가 아래 1·3·4번과 없는 주소·핸들러를 먼저 찾아 준다. 나머지는 사람이 본다.
 
+값을 그리는 자리: 회원·비회원·구매자가 입력했거나 바깥에서 받은 값은 `{{raw:…}}` 로 적는다. 엔진 `engine-v1.103.0`(코어 7.2.3)부터 `$t:키|이름={{식}}` 의 식은 화면 정의에 적힌 것만 계산하므로, 템플릿 컴포넌트가 `TranslationEngine.resolveTranslations()` 를 직접 부르며 식 인자를 넘기면 원문을 `paramSources` 로 함께 넘긴다. 복사해 만든 템플릿에는 `raw:` 가 없으니 원본의 변경 이력을 보고 옮긴다([데이터 바인딩과 다국어](../frontend/data-binding-i18n.md)).
+
 1. 위 [컴포넌트](#컴포넌트-68종) 목록을 템플릿 `components.json` 과 대조해 빠진 이름이 없는지 본다.
 2. `lang/ko.json`·`lang/en.json` 에 `common`·`admin` 묶음이 `sirsoft-admin_basic` 과 같은 키 구조로 있는지 본다.
 3. 조각 앵커 표의 확장점·id 가 같은 화면에 있는지 본다.

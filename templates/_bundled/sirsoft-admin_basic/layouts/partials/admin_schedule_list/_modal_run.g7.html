@@ -50,11 +50,11 @@
       </div>
       <div data-if="{{_global.runResult?.output}}" class="mt-2">
         <span class="text-tertiary">$t:admin.schedules.modals.output</span>
-        <pre data-ref="run_output" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg">{{_global.runResult?.output}}</pre>
+        <pre data-ref="run_output" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg">{{raw:_global.runResult?.output}}</pre>
       </div>
       <div data-if="{{_global.runResult?.error_output}}" class="mt-2">
         <span class="text-tertiary">$t:admin.schedules.modals.error_output</span>
-        <pre data-ref="run_error_output" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{_global.runResult?.error_output}}</pre>
+        <pre data-ref="run_error_output" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{raw:_global.runResult?.error_output}}</pre>
       </div>
     </div>
     <footer>

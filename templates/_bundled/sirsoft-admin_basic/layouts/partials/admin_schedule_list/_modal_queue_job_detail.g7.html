@@ -58,7 +58,7 @@
           <span class="text-tertiary">$t:common.loading</span>
         </div>
         <!-- 예외 전문(실패 작업) 또는 예외 클래스·메시지(처리 기록). 길어도 창 안에서 스크롤한다. -->
-        <pre data-ref="queue_job_detail_exception" data-if="{{!_global.queueJobDetailLoading}}" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{_global.queueJobDetailKind === 'failed' ? (_global.queueJobDetail?.exception ?? _global.queueJobDetail?.exception_summary ?? '') : ((_global.queueJobDetail?.exception_class ?? '') + '\n' + (_global.queueJobDetail?.exception_message ?? ''))}}</pre>
+        <pre data-ref="queue_job_detail_exception" data-if="{{!_global.queueJobDetailLoading}}" class="mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg">{{raw:_global.queueJobDetailKind === 'failed' ? (_global.queueJobDetail?.exception ?? _global.queueJobDetail?.exception_summary ?? '') : ((_global.queueJobDetail?.exception_class ?? '') + '\n' + (_global.queueJobDetail?.exception_message ?? ''))}}</pre>
       </div>
       <div data-if="{{_global.queueJobDetailKind === 'failed' &amp;&amp; !_global.queueJobDetailLoading &amp;&amp; Object.keys(_global.queueJobDetail?.payload_meta ?? {}).length &gt; 0}}">
         <span class="text-label-subtle">$t:admin.schedules.queue.detail.payload</span>

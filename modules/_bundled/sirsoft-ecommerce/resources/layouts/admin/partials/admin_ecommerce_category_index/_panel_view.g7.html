@@ -129,7 +129,7 @@
       <div data-ref="section_managers" data-if="{{(_global.selectedCategory?.managers ?? []).length &gt; 0}}" class="ecommerce:py-4">
         <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.form.managers</h4>
         <div data-each="manager in {{_global.selectedCategory?.managers ?? []}}" class="ecommerce-flex-start">
-          <span data-testid="category-manager" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}</span>
+          <span data-testid="category-manager" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{raw:manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}</span>
         </div>
       </div>
       <!-- 분류 추가 항목 — 값을 적은 항목만 이름과 보기 글로 -->

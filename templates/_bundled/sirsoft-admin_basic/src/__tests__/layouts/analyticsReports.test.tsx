@@ -270,7 +270,7 @@ describe('리포트 화면 — 탭·엔드포인트·기간 바', () => {
     };
     walk(layoutsDir);
 
-    const expr = (value: unknown) => String(value ?? '').replace(/^\{\{|\}\}$/g, '');
+    const expr = (value: unknown) => String(value ?? '').replace(/^\{\{(?:raw:)?|\}\}$/g, '');
     // 표를 감싼 조상의 `if` 도 표시 조건이다 — 조상 조건을 모아 둔다.
     const withAncestorIfs = (root: unknown): Array<{ node: Record<string, any>; ifs: string[] }> => {
       const out: Array<{ node: Record<string, any>; ifs: string[] }> = [];
@@ -350,7 +350,8 @@ describe('리포트 화면 — 탭·엔드포인트·기간 바', () => {
 
   // @scenario screen=visitor_detail, state=normal, viewport=1440, locale=ko
   // @effects label_value_lists_align_values_in_one_column
-  it('「라벨 값」 짝을 세 줄 이상 늘어놓은 목록은 라벨 칸을 맞춘 kv-list 격자에 담는다(값이 한 줄로 시작)', () => {
+  // 전체 레이아웃을 읽는 전수 시험 — 단독 1초 안쪽, 전체 병렬 실행에서 기본 5초를 넘긴다
+  it('「라벨 값」 짝을 세 줄 이상 늘어놓은 목록은 라벨 칸을 맞춘 kv-list 격자에 담는다(값이 한 줄로 시작)', { timeout: 30_000 }, () => {
     // 라벨 폭이 달라 값이 들쭉날쭉 시작하고, 라벨(xs)·값(sm) 기준선이 어긋나던 결함(
     // 방문자 상세 › 방문 정보). 모집단은 이 템플릿 아래에서 그려지는 레이아웃 전부 — 템플릿 + 번들 모듈·플러그인.
     // 짝 = 자식이 둘이고 첫째가 고정 문구 라벨(`$t:` 만)인 행. 가로로 흐르는 요약(부모가 flex)은 목록이 아니다.

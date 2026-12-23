@@ -9,15 +9,15 @@
     <div class="ecommerce:space-y-3 ecommerce:text-sm">
       <div>
         <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.name</div>
-        <div class="ecommerce-text-primary ecommerce:font-medium">{{personalPayment?.data?.recipient?.name ?? '-'}}</div>
+        <div class="ecommerce-text-primary ecommerce:font-medium">{{raw:personalPayment?.data?.recipient?.name ?? '-'}}</div>
       </div>
       <div>
         <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.phone</div>
-        <div class="ecommerce-text-primary">{{personalPayment?.data?.recipient?.phone || '-'}}</div>
+        <div class="ecommerce-text-primary">{{raw:personalPayment?.data?.recipient?.phone || '-'}}</div>
       </div>
       <div>
         <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.email</div>
-        <div class="ecommerce-text-primary ecommerce:break-all">{{personalPayment?.data?.recipient?.email || '-'}}</div>
+        <div class="ecommerce-text-primary ecommerce:break-all">{{raw:personalPayment?.data?.recipient?.email || '-'}}</div>
       </div>
       <div data-if="{{!!personalPayment?.data?.recipient?.locale}}">
         <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.locale</div>
@@ -26,8 +26,8 @@
       <div data-ref="recipient_member_block" data-if="{{!!personalPayment?.data?.recipient?.user_uuid}}">
         <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.personal_payment_detail.recipient.member</div>
         <div class="ecommerce:flex ecommerce:flex-col">
-          <a data-ref="recipient_member_link" href="/admin/users/{{personalPayment?.data?.recipient?.user_uuid}}" target="_blank" rel="noopener noreferrer" class="ecommerce-text-link ecommerce:font-medium">{{personalPayment?.data?.recipient?.user_name ?? ''}}</a>
-          <span class="ecommerce-text-secondary ecommerce:break-all">{{personalPayment?.data?.recipient?.user_email ?? ''}}</span>
+          <a data-ref="recipient_member_link" href="/admin/users/{{personalPayment?.data?.recipient?.user_uuid}}" target="_blank" rel="noopener noreferrer" class="ecommerce-text-link ecommerce:font-medium">{{raw:personalPayment?.data?.recipient?.user_name ?? ''}}</a>
+          <span class="ecommerce-text-secondary ecommerce:break-all">{{raw:personalPayment?.data?.recipient?.user_email ?? ''}}</span>
         </div>
       </div>
     </div>

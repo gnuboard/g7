@@ -74,9 +74,9 @@
           <p class="sso:text-sm sso:text-gray-600 sso:dark:text-gray-400">$t:sirsoft-sso.consent.intro</p>
           <div class="sso:grid sso:grid-cols-3 sso:gap-x-4 sso:gap-y-1 sso:text-sm">
             <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:font-medium sso:text-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.consent.name</span>
-            <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{_global.ssoPending?.name}}</span>
+            <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{raw:_global.ssoPending?.name}}</span>
             <span data-if="{{!!_global.ssoPending?.email}}" class="sso:font-medium sso:text-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.consent.email</span>
-            <span data-if="{{!!_global.ssoPending?.email}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{_global.ssoPending?.email}}</span>
+            <span data-if="{{!!_global.ssoPending?.email}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{raw:_global.ssoPending?.email}}</span>
           </div>
           <!-- 회원 항목을 받는 동안의 안내 줄 -->
           <p data-if="{{_global.ssoFieldsState === 'loading'}}" data-ref="sso_consent_fields_loading" class="text-sm text-muted">$t:common.loading</p>

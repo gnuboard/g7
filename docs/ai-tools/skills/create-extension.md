@@ -790,7 +790,7 @@ templates/_bundled/<id>/
 <layout name="_admin_base" version="1.0.0">
   <meta title="$t:admin.base_layout_title" :is_base="true"/>
   <!-- 전역 호스트 — 자식 레이아웃의 toast 핸들러가 여기로 그려진다 -->
-  <toast data-ref="global_toast" toasts="{{_global.toasts}}" position="bottom-center" :duration="5000"/>
+  <toast data-ref="global_toast" toasts="{{raw:_global.toasts}}" position="bottom-center" :duration="5000"/>
   <div data-ref="admin_shell" class="flex min-h-screen bg-gray-100 dark:bg-gray-900">
     <div data-ref="sidebar" class="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 p-4">
       <h2 data-ref="sidebar_title" class="text-lg font-bold mb-4">$t:admin.sidebar.title</h2>
@@ -813,7 +813,7 @@ templates/_bundled/<id>/
 <layout name="_user_base" version="1.0.0">
   <meta title="$t:user.base_layout_title" description="$t:user.base_layout_description" :is_base="true"/>
   <!-- 전역 호스트 — 자식 레이아웃의 toast 핸들러가 여기로 그려진다 -->
-  <toast data-ref="global_toast" toasts="{{_global.toasts}}" position="bottom-center" :duration="5000"/>
+  <toast data-ref="global_toast" toasts="{{raw:_global.toasts}}" position="bottom-center" :duration="5000"/>
   <div data-ref="user_layout_root" class="min-h-screen flex flex-col bg-white dark:bg-gray-900">
     <div data-ref="site_header" class="border-b border-gray-200 dark:border-gray-700 px-4 py-3 flex justify-between">
       <a href="/" class="text-lg font-bold">$t:user.header.home_link</a>

@@ -202,12 +202,12 @@
             <ul data-ref="provider_notes_{{provider.key}}" data-if="{{(provider.notes?.length ?? 0) > 0}}" class="sl-alert-info sl:flex-col sl:items-start sl:gap-1 sl:list-disc sl:pl-8">
               <li data-each="note in provider.notes" class="sl:text-xs sl:text-blue-800 sl:dark:text-blue-200">{{$t(note)}}</li>
             </ul>
-            <p data-ref="provider_last_status_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:text-xs sl-text-muted">{{$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}</p>
+            <p data-ref="provider_last_status_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:text-xs sl-text-muted">{{raw:$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}</p>
             <div data-ref="provider_test_result_{{provider.key}}" data-if="{{_local.testResult?.key === provider.key}}" role="status" class="{{_local.testResult?.ok ? 'sl-alert-success' : 'sl-alert-warning'}}">
               <icon name="{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}" class="sl:flex-shrink-0 sl:self-start sl:mt-[3px]"/>
               <div class="sl:text-sm">
                 <p class="sl:font-medium">{{$t('sirsoft-social_login.admin.providers.test_results.' + (_local.testResult?.result ?? 'unexpected'))}}</p>
-                <p data-if="{{!!_local.testResult?.provider_code}}" class="sl:text-xs">{{$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}</p>
+                <p data-if="{{!!_local.testResult?.provider_code}}" class="sl:text-xs">{{raw:$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}</p>
               </div>
             </div>
             <div data-ref="provider_actions_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:flex sl:flex-wrap sl:gap-2 sl:pt-1">

@@ -28,7 +28,7 @@ const engine = new DataBindingEngine();
 /** 식({{ }})을 식 엔진으로 계산한다 */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /** 자식 노드(children)만 따라 내려가며 모은다 */
@@ -189,7 +189,7 @@ describe('게시판 댓글과 답글 입력칸 — 비회원 칸', () => {
         expect(engine.resolveBindings(input(key).props.className, screen(undefined))).toContain('min-w-0 flex-1');
       }
       // 값을 담는 방식은 종전과 같다(입력할 때 손으로 담는다)
-      expect(input('author_name').props.value).toBe(`{{_local.${surface.nameKey} ?? ''}}`);
+      expect(input('author_name').props.value).toBe(`{{raw:_local.${surface.nameKey} ?? ''}}`);
       expect(input('password').props.value).toBe(`{{_local.${surface.passwordKey} ?? ''}}`);
       expect(actionsOf(input('author_name')).map((action) => [action.type, action.handler, Object.keys(action.params)])).toEqual([['input', 'setState', ['target', surface.nameKey]]]);
       expect(actionsOf(input('password')).map((action) => [action.type, action.handler, Object.keys(action.params)])).toEqual([['input', 'setState', ['target', surface.passwordKey]]]);

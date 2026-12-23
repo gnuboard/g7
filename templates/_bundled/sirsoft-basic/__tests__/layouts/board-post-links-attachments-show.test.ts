@@ -33,7 +33,7 @@ const engine = new DataBindingEngine();
  */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /**

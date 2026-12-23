@@ -186,7 +186,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-tertiary ecommerce:block"
                                                             },
-                                                            "text": "{{payment.account_info}}"
+                                                            "text": "{{raw:payment.account_info}}"
                                                         },
                                                         {
                                                             "comment": "결제 통화(order_currency) — 유저가 선택·결제한 통화. base 통화와 다를 때 함께 표기.",
@@ -1504,7 +1504,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-primary"
                                                     },
-                                                    "text": "{{order.data?.cash_receipt?.identifier_masked ?? '-'}}"
+                                                    "text": "{{raw:order.data?.cash_receipt?.identifier_masked ?? '-'}}"
                                                 }
                                             ]
                                         },
@@ -1627,7 +1627,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400 ecommerce:mt-1"
                                             },
-                                            "text": "{{(order.data?.cash_receipts ?? [])[0]?.error_message ?? ''}}"
+                                            "text": "{{raw:(order.data?.cash_receipts ?? [])[0]?.error_message ?? ''}}"
                                         }
                                     ]
                                 },

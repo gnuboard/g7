@@ -663,7 +663,7 @@
                                                                 "props": {
                                                                     "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                                                 },
-                                                                "text": "{{candidate.name}}"
+                                                                "text": "{{raw:candidate.name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -671,7 +671,7 @@
                                                                 "props": {
                                                                     "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                                                 },
-                                                                "text": "{{candidate.email ?? ''}}"
+                                                                "text": "{{raw:candidate.email ?? ''}}"
                                                             }
                                                         ]
                                                     },
@@ -1284,7 +1284,7 @@
                                                                     "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.email",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all"
                                                                 },
-                                                                "text": "{{row.email}}"
+                                                                "text": "{{raw:row.email}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -1488,7 +1488,7 @@
                                 "props": {
                                     "type": "search",
                                     "className": "sso-input sso:w-56",
-                                    "value": "{{_local.filter?.q ?? ''}}",
+                                    "value": "{{raw:_local.filter?.q ?? ''}}",
                                     "placeholder": "$t:sirsoft-sso.admin.accounts.filters.search",
                                     "aria-label": "$t:sirsoft-sso.admin.accounts.filters.search"
                                 }
@@ -1711,7 +1711,7 @@
                         "props": {
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-sso/accounts?page={page}",
-                            "data": "{{ssoAccounts?.data?.data}}",
+                            "data": "{{raw:ssoAccounts?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoAccounts?.data?.pagination?.current_page ?? 1}}",
@@ -1795,10 +1795,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "title": "{{raw:[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                                 "className": "sso:font-medium sso:whitespace-nowrap sso:text-gray-900 sso:dark:text-white sso:cursor-pointer sso:hover:underline"
                                                             },
-                                                            "text": "{{row.user?.name ?? '-'}}"
+                                                            "text": "{{raw:row.user?.name ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -1811,7 +1811,7 @@
                                                         "data-testid": "real-name-sub",
                                                         "className": "sso:sr-only"
                                                     },
-                                                    "text": "{{$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}"
+                                                    "text": "{{raw:$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}"
                                                 },
                                                 {
                                                     "type": "basic",

@@ -9,6 +9,8 @@ axes:
     - best_non_combinable_auto_coupon_is_applied_for_guest
     - target_grade_limits_auto_coupon_and_opt_out_removes_it
     - larger_auto_coupon_replaces_customer_coupon_in_same_slot
+    - customer_error_kept_when_same_coupon_is_auto_applied
+    - auto_coupon_own_error_is_dropped
     - order_creation_materializes_used_issue_and_enforces_total_limit
     - auto_apply_needs_permission_and_saves_target_grades
     - grade_periodic_coupon_requires_cycle
@@ -28,6 +30,8 @@ effects:
   - best_non_combinable_auto_coupon_is_applied_for_guest
   - target_grade_limits_auto_coupon_and_opt_out_removes_it
   - larger_auto_coupon_replaces_customer_coupon_in_same_slot
+  - customer_error_kept_when_same_coupon_is_auto_applied
+  - auto_coupon_own_error_is_dropped
   - order_creation_materializes_used_issue_and_enforces_total_limit
   - auto_apply_needs_permission_and_saves_target_grades
   - grade_periodic_coupon_requires_cycle

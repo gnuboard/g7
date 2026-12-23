@@ -155,3 +155,55 @@ describe('마이페이지 주문리스트 — 추가옵션 요약', () => {
     expect(mypageList).toContain('$t:mypage.orders.additional_options_more|count=');
   });
 });
+
+describe('구매자가 쓴 「추가 입력」은 쓴 글자 그대로', () => {
+  /**
+   * 바뀐 글자로 채워지면 [적용]을 눌렀을 때 그 글자가 저장된다.
+   *
+   * @scenario surface=option_change_modal
+   * @effects modal_custom_text_prefill_is_raw
+   */
+  it('옵션변경 창의 직접입력 칸은 담아 둔 글자를 번역 면제로 채운다', () => {
+    expect(optionChangeModal).toContain("{{raw:$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}");
+    expect(optionChangeModal).not.toContain("{{$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}");
+  });
+
+  /**
+   * @scenario surface=mypage_order_list
+   * @effects order_list_summary_label_is_raw
+   */
+  it('주문 목록의 추가옵션 요약은 번역 면제로 묶는다', () => {
+    expect(mypageList).toContain('{{raw:item.additional_options_summary?.label}}');
+    expect(mypageList).not.toContain('{{item.additional_options_summary?.label}}');
+  });
+
+  /**
+   * @scenario surface=claim_exchange_apply
+   * @effects exchange_additional_labels_are_raw
+   */
+  it('교환 신청에서 새로 고른 추가옵션 줄은 번역 면제로 묶는다', () => {
+    const items = read('partials/mypage/claims/_apply_items.json');
+    expect(items).toContain("{{raw:(claimItem.new_additional_labels ?? []).join(', ')}}");
+    expect(items).not.toContain("{{(claimItem.new_additional_labels ?? []).join(', ')}}");
+  });
+
+  /**
+   * 친 글자가 바뀌어 보이면 이어서 치는 순간 바뀐 글자가 저장된다.
+   *
+   * @scenario surface=product_detail
+   * @effects typed_text_inputs_are_raw
+   */
+  it.each([
+    ['상품 상세(옵션 있음)', 'partials/shop/detail/_purchase_options.json', "item.additionalOptionCustomTexts?.[addGroup.id] ?? ''"],
+    ['상품 상세(옵션 없음)', 'partials/shop/detail/_purchase_options.json', "_local.noOptionAdditionalCustomTexts?.[addGroup.id] ?? ''"],
+    ['빠른 담기 창', 'partials/shop/_modal_quick_option.json', "item.additionalOptionCustomTexts?.[addGroup.id] ?? ''"],
+    ['교환 신청의 상품 변경 창', 'partials/mypage/claims/_modal_change_product.json', "_local.changeProductAdditionalTexts?.[claimAddGroup.id] ?? ''"],
+    ['주문서 배송 메모', 'partials/shop/_checkout_shipping.json', "_local.shippingMemoCustom ?? ''"],
+    ['후기 작성 창', 'partials/mypage/orders/_modal_write_review.json', "_local.reviewContent ?? ''"],
+    ['개인결제 입금자명', 'shop/personal_payment.json', "_local.ppDepositorName ?? ''"],
+  ])('%s 의 직접 입력 칸은 친 글자를 번역 면제로 보여 준다', (_name, file, expr) => {
+    const layout = read(file);
+    expect(layout).toContain(`"value": "{{raw:${expr}}}"`);
+    expect(layout).not.toContain(`"value": "{{${expr}}}"`);
+  });
+});

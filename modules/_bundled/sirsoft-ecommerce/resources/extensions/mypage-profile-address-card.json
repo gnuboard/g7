@@ -104,7 +104,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                             },
-                                            "text": "{{user?.data?.ecommerce_default_address?.recipient_name}}"
+                                            "text": "{{raw:user?.data?.ecommerce_default_address?.recipient_name}}"
                                         },
                                         {
                                             "comment": "「기본」 배지 — 사용자 템플릿에는 Badge 컴포넌트가 없다(관리자 템플릿 전용). 등록된 Span 으로 배지 모양을 그린다.",
@@ -122,7 +122,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-xs ecommerce-text-muted"
                                             },
-                                            "text": "{{user?.data?.ecommerce_default_address?.label}}"
+                                            "text": "{{raw:user?.data?.ecommerce_default_address?.label}}"
                                         }
                                     ]
                                 },
@@ -132,7 +132,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:mt-1"
                                     },
-                                    "text": "{{user?.data?.ecommerce_default_address?.address_summary}}"
+                                    "text": "{{raw:user?.data?.ecommerce_default_address?.address_summary}}"
                                 },
                                 {
                                     "type": "basic",
@@ -141,7 +141,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
                                     },
-                                    "text": "{{user?.data?.ecommerce_default_address?.recipient_phone}}"
+                                    "text": "{{raw:user?.data?.ecommerce_default_address?.recipient_phone}}"
                                 }
                             ]
                         }

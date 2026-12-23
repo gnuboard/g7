@@ -291,7 +291,7 @@
                                                 "props": {
                                                     "className": "ecommerce-text-primary"
                                                 },
-                                                "text": "{{personalPayment?.data?.creator_name ?? ''}}"
+                                                "text": "{{raw:personalPayment?.data?.creator_name ?? ''}}"
                                             }
                                         ]
                                     }

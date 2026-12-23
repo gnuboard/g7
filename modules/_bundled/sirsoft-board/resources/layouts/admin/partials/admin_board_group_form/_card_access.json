@@ -191,7 +191,7 @@
                                 "data-testid": "board-group-access-users",
                                 "searchResultsFor": "{{_local.accessSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.access_user_uuids ?? []}}",
-                                "options": "{{ [...(_local.form?.access_users ?? []), ...(_local.accessSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                                "options": "{{raw:[...(_local.form?.access_users ?? []), ...(_local.accessSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                 "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.search_users",
                                 "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                                 "className": "board:w-full",

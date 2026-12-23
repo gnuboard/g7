@@ -6,7 +6,7 @@ description: |
   추가옵션 요약(대표 라벨 + 「외 N건」)을 다국어 키로 보여 주는지 레이아웃 계약으로 잠근다.
 
 axes:
-  surface: [product_detail, cart, option_change_modal, mypage_order_list]
+  surface: [product_detail, cart, option_change_modal, mypage_order_list, claim_exchange_apply]
 
 effects:
   - custom_text_input_shown_only_for_allowing_choice
@@ -20,6 +20,10 @@ effects:
   - modal_custom_text_input_is_visibly_an_input
   - option_change_patch_carries_custom_text
   - order_list_shows_additional_option_summary
+  - modal_custom_text_prefill_is_raw      # 옵션변경 창의 직접입력 칸은 담아 둔 글자 그대로 채운다
+  - order_list_summary_label_is_raw        # 요약에 붙은 구매자 직접입력은 쓴 글자 그대로
+  - exchange_additional_labels_are_raw     # 교환 신청에서 새로 고른 추가옵션 줄도 같다
+  - typed_text_inputs_are_raw              # 구매자가 치는 칸(직접입력·배송 메모·후기·입금자명)은 친 글자 그대로 보인다
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-additional-option-custom-text.test.tsx

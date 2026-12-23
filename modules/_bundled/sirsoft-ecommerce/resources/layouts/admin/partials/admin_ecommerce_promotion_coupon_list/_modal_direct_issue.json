@@ -235,7 +235,7 @@
                         "name": "directIssueSearchKeyword",
                         "className": "ecommerce-input ecommerce:w-full",
                         "placeholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.direct_issue.search_placeholder",
-                        "value": "{{_global.directIssueSearchKeyword ?? ''}}",
+                        "value": "{{raw:_global.directIssueSearchKeyword ?? ''}}",
                         "debounce": 250
                     }
                 }
@@ -275,7 +275,7 @@
                                     "props": {
                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                     },
-                                    "text": "{{member.name}}"
+                                    "text": "{{raw:member.name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -283,7 +283,7 @@
                                     "props": {
                                         "className": "ecommerce:text-xs ecommerce:text-gray-500 ecommerce:dark:text-gray-300"
                                     },
-                                    "text": "{{member.email}}"
+                                    "text": "{{raw:member.email}}"
                                 }
                             ]
                         },
@@ -353,7 +353,7 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "{{selected.name}}"
+                            "text": "{{raw:selected.name}}"
                         },
                         {
                             "type": "basic",

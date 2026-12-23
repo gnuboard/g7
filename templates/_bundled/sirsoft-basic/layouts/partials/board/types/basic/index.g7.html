@@ -51,7 +51,7 @@
           </on>
         </select>
         <!-- 최근 검색어 검색창(게시글 검색 범위 sirsoft-board.posts — 게시판·목록 유형을 가리지 않고 목록을 함께 쓴다). 주소의 search 는 보이기만 하고 기록하지 않는다 — 제출(Enter·목록 항목)할 때 검색창이 기록한다. 게시판이 꺼져 범위가 없으면 평범한 검색칸이다. 칸을 비우고 제출하면 검색어 조건이 풀린다(submitEmpty). -->
-        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{raw:query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
           <responsive on="640-" class="w-64"/>
           <on event="onSearch">
             <!-- 글 검색 — 다른 조건(분류·삭제글 보기)은 그대로 두고 검색어와 검색 대상만 갈아 끼운다. 결과가 줄어들면 보던 페이지 번호가 뜻을 잃으므로 반드시 1페이지로 되돌린다. -->
@@ -130,7 +130,7 @@
                 <!-- 답글 화살표 아이콘 -->
                 <icon data-if="{{post?.row_type === 'reply'}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0"/>
                 <!-- 카테고리 배지 -->
-                <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{post?.category}}</span>
+                <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{raw:post?.category}}</span>
                 <!-- 비밀글 아이콘 -->
                 <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
                 <!-- 블라인드 아이콘 -->
@@ -147,11 +147,11 @@
                 <span data-if="{{post?.is_new}}" class="px-1.5 py-0.5 text-xs bg-red-600 dark:bg-red-600 text-white rounded flex-shrink-0">N</span>
               </div>
               <!-- 글 추가 항목 — 헤더와 같은 순서로 이 글의 값을 키로 찾아 그린다. 값이 없거나 볼 수 없는 글은 빈 칸이다 -->
-              <span data-ref="board_list_field_{{post.id}}_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}" class="min-w-0 truncate text-sm text-gray-600 dark:text-gray-400">{{(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}</span>
+              <span data-ref="board_list_field_{{post.id}}_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{raw:(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}" class="min-w-0 truncate text-sm text-gray-600 dark:text-gray-400">{{raw:(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}</span>
               <!-- 작성자 -->
               <div class="flex items-center gap-2">
-                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-                <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-sm {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-sm {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
               </div>
               <!-- 작성일 -->
               <span class="text-sm text-center whitespace-nowrap {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>
@@ -189,7 +189,7 @@
                     <!-- 답글 화살표 아이콘 -->
                     <icon data-if="{{post?.row_type === 'reply'}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0"/>
                     <!-- 카테고리 배지 -->
-                    <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{post?.category}}</span>
+                    <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{raw:post?.category}}</span>
                     <!-- 비밀글 아이콘 -->
                     <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
                     <!-- 블라인드 아이콘 -->
@@ -209,12 +209,12 @@
                 </div>
               </div>
               <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
-              <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="text-xs text-muted truncate">{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
+              <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="text-xs text-muted truncate">{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
               <!-- 하단: 작성자, 작성일, 조회수 -->
               <div class="flex items-center justify-between text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}">
                 <div class="flex items-center gap-2">
-                  <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-                  <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
+                  <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                  <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
                 </div>
                 <div class="flex items-center gap-3">
                   <span title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>

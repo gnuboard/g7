@@ -2222,7 +2222,7 @@
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.search.placeholder",
                                         "className": "ecommerce-input ecommerce:pl-10",
-                                        "value": "{{_local.filter.searchKeyword}}"
+                                        "value": "{{raw:_local.filter.searchKeyword}}"
                                     }
                                 }
                             ]

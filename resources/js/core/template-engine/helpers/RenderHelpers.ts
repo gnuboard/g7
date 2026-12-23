@@ -28,6 +28,7 @@ import {
 import type { G7DevToolsInterface } from '../G7CoreGlobals';
 import { resolveRenderEnvironment } from './RenderEnvironment';
 import { applyResponsiveClassMerge } from './StyleHelpers';
+import { paramSourceOptions } from './translationParamSources';
 import { CellExtensionHost } from '../ExtensionIdScope';
 import type { RenderEnvironment } from './RenderEnvironment';
 import {
@@ -839,25 +840,54 @@ export function renderItemChildren(
    *
    * @param value 평가 결과
    * @param context 항목 컨텍스트
+   * @param source 해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    * @returns 번역이 적용된 값
    *
    * @since engine-v1.56.0
    */
-  const translateLeafTokens = (value: any, context: Record<string, any>): any => {
+  const translateLeafTokens = (value: any, context: Record<string, any>, source: string): any => {
     if (typeof value === 'string') {
       if (isRawWrapped(value) || containsRawMarker(value)) return value;
       if (!/\$t:[a-zA-Z0-9._-]+/.test(value)) return value;
-      return translationEngine.resolveTranslations(value, translationContext, context);
+      return translationEngine.resolveTranslations(value, translationContext, context, paramSourceOptions(value, source));
     }
     if (Array.isArray(value)) {
-      return value.map((item) => translateLeafTokens(item, context));
+      return value.map((item) => translateLeafTokens(item, context, source));
     }
     if (value && typeof value === 'object') {
       const out: Record<string, any> = {};
-      for (const [k, v] of Object.entries(value)) out[k] = translateLeafTokens(v, context);
+      for (const [k, v] of Object.entries(value)) out[k] = translateLeafTokens(v, context, source);
       return out;
     }
     return value;
+  };
+
+  /**
+   * `raw:` 구간과 다른 글자가 섞인 문자열에서 구간 밖만 번역합니다.
+   *
+   * @param text raw 마커가 든 문자열
+   * @param context 항목 컨텍스트
+   * @param source 해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다
+   * @returns 마커를 걷은 글자 (구간 안은 쓴 그대로)
+   *
+   * @since engine-v1.103.0
+   */
+  const translateOutsideRaw = (text: string, context: Record<string, any>, source: string): string => {
+    const rawSegments: string[] = [];
+    const protectedText = text.replace(
+      new RegExp(`${RAW_MARKER_START}([^${RAW_MARKER_END}]*)${RAW_MARKER_END}`, 'g'),
+      (_m: string, content: string) => {
+        rawSegments.push(content);
+        return `${RAW_PLACEHOLDER_MARKER}${rawSegments.length - 1}${RAW_PLACEHOLDER_MARKER}`;
+      }
+    );
+    const translated = /\$t:[a-zA-Z0-9._-]+/.test(protectedText)
+      ? translationEngine.resolveTranslations(protectedText, translationContext, context, paramSourceOptions(protectedText, source))
+      : protectedText;
+    return stripTranslationParamMarkers(translated).replace(
+      new RegExp(`${RAW_PLACEHOLDER_MARKER}(\\d+)${RAW_PLACEHOLDER_MARKER}`, 'g'),
+      (_m: string, idx: string) => rawSegments[parseInt(idx)]
+    );
   };
 
   /**
@@ -875,26 +905,7 @@ export function renderItemChildren(
       // 혼합 보간 시 raw 마커 영역 보호
       // @since engine-v1.27.0
       if (containsRawMarker(value)) {
-        const rawSegments: string[] = [];
-        const protectedValue = value.replace(
-          new RegExp(`${RAW_MARKER_START}([^${RAW_MARKER_END}]*)${RAW_MARKER_END}`, 'g'),
-          (_m: string, content: string) => {
-            rawSegments.push(content);
-            return `${RAW_PLACEHOLDER_MARKER}${rawSegments.length - 1}${RAW_PLACEHOLDER_MARKER}`;
-          }
-        );
-        let translated = protectedValue;
-        if (/\$t:[a-zA-Z0-9._-]+/.test(protectedValue)) {
-          translated = translationEngine.resolveTranslations(
-            protectedValue,
-            translationContext,
-            context
-          );
-        }
-        return translated.replace(
-          new RegExp(`${RAW_PLACEHOLDER_MARKER}(\\d+)${RAW_PLACEHOLDER_MARKER}`, 'g'),
-          (_m: string, idx: string) => rawSegments[parseInt(idx)]
-        );
+        return translateOutsideRaw(value, context, value);
       }
 
       // 다국어 번역
@@ -905,14 +916,16 @@ export function renderItemChildren(
         return translationEngine.resolveTranslations(
           normalizedValue,
           translationContext,
-          context
+          context,
+          paramSourceOptions(normalizedValue, normalizedValue)
         );
       }
       if (value.startsWith('$t:')) {
         return translationEngine.resolveTranslations(
           value,
           translationContext,
-          context
+          context,
+          paramSourceOptions(value, value)
         );
       }
 
@@ -940,7 +953,8 @@ export function renderItemChildren(
           return translationEngine.resolveTranslations(
             value,
             translationContext,
-            context
+            context,
+            paramSourceOptions(value, value)
           );
         }
       }
@@ -993,7 +1007,7 @@ export function renderItemChildren(
         // 결과가 배열/객체면 리프 문자열까지 재귀로 처리한다 — 종전에는 문자열만 보고
         // 배열/객체 안의 `$t:` 키가 번역되지 않은 채 화면에 노출됐다. @since engine-v1.56.0
         if (!isRawBinding) {
-          result = translateLeafTokens(result, context);
+          result = translateLeafTokens(result, context, value);
         }
 
         return isRawBinding && result != null ? wrapRawDeep(result) : result;
@@ -1005,12 +1019,17 @@ export function renderItemChildren(
         // protectTranslationParams - 아래에서 곧바로 번역하므로 `$t:키|이름={{값}}` 의 인자 자리 값을 보호한다
         // (값의 `&`·`|`·`=`·끝 ` /` 가 인자 구분자로 읽히지 않는다 — engine-v1.80.1)
         const interpolated = bindingEngine.resolveBindings(value, context, { skipCache: true, protectTranslationParams: true });
+        // `raw:` 값이 섞였으면 그 구간을 빼고 번역한다. 전체를 번역하면 사용자가 쓴 `$t:` 글자가 바뀐다 (engine-v1.103.0)
+        if (typeof interpolated === 'string' && containsRawMarker(interpolated)) {
+          return translateOutsideRaw(interpolated, context, value);
+        }
         // 보간 결과에 $t: 접두사가 포함되면 번역 처리 @since engine-v1.28.1
         if (typeof interpolated === 'string' && /\$t:[a-zA-Z0-9._-]+/.test(interpolated)) {
           return translationEngine.resolveTranslations(
             interpolated,
             translationContext,
-            context
+            context,
+            paramSourceOptions(interpolated, value)
           );
         }
         return typeof interpolated === 'string' ? stripTranslationParamMarkers(interpolated) : interpolated;

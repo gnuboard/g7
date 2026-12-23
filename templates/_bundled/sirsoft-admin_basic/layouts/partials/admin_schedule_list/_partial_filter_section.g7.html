@@ -550,7 +550,7 @@
             <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input data-ref="search_input" type="text" name="searchKeyword" class="input flex-1 min-w-[200px]" placeholder="$t:admin.schedules.search_input_placeholder" value="{{_local.filter.searchKeyword || ''}}">
+        <input data-ref="search_input" type="text" name="searchKeyword" class="input flex-1 min-w-[200px]" placeholder="$t:admin.schedules.search_input_placeholder" value="{{raw:_local.filter.searchKeyword || ''}}">
           <responsive on="portable" class="input flex-1"/>
           <on type="change">
             <!-- 타이핑은 담기만 한다 — 실제 조회는 Enter 나 검색 버튼이다. -->

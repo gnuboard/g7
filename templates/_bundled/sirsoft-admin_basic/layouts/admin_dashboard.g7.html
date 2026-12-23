@@ -478,8 +478,8 @@
                   <on type="click">
                     <navigate/>
                   </on>
-                  <span data-ref="recent_user_name_{{i}}" class="block text-sm font-medium text-slate-900 dark:text-white truncate">{{member?.name ?? ''}}</span>
-                  <span data-ref="recent_user_meta_{{i}}" class="block text-xs text-slate-600 dark:text-slate-400 truncate">{{(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}</span>
+                  <span data-ref="recent_user_name_{{i}}" class="block text-sm font-medium text-slate-900 dark:text-white truncate">{{raw:member?.name ?? ''}}</span>
+                  <span data-ref="recent_user_meta_{{i}}" class="block text-xs text-slate-600 dark:text-slate-400 truncate">{{raw:(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}</span>
                 </a>
               </div>
             </div>
@@ -524,8 +524,8 @@
             <div data-ref="recent_notification_item_{{$idx}}" data-each="notification, $idx in dashboard_recent_notifications?.data" class="flex-start gap-3">
               <div data-ref="recent_notification_dot_{{$idx}}" class="{{notification?.status === 'failed' ? 'w-2 h-2 mt-2 rounded-full bg-rose-500 dark:bg-rose-400 flex-shrink-0' : (notification?.status === 'skipped' ? 'w-2 h-2 mt-2 rounded-full bg-slate-400 dark:bg-slate-300 flex-shrink-0' : 'w-2 h-2 mt-2 rounded-full bg-emerald-500 dark:bg-emerald-400 flex-shrink-0')}}"/>
               <div data-ref="recent_notification_content_{{$idx}}" class="flex-1 min-w-0">
-                <p data-ref="recent_notification_subject_{{$idx}}" class="text-heading truncate">{{notification?.subject ?? ''}}</p>
-                <p data-ref="recent_notification_recipient_{{$idx}}" class="text-label-subtle truncate">{{notification?.recipient ?? ''}}</p>
+                <p data-ref="recent_notification_subject_{{$idx}}" class="text-heading truncate">{{raw:notification?.subject ?? ''}}</p>
+                <p data-ref="recent_notification_recipient_{{$idx}}" class="text-label-subtle truncate">{{raw:notification?.recipient ?? ''}}</p>
               </div>
               <span data-ref="recent_notification_time_{{$idx}}" class="text-hint whitespace-nowrap">{{notification?.time ?? ''}}</span>
             </div>
@@ -553,8 +553,8 @@
             <div data-ref="activity_item_{{$idx}}" data-each="activity, $idx in dashboard_activities?.data" class="flex-start gap-3">
               <div data-ref="activity_dot_{{$idx}}" class="w-2 h-2 mt-2 rounded-full bg-blue-500 dark:bg-blue-400 flex-shrink-0"/>
               <div data-ref="activity_content_{{$idx}}" class="flex-1 min-w-0">
-                <p data-ref="activity_title_{{$idx}}" class="text-heading break-words">{{activity.title}}</p>
-                <p data-ref="activity_desc_{{$idx}}" class="text-label-subtle break-words">{{activity.description}}</p>
+                <p data-ref="activity_title_{{$idx}}" class="text-heading break-words">{{raw:activity.title}}</p>
+                <p data-ref="activity_desc_{{$idx}}" class="text-label-subtle break-words">{{raw:activity.description}}</p>
               </div>
               <span data-ref="activity_time_{{$idx}}" class="text-hint whitespace-nowrap">{{activity.time}}</span>
             </div>

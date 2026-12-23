@@ -374,7 +374,7 @@
                                                         }
                                                     ],
                                                     "props": {
-                                                        "value": "{{_local.productSearchKeyword ?? ''}}",
+                                                        "value": "{{raw:_local.productSearchKeyword ?? ''}}",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.keyword_placeholder",
                                                         "className": "ecommerce-input ecommerce:flex-1"
                                                     }
@@ -772,7 +772,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_local.categorySearchKeyword ?? ''}}",
+                                                "value": "{{raw:_local.categorySearchKeyword ?? ''}}",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.category_placeholder",
                                                 "className": "ecommerce-input ecommerce:flex-1"
                                             }

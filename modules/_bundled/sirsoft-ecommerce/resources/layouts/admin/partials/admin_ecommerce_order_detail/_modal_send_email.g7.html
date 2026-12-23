@@ -27,7 +27,7 @@
       <!-- 이메일 주소 필드 -->
       <div>
         <span class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.email</span>
-        <input type="text" class="{{$parent._local.emailErrors?.email ? 'ecommerce-input-readonly ecommerce-input-error' : 'ecommerce-input-readonly'}}" value="{{$parent._local.emailAddress}}" :readOnly="true"/>
+        <input type="text" class="{{$parent._local.emailErrors?.email ? 'ecommerce-input-readonly ecommerce-input-error' : 'ecommerce-input-readonly'}}" value="{{raw:$parent._local.emailAddress}}" :readOnly="true"/>
         <span data-if="{{$parent._local.emailErrors?.email}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{$parent._local.emailErrors?.email?.[0]}}</span>
       </div>
       <!-- 메시지 내용 필드 -->

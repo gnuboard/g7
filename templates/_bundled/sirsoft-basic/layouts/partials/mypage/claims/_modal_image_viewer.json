@@ -69,7 +69,7 @@
                     "if": "{{!!_global.claimImageViewer?.url}}",
                     "props": {
                         "src": "{{_global.claimImageViewer?.url}}",
-                        "alt": "{{_global.claimImageViewer?.name ?? ''}}",
+                        "alt": "{{raw:_global.claimImageViewer?.name ?? ''}}",
                         "className": "w-full h-auto rounded-lg object-contain bg-gray-100 dark:bg-gray-900"
                     }
                 },
@@ -80,7 +80,7 @@
                     "props": {
                         "className": "mt-2 text-xs text-muted text-center break-all"
                     },
-                    "text": "{{_global.claimImageViewer?.name}}"
+                    "text": "{{raw:_global.claimImageViewer?.name}}"
                 }
             ]
         }

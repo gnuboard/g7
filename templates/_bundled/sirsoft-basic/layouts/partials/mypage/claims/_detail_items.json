@@ -376,7 +376,7 @@
                                     "props": {
                                         "className": "text-xs text-gray-600 dark:text-gray-400 mt-0.5 break-words"
                                     },
-                                    "text": "+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
+                                    "text": "+ {{raw:(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
                                 },
                                 {
                                     "type": "basic",

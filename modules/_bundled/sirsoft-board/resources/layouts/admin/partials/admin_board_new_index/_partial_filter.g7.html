@@ -19,7 +19,7 @@
           <span class="board:absolute board:left-3 board:top-1/2 board:-translate-y-1/2 board:pointer-events-none">
             <icon name="fa-solid fa-search" class="board:text-sm board-text-muted"/>
           </span>
-          <input data-ref="author_input" data-testid="admin-new-author-input" name="authorQuery" type="text" placeholder="$t:sirsoft-board.admin.new.filters.author_placeholder" class="board-input board:pl-10" value="{{_local.authorQuery || ''}}">
+          <input data-ref="author_input" data-testid="admin-new-author-input" name="authorQuery" type="text" placeholder="$t:sirsoft-board.admin.new.filters.author_placeholder" class="board-input board:pl-10" value="{{raw:_local.authorQuery || ''}}">
             <on type="change">
               <set-state authorQuery="{{$event.target.value}}"/>
             </on>

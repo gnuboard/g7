@@ -397,7 +397,7 @@
                                                                                         "aria-hidden": "true",
                                                                                         "className": "ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
                                                                                     },
-                                                                                    "text": "{{(log.actor_name ?? 'S').charAt(0).toUpperCase()}}"
+                                                                                    "text": "{{raw:(log.actor_name ?? 'S').charAt(0).toUpperCase()}}"
                                                                                 }
                                                                             ]
                                                                         },
@@ -407,7 +407,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce-text-primary ecommerce:text-sm"
                                                                             },
-                                                                            "text": "{{log.actor_name ?? ''}}"
+                                                                            "text": "{{raw:log.actor_name ?? ''}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -444,7 +444,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-primary ecommerce:text-sm"
                                                                     },
-                                                                    "text": "{{log.actor_name ?? '$t:sirsoft-ecommerce.admin.product.activity_log.system'}}"
+                                                                    "text": "{{raw:log.actor_name ?? $t('sirsoft-ecommerce.admin.product.activity_log.system')}}"
                                                                 }
                                                             ]
                                                         }
@@ -460,7 +460,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{log.localized_description ?? ''}}"
+                                                            "text": "{{raw:log.localized_description ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -521,7 +521,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                                             },
-                                                                            "text": "{{change.label ?? change.field}}"
+                                                                            "text": "{{raw:change.label ?? change.field}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",
@@ -529,7 +529,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-300"
                                                                             },
-                                                                            "text": "{{change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
+                                                                            "text": "{{raw:change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",
@@ -537,7 +537,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                                             },
-                                                                            "text": "{{change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
+                                                                            "text": "{{raw:change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -614,7 +614,7 @@
                                                                                     "props": {
                                                                                         "className": "ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                                                     },
-                                                                                    "text": "{{change.label ?? change.field}}"
+                                                                                    "text": "{{raw:change.label ?? change.field}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -622,7 +622,7 @@
                                                                                     "props": {
                                                                                         "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-300"
                                                                                     },
-                                                                                    "text": "{{change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
+                                                                                    "text": "{{raw:change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -630,7 +630,7 @@
                                                                                     "props": {
                                                                                         "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                                                     },
-                                                                                    "text": "{{change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
+                                                                                    "text": "{{raw:change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
                                                                                 }
                                                                             ]
                                                                         }
@@ -786,7 +786,7 @@
                                                                                 "aria-hidden": "true",
                                                                                 "className": "ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
                                                                             },
-                                                                            "text": "{{(log.actor_name ?? 'S').charAt(0).toUpperCase()}}"
+                                                                            "text": "{{raw:(log.actor_name ?? 'S').charAt(0).toUpperCase()}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -796,7 +796,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-heading"
                                                                     },
-                                                                    "text": "{{log.actor_name ?? ''}}"
+                                                                    "text": "{{raw:log.actor_name ?? ''}}"
                                                                 }
                                                             ]
                                                         }
@@ -833,7 +833,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-heading"
                                                             },
-                                                            "text": "{{log.actor_name ?? '$t:sirsoft-ecommerce.admin.product.activity_log.system'}}"
+                                                            "text": "{{raw:log.actor_name ?? $t('sirsoft-ecommerce.admin.product.activity_log.system')}}"
                                                         }
                                                     ]
                                                 }
@@ -855,7 +855,7 @@
                                     "props": {
                                         "className": "ecommerce-text-body ecommerce:mb-2"
                                     },
-                                    "text": "{{log.localized_description ?? ''}}"
+                                    "text": "{{raw:log.localized_description ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -916,7 +916,7 @@
                                                     "props": {
                                                         "className": "ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                     },
-                                                    "text": "{{change.label ?? change.field}}"
+                                                    "text": "{{raw:change.label ?? change.field}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -924,7 +924,7 @@
                                                     "props": {
                                                         "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                     },
-                                                    "text": "{{change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
+                                                    "text": "{{raw:change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -932,7 +932,7 @@
                                                     "props": {
                                                         "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     },
-                                                    "text": "{{change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
+                                                    "text": "{{raw:change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
                                                 }
                                             ]
                                         }
@@ -1006,7 +1006,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                             },
-                                                            "text": "{{change.label ?? change.field}}"
+                                                            "text": "{{raw:change.label ?? change.field}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1014,7 +1014,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                             },
-                                                            "text": "{{change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
+                                                            "text": "{{raw:change.old_label ?? change.old?.[$locale] ?? (typeof change.old === 'object' && change.old !== null ? JSON.stringify(change.old) : change.old) ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1022,7 +1022,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                             },
-                                                            "text": "{{change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
+                                                            "text": "{{raw:change.new_label ?? change.new?.[$locale] ?? (typeof change.new === 'object' && change.new !== null ? JSON.stringify(change.new) : change.new) ?? '-'}}"
                                                         }
                                                     ]
                                                 }

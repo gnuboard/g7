@@ -397,7 +397,7 @@
                                                     "type": "text",
                                                     "className": "ecommerce:text-sm",
                                                     "placeholder": "$t:sirsoft-ecommerce.admin.wishlists.filters.keyword_placeholder",
-                                                    "value": "{{_local.filter.searchKeyword ?? ''}}"
+                                                    "value": "{{raw:_local.filter.searchKeyword ?? ''}}"
                                                 }
                                             }
                                         ]
@@ -824,7 +824,7 @@
                             "pageHref": "/admin/ecommerce/wishlists?page={page}",
                             "pageHrefMergeQuery": true,
                             "rowLabelField": "product.name",
-                            "data": "{{wishlists?.data?.data}}",
+                            "data": "{{raw:wishlists?.data?.data}}",
                             "pagination": true,
                             "alwaysShowPagination": true,
                             "pageSize": 20,
@@ -943,10 +943,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "title": "{{raw:[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                                 "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                                             },
-                                                            "text": "{{row.member?.name}}"
+                                                            "text": "{{raw:row.member?.name}}"
                                                         }
                                                     ]
                                                 },
@@ -977,10 +977,10 @@
                                                     "props": {
                                                         "data-testid": "real-name-sub",
                                                         "role": "note",
-                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
+                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
                                                         "className": "ecommerce:sr-only"
                                                     },
-                                                    "text": "{{row.member?.real_name}}"
+                                                    "text": "{{raw:row.member?.real_name}}"
                                                 }
                                             ]
                                         }

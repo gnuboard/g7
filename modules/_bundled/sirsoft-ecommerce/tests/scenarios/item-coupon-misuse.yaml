@@ -1,0 +1,43 @@
+feature: 상품 쿠폰 자리의 종류·적용 상품·발급분 중복 검사
+
+description: |
+  주문서의 상품 쿠폰 자리(item_coupons)는 쿠폰의 종류와 적용 상품을 보지 않아 쓸 수 없는 쿠폰이 할인됐고, 발급분 한 장을
+  여러 자리에 겹쳐 쓸 수 있었다. 이제 어긋난 쿠폰은 할인하지 않고 검증 오류를 남기며, 그 상태로는 주문이 만들어지지 않는다.
+  확정된 주문의 환불 재계산(스냅샷 모드)은 주문 당시 금액을 그대로 쓴다.
+
+axes:
+  case:
+    - item_coupon_misuse
+    - best_selection_many_lines
+    - auto_and_customer_coupon
+    - audit_coupon_applications
+    - audit_coupon_applications_output
+    - audit_coupon_applications_period
+    - disabled_by_per_user_limit
+    - disabled_issue_taken_by_other_line
+    - no_selection_nothing_disabled
+
+effects:
+  - item_slot_rejects_non_product_coupon              # 배송비·주문금액 쿠폰은 invalid_target
+  - item_slot_checks_target_products
+  - item_slot_checks_target_categories_and_excluded_products
+  - one_issued_coupon_applies_once_per_order          # 같은 발급분은 처음 자리만, 나머지는 duplicate_issue
+  - each_issued_coupon_can_be_used_on_its_own_line    # 같은 쿠폰을 두 장 받으면 두 줄에 쓸 수 있다
+  - rejected_coupon_is_not_counted_as_used
+  - sibling_coupon_slots_keep_their_rules
+  - snapshot_recalculation_keeps_historical_item_coupon_amount
+  - order_creation_blocked_for_misused_item_coupon    # 주문 0건, 재고·쿠폰 상태 그대로
+  - best_selection_never_repeats_an_issue
+  - auto_coupon_is_not_treated_as_duplicate
+  - audit_reports_only_suspicious_coupon_applications
+  - audit_output_has_no_personal_data
+  - audit_period_uses_site_days
+  - coupon_over_limit_disabled_on_other_line          # 한도에 닿은 쿠폰은 다른 줄 목록에서 고를 수 없다
+  - issue_taken_by_other_line_disabled                # 다른 줄에서 고른 발급분만 막고 남은 장은 쓸 수 있다
+  - nothing_disabled_without_selection
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Coupon/ItemCouponMisuseOrderTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/AuditCouponApplicationsCommandTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/OrderCalculationServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Resources/CheckoutItemResourceCouponDisableTest.php

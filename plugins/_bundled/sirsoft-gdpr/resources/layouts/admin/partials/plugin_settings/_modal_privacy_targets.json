@@ -240,13 +240,13 @@
                                                                         "target": "_blank",
                                                                         "className": "gdpr:text-blue-600 gdpr:dark:text-blue-400 gdpr:hover:underline"
                                                                     },
-                                                                    "text": "{{target.title}}"
+                                                                    "text": "{{raw:target.title}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "if": "{{!target.url}}",
-                                                                    "text": "{{target.title}}"
+                                                                    "text": "{{raw:target.title}}"
                                                                 }
                                                             ]
                                                         },
@@ -257,7 +257,7 @@
                                                             "props": {
                                                                 "data-label": "{{privacyTargets?.data?.columns?.subtitle ?? ''}}"
                                                             },
-                                                            "text": "{{target.subtitle ?? ''}}"
+                                                            "text": "{{raw:target.subtitle ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -266,7 +266,7 @@
                                                             "props": {
                                                                 "data-label": "{{privacyTargets?.data?.columns?.context ?? ''}}"
                                                             },
-                                                            "text": "{{target.context ?? ''}}"
+                                                            "text": "{{raw:target.context ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",

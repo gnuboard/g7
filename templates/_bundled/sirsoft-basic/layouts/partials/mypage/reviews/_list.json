@@ -229,7 +229,7 @@
                             "props": {
                                 "className": "mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words"
                             },
-                            "text": "{{review.content_plain ?? ''}}"
+                            "text": "{{raw:review.content_plain ?? ''}}"
                         },
                         {
                             "comment": "반려 사유 — 판매자가 적은 경우만. 지우고 다시 쓸 수 있다",

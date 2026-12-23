@@ -385,7 +385,7 @@
             "type": "composite",
             "name": "Toast",
             "props": {
-                "toasts": "{{_global.toasts}}",
+                "toasts": "{{raw:_global.toasts}}",
                 "position": "bottom-center",
                 "duration": 5000
             }
@@ -817,7 +817,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "notifications": "{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
+                                        "notifications": "{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
                                         "unreadCount": "{{_global.notificationCount ?? 0}}",
                                         "hasMore": "{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}",
                                         "loading": "{{_global.notificationsLoadingMore ?? (notifications === undefined)}}",
@@ -1063,7 +1063,7 @@
                                     ],
                                     "props": {
                                         "scope": "core.site",
-                                        "popularTerms": "{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
+                                        "popularTerms": "{{raw:_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
                                         "name": "q",
                                         "resultPath": "/search",
                                         "placeholder": "$t:user.search_placeholder",
@@ -1250,7 +1250,7 @@
                                             "name": "Avatar",
                                             "props": {
                                                 "avatar": "{{_global.currentUser?.avatar}}",
-                                                "name": "{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}",
+                                                "name": "{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}",
                                                 "size": "md"
                                             }
                                         },
@@ -1268,7 +1268,7 @@
                                                     "props": {
                                                         "className": "font-medium text-gray-900 dark:text-white truncate"
                                                     },
-                                                    "text": "{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}"
+                                                    "text": "{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1276,7 +1276,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-600 dark:text-gray-300 truncate"
                                                     },
-                                                    "text": "{{_global.currentUser?.email}}"
+                                                    "text": "{{raw:_global.currentUser?.email}}"
                                                 }
                                             ]
                                         },
@@ -3379,7 +3379,7 @@
                         "seoLegacyNav": "false",
                         "seoMenuLinks": "{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'exhibitions' ? [{href: (_global.shopBase ?? '/shop') + '/exhibitions', label: $localized(i.label) || $t('user.nav.exhibitions')}] : i.kind === 'time_sales' ? [{href: (_global.shopBase ?? '/shop') + '/time-sales', label: $localized(i.label) || $t('user.nav.time_sales')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}",
                         "siteName": "{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}",
-                        "user": "{{_global.currentUser}}",
+                        "user": "{{raw:_global.currentUser}}",
                         "userLoading": "{{_global.currentUser === undefined}}",
                         "cartCount": "{{_global.cartCount ?? 0}}",
                         "notificationCount": "{{_global.notificationCount ?? 0}}",
@@ -3392,13 +3392,13 @@
                         "shopEnabled": "{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}",
                         "searchEnabled": "{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}",
                         "searchHistoryScope": "core.site",
-                        "popularSearches": "{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
+                        "popularSearches": "{{raw:_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}",
                         "availableLocales": "{{$locales}}",
                         "currentLocale": "{{$locale}}",
                         "availableCurrencies": "{{_global.availableCurrencies ?? []}}",
                         "preferredCurrency": "{{_global.preferredCurrency ?? _global.defaultCurrency}}",
                         "className": "hidden",
-                        "notifications": "{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
+                        "notifications": "{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
                         "notificationHasMore": "{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}",
                         "notificationLoading": "{{_global.notificationsLoadingMore ?? (notifications === undefined)}}",
                         "notificationUnreadOnly": "{{_global.notificationsUnreadOnly ?? true}}",

@@ -11,6 +11,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import { TranslationEngine } from '@core/template-engine/TranslationEngine';
+import { collectParamSources } from '@core/template-engine/helpers/translationParamSources';
 import policiesPartial from '../../../layouts/admin/partials/admin_board_settings/_tab_identity_policies.json';
 
 /**
@@ -50,10 +51,11 @@ describe('게시판 본인인증 정책 행 스위치 이름', () => {
     });
 
     const nameOf = (ariaLabel: string, policy: Record<string, unknown>) =>
-        engine.resolveTranslations(ariaLabel, { templateId, locale: 'ko' }, { policy, boardIdentityPurposes: purposes, $templateId: templateId, $locale: 'ko' } as any);
+        engine.resolveTranslations(ariaLabel, { templateId, locale: 'ko' }, { policy, boardIdentityPurposes: purposes, $templateId: templateId, $locale: 'ko' } as any, { paramSources: collectParamSources(ariaLabel) });
 
     /**
      * @scenario surface=admin_row
+     * @effects row_controls_read_row_and_column
      */
     it('표·카드 두 판에 행 스위치가 있다', () => {
         expect(toggles.length).toBe(2);

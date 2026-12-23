@@ -412,7 +412,7 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
-                                    "title": "{{[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}",
+                                    "title": "{{raw:[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}",
                                     "className": "flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors"
                                 },
                                 "children": [
@@ -437,7 +437,7 @@
                                                 "props": {
                                                     "className": "font-medium text-gray-900 dark:text-gray-100 truncate block"
                                                 },
-                                                "text": "{{row.user.name}}"
+                                                "text": "{{raw:row.user.name}}"
                                             },
                                             {
                                                 "id": "identity_log_member_real_name_{{$rowNumber}}",
@@ -447,7 +447,7 @@
                                                 "props": {
                                                     "className": "sr-only"
                                                 },
-                                                "text": "{{$t('admin.common.real_name.with_label', { name: row.user.real_name })}}"
+                                                "text": "{{raw:$t('admin.common.real_name.with_label', { name: row.user.real_name })}}"
                                             }
                                         ]
                                     }

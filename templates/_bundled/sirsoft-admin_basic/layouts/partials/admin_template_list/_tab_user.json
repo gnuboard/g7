@@ -299,7 +299,7 @@
                                     ],
                                     "props": {
                                         "placeholder": "$t:admin.templates.search_placeholder",
-                                        "value": "{{_local.searchQuery || ''}}",
+                                        "value": "{{raw:_local.searchQuery || ''}}",
                                         "className": "w-full",
                                         "showButton": true
                                     }

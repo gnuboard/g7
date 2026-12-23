@@ -19,7 +19,7 @@
         <!-- 총건수 — 받기에 실패하면 앞 쿠폰의 건수가 남으므로 감춘다(실패 표시는 번역 인자가 아니라 표시 조건으로 읽는다 — 번역 인자는 창 상태 표본이 담는 값만 읽는다) -->
         <span data-if="{{_global.issueHistoryLoadFailed !== true}}" class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.total|count={{couponIssues?.data?.pagination?.total || 0}}</span>
         <badge data-type="composite" data-if="{{_global.issueHistoryFilterUser}}" color="blue" size="sm" class="ecommerce-flex-center ecommerce:gap-1">
-          <span>{{_global.issueHistoryFilterUser?.name}}</span>
+          <span>{{raw:_global.issueHistoryFilterUser?.name}}</span>
           <button type="button" class="ecommerce:ml-1 ecommerce:-mr-1 ecommerce:p-0.5 ecommerce:hover:bg-blue-200 ecommerce:dark:hover:bg-blue-800 ecommerce:rounded" aria-label="$t:sirsoft-ecommerce.common.remove">
             <on type="click">
               <!-- 회원 필터 해제. 필터를 지우면서 페이지도 1로 되돌린다 — 안 되돌리면 3쪽을 보던 상태에서 전체 목록의 3쪽으로 튄다. -->
@@ -50,7 +50,7 @@
     <!-- 받기 실패 안내 — 실패 표시는 데이터소스 오류 처리가 남긴다(`issueHistoryLoadFailed`). 실패한 채로 「발급 이력이 없습니다」를 보이면 운영자가 「발급 0건」으로 읽는다 -->
     <p data-ref="issue_history_load_failed" data-if="{{_global.issueHistoryLoadFailed === true}}" role="alert" class="ecommerce:mb-4 ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400">$t:sirsoft-ecommerce.common.error.list_load_failed</p>
     <!-- 실패하면 앞 쿠폰·앞 쪽의 행이 남아 있으므로 비우고, 빈 문구와 흐림도 끈다(실패 안내가 대신한다) -->
-    <data-grid data-type="composite" data="{{_global.issueHistoryLoadFailed === true ? [] : (couponIssues?.data?.data || [])}}" emptyMessage="{{couponIssues === undefined || _global.issueHistoryLoadFailed === true ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.empty')}}" data-blur-until-loaded="{{couponIssues === undefined &amp;&amp; _global.issueHistoryLoadFailed !== true}}">
+    <data-grid data-type="composite" data="{{raw:_global.issueHistoryLoadFailed === true ? [] : (couponIssues?.data?.data || [])}}" emptyMessage="{{couponIssues === undefined || _global.issueHistoryLoadFailed === true ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.empty')}}" data-blur-until-loaded="{{couponIssues === undefined &amp;&amp; _global.issueHistoryLoadFailed !== true}}">
       <column field="issued_at" header="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.issued_at" width="180px"/>
       <column comment="발급 경로(가입·첫구매·생일·직접발급·다운로드)와 쿠폰 코드 — 자동발급은 AU- 로 시작한다" field="issue_source_label" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.issue_method" width="150px">
         <cell>
@@ -81,11 +81,11 @@
                 </case>
               </switch>
             </on>
-            <span title="{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{row.user_name}}</span>
+            <span title="{{raw:row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{raw:row.user_name}}</span>
           </action-menu>
-          <span data-if="{{!row.user_id}}" class="ecommerce-text-muted">{{row.user_name ?? '-'}}</span>
+          <span data-if="{{!row.user_id}}" class="ecommerce-text-muted">{{raw:row.user_name ?? '-'}}</span>
           <!-- 실명 보조 — 이름 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다. -->
-          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:sr-only">{{row.user_real_name}}</span>
+          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:sr-only">{{raw:row.user_real_name}}</span>
         </cell>
       </column>
       <column field="status" header="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.status" width="140px">

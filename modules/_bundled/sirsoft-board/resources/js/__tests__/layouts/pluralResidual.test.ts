@@ -83,7 +83,7 @@ describe('게시판 호출부 — count 가 아닌 수 인자도 count 로 넘�
   // @scenario count_form=numeric
   // @effects call_site_passes_count
   it.each([
-    ['resources/layouts/admin/admin_board_index.g7.html', "'$t:sirsoft-board.admin.modals.delete.with_posts_info|count=' + _global.modal_data.posts_count + '|posts_count=' + _global.modal_data.posts_count"],
+    ['resources/layouts/admin/admin_board_index.g7.html', "$t('sirsoft-board.admin.modals.delete.with_posts_info', { count: _global.modal_data.posts_count, posts_count: _global.modal_data.posts_count })"],
     ['resources/layouts/admin/partials/admin_board_form/_tab_post.g7.html', '$t:sirsoft-board.admin.form.fields.max_file_count.hint|count={{board_config?.data?.limits?.max_file_count_max ?? 20}}'],
     ['resources/layouts/admin/partials/admin_board_post_form/_attachments.g7.html', '$t:sirsoft-board.admin.posts.form.attachments_desc|count={{form_meta?.data?.board?.max_file_count ?? 5}}'],
     ['resources/layouts/admin/partials/admin_board_settings/_section_bulk_members.g7.html', '$t:sirsoft-board.admin.settings.bulk_members.result_summary|count={{_global.boardBulkMembers?.result?.updated_count ?? 0}}'],
@@ -98,7 +98,7 @@ describe('게시판 호출부 — count 가 아닌 수 인자도 count 로 넘�
     'resources/layouts/admin/partials/admin_board_settings/_reaction_type_editor.g7.html',
   ])('%s — 반응 종류 삭제 막힘 안내가 반응 수를 단위 키의 count 로 넘긴다', (file) => {
     const src = read(file);
-    expect(src).toContain("(row.reaction_count ?? 0) + '$t:sirsoft-board.admin.settings.reaction_types.delete_blocked_suffix|count=' + (row.reaction_count ?? 0)");
+    expect(src).toContain("(row.reaction_count ?? 0) + $t('sirsoft-board.admin.settings.reaction_types.delete_blocked_suffix', { count: row.reaction_count ?? 0 })");
     expect(src).not.toContain("$t('sirsoft-board.admin.settings.reaction_types.delete_blocked_suffix')");
   });
 

@@ -298,7 +298,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block"
                                                     },
-                                                    "text": "{{refund.pg_error_message || refund.pg_error_code}}"
+                                                    "text": "{{raw:refund.pg_error_message || refund.pg_error_code}}"
                                                 }
                                             ]
                                         },
@@ -325,7 +325,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-tertiary ecommerce:text-xs ecommerce:block"
                                                     },
-                                                    "text": "{{refund.processor_name ?? ''}}"
+                                                    "text": "{{raw:refund.processor_name ?? ''}}"
                                                 }
                                             ]
                                         }

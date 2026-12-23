@@ -65,7 +65,7 @@
                                         "name": "search",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.shipping_policy.search.placeholder",
                                         "className": "ecommerce-input ecommerce:pl-10",
-                                        "value": "{{_local.filter.search || ''}}"
+                                        "value": "{{raw:_local.filter.search || ''}}"
                                     }
                                 }
                             ]

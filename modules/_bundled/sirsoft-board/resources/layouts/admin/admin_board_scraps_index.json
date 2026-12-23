@@ -454,7 +454,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/boards/scraps?page={page}",
                             "rowLabelField": "post_title",
-                            "data": "{{scraps?.data?.data}}",
+                            "data": "{{raw:scraps?.data?.data}}",
                             "sortable": true,
                             "sortField": "created_at",
                             "sortDirection": "{{query.sort_order || 'desc'}}",
@@ -581,10 +581,10 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
-                                                                        "title": "{{row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
+                                                                        "title": "{{raw:row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
                                                                         "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                                     },
-                                                                    "text": "{{row.member?.name}}"
+                                                                    "text": "{{raw:row.member?.name}}"
                                                                 }
                                                             ]
                                                         },
@@ -595,7 +595,7 @@
                                                             "props": {
                                                                 "className": "board-text-heading"
                                                             },
-                                                            "text": "{{row.member?.name}}"
+                                                            "text": "{{raw:row.member?.name}}"
                                                         },
                                                         {
                                                             "type": "composite",
@@ -615,9 +615,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board-text-tertiary board:sr-only",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
                                                             },
-                                                            "text": "{{row.member?.real_name}}"
+                                                            "text": "{{raw:row.member?.real_name}}"
                                                         }
                                                     ]
                                                 }
@@ -698,7 +698,7 @@
                                                         "href": "/admin/board/{{row.board?.slug}}/post/{{row.post_id}}",
                                                         "className": "board:font-medium board:truncate board:cursor-pointer board:hover:underline"
                                                     },
-                                                    "text": "{{row.post_title}}"
+                                                    "text": "{{raw:row.post_title}}"
                                                 },
                                                 {
                                                     "comment": "원글이 지워져 제목이 null 로 오면 빈 칸이 gap 을 차지하므로 제목이 있을 때만 그린다(배지만 남는다)",
@@ -708,7 +708,7 @@
                                                     "props": {
                                                         "className": "board:font-medium board:truncate board:line-through board-text-muted"
                                                     },
-                                                    "text": "{{row.post_title}}"
+                                                    "text": "{{raw:row.post_title}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -758,10 +758,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.author_real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author_real_name }) : ''}}",
+                                                                "title": "{{raw:row.author_real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author_real_name }) : ''}}",
                                                                 "className": "board-text-heading board:whitespace-nowrap board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.author_name}}"
+                                                            "text": "{{raw:row.author_name}}"
                                                         }
                                                     ]
                                                 },
@@ -772,7 +772,7 @@
                                                     "props": {
                                                         "className": "board-text-heading"
                                                     },
-                                                    "text": "{{row.author_name ?? ''}}"
+                                                    "text": "{{raw:row.author_name ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다",
@@ -782,9 +782,9 @@
                                                     "props": {
                                                         "data-testid": "author-real-name",
                                                         "className": "board-text-tertiary board:sr-only",
-                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}"
+                                                        "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}"
                                                     },
-                                                    "text": "{{row.author_real_name}}"
+                                                    "text": "{{raw:row.author_real_name}}"
                                                 }
                                             ]
                                         }

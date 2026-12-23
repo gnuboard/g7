@@ -1797,7 +1797,7 @@
                                                             "type": "text",
                                                             "placeholder": "$t:sirsoft-ecommerce.admin.product_review.search.placeholder",
                                                             "className": "ecommerce-input ecommerce:pr-10",
-                                                            "value": "{{_local.filter.searchKeyword ?? ''}}"
+                                                            "value": "{{raw:_local.filter.searchKeyword ?? ''}}"
                                                         }
                                                     },
                                                     {
@@ -2465,7 +2465,7 @@
                                 "props": {
                                     "rowLabelField": "product.name",
                                     "selectedCountText": "",
-                                    "data": "{{reviews.data?.data ?? []}}",
+                                    "data": "{{raw:reviews.data?.data ?? []}}",
                                     "idField": "id",
                                     "selectable": "{{reviews.data?.abilities?.can_update === true}}",
                                     "selectionScope": "page",
@@ -2604,9 +2604,9 @@
                                                     "name": "Div",
                                                     "props": {
                                                         "className": "ecommerce:w-full ecommerce:max-w-[200px] ecommerce:truncate ecommerce-text-primary",
-                                                        "title": "{{row.content_plain ?? row.content ?? ''}}"
+                                                        "title": "{{raw:row.content_plain ?? row.content ?? ''}}"
                                                     },
-                                                    "text": "{{row.content_plain ?? row.content ?? ''}}"
+                                                    "text": "{{raw:row.content_plain ?? row.content ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -2713,10 +2713,10 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
-                                                                        "title": "{{[(row.author_real_name ?? row.user?.real_name) ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                        "title": "{{raw:[(row.author_real_name ?? row.user?.real_name) ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                                         "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                                                     },
-                                                                    "text": "{{row.user?.name ?? ''}}"
+                                                                    "text": "{{raw:row.user?.name ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -2732,7 +2732,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{row.author_name ?? row.user?.name ?? ''}}"
+                                                                    "text": "{{raw:row.author_name ?? row.user?.name ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -2762,10 +2762,10 @@
                                                             "props": {
                                                                 "data-testid": "real-name-sub",
                                                                 "role": "note",
-                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}",
+                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.author_real_name ?? row.user?.real_name })}}",
                                                                 "className": "ecommerce:sr-only"
                                                             },
-                                                            "text": "{{row.author_real_name ?? row.user?.real_name}}"
+                                                            "text": "{{raw:row.author_real_name ?? row.user?.real_name}}"
                                                         }
                                                     ]
                                                 }
@@ -3160,7 +3160,7 @@
                                                                                             "props": {
                                                                                                 "className": "ecommerce-text-primary ecommerce:font-medium"
                                                                                             },
-                                                                                            "text": "{{`${row.user?.name ?? ''} (${row.user?.email ?? ''})`}}"
+                                                                                            "text": "{{raw:`${row.user?.name ?? ''} (${row.user?.email ?? ''})`}}"
                                                                                         },
                                                                                         {
                                                                                             "type": "basic",
@@ -3173,7 +3173,7 @@
                                                                                                 {
                                                                                                     "type": "basic",
                                                                                                     "name": "Span",
-                                                                                                    "text": "{{row.author_name ?? row.user?.name ?? ''}}"
+                                                                                                    "text": "{{raw:row.author_name ?? row.user?.name ?? ''}}"
                                                                                                 },
                                                                                                 {
                                                                                                     "type": "basic",
@@ -3392,7 +3392,7 @@
                                                                                     "props": {
                                                                                         "className": "ecommerce-text-primary ecommerce:mb-4"
                                                                                     },
-                                                                                    "text": "{{row.content ?? ''}}"
+                                                                                    "text": "{{raw:row.content ?? ''}}"
                                                                                 },
                                                                                 {
                                                                                     "comment": "HTML 본문(다른 쇼핑몰에서 이관한 후기) — 서버가 저장 때 정화했고 컴포넌트가 한 번 더 정화한다",
@@ -3400,7 +3400,7 @@
                                                                                     "name": "HtmlContent",
                                                                                     "if": "{{row.content_mode === 'html'}}",
                                                                                     "props": {
-                                                                                        "content": "{{row.content ?? ''}}",
+                                                                                        "content": "{{raw:row.content ?? ''}}",
                                                                                         "isHtml": true,
                                                                                         "className": "ecommerce-text-primary ecommerce:mb-4 ecommerce:prose ecommerce:prose-sm ecommerce:dark:prose-invert ecommerce:max-w-none"
                                                                                     }
@@ -3845,7 +3845,7 @@
                                                                                     "props": {
                                                                                         "className": "ecommerce-text-secondary ecommerce:text-xs"
                                                                                     },
-                                                                                    "text": "{{`${row.reply_admin ? (row.reply_admin?.name ?? '') + ' (' + (row.reply_admin?.email ?? '') + ') · ' : ''}${row.replied_at ?? ''}${row.reply_updated_at ? ' · ' + $t('sirsoft-ecommerce.admin.product_review.detail.customer_review.updated_at_label') + row.reply_updated_at : ''}`}}"
+                                                                                    "text": "{{raw:`${row.reply_admin ? (row.reply_admin?.name ?? '') + ' (' + (row.reply_admin?.email ?? '') + ') · ' : ''}${row.replied_at ?? ''}${row.reply_updated_at ? ' · ' + $t('sirsoft-ecommerce.admin.product_review.detail.customer_review.updated_at_label') + row.reply_updated_at : ''}`}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",

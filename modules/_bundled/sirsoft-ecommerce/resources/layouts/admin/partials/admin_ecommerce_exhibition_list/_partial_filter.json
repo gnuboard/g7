@@ -754,7 +754,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.exhibition.filter.search",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.filter.search_placeholder",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]",
-                                "value": "{{_local.filter?.search ?? ''}}"
+                                "value": "{{raw:_local.filter?.search ?? ''}}"
                             }
                         }
                     ]

@@ -432,7 +432,7 @@
                 <responsive on="portable" class="ecommerce:w-full ecommerce:text-center"/>
                 <p class="ecommerce-text-primary ecommerce:font-medium ecommerce:truncate">{{$localized(copy_source?.data?.name) || '-'}}</p>
                 <!-- 원본 코드는 진입 주소의 copy_id 에서 — 복사 데이터의 product_code 는 새 상품용으로 미리 채번한 코드다 -->
-                <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.product.fields.product_code: {{query.copy_id ?? '-'}}</p>
+                <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.product.fields.product_code: {{raw:query.copy_id ?? '-'}}</p>
                 <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">{{(copy_source?.data?.selling_price ?? 0) | number}}{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies ?? []).find(c => c.is_default)?.symbol ?? (_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency)}}</p>
               </div>
               <a href="{{'/admin/ecommerce/products/' + query.copy_id + '/edit'}}" target="_blank" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:flex-shrink-0">

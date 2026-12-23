@@ -39,12 +39,15 @@ class ValidationError
 
     public const CODE_PER_USER_LIMIT = 'per_user_limit';
 
+    public const CODE_DUPLICATE_ISSUE = 'duplicate_issue';
+
     /**
      * @param  string  $type  오류 타입 (coupon, discount_code, points)
      * @param  int  $couponId  쿠폰/코드 ID
      * @param  string  $code  오류 코드
      * @param  string  $message  오류 메시지 (다국어 키)
      * @param  array  $context  추가 컨텍스트 정보
+     * @param  int|null  $couponIssueId  쿠폰 발급 ID (자동 적용 쿠폰의 임시 발급은 음수, 계산 안에서만 쓰고 응답에는 싣지 않는다)
      */
     public function __construct(
         public string $type = '',
@@ -52,7 +55,21 @@ class ValidationError
         public string $code = '',
         public string $message = '',
         public array $context = [],
+        public ?int $couponIssueId = null,
     ) {}
+
+    /**
+     * 어느 발급분의 오류인지 적습니다. 같은 쿠폰을 고객과 자동 적용이 함께 가질 수 있어 쿠폰 ID 만으로는 가릴 수 없다.
+     *
+     * @param  int  $couponIssueId  쿠폰 발급 ID
+     * @return self 발급 ID 를 적은 자신
+     */
+    public function forIssue(int $couponIssueId): self
+    {
+        $this->couponIssueId = $couponIssueId;
+
+        return $this;
+    }
 
     /**
      * 쿠폰 검증 오류인지 확인합니다.
@@ -186,6 +203,22 @@ class ValidationError
             couponId: $couponId,
             code: self::CODE_INVALID_TARGET,
             message: 'sirsoft-ecommerce::messages.coupon.invalid_target',
+        );
+    }
+
+    /**
+     * 발급 쿠폰 한 장을 한 주문에서 여러 번 쓴 오류를 생성합니다.
+     *
+     * @param  int  $couponId  쿠폰 ID
+     * @return self
+     */
+    public static function duplicateIssue(int $couponId): self
+    {
+        return new self(
+            type: self::TYPE_COUPON,
+            couponId: $couponId,
+            code: self::CODE_DUPLICATE_ISSUE,
+            message: 'sirsoft-ecommerce::messages.coupon.duplicate_issue',
         );
     }
 

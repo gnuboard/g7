@@ -61,31 +61,31 @@
       <div data-ref="acr_006_redelivery" data-if="{{_global.adminClaimRequest?.type === 'exchange'}}" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2">
         <responsive on="portable" class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-2"/>
         <span class="ecommerce-form-label"><responsive on="768-" class-merge="ecommerce:col-span-2"/>$t:sirsoft-ecommerce.admin.order.claim_request.redelivery_address</span>
-        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.recipient_name" value="{{_global.adminClaimRequest?.redelivery?.recipient_name ?? ''}}">
+        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.recipient_name" value="{{raw:_global.adminClaimRequest?.redelivery?.recipient_name ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 받는 사람 -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.recipient_name" value="{{$event.target.value}}"/>
           </on>
         </input>
-        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.phone" value="{{_global.adminClaimRequest?.redelivery?.phone ?? ''}}">
+        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.phone" value="{{raw:_global.adminClaimRequest?.redelivery?.phone ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 연락처 -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.phone" value="{{$event.target.value}}"/>
           </on>
         </input>
-        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.zipcode" value="{{_global.adminClaimRequest?.redelivery?.zipcode ?? ''}}">
+        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.zipcode" value="{{raw:_global.adminClaimRequest?.redelivery?.zipcode ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 우편번호 -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.zipcode" value="{{$event.target.value}}"/>
           </on>
         </input>
-        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.address1" value="{{_global.adminClaimRequest?.redelivery?.address1 ?? ''}}">
+        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.address1" value="{{raw:_global.adminClaimRequest?.redelivery?.address1 ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 기본 주소 -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.address1" value="{{$event.target.value}}"/>
           </on>
         </input>
-        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.address2" value="{{_global.adminClaimRequest?.redelivery?.address2 ?? ''}}">
+        <input type="text" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.address2" value="{{raw:_global.adminClaimRequest?.redelivery?.address2 ?? ''}}">
           <responsive on="768-" class-merge="ecommerce:col-span-2"/>
           <on type="change">
             <!-- 교환 재발송지 — 상세 주소 -->
@@ -93,14 +93,14 @@
           </on>
         </input>
         <!-- 해외 주문의 도시 — 재발송지 스냅샷이 따로 담는 칸이라 빠지면 주소가 완결되지 않는다(S2-D8). 국내 주문에는 칸이 없어 핸들러의 해외 표식으로 가른다. -->
-        <input data-if="{{_global.adminClaimRequest?.redeliveryInternational === true}}" type="text" :maxLength="100" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.city" value="{{_global.adminClaimRequest?.redelivery?.city ?? ''}}">
+        <input data-if="{{_global.adminClaimRequest?.redeliveryInternational === true}}" type="text" :maxLength="100" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.city" value="{{raw:_global.adminClaimRequest?.redelivery?.city ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 도시 (해외) -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.city" value="{{$event.target.value}}"/>
           </on>
         </input>
         <!-- 해외 주문의 주/지역 -->
-        <input data-if="{{_global.adminClaimRequest?.redeliveryInternational === true}}" type="text" :maxLength="100" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.state" value="{{_global.adminClaimRequest?.redelivery?.state ?? ''}}">
+        <input data-if="{{_global.adminClaimRequest?.redeliveryInternational === true}}" type="text" :maxLength="100" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.state" value="{{raw:_global.adminClaimRequest?.redelivery?.state ?? ''}}">
           <on type="change">
             <!-- 교환 재발송지 — 주/지역 (해외) -->
             <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="redelivery.state" value="{{$event.target.value}}"/>
@@ -118,13 +118,13 @@
               <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="refundBank.bank_code" value="{{$event.target.value}}"/>
             </on>
           </select>
-          <input type="text" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_account_placeholder" value="{{_global.adminClaimRequest?.refundBank?.account_number ?? ''}}">
+          <input type="text" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_account_placeholder" value="{{raw:_global.adminClaimRequest?.refundBank?.account_number ?? ''}}">
             <on type="change">
               <!-- 환불 계좌 — 계좌번호 -->
               <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="refundBank.account_number" value="{{$event.target.value}}"/>
             </on>
           </input>
-          <input type="text" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_holder_placeholder" value="{{_global.adminClaimRequest?.refundBank?.holder ?? ''}}">
+          <input type="text" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_holder_placeholder" value="{{raw:_global.adminClaimRequest?.refundBank?.holder ?? ''}}">
             <on type="change">
               <!-- 환불 계좌 — 예금주 -->
               <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="refundBank.holder" value="{{$event.target.value}}"/>

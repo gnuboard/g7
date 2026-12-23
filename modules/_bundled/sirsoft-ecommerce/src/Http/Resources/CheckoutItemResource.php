@@ -28,7 +28,7 @@ class CheckoutItemResource extends BaseOrderItemResource
      * @param  array  $items  TempOrder의 items 배열
      * @param  array  $calculationItems  계산 결과의 items 배열 (product_option_id로 매칭)
      * @param  array  $productCoupons  상품별 적용 가능한 쿠폰 배열 (product_id => coupons)
-     * @param  array  $selectedItemCoupons  현재 선택된 상품 쿠폰 (product_option_id => [발급ID, ...]) — per_user_limit 중복 비활성화 계산용
+     * @param  array  $selectedItemCoupons  현재 선택된 상품 쿠폰 (product_option_id => [발급ID, ...]) — 다른 라인 중복 비활성화 계산용
      * @return array 변환된 아이템 배열
      */
     public static function collectionFromArray(array $items, array $calculationItems = [], array $productCoupons = [], array $selectedItemCoupons = []): array
@@ -54,8 +54,11 @@ class CheckoutItemResource extends BaseOrderItemResource
         // 현재 선택을 coupon_id 별로, 어느 옵션 라인에서 몇 건 선택됐는지 집계
         // [coupon_id => [optionId => 선택수]]
         $selectionByCouponId = [];
+        // 발급분별로 고른 옵션 라인 — [발급ID => [optionId => true]]
+        $optionsByIssueId = [];
         foreach ($selectedItemCoupons as $optionId => $issueIds) {
             foreach ((array) $issueIds as $issueId) {
+                $optionsByIssueId[(int) $issueId][(int) $optionId] = true;
                 $meta = $couponMetaByIssueId[(int) $issueId] ?? null;
                 if ($meta === null || $meta['coupon_id'] === 0) {
                     continue;
@@ -97,14 +100,20 @@ class CheckoutItemResource extends BaseOrderItemResource
             $coupons = $productCoupons[$item['product_id']] ?? [];
             $currentOptionId = (int) ($item['product_option_id'] ?? 0);
 
-            // 이 라인에서 비활성화할 쿠폰 발급ID 목록 (per_user_limit 중복 — U13b/MP06)
-            // 다른 옵션 라인에서 이미 선택된 per_user_limit 쿠폰과 같은 coupon_id 이고,
+            // 이 라인에서 비활성화할 쿠폰 발급ID 목록 (U13b/MP06)
+            // ① 다른 옵션 라인에서 고른 바로 그 발급분 — 발급 쿠폰 한 장은 한 주문에서 한 번만 쓴다.
+            // ② 다른 옵션 라인에서 이미 선택된 per_user_limit 쿠폰과 같은 coupon_id 이고,
             // (다른 라인 선택수) >= per_user_limit 이면 이 라인에서 더 적용할 수 없다.
             $disabledCouponIds = [];
             foreach ($coupons as $coupon) {
+                if (array_diff_key($optionsByIssueId[(int) ($coupon['id'] ?? 0)] ?? [], [$currentOptionId => true]) !== []) {
+                    $disabledCouponIds[] = (int) $coupon['id'];
+
+                    continue;
+                }
                 $limit = (int) ($coupon['per_user_limit'] ?? 0);
                 if ($limit <= 0) {
-                    continue; // 무제한 쿠폰은 비활성화 대상 아님
+                    continue; // 무제한 쿠폰은 남은 장을 다른 라인에서 쓸 수 있다
                 }
                 $cid = (int) ($coupon['coupon_id'] ?? 0);
                 $byOption = $selectionByCouponId[$cid] ?? [];
@@ -196,7 +205,7 @@ class CheckoutItemResource extends BaseOrderItemResource
         // 상품별 적용 가능한 쿠폰 목록
         $result['available_coupons'] = $availableCoupons;
 
-        // 이 라인에서 비활성화할 쿠폰 발급ID 목록 (per_user_limit 다른 라인 중복 — U13b/MP06)
+        // 이 라인에서 비활성화할 쿠폰 발급ID 목록 (다른 라인에서 고른 발급분·per_user_limit 초과 — U13b/MP06)
         $result['disabled_coupon_ids'] = $this->resource['disabled_coupon_ids'] ?? [];
 
         return $this->maskPhoneInquiryPrice($result, $product);

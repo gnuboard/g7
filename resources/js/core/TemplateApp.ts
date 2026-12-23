@@ -60,6 +60,7 @@ import {
 } from './support/scriptSrcPolicy';
 import { resetLocalInitTracking } from './template-engine/localInitSlot';
 import { buildProgressiveDataInit, isSameScreen, type RenderedScreen } from './template-engine/helpers/dataContextCarryOver';
+import { paramSourceOptions } from './template-engine/helpers/translationParamSources';
 import { beginLocaleSwitchHandoff, closeLocaleSwitchHandoff, clearLocaleSwitchHandoff } from './template-engine/localeSwitchHandoff';
 import { createPublicApi, createTracker, type TrackerHandle } from './analytics';
 import { defaultConsentRuntimeDeps, getConsentRuntime, installConsentRuntime } from './consent';
@@ -4794,12 +4795,12 @@ export class TemplateApp {
             payload,
             mode: isAdmin ? 'admin' : 'user',
             getLocale: () => this.config.locale ?? null,
-            translate: (text, context) => {
+            translate: (text, context, source) => {
                 const state = getState();
                 if (!state.translationEngine || !state.translationContext) {
                     return null;
                 }
-                return state.translationEngine.resolveTranslations(text, state.translationContext, context);
+                return state.translationEngine.resolveTranslations(text, state.translationContext, context, paramSourceOptions(text, source));
             },
             // 사용자 템플릿: 레이아웃 편집기(캔버스) 경로에서는 관리자 편집기 탭 제목을 바꾸지 않는다.
             // 관리자 템플릿: 편집기 경로로 부팅하면 위 편집기 모드에서 이미 돌아가 이 컨트롤러가 켜지지 않는다.

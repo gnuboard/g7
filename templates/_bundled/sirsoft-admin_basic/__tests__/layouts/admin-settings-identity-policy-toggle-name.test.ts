@@ -14,6 +14,7 @@
 
 import { describe, it, expect, beforeAll } from 'vitest';
 import { TranslationEngine } from '@core/template-engine/TranslationEngine';
+import { collectParamSources } from '@core/template-engine/helpers/translationParamSources';
 import policiesPartial from '../../layouts/partials/admin_settings/_tab_identity_policies.json';
 import adminKo from '../../lang/partial/ko/admin.json';
 import commonKo from '../../lang/partial/ko/common.json';
@@ -45,12 +46,13 @@ describe('본인인증 정책 행 스위치 이름', () => {
   });
 
   const nameOf = (ariaLabel: string, policy: Record<string, unknown>) =>
-    engine.resolveTranslations(ariaLabel, { templateId, locale: 'ko' }, { policy, identityPurposes: purposes, $templateId: templateId, $locale: 'ko' } as any);
+    engine.resolveTranslations(ariaLabel, { templateId, locale: 'ko' }, { policy, identityPurposes: purposes, $templateId: templateId, $locale: 'ko' } as any, { paramSources: collectParamSources(ariaLabel) });
 
   /**
    * 아래 판정의 전제 — 표(PC)·카드(좁은 화면) 두 판의 스위치를 모두 모았는지 고정한다.
    *
    * @scenario component=identity_policy_row_switch
+   * @effects policy_toggle_named_by_purpose
    */
   it('표·카드 두 판에 행 스위치가 있다', () => {
     expect(toggles.length).toBe(2);

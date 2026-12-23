@@ -17,6 +17,8 @@
 - 쿠폰의 「상품 화면 표시」 칸과 환경설정의 「주문서에서 쿠폰 미리 선택」, 그 검증·활동 로그 문구의 일본어 번역을 추가했습니다.
 - 회원등급 「혜택 안내문」 칸의 안내 문구를, 적으면 그 글만 보인다는 내용의 일본어 번역으로 고쳤습니다.
 - 대시보드의 「등급 산정 예정·변경 대기」·「쿠폰 현황」 카드 문구(`admin.dashboard.grade_schedule`·`admin.dashboard.coupon_status`)의 일본어 번역을 추가했습니다.
+- 같은 쿠폰을 겹쳐 적용했을 때의 안내(`coupon.duplicate_issue`)와 쿠폰 적용 점검 명령(`console.audit_coupon_applications`) 문구의 일본어 번역을 추가했습니다.
+- 등록되지 않은 입금 계좌로 주문했을 때의 안내(`order.dbank_account_not_registered`)의 일본어 번역을 추가했습니다.
 
 ### Changed
 

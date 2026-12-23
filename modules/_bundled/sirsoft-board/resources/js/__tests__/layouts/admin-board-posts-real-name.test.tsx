@@ -236,15 +236,15 @@ describe('관리자 화면 전반 — 실명 보조 줄', () => {
     // @scenario case=other_screens_real_name
     // @effects name_expression_unchanged
     it('이름을 그리는 기존 식은 화면마다 그대로다', () => {
-        expect(JSON.stringify(cellOf(scrapsIndex, 'member'))).toContain('"text":"{{row.member?.name}}"');
-        expect(JSON.stringify(cellOf(scrapsIndex, 'author_name'))).toContain("\"text\":\"{{row.author_name ?? ''}}\"");
-        expect(JSON.stringify(cellOf(reactionsIndex, 'member'))).toContain('"text":"{{row.member?.name}}"');
-        expect(JSON.stringify(cellOf(reportsIndex, 'snapshot_author_name'))).toContain("{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}");
-        expect(JSON.stringify(cellOf(reportsIndex, 'reporter_id'))).toContain('"text":"{{row.reporter?.name}}"');
-        expect(JSON.stringify(postCard)).toContain('"triggerLabel":"{{post?.data?.author?.name}}"');
-        expect(JSON.stringify(replyCard)).toContain('"triggerLabel":"{{item.author?.name}}"');
-        expect(JSON.stringify(commentCard)).toContain('"triggerLabel":"{{comment?.author?.name}}"');
-        expect(JSON.stringify(reportInfo)).toContain("\"triggerLabel\":\"{{reporter.reporter?.name ?? '-'}}\"");
+        expect(JSON.stringify(cellOf(scrapsIndex, 'member'))).toContain('"text":"{{raw:row.member?.name}}"');
+        expect(JSON.stringify(cellOf(scrapsIndex, 'author_name'))).toContain("\"text\":\"{{raw:row.author_name ?? ''}}\"");
+        expect(JSON.stringify(cellOf(reactionsIndex, 'member'))).toContain('"text":"{{raw:row.member?.name}}"');
+        expect(JSON.stringify(cellOf(reportsIndex, 'snapshot_author_name'))).toContain("{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}");
+        expect(JSON.stringify(cellOf(reportsIndex, 'reporter_id'))).toContain('"text":"{{raw:row.reporter?.name}}"');
+        expect(JSON.stringify(postCard)).toContain('"triggerLabel":"{{raw:post?.data?.author?.name}}"');
+        expect(JSON.stringify(replyCard)).toContain('"triggerLabel":"{{raw:item.author?.name}}"');
+        expect(JSON.stringify(commentCard)).toContain('"triggerLabel":"{{raw:comment?.author?.name}}"');
+        expect(JSON.stringify(reportInfo)).toContain("\"triggerLabel\":\"{{raw:reporter.reporter?.name ?? '-'}}\"");
         expect(JSON.stringify(dashboard)).toContain("(post?.author_name ?? '')");
         expect(JSON.stringify(dashboard)).toContain("(report?.author_name ?? $t('sirsoft-board.admin.dashboard.community.anonymous'))");
     });

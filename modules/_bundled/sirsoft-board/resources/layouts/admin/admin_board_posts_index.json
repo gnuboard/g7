@@ -536,7 +536,7 @@
                                         "props": {
                                             "type": "text",
                                             "placeholder": "$t:sirsoft-board.admin.posts.search_placeholder",
-                                            "value": "{{_local.filter.searchKeyword || ''}}",
+                                            "value": "{{raw:_local.filter.searchKeyword || ''}}",
                                             "className": "board:flex-1 board:min-w-0 board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800 board:text-gray-900 board:dark:text-white board:text-sm board:mr-4"
                                         }
                                     },
@@ -1482,10 +1482,10 @@
                                                             "name": "P",
                                                             "if": "{{(row.extra_fields ?? []).length > 0}}",
                                                             "props": {
-                                                                "title": "{{(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}",
+                                                                "title": "{{raw:(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}",
                                                                 "className": "board:mt-1 board:text-xs board:text-gray-600 board:dark:text-gray-400 board:truncate"
                                                             },
-                                                            "text": "{{(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}"
+                                                            "text": "{{raw:(row.extra_fields ?? []).map(f => f.label + ' ' + f.display_value).join(' · ')}}"
                                                         }
                                                     ]
                                                 }
@@ -1554,7 +1554,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.author.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author.email ?? '') : (row.author.email ?? '')}}",
+                                                                "title": "{{raw:row.author.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author.email ?? '') : (row.author.email ?? '')}}",
                                                                 "className": "board:font-medium board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:cursor-pointer"
                                                             },
                                                             "text": "{{raw:row.author.name}}"

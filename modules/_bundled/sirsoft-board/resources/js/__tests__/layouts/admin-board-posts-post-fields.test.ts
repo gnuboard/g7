@@ -7,6 +7,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { DataBindingEngine } from '@core/template-engine/DataBindingEngine';
+import { stripRawPrefix } from '@core/template-engine/rawMarkers';
 
 import postForm from '../../../layouts/admin/admin_board_post_form.json';
 import formFields from '../../../layouts/admin/partials/admin_board_post_form/_form_fields.json';
@@ -21,7 +22,7 @@ const engine = new DataBindingEngine();
 function evaluate(expression: string, context: Record<string, unknown>): any {
     expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
 
-    return engine.evaluateExpression(expression.slice(2, -2), context);
+    return engine.evaluateExpression(stripRawPrefix(expression.slice(2, -2)), context);
 }
 
 /** 객체 나무 전체(자식, 액션 포함)에서 조건에 맞는 노드를 모두 모은다 */
@@ -87,7 +88,10 @@ describe('관리자 글 상세와 목록', () => {
         expect([!!evaluate(table.if, { post: { data: {} } }), !!evaluate(table.if, { post: { data: { extra_fields: [{ key: 'a' }] } } })]).toEqual([false, true]);
         const order = JSON.stringify(postCard);
         expect(order.indexOf('"normal_content"')).toBeGreaterThan(order.indexOf('"admin_post_extra_fields"'));
-        expect(JSON.stringify(table)).not.toContain('raw:');
+        // 값은 작성자가 쓴 글자다 — 번역하지 않고(raw:) HTML 로도 그리지 않는다
+        const values = findAll(table, (n) => typeof n.text === 'string' && n.text.includes('extraField.display_value'));
+        expect(values.map((n) => [n.name, n.text])).toEqual([['A', '{{raw:extraField.display_value}}'], ['Span', '{{raw:extraField.display_value}}']]);
+        expect(findAll(table, (n) => n.name === 'HtmlContent')).toEqual([]);
         expect(findAll(table, (n) => n.name === 'A')[0].props.rel).toBe('noopener noreferrer nofollow ugc');
     });
 

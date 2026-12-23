@@ -70,7 +70,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "triggerLabel": "{{comment?.author?.name}}",
+                                                "triggerLabel": "{{raw:comment?.author?.name}}",
                                                 "triggerIconName": "",
                                                 "triggerClassName": "board:font-semibold board:text-gray-900 board:dark:text-white",
                                                 "position": "right",
@@ -91,7 +91,7 @@
                                             "props": {
                                                 "className": "board-text-primary board:text-sm board:font-semibold"
                                             },
-                                            "text": "{{comment?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                            "text": "{{raw:comment?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                         },
                                         {
                                             "comment": "실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
@@ -101,9 +101,9 @@
                                             "props": {
                                                 "data-testid": "author-real-name",
                                                 "className": "board-text-tertiary",
-                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: comment?.author?.real_name })}}"
+                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: comment?.author?.real_name })}}"
                                             },
-                                            "text": "{{$t('sirsoft-board.common.real_name_label', { name: comment?.author?.real_name })}}"
+                                            "text": "{{raw:$t('sirsoft-board.common.real_name_label', { name: comment?.author?.real_name })}}"
                                         },
                                         {
                                             "type": "basic",
@@ -112,7 +112,7 @@
                                             "props": {
                                                 "className": "board-text-tertiary"
                                             },
-                                            "text": "({{comment?.author?.email}})"
+                                            "text": "({{raw:comment?.author?.email}})"
                                         },
                                         {
                                             "type": "basic",
@@ -161,7 +161,7 @@
                                             "props": {
                                                 "className": "board-text-tertiary board:min-w-0 board:wrap-anywhere"
                                             },
-                                            "text": "· {{gv.label}}: {{gv.display_value ?? gv.value ?? ''}}"
+                                            "text": "· {{gv.label}}: {{raw:gv.display_value ?? gv.value ?? ''}}"
                                         }
                                     ]
                                 }
@@ -853,7 +853,7 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "{{(_local.collapsedReplies?.[comment.id] ?? true) ? '$t:sirsoft-board.admin.posts.detail.show_replies|count=' + comment.replies_count : '$t:sirsoft-board.admin.posts.detail.hide_replies'}}"
+                            "text": "{{(_local.collapsedReplies?.[comment.id] ?? true) ? $t('sirsoft-board.admin.posts.detail.show_replies', { count: comment.replies_count }) : '$t:sirsoft-board.admin.posts.detail.hide_replies'}}"
                         }
                     ]
                 }

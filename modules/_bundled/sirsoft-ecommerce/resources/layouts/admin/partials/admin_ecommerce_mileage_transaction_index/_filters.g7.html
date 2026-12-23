@@ -29,7 +29,7 @@
         </on>
       </select>
       <div class="ecommerce:flex-1 ecommerce:min-w-64 ecommerce:relative">
-        <input type="text" value="{{_local.filter.searchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.mileage_transactions.search.keyword_placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10">
+        <input type="text" value="{{raw:_local.filter.searchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.mileage_transactions.search.keyword_placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10">
           <on type="change">
             <!-- 검색어. `change` 라 타이핑 중이 아니라 칸을 벗어날 때 담긴다 — 글자마다 상태를 쓰지 않으려는 선택이고, 엔터로 바로 검색되지도 않는다. -->
             <set-state target="local">

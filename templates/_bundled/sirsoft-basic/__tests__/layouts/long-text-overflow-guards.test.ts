@@ -180,14 +180,14 @@ describe('U4 마이페이지 프로필', () => {
    * @effects flex_text_shrinks_and_wraps, block_text_wraps_within_box
    */
   it('이름·닉네임 min-w-0 wrap-anywhere(반응형 포함), 상태 배지 shrink-0, 이메일 break-all, 주소 break-words', () => {
-    expectTokens(findOne(layout, (n) => n.text === "{{user.data?.name ?? '-'}}", '프로필 이름'), ['min-w-0', 'wrap-anywhere'], '프로필 이름');
+    expectTokens(findOne(layout, (n) => n.text === "{{raw:user.data?.name ?? '-'}}", '프로필 이름'), ['min-w-0', 'wrap-anywhere'], '프로필 이름');
     expectTokens(findOne(layout, textHas('user.data?.nickname'), '프로필 닉네임'), ['min-w-0', 'wrap-anywhere'], '프로필 닉네임');
     expectTokens(findOne(layout, textHas('user.data?.status_label'), '프로필 상태 배지'), ['shrink-0'], '프로필 상태 배지');
     expectTokens(findOne(layout, textHas('user.data?.email'), '프로필 이메일'), ['break-all'], '프로필 이메일');
     // 연락처, 위치(주소 포함), 운영자 추가 항목의 값은 회원 항목 보기 조각이 그린다 — 한 줄 항목은 라벨과 같은 flex 줄이라 줄어들고 아무 데서나 줄을 바꾼다.
     const fieldsView = loadLayout('partials/member/_member_fields_view.json');
     // 한 줄 항목의 값은 국기와 나란히 서므로 글자 span 을 감싼 상자가 줄바꿈을 정한다(줄바꿈은 상속된다).
-    const isValue = (n: Node) => n.text === "{{field.display_value || '-'}}";
+    const isValue = (n: Node) => n.text === "{{raw:field.display_value || '-'}}";
     const values = [...findAll(fieldsView, (n) => n.name === 'Span' && (n.children ?? []).some(isValue)), ...findAll(fieldsView, isValue).slice(1)];
     expect(values.length).toBe(2);
     expectTokens(values[0], ['min-w-0', 'wrap-anywhere'], '항목 값(한 줄)');
@@ -669,7 +669,7 @@ describe('게시글 분류 배지 전수 — 모집단을 레이아웃에서 파
     const seen: string[] = [];
     for (const file of files) {
       const rel = path.relative(layoutsDir, file).split(path.sep).join('/');
-      const nodes = findAll(JSON.parse(fs.readFileSync(file, 'utf-8')), (n) => typeof n.text === 'string' && /^\{\{\s*[\w?.]+\.category(\s*\?\?\s*'')?\s*\}\}$/.test(n.text.trim()));
+      const nodes = findAll(JSON.parse(fs.readFileSync(file, 'utf-8')), (n) => typeof n.text === 'string' && /^\{\{(?:raw:)?\s*[\w?.]+\.category(\s*\?\?\s*'')?\s*\}\}$/.test(n.text.trim()));
       for (const n of nodes) {
         seen.push(rel);
         expectTokens(n, ['truncate', 'max-w-32'], `${rel} 분류 배지 ${n.text}`);

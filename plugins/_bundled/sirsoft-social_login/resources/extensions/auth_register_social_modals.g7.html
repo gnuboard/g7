@@ -48,7 +48,7 @@
           <div data-if="{{_global.socialLoginSignup?.show_profile_fields === true}}" class="sl:space-y-3">
             <div>
               <label for="social_signup_name" class="sl-user-form-label">$t:sirsoft-social_login.signup.name</label>
-              <input type="text" id="social_signup_name" name="social_name" value="{{_global.socialLoginForm?.name ?? ''}}" maxLength="255" class="sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
+              <input type="text" id="social_signup_name" name="social_name" value="{{raw:_global.socialLoginForm?.name ?? ''}}" maxLength="255" class="sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
                 <on event="onChange">
                   <!-- 입력한 이름을 가입 폼 전역 상태에 담는다 — 가입 요청 본문이 이 값을 읽는다 -->
                   <set-state target="global" socialLoginForm.name="{{$event.target.value}}"/>
@@ -57,7 +57,7 @@
             </div>
             <div>
               <label for="social_signup_nickname" class="sl-user-form-label">$t:sirsoft-social_login.signup.nickname</label>
-              <input type="text" id="social_signup_nickname" name="social_nickname" value="{{_global.socialLoginForm?.nickname ?? ''}}" maxLength="50" class="sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
+              <input type="text" id="social_signup_nickname" name="social_nickname" value="{{raw:_global.socialLoginForm?.nickname ?? ''}}" maxLength="50" class="sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy}}">
                 <on event="onChange">
                   <!-- 입력한 닉네임을 가입 폼 전역 상태에 담는다 -->
                   <set-state target="global" socialLoginForm.nickname="{{$event.target.value}}"/>
@@ -68,13 +68,13 @@
           <!-- 이메일 — 제공자가 검증한 이메일이면 보여 주기만, 없거나 미검증이면 입력 + 인증번호, 대체 이메일이면 안내 -->
           <div data-if="{{_global.socialLoginSignup?.email?.mode === 'locked'}}" class="sl:min-w-0 sl:break-all sl:text-sm sl:text-gray-700 sl:dark:text-gray-300">
             <span class="sl:font-medium">$t:sirsoft-social_login.signup.email</span>
-            <span> {{_global.socialLoginSignup?.email?.value ?? ''}}</span>
+            <span> {{raw:_global.socialLoginSignup?.email?.value ?? ''}}</span>
           </div>
           <p data-if="{{_global.socialLoginSignup?.email?.mode === 'placeholder'}}" data-ref="social_signup_placeholder_notice" class="sl:p-3 sl:rounded-lg sl:bg-yellow-50 sl:dark:bg-yellow-900/20 sl:border sl:border-yellow-200 sl:dark:border-yellow-800 sl:text-sm sl:text-yellow-800 sl:dark:text-yellow-300">$t:sirsoft-social_login.signup.placeholder_notice</p>
           <div data-if="{{_global.socialLoginSignup?.email?.mode === 'input'}}" data-ref="social_signup_email_section" class="sl:space-y-3">
             <label for="social_signup_email" class="sl:block sl:text-sm sl:font-medium sl:text-gray-700 sl:dark:text-gray-300">$t:sirsoft-social_login.signup.email</label>
             <div class="sl:flex sl:gap-2">
-              <input type="email" id="social_signup_email" name="social_email" value="{{_global.socialLoginForm?.email ?? ''}}" maxLength="255" class="sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy || _global.socialLoginEmailVerified}}">
+              <input type="email" id="social_signup_email" name="social_email" value="{{raw:_global.socialLoginForm?.email ?? ''}}" maxLength="255" class="sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" disabled="{{_global.socialLoginBusy || _global.socialLoginEmailVerified}}">
                 <on event="onChange">
                   <!-- 이메일을 바꾸면 앞서 확인한 인증 상태를 무효로 돌린다 — 다른 주소로 확인 없이 가입하지 못하게 -->
                   <set-state target="global" socialLoginForm.email="{{$event.target.value}}" :socialLoginEmailVerified="false"/>

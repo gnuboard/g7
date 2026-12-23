@@ -66,10 +66,10 @@
       <ul data-ref="emergency_users" class="sso:divide-y sso:divide-gray-100 sso:dark:divide-gray-700">
         <li data-each="emergency in _local.policyForm?.emergency_users ?? []" data-key="{{emergency.id}}" class="sso:py-2 sso:flex sso:items-center sso:gap-3" data-if="{{(_local.policyForm?.policy?.emergency_user_ids ?? []).includes(emergency.id)}}">
           <div class="sso:flex-1 sso:min-w-0">
-            <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{emergency.name}}</p>
+            <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{raw:emergency.name}}</p>
             <!-- 실명 보조 줄 — 이름은 관리자 영역 표시 이름이고, 회원 조회 권한이 있으며 실명이 다를 때만 응답에 실린다 -->
-            <span data-if="{{!!emergency.real_name}}" data-testid="emergency-real-name-sub" role="note" aria-label="{{$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}" class="sso:block sso:text-xs sso-text-muted">{{emergency.real_name}}</span>
-            <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{emergency.email ?? ''}}</p>
+            <span data-if="{{!!emergency.real_name}}" data-testid="emergency-real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}" class="sso:block sso:text-xs sso-text-muted">{{raw:emergency.real_name}}</span>
+            <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{raw:emergency.email ?? ''}}</p>
             <p data-if="{{emergency.has_password === false}}" class="sso:text-xs sso:text-red-600 sso:dark:text-red-400">$t:sirsoft-sso.admin.settings.policy.emergency_no_password</p>
           </div>
           <button data-ref="remove_emergency_{{emergency.id}}" type="button" class="sso-btn-icon" title="$t:sirsoft-sso.admin.common.remove_row" aria-label="$t:sirsoft-sso.admin.settings.policy.remove_emergency|name={{emergency.name}}" disabled="{{!_computed.canUpdate || _local.policyForm?.abilities?.is_super !== true || (_local.policyForm?.policy?.emergency_user_ids ?? []).length &lt;= 1}}">
@@ -83,7 +83,7 @@
       </ul>
       <div data-ref="emergency_search" data-if="{{_local.policyForm?.abilities?.is_super === true}}" class="sso:flex sso:flex-col sso:gap-2">
         <responsive on="640-" class="sso:flex sso:flex-row sso:gap-2"/>
-        <input type="text" name="emergencySearchBox" class="sso-input sso:flex-1 sso:min-w-0" value="{{_local.emergencySearch}}" placeholder="$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder" aria-label="$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder">
+        <input type="text" name="emergencySearchBox" class="sso-input sso:flex-1 sso:min-w-0" value="{{raw:_local.emergencySearch}}" placeholder="$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder" aria-label="$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder">
           <on type="change">
             <!-- 검색어만 담아 둔다 — 실제 검색은 옆 [검색] 버튼이 한다 -->
             <set-state target="local" emergencySearch="{{$event.target.value}}"/>
@@ -108,10 +108,10 @@
       <ul data-ref="emergency_candidates" data-if="{{(_local.emergencyCandidates ?? []).length > 0}}" class="sso:divide-y sso:divide-gray-100 sso:dark:divide-gray-700">
         <li data-each="candidate in _local.emergencyCandidates ?? []" data-key="{{candidate.uuid}}" class="sso:py-2 sso:flex sso:items-center sso:gap-3">
           <div class="sso:flex-1 sso:min-w-0">
-            <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{candidate.name}}</p>
+            <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{raw:candidate.name}}</p>
             <!-- 후보는 코어 회원 목록 응답 — 같은 규칙의 실명 보조 값이 온다 -->
-            <span data-if="{{!!candidate.real_name}}" data-testid="emergency-candidate-real-name-sub" role="note" aria-label="{{$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}" class="sso:block sso:text-xs sso-text-muted">{{candidate.real_name}}</span>
-            <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{candidate.email ?? ''}}</p>
+            <span data-if="{{!!candidate.real_name}}" data-testid="emergency-candidate-real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}" class="sso:block sso:text-xs sso-text-muted">{{raw:candidate.real_name}}</span>
+            <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{raw:candidate.email ?? ''}}</p>
           </div>
           <button type="button" class="sso-btn sso-btn-secondary sso:text-xs" disabled="{{(_local.policyForm?.policy?.emergency_user_ids ?? []).includes(candidate.id)}}">
             <on type="click">

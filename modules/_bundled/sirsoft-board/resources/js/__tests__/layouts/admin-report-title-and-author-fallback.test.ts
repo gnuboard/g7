@@ -94,15 +94,16 @@ describe('신고 목록 — 글 제목 링크', () => {
         expect(link, '신고 목록 글 제목이 링크가 아니다 — 가운데 클릭·새 탭이 안 된다').not.toBeNull();
         expect(link!.props?.href).toBe('/admin/board/{{row.board?.slug}}/post/{{row.post_id}}');
         expect(JSON.stringify(link!.actions ?? [])).toContain('"handler":"navigate"');
-        expect(link!.text).toBe('{{row.board?.title}}');
+        expect(link!.text).toBe('{{raw:row.board?.title}}');
     });
 
     /**
      * 링크 갈래의 짝 — 주소를 만들 수 없는 행은 글자로 남는다.
      * @scenario surface=reports_index_title
+     * @effects report_title_is_link
      */
     it('게시판이 없는 행은 링크 대신 글자로 둔다', () => {
-        const span = findFirst(column!.cellChildren, (o) => o.name === 'Span' && o.text === '{{row.board?.title}}');
+        const span = findFirst(column!.cellChildren, (o) => o.name === 'Span' && o.text === '{{raw:row.board?.title}}');
         expect(span?.if).toBe('{{!row.board?.slug || !row.post_id}}');
     });
 });
@@ -118,7 +119,7 @@ describe('신고 목록 — 작성자 이름 대체값', () => {
         expect(column).not.toBeNull();
         const texts = stringsIn(column!.cellChildren).filter((s) => s.includes('row.author?.name'));
         expect(texts.length).toBeGreaterThan(0);
-        texts.filter((s) => /^\{\{row\.author\?\.name/.test(s)).forEach((s) => expect(s).toContain(UNKNOWN_AUTHOR));
+        texts.filter((s) => /^\{\{raw:row\.author\?\.name/.test(s)).forEach((s) => expect(s).toContain(UNKNOWN_AUTHOR));
     });
 });
 
@@ -129,6 +130,7 @@ describe('작성자 이름을 번역 인자로 넣는 자리 — 대체값', () 
 
     /**
      * @scenario surface=author_name_t_params
+     * @effects author_param_unknown_fallback
      */
     it('모집단이 비어 있지 않다', () => {
         const hits = files.flatMap((f) => stringsIn(JSON.parse(fs.readFileSync(f, 'utf8'))).flatMap((s) => [...s.matchAll(PARAM)]));

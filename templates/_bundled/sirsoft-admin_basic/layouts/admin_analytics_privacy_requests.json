@@ -366,7 +366,7 @@
                                                     "type": "text",
                                                     "className": "input w-80",
                                                     "placeholder": "{{(_local.search?.subject || 'ip') === 'ip' ? $t('admin.analytics.privacy_requests.search.placeholder_ip') : ((_local.search?.subject === 'user_id') ? $t('admin.analytics.privacy_requests.search.placeholder_user') : $t('admin.analytics.privacy_requests.search.placeholder_key'))}}",
-                                                    "value": "{{_local.search?.value || ''}}"
+                                                    "value": "{{raw:_local.search?.value || ''}}"
                                                 }
                                             }
                                         ]
@@ -770,7 +770,7 @@
                                         "type": "composite",
                                         "name": "DataGrid",
                                         "props": {
-                                            "data": "{{analytics_subjects?.data?.visits ?? []}}",
+                                            "data": "{{raw:analytics_subjects?.data?.visits ?? []}}",
                                             "pagination": true,
                                             "pageSize": 25,
                                             "idField": "visit_id",

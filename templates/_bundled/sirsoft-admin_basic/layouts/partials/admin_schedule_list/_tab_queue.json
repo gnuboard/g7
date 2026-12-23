@@ -1252,7 +1252,7 @@
                                         "name": "queueSearchKeyword",
                                         "className": "input flex-1 min-w-[200px]",
                                         "placeholder": "$t:admin.schedules.queue.search_placeholder",
-                                        "value": "{{_local.queueFilter?.searchKeyword || ''}}"
+                                        "value": "{{raw:_local.queueFilter?.searchKeyword || ''}}"
                                     }
                                 }
                             ]

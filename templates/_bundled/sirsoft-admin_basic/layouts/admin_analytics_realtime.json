@@ -480,9 +480,9 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{entry[0]}}"
+                                                            "title": "{{raw:entry[0]}}"
                                                         },
-                                                        "text": "{{entry[0]}}"
+                                                        "text": "{{raw:entry[0]}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -552,7 +552,7 @@
                                                     "data_sources": "analytics_realtime"
                                                 },
                                                 "props": {
-                                                    "data": "{{analytics_realtime?.data?.visitors ?? []}}",
+                                                    "data": "{{raw:analytics_realtime?.data?.visitors ?? []}}",
                                                     "pagination": false,
                                                     "idField": "visitor_key",
                                                     "selectable": false,
@@ -584,7 +584,7 @@
                                                                     "props": {
                                                                         "className": "text-body break-all"
                                                                     },
-                                                                    "text": "{{row.page ?? '-'}}"
+                                                                    "text": "{{raw:row.page ?? '-'}}"
                                                                 }
                                                             ]
                                                         },
@@ -678,7 +678,7 @@
                                                                     "props": {
                                                                         "className": "text-hint block"
                                                                     },
-                                                                    "text": "{{row.user.name}}"
+                                                                    "text": "{{raw:row.user.name}}"
                                                                 },
                                                                 {
                                                                     "id": "realtime_member_menu_{{$idx}}",
@@ -711,10 +711,10 @@
                                                                             "type": "basic",
                                                                             "name": "Span",
                                                                             "props": {
-                                                                                "title": "{{row.user.real_name ? $t('admin.common.real_name.label') + ': ' + row.user.real_name : ''}}",
+                                                                                "title": "{{raw:row.user.real_name ? $t('admin.common.real_name.label') + ': ' + row.user.real_name : ''}}",
                                                                                 "className": "text-hint underline whitespace-nowrap cursor-pointer"
                                                                             },
-                                                                            "text": "{{row.user.name}}"
+                                                                            "text": "{{raw:row.user.name}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -726,7 +726,7 @@
                                                                     "props": {
                                                                         "className": "sr-only"
                                                                     },
-                                                                    "text": "{{$t('admin.common.real_name.label') + ': ' + row.user.real_name}}"
+                                                                    "text": "{{raw:$t('admin.common.real_name.label') + ': ' + row.user.real_name}}"
                                                                 }
                                                             ]
                                                         }

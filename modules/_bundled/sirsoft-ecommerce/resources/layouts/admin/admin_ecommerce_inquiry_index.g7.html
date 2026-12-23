@@ -124,7 +124,7 @@
           </div>
           <div data-ref="search_keyword_group" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:flex-1 ecommerce:min-w-[200px]">
             <label class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.inquiries.filters.keyword_label</label>
-            <input data-ref="search_keyword_input" type="text" class="ecommerce:text-sm" placeholder="$t:sirsoft-ecommerce.admin.inquiries.filters.keyword_placeholder" value="{{_local.filter.searchKeyword ?? ''}}">
+            <input data-ref="search_keyword_input" type="text" class="ecommerce:text-sm" placeholder="$t:sirsoft-ecommerce.admin.inquiries.filters.keyword_placeholder" value="{{raw:_local.filter.searchKeyword ?? ''}}">
               <on type="change">
                 <!-- 검색어를 손에 담아 둔다 — 엔터가 검색 액션을 부른다 -->
                 <set-state target="local">
@@ -261,7 +261,7 @@
           </select>
         </div>
       </div>
-      <data-grid data-type="composite" pageHref="/admin/ecommerce/inquiries?page={page}" :pageHrefMergeQuery="true" rowLabelField="product.name" data-ref="inquiries_datagrid" :data-blur-until-loaded="true" data="{{inquiries?.data?.data}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{inquiries?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{inquiries?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{inquiries?.data?.pagination?.has_more_pages ?? false}}" selectable="{{inquiries?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedItems_inquiries || []}}" idField="id" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{inquiries === undefined ? '' : $t('sirsoft-ecommerce.admin.inquiries.table.empty')}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
+      <data-grid data-type="composite" pageHref="/admin/ecommerce/inquiries?page={page}" :pageHrefMergeQuery="true" rowLabelField="product.name" data-ref="inquiries_datagrid" :data-blur-until-loaded="true" data="{{raw:inquiries?.data?.data}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{inquiries?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{inquiries?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{inquiries?.data?.pagination?.has_more_pages ?? false}}" selectable="{{inquiries?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedItems_inquiries || []}}" idField="id" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{inquiries === undefined ? '' : $t('sirsoft-ecommerce.admin.inquiries.table.empty')}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
         <column field="created_at" header="$t:sirsoft-ecommerce.admin.inquiries.columns.created_at">
           <cell>
             <span class="ecommerce:text-sm ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white">{{row.created_at}}</span>
@@ -288,12 +288,12 @@
                     </case>
                   </switch>
                 </on>
-                <span title="{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{row.member?.name}}</span>
+                <span title="{{raw:[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{raw:row.member?.name}}</span>
               </action-menu>
               <span data-if="{{!row.member}}" class="ecommerce-text-muted ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.inquiries.badges.guest</span>
               <badge data-type="composite" data-if="{{row.member?.is_withdrawn}}" color="gray" size="sm">$t:sirsoft-ecommerce.admin.inquiries.badges.withdrawn</badge>
               <!-- 실명 보조 — 회원 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다. -->
-              <span data-if="{{!!row.member?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}" class="ecommerce:sr-only">{{row.member?.real_name}}</span>
+              <span data-if="{{!!row.member?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}" class="ecommerce:sr-only">{{raw:row.member?.real_name}}</span>
             </div>
           </cell>
         </column>
@@ -312,7 +312,7 @@
         </column>
         <column field="content_excerpt" header="$t:sirsoft-ecommerce.admin.inquiries.columns.content" cellClassName="ecommerce:max-w-xs">
           <cell>
-            <span data-if="{{!!row.content_excerpt}}" class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.content_excerpt}}</span>
+            <span data-if="{{!!row.content_excerpt}}" class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:row.content_excerpt}}</span>
             <span data-if="{{!row.content_excerpt}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.inquiries.content_unavailable</span>
           </cell>
         </column>
@@ -412,8 +412,8 @@
       <div class="ecommerce:py-2">
         <!-- 누구의 어떤 문의에 답하는지 — 목록에서 행을 고른 뒤 모달만 보고도 확인되어야 한다 -->
         <div class="ecommerce:mb-3 ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
-          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">{{_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{_global.replyTarget_inquiries?.product?.name ?? '-'}}</span>
-          <span class="ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{_global.replyTarget_inquiries?.content_excerpt ?? ''}}</span>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">{{raw:_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{_global.replyTarget_inquiries?.product?.name ?? '-'}}</span>
+          <span class="ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:_global.replyTarget_inquiries?.content_excerpt ?? ''}}</span>
         </div>
         <p data-if="{{_global.replyTarget_inquiries?.is_answered}}" class="ecommerce:mb-2 ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400">$t:sirsoft-ecommerce.admin.inquiries.modal.reply.already_answered</p>
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.inquiries.modal.reply.content_label</label>

@@ -60,6 +60,7 @@ effects:
   - admin_status_change_is_atomic_with_profile_update
   - bulk_status_withdraw_delegates_per_user
   - bulk_status_reports_failed_count
+  - bulk_status_result_is_reflected_in_feedback   # 일괄 탈퇴 결과 안내가 전건 성공·전건 실패·부분 실패를 나눠 보인다
   - admin_account_withdraw_blocked_consistently
   - blocked_withdraw_returns_422_not_500
   - failed_withdraw_leaves_no_activity_log
@@ -84,6 +85,7 @@ test_files:
   - tests/Feature/Services/MultiStepWriteAtomicityTest.php
   - tests/Feature/Api/Auth/ProfileControllerTest.php
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-user-form-withdraw-confirm.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-user-list-bulk-withdraw-feedback-expression.test.ts
   - tests/Playwright/specs/admin/user-form-withdraw-confirm.spec.ts
 
 rules_layer_coverage:

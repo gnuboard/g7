@@ -272,7 +272,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block"
                                             },
-                                            "text": "{{claimRow.requester_name}}"
+                                            "text": "{{raw:claimRow.requester_name}}"
                                         }
                                     ]
                                 },
@@ -403,7 +403,7 @@
                     "text": "$t:sirsoft-ecommerce.admin.claim.complete.discard_note"
                 },
                 {
-                    "comment": "건너뛴 건 — 서버가 준 사유(찾지 못함·미수납 등)를 그대로 보인다. 「조회되지 않아」로 뭉뚱그리면 미수납으로 막힌 건을 찾지 못한 것으로 읽는다 (#1008 B2)",
+                    "comment": "건너뛴 건 — 서버가 준 사유(찾지 못함·미수납 등)를 그대로 보인다. 「조회되지 않아」로 뭉뚱그리면 미수납으로 막힌 건을 찾지 못한 것으로 읽는다",
                     "id": "cc_008_skipped_notice",
                     "type": "basic",
                     "name": "P",

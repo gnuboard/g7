@@ -6,7 +6,7 @@
     <span data-ref="realtime_dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse"/>
     <span data-ref="realtime_count" class="text-heading"><blur-until-loaded sources="analytics_realtime"/>$t:admin.analytics.overview.realtime_now|count={{(analytics_realtime?.data?.count ?? 0) | number}}</span>
     <span data-ref="realtime_pages" data-if="{{(analytics_realtime?.data?.visitors ?? []).length > 0}}" class="text-label-subtle truncate">
-      {{Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => (v.page ? { ...acc, [v.page]: (acc[v.page] || 0) + 1 } : acc), {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([page, n]) => page + ' (' + n + ')').join(' · ')}}
+      {{raw:Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => (v.page ? { ...acc, [v.page]: (acc[v.page] || 0) + 1 } : acc), {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([page, n]) => page + ' (' + n + ')').join(' · ')}}
     </span>
     <div class="flex-1"/>
     <a data-ref="realtime_link" href="/admin/analytics/realtime" :mergeQuery="true" class="button text-sm font-medium text-emerald-700 dark:text-emerald-300 hover:underline">

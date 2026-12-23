@@ -69,7 +69,7 @@
                                                 "rel": "noopener noreferrer nofollow ugc",
                                                 "className": "text-blue-600 dark:text-blue-400 hover:underline"
                                             },
-                                            "text": "{{extraField.display_value}}"
+                                            "text": "{{raw:extraField.display_value}}"
                                         },
                                         {
                                             "type": "basic",
@@ -126,7 +126,7 @@
                                                     "props": {
                                                         "data-testid": "{{'post-extra-field-file-' + file.id}}",
                                                         "type": "button",
-                                                        "title": "{{file.original_filename}}",
+                                                        "title": "{{raw:file.original_filename}}",
                                                         "className": "inline-flex max-w-full items-center gap-2 rounded border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-left hover:border-blue-400 dark:hover:border-blue-600 cursor-pointer"
                                                     },
                                                     "children": [
@@ -139,7 +139,7 @@
                                                                 "thumbPreset": "sm",
                                                                 "loading": "lazy",
                                                                 "decoding": "async",
-                                                                "alt": "{{file.original_filename}}",
+                                                                "alt": "{{raw:file.original_filename}}",
                                                                 "className": "h-16 w-16 flex-shrink-0 rounded object-cover"
                                                             }
                                                         },
@@ -165,7 +165,7 @@
                                                                     "props": {
                                                                         "className": "block truncate"
                                                                     },
-                                                                    "text": "{{file.original_filename}}"
+                                                                    "text": "{{raw:file.original_filename}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -185,7 +185,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "if": "{{!['url', 'file', 'image'].includes(extraField.type)}}",
-                                            "text": "{{extraField.display_value}}"
+                                            "text": "{{raw:extraField.display_value}}"
                                         }
                                     ]
                                 }

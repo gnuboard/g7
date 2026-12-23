@@ -45,6 +45,7 @@ class CheckoutCashReceiptAndRefundBankTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount('004');
 
         $this->cartKey = Str::uuid()->toString();
 

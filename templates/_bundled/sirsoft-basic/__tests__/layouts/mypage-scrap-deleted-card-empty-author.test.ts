@@ -23,7 +23,7 @@ describe('마이페이지 스크랩 — 삭제 카드 작성자 칸', () => {
         const deletedCards = findAll(list, (n) => n.if === '{{item.is_deleted}}');
         expect(deletedCards.length).toBeGreaterThan(0);
         // PC 표의 삭제 행은 Td 칸이라 간격 문제가 없다 — flex 메타줄의 Span 만 본다
-        const authors = deletedCards.flatMap((card) => findAll(card, (n) => n.name === 'Span' && n.text === "{{item.author_name ?? ''}}"));
+        const authors = deletedCards.flatMap((card) => findAll(card, (n) => n.name === 'Span' && n.text === "{{raw:item.author_name ?? ''}}"));
         expect(authors.length).toBeGreaterThan(0);
         for (const a of authors) expect(String(a.if ?? '')).toContain('item.author_name');
     });

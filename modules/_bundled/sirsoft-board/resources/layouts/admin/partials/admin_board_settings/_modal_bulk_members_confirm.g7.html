@@ -11,7 +11,7 @@
         <span data-if="{{_global.boardBulkMembers?.all === false}}" class="board:ml-2">$t:sirsoft-board.admin.settings.bulk_members.boards_count|count={{(_global.boardBulkMembers?.boardIds ?? []).length}}</span>
       </div>
       <div class="board:flex board:flex-wrap board:gap-1">
-        <span data-each="member in {{(_global.boardBulkMembers?.users ?? []).slice(0, 10)}}" class="board:px-2 board:py-0.5 board:text-xs board:bg-gray-100 board:dark:bg-gray-700 board:text-gray-700 board:dark:text-gray-300 board:rounded">{{member.name}}</span>
+        <span data-each="member in {{(_global.boardBulkMembers?.users ?? []).slice(0, 10)}}" class="board:px-2 board:py-0.5 board:text-xs board:bg-gray-100 board:dark:bg-gray-700 board:text-gray-700 board:dark:text-gray-300 board:rounded">{{raw:member.name}}</span>
       </div>
       <p data-if="{{_global.boardBulkMembers?.mode === 'remove' &amp;&amp; (_global.boardBulkMembers?.type ?? 'manager') === 'manager'}}" class="board-text-tertiary">$t:sirsoft-board.admin.settings.bulk_members.hint</p>
       <div data-ref="bulk_members_confirm_error" data-if="{{!!_global.boardBulkMembers?.error}}" class="board-alert-danger board:text-sm">{{_global.boardBulkMembers?.error}}</div>

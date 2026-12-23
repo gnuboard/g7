@@ -159,7 +159,7 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.period</span>
             <set-state target="local" filter.searchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input data-ref="exhibition_filter_search" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.search" placeholder="$t:sirsoft-ecommerce.admin.exhibition.filter.search_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" value="{{_local.filter?.search ?? ''}}">
+        <input data-ref="exhibition_filter_search" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.search" placeholder="$t:sirsoft-ecommerce.admin.exhibition.filter.search_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" value="{{raw:_local.filter?.search ?? ''}}">
           <responsive on="portable" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0"/>
           <on type="change">
             <!-- 검색어 — 칸을 벗어날 때 담긴다 -->

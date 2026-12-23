@@ -62,8 +62,8 @@
           </div>
           <div class="rounded border border-gray-300 p-3 text-sm space-y-1">
             <p class="font-semibold">$t:mypage.statement.receiver</p>
-            <p class="break-words">$t:mypage.statement.receiver_name {{statement?.data?.receiver?.name || '-'}}</p>
-            <p class="break-words">$t:mypage.statement.phone {{statement?.data?.receiver?.phone || '-'}}</p>
+            <p class="break-words">$t:mypage.statement.receiver_name {{raw:statement?.data?.receiver?.name || '-'}}</p>
+            <p class="break-words">$t:mypage.statement.phone {{raw:statement?.data?.receiver?.phone || '-'}}</p>
           </div>
         </div>
         <!-- 품목 표 — 좁은 화면은 가로 스크롤 -->

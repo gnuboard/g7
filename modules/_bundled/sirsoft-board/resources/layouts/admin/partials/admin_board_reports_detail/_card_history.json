@@ -32,7 +32,7 @@
                     "if": "{{report_detail?.data?.histories && report_detail?.data?.histories.length > 0}}",
                     "props": {
                         "className": "board-histories-compact-grid",
-                        "data": "{{report_detail?.data?.histories ?? []}}",
+                        "data": "{{raw:report_detail?.data?.histories ?? []}}",
                         "sortable": false,
                         "pagination": false,
                         "selectable": false,
@@ -68,7 +68,7 @@
                                         "props": {
                                             "className": "board:text-xs board:text-gray-900 board:dark:text-white"
                                         },
-                                        "text": "{{row.processor_name}}{{row.processor_email ? ' (' + row.processor_email + ')' : ''}}"
+                                        "text": "{{raw:(row.processor_name ?? '') + (row.processor_email ? ' (' + row.processor_email + ')' : '')}}"
                                     }
                                 ]
                             },

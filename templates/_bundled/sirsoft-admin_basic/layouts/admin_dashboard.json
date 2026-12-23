@@ -1552,7 +1552,7 @@
                                                                         "props": {
                                                                             "className": "block text-sm font-medium text-slate-900 dark:text-white truncate"
                                                                         },
-                                                                        "text": "{{member?.name ?? ''}}"
+                                                                        "text": "{{raw:member?.name ?? ''}}"
                                                                     },
                                                                     {
                                                                         "id": "recent_user_meta_{{i}}",
@@ -1561,7 +1561,7 @@
                                                                         "props": {
                                                                             "className": "block text-xs text-slate-600 dark:text-slate-400 truncate"
                                                                         },
-                                                                        "text": "{{(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}"
+                                                                        "text": "{{raw:(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}"
                                                                     }
                                                                 ]
                                                             }
@@ -1755,7 +1755,7 @@
                                                                 "props": {
                                                                     "className": "text-heading truncate"
                                                                 },
-                                                                "text": "{{notification?.subject ?? ''}}"
+                                                                "text": "{{raw:notification?.subject ?? ''}}"
                                                             },
                                                             {
                                                                 "id": "recent_notification_recipient_{{$idx}}",
@@ -1764,7 +1764,7 @@
                                                                 "props": {
                                                                     "className": "text-label-subtle truncate"
                                                                 },
-                                                                "text": "{{notification?.recipient ?? ''}}"
+                                                                "text": "{{raw:notification?.recipient ?? ''}}"
                                                             }
                                                         ]
                                                     },
@@ -1896,7 +1896,7 @@
                                                                 "props": {
                                                                     "className": "text-heading break-words"
                                                                 },
-                                                                "text": "{{activity.title}}"
+                                                                "text": "{{raw:activity.title}}"
                                                             },
                                                             {
                                                                 "id": "activity_desc_{{$idx}}",
@@ -1905,7 +1905,7 @@
                                                                 "props": {
                                                                     "className": "text-label-subtle break-words"
                                                                 },
-                                                                "text": "{{activity.description}}"
+                                                                "text": "{{raw:activity.description}}"
                                                             }
                                                         ]
                                                     },

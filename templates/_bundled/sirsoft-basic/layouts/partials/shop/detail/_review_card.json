@@ -32,7 +32,7 @@
                             "name": "Avatar",
                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                             "props": {
-                                "name": "{{review.author_name ?? review.user?.name ?? '?'}}",
+                                "name": "{{raw:review.author_name ?? review.user?.name ?? '?'}}",
                                 "avatar": "{{review.user?.avatar ?? null}}",
                                 "size": "sm"
                             }
@@ -50,7 +50,7 @@
                                     "props": {
                                         "className": "font-medium text-sm text-gray-900 dark:text-white"
                                     },
-                                    "text": "{{review.author_name ?? review.user?.name}}"
+                                    "text": "{{raw:review.author_name ?? review.user?.name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -132,7 +132,7 @@
             "props": {
                 "className": "text-gray-700 dark:text-gray-300 mb-3 text-sm"
             },
-            "text": "{{review.content}}"
+            "text": "{{raw:review.content}}"
         },
         {
             "comment": "HTML 본문(다른 쇼핑몰에서 이관한 후기) — 서버가 저장 때 정화했고 컴포넌트가 한 번 더 정화한다",
@@ -141,7 +141,7 @@
             "if": "{{review.content_mode === 'html'}}",
             "props": {
                 "ugcLinks": true,
-                "content": "{{review.content ?? ''}}",
+                "content": "{{raw:review.content ?? ''}}",
                 "isHtml": true,
                 "className": "text-gray-700 dark:text-gray-300 mb-3 text-sm prose prose-sm dark:prose-invert max-w-none"
             }

@@ -1,0 +1,25 @@
+feature: 번역 인자 식은 화면 정의에 적힌 것만 계산한다 (engine-v1.103.0)
+
+description: |
+  `$t:키|이름={{식}}` 의 인자 식을 바인딩을 푼 뒤의 문자열에서 다시 찾아 계산해, 회원 이름·글 제목 같은 데이터에 든 식도
+  계산됐다. 이제 정의 원문에 글자 그대로 적힌 식(출처)만 계산하고 데이터에서 온 식은 글자로 둔다. 서버 검색봇 렌더의 같은
+  규칙은 seo-expression-evaluator·seo-bot-translation-token-leak 매니페스트가 잠근다.
+
+  축 param_source 는 식이 온 곳, 축 surface 는 그 문자열이 번역되는 자리다. 출처를 모으는 도우미의 입력
+  모양은 translation-param-source-collector 매니페스트가 잠근다.
+
+axes:
+  param_source: [layout, data]
+  surface: [engine_direct, dynamic_text, dynamic_prop, repeat_text, repeat_prop, action_toast, action_set_error, action_show_alert, action_confirm, bundled_layouts]
+
+exclusions:
+  - { param_source: data, surface: bundled_layouts, reason: "번들 레이아웃 전수 시험은 적힌 식이 모두 출처로 잡히는지만 본다" }
+
+effects:
+  - layout_param_expression_evaluated            # 정의에 적힌 식은 종전처럼 계산된다
+  - data_param_expression_kept_literal           # 데이터에서 온 식은 글자로 남는다
+  - action_param_expression_evaluated            # 토스트·확인 창·경고·오류 설정의 인자도 채워진다
+  - every_bundled_param_expression_is_a_source   # 번들 레이아웃의 인자 식이 빠짐없이 출처로 모인다
+
+test_files:
+  - resources/js/core/template-engine/__tests__/TranslationEngine.dataExpression.test.tsx

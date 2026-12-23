@@ -175,6 +175,7 @@ attachment_descriptions="{{Object.fromEntries((_eventResult.data?.[0]?.allFiles 
 
 - `class="contents"` 로 확장점 상자를 만들지 않아 기존 레이아웃 간격이 그대로입니다.
 - 기본 업로더는 확장점 props 를 받지 못하므로 같은 값을 자기 props 에 **한 번 더** 적습니다(`html_editor` 와 같은 방식). 둘이 갈리면 플러그인 유무에 따라 정책이 달라집니다.
+- 회원·구매자가 올린 파일이면 `initialFiles` 를 **양쪽 모두** `{{raw:…}}` 로 묶습니다. 한쪽만 묶으면 업로더를 바꾼 사이트에서 파일 이름 속 번역 키 모양의 글자가 문구로 바뀝니다. 대체 업로더는 표식이 벗겨진 값을 받습니다.
 - 저장 버튼의 순서(`emit-event` 로 업로드 신호 → `_eventResult` 로 결과 읽기 → 실패가 있으면 저장 중단)는 바꾸지 않습니다. 결과 모양이 같으므로 대체 업로더에서도 그대로 동작합니다.
 - 기본 업로더의 `data-ref`·이벤트는 그대로 둡니다. 확장점 `data-ref` 는 `{기본 업로더 data-ref}_slot` 으로 짓습니다.
 - 끌어 정렬 목록의 행 템플릿(`<sortable>` 의 `<item-template>`) 안에도 확장점을 둘 수 있습니다(7.2.0+).

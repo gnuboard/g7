@@ -95,6 +95,7 @@
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` · `composer.json` 동기화 + CHANGELOG 기재
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-hero_section` 재실행 + `docs/api/**` 갱신
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 빌드 없이 update 만, 신규 Tailwind 클래스는 빌드된 CSS 에 존재하는지 확인
+- [ ] 사람이 입력한 값을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다. 목록의 검색 입력칸도 같다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 친 글자와 다르게 보인다.
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 노출 상태 판정을 바꾸면 모델 접근자·Repository 조건·공개 캐시 만료 계산을 함께 고치고 경계 시각 테스트를 돌린다
 - [ ] 확장점 이름(`home_hero`·`shop_hero`·`board_hero`·`product_hero`·`category_hero`)과 위치 등록 필터 계약은 다른 템플릿·확장이 쓰는 공개 계약 — 바꾸지 않는다(바꿔야 하면 새 이름 추가 + 옛 이름 유지)

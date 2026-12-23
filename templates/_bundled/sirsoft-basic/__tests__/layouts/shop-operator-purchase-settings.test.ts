@@ -461,6 +461,18 @@ describe('주문서 희망배송일·개인정보 동의·적립 예정', () => 
   });
 
   /**
+   * @scenario case=deposit_account
+   * @effects deposit_account_refusal_reloads_accounts
+   */
+  it('입금 계좌로 거절되면 결제 설정을 다시 받아 지금 고를 수 있는 계좌를 보인다', () => {
+    const order = one(summary, (n) => n.handler === 'apiCall' && String(n.target).endsWith('/user/orders'));
+    const refetch = one(order.onError, (n) => n.handler === 'refetchDataSource' && n.params?.dataSourceId === 'paymentSettings');
+    expect(run(refetch.if, { error: { errors: { 'dbank.bank_code': ['다시 선택'] } } })).toBe(true);
+    expect(run(refetch.if, { error: { errors: { 'orderer.name': ['필수'] } } })).toBe(false);
+    expect(run(refetch.if, { error: { errors: null } })).toBe(false);
+  });
+
+  /**
    * @scenario case=privacy_consent
    * @effects consent_refusal_reloads_checkout_and_unchecks
    */

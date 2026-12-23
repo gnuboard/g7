@@ -5,7 +5,7 @@
   저장은 코어 회원 API 한 번뿐이다 — 모듈이 주입한 칸(예: 이커머스 통화·배송국가)도 `_local.form` 에
   실려 같은 요청으로 가고, 그 모듈이 코어 훅으로 검증·저장한다. 검증 오류도 같은 `_local.errors` 로 돌아온다. -->
 <layout name="admin_user_form" version="1.0.0" extends="_admin_base">
-  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}" description="{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"/>
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}" description="{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"/>
   <!-- 수정할 회원. 응답을 `_local.form` 으로 바로 풀어 폼 초기값을 만든다(`initLocal`).
        권한을 **응답 뒤에 한 번 더 본다** — 조회는 되지만 수정 권한이 없는 경우가 있어
        `abilities.can_update` 가 false 면 스스로 403 으로 접는다(응답에 abilities 가 아예 없으면 접지 않고 저장 때 서버가 막는다). 어떤 실패든 화면을 에러로 갈아끼우는
@@ -148,7 +148,7 @@
     <div data-ref="user_form_content" data-key="form" data-track-changes class="p-4 min-h-screen bg-gray-50 dark:bg-gray-900">
       <responsive on="640-1023" class="admin-page-content"/>
       <responsive on="1024-" class="p-8 min-h-screen bg-gray-50 dark:bg-gray-900"/>
-      <page-header data-type="composite" data-ref="page_header" title="{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}" description="{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"/>
+      <page-header data-type="composite" data-ref="page_header" title="{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}" description="{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"/>
       <div data-ref="sticky_header" class="sticky top-0 z-40 -mx-4 px-4 border-b bg-gray-50 border-gray-200 dark:bg-gray-900 dark:border-gray-700">
         <responsive on="640-1023" class-merge="-mx-6 px-6"/>
         <responsive on="1024-" class-merge="-mx-8 px-8"/>
@@ -229,11 +229,11 @@
                 <label class="form-label">$t:admin.users.member_fields.status.display_name_current</label>
                 <div class="text-primary text-sm break-words">
                   <span class="text-label-subtle mr-1">$t:admin.users.member_fields.status.display_name_site</span>
-                  <span data-testid="member-status-display-name-site">{{memberFields?.data?.member?.display_name ?? '-'}}</span>
+                  <span data-testid="member-status-display-name-site">{{raw:memberFields?.data?.member?.display_name ?? '-'}}</span>
                 </div>
                 <div class="text-primary text-sm break-words">
                   <span class="text-label-subtle mr-1">$t:admin.users.member_fields.status.display_name_admin</span>
-                  <span data-testid="member-status-display-name-admin">{{memberFields?.data?.member?.display_name_admin ?? '-'}}</span>
+                  <span data-testid="member-status-display-name-admin">{{raw:memberFields?.data?.member?.display_name_admin ?? '-'}}</span>
                 </div>
               </div>
               <div data-ref="member_status_nickname_changed_at" data-if="{{!!route?.id &amp;&amp; !!memberFields?.data?.member?.nickname_changed_at}}">
@@ -654,7 +654,7 @@
               <div data-ref="search_history_site_empty" data-if="{{!!user?.data?.search_history &amp;&amp; ((user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []).length === 0}}" class="text-muted text-sm">$t:admin.users.detail.search_history.empty</div>
               <ul data-ref="search_history_site_list" data-if="{{((user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []).length > 0}}" class="divide-y divide-gray-200 dark:divide-gray-700">
                 <li data-each="history in (user?.data?.search_history?.scopes ?? {})['core.site']?.items ?? []" class="flex items-center justify-between gap-3 py-2">
-                  <span class="text-muted text-sm break-all">{{history.keyword}}</span>
+                  <span class="text-muted text-sm break-all">{{raw:history.keyword}}</span>
                   <span class="text-xs text-muted whitespace-nowrap">{{history.searched_at ?? '-'}}</span>
                 </li>
               </ul>

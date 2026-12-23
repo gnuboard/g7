@@ -2514,7 +2514,7 @@
                                 "name": "searchKeyword",
                                 "className": "input flex-1 min-w-[200px]",
                                 "placeholder": "$t:admin.users.search_placeholder",
-                                "value": "{{_local.filter.searchKeyword || ''}}"
+                                "value": "{{raw:_local.filter.searchKeyword || ''}}"
                             }
                         }
                     ]

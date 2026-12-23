@@ -1,0 +1,21 @@
+feature: 번역 인자 식의 출처 모으기 (engine-v1.103.0)
+
+description: |
+  화면 정의 원문에서 `$t:키|이름={{식}}` 의 식을 모으는 도우미의 입력 모양별 동작. 모은 식만 계산 대상이 된다
+  (translation-param-data-expression 매니페스트).
+
+axes:
+  source_shape: [plain, nested_in_expression, escaped_quote, braces_in_quotes, definition_object]
+
+effects:
+  - sources_collected_from_layout_text
+  - sources_skip_text_without_params
+  - nested_sources_collected                     # 식 안쪽 번역 조각의 인자
+  - escaped_source_also_collected_unescaped      # 따옴표 이스케이프를 푼 모양
+  - quoted_braces_do_not_split_source
+  - definition_result_cached
+  - cyclic_and_runtime_objects_ignored
+  - options_skip_collection_without_expression
+
+test_files:
+  - resources/js/core/template-engine/helpers/__tests__/translationParamSources.test.ts

@@ -20,7 +20,7 @@
         </select>
         <div class="ecommerce:relative ecommerce:flex-1">
           <icon name="search" class="ecommerce:absolute ecommerce:left-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce:text-xl ecommerce:text-gray-400 ecommerce:dark:text-gray-500"/>
-          <input type="text" name="search" placeholder="$t:sirsoft-ecommerce.admin.export.filter.search_placeholder" class="ecommerce-input ecommerce:pl-10" value="{{_local.filter.search || ''}}">
+          <input type="text" name="search" placeholder="$t:sirsoft-ecommerce.admin.export.filter.search_placeholder" class="ecommerce-input ecommerce:pl-10" value="{{raw:_local.filter.search || ''}}">
             <on type="change">
               <!-- 검색어 담기 — 조회는 하지 않는다. 엔터와 [검색] 버튼이 같은 명명 액션을 부른다. -->
               <set-state target="_local" filter.search="{{$event.target.value}}"/>

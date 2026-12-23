@@ -13,9 +13,10 @@ description: |
   - 상품 상세의 제조사·원산지·모델명은 운영자가 적은 칸만 보인다.
 
 axes:
-  case: [guest_switch, phone_inquiry, desired_date, privacy_consent, no_earn, my_review, short_description, view_count, maker_origin_model]
+  case: [guest_switch, phone_inquiry, desired_date, privacy_consent, no_earn, my_review, short_description, view_count, maker_origin_model, deposit_account]
 
 effects:
+  - deposit_account_refusal_reloads_accounts   # 입금 계좌로 거절되면 지금 고를 수 있는 계좌를 다시 받는다
   - guest_block_follows_settings_and_login
   - guest_blocked_shop_keeps_login_path_without_order_permission
   - guest_actions_open_login_guide_without_request

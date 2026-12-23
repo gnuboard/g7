@@ -100,7 +100,7 @@
                                             "props": {
                                                 "className": "paynhnkcp:text-gray-900 paynhnkcp:dark:text-white paynhnkcp:font-medium"
                                             },
-                                            "text": "{{orderData?.data?.payment?.vbank_holder}}"
+                                            "text": "{{raw:orderData?.data?.payment?.vbank_holder}}"
                                         }
                                     ]
                                 },

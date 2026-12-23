@@ -80,11 +80,11 @@
             <div class="flex gap-6 items-start">
               <responsive on="portable" class="flex flex-col items-center gap-4"/>
               <!-- 아바타 (author 객체로 탈퇴 사용자 자동 처리). 이 화면의 큰 이미지는 「이름 옆 프로필 이미지 표시」 설정과 무관하게 그린다 -->
-              <avatar data-if="{{profile.data?.is_private !== true}}" data-type="composite" author="{{profile.data}}" size="xl">
+              <avatar data-if="{{profile.data?.is_private !== true}}" data-type="composite" author="{{raw:profile.data}}" size="xl">
                 <responsive on="portable" size="lg"/>
               </avatar>
               <!-- 비공개 회원 — 사진 대신 기본 사람 아이콘 -->
-              <avatar data-if="{{profile.data?.is_private === true}}" data-ref="user_profile_private_avatar" data-type="composite" name="{{profile.data?.name ?? ''}}" :isGuest="true" size="xl">
+              <avatar data-if="{{profile.data?.is_private === true}}" data-ref="user_profile_private_avatar" data-type="composite" name="{{raw:profile.data?.name ?? ''}}" :isGuest="true" size="xl">
                 <responsive on="portable" size="lg"/>
               </avatar>
               <!-- 기본 정보 (비공개 회원) — 이름과 안내 한 줄만 -->
@@ -92,7 +92,7 @@
                 <responsive on="portable" class="w-full min-w-0 space-y-3 text-center"/>
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white break-words">
                   <responsive on="portable" class-merge="text-xl"/>
-                  {{profile.data?.name ?? '-'}}
+                  {{raw:profile.data?.name ?? '-'}}
                 </h2>
                 <p class="flex items-center gap-2 text-sm text-muted break-words">
                   <responsive on="portable" class-merge="justify-center"/>
@@ -106,7 +106,7 @@
                 <!-- 이름 (배지 제거). 칸이 줄어들 수 있고(min-w-0) 이름·소개는 줄을 바꿔 모두 보인다 — 공백 없는 긴 이름이 카드를 넘쳤다(공개 #143). -->
                 <h2 class="text-2xl font-bold text-gray-900 dark:text-white break-words">
                   <responsive on="portable" class-merge="text-xl"/>
-                  {{profile.data?.name ?? '-'}}
+                  {{raw:profile.data?.name ?? '-'}}
                 </h2>
                 <!-- 가입일 -->
                 <div class="flex items-center gap-2 text-sm text-muted">
@@ -116,7 +116,7 @@
                   <span class="font-medium text-gray-700 dark:text-gray-300">{{profile.data?.created_at ?? '-'}}</span>
                 </div>
                 <!-- 자기소개 -->
-                <p data-if="{{profile.data?.bio}}" class="text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4">{{profile.data?.bio}}</p>
+                <p data-if="{{profile.data?.bio}}" class="text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4">{{raw:profile.data?.bio}}</p>
                 <!-- 공개 회원 항목 — 운영자가 「공개 프로필 노출」을 켠 항목 중 값이 있는 것만 서버가 항목 순서대로 준다(value_display 는 표시용 글자) -->
                 <div data-if="{{(profile.data?.fields ?? []).length > 0}}" data-ref="user_profile_fields" class="space-y-1 mt-4 pt-4 border-t border-gray-200 dark:border-gray-700 text-sm">
                   <responsive on="portable" class-merge="text-left"/>
@@ -182,7 +182,7 @@
                     <!-- 게시판명 배지 -->
                     <span class="flex-shrink-0 text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded whitespace-nowrap truncate max-w-32">{{post.board_name}}</span>
                     <!-- 카테고리 배지 -->
-                    <span data-if="{{post.category}}" class="flex-shrink-0 truncate max-w-32 text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded whitespace-nowrap">{{post.category}}</span>
+                    <span data-if="{{post.category}}" class="flex-shrink-0 truncate max-w-32 text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded whitespace-nowrap">{{raw:post.category}}</span>
                     <!-- 비밀글 아이콘 -->
                     <icon data-if="{{post.is_secret}}" name="lock" size="xs" class="flex-shrink-0 text-yellow-700 dark:text-yellow-400"/>
                     <!-- 블라인드 아이콘 -->
@@ -190,7 +190,7 @@
                     <!-- 제목 + 댓글수 컨테이너 -->
                     <div class="flex-1 min-w-0 flex items-center gap-1">
                       <!-- 제목 -->
-                      <span class="truncate text-sm font-medium text-gray-900 dark:text-white">{{post.title}}</span>
+                      <span class="truncate text-sm font-medium text-gray-900 dark:text-white">{{raw:post.title}}</span>
                       <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다 -->
                       <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_{{post.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{post}}" postId="{{post.id}}" boardSlug="{{post.board_slug}}" context="user_profile_recent"/>
                       <!-- 댓글 수 -->

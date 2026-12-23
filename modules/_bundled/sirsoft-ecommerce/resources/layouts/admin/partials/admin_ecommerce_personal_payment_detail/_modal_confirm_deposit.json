@@ -201,7 +201,7 @@
                             "props": {
                                 "type": "text",
                                 "name": "depositor_name",
-                                "value": "{{_global.ppDeposit?.depositor_name ?? ''}}",
+                                "value": "{{raw:_global.ppDeposit?.depositor_name ?? ''}}",
                                 "className": "ecommerce-input ecommerce:w-full"
                             }
                         }

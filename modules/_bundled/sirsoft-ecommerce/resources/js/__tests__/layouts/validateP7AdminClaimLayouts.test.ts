@@ -375,7 +375,7 @@ describe('#20 · 21 사유 카드 폴백', () => {
     it('빈 문자열 사유 상세도 안내 문구로 떨어진다', () => {
         const detail = byId(claimReason, 'cr_004_reason_detail');
 
-        expect(renderJson(detail)).toContain("reason_detail || '$t:sirsoft-ecommerce.admin.claim.detail.reason.no_detail'");
+        expect(renderJson(detail)).toContain("reason_detail || $t('sirsoft-ecommerce.admin.claim.detail.reason.no_detail')");
     });
 });
 

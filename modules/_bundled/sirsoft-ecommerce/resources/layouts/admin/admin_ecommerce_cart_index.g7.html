@@ -123,7 +123,7 @@
           </div>
           <div data-ref="search_keyword_group" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:flex-1 ecommerce:min-w-[200px]">
             <label class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.carts.filters.keyword_label</label>
-            <input data-ref="search_keyword_input" type="text" class="ecommerce:text-sm" placeholder="$t:sirsoft-ecommerce.admin.carts.filters.keyword_placeholder" value="{{_local.filter.searchKeyword ?? ''}}">
+            <input data-ref="search_keyword_input" type="text" class="ecommerce:text-sm" placeholder="$t:sirsoft-ecommerce.admin.carts.filters.keyword_placeholder" value="{{raw:_local.filter.searchKeyword ?? ''}}">
               <on type="change">
                 <!-- 검색어를 손에 담아 둔다 — 엔터가 검색 액션을 부른다 -->
                 <set-state target="local">
@@ -260,7 +260,7 @@
           </select>
         </div>
       </div>
-      <data-grid data-type="composite" pageHref="/admin/ecommerce/carts?page={page}" :pageHrefMergeQuery="true" rowLabelField="product.name" data-ref="carts_datagrid" :data-blur-until-loaded="true" data="{{carts?.data?.data}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{carts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{carts?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{carts?.data?.pagination?.has_more_pages ?? false}}" selectable="{{carts?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedItems_carts || []}}" idField="id" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{carts === undefined ? '' : $t('sirsoft-ecommerce.admin.carts.table.empty')}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
+      <data-grid data-type="composite" pageHref="/admin/ecommerce/carts?page={page}" :pageHrefMergeQuery="true" rowLabelField="product.name" data-ref="carts_datagrid" :data-blur-until-loaded="true" data="{{raw:carts?.data?.data}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{carts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{carts?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{carts?.data?.pagination?.has_more_pages ?? false}}" selectable="{{carts?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedItems_carts || []}}" idField="id" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{carts === undefined ? '' : $t('sirsoft-ecommerce.admin.carts.table.empty')}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
         <column field="created_at" header="$t:sirsoft-ecommerce.admin.carts.columns.created_at">
           <cell>
             <span class="ecommerce:text-sm ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white">{{row.created_at}}</span>
@@ -287,12 +287,12 @@
                     </case>
                   </switch>
                 </on>
-                <span title="{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{row.member?.name}}</span>
+                <span title="{{raw:[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline">{{raw:row.member?.name}}</span>
               </action-menu>
               <span data-if="{{!row.member}}" class="ecommerce-text-muted ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.carts.badges.guest</span>
               <badge data-type="composite" data-if="{{row.member?.is_withdrawn}}" color="gray" size="sm">$t:sirsoft-ecommerce.admin.carts.badges.withdrawn</badge>
               <!-- 실명 보조 — 회원 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만 있다. -->
-              <span data-if="{{!!row.member?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}" class="ecommerce:sr-only">{{row.member?.real_name}}</span>
+              <span data-if="{{!!row.member?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}" class="ecommerce:sr-only">{{raw:row.member?.real_name}}</span>
             </div>
           </cell>
         </column>

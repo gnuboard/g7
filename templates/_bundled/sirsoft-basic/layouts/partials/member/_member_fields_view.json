@@ -56,7 +56,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{field.display_value || '-'}}"
+                                    "text": "{{raw:field.display_value || '-'}}"
                                 }
                             ]
                         }
@@ -85,7 +85,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white whitespace-pre-wrap break-words"
                             },
-                            "text": "{{field.display_value || '-'}}"
+                            "text": "{{raw:field.display_value || '-'}}"
                         }
                     ]
                 },
@@ -161,7 +161,7 @@
                                                     "props": {
                                                         "className": "block truncate"
                                                     },
-                                                    "text": "{{fieldFile.name}}"
+                                                    "text": "{{raw:fieldFile.name}}"
                                                 }
                                             ]
                                         }

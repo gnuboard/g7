@@ -72,7 +72,7 @@
           <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400">$t:claim.detail.exchange_target</p>
           <p data-if="{{item.is_option_change === true}}" class="text-sm text-gray-900 dark:text-white mt-0.5 break-words">{{item.new_option_label ?? ''}}</p>
           <!-- 이 교환에 얹은 추가옵션 — 신청 시점 동결값이다(운영자가 나중에 선택지를 고쳐도 이 표기는 바뀌지 않는다). 추가금은 아래 옵션 차액에 이미 합산돼 있어 이름만 나열한다. -->
-          <p data-if="{{(item.new_additional_options ?? []).length > 0}}" class="text-xs text-gray-600 dark:text-gray-400 mt-0.5 break-words">+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</p>
+          <p data-if="{{(item.new_additional_options ?? []).length > 0}}" class="text-xs text-gray-600 dark:text-gray-400 mt-0.5 break-words">+ {{raw:(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</p>
           <p data-if="{{item.is_option_change !== true}}" class="text-sm text-muted mt-0.5">$t:claim.detail.exchange_same_option</p>
           <p data-if="{{item.is_option_change === true &amp;&amp; (item.price_difference ?? 0) !== 0}}" class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">$t:claim.detail.price_difference|amount={{item.price_difference_formatted ?? ''}}</p>
           <!-- 보조 통화 — 바로 위 차액 줄과 **같은 게이트**여야 한다. 차액이 0 인 신청(동일상품 교환·동가 옵션변경)에서 그 줄은 서지 않는데 이 iteration 만 돌면 라벨 없는 `$0.00 ¥0 元0.00 €0.00` 만 남는다(2026-09-01 3차 검증). 서버는 교환 행이면 차액이 0 이어도 통화별 항목을 싣는다 — 게이트는 화면이 건다. 주문 도메인 mc_* 규약. -->

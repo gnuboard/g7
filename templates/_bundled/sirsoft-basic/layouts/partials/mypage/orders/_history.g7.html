@@ -83,7 +83,7 @@
             <span data-if="{{cancel.cancelled_at_formatted}}" class="text-xs text-gray-500 dark:text-gray-300 shrink-0">{{cancel.cancelled_at_formatted ?? ''}}</span>
           </div>
           <!-- 상세 사유 (기타 입력 시) -->
-          <p data-if="{{cancel.cancel_reason_detail}}" class="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{{cancel.cancel_reason_detail ?? ''}}</p>
+          <p data-if="{{cancel.cancel_reason_detail}}" class="text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line">{{raw:cancel.cancel_reason_detail ?? ''}}</p>
         </div>
       </div>
     </div>

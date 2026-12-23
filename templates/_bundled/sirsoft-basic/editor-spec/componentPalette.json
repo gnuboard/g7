@@ -74,7 +74,7 @@
         "if": "{{_global.settings?.analytics?.public_popular_search_enabled === true}}",
         "comment": "표시 설정이 꺼진 사이트에서는 **블록 자체를 그리지 않는다** — 데이터소스 게이트만으로는 목록만 비고 상자는 그대로 서서, 운영자가 켜지 않은 기능의 빈 상자를 방문자가 보게 된다. 홈 조각이 감싼 영역에 같은 조건을 거는 것과 같은 자리다. 「켰는데 0건」일 때만 상자와 빈 문구가 남는다.\n\n조건에 쓰는 설정 키는 `sampleGlobal` 에도 켠 값으로 선언해야 한다 — 없으면 편집기 캔버스에서 그 조건이 거짓이 되어, 운영자가 블록을 떨궈 놓는 순간 캔버스에서 사라진다.\n\n문구는 전부 번역 키로 묶는다 — 비우면 컴포넌트 안 기본값(영문)으로 떨어져, 운영자가 팔레트로 놓은 블록만 한국어 사이트에서 영문 제목으로 뜨고 언어 전환이 듣지 않는다. 홈 조각이 묶는 칸과 같은 키다.",
         "props": {
-          "terms": "{{popular_searches?.data ?? []}}",
+          "terms": "{{raw:popular_searches?.data ?? []}}",
           "period": "$t:user.popular_searches.period_today",
           "showCount": true,
           "linkToSearch": true,

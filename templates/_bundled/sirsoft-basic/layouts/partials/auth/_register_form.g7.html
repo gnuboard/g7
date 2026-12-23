@@ -112,7 +112,7 @@
          고른 종류가 닉네임이 필요한 종류면 닉네임을 입력해야 한다고 알린다(비워 두면 서버가 닉네임 칸 아래에 오류를 준다). -->
     <div data-if="{{registerFields?.data?.display_name?.can_choose === true}}" data-ref="register_display_name_field">
       <label class="form-label">$t:member.display_name.label</label>
-      <select data-ref="register_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{_local.registerForm?.display_name_kind ?? ''}}" disabled="{{_local?.isRegistering}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
+      <select data-ref="register_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{_local.registerForm?.display_name_kind ?? ''}}" disabled="{{_local?.isRegistering}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{raw:[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
         <on type="change">
           <!-- 고른 종류를 폼 상태에 담고, 지금 입력해 둔 이름, 닉네임, 이메일로 종류별 미리보기 이름을 서버에서 다시 받아 둔다. -->
           <sequence>
@@ -125,7 +125,7 @@
           </sequence>
         </on>
       </select>
-      <p data-ref="register_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="mt-1 text-xs text-muted break-words">{{$t(!_local.displayNamePreviews &amp;&amp; registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
+      <p data-ref="register_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="mt-1 text-xs text-muted break-words">{{raw:$t(!_local.displayNamePreviews &amp;&amp; registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
       <p data-ref="register_display_name_nickname_required" data-if="{{$computed.displayNameSelected?.requires_nickname === true}}" class="mt-1 text-xs text-muted break-words">$t:member.display_name.requires_nickname</p>
       <span data-if="{{_local.errors?.display_name_kind}}" data-ref="register_display_name_error" class="text-red-600 dark:text-red-400 text-xs mt-1">{{_local.errors?.display_name_kind?.[0] ?? ''}}</span>
     </div>

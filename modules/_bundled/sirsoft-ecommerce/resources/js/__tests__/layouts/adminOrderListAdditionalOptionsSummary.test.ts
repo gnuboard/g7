@@ -20,6 +20,14 @@ describe('관리자 주문 목록 — 추가옵션 요약 표기', () => {
     expect(serialize).toContain('first_option?.additional_options_summary?.label');
   });
 
+  // 요약 글자에는 구매자가 쓴 「추가 입력」이 이어 붙는다 — 번역 단계를 거치면 다른 글자로 바뀐다
+  // @scenario surface=order_list_option_summary
+  // @effects order_option_summary_label_is_raw
+  it('요약 글자는 번역 면제로 묶는다', () => {
+    expect(serialize).toContain('{{raw:row.first_option?.additional_options_summary?.label}}');
+    expect(serialize).not.toContain('{{row.first_option?.additional_options_summary?.label}}');
+  });
+
   // @scenario surface=order_list_option_summary
   // @effects ui_copy_goes_through_translation_keys
   it('"외 N건" 축약(extra_count)을 번역 문구로 붙인다 (Q-E2)', () => {

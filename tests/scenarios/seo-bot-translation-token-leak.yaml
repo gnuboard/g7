@@ -52,8 +52,15 @@ axes:
     - parity_bare_prop_translated
     - parity_action_params_raw
     - parity_raw_prefix_exempt
+    # 데이터에 든 식은 계산하지 않고(engine-v1.103.0 과 같은 규칙), raw: 목록·객체 prop 도 번역 없이 그린다
+    - iterate_data_expression
+    - raw_list_and_object
+    - iteration_raw_item
 
 effects:
+  - seo_list_item_expression_kept_literal
+  - seo_raw_list_rendered_verbatim
+  - seo_iteration_item_raw_kept_verbatim   # 반복 목록은 미리 번역하지 않는다 — 항목 자리의 raw: 가 산다
   - bot_html_resolves_translation_tokens_in_all_props
   - bot_html_resolves_translation_tokens_in_nested_props
   - bot_html_resolves_translation_tokens_in_field_patterns

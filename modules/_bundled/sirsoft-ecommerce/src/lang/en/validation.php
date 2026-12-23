@@ -1094,6 +1094,7 @@ return [
         'dbank_bank_name_required' => 'Bank name is required.',
         'dbank_account_number_required' => 'Account number is required.',
         'dbank_account_holder_required' => 'Account holder name is required.',
+        'dbank_account_not_registered' => 'The selected deposit account is not available. Please choose a deposit account again.',
         'guest_lookup_password_required' => 'Please enter an order lookup password.',
         'guest_lookup_password_min' => 'The order lookup password must be at least 8 characters.',
         'guest_lookup_password_confirmed' => 'The order lookup password confirmation does not match.',

@@ -769,7 +769,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member",
-                                        "options": "{{_local.memberSearchResults ?? []}}",
+                                        "options": "{{raw:_local.memberSearchResults ?? []}}",
                                         "value": "{{_local.filter.userUuid || ''}}",
                                         "triggerLabel": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member_select",
                                         "searchPlaceholder": "$t:sirsoft-ecommerce.admin.personal_payment.filter.member_search_placeholder",
@@ -1281,7 +1281,7 @@
                                         "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",
-                                        "value": "{{_local.filter.searchKeyword}}"
+                                        "value": "{{raw:_local.filter.searchKeyword}}"
                                     }
                                 },
                                 {

@@ -150,7 +150,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.filter.search",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.time_sale.filter.search_placeholder",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0",
-                                "value": "{{_local.filter?.search ?? ''}}"
+                                "value": "{{raw:_local.filter?.search ?? ''}}"
                             }
                         },
                         {

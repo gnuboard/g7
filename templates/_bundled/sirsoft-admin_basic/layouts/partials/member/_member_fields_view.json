@@ -96,7 +96,7 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "{{field.display_value || '-'}}"
+                            "text": "{{raw:field.display_value || '-'}}"
                         }
                     ]
                 },
@@ -170,7 +170,7 @@
                                                     "props": {
                                                         "className": "block truncate"
                                                     },
-                                                    "text": "{{fieldFile.name}}"
+                                                    "text": "{{raw:fieldFile.name}}"
                                                 }
                                             ]
                                         }

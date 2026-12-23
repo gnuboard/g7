@@ -56,7 +56,7 @@
       <div class="flex gap-4 items-start">
         <responsive on="portable" class="flex flex-col items-center gap-4"/>
         <!-- 프로필 아바타 - AvatarUploader 컴포넌트 (xl = 96px). 수정 화면과 같은 용량 상한·업로드 권한을 넘긴다 -->
-        <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true" maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}" canUpload="{{user.data?.can_upload_avatar !== false}}">
+        <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{raw:user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true" maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}" canUpload="{{user.data?.can_upload_avatar !== false}}">
           <responsive on="portable" size="lg"/>
           <prop name="uploadSuccessActions">
             <item>
@@ -95,17 +95,17 @@
             <responsive on="portable" class-merge="justify-center"/>
             <span class="text-2xl font-semibold text-gray-900 dark:text-white leading-none min-w-0 wrap-anywhere">
               <responsive on="portable" class-merge="text-xl"/>
-              {{user.data?.name ?? '-'}}
+              {{raw:user.data?.name ?? '-'}}
             </span>
             <!-- 닉네임 (있는 경우만 표시) -->
-            <span data-if="{{user.data?.nickname}}" class="text-base text-muted leading-none min-w-0 wrap-anywhere">({{user.data?.nickname}})</span>
+            <span data-if="{{user.data?.nickname}}" class="text-base text-muted leading-none min-w-0 wrap-anywhere">({{raw:user.data?.nickname}})</span>
             <!-- 상태 배지 (Active가 아닌 경우만 표시) -->
             <span data-if="{{user.data?.status &amp;&amp; user.data?.status !== 'active'}}" class="inline-flex items-center shrink-0 px-2 py-0.5 rounded-full text-xs font-medium {{({success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300', secondary: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300', danger: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300', warning: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300', info: 'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300'})[user.data?.status_variant] ?? 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300'}}">{{user.data?.status_label}}</span>
           </div>
           <!-- 이메일 -->
           <div class="text-base text-gray-600 dark:text-gray-300 break-all">
             <responsive on="portable" class="text-sm text-gray-600 dark:text-gray-300 break-all"/>
-            {{user.data?.email ?? '-'}}
+            {{raw:user.data?.email ?? '-'}}
           </div>
           <!-- 구분선 -->
           <hr class="border-gray-200 dark:border-gray-700 my-2"/>

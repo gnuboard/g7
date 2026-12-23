@@ -310,6 +310,8 @@
                      개인정보 동의로 거절됐을 때도 다시 받는다 — 주문서를 연 뒤 운영자가 동의 글을 넣거나 고쳤으면 동의 칸과 새 글이 그때 나타난다 —
                      금액이 바뀌었거나(amount_changed — 자동 적용 쿠폰 한도 소진 등) 타임세일 한정 수량·1인 한도를 넘었을 때도 다시 받아 바뀐 금액을 보인다 -->
                 <refetch-data-source if="{{!!(error.response?.errors ?? error.errors)?.desired_delivery_date || !!(error.response?.errors ?? error.errors)?.guest_privacy_agreed || ['amount_changed', 'time_sale_limit_exceeded'].includes(error.errors?.code)}}" dataSourceId="checkoutData"/>
+                <!-- 고른 입금 계좌가 운영자 목록에 없어 거절됐다(주문서를 연 뒤 운영자가 계좌를 바꾸거나 껐음) — 결제 설정을 다시 받아 지금 고를 수 있는 계좌를 보인다 -->
+                <refetch-data-source if="{{!!(error.response?.errors ?? error.errors)?.['dbank.bank_code']}}" dataSourceId="paymentSettings"/>
               </fail>
               <field name="headers">
                 <field name="X-Cart-Key" value="{{_global.cartKey}}"/>

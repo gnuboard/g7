@@ -437,7 +437,7 @@
                                         "props": {
                                             "name": "search",
                                             "placeholder": "$t:sirsoft-board.admin.board.index.search_placeholder",
-                                            "value": "{{query.search || ''}}",
+                                            "value": "{{raw:query.search || ''}}",
                                             "className": "board:w-64",
                                             "showButton": true
                                         }
@@ -1544,7 +1544,7 @@
                             "props": {
                                 "className": "board:text-gray-700 board:dark:text-gray-300"
                             },
-                            "text": "{{_global.modal_data.posts_count > 0 ? '$t:sirsoft-board.admin.modals.delete.with_posts_info|count=' + _global.modal_data.posts_count + '|posts_count=' + _global.modal_data.posts_count : '$t:sirsoft-board.admin.modals.delete.no_posts_info'}}"
+                            "text": "{{_global.modal_data.posts_count > 0 ? $t('sirsoft-board.admin.modals.delete.with_posts_info', { count: _global.modal_data.posts_count, posts_count: _global.modal_data.posts_count }) : '$t:sirsoft-board.admin.modals.delete.no_posts_info'}}"
                         },
                         {
                             "id": "delete_main_alert",

@@ -5,6 +5,7 @@ import {
   isRawWrapped,
   containsRawMarker,
   wrapRawDeep,
+  stripRawDeep,
 } from '../rawMarkers';
 
 describe('rawMarkers 유틸리티 (engine-v1.27.0)', () => {
@@ -32,9 +33,29 @@ describe('rawMarkers 유틸리티 (engine-v1.27.0)', () => {
       expect(wrapped).toBe('\uFDD0$t:admin.dashboard\uFDD1');
       expect(unwrapRaw(wrapped)).toBe('$t:admin.dashboard');
     });
+
+    // @scenario area=wrap_unwrap
+    // @effects raw_marker_round_trips
+    it('이미 표식이 있는 값은 겹쳐 두르지 않는다 — 확장 자리가 raw: 로 넘긴 값을 받는 쪽이 다시 raw: 로 읽는 경우', () => {
+      const twice = wrapRaw(wrapRaw('$t:admin.dashboard'));
+      expect(twice).toBe('\uFDD0$t:admin.dashboard\uFDD1');
+      expect(unwrapRaw(twice)).toBe('$t:admin.dashboard');
+      expect(wrapRawDeep({ content: wrapRaw('본문') })).toEqual({ content: '\uFDD0본문\uFDD1' });
+      expect(wrapRaw(`앞 ${wrapRaw('이름')} 뒤`)).toBe('\uFDD0앞 이름 뒤\uFDD1');
+    });
   });
 
   describe('isRawWrapped', () => {
+    // @scenario area=detect
+    // @effects raw_marker_wrapping_detected
+    it('raw 구간 둘이 처음과 끝에 있는 글자는 한 덩어리가 아니다', () => {
+      const adjacent = `${wrapRaw('이름')}${wrapRaw(' (a@b.c)')}`;
+      expect(isRawWrapped(adjacent)).toBe(false);
+      expect(containsRawMarker(adjacent)).toBe(true);
+      expect(stripRawDeep(adjacent)).toBe('이름 (a@b.c)');
+      expect(stripRawDeep(`${wrapRaw('가')} | ${wrapRaw('나')}`)).toBe('가 | 나');
+    });
+
     // @scenario area=detect
     // @effects raw_marker_wrapping_detected
     it('래핑된 문자열 감지', () => {

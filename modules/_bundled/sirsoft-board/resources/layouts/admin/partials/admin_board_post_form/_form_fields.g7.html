@@ -14,7 +14,7 @@
             <div data-ref="field_author_name">
               <label class="board-text-label-subtle board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.posts.form.author_info</label>
               <div class="board-flex-center board:gap-2">
-                <span class="board-text-heading">{{form_meta?.data?.author?.email ? form_meta.data.author.name + ' (' + form_meta.data.author.email + ')' : form_meta?.data?.author?.name}}</span>
+                <span class="board-text-heading">{{raw:form_meta?.data?.author?.email ? form_meta.data.author.name + ' (' + form_meta.data.author.email + ')' : form_meta?.data?.author?.name}}</span>
                 <span data-if="{{form_meta?.data?.author?.is_guest}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.posts.guest</span>
               </div>
             </div>
@@ -67,7 +67,7 @@
         <div data-ref="title_section">
           <div>
             <label class="board-text-label-subtle board:block board:font-medium">$t:sirsoft-board.admin.posts.form.title</label>
-            <input type="text" name="title" value="{{_local.form?.title ?? ''}}" disabled="{{_computed.isReadOnly}}" placeholder="$t:sirsoft-board.admin.posts.form.title_placeholder" class="board:block board:focus:ring-1 board:dark:focus:ring-blue-400"/>
+            <input type="text" name="title" value="{{raw:_local.form?.title ?? ''}}" disabled="{{_computed.isReadOnly}}" placeholder="$t:sirsoft-board.admin.posts.form.title_placeholder" class="board:block board:focus:ring-1 board:dark:focus:ring-blue-400"/>
           </div>
         </div>
         <!-- 글쓰기 양식 고르기 — 관리자에게는 게시판 설정과 무관하게 **늘** 보인다.
@@ -151,7 +151,7 @@
                   <field name="id" :value="null"/>
                 </field>
                 <field name="triggerEvent" value="upload:board_attachments"/>
-                <field name="initialFiles" value="{{form_data?.data?.post_field_values?.[field.key] ?? []}}"/>
+                <field name="initialFiles" value="{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}"/>
                 <field name="disabled" value="{{!!_computed.isReadOnly || !!_local.isSaving}}"/>
                 <field name="autoUpload" :value="false"/>
                 <field name="ui">
@@ -172,7 +172,7 @@
                 </sequence>
               </callback>
               <default>
-                <file-uploader data-type="composite" collection="post_field_{{field.key}}" maxFiles="{{field.file_rules?.max_count ?? 1}}" maxSize="{{field.file_rules?.max_size_mb ?? 10}}" accept="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}" initialFiles="{{form_data?.data?.post_field_values?.[field.key] ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" disabled="{{!!_computed.isReadOnly || !!_local.isSaving}}">
+                <file-uploader data-type="composite" collection="post_field_{{field.key}}" maxFiles="{{field.file_rules?.max_count ?? 1}}" maxSize="{{field.file_rules?.max_size_mb ?? 10}}" accept="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}" initialFiles="{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" disabled="{{!!_computed.isReadOnly || !!_local.isSaving}}">
                   <prop name="uploadParams">
                     <field name="temp_key" value="{{_local.tempKey}}"/>
                     <field name="field_key" value="{{field.key}}"/>

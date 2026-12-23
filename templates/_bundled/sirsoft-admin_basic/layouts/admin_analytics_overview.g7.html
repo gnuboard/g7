@@ -211,7 +211,7 @@
             </thead>
             <tbody>
               <tr data-each="row in {{_computed.trendRows ?? []}}">
-                <td data-label="$t:admin.analytics.trend_table.period" class="tabular-nums">{{row.label}}</td>
+                <td data-label="$t:admin.analytics.trend_table.period" class="tabular-nums">{{raw:row.label}}</td>
                 <td data-label="$t:admin.analytics.common.visits" class="text-right tabular-nums">{{Number(row.visits ?? 0).toLocaleString()}}</td>
                 <td data-label="$t:admin.analytics.common.visitors" class="text-right tabular-nums">{{Number(row.visitors ?? 0).toLocaleString()}}</td>
                 <td data-label="$t:admin.analytics.common.pageviews" class="text-right tabular-nums">{{Number(row.pageviews ?? 0).toLocaleString()}}</td>
@@ -291,7 +291,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.pages ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.pages ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}">{{raw:row.label_display ?? row.label ?? '-'}}</span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>
@@ -323,7 +323,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.referrers ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.referrers ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}">{{raw:row.label_display ?? row.label ?? '-'}}</span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>
@@ -354,7 +354,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.countries ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.countries ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}"><span data-if="{{(row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.label_display ?? row.label ?? '-'}}</span></span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}"><span data-if="{{(row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{raw:row.label_display ?? row.label ?? '-'}}</span></span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>

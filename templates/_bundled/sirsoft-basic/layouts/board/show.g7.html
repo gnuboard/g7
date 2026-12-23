@@ -9,8 +9,8 @@
         <item>post</item>
         <item>navigation</item>
       </data-sources>
-      <vars site_name="$core_settings:general.site_name" board_name="{{post.data.board.name ?? ''}}" post_title="{{post.data.title ?? ''}}"/>
-      <og type="article" title="{{_seo.post.title ?? post.data.title ?? ''}}" description="{{_seo.post.description ?? post.data.content ?? ''}}"/>
+      <vars site_name="$core_settings:general.site_name" board_name="{{post.data.board.name ?? ''}}" post_title="{{raw:post.data.title ?? ''}}"/>
+      <og type="article" title="{{raw:_seo.post.title ?? post.data.title ?? ''}}" description="{{raw:_seo.post.description ?? post.data.content ?? ''}}"/>
     </seo>
   </meta>
   <!-- 글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다. -->

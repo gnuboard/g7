@@ -88,11 +88,11 @@
               </case>
             </switch>
           </on>
-          <div title="{{[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}" class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
+          <div title="{{raw:[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}" class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
             <icon name="fa-regular fa-user" class="text-muted flex-shrink-0"/>
             <div class="min-w-0 flex-1">
-              <span class="font-medium text-gray-900 dark:text-gray-100 truncate block">{{row.user.name}}</span>
-              <span data-ref="identity_log_member_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" class="sr-only">{{$t('admin.common.real_name.with_label', { name: row.user.real_name })}}</span>
+              <span class="font-medium text-gray-900 dark:text-gray-100 truncate block">{{raw:row.user.name}}</span>
+              <span data-ref="identity_log_member_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" class="sr-only">{{raw:$t('admin.common.real_name.with_label', { name: row.user.real_name })}}</span>
             </div>
           </div>
         </action-menu>

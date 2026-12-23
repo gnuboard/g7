@@ -24,11 +24,11 @@
             },
             "og": {
                 "type": "website",
-                "title": "{{_seo.search.title ?? ''}}"
+                "title": "{{raw:_seo.search.title ?? ''}}"
             },
             "structured_data": {
                 "@type": "SearchResultsPage",
-                "name": "{{_seo.search.title ?? ''}}"
+                "name": "{{raw:_seo.search.title ?? ''}}"
             }
         }
     },

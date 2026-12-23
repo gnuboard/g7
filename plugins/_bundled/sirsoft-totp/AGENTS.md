@@ -197,6 +197,7 @@ EXPIRED / MAX_ATTEMPTS)를 통과시킨 뒤 `attempts` 를 먼저 올리고
 - [ ] `resources/js/` 를 고쳤다면 `php artisan plugin:build --production` 후 `dist/js/plugin.iife.js` 를 함께 커밋 (`sourceMappingURL` 잔존 금지)
 - [ ] 레이아웃의 뜻이 있는 글자색(경고 등)은 템플릿 의미 클래스(`text-warning-soft` 등)가 아니라 `resources/css/main.css` 의 `totp-tone-*`(`@layer g7-extension` 안, 다크 모드 짝 포함)를 쓴다. 이 파일을 고쳤다면 `php artisan plugin:build --production` 후 `dist/css/plugin.css` 를 함께 커밋
 - [ ] 화면 클래스는 템플릿 CSS 에 기대지 않는다 — 배치·색 유틸리티는 `totp:` 접두 Tailwind(`totp:flex totp:dark:text-gray-400`), 템플릿 의미 클래스는 `totp-*` 사본(정의는 생성 파일 `resources/css/g7-extension.generated.css`, 손으로 고치지 않는다)을 쓴다. 다크 모드는 `.dark` 대신 중립 표식(`[data-g7-color-scheme="dark"]`)이다. 새 클래스를 쓰면 `plugin:build` 로 CSS 를 다시 만든다 — 앞글자 없는 클래스는 정적 검사가 막는다. 규약 전체는 [확장 CSS 자기 공급 규약](../../../docs/extension/module-assets.md#확장-css-자기-공급-규약)
+- [ ] 사람이 입력했거나 바깥에서 받은 값(알림 템플릿 제목·본문 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

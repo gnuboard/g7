@@ -379,6 +379,7 @@ return [
         'already_used' => '既に使用されたクーポンです。',
         'not_found' => 'クーポンが見つかりません。',
         'per_user_limit_exceeded' => 'このクーポンの使用可能回数を超過しました。',
+        'duplicate_issue' => '同じクーポンは1回の注文で1度だけ使用できます。',
         'bulk_download_result' => 'クーポンを :issued 枚受け取りました。:skipped 枚は受け取れませんでした。',
         'bulk_download_all' => 'クーポンを :issued 枚受け取りました。',
         'bulk_download_none' => '新しく受け取ったクーポンはありません。',
@@ -1625,6 +1626,24 @@ return [
             'retention_disabled' => '一時画像の保持期間が1日未満のため、クリーンアップを実行しませんでした。',
             'dry_run' => '保持期間(:days日)を過ぎた未連結の一時商品画像: :count件',
             'done' => '保持期間(:days日)を過ぎた一時商品画像:scanned件のうち:deleted件を削除しました。(失敗:failed件)',
+        ],
+        'audit_coupon_applications' => [
+            'invalid_date' => ':option は YYYY-MM-DD 形式で指定してください。',
+            'none' => '注文 :scanned 件を確認しました。疑わしいクーポン適用はありません。',
+            'found' => '注文 :scanned 件のうち :orders 件で、疑わしいクーポン適用を :items 件見つけました。注文は変更していません。',
+            'columns' => [
+                'order_number' => '注文番号',
+                'order_status' => '注文ステータス',
+                'coupon_name' => 'クーポン',
+                'coupon_issue_id' => '発行ID',
+                'discount' => '割引額',
+                'reason' => '理由',
+            ],
+            'reasons' => [
+                'target_type' => '種類の不一致（商品クーポンではない）',
+                'target_scope' => '適用商品の不一致（現在の範囲基準・要確認）',
+                'duplicate' => '重複適用（同じ発行クーポン）',
+            ],
         ],
         'reconcile_mileage_balance' => [
             'start' => 'マイレージ残高キャッシュの再算出を開始します...',

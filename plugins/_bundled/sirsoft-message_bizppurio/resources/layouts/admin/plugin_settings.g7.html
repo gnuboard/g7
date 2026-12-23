@@ -393,7 +393,7 @@
                   <set-state target="local" bzStatusDraft="{{$event.target.value}}"/>
                 </on>
               </select>
-              <input class="bizppurio:flex-1 bizppurio:min-w-0 bizppurio:px-3 bizppurio:py-2 bizppurio:text-sm bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:border bizppurio:border-gray-300 bizppurio:dark:border-gray-600 bizppurio:rounded-lg bizppurio:text-gray-900 bizppurio:dark:text-gray-100" placeholder="$t:sirsoft-message_bizppurio.manage.search_placeholder" value="{{_local.bzSearchDraft ?? (query.bz_search ?? '')}}">
+              <input class="bizppurio:flex-1 bizppurio:min-w-0 bizppurio:px-3 bizppurio:py-2 bizppurio:text-sm bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:border bizppurio:border-gray-300 bizppurio:dark:border-gray-600 bizppurio:rounded-lg bizppurio:text-gray-900 bizppurio:dark:text-gray-100" placeholder="$t:sirsoft-message_bizppurio.manage.search_placeholder" value="{{raw:_local.bzSearchDraft ?? (query.bz_search ?? '')}}">
                 <responsive on="portable" class="bizppurio:w-full bizppurio:px-3 bizppurio:py-2 bizppurio:text-sm bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:border bizppurio:border-gray-300 bizppurio:dark:border-gray-600 bizppurio:rounded-lg bizppurio:text-gray-900 bizppurio:dark:text-gray-100"/>
                 <on type="change">
                   <!-- 검색어는 로컬 초안(bzSearchDraft)에만 담아 두고 옆 검색 버튼이 쿼리로 싣는다 — 타자마다 목록을 부르지 않기 위해서다. -->

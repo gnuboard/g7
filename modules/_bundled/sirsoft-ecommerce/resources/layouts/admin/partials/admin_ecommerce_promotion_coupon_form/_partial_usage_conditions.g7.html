@@ -104,7 +104,7 @@
                   <set-state target="_local" productSearchField="{{$event.target.value}}"/>
                 </on>
               </select>
-              <input value="{{_local.productSearchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.keyword_placeholder" class="ecommerce-input ecommerce:flex-1">
+              <input value="{{raw:_local.productSearchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.keyword_placeholder" class="ecommerce-input ecommerce:flex-1">
                 <on type="change">
                   <!-- 검색어. `change` 라 칸을 벗어날 때 담기고, 엔터로 바로 검색되지는 않는다. -->
                   <set-state target="_local" productSearchKeyword="{{$event.target.value}}"/>
@@ -212,7 +212,7 @@
         <div data-ref="category_search_panel" data-if="{{_local.categorySearchOpen}}" class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:p-4 ecommerce:mb-4 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800">
           <!-- 키워드 검색 -->
           <div class="ecommerce:flex ecommerce:gap-2 ecommerce:mb-4">
-            <input value="{{_local.categorySearchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.category_placeholder" class="ecommerce-input ecommerce:flex-1">
+            <input value="{{raw:_local.categorySearchKeyword ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.category_placeholder" class="ecommerce-input ecommerce:flex-1">
               <on type="change">
                 <!-- 분류 검색어 — 서버로 가지 않는다. 아래 트리가 이 값을 받아 화면에서 거른다. -->
                 <set-state target="_local" categorySearchKeyword="{{$event.target.value}}"/>

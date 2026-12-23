@@ -14,7 +14,7 @@
   `_global.mileageEdit` 에 조립해 넘긴다 — 표시용 문구(부호 붙은 금액 등)를 여기서 만든다. -->
 <partial description="마일리지 내역 DataGrid (셀 인터랙션 + 행 확장 연결 거래)">
   <div data-ref="mileage_transactions_grid_wrap" class="ecommerce:overflow-hidden ecommerce:mb-4">
-    <data-grid data-type="composite" data-ref="mileage_transactions_datagrid" pageHref="/admin/ecommerce/mileage-transactions?page={page}" :pageHrefMergeQuery="true" rowLabelField="number" data="{{transactions?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :expandable="true" expandedRowIds="{{_local.expandedRows || []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{transactions === undefined ? '' : $t('sirsoft-ecommerce.admin.mileage_transactions.message.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{transactions?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{transactions?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{transactions?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{query.per_page || 20}}" sortField="{{(query.sort || 'created_at_desc').split('_').slice(0, -1).join('_')}}" sortDirection="{{(query.sort || 'created_at_desc').split('_').pop()}}" :alwaysShowPagination="true">
+    <data-grid data-type="composite" data-ref="mileage_transactions_datagrid" pageHref="/admin/ecommerce/mileage-transactions?page={page}" :pageHrefMergeQuery="true" rowLabelField="number" data="{{raw:transactions?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :expandable="true" expandedRowIds="{{_local.expandedRows || []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{transactions === undefined ? '' : $t('sirsoft-ecommerce.admin.mileage_transactions.message.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{transactions?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{transactions?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{transactions?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{query.per_page || 20}}" sortField="{{(query.sort || 'created_at_desc').split('_').slice(0, -1).join('_')}}" sortDirection="{{(query.sort || 'created_at_desc').split('_').pop()}}" :alwaysShowPagination="true">
       <blur-until-loaded sources="transactions"/>
       <prop name="expandContext">
         <field name="linkedTransactions" value="{{_local.linkedTransactions}}"/>
@@ -48,12 +48,12 @@
             </on>
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
               <icon name="fa-regular fa-user" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
-              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}">{{row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{raw:row.user_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name }) : ''}}">{{raw:row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
             </div>
           </action-menu>
-          <span data-if="{{!row.user_uuid &amp;&amp; row.user_id}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
+          <span data-if="{{!row.user_uuid &amp;&amp; row.user_id}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:row.user_name ?? ('#' + (row.user_id ?? ''))}}</span>
           <!-- 실명 보조 — 이름 칸은 관리자 영역 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다. 서버가 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. -->
-          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:sr-only">{{row.user_real_name}}</span>
+          <span data-if="{{!!row.user_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user_real_name })}}" class="ecommerce:sr-only">{{raw:row.user_real_name}}</span>
           <!-- 회원을 완전 삭제하면 거래 기록은 남기고 회원 연결만 끊는다(E3) — 「#」 만 보이지 않게 그 사실을 적는다. -->
           <span data-if="{{!row.user_id}}" class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_transactions.cell.deleted_member</span>
         </cell>
@@ -103,11 +103,11 @@
             </prop>
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
               <icon name="fa-solid fa-user-shield" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
-              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{row.granted_by_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name }) : ''}}">{{row.granted_by_name}}</span>
+              <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate" title="{{raw:row.granted_by_real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name }) : ''}}">{{raw:row.granted_by_name}}</span>
             </div>
           </action-menu>
           <!-- 처리자 실명 보조 — 처리자 칸도 표시 이름 한 줄이고 실명은 이름 풍선과 낭독기에만 알린다. 서버가 실명 키를 줄 때만 그린다. -->
-          <span data-if="{{!!row.granted_by_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name })}}" class="ecommerce:sr-only">{{row.granted_by_real_name}}</span>
+          <span data-if="{{!!row.granted_by_real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.granted_by_real_name })}}" class="ecommerce:sr-only">{{raw:row.granted_by_real_name}}</span>
           <span data-if="{{!row.granted_by_uuid}}" class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_transactions.cell.system</span>
         </cell>
       </column>
@@ -127,7 +127,7 @@
               </a>
               <span data-if="{{linked.granted_by_name}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce-text-muted">
                 <icon name="fa-solid fa-user-shield" class="ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-                <span>{{linked.granted_by_name}}</span>
+                <span>{{raw:linked.granted_by_name}}</span>
               </span>
               <span data-if="{{!linked.granted_by_name &amp;&amp; !linked.order_number}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_transactions.cell.system</span>
             </div>

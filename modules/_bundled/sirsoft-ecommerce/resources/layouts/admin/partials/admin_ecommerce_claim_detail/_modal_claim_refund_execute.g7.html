@@ -27,17 +27,17 @@
         <!-- 계좌 이체 환불은 운영자가 손으로 보낸다 — 어느 계좌로 보낼지 이 창에 없으면 다른 화면을 뒤져야 하고, 못 찾으면 구매자에게 다시 묻게 된다. 줄은 **지금 고른 환불 수단으로 돈이 계좌로 나갈 때만** 선다(`refundAccountUsed` — 서버 수단별 판정): 「마일리지로 환불」·카드 취소에서는 저장 계좌가 있어도 서지 않고, 입금된 가상계좌의 PG 환불은 PG 가 그 계좌로 보내므로 선다. -->
         <div data-if="{{_global.claimRefundExecuteContext?.refundAccountUsed === true &amp;&amp; !!_global.claimRefundExecuteContext?.refundBankName}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">
           <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.refund_bank_name</span>
-          <span data-ref="crm_005_bank_name" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{_global.claimRefundExecuteContext?.refundBankName}}</span>
+          <span data-ref="crm_005_bank_name" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:_global.claimRefundExecuteContext?.refundBankName}}</span>
         </div>
         <!-- 계좌 이체 환불은 운영자가 손으로 보낸다 — 어느 계좌로 보낼지 이 창에 없으면 다른 화면을 뒤져야 하고, 못 찾으면 구매자에게 다시 묻게 된다. 줄은 **지금 고른 환불 수단으로 돈이 계좌로 나갈 때만** 선다(`refundAccountUsed` — 서버 수단별 판정): 「마일리지로 환불」·카드 취소에서는 저장 계좌가 있어도 서지 않고, 입금된 가상계좌의 PG 환불은 PG 가 그 계좌로 보내므로 선다. -->
         <div data-if="{{_global.claimRefundExecuteContext?.refundAccountUsed === true &amp;&amp; !!_global.claimRefundExecuteContext?.refundBankAccount}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">
           <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.refund_bank_account</span>
-          <span data-ref="crm_006_bank_account" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{_global.claimRefundExecuteContext?.refundBankAccount}}</span>
+          <span data-ref="crm_006_bank_account" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:_global.claimRefundExecuteContext?.refundBankAccount}}</span>
         </div>
         <!-- 계좌 이체 환불은 운영자가 손으로 보낸다 — 어느 계좌로 보낼지 이 창에 없으면 다른 화면을 뒤져야 하고, 못 찾으면 구매자에게 다시 묻게 된다. 줄은 **지금 고른 환불 수단으로 돈이 계좌로 나갈 때만** 선다(`refundAccountUsed` — 서버 수단별 판정): 「마일리지로 환불」·카드 취소에서는 저장 계좌가 있어도 서지 않고, 입금된 가상계좌의 PG 환불은 PG 가 그 계좌로 보내므로 선다. -->
         <div data-if="{{_global.claimRefundExecuteContext?.refundAccountUsed === true &amp;&amp; !!_global.claimRefundExecuteContext?.refundBankHolder}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">
           <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.refund_bank_holder</span>
-          <span data-ref="crm_007_bank_holder" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{_global.claimRefundExecuteContext?.refundBankHolder}}</span>
+          <span data-ref="crm_007_bank_holder" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:_global.claimRefundExecuteContext?.refundBankHolder}}</span>
         </div>
         <!-- 교환으로 받은 상품의 환불이면 그 교환 때 낸 상위 옵션 차액도 낸 수단 그대로 돌려준다 — 별도 칼럼이라 위 두 금액에 들어 있지 않다. 줄로 보이고 아래 합계에 더한다(고객에게 실제로 나가는 총액). 실행 본문에는 싣지 않는다(서버 저장값). -->
         <div data-if="{{(_global.claimRefundExecuteContext?.exchangeDifferenceTotal ?? 0) > 0}}" class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">

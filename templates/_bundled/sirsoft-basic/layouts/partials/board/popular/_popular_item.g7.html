@@ -27,8 +27,8 @@
       <div class="flex items-center justify-between gap-2">
         <!-- 작성자 (Avatar + UserInfo) -->
         <div class="flex items-center gap-2 min-w-0">
-          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post.author}}" size="xs"/>
-          <user-info data-type="composite" author="{{post.author}}" :showDropdown="true" class="text-sm"/>
+          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post.author}}" size="xs"/>
+          <user-info data-type="composite" author="{{raw:post.author}}" :showDropdown="true" class="text-sm"/>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <span class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded text-xs flex items-center gap-1">

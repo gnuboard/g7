@@ -18,6 +18,7 @@
 
 import { DataBindingEngine } from '../template-engine/DataBindingEngine';
 import { hasPipes } from '../template-engine/PipeRegistry';
+import { RAW_PREFIX, RAW_MARKER_START, RAW_MARKER_END, containsRawMarker, stripRawPrefix } from '../template-engine/rawMarkers';
 import { pickLocalized } from '../support/localeTag';
 
 /** 확장 하나의 제목 계산 값 (SeoTitleRuleExporter) */
@@ -74,6 +75,19 @@ const DEFAULT_SUFFIX = ' - {site_name}';
 const SITE_NAME_SEPARATORS = [' - ', ' | ', ' · ', ' – ', ' — '];
 const LEADING_SEPARATOR = /^[\s|·:/\u2013\u2014-]+/u;
 const EMPTY_SENTINEL = '\u0000EMPTYVAR\u0000';
+
+/** `raw:` 바인딩 결과 구간 — 표식 사이의 글자 */
+const RAW_SEGMENT = new RegExp(`${RAW_MARKER_START}([^${RAW_MARKER_END}]*)${RAW_MARKER_END}`);
+
+/**
+ * 번역 면제 표식만 지운다.
+ *
+ * @param text 대상 글자
+ * @returns 표식을 지운 글자
+ */
+function stripRawMarkers(text: string): string {
+  return text.split(RAW_MARKER_START).join('').split(RAW_MARKER_END).join('');
+}
 
 /**
  * 다국어 객체·스칼라를 글자로 바꾼다 (서버 `resolveLocalizedValue` 와 같은 규칙 — 체인에서 못 찾으면 빈 값).
@@ -587,8 +601,8 @@ export interface DocumentTitleOptions {
   payload: SeoTitlePayload | null | undefined;
   /** 현재 화면 언어 */
   getLocale: () => string | null;
-  /** `$t:` 토큰을 현재 번역으로 바꾼다 (번역 엔진이 없으면 null) */
-  translate: (text: string, context: Record<string, any>) => string | null;
+  /** `$t:` 토큰을 현재 번역으로 바꾼다 (번역 엔진이 없으면 null). `source` 는 해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 */
+  translate: (text: string, context: Record<string, any>, source: string) => string | null;
   /** 편집기 등 탭 제목을 바꾸면 안 되는 화면이면 true */
   isSuppressed?: () => boolean;
   /** 관리자 템플릿이면 'admin' (기본 'user') (@since engine-v1.88.0) */
@@ -718,22 +732,33 @@ export class DocumentTitleController {
         const single = /^\s*\{\{([\s\S]+?)\}\}\s*$/.exec(expression);
         if (single && !single[1].includes('{{')) {
           let value: unknown;
+          const body = single[1].trim();
+          const path = stripRawPrefix(body);
           try {
             // 파이프 식은 evaluatePipeExpression 으로 — evaluateExpression 은 `|` 를 비트 OR 로 보아
             // 인자 없는 파이프(`{{v | date}}`)가 예외 없이 `0` 같은 오답 제목이 된다.
-            value = hasPipes(single[1])
-              ? engine.evaluatePipeExpression(single[1].trim(), context, { skipCache: true })
-              : engine.evaluateExpression(single[1].trim(), context, { skipCache: true });
+            value = hasPipes(path)
+              ? engine.evaluatePipeExpression(path, context, { skipCache: true })
+              : engine.evaluateExpression(path, context, { skipCache: true });
           } catch {
             value = engine.resolveBindings(expression, context, { skipCache: true });
           }
           text = value !== null && typeof value === 'object' ? localizeTitleValue(value, locale) : value === null || value === undefined ? '' : String(value);
+          // `raw:` 값은 사용자가 쓴 글자다 — 번역하지 않는다 (engine-v1.103.0)
+          if (body.startsWith(RAW_PREFIX)) return stripRawMarkers(text);
         } else {
           text = expression.includes('{{') ? engine.resolveBindings(expression, context, { skipCache: true }) : expression;
         }
+        if (containsRawMarker(text)) {
+          // 섞인 글자(`{{raw:이름}} - $t:키`)는 raw 구간 밖만 번역한다
+          return text
+            .split(RAW_SEGMENT)
+            .map((part, index) => (index % 2 === 1 || !part.includes('$t:') ? part : options.translate(part, context, expression) ?? ''))
+            .join('');
+        }
         if (text.includes('$t:')) {
           const tokenOnly = /^\$t:(?:defer:)?([\w.-]+)$/.exec(text.trim());
-          const translated = options.translate(text, context);
+          const translated = options.translate(text, context, expression);
           if (translated === null) return '';
           // 번역이 없으면 번역기가 키를 그대로 돌려준다 — 키를 제목으로 쓰지 않는다
           if (tokenOnly && translated.trim() === tokenOnly[1]) return '';

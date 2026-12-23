@@ -213,7 +213,7 @@
                                     "props": {
                                         "className": "paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"
                                     },
-                                    "text": "{{kginicis_cbt_reconciliation.data?.reason ?? '-'}}"
+                                    "text": "{{raw:kginicis_cbt_reconciliation.data?.reason ?? '-'}}"
                                 },
                                 {
                                     "type": "basic",
@@ -236,7 +236,7 @@
                                     "props": {
                                         "className": "paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"
                                     },
-                                    "text": "{{kginicis_cbt_reconciliation.data?.refund_error}}"
+                                    "text": "{{raw:kginicis_cbt_reconciliation.data?.refund_error}}"
                                 },
                                 {
                                     "type": "basic",
@@ -658,7 +658,7 @@
                                                     "props": {
                                                         "className": "paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100 paykginicis:break-all pay-kginicis-break-all"
                                                     },
-                                                    "text": "{{(notify.reason ?? '-') + ' / ' + (notify.tid ?? '-')}}"
+                                                    "text": "{{raw:(notify.reason ?? '-') + ' / ' + (notify.tid ?? '-')}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -666,7 +666,7 @@
                                                     "props": {
                                                         "className": "paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100"
                                                     },
-                                                    "text": "{{(notify.amount ?? '-') + ' ' + (notify.currency ?? '')}}"
+                                                    "text": "{{raw:(notify.amount ?? '-') + ' ' + (notify.currency ?? '')}}"
                                                 }
                                             ]
                                         }
@@ -1430,7 +1430,7 @@
                                                             "props": {
                                                                 "className": "paykginicis:font-mono paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:col-span-1"
                                                             },
-                                                            "text": "{{((_local._kginicisResult ?? kginicis_status.data)?.resultCode ?? '') + ' ' + ((_local._kginicisResult ?? kginicis_status.data)?.resultMsg ?? '')}}"
+                                                            "text": "{{raw:((_local._kginicisResult ?? kginicis_status.data)?.resultCode ?? '') + ' ' + ((_local._kginicisResult ?? kginicis_status.data)?.resultMsg ?? '')}}"
                                                         }
                                                     ]
                                                 },
@@ -1631,7 +1631,7 @@
                                                                     "props": {
                                                                         "className": "paykginicis:text-gray-900 paykginicis:dark:text-gray-100"
                                                                     },
-                                                                    "text": "{{(_local._kginicisResult ?? kginicis_status.data)?._vbank_holder ?? '-'}}"
+                                                                    "text": "{{raw:(_local._kginicisResult ?? kginicis_status.data)?._vbank_holder ?? '-'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -1841,7 +1841,7 @@
                                                                     "props": {
                                                                         "className": "paykginicis:text-gray-900 paykginicis:dark:text-gray-100"
                                                                     },
-                                                                    "text": "{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_name ?? '-'}}"
+                                                                    "text": "{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_name ?? '-'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -1857,7 +1857,7 @@
                                                                     "props": {
                                                                         "className": "paykginicis:text-gray-900 paykginicis:dark:text-gray-100"
                                                                     },
-                                                                    "text": "{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_email ?? '-'}}"
+                                                                    "text": "{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_email ?? '-'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -1873,7 +1873,7 @@
                                                                     "props": {
                                                                         "className": "paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono"
                                                                     },
-                                                                    "text": "{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_tel ?? '-'}}"
+                                                                    "text": "{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_tel ?? '-'}}"
                                                                 }
                                                             ]
                                                         }
@@ -2075,7 +2075,7 @@
                                                                                                 "data-label": "$t:sirsoft-pay_kginicis.admin.result_cancel_msg",
                                                                                                 "className": "paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-700 paykginicis:dark:text-gray-300"
                                                                                             },
-                                                                                            "text": "{{pcItem.msg ?? '-'}}"
+                                                                                            "text": "{{raw:pcItem.msg ?? '-'}}"
                                                                                         }
                                                                                     ]
                                                                                 }
@@ -2145,7 +2145,7 @@
                                                             "props": {
                                                                 "className": "paykginicis:mt-2 paykginicis:p-3 paykginicis:bg-gray-900 paykginicis:dark:bg-black paykginicis:text-green-300 paykginicis:text-[11px] paykginicis:rounded paykginicis:overflow-x-auto paykginicis:font-mono paykginicis:leading-relaxed paykginicis:max-h-96"
                                                             },
-                                                            "text": "{{JSON.stringify(_local._kginicisResult ?? kginicis_status.data, null, 2)}}"
+                                                            "text": "{{raw:JSON.stringify(_local._kginicisResult ?? kginicis_status.data, null, 2)}}"
                                                         }
                                                     ]
                                                 }
@@ -2307,7 +2307,7 @@
                                             "props": {
                                                 "className": "paykginicis:text-gray-900 paykginicis:dark:text-gray-100"
                                             },
-                                            "text": "{{kginicis_escrow_delivery.data.registered_delivery.recv_addr ?? '-'}}"
+                                            "text": "{{raw:kginicis_escrow_delivery.data.registered_delivery.recv_addr ?? '-'}}"
                                         }
                                     ]
                                 }

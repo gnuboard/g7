@@ -407,7 +407,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{emergency.name}}"
+                                            "text": "{{raw:emergency.name}}"
                                         },
                                         {
                                             "comment": "실명 보조 줄 — 이름은 관리자 영역 표시 이름이고, 회원 조회 권한이 있으며 실명이 다를 때만 응답에 실린다",
@@ -417,10 +417,10 @@
                                             "props": {
                                                 "data-testid": "emergency-real-name-sub",
                                                 "role": "note",
-                                                "aria-label": "{{$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}",
+                                                "aria-label": "{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}",
                                                 "className": "sso:block sso:text-xs sso-text-muted"
                                             },
-                                            "text": "{{emergency.real_name}}"
+                                            "text": "{{raw:emergency.real_name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -428,7 +428,7 @@
                                             "props": {
                                                 "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                             },
-                                            "text": "{{emergency.email ?? ''}}"
+                                            "text": "{{raw:emergency.email ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -512,7 +512,7 @@
                                 "type": "text",
                                 "name": "emergencySearchBox",
                                 "className": "sso-input sso:flex-1 sso:min-w-0",
-                                "value": "{{_local.emergencySearch}}",
+                                "value": "{{raw:_local.emergencySearch}}",
                                 "placeholder": "$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder",
                                 "aria-label": "$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder"
                             }
@@ -600,7 +600,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{candidate.name}}"
+                                            "text": "{{raw:candidate.name}}"
                                         },
                                         {
                                             "comment": "후보는 코어 회원 목록 응답 — 같은 규칙의 실명 보조 값이 온다",
@@ -610,10 +610,10 @@
                                             "props": {
                                                 "data-testid": "emergency-candidate-real-name-sub",
                                                 "role": "note",
-                                                "aria-label": "{{$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}",
+                                                "aria-label": "{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}",
                                                 "className": "sso:block sso:text-xs sso-text-muted"
                                             },
-                                            "text": "{{candidate.real_name}}"
+                                            "text": "{{raw:candidate.real_name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -621,7 +621,7 @@
                                             "props": {
                                                 "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                             },
-                                            "text": "{{candidate.email ?? ''}}"
+                                            "text": "{{raw:candidate.email ?? ''}}"
                                         }
                                     ]
                                 },

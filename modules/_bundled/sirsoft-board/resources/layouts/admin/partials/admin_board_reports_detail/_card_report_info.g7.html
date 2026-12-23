@@ -37,7 +37,7 @@
         <div data-ref="field_author">
           <span class="board-text-tertiary board:block board:font-medium board:mb-1">{{report_detail?.data?.target_type === 'post' ? '$t:sirsoft-board.admin.reports.detail.content_author_label' : '$t:sirsoft-board.admin.reports.detail.comment_author_label'}}</span>
           <!-- 회원 작성자: ActionMenu로 사용자 정보 드롭다운 -->
-          <action-menu data-type="composite" data-if="{{!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.is_guest : report_detail?.data?.comment?.author?.is_guest) &amp;&amp; (report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.uuid : report_detail?.data?.comment?.author?.uuid)}}" triggerLabel="{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}" triggerIconName="" position="right">
+          <action-menu data-type="composite" data-if="{{!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.is_guest : report_detail?.data?.comment?.author?.is_guest) &amp;&amp; (report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.uuid : report_detail?.data?.comment?.author?.uuid)}}" triggerLabel="{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}" triggerIconName="" position="right">
             <prop name="items">
               <item href="/admin/users/{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.uuid : report_detail?.data?.comment?.author?.uuid}}" id="view_author" label="$t:sirsoft-board.admin.reports.detail.user_info" iconName="user"/>
             </prop>
@@ -50,15 +50,15 @@
             </on>
           </action-menu>
           <!-- 회원 계정이 남지 않은 작성자(uuid 없음): 갈 곳이 없어 이름만 -->
-          <span data-if="{{report_detail !== undefined &amp;&amp; (!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.is_guest : report_detail?.data?.comment?.author?.is_guest) &amp;&amp; !(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.uuid : report_detail?.data?.comment?.author?.uuid))}}" class="board-text-heading">{{(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name) ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+          <span data-if="{{report_detail !== undefined &amp;&amp; (!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.is_guest : report_detail?.data?.comment?.author?.is_guest) &amp;&amp; !(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.uuid : report_detail?.data?.comment?.author?.uuid))}}" class="board-text-heading">{{raw:(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name) ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
           <!-- 비회원 작성자: 이름 + 배지 (드롭다운 없음) -->
           <div data-if="{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.is_guest : report_detail?.data?.comment?.author?.is_guest}}" class="board-flex-center board:gap-2">
-            <span class="board-text-heading">{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}</span>
+            <span class="board-text-heading">{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}</span>
             <badge data-type="composite" color="yellow" size="sm">$t:sirsoft-board.admin.reports.guest_badge</badge>
           </div>
           <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-          <span data-testid="author-real-name" data-if="{{!!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name)}}" class="board-form-hint" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name })}}">{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name}}</span>
-          <span data-if="{{(report_detail?.data?.target_type === 'post' &amp;&amp; report_detail?.data?.post?.author?.email) || (report_detail?.data?.target_type === 'comment' &amp;&amp; report_detail?.data?.comment?.author?.email)}}" class="board-form-hint">{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.email : report_detail?.data?.comment?.author?.email}}</span>
+          <span data-testid="author-real-name" data-if="{{!!(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name)}}" class="board-form-hint" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name })}}">{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name}}</span>
+          <span data-if="{{(report_detail?.data?.target_type === 'post' &amp;&amp; report_detail?.data?.post?.author?.email) || (report_detail?.data?.target_type === 'comment' &amp;&amp; report_detail?.data?.comment?.author?.email)}}" class="board-form-hint">{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.email : report_detail?.data?.comment?.author?.email}}</span>
         </div>
         <div data-ref="field_board">
           <label class="board-text-label-subtle board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.reports.detail.board_label</label>
@@ -80,10 +80,10 @@
             <on type="click">
               <navigate/>
             </on>
-            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{report_detail?.data?.post?.title}}</span>
+            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{raw:report_detail?.data?.post?.title}}</span>
             <icon name="arrow-up-right-from-square" class="board:text-xs board-external-icon board:transition-all"/>
           </a>
-          <span data-if="{{!report_detail?.data?.board?.slug || !report_detail?.data?.post?.id}}" class="board-text-primary board:text-sm">{{report_detail?.data?.post?.title}}</span>
+          <span data-if="{{!report_detail?.data?.board?.slug || !report_detail?.data?.post?.id}}" class="board-text-primary board:text-sm">{{raw:report_detail?.data?.post?.title}}</span>
         </div>
         <div data-ref="field_title" data-if="{{report_detail?.data?.target_type === 'post'}}">
           <label class="board-text-label-subtle board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.reports.detail.title_label</label>
@@ -91,10 +91,10 @@
             <on type="click">
               <navigate/>
             </on>
-            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{report_detail?.data?.post?.title}}</span>
+            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{raw:report_detail?.data?.post?.title}}</span>
             <icon name="arrow-up-right-from-square" class="board:text-xs board-external-icon board:transition-all"/>
           </a>
-          <span data-if="{{!report_detail?.data?.board?.slug || !report_detail?.data?.post?.id}}" class="board-text-primary board:text-sm">{{report_detail?.data?.post?.title}}</span>
+          <span data-if="{{!report_detail?.data?.board?.slug || !report_detail?.data?.post?.id}}" class="board-text-primary board:text-sm">{{raw:report_detail?.data?.post?.title}}</span>
         </div>
         <div data-ref="field_created_at">
           <label class="board-text-label-subtle board:block board:font-medium board:mb-1">{{report_detail?.data?.target_type === 'post' ? '$t:sirsoft-board.admin.reports.detail.post_created_at_label' : '$t:sirsoft-board.admin.reports.detail.comment_created_at_label'}}</label>
@@ -107,9 +107,9 @@
       <div data-ref="reported_content_section" class="board:pt-4 board:mt-4 board:border-t board:border-gray-200 board:dark:border-gray-700">
         <label class="board-text-label-subtle board:block board:font-medium board:mb-2">$t:sirsoft-board.admin.reports.detail.reported_content_label</label>
         <div class="board:bg-gray-50 board:dark:bg-gray-900 board:rounded-lg board:p-4">
-          <extension-point name="html_content" :ugcLinks="true" data-ref="report_target_html" content="{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}" isHtml="{{report_detail?.data?.target_type === 'post' &amp;&amp; (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}" class="board:text-sm board:text-gray-900 board:dark:text-gray-100">
+          <extension-point name="html_content" :ugcLinks="true" data-ref="report_target_html" content="{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}" isHtml="{{report_detail?.data?.target_type === 'post' &amp;&amp; (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}" class="board:text-sm board:text-gray-900 board:dark:text-gray-100">
             <default>
-              <html-content data-type="composite" :ugcLinks="true" content="{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}" isHtml="{{report_detail?.data?.target_type === 'post' &amp;&amp; (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}" class="board:text-sm board:text-gray-900 board:dark:text-gray-100"/>
+              <html-content data-type="composite" :ugcLinks="true" content="{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}" isHtml="{{report_detail?.data?.target_type === 'post' &amp;&amp; (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}" class="board:text-sm board:text-gray-900 board:dark:text-gray-100"/>
             </default>
           </extension-point>
         </div>
@@ -130,7 +130,7 @@
               <responsive on="desktop" class-merge="board:grid-cols-5"/>
               <div data-ref="reporter_field_{{reporterIdx}}">
                 <span class="board-text-tertiary board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.reports.detail.reporter_label</span>
-                <action-menu data-type="composite" data-if="{{reporter.reporter?.uuid}}" triggerLabel="{{reporter.reporter?.name ?? '-'}}" triggerIconName="" position="right">
+                <action-menu data-type="composite" data-if="{{reporter.reporter?.uuid}}" triggerLabel="{{raw:reporter.reporter?.name ?? '-'}}" triggerIconName="" position="right">
                   <prop name="items">
                     <item href="/admin/users/{{reporter.reporter?.uuid}}" id="view_reporter" label="$t:sirsoft-board.admin.reports.detail.user_info" iconName="user"/>
                   </prop>
@@ -145,8 +145,8 @@
                 </action-menu>
                 <span data-if="{{!reporter.reporter?.uuid}}" class="board-text-label-subtle">$t:sirsoft-board.admin.reports.detail.deleted_user</span>
                 <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-                <span data-testid="author-real-name" data-if="{{!!reporter.reporter?.real_name}}" class="board-form-hint" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: reporter.reporter?.real_name })}}">{{reporter.reporter?.real_name}}</span>
-                <span data-if="{{reporter.reporter?.email}}" class="board-form-hint">{{reporter.reporter?.email}}</span>
+                <span data-testid="author-real-name" data-if="{{!!reporter.reporter?.real_name}}" class="board-form-hint" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: reporter.reporter?.real_name })}}">{{raw:reporter.reporter?.real_name}}</span>
+                <span data-if="{{reporter.reporter?.email}}" class="board-form-hint">{{raw:reporter.reporter?.email}}</span>
               </div>
               <div data-ref="reported_at_field_{{reporterIdx}}">
                 <span class="board-text-tertiary board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.reports.detail.reported_at_label</span>
@@ -159,7 +159,7 @@
               <div data-ref="reporter_item_reason_{{reporterIdx}}">
                 <responsive on="768-" class="board:col-span-2"/>
                 <span class="board-text-tertiary board:block board:font-medium board:mb-1">$t:sirsoft-board.admin.reports.detail.reason_detail_label</span>
-                <p class="board-text-body board:line-clamp-3">{{reporter.reason_detail}}</p>
+                <p class="board-text-body board:line-clamp-3">{{raw:reporter.reason_detail}}</p>
               </div>
             </div>
           </div>

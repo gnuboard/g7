@@ -31,6 +31,7 @@ import {
   type BindingCandidate,
   buildBindingExpression,
   filterCandidatesByShape,
+  keepRawBinding,
   parseBindingExpression,
   searchCandidates,
 } from '../../spec/bindingCandidates';
@@ -110,7 +111,7 @@ export function IterationBindingSection({
   const select = (c: BindingCandidate): void => {
     // 반복 소스는 항상 배열 — G7 표준 안전 형태(`?.` 체이닝 + `?? []`)로 기입한다
     // (데이터 미도착 시 `undefined.map` 방지).
-    patchSource(buildBindingExpression(c.sourceId, c.path, 'array'));
+    patchSource(keepRawBinding(source, buildBindingExpression(c.sourceId, c.path, 'array')));
     setOpen(false);
     setKeyword('');
   };

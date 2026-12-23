@@ -1442,7 +1442,7 @@ $env:G7_E2E_ID_CRAWL='1'; npx playwright test tests/Playwright/specs/id-duplicat
 
 ```text
 필수: 독립 레이아웃에서 toast/modal 사용 시 components 최상단에 호스트 컴포넌트를 직접 추가
-  - Toast: { type: "composite", name: "Toast", props: { toasts: "{{_global.toasts}}", ... } }
+  - Toast: { type: "composite", name: "Toast", props: { toasts: "{{raw:_global.toasts}}", ... } }
   - 누락 시 핸들러는 success 로 기록되나 화면에는 미노출 (조용한 실패)
 
 필수: 의심 시 베이스 레이아웃의 호스트 컴포넌트 정의를 그대로 복사

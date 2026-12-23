@@ -17,7 +17,7 @@
         </div>
         <div data-if="{{!!order.data.payment?.vbank_holder}}" class="paytosspayments:flex paytosspayments:items-center paytosspayments:justify-between paytosspayments:text-sm">
           <span class="pay-tosspayments-text-muted">$t:sirsoft-tosspayments.user.vbank_holder</span>
-          <span class="paytosspayments:font-medium pay-tosspayments-text-value">{{order.data.payment?.vbank_holder}}</span>
+          <span class="paytosspayments:font-medium pay-tosspayments-text-value">{{raw:order.data.payment?.vbank_holder}}</span>
         </div>
         <div class="paytosspayments:flex paytosspayments:items-center paytosspayments:justify-between paytosspayments:text-sm">
           <span class="pay-tosspayments-text-muted">$t:sirsoft-tosspayments.user.vbank_amount</span>

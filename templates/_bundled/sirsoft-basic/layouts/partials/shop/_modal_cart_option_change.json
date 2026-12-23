@@ -589,7 +589,7 @@
                                                         "aria-label": "$t:common.row_cell|row={{addGroup.name ?? ''}}|column={{$t('shop.additional_option_custom_text_label')}}",
                                                         "type": "text",
                                                         "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                                                        "value": "{{$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}",
+                                                        "value": "{{raw:$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}",
                                                         "placeholder": "$t:shop.additional_option_custom_text_placeholder",
                                                         "maxLength": 255
                                                     }
@@ -696,7 +696,7 @@
                             "props": {
                                 "className": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? 'text-xs text-red-700 dark:text-red-400 mt-1 font-medium' : 'text-xs text-gray-600 dark:text-gray-400 mt-1'}}"
                             },
-                            "text": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? '$t:shop.cart.option_modal.out_of_stock' : '$t:shop.cart.option_modal.stock_count|count=' + ($parent._local.matchedOption?.stock_quantity ?? 0)}}"
+                            "text": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? '$t:shop.cart.option_modal.out_of_stock' : $t('shop.cart.option_modal.stock_count', { count: $parent._local.matchedOption?.stock_quantity ?? 0 })}}"
                         },
                         {
                             "type": "basic",

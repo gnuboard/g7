@@ -103,7 +103,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:ml-2"
                                             },
-                                            "text": "{{[addr.address_snapshot?.recipient_name, addr.address_snapshot?.phone, addr.address_snapshot?.zipcode, addr.address_snapshot?.address1, addr.address_snapshot?.address2].filter(Boolean).join(' ') || '-'}}"
+                                            "text": "{{raw:[addr.address_snapshot?.recipient_name, addr.address_snapshot?.phone, addr.address_snapshot?.zipcode, addr.address_snapshot?.address1, addr.address_snapshot?.address2].filter(Boolean).join(' ') || '-'}}"
                                         },
                                         {
                                             "type": "basic",
@@ -443,7 +443,7 @@
                                     "props": {
                                         "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:ml-2"
                                     },
-                                    "text": "{{[claim?.data?.claim?.redelivery_address_snapshot?.recipient_name, claim?.data?.claim?.redelivery_address_snapshot?.phone, claim?.data?.claim?.redelivery_address_snapshot?.zipcode, claim?.data?.claim?.redelivery_address_snapshot?.address1, claim?.data?.claim?.redelivery_address_snapshot?.address2, claim?.data?.claim?.redelivery_address_snapshot?.city, claim?.data?.claim?.redelivery_address_snapshot?.state].filter(Boolean).join(' ') || '-'}}"
+                                    "text": "{{raw:[claim?.data?.claim?.redelivery_address_snapshot?.recipient_name, claim?.data?.claim?.redelivery_address_snapshot?.phone, claim?.data?.claim?.redelivery_address_snapshot?.zipcode, claim?.data?.claim?.redelivery_address_snapshot?.address1, claim?.data?.claim?.redelivery_address_snapshot?.address2, claim?.data?.claim?.redelivery_address_snapshot?.city, claim?.data?.claim?.redelivery_address_snapshot?.state].filter(Boolean).join(' ') || '-'}}"
                                 }
                             ]
                         },

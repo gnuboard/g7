@@ -1,0 +1,15 @@
+feature: 주문 완료 화면의 해외 배송지 줄
+
+description: |
+  주문 완료 화면이 응답에 없는 city·state 와 해외 주문에서 비어 있는 zipcode 를 읽어 도시 줄이 비어 보였다.
+  주문 응답이 실제로 주는 address_line_*·intl_* 칸을 읽고, 빈 칸은 구분 글자를 남기지 않는다.
+
+axes:
+  address: [full, without_state]
+
+effects:
+  - overseas_city_line_filled_from_response   # 도시·주·우편번호가 응답 값으로 보인다
+  - overseas_empty_parts_leave_no_separator   # 빈 칸 때문에 쉼표나 빈칸이 남지 않는다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/orderCompleteOverseasAddress.test.ts

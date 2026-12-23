@@ -191,12 +191,12 @@ describe('sirsoft-board 팔레트 기본 데이터소스 선언', () => {
 /**
  * 바인딩 식이 가리키는 데이터소스 id 를 뽑습니다.
  *
- * @param binding `{{latest_posts?.data ?? []}}` 꼴 문자열
+ * @param binding `{{raw:latest_posts?.data ?? []}}` 꼴 문자열
  * @return 데이터소스 id, 식이 아니면 null
  */
 function sourceIdOf(binding: unknown): string | null {
   if (typeof binding !== 'string' || !binding.startsWith('{{')) return null;
-  const inner = binding.slice(2).trim();
+  const inner = binding.slice(2).trim().replace(/^raw:/, ''); // 번역 면제 접두사는 이름이 아니다
   let id = '';
   for (const ch of inner) {
     if (/[A-Za-z0-9_]/.test(ch)) id += ch;

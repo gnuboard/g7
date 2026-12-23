@@ -287,7 +287,7 @@ describe('스크랩 목록 표/카드 (_list.json)', () => {
     it('게시글 제목 검색 입력란이 존재하며 _local.scrapSearch 에 바인딩된다', () => {
         const searchInput = collectNodes(scrapList, (n) => (n as any).name === 'Input' && (n as any).props?.placeholder === '$t:mypage.scrap.search_placeholder')[0];
         expect(searchInput).toBeDefined();
-        expect((searchInput as any).props.value).toBe("{{_local.scrapSearch ?? ''}}");
+        expect((searchInput as any).props.value).toBe("{{raw:_local.scrapSearch ?? ''}}");
         const actions = (searchInput as any).actions as Array<Record<string, unknown>>;
         expect(actions[0].handler).toBe('setState');
         expect(serialized(actions[0])).toContain('scrapSearch');

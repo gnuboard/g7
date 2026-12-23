@@ -39,7 +39,8 @@ function collectStrings(root: unknown): Array<{ at: string; value: string }> {
 
 /** 한 식을 평가해 구문 오류면 메시지를, 아니면 null 을 돌려준다 */
 function parseFailure(expression: string): string | null {
-  const [base] = splitPipes(expression.trim());
+  // `raw:` 는 식이 아니라 번역 면제 표시다 — 엔진도 떼고 평가한다
+  const [base] = splitPipes(expression.trim().replace(/^raw:/, ''));
   try {
     evaluateSafeExpression(base, {});
     return null;

@@ -21,6 +21,8 @@ effects:
   - ui_copy_goes_through_translation_keys
   - every_used_key_exists_in_ko_and_en
   - order_option_summary_shows_label_and_extra_count   # 번역으로 옮기며 쪼갠 노드가 요약 표기를 잃지 않았는지
+  - order_option_summary_label_is_raw                 # 요약에 붙은 구매자 직접입력은 번역 면제로 묶는다
+  - registered_delivery_address_is_raw                # 에스크로에 등록한 배송 주소(구매자가 쓴 주소)는 번역 면제로 묶는다
 
 test_files:
   - plugins/_bundled/sirsoft-pay_nhnkcp/resources/js/__tests__/layouts/settingsHealthI18n.test.ts

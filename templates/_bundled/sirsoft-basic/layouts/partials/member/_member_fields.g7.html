@@ -47,7 +47,7 @@
                 <!-- 내려받기 — 본인만 받을 수 있는 파일이라 로그인 토큰이 실리는 경로로 받는다. -->
                 <action handler="downloadAttachment" url="{{fieldFile.url}}" filename="{{fieldFile.name}}"/>
               </on>
-              <span class="block truncate">{{fieldFile.name}}</span>
+              <span class="block truncate">{{raw:fieldFile.name}}</span>
             </button>
             <button data-if="{{!field.readonly}}" type="button" aria-label="$t:member.fields.file_remove|name={{fieldFile.name}}" disabled="{{_local.memberFieldFileBusy === field.key}}" class="shrink-0 p-1 text-muted hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
               <on type="click">

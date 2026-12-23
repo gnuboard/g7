@@ -155,7 +155,7 @@
                 <!-- 교환 대상 — 옵션을 바꾼 상품만. 동일상품 교환은 대상 줄이 없다(차액도 없다). -->
                 <p data-if="{{item.is_option_change === true}}" class="text-xs text-indigo-600 dark:text-indigo-400 mt-1 truncate">⇄ {{item.new_option_label ?? ''}} {{(item.price_difference ?? 0) !== 0 ? item.price_difference_formatted : ''}}</p>
                 <!-- 이 교환에 얹은 추가옵션 — 신청 시점에 이름과 추가금이 동결된 값이다. 추가금은 위 차액에 이미 합산돼 있으므로 이름만 나열한다. -->
-                <p data-if="{{(item.new_additional_options ?? []).length > 0}}" class="text-xs text-muted mt-0.5 truncate">+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</p>
+                <p data-if="{{(item.new_additional_options ?? []).length > 0}}" class="text-xs text-muted mt-0.5 truncate">+ {{raw:(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</p>
                 <!-- 보조 통화 — 바로 위 줄이 끝에 붙인 옵션 차액과 같은 값의 다른 표기다. 게이트는 그 차액이 실제로 그려지는 조건(`is_option_change && 차액 ≠ 0`)과 **같아야 한다** — 동일상품 교환·동가 옵션변경은 차액이 안 그려지는데 이 줄만 돌면 근거 없는 0 만 남는다. -->
                 <div data-if="{{item.is_option_change === true &amp;&amp; (item.price_difference ?? 0) !== 0}}" data-each="currency in {{Object.entries(item.mc_price_difference ?? {}).filter(([code]) => code !== (claim.currency_code ?? _global.preferredCurrency ?? _global.defaultCurrency))}}" class="flex flex-wrap gap-x-2">
                   <span class="text-xs text-muted">{{currency[1]?.formatted ?? ''}}</span>

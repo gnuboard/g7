@@ -548,7 +548,7 @@ $t:sirsoft-ecommerce.admin.product.filter.label</span>
         <div class="ecommerce:flex-1 ecommerce:min-w-64 ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
           <icon name="search" class="ecommerce:text-base ecommerce:absolute ecommerce:left-3 ecommerce:top-1/2 ecommerce:-translate-y-1/2 ecommerce-text-muted"/>
-          <input id="product_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.product.search.placeholder" class="ecommerce-input ecommerce:pl-10" value="{{_local.filter.searchKeyword}}">
+          <input id="product_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.product.search.placeholder" class="ecommerce-input ecommerce:pl-10" value="{{raw:_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 타이핑은 300ms 묶어 담기만 한다 — 글자마다 조회하면 목록 API 를 계속 친다. 실제 조회는 Enter 나 검색 버튼이다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>
