@@ -287,7 +287,7 @@
                             "props": {
                                 "type": "text",
                                 "placeholder": "$t:mypage.board_activities.search_placeholder",
-                                "value": "{{_global.myReportsSearch ?? ''}}",
+                                "value": "{{raw:_global.myReportsSearch ?? ''}}",
                                 "className": "flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                             }
                         },
@@ -510,7 +510,7 @@
                                                             "props": {
                                                                 "className": "block line-clamp-2"
                                                             },
-                                                            "text": "{{report.reason_detail}}"
+                                                            "text": "{{raw:report.reason_detail}}"
                                                         }
                                                     ]
                                                 }

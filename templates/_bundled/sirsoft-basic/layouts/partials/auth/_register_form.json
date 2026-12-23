@@ -523,7 +523,7 @@
                         "value": "{{_local.registerForm?.display_name_kind ?? ''}}",
                         "disabled": "{{_local?.isRegistering}}",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
-                        "options": "{{[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}"
+                        "options": "{{raw:[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}"
                     }
                 },
                 {
@@ -534,7 +534,7 @@
                     "props": {
                         "className": "mt-1 text-xs text-muted break-words"
                     },
-                    "text": "{{$t(!_local.displayNamePreviews && registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}"
+                    "text": "{{raw:$t(!_local.displayNamePreviews && registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}"
                 },
                 {
                     "id": "register_display_name_nickname_required",

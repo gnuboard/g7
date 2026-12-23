@@ -163,7 +163,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-tertiary ecommerce:block"
                                                                     },
-                                                                    "text": "{{payment.account_info}}"
+                                                                    "text": "{{raw:payment.account_info}}"
                                                                 },
                                                                 {
                                                                     "comment": "결제 통화(order_currency) — 유저가 선택·결제한 통화. base 통화와 다를 때 함께 표기한다.",

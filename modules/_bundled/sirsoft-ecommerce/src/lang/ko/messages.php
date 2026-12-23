@@ -450,6 +450,7 @@ return [
         'already_used' => '이미 사용된 쿠폰입니다.',
         'not_found' => '쿠폰을 찾을 수 없습니다.',
         'per_user_limit_exceeded' => '이 쿠폰의 사용 가능 횟수를 초과했습니다.',
+        'duplicate_issue' => '같은 쿠폰은 한 주문에서 한 번만 사용할 수 있습니다.',
     ],
 
     // 마일리지 메시지
@@ -1821,6 +1822,24 @@ return [
             'retention_disabled' => '임시 이미지 보존기간이 1일 미만이어서 정리를 수행하지 않았습니다.',
             'dry_run' => '보존기간(:days일) 경과 미연결 임시 상품 이미지: :count건',
             'done' => '보존기간(:days일) 경과 임시 상품 이미지 :scanned건 중 :deleted건을 삭제했습니다. (실패 :failed건)',
+        ],
+        'audit_coupon_applications' => [
+            'invalid_date' => ':option 는 YYYY-MM-DD 형식이어야 합니다.',
+            'none' => '주문 :scanned건을 살펴봤고, 의심되는 쿠폰 적용이 없습니다.',
+            'found' => '주문 :scanned건 중 :orders건에서 의심되는 쿠폰 적용 :items건을 찾았습니다. 주문은 바꾸지 않았습니다.',
+            'columns' => [
+                'order_number' => '주문번호',
+                'order_status' => '주문 상태',
+                'coupon_name' => '쿠폰',
+                'coupon_issue_id' => '발급 ID',
+                'discount' => '할인액',
+                'reason' => '사유',
+            ],
+            'reasons' => [
+                'target_type' => '종류 불일치 (상품 쿠폰이 아님)',
+                'target_scope' => '적용 상품 불일치 (현재 범위 기준 — 확인 필요)',
+                'duplicate' => '중복 적용 (같은 발급 쿠폰)',
+            ],
         ],
         'reconcile_mileage_balance' => [
             'start' => '마일리지 잔액 캐시 재산출 시작...',

@@ -59,15 +59,15 @@
         <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
           <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-4"/>
           <span class="ecommerce:w-40 ecommerce:shrink-0 ecommerce-text-tertiary ecommerce:text-sm">{{log.created_at ?? ''}}</span>
-          <span class="ecommerce:w-32 ecommerce:shrink-0 ecommerce-text-primary ecommerce:text-sm">{{log.user?.name ?? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.system')}}</span>
+          <span class="ecommerce:w-32 ecommerce:shrink-0 ecommerce-text-primary ecommerce:text-sm">{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.system')}}</span>
           <div class="ecommerce:flex-1 ecommerce:min-w-0">
-            <span class="ecommerce:text-sm ecommerce-text-primary">{{log.localized_description ?? ''}}</span>
+            <span class="ecommerce:text-sm ecommerce-text-primary">{{raw:log.localized_description ?? ''}}</span>
             <!-- 바뀐 칸 전→후 — 휴대폰·이메일은 서버가 가린 값으로 남긴다 -->
             <div data-if="{{log.changes &amp;&amp; log.changes.length > 0}}" class="ecommerce-toggle-group ecommerce:mt-2">
               <div data-each="change, changeIdx in {{log.changes ?? []}}" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-3 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
                 <span class="ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{change.label ?? change.field}}</span>
-                <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:break-all">{{change.old_label ?? change.old ?? '-'}}</span>
-                <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:break-all">{{change.new_label ?? change.new ?? '-'}}</span>
+                <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:break-all">{{raw:change.old_label ?? change.old ?? '-'}}</span>
+                <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:break-all">{{raw:change.new_label ?? change.new ?? '-'}}</span>
               </div>
             </div>
           </div>

@@ -95,7 +95,7 @@
             <span data-if="{{item.tax_status === 'tax_free' || item.tax_status === 'zero_rated'}}" class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium {{item.tax_status === 'zero_rated' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}}">{{item.tax_status_label}}</span>
             <!-- 선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래) -->
             <div data-if="{{item.additional_options?.length > 0}}" class="mt-0.5 space-y-0.5">
-              <p data-each="addOpt in {{item.additional_options ?? []}}" class="text-xs text-muted">{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
+              <p data-each="addOpt in {{item.additional_options ?? []}}" class="text-xs text-muted">{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
             </div>
             <p class="text-sm text-muted mt-0.5">{{item.unit_price_formatted ?? ''}} × {{item.quantity ?? 0}}$t:common.count_suffix</p>
             <!-- 모바일: 상태 뱃지 + 배송정보 (인라인) -->

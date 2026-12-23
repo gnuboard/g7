@@ -371,19 +371,53 @@ class EcommerceSettingsService implements ModuleSettingsInterface
      */
     public function hasUsableBankAccount(mixed $bankAccounts): bool
     {
-        if (! is_array($bankAccounts)) {
-            return false;
-        }
+        return $this->usableBankAccounts($bankAccounts) !== [];
+    }
 
-        foreach ($bankAccounts as $account) {
-            if (is_array($account)
-                && ! empty($account['is_active'])
-                && trim((string) ($account['account_number'] ?? '')) !== '') {
-                return true;
+    /**
+     * 주문 요청에 실린 입금 계좌를 운영자 계좌 목록에서 찾습니다.
+     *
+     * 은행코드·계좌번호·예금주가 모두 같은 사용 중 계좌만 인정한다. 요청 값을 그대로 저장하면 목록에 없는
+     * 계좌가 주문·입금 안내에 상점 계좌처럼 남는다.
+     *
+     * @param  string  $bankCode  은행코드
+     * @param  string  $accountNumber  계좌번호
+     * @param  string  $accountHolder  예금주
+     * @return array<string, mixed>|null 목록의 계좌 (없으면 null)
+     */
+    public function findUsableBankAccount(string $bankCode, string $accountNumber, string $accountHolder): ?array
+    {
+        $wanted = [trim($bankCode), trim($accountNumber), trim($accountHolder)];
+
+        foreach ($this->usableBankAccounts($this->getSettings('order_settings')['bank_accounts'] ?? []) as $account) {
+            $registered = [
+                trim((string) ($account['bank_code'] ?? '')),
+                trim((string) ($account['account_number'] ?? '')),
+                trim((string) ($account['account_holder'] ?? '')),
+            ];
+
+            if ($registered === $wanted) {
+                return $account;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /**
+     * 사용 중(is_active)이고 계좌번호가 채워진 입금 계좌만 추립니다.
+     *
+     * @param  mixed  $bankAccounts  입금 계좌 목록 (order_settings.bank_accounts)
+     * @return array<int, array<string, mixed>> 사용할 수 있는 계좌 목록
+     */
+    private function usableBankAccounts(mixed $bankAccounts): array
+    {
+        return array_values(array_filter(
+            is_array($bankAccounts) ? $bankAccounts : [],
+            fn ($account): bool => is_array($account)
+                && ! empty($account['is_active'])
+                && trim((string) ($account['account_number'] ?? '')) !== ''
+        ));
     }
 
     /**

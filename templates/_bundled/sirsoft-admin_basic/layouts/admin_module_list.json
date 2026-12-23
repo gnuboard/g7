@@ -258,7 +258,7 @@
                                                         "if": "{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}",
                                                         "params": {
                                                             "type": "success",
-                                                            "message": "{{response.data?.updated_count > 0 ? '$t:admin.modules.check_updates_success|count=' + response.data.updated_count : '$t:admin.modules.check_updates_no_updates'}}"
+                                                            "message": "{{response.data?.updated_count > 0 ? $t('admin.modules.check_updates_success', { count: response.data.updated_count }) : '$t:admin.modules.check_updates_no_updates'}}"
                                                         }
                                                     },
                                                     {
@@ -1211,7 +1211,7 @@
                                         ],
                                         "props": {
                                             "placeholder": "$t:admin.modules.search_placeholder",
-                                            "value": "{{_local.searchQuery || ''}}",
+                                            "value": "{{raw:_local.searchQuery || ''}}",
                                             "className": "w-full",
                                             "showButton": true
                                         }

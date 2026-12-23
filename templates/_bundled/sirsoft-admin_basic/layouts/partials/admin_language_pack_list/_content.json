@@ -63,7 +63,7 @@
                                             "if": "{{!(response.data?.details ?? []).some(d => d.error) || response.data?.updates > 0}}",
                                             "params": {
                                                 "type": "success",
-                                                "message": "{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"
+                                                "message": "{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"
                                             }
                                         },
                                         {
@@ -268,7 +268,7 @@
                                             "if": "{{!(response.data?.details ?? []).some(d => d.error) || response.data?.updates > 0}}",
                                             "params": {
                                                 "type": "success",
-                                                "message": "{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"
+                                                "message": "{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"
                                             }
                                         },
                                         {
@@ -832,7 +832,7 @@
                             "props": {
                                 "name": "search",
                                 "placeholder": "$t:admin.language_packs.search_placeholder",
-                                "value": "{{_local.filterSearch ?? query.search ?? ''}}",
+                                "value": "{{raw:_local.filterSearch ?? query.search ?? ''}}",
                                 "showButton": true,
                                 "className": "w-72"
                             }

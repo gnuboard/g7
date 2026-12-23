@@ -102,7 +102,7 @@
                                     "props": {
                                         "className": "paytosspayments:font-medium pay-tosspayments-text-value"
                                     },
-                                    "text": "{{order.data.payment?.vbank_holder}}"
+                                    "text": "{{raw:order.data.payment?.vbank_holder}}"
                                 }
                             ]
                         },

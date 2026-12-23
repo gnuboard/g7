@@ -69,8 +69,8 @@
           "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
           "comment": "게시판 모듈이 꺼진 사이트에서는 **블록 자체를 그리지 않는다** — 데이터소스 게이트만으로는 목록만 비고 상자는 그대로 서서, 방문자가 「아직 글이 없습니다」 한 줄만 든 상자를 보고 운영자는 그것이 「글이 0건」인지 「기능이 꺼짐」인지 화면에서 가릴 수 없다. 홈 조각이 같은 목록에 거는 조건과 같은 자리다(14차 검증, 제품 결정 「편집기 블록도 꺼지면 숨기기」).\n\n`?? true` 는 편집기 캔버스를 지킨다 — 표본 전역에 활성 모듈 목록이 없어도 조건이 참이 되어, 운영자가 블록을 떨궈 놓는 순간 캔버스에서 사라지지 않는다. 형제 템플릿의 인기검색어는 설정 키를 쓰므로 그 키를 표본 전역에 켠 값으로 선언해야 했지만, 이 조건은 그 보정이 조건식 안에 들어 있다.",
           "props": {
-            "posts": "{{latest_posts?.data ?? []}}",
-            "groups": "{{latest_posts?.data ?? []}}",
+            "posts": "{{raw:latest_posts?.data ?? []}}",
+            "groups": "{{raw:latest_posts?.data ?? []}}",
             "view": "list",
             "grouped": false,
             "titleLength": 0,

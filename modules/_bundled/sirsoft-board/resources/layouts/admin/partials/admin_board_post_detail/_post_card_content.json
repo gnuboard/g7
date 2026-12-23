@@ -73,7 +73,7 @@
                                             "props": {
                                                 "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200"
                                             },
-                                            "text": "{{post?.data?.category}}"
+                                            "text": "{{raw:post?.data?.category}}"
                                         },
                                         {
                                             "comment": "비밀글 아이콘",
@@ -371,7 +371,7 @@
                                 }
                             ],
                             "props": {
-                                "triggerLabel": "{{post?.data?.author?.name}}",
+                                "triggerLabel": "{{raw:post?.data?.author?.name}}",
                                 "triggerIconName": "",
                                 "triggerClassName": "board:font-medium board:text-gray-900 board:dark:text-white",
                                 "position": "right",
@@ -392,7 +392,7 @@
                             "props": {
                                 "className": "board-text-heading"
                             },
-                            "text": "{{post?.data?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                            "text": "{{raw:post?.data?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                         },
                         {
                             "comment": "실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
@@ -402,9 +402,9 @@
                             "props": {
                                 "data-testid": "author-real-name",
                                 "className": "board-text-label-subtle",
-                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}"
+                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}"
                             },
-                            "text": "{{$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}"
+                            "text": "{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}"
                         },
                         {
                             "type": "basic",
@@ -413,7 +413,7 @@
                             "props": {
                                 "className": "board-text-label-subtle"
                             },
-                            "text": "({{post?.data?.author?.email}})"
+                            "text": "({{raw:post?.data?.author?.email}})"
                         },
                         {
                             "type": "basic",
@@ -576,7 +576,7 @@
                                     "props": {
                                         "className": "board-text-tertiary board:min-w-0 board:wrap-anywhere"
                                     },
-                                    "text": "· {{gv.label}}: {{gv.display_value ?? gv.value ?? ''}}"
+                                    "text": "· {{gv.label}}: {{raw:gv.display_value ?? gv.value ?? ''}}"
                                 }
                             ]
                         }
@@ -756,7 +756,7 @@
                                                         "thumbPreset": "xs",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{attachment?.original_filename}}",
+                                                        "alt": "{{raw:attachment?.original_filename}}",
                                                         "className": "board:w-full board:h-full board:object-cover"
                                                     }
                                                 }
@@ -795,7 +795,7 @@
                                                     "props": {
                                                         "className": "board:block board:text-xs board:font-medium board:text-gray-700 board:dark:text-gray-200 board:truncate"
                                                     },
-                                                    "text": "{{attachment?.original_filename}}"
+                                                    "text": "{{raw:attachment?.original_filename}}"
                                                 },
                                                 {
                                                     "comment": "관리자 상세는 다운로드 횟수를 늘 보인다(게시판 표시 설정과 무관 — 관리 지표)",
@@ -814,7 +814,7 @@
                                                     "props": {
                                                         "className": "board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-300 board:wrap-anywhere"
                                                     },
-                                                    "text": "{{attachment?.description}}"
+                                                    "text": "{{raw:attachment?.description}}"
                                                 }
                                             ]
                                         },
@@ -897,7 +897,7 @@
                                 "rel": "noopener noreferrer nofollow ugc",
                                 "className": "board:min-w-0 board:flex-1 board:truncate board:text-sm board:text-blue-600 board:dark:text-blue-400 board:hover:underline"
                             },
-                            "text": "{{link.display_text}}"
+                            "text": "{{raw:link.display_text}}"
                         },
                         {
                             "type": "basic",
@@ -986,7 +986,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "triggerLabel": "{{post?.data?.parent?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}",
+                                        "triggerLabel": "{{raw:post?.data?.parent?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}",
                                         "triggerIconName": "",
                                         "triggerClassName": "board:text-gray-500 board:dark:text-gray-400",
                                         "position": "right",
@@ -1007,7 +1007,7 @@
                                     "props": {
                                         "className": "board-text-label-subtle"
                                     },
-                                    "text": "{{post?.data?.parent?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                    "text": "{{raw:post?.data?.parent?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                 },
                                 {
                                     "type": "basic",
@@ -1057,7 +1057,7 @@
                             "props": {
                                 "className": "board:px-2 board:py-0.5 board:text-xs board:rounded board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300"
                             },
-                            "text": "{{post?.data?.parent?.category ?? ''}}"
+                            "text": "{{raw:post?.data?.parent?.category ?? ''}}"
                         },
                         {
                             "comment": "공지 배지",
@@ -1436,7 +1436,7 @@
                                                                 "rel": "noopener noreferrer nofollow ugc",
                                                                 "className": "board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:break-all board-break-all"
                                                             },
-                                                            "text": "{{extraField.display_value}}"
+                                                            "text": "{{raw:extraField.display_value}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1467,7 +1467,7 @@
                                                                     "props": {
                                                                         "data-testid": "{{'admin-post-extra-field-file-' + file.id}}",
                                                                         "type": "button",
-                                                                        "title": "{{file.original_filename}}",
+                                                                        "title": "{{raw:file.original_filename}}",
                                                                         "disabled": "{{post?.data?.abilities?.can_download !== true}}",
                                                                         "className": "board:inline-flex board:max-w-full board:items-center board:gap-2 board:rounded board:border board:border-gray-200 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-2 board:py-1.5 board:text-left board:hover:border-blue-400 board:dark:hover:border-blue-600 board:cursor-pointer board:disabled:cursor-not-allowed board:disabled:opacity-60"
                                                                     },
@@ -1481,7 +1481,7 @@
                                                                                 "thumbPreset": "sm",
                                                                                 "loading": "lazy",
                                                                                 "decoding": "async",
-                                                                                "alt": "{{file.original_filename}}",
+                                                                                "alt": "{{raw:file.original_filename}}",
                                                                                 "className": "board:h-16 board:w-16 board:flex-shrink-0 board:rounded board:object-cover"
                                                                             }
                                                                         },
@@ -1507,7 +1507,7 @@
                                                                                     "props": {
                                                                                         "className": "board:block board:truncate"
                                                                                     },
-                                                                                    "text": "{{file.original_filename}}"
+                                                                                    "text": "{{raw:file.original_filename}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -1527,7 +1527,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "if": "{{!['url', 'file', 'image'].includes(extraField.type)}}",
-                                                            "text": "{{extraField.display_value}}"
+                                                            "text": "{{raw:extraField.display_value}}"
                                                         }
                                                     ]
                                                 }

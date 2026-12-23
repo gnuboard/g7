@@ -36,7 +36,7 @@ function findAll(node: unknown, pred: (n: Json) => boolean, acc: Json[] = []): J
 
 /** `{{ … }}` 한 덩어리 바인딩을 값으로 평가한다. */
 function evalBinding(binding: string, context: Json): unknown {
-  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{|\}\}$/g, ''), context);
+  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{(?:raw:)?|\}\}$/g, ''), context);
 }
 
 interface Screen {
@@ -225,7 +225,8 @@ function assertSecondaryLine(key: keyof typeof SCREENS): void {
     // 문장 안의 이름(실행자, 저장한 사람, 요청자)은 「실명: 홍길동」 꼴의 줄을 따로 둔다
     expect(text).toBe(`$t:admin.common.real_name.with_label|name={{${screen.valuePath}}}`);
   } else {
-    expect(text).toBe(`{{${screen.valuePath}}}`);
+    // 회원이 쓴 실명은 번역하지 않고 글자 그대로 그린다
+    expect(text).toBe(`{{raw:${screen.valuePath}}}`);
     expect(node.props?.title).toBe('$t:admin.common.real_name.label');
     expect(evalBinding(text, screen.context('홍길동'))).toBe('홍길동');
   }

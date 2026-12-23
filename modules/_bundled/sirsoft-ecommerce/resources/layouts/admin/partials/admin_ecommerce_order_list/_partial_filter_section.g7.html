@@ -452,7 +452,7 @@ $t:sirsoft-ecommerce.admin.order.filter.shipping_fee</span>
 $t:sirsoft-ecommerce.admin.order.filter.orderer</span>
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-1">
           <!-- F-161 -->
-          <searchable-dropdown data-type="composite" data-ref="f_161_orderer_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.order.filter.orderer" options="{{_local.ordererSearchResults ?? []}}" value="{{_local.filter.ordererUuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.order.filter.orderer_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.order.filter.orderer_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.order.filter.orderer_search_initial" class="ecommerce:w-64">
+          <searchable-dropdown data-type="composite" data-ref="f_161_orderer_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.order.filter.orderer" options="{{raw:_local.ordererSearchResults ?? []}}" value="{{_local.filter.ordererUuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.order.filter.orderer_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.order.filter.orderer_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.order.filter.orderer_search_initial" class="ecommerce:w-64">
             <on event="onSearch">
               <!-- 주문자 검색. 회원 수가 많아 선택지를 미리 받아 둘 수 없으므로 입력할 때마다 코어
                 회원 검색 API 를 친다(300ms 로 묶는다). 응답을 그대로 쓰지 않고 `{value,label,description}`
@@ -958,7 +958,7 @@ $t:sirsoft-ecommerce.admin.order.filter.claim.requested_at</span>
         <!-- F-002 — 최소 너비는 `min-w-[280px]` 로 적는다. `min-w-64` 는 관리자 템플릿 빌드 CSS(dist/css/components.css)에 셀렉터가 없어(생성된 것은 `!min-w-64` 뿐) 아무 효과가 없었다. 좁은 화면에서는 최소 너비를 풀고 셀렉트도 줄인다 — 둘이 한 줄에 서면 375px 폭을 넘는다. -->
         <div data-ref="f_002_search_keyword_input" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
-          <input id="order_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.order.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+          <input id="order_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.order.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{raw:_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 타이핑은 300ms 묶어서 담기만 한다 — 글자마다 조회하면 목록 API 를 계속 친다. 실제 조회는 Enter 나 검색 버튼이다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>

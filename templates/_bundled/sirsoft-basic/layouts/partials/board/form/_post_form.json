@@ -132,7 +132,7 @@
                     "type": "composite",
                     "name": "Avatar",
                     "props": {
-                        "author": "{{form_data?.data?.author}}",
+                        "author": "{{raw:form_data?.data?.author}}",
                         "size": "md"
                     }
                 },
@@ -145,7 +145,7 @@
                             "name": "UserInfo",
                             "props": {
                                 "userId": "{{form_data?.data?.author?.uuid}}",
-                                "name": "{{form_data?.data?.author?.name}}",
+                                "name": "{{raw:form_data?.data?.author?.name}}",
                                 "isGuest": "{{!form_data?.data?.author?.uuid}}",
                                 "showDropdown": false,
                                 "clickable": false,
@@ -188,7 +188,7 @@
                     "props": {
                         "className": "min-w-0 wrap-anywhere"
                     },
-                    "text": "{{form_meta?.data?.author_display_kind_label ? $t('board.author_display.notice', { name: form_meta?.data?.author_display_name, kind: form_meta?.data?.author_display_kind_label }) : $t('board.author_display.notice_without_kind', { name: form_meta?.data?.author_display_name })}}"
+                    "text": "{{raw:form_meta?.data?.author_display_kind_label ? $t('board.author_display.notice', { name: form_meta?.data?.author_display_name, kind: form_meta?.data?.author_display_kind_label }) : $t('board.author_display.notice_without_kind', { name: form_meta?.data?.author_display_name })}}"
                 }
             ]
         },
@@ -1172,7 +1172,7 @@
                                 "id": null
                             },
                             "triggerEvent": "upload:board_attachments",
-                            "initialFiles": "{{form_meta?.data?.attachments ?? []}}",
+                            "initialFiles": "{{raw:form_meta?.data?.attachments ?? []}}",
                             "disabled": false,
                             "autoUpload": false,
                             "ui": {
@@ -1234,7 +1234,7 @@
                                 "maxFiles": "{{form_meta?.data?.board?.max_file_count ?? 5}}",
                                 "maxSize": "{{form_meta?.data?.board?.max_file_size ?? 10}}",
                                 "accept": "{{form_meta?.data?.board?.allowed_extensions?.length ? '.' + form_meta?.data?.board?.allowed_extensions?.join(',.') : '.jpg,.jpeg,.png,.gif,.pdf,.zip'}}",
-                                "initialFiles": "{{form_meta?.data?.attachments ?? []}}",
+                                "initialFiles": "{{raw:form_meta?.data?.attachments ?? []}}",
                                 "autoUpload": false,
                                 "uploadTriggerEvent": "upload:board_attachments",
                                 "enableDescription": "{{form_meta?.data?.board?.use_file_description === true}}",

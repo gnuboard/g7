@@ -33,7 +33,7 @@
         <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">$t:admin.users.bulk_roles.result_summary|updated={{_global.userBulkRoleResult?.updated_count ?? 0}}|skipped={{_global.userBulkRoleResult?.skipped_count ?? 0}}</p>
         <ul class="text-sm space-y-1">
           <li data-each="skip in {{(_global.userBulkRoleResult?.skipped ?? []).slice(0, 5)}}" class="flex justify-between gap-3 text-gray-600 dark:text-gray-400">
-            <span class="truncate">{{(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}</span>
+            <span class="truncate">{{raw:(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}</span>
             <span class="flex-shrink-0">{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : $t:admin.users.bulk_roles.reason_last_admin))}}</span>
           </li>
         </ul>
@@ -42,7 +42,7 @@
           <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">$t:admin.users.bulk_roles.result_unchanged|unchanged={{_global.userBulkRoleResult?.unchanged_count ?? 0}}</p>
           <ul class="text-sm space-y-1">
             <li data-each="same in {{(_global.userBulkRoleResult?.unchanged ?? []).slice(0, 5)}}" class="flex justify-between gap-3 text-gray-600 dark:text-gray-400">
-              <span class="truncate">{{(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}</span>
+              <span class="truncate">{{raw:(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}</span>
               <span class="flex-shrink-0">{{same.reason === 'not_assigned' ? $t:admin.users.bulk_roles.reason_not_assigned : $t:admin.users.bulk_roles.reason_already_assigned}}</span>
             </li>
           </ul>

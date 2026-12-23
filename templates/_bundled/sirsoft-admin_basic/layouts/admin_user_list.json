@@ -1374,7 +1374,7 @@
                             "pageHrefMergeQuery": true,
                             "selectedCountText": "",
                             "rowLabelField": "name",
-                            "data": "{{users?.data?.data}}",
+                            "data": "{{raw:users?.data?.data}}",
                             "sortable": true,
                             "sortField": "{{query.sort_by}}",
                             "sortDirection": "{{query.sort_order || 'asc'}}",
@@ -1439,7 +1439,7 @@
                                                     "props": {
                                                         "className": "font-medium text-gray-900 dark:text-white"
                                                     },
-                                                    "text": "{{row.name}}"
+                                                    "text": "{{raw:row.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1448,7 +1448,7 @@
                                                     "props": {
                                                         "className": "text-tertiary"
                                                     },
-                                                    "text": "{{row.nickname}}"
+                                                    "text": "{{raw:row.nickname}}"
                                                 }
                                             ]
                                         }
@@ -1501,7 +1501,7 @@
                                             "props": {
                                                 "className": "display-name-cell break-words"
                                             },
-                                            "text": "{{row.display_name ?? '-'}}"
+                                            "text": "{{raw:row.display_name ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1513,7 +1513,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{row.nickname ?? ''}}"
+                                            "text": "{{raw:row.nickname ?? ''}}"
                                         }
                                     ]
                                 },
@@ -1723,7 +1723,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -1877,7 +1877,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -2239,7 +2239,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -2393,7 +2393,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_withdraw_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_withdraw_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_withdraw_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],

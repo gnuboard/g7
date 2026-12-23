@@ -106,7 +106,7 @@
                                             "props": {
                                                 "className": "paynicepayments:text-gray-900 paynicepayments:dark:text-white paynicepayments:font-medium"
                                             },
-                                            "text": "{{order.data.payment?.vbank_holder}}"
+                                            "text": "{{raw:order.data.payment?.vbank_holder}}"
                                         }
                                     ]
                                 },

@@ -469,7 +469,7 @@
                                                             "props": {
                                                                 "className": "block text-xs mt-0.5 text-muted truncate"
                                                             },
-                                                            "text": "+ {{(claimItem.new_additional_labels ?? []).join(', ')}}"
+                                                            "text": "+ {{raw:(claimItem.new_additional_labels ?? []).join(', ')}}"
                                                         },
                                                         {
                                                             "comment": "옵션 차액은 서버 미리보기가 준 값을 그 줄에 되붙인 것이다 — 화면이 스스로 곱셈하면 요약과 근거가 갈린다.",

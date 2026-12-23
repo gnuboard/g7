@@ -36,7 +36,7 @@
               <div data-ref="payment_method_block_{{payIdx}}">
                 <span class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.order.detail.payment_info.payment_method</span>
                 <span class="ecommerce:text-sm ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:block">{{payment.payment_method_display_label ?? payment.payment_method_label}}</span>
-                <span data-if="{{payment.account_info}}" class="ecommerce-text-tertiary ecommerce:block">{{payment.account_info}}</span>
+                <span data-if="{{payment.account_info}}" class="ecommerce-text-tertiary ecommerce:block">{{raw:payment.account_info}}</span>
                 <!-- 결제 통화(order_currency) — 유저가 선택·결제한 통화. base 통화와 다를 때 함께 표기. -->
                 <span data-if="{{payment.is_cross_currency}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.order.detail.payment_info.payment_currency|currency={{payment.payment_currency}}</span>
               </div>
@@ -249,7 +249,7 @@
             </div>
             <div class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">
               <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.cash_receipt.identifier</span>
-              <span class="ecommerce-text-primary">{{order.data?.cash_receipt?.identifier_masked ?? '-'}}</span>
+              <span class="ecommerce-text-primary">{{raw:order.data?.cash_receipt?.identifier_masked ?? '-'}}</span>
             </div>
             <div class="ecommerce:flex ecommerce:justify-between ecommerce:text-sm">
               <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.order.detail.cash_receipt.amount</span>
@@ -270,7 +270,7 @@
               <icon name="triangle-exclamation" size="sm" class="ecommerce:text-amber-600 ecommerce:dark:text-amber-400"/>
               <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.order.detail.cash_receipt.reissue_failed</span>
             </div>
-            <p class="ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400 ecommerce:mt-1">{{(order.data?.cash_receipts ?? [])[0]?.error_message ?? ''}}</p>
+            <p class="ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400 ecommerce:mt-1">{{raw:(order.data?.cash_receipts ?? [])[0]?.error_message ?? ''}}</p>
           </div>
           <!-- 액션 — 데스크톱 가로 우측정렬 → portable full-width 세로 스택 (§6-0) -->
           <div data-ref="payment_cash_receipt_actions_{{payIdx}}" class="ecommerce:flex ecommerce:flex-row ecommerce:justify-end ecommerce:gap-2 ecommerce:mt-3">

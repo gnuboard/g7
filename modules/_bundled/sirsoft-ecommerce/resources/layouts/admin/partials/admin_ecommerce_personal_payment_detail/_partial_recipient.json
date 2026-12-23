@@ -62,7 +62,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:font-medium"
                             },
-                            "text": "{{personalPayment?.data?.recipient?.name ?? '-'}}"
+                            "text": "{{raw:personalPayment?.data?.recipient?.name ?? '-'}}"
                         }
                     ]
                 },
@@ -84,7 +84,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary"
                             },
-                            "text": "{{personalPayment?.data?.recipient?.phone || '-'}}"
+                            "text": "{{raw:personalPayment?.data?.recipient?.phone || '-'}}"
                         }
                     ]
                 },
@@ -106,7 +106,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:break-all"
                             },
-                            "text": "{{personalPayment?.data?.recipient?.email || '-'}}"
+                            "text": "{{raw:personalPayment?.data?.recipient?.email || '-'}}"
                         }
                     ]
                 },
@@ -164,7 +164,7 @@
                                         "rel": "noopener noreferrer",
                                         "className": "ecommerce-text-link ecommerce:font-medium"
                                     },
-                                    "text": "{{personalPayment?.data?.recipient?.user_name ?? ''}}"
+                                    "text": "{{raw:personalPayment?.data?.recipient?.user_name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -172,7 +172,7 @@
                                     "props": {
                                         "className": "ecommerce-text-secondary ecommerce:break-all"
                                     },
-                                    "text": "{{personalPayment?.data?.recipient?.user_email ?? ''}}"
+                                    "text": "{{raw:personalPayment?.data?.recipient?.user_email ?? ''}}"
                                 }
                             ]
                         }

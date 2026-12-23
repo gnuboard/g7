@@ -315,7 +315,7 @@
                                                     "props": {
                                                         "className": "sl:text-xs sl-text-muted sl:truncate"
                                                     },
-                                                    "text": "{{account.email ?? ''}}"
+                                                    "text": "{{raw:account.email ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",

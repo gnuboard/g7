@@ -50,6 +50,7 @@ class OrderControllerTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $this->cartKey = Str::uuid()->toString();
 
@@ -709,7 +710,11 @@ class OrderControllerTest extends ModuleTestCase
         }
 
         $path = $settingsDir.'/order_settings.json';
-        file_put_contents($path, json_encode(['auto_cancel_days' => $storedValue]));
+        file_put_contents($path, json_encode([
+            'auto_cancel_days' => $storedValue,
+            'bank_accounts' => [['bank_code' => 'KB', 'account_number' => '123-456-789012', 'account_holder' => '주식회사 테스트', 'is_active' => true]],
+        ]));
+        app(EcommerceSettingsService::class)->clearCache();
 
         return function () use ($path) {
             if (file_exists($path)) {

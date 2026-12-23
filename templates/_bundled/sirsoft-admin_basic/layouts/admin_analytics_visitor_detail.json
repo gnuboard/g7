@@ -143,7 +143,7 @@
                                         "props": {
                                             "className": "text-label-subtle mt-1 font-mono break-all"
                                         },
-                                        "text": "{{route?.key ?? ''}}"
+                                        "text": "{{raw:route?.key ?? ''}}"
                                     }
                                 ]
                             },
@@ -454,7 +454,7 @@
                                                                 "props": {
                                                                     "className": "text-body"
                                                                 },
-                                                                "text": "{{analytics_visitor.data.visitor.user.name}}{{analytics_visitor?.data?.visitor?.user?.email ? ' (' + analytics_visitor.data.visitor.user.email + ')' : ''}}"
+                                                                "text": "{{raw:analytics_visitor.data.visitor.user.name}}{{raw:analytics_visitor?.data?.visitor?.user?.email ? ' (' + analytics_visitor.data.visitor.user.email + ')' : ''}}"
                                                             },
                                                             {
                                                                 "id": "card_member_real_name",
@@ -465,7 +465,7 @@
                                                                     "title": "$t:admin.common.real_name.label",
                                                                     "className": "block text-tertiary"
                                                                 },
-                                                                "text": "{{analytics_visitor?.data?.visitor?.user?.real_name}}"
+                                                                "text": "{{raw:analytics_visitor?.data?.visitor?.user?.real_name}}"
                                                             }
                                                         ]
                                                     },
@@ -641,7 +641,7 @@
                                                         "props": {
                                                             "className": "text-body text-right break-all"
                                                         },
-                                                        "text": "{{([analytics_visitor?.data?.visitor?.browser_name, analytics_visitor?.data?.visitor?.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([analytics_visitor?.data?.visitor?.os_name, analytics_visitor?.data?.visitor?.os_version].filter(Boolean).join(' ') || '-')}}"
+                                                        "text": "{{raw:([analytics_visitor?.data?.visitor?.browser_name, analytics_visitor?.data?.visitor?.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([analytics_visitor?.data?.visitor?.os_name, analytics_visitor?.data?.visitor?.os_version].filter(Boolean).join(' ') || '-')}}"
                                                     }
                                                 ]
                                             },
@@ -693,7 +693,7 @@
                                                         "props": {
                                                             "className": "text-body text-right break-all"
                                                         },
-                                                        "text": "{{analytics_visitor?.data?.visitor?.browser_language_label ?? analytics_visitor?.data?.visitor?.browser_language ?? '-'}}"
+                                                        "text": "{{raw:analytics_visitor?.data?.visitor?.browser_language_label ?? analytics_visitor?.data?.visitor?.browser_language ?? '-'}}"
                                                     }
                                                 ]
                                             },
@@ -719,7 +719,7 @@
                                                         "props": {
                                                             "className": "text-body text-right break-all"
                                                         },
-                                                        "text": "{{analytics_visitor?.data?.visitor?.locale_label ?? analytics_visitor?.data?.visitor?.locale ?? '-'}}"
+                                                        "text": "{{raw:analytics_visitor?.data?.visitor?.locale_label ?? analytics_visitor?.data?.visitor?.locale ?? '-'}}"
                                                     }
                                                 ]
                                             },
@@ -928,7 +928,7 @@
                                                                 "if": "{{!!visit.referrer_name}}",
                                                                 "props": {
                                                                     "color": "gray",
-                                                                    "text": "{{visit.referrer_name}}",
+                                                                    "text": "{{raw:visit.referrer_name}}",
                                                                     "size": "sm"
                                                                 }
                                                             },
@@ -1169,7 +1169,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{([visit.browser_name, visit.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([visit.os_name, visit.os_version].filter(Boolean).join(' ') || '-')}}"
+                                                                        "text": "{{raw:([visit.browser_name, visit.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([visit.os_name, visit.os_version].filter(Boolean).join(' ') || '-')}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1219,7 +1219,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{visit.browser_language_label ?? visit.browser_language ?? '-'}}"
+                                                                        "text": "{{raw:visit.browser_language_label ?? visit.browser_language ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1244,7 +1244,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{visit.locale_label ?? visit.locale ?? '-'}}"
+                                                                        "text": "{{raw:visit.locale_label ?? visit.locale ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1308,7 +1308,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{[visit.referrer_type_label ?? visit.referrer_type, visit.referrer_name].filter(Boolean).join(' · ') || '-'}}"
+                                                                        "text": "{{raw:[visit.referrer_type_label ?? visit.referrer_type, visit.referrer_name].filter(Boolean).join(' · ') || '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1333,7 +1333,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{visit.referrer_keyword ?? '-'}}"
+                                                                        "text": "{{raw:visit.referrer_keyword ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1358,7 +1358,7 @@
                                                                         "props": {
                                                                             "className": "text-body break-all"
                                                                         },
-                                                                        "text": "{{[visit.campaign_name, visit.campaign_source, visit.campaign_medium].filter(Boolean).join(' · ') || '-'}}"
+                                                                        "text": "{{raw:[visit.campaign_name, visit.campaign_source, visit.campaign_medium].filter(Boolean).join(' · ') || '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -1440,9 +1440,9 @@
                                                                     "target": "_blank",
                                                                     "rel": "noopener noreferrer nofollow",
                                                                     "className": "text-link break-all flex-1",
-                                                                    "title": "{{visit.referrer_url}}"
+                                                                    "title": "{{raw:visit.referrer_url}}"
                                                                 },
-                                                                "text": "{{visit.referrer_url}}"
+                                                                "text": "{{raw:visit.referrer_url}}"
                                                             }
                                                         ]
                                                     },
@@ -1480,9 +1480,9 @@
                                                                 "name": "Span",
                                                                 "props": {
                                                                     "className": "text-body break-all flex-1",
-                                                                    "title": "{{action.name ?? ''}}"
+                                                                    "title": "{{raw:action.name ?? ''}}"
                                                                 },
-                                                                "text": "{{action.name_display ?? action.name ?? '-'}}"
+                                                                "text": "{{raw:action.name_display ?? action.name ?? '-'}}"
                                                             },
                                                             {
                                                                 "comment": "검색 액션만 결과 건수를 덧붙인다(§4.11 「검색 \"그누보드\" 결과 12건」). 0 건도 보여야\n                     한다 — 빈손으로 돌아간 검색이 이 화면에서 가려낼 값이다. 검색이 아닌 액션은 응답에\n                     null 이라 뜨지 않는다.",
@@ -1567,7 +1567,7 @@
                                                                         "props": {
                                                                             "className": "text-hint min-w-0 break-all"
                                                                         },
-                                                                        "text": "{{conv.label}}"
+                                                                        "text": "{{raw:conv.label}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",

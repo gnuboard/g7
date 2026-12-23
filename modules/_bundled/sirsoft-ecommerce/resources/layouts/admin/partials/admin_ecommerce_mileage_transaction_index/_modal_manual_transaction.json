@@ -283,7 +283,7 @@
                             ],
                             "props": {
                                 "type": "text",
-                                "value": "{{_global.mileageManual?.memberSearchKeyword ?? ''}}",
+                                "value": "{{raw:_global.mileageManual?.memberSearchKeyword ?? ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.mileage_transactions.modal_manual.member_search_placeholder",
                                 "className": "{{_global.mileageManual?.errors?.errors?.user_id ? 'ecommerce-input ecommerce:w-full ecommerce-input-error ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:border-red-500' : 'ecommerce-input ecommerce:w-full'}}",
                                 "debounce": 250
@@ -359,7 +359,7 @@
                                                     "props": {
                                                         "className": "ecommerce:block ecommerce:font-medium ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:truncate"
                                                     },
-                                                    "text": "{{member.name}}"
+                                                    "text": "{{raw:member.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -367,7 +367,7 @@
                                                     "props": {
                                                         "className": "ecommerce:block ecommerce:text-xs ecommerce:text-gray-500 ecommerce:dark:text-gray-300 ecommerce:truncate"
                                                     },
-                                                    "text": "{{member.email}}"
+                                                    "text": "{{raw:member.email}}"
                                                 }
                                             ]
                                         }
@@ -405,7 +405,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:font-medium ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white"
                                     },
-                                    "text": "{{_global.mileageManual?.selectedMember?.name}}"
+                                    "text": "{{raw:_global.mileageManual?.selectedMember?.name}}"
                                 },
                                 {
                                     "type": "basic",

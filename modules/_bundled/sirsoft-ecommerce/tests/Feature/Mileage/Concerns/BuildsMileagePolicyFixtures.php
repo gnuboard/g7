@@ -109,6 +109,8 @@ trait BuildsMileagePolicyFixtures
      */
     protected function memberOrderPayload(int $expectedTotalAmount): array
     {
+        $this->registerDepositAccount();
+
         return [
             'orderer' => ['name' => '홍길동', 'phone' => '010-1234-5678', 'email' => 'member@test.com'],
             'shipping' => [

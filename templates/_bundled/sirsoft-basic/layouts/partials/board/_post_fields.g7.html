@@ -45,7 +45,7 @@
             <field name="id" :value="null"/>
           </field>
           <field name="triggerEvent" value="upload:board_attachments"/>
-          <field name="initialFiles" value="{{form_data?.data?.post_field_values?.[field.key] ?? []}}"/>
+          <field name="initialFiles" value="{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}"/>
           <field name="disabled" value="{{!!boardPostFieldGroup?.disabled}}"/>
           <field name="autoUpload" :value="false"/>
           <field name="ui">
@@ -66,7 +66,7 @@
           </sequence>
         </callback>
         <default>
-          <file-uploader data-type="composite" collection="post_field_{{field.key}}" maxFiles="{{field.file_rules?.max_count ?? 1}}" maxSize="{{field.file_rules?.max_size_mb ?? 10}}" accept="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}" initialFiles="{{form_data?.data?.post_field_values?.[field.key] ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" disabled="{{!!boardPostFieldGroup?.disabled}}">
+          <file-uploader data-type="composite" collection="post_field_{{field.key}}" maxFiles="{{field.file_rules?.max_count ?? 1}}" maxSize="{{field.file_rules?.max_size_mb ?? 10}}" accept="{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}" initialFiles="{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}" :autoUpload="false" uploadTriggerEvent="upload:board_attachments" :confirmBeforeRemove="true" disabled="{{!!boardPostFieldGroup?.disabled}}">
             <prop name="uploadParams">
               <field name="temp_key" value="{{_local.tempKey}}"/>
               <field name="field_key" value="{{field.key}}"/>

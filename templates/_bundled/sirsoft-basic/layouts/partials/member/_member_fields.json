@@ -208,7 +208,7 @@
                                                     "props": {
                                                         "className": "block truncate"
                                                     },
-                                                    "text": "{{fieldFile.name}}"
+                                                    "text": "{{raw:fieldFile.name}}"
                                                 }
                                             ]
                                         },

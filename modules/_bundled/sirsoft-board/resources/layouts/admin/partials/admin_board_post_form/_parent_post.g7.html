@@ -14,7 +14,7 @@
       </a>
     </div>
     <div class="board-flex-center board:gap-2 board-text-tertiary board:mb-3">
-      <span>{{form_meta?.data?.parent_post?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+      <span>{{raw:form_meta?.data?.parent_post?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
       <span>·</span>
       <span>{{form_meta?.data?.parent_post?.created_at}}</span>
     </div>

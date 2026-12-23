@@ -94,7 +94,7 @@
                                 "id": null
                             },
                             "triggerEvent": "upload:board_attachments",
-                            "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                            "initialFiles": "{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}",
                             "disabled": "{{!!boardPostFieldGroup?.disabled}}",
                             "autoUpload": false,
                             "ui": {
@@ -152,7 +152,7 @@
                                 "maxFiles": "{{field.file_rules?.max_count ?? 1}}",
                                 "maxSize": "{{field.file_rules?.max_size_mb ?? 10}}",
                                 "accept": "{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}",
-                                "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                                "initialFiles": "{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}",
                                 "autoUpload": false,
                                 "uploadTriggerEvent": "upload:board_attachments",
                                 "confirmBeforeRemove": true,

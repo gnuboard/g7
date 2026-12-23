@@ -222,3 +222,30 @@ describe('홈 최근 게시글 카드 — 위젯에 넘기는 글 목록', () =>
     expect(raw).toContain('"posts": "{{raw:recent_posts.data ?? []}}"');
   });
 });
+
+describe('인기 검색어·글쓰기 안내 — 방문자·회원이 정한 글자', () => {
+  // @scenario surface=user_board_screens
+  // @effects popular_search_term_props_are_raw
+  it.each([
+    ['partials/_popular_searches.json', 'terms', 1],
+    ['partials/search/_search_input.json', 'popularTerms', 1],
+    ['_user_base.json', 'popularTerms', 1],
+    ['_user_base.json', 'popularSearches', 1],
+  ] as Array<[string, string, number]>)('%s 의 %s 는 검색어 목록을 raw: 로 넘긴다', (file, prop, count) => {
+    const raw = fs.readFileSync(path.resolve(LAYOUTS_DIR, file), 'utf8');
+    const values = [...raw.matchAll(new RegExp(`"${prop}": "(\\{\\{[^"]*popular_searches\\?\\.data[^"]*)"`, 'g'))].map((m) => m[1]);
+
+    expect(values).toHaveLength(count);
+    values.forEach((value) => expect(value).toMatch(/^\{\{raw:/));
+  });
+
+  // @scenario surface=user_board_screens
+  // @effects author_display_notice_is_raw
+  it('글쓰기 화면의 보이는 이름 안내를 raw: 로 묶는다', () => {
+    const raw = fs.readFileSync(path.resolve(LAYOUTS_DIR, 'partials/board/form/_post_form.json'), 'utf8');
+    const values = [...raw.matchAll(/"text": "(\{\{[^"]*board\.author_display\.notice[^"]*)"/g)].map((m) => m[1]);
+
+    expect(values).toHaveLength(1);
+    expect(values[0]).toMatch(/^\{\{raw:/);
+  });
+});

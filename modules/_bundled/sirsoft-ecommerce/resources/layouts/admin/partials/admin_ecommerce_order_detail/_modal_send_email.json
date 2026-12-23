@@ -225,7 +225,7 @@
                             "props": {
                                 "type": "text",
                                 "className": "{{$parent._local.emailErrors?.email ? 'ecommerce-input-readonly ecommerce-input-error' : 'ecommerce-input-readonly'}}",
-                                "value": "{{$parent._local.emailAddress}}",
+                                "value": "{{raw:$parent._local.emailAddress}}",
                                 "readOnly": true
                             }
                         },

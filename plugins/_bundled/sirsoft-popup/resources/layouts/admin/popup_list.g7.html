@@ -233,7 +233,7 @@
         </label>
         <label class="gpp:flex gpp:flex-col gpp:gap-1 gpp:text-sm gpp:text-gray-700 gpp:dark:text-gray-300 gpp:flex-1 gpp:min-w-[12rem]" htmlFor="popup_filter_search">
           <span>$t:sirsoft-popup.admin.list.search</span>
-          <input type="search" id="popup_filter_search" class="gpp:px-3 gpp:py-2 gpp:bg-white gpp:dark:bg-gray-700 gpp:border gpp:border-gray-300 gpp:dark:border-gray-600 gpp:rounded-lg gpp:text-sm" value="{{_local.filter.search}}" placeholder="$t:sirsoft-popup.admin.list.search_placeholder">
+          <input type="search" id="popup_filter_search" class="gpp:px-3 gpp:py-2 gpp:bg-white gpp:dark:bg-gray-700 gpp:border gpp:border-gray-300 gpp:dark:border-gray-600 gpp:rounded-lg gpp:text-sm" value="{{raw:_local.filter.search}}" placeholder="$t:sirsoft-popup.admin.list.search_placeholder">
             <on type="change">
               <!-- 검색어를 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
               <set-state target="local" filter.search="{{$event.target.value}}"/>

@@ -117,7 +117,7 @@
                                     "props": {
                                         "className": "ecommerce-text-primary"
                                     },
-                                    "text": "{{_global.ecommerceExportTarget?.requester?.name ?? '-'}}"
+                                    "text": "{{raw:_global.ecommerceExportTarget?.requester?.name ?? '-'}}"
                                 },
                                 {
                                     "type": "basic",
@@ -347,7 +347,7 @@
                                                         "data-label": "$t:sirsoft-ecommerce.admin.export.modal_downloads.column.user",
                                                         "className": "ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                     },
-                                                    "text": "{{item.user?.name ?? '-'}}"
+                                                    "text": "{{raw:item.user?.name ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",

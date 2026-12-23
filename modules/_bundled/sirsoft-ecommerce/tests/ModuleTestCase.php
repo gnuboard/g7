@@ -314,6 +314,21 @@ abstract class ModuleTestCase extends TestCase
     }
 
     /**
+     * 운영자 입금 계좌를 한 건 등록합니다 (무통장입금 주문은 이 목록의 계좌로만 만들 수 있다).
+     *
+     * 기본값은 주문 시험들이 요청에 싣는 계좌와 같습니다.
+     *
+     * @param  string  $bankCode  은행코드
+     * @return void 반환값 없음
+     */
+    protected function registerDepositAccount(string $bankCode = 'KB'): void
+    {
+        app(EcommerceSettingsService::class)->setSetting('order_settings.bank_accounts', [
+            ['bank_code' => $bankCode, 'account_number' => '123-456-789012', 'account_holder' => '주식회사 테스트', 'is_active' => true, 'is_default' => true],
+        ]);
+    }
+
+    /**
      * HookManager static $hooks / $filters / $dispatching 를 스냅샷.
      *
      * @return void 반환값 없음

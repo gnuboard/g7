@@ -30,7 +30,7 @@
             "name": "Avatar",
             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
             "props": {
-                "author": "{{comment?.author}}",
+                "author": "{{raw:comment?.author}}",
                 "size": "sm"
             }
         },
@@ -63,7 +63,7 @@
                                     "type": "composite",
                                     "name": "UserInfo",
                                     "props": {
-                                        "author": "{{comment?.author}}",
+                                        "author": "{{raw:comment?.author}}",
                                         "subText": "{{comment?.created_at_formatted ?? ''}}",
                                         "subTextTitle": "{{comment?.created_at ?? ''}}",
                                         "layout": "horizontal"
@@ -1114,7 +1114,7 @@
                                                         "required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-invalid": "{{!!_local.replyErrors?.author_name}}",
-                                                        "value": "{{_local.guest_reply_author_name ?? ''}}",
+                                                        "value": "{{raw:_local.guest_reply_author_name ?? ''}}",
                                                         "placeholder": "$t:board.guest_author_name",
                                                         "className": "min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}"
                                                     }
@@ -1252,7 +1252,7 @@
                                     "name": "Avatar",
                                     "if": "{{_global.currentUser?.uuid}}",
                                     "props": {
-                                        "name": "{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}",
+                                        "name": "{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}",
                                         "avatar": "{{_global.currentUser?.avatar}}",
                                         "size": "sm"
                                     }

@@ -167,7 +167,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | multi_currency_total_discount | object | `{"KRW":{"amount":0,"formatted":"0원"}}` | 총 할인 다통화 환산 |
 | multi_currency_final_amount | object | `{"KRW":{"amount":10000,"formatted":"10,000원"}}` | 최종 금액 다통화 환산 |
 | available_coupons | array | `[]` | 이 상품에 적용 가능한 상품 쿠폰 목록 |
-| disabled_coupon_ids | array | `[]` | 다른 상품 라인에서 이미 소진되어(per_user_limit) 이 라인에서는 선택 불가한 쿠폰 발급 ID |
+| disabled_coupon_ids | array | `[]` | 이 라인에서는 고를 수 없는 쿠폰 발급 ID — 다른 상품 라인에서 이미 고른 발급분이거나, 다른 라인에서 고른 장수가 회원당 한도(per_user_limit)에 닿은 쿠폰 |
 
 `calculation` (`OrderCalculationResult::toArray()`):
 

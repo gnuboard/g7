@@ -195,7 +195,7 @@
         </button>
       </div>
       <!-- 선택은 화면 밖(로컬 상태)에 저장되므로 범위를 명시한다 — 이 표는 일괄 처리 대상이라 `page`(지금 화면에 보이고 체크된 행)다. 페이지네이션이 없어 한 화면이 곧 전체이며, 신청서를 갈아타면 셸의 `init_actions` 가 선택을 비운다. -->
-      <data-grid data-type="composite" data-ref="claim_items_datagrid" rowLabelField="product_name" data="{{claim?.data?.claim?.items ?? []}}" idField="id" selectable="{{(claim?.data?.claim?.claim_type ?? '') !== 'cancel'}}" selectionScope="page" selectedIds="{{_local.selectedClaimItems ?? []}}" :pagination="false" :showColumnSelector="false" selectedCountText="" emptyMessage="$t:sirsoft-ecommerce.admin.claim.detail.items.empty">
+      <data-grid data-type="composite" data-ref="claim_items_datagrid" rowLabelField="product_name" data="{{raw:claim?.data?.claim?.items ?? []}}" idField="id" selectable="{{(claim?.data?.claim?.claim_type ?? '') !== 'cancel'}}" selectionScope="page" selectedIds="{{_local.selectedClaimItems ?? []}}" :pagination="false" :showColumnSelector="false" selectedCountText="" emptyMessage="$t:sirsoft-ecommerce.admin.claim.detail.items.empty">
         <column field="product_info" header="$t:sirsoft-ecommerce.admin.claim.detail.items.columns.product" width="auto" :sortable="false" :required="true">
           <cell>
             <div class="ecommerce:flex ecommerce:items-start ecommerce:gap-3">
@@ -209,7 +209,7 @@
                 <!-- 교환 대상은 `is_option_change` 가 근거다 — 서버는 옵션 변경이 아닌 행에도 `new_*` 를 원 값으로 채워 내려주므로(폴백), 값의 존재로 분기하면 동일 옵션 교환에도 교환 대상이 지정된 것처럼 보인다. -->
                 <div data-if="{{row.is_option_change === true &amp;&amp; !!row.new_option_label}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-300 ecommerce:mt-0.5">→ {{row.new_option_label}}</div>
                 <!-- 이 교환에 얹은 추가옵션 — 신청 시점 동결값이라 운영자가 나중에 선택지를 고쳐도 표기는 바뀌지 않는다. 재발송 담당자가 새겨 보낼 문구(custom_text)를 여기서만 확인할 수 있다. 추가금은 아래 차액 줄에 이미 합산돼 있어 이름만 나열한다 — 구매자 화면(_detail_items.json)과 같은 형태다. -->
-                <div data-ref="cli_004_new_additional_options" data-if="{{(row.new_additional_options ?? []).length > 0}}" class="ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5">+ {{(row.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</div>
+                <div data-ref="cli_004_new_additional_options" data-if="{{(row.new_additional_options ?? []).length > 0}}" class="ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5">+ {{raw:(row.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}</div>
               </div>
             </div>
           </cell>

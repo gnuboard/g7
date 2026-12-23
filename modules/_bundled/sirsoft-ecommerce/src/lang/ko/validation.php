@@ -1094,6 +1094,7 @@ return [
         'dbank_bank_name_required' => '입금 은행명이 필요합니다.',
         'dbank_account_number_required' => '입금 계좌번호가 필요합니다.',
         'dbank_account_holder_required' => '예금주명이 필요합니다.',
+        'dbank_account_not_registered' => '고른 입금 계좌를 지금은 사용할 수 없습니다. 입금 계좌를 다시 선택해주세요.',
         'guest_lookup_password_required' => '주문 조회 비밀번호를 입력해주세요.',
         'guest_lookup_password_min' => '주문 조회 비밀번호는 8자 이상이어야 합니다.',
         'guest_lookup_password_confirmed' => '주문 조회 비밀번호가 일치하지 않습니다.',

@@ -224,7 +224,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:text-sm ecommerce:font-medium ecommerce-text-muted"
                                     },
-                                    "text": "{{_global.mileageEdit?.memberName ?? '-'}}"
+                                    "text": "{{raw:_global.mileageEdit?.memberName ?? '-'}}"
                                 }
                             ]
                         },

@@ -806,7 +806,7 @@
                                                             "props": {
                                                                 "className": "paynicepayments:font-mono paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100"
                                                             },
-                                                            "text": "{{((_local._nicepayResult ?? nicepay_status.data).ResultCode ?? '') + ' ' + ((_local._nicepayResult ?? nicepay_status.data).ResultMsg ?? '')}}"
+                                                            "text": "{{raw:((_local._nicepayResult ?? nicepay_status.data).ResultCode ?? '') + ' ' + ((_local._nicepayResult ?? nicepay_status.data).ResultMsg ?? '')}}"
                                                         }
                                                     ]
                                                 }
@@ -1070,7 +1070,7 @@
                                             "props": {
                                                 "className": "paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100"
                                             },
-                                            "text": "{{_local._vbankNotiData.summary?.last_depositor ?? '-'}}"
+                                            "text": "{{raw:_local._vbankNotiData.summary?.last_depositor ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1149,7 +1149,7 @@
                                                             "props": {
                                                                 "className": "pay-nicepayments-text-muted paynicepayments:font-mono"
                                                             },
-                                                            "text": "{{noti.result_code ?? '-'}}"
+                                                            "text": "{{raw:noti.result_code ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1157,7 +1157,7 @@
                                                             "props": {
                                                                 "className": "paynicepayments:text-gray-700 paynicepayments:dark:text-gray-300"
                                                             },
-                                                            "text": "{{noti.result_msg ?? ''}}"
+                                                            "text": "{{raw:noti.result_msg ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1166,7 +1166,7 @@
                                                             "props": {
                                                                 "className": "paynicepayments:text-gray-600 paynicepayments:dark:text-gray-400 paynicepayments:ml-auto"
                                                             },
-                                                            "text": "{{noti.depositor + ' / ' + $t('sirsoft-ecommerce.currency.krw_prefix') + (noti.amt ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix')}}"
+                                                            "text": "{{raw:noti.depositor + ' / ' + $t('sirsoft-ecommerce.currency.krw_prefix') + (noti.amt ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix')}}"
                                                         }
                                                     ]
                                                 }

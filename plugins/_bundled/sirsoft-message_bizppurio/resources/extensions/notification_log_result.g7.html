@@ -97,7 +97,7 @@
                     <field name="props">
                       <field name="className" value="bizppurio:text-sm bizppurio:text-gray-700 bizppurio:dark:text-gray-200 bizppurio:whitespace-pre-line bizppurio-admin-card"/>
                     </field>
-                    <field name="text" value="{{(dispatchResults?.data?.results ?? {})[row.id]?.content}}"/>
+                    <field name="text" value="{{raw:(dispatchResults?.data?.results ?? {})[row.id]?.content}}"/>
                   </item>
                   <item>
                     <field name="type" value="basic"/>

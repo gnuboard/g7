@@ -35,7 +35,7 @@ const byId = (root: any, id: string): Node => findAll(root, (n) => n.id === id)[
 const item = (over: Node = {}) => ({ key: 'memo', label: '안내', type: 'text', value: 'a', display_value: 'a', ...over });
 const row = byId(tablePartial, 'post_extra_field_{{extraField.key}}');
 const link = findAll(row, (n) => n.name === 'A')[0];
-const text = findAll(row, (n) => n.name === 'Span' && n.text === '{{extraField.display_value}}')[0];
+const text = findAll(row, (n) => n.name === 'Span' && n.text === '{{raw:extraField.display_value}}')[0];
 const files = findAll(row, (n) => n.iteration?.item_var === 'file')[0];
 const filesBox = findAll(row, (n) => n.name === 'Div' && Array.isArray(n.children) && n.children.includes(files))[0];
 const cell = findAll(row, (n) => n.name === 'Td')[0];
@@ -57,12 +57,12 @@ describe('글 보기 — 글 추가 항목 표', () => {
   // @effects values_rendered_as_text, url_opens_new_tab, textarea_keeps_line_breaks
   it('값은 글자로만 그리고, 주소 유형만 새 창 링크이며, 여러 줄 글은 줄바꿈을 살린다', () => {
     expect(findAll(tablePartial, (n) => n.name === 'HtmlContent')).toEqual([]);
-    expect(JSON.stringify(tablePartial)).not.toContain('raw:');
     const branch = (type: string) => ({ link: evaluate(link.if, { extraField: item({ type }) }), text: evaluate(text.if, { extraField: item({ type }) }) });
     expect(branch('url')).toEqual({ link: true, text: false });
     for (const type of ['text', 'email', 'textarea', 'date', 'choice']) expect(branch(type)).toEqual({ link: false, text: true });
     expect(link.props).toMatchObject({ target: '_blank', rel: 'noopener noreferrer nofollow ugc' });
-    expect(text.text).toBe('{{extraField.display_value}}');
+    // 작성자가 쓴 값이라 번역하지 않는다(raw:)
+    expect([link.text, text.text]).toEqual(['{{raw:extraField.display_value}}', '{{raw:extraField.display_value}}']);
     expect(String(engine.resolveBindings(cell.props.className, { extraField: item({ type: 'textarea' }) } as any))).toContain('whitespace-pre-line');
     expect(String(engine.resolveBindings(cell.props.className, { extraField: item() } as any))).not.toContain('whitespace-pre-line');
     expect(cell.props.className).toContain('wrap-anywhere');

@@ -276,7 +276,7 @@
                                 "type": "button",
                                 "className": "{{_local.selectedAddressId === addr.id ? 'px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full text-sm font-medium' : 'px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-sm hover:bg-gray-50 dark:hover:bg-gray-700'}}"
                             },
-                            "text": "{{$localized(addr.name)}} ({{addr.recipient_name}})"
+                            "text": "{{raw:$localized(addr.name)}} ({{raw:addr.recipient_name}})"
                         }
                     ]
                 },
@@ -608,7 +608,7 @@
                                 "aria-label": "$t:shop.checkout.recipient_name",
                                 "type": "text",
                                 "name": "recipient_name",
-                                "value": "{{_local.shipping?.recipient_name ?? ''}}",
+                                "value": "{{raw:_local.shipping?.recipient_name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.recipient_name_placeholder",
                                 "className": "{{_local.errors?.['shipping.recipient_name'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -686,7 +686,7 @@
                                 "aria-label": "$t:shop.checkout.recipient_phone",
                                 "type": "tel",
                                 "name": "recipient_phone",
-                                "value": "{{_local.shipping?.recipient_phone ?? ''}}",
+                                "value": "{{raw:_local.shipping?.recipient_phone ?? ''}}",
                                 "placeholder": "$t:shop.checkout.recipient_phone_placeholder",
                                 "className": "{{_local.errors?.['shipping.recipient_phone'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -782,7 +782,7 @@
                                         "aria-label": "$t:shop.checkout.zipcode",
                                         "type": "text",
                                         "name": "zipcode",
-                                        "value": "{{_local.shipping?.zipcode ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.zipcode ?? ''}}",
                                         "placeholder": "$t:shop.checkout.zipcode_placeholder",
                                         "className": "{{_local.errors?.['shipping.zipcode'] ? 'w-28 min-w-0 px-4 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white' : 'w-28 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white'}}",
                                         "readOnly": false
@@ -901,7 +901,7 @@
                                 "aria-label": "$t:shop.checkout.address",
                                 "type": "text",
                                 "name": "address",
-                                "value": "{{_local.shipping?.address ?? ''}}",
+                                "value": "{{raw:_local.shipping?.address ?? ''}}",
                                 "placeholder": "$t:shop.checkout.address_placeholder",
                                 "className": "{{_local.errors?.['shipping.address'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white'}}",
                                 "readOnly": false
@@ -977,7 +977,7 @@
                                         "required": "{{!!_computed.checkoutFields?.address_detail?.required}}",
                                         "type": "text",
                                         "name": "address_detail",
-                                        "value": "{{_local.shipping?.address_detail ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.address_detail ?? ''}}",
                                         "placeholder": "$t:shop.checkout.detail_address_placeholder",
                                         "className": "{{_local.errors?.['shipping.address_detail'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                                     }
@@ -1065,7 +1065,7 @@
                                 "aria-label": "$t:shop.checkout.intl_address",
                                 "type": "text",
                                 "name": "address_line_1",
-                                "value": "{{_local.shipping?.address_line_1 ?? ''}}",
+                                "value": "{{raw:_local.shipping?.address_line_1 ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_address1_placeholder",
                                 "className": "{{_local.errors?.['shipping.address_line_1'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -1105,7 +1105,7 @@
                         "aria-label": "$t:shop.checkout.detail_address",
                         "type": "text",
                         "name": "address_line_2",
-                        "value": "{{_local.shipping?.address_line_2 ?? ''}}",
+                        "value": "{{raw:_local.shipping?.address_line_2 ?? ''}}",
                         "placeholder": "$t:shop.checkout.intl_address2_placeholder",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                     }
@@ -1176,7 +1176,7 @@
                                         "aria-label": "$t:shop.checkout.intl_city",
                                         "type": "text",
                                         "name": "intl_city",
-                                        "value": "{{_local.shipping?.intl_city ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.intl_city ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_city_placeholder",
                                         "className": "{{_local.errors?.['shipping.intl_city'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                                     }
@@ -1227,7 +1227,7 @@
                                         "aria-label": "$t:shop.checkout.intl_state",
                                         "type": "text",
                                         "name": "intl_state",
-                                        "value": "{{_local.shipping?.intl_state ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.intl_state ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_state_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -1288,7 +1288,7 @@
                                 "aria-label": "$t:shop.checkout.intl_postal_code",
                                 "type": "text",
                                 "name": "intl_postal_code",
-                                "value": "{{_local.shipping?.intl_postal_code ?? ''}}",
+                                "value": "{{raw:_local.shipping?.intl_postal_code ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_postal_code_placeholder",
                                 "className": "{{_local.errors?.['shipping.intl_postal_code'] ? 'w-48 px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -1452,7 +1452,7 @@
                         "aria-label": "$t:shop.checkout.shipping_memo",
                         "type": "text",
                         "name": "shipping_memo_custom",
-                        "value": "{{_local.shippingMemoCustom ?? ''}}",
+                        "value": "{{raw:_local.shippingMemoCustom ?? ''}}",
                         "placeholder": "$t:shop.checkout.memo_custom_placeholder",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                     }

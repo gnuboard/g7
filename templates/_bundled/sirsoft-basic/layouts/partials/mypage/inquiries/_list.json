@@ -320,7 +320,7 @@
                                                                     "props": {
                                                                         "className": "shrink-0 inline-block truncate max-w-32 px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded"
                                                                     },
-                                                                    "text": "{{item.category ?? ''}}"
+                                                                    "text": "{{raw:item.category ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -328,7 +328,7 @@
                                                                     "props": {
                                                                         "className": "font-semibold text-gray-900 dark:text-white truncate"
                                                                     },
-                                                                    "text": "{{item.title ?? item.content ?? ''}}"
+                                                                    "text": "{{raw:item.title ?? item.content ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -654,7 +654,7 @@
                                                                     "props": {
                                                                         "className": "text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed"
                                                                     },
-                                                                    "text": "{{item.content ?? ''}}"
+                                                                    "text": "{{raw:item.content ?? ''}}"
                                                                 }
                                                             ]
                                                         }

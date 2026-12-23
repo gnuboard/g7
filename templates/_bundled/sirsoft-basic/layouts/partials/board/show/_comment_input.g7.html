@@ -3,13 +3,13 @@
   <div data-if="{{post?.data?.abilities?.can_write_comments &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; post?.data?.status !== 'deleted' &amp;&amp; !post?.data?.deleted_at}}" class="p-4 border-t border-gray-200 dark:border-gray-700">
     <div class="flex gap-3">
       <!-- 아바타 (로그인 시: 사용자 아바타, 비회원 시: 기본 아바타) -->
-      <avatar data-type="composite" name="{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
+      <avatar data-type="composite" name="{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
       <div class="flex-1 flex flex-col gap-3">
         <!-- 비회원 작성자 정보 입력 (이름/비밀번호) — 좁은 화면에서도 두 칸을 나란히 둔다. 필수 표시(칸 옆 별표, required, aria-required)는 글 응답의 guest_fields.fixed 를 따르고, 그 값이 없는 응답(옛 서버)에서는 필수로 그린다. 칸에 라벨이 따로 없어 접근 가능한 이름(aria-label)을 준다 -->
         <div data-if="{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid}}" data-ref="board_comment_guest_fixed_fields" class="grid grid-cols-2 gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-1">
-              <input data-ref="board_comment_guest_author_name" type="text" name="guest_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.commentErrors?.author_name}}" value="{{_local.guest_comment_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.commentErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'}}">
+              <input data-ref="board_comment_guest_author_name" type="text" name="guest_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.commentErrors?.author_name}}" value="{{raw:_local.guest_comment_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.commentErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'}}">
                 <on type="input">
                   <!-- 비회원 이름 — 폼 자동바인딩이 아니라 손으로 담는다(이 조각은 form 안이 아니라서 이름만으로는 모이지 않는다). 위 아바타의 표시 이름도 이 값을 본다. -->
                   <set-state target="local" guest_comment_author_name="{{$event.target.value}}"/>

@@ -3,7 +3,7 @@
   <div data-ref="card_history" class="board-admin-card">
     <h2 data-ref="history_title" class="board-card-title">$t:sirsoft-board.admin.reports.detail.histories_title</h2>
     <div>
-      <data-grid data-type="composite" data-ref="history_data_grid" data-if="{{report_detail?.data?.histories &amp;&amp; report_detail?.data?.histories.length > 0}}" class="board-histories-compact-grid" data="{{report_detail?.data?.histories ?? []}}" :sortable="false" :pagination="false" :selectable="false" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="$t:sirsoft-board.admin.reports.detail.no_histories">
+      <data-grid data-type="composite" data-ref="history_data_grid" data-if="{{report_detail?.data?.histories &amp;&amp; report_detail?.data?.histories.length > 0}}" class="board-histories-compact-grid" data="{{raw:report_detail?.data?.histories ?? []}}" :sortable="false" :pagination="false" :selectable="false" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="$t:sirsoft-board.admin.reports.detail.no_histories">
         <column field="created_at" header="$t:sirsoft-board.admin.reports.detail.table.date" :sortable="false" :required="true">
           <cell>
             <span class="board-text-tertiary">{{row.created_at}}</span>
@@ -11,7 +11,7 @@
         </column>
         <column field="processor_name" header="$t:sirsoft-board.admin.reports.detail.table.processor" :sortable="false" :required="true">
           <cell>
-            <span class="board:text-xs board:text-gray-900 board:dark:text-white">{{row.processor_name}}{{row.processor_email ? ' (' + row.processor_email + ')' : ''}}</span>
+            <span class="board:text-xs board:text-gray-900 board:dark:text-white">{{raw:(row.processor_name ?? '') + (row.processor_email ? ' (' + row.processor_email + ')' : '')}}</span>
           </cell>
         </column>
         <column field="type" header="$t:sirsoft-board.admin.reports.detail.table.action" :sortable="false" :required="true">

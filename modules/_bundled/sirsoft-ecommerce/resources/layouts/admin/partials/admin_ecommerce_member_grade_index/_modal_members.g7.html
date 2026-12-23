@@ -14,7 +14,7 @@
       <div data-ref="grade_members_toolbar" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:justify-between ecommerce:gap-3"/>
         <div data-ref="grade_members_search" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:flex-1 ecommerce:min-w-0">
-          <input type="search" name="memberGradeMemberSearch" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.member_grade.members.search" placeholder="$t:sirsoft-ecommerce.admin.member_grade.members.search" value="{{_global.memberGradeMembersKeyword ?? ''}}" :maxLength="100" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0">
+          <input type="search" name="memberGradeMemberSearch" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.member_grade.members.search" placeholder="$t:sirsoft-ecommerce.admin.member_grade.members.search" value="{{raw:_global.memberGradeMembersKeyword ?? ''}}" :maxLength="100" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0">
             <on type="input">
               <!-- 검색어 — 입력 중에는 담아 두기만 하고, Enter·검색 버튼에서 조회한다 -->
               <set-state target="global" memberGradeMembersKeyword="{{$event.target.value}}"/>
@@ -87,7 +87,7 @@
       </div>
       <p data-ref="grade_members_forbidden" data-if="{{_global.memberGradeMembersForbidden === true}}" role="status" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.members.forbidden</p>
       <div data-ref="grade_members_grid_wrap" data-if="{{_global.memberGradeMembersForbidden !== true}}" class="ecommerce:overflow-hidden">
-        <data-grid data-type="composite" data-ref="grade_members_datagrid" data="{{memberGradeMembers?.data?.data ?? []}}" idField="id" rowLabelField="name" selectable="{{_global.memberGradeMembersQuery?.can_assign === true}}" selectionScope="page" selectedIds="{{_global.memberGradeMembersSelectedIds ?? []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{memberGradeMembers === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.members.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{memberGradeMembers?.data?.current_page ?? 1}}" serverTotalPages="{{memberGradeMembers?.data?.last_page ?? null}}" serverHasMorePages="{{!!memberGradeMembers?.data?.next_page_url}}" :pageSize="20" :alwaysShowPagination="true">
+        <data-grid data-type="composite" data-ref="grade_members_datagrid" data="{{raw:memberGradeMembers?.data?.data ?? []}}" idField="id" rowLabelField="name" selectable="{{_global.memberGradeMembersQuery?.can_assign === true}}" selectionScope="page" selectedIds="{{_global.memberGradeMembersSelectedIds ?? []}}" :showColumnSelector="false" selectedCountText="" :responsiveBreakpoint="768" emptyMessage="{{memberGradeMembers === undefined ? '' : $t('sirsoft-ecommerce.admin.member_grade.members.empty')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{memberGradeMembers?.data?.current_page ?? 1}}" serverTotalPages="{{memberGradeMembers?.data?.last_page ?? null}}" serverHasMorePages="{{!!memberGradeMembers?.data?.next_page_url}}" :pageSize="20" :alwaysShowPagination="true">
           <blur-until-loaded sources="memberGradeMembers"/>
           <column field="name" header="$t:sirsoft-ecommerce.admin.member_grade.members.columns.member" :sortable="false">
             <cell>
@@ -108,9 +108,9 @@
                       </case>
                     </switch>
                   </on>
-                  <span title="{{row.email ?? ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline">{{row.nickname || row.name || ('#' + row.id)}}</span>
+                  <span title="{{raw:row.email ?? ''}}" class="ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline">{{raw:row.nickname || row.name || ('#' + row.id)}}</span>
                 </action-menu>
-                <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{row.email ?? ''}}</span>
+                <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate">{{raw:row.email ?? ''}}</span>
               </div>
             </cell>
           </column>

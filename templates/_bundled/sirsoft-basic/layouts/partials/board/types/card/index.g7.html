@@ -51,7 +51,7 @@
           </on>
         </select>
         <!-- 최근 검색어 검색창(게시글 검색 범위 sirsoft-board.posts — 게시판·목록 유형을 가리지 않고 목록을 함께 쓴다). 주소의 search 는 보이기만 하고 기록하지 않는다 — 제출(Enter·목록 항목)할 때 검색창이 기록한다. 게시판이 꺼져 범위가 없으면 평범한 검색칸이다. 칸을 비우고 제출하면 검색어 조건이 풀린다(submitEmpty). -->
-        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{raw:query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
           <responsive on="640-" class="w-64"/>
           <on event="onSearch">
             <!-- 글 검색 — 다른 조건(분류·삭제글 보기)은 그대로 두고 검색어와 검색 대상만 갈아 끼운다. 결과가 줄어들면 보던 페이지 번호가 뜻을 잃으므로 반드시 1페이지로 되돌린다. -->
@@ -112,7 +112,7 @@
                 <span>$t:board.notice</span>
               </span>
               <!-- 카테고리 배지 -->
-              <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded-md text-sm font-medium bg-black/60 text-white backdrop-blur-sm">{{post?.category}}</span>
+              <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded-md text-sm font-medium bg-black/60 text-white backdrop-blur-sm">{{raw:post?.category}}</span>
             </div>
             <!-- 우상단: N 신규 배지 -->
             <span data-if="{{post?.is_new}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 dark:bg-red-600 text-white flex-shrink-0">N</span>
@@ -136,9 +136,9 @@
             <span data-if="{{post?.deleted_at}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
           </div>
           <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
-          <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="mt-1 text-xs text-muted truncate">{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
+          <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="mt-1 text-xs text-muted truncate">{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
           <!-- 본문 요약 (비밀글 미열람/블라인드/삭제됨 제외) -->
-          <html-content data-type="composite" :ugcLinks="true" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
+          <html-content data-type="composite" :ugcLinks="true" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{raw:post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
         </div>
         <!-- 구분선 -->
         <div class="border-t border-gray-200 dark:border-gray-700"/>
@@ -146,8 +146,8 @@
         <div class="px-5 py-3 bg-gray-50 dark:bg-gray-900/30">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 min-w-0">
-              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-              <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"/>
+              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+              <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"/>
               <span class="text-xs text-muted">·</span>
               <span class="text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>
             </div>

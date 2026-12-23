@@ -626,7 +626,7 @@ $t:sirsoft-ecommerce.admin.claim.filter.claim_flags</span>
         <!-- 최소 너비는 `min-w-[280px]` 로 적는다 — `min-w-64` 는 관리자 빌드 CSS 에 없다(`!min-w-64` 만 있다). 좁은 화면에서는 최소 너비를 풀고(`min-w-0`) 셀렉트도 줄인다: `w-80` 셀렉트와 280px 칸이 한 줄에 서면 375px 폭을 넘는다. 상품 목록 검색 줄과 같은 오버라이드다. -->
         <div data-ref="f_002_search_keyword_input" class="ecommerce:flex-1 ecommerce:min-w-[280px] ecommerce:relative">
           <responsive on="portable" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:relative"/>
-          <input id="claim_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{_local.filter.searchKeyword}}">
+          <input id="claim_filter_keyword" type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.search.placeholder" class="ecommerce-input ecommerce:w-full ecommerce:pr-10" value="{{raw:_local.filter.searchKeyword}}">
             <on type="change">
               <!-- 입력은 300ms 동안 묶어 담기만 한다. 글자마다 목록을 다시 부르지 않도록 조회는 Enter 나 검색 버튼에 맡긴다. -->
               <set-state :debounce="300" target="_local" filter.searchKeyword="{{$event.target.value}}"/>

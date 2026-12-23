@@ -40,7 +40,7 @@
       </div>
       <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-between">
         <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.order.cash_receipt.identifier</span>
-        <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white">{{order.data.cash_receipt?.identifier_masked ?? ''}}</span>
+        <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white">{{raw:order.data.cash_receipt?.identifier_masked ?? ''}}</span>
       </div>
       <!-- 영수증 링크 — 이력 테이블 소유(payment.pg_receipt_url 은 카드 매출전표라 별개) -->
       <div data-if="{{!!order.data.cash_receipt?.receipt_url}}" class="ecommerce:flex ecommerce:flex-row ecommerce:justify-end ecommerce:pt-2">

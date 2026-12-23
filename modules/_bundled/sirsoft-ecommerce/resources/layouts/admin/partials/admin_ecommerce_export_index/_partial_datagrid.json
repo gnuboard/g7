@@ -156,7 +156,7 @@
         "pageHref": "/admin/ecommerce/exports?page={page}",
         "pageHrefMergeQuery": true,
         "rowLabelField": "file_name",
-        "data": "{{exports?.data?.data || []}}",
+        "data": "{{raw:exports?.data?.data || []}}",
         "idField": "id",
         "selectable": true,
         "selectionScope": "page",
@@ -309,10 +309,10 @@
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "props": {
-                                                    "title": "{{row.requester?.email ?? ''}}",
+                                                    "title": "{{raw:row.requester?.email ?? ''}}",
                                                     "className": "ecommerce-text-body ecommerce:font-medium ecommerce:truncate"
                                                 },
-                                                "text": "{{row.requester?.name ?? '-'}}"
+                                                "text": "{{raw:row.requester?.name ?? '-'}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -321,7 +321,7 @@
                                                 "props": {
                                                     "className": "ecommerce:sr-only"
                                                 },
-                                                "text": "{{row.requester?.email}}"
+                                                "text": "{{raw:row.requester?.email}}"
                                             }
                                         ]
                                     }
@@ -342,10 +342,10 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "title": "{{row.requester?.email ?? ''}}",
+                                    "title": "{{raw:row.requester?.email ?? ''}}",
                                     "className": "ecommerce-text-body ecommerce:truncate"
                                 },
-                                "text": "{{row.requester?.name ?? '-'}}"
+                                "text": "{{raw:row.requester?.name ?? '-'}}"
                             },
                             {
                                 "type": "basic",
@@ -354,7 +354,7 @@
                                 "props": {
                                     "className": "ecommerce:sr-only"
                                 },
-                                "text": "{{row.requester?.email}}"
+                                "text": "{{raw:row.requester?.email}}"
                             }
                         ]
                     }

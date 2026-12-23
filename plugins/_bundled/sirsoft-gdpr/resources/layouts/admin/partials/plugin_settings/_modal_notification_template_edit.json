@@ -836,7 +836,7 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "text": "{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
+                                                                                    "text": "{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -922,7 +922,7 @@
                                                                         "aria-label": "$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}",
                                                                         "multiple": true,
                                                                         "value": "{{rcpt.value ?? []}}",
-                                                                        "options": "{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.gdpr_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
+                                                                        "options": "{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.gdpr_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
                                                                         "searchPlaceholder": "$t:admin.settings.notification_definitions.recipients.users_placeholder",
                                                                         "noResultsText": "$t:admin.settings.notification_definitions.recipients.users_no_options",
                                                                         "initialText": "$t:admin.settings.notification_definitions.recipients.users_placeholder",

@@ -60,7 +60,7 @@
                                 "type": "text",
                                 "placeholder": "$t:admin.analytics.common.search_placeholder",
                                 "className": "input pl-10",
-                                "value": "{{query.q || ''}}"
+                                "value": "{{raw:query.q || ''}}"
                             }
                         }
                     ]
@@ -223,7 +223,7 @@
                         "pageHref": "{{_local.periodPath}}?page={page}",
                         "pageHrefMergeQuery": true,
                         "visibleColumns": "{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); const deletable = name === 'site_search' && (current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.update'); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend'], deletable ? ['row_actions'] : []); })(_computed.reportName)}}",
-                        "data": "{{analytics_report?.data?.data ?? []}}",
+                        "data": "{{raw:analytics_report?.data?.data ?? []}}",
                         "pagination": true,
                         "serverSidePagination": true,
                         "serverCurrentPage": "{{+(query.page || 1)}}",
@@ -260,9 +260,9 @@
                                             "href": "{{_local.periodPath}}?host={{row.label ?? ''}}&page=1",
                                             "mergeQuery": true,
                                             "className": "button justify-start text-link whitespace-normal break-all text-left",
-                                            "title": "{{row.label ?? ''}}"
+                                            "title": "{{raw:row.label ?? ''}}"
                                         },
-                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                     },
                                     {
                                         "type": "basic",
@@ -270,7 +270,7 @@
                                         "if": "{{_local.labelDrilldownKey !== 'host'}}",
                                         "props": {
                                             "className": "text-heading whitespace-normal break-all",
-                                            "title": "{{row.label ?? ''}}"
+                                            "title": "{{raw:row.label ?? ''}}"
                                         },
                                         "children": [
                                             {
@@ -284,7 +284,7 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
-                                                "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                             }
                                         ]
                                     }

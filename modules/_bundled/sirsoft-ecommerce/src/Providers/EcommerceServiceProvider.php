@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AggregateEcommerceStatsCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\AuditCouponApplicationsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AutoConfirmPurchasesCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelOrphanClaimPaymentsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelPendingPaymentOrdersCommand;
@@ -36,6 +37,7 @@ use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedMemberData;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedMemberGradeSale;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedOrderRetention;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PlaywrightSeedSiteDayOrders;
+use Modules\Sirsoft\Ecommerce\Console\Commands\ProcessSaleTransitionsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PruneExpiredCartsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PruneExpiredTempOrdersCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\PruneExportsCommand;
@@ -89,9 +91,11 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimReasonRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ContentMediaRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceStatRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceUserProfileRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionCategoryRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionDiscountRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
@@ -130,6 +134,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductReviewRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SaleDiscountSourceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SearchPresetRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\SequenceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingCarrierRepositoryInterface;
@@ -137,14 +142,17 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyClaimAddressR
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingTypeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TempOrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\UserGradeRewardRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\CouponIssueRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\CouponRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\DiscountUsageRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\EcommerceStatRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\EcommerceUserProfileRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionCategoryRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionDiscountRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionImageRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ExhibitionSectionRepository;
@@ -183,6 +191,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\ProductRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewImageRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductReviewRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ProductWishlistRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\SaleDiscountSourceRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\SearchPresetRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\SequenceRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ShippingCarrierRepository;
@@ -190,6 +199,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\ShippingPolicyClaimAddressRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ShippingPolicyRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\ShippingTypeRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\TempOrderRepository;
+use Modules\Sirsoft\Ecommerce\Repositories\TimeSaleRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\UserAddressRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\UserGradeRepository;
 use Modules\Sirsoft\Ecommerce\Repositories\UserGradeRewardRepository;
@@ -290,10 +300,10 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         MemberGradeRepositoryInterface::class => MemberGradeRepository::class,
         UserGradeRepositoryInterface::class => UserGradeRepository::class,
         UserGradeRewardRepositoryInterface::class => UserGradeRewardRepository::class,
-        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\DiscountUsageRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\DiscountUsageRepository::class,
-        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\TimeSaleRepository::class,
-        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\SaleDiscountSourceRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\SaleDiscountSourceRepository::class,
-        \Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionDiscountRepositoryInterface::class => \Modules\Sirsoft\Ecommerce\Repositories\ExhibitionDiscountRepository::class,
+        DiscountUsageRepositoryInterface::class => DiscountUsageRepository::class,
+        TimeSaleRepositoryInterface::class => TimeSaleRepository::class,
+        SaleDiscountSourceRepositoryInterface::class => SaleDiscountSourceRepository::class,
+        ExhibitionDiscountRepositoryInterface::class => ExhibitionDiscountRepository::class,
         CartRepositoryInterface::class => CartRepository::class,
         CategoryRepositoryInterface::class => CategoryRepository::class,
         CategoryImageRepositoryInterface::class => CategoryImageRepository::class,
@@ -363,6 +373,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
      */
     protected array $commands = [
         AggregateEcommerceStatsCommand::class,
+        AuditCouponApplicationsCommand::class,
         CancelOrphanClaimPaymentsCommand::class,
         ExpirePersonalPaymentsCommand::class,
         CancelPendingPaymentOrdersCommand::class,
@@ -375,7 +386,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
         EvaluateMemberGradesCommand::class,
         ExpireGradeLocksCommand::class,
         GrantGradeBenefitsCommand::class,
-        \Modules\Sirsoft\Ecommerce\Console\Commands\ProcessSaleTransitionsCommand::class,
+        ProcessSaleTransitionsCommand::class,
         NotifyGradeDemotionCommand::class,
         NotifyExpiringMileageCommand::class,
         NotifyOverdueCollectionsCommand::class,

@@ -6,6 +6,20 @@ import {
   TranslationContext,
   TranslationDictionary,
 } from '../TranslationEngine';
+import { collectParamSources } from '../helpers/translationParamSources';
+
+/**
+ * 레이아웃에 적힌 글자를 번역합니다 — 렌더러처럼 원문에서 모은 식을 출처로 넘긴다.
+ *
+ * @param engine 번역 엔진
+ * @param text 레이아웃 원문
+ * @param context 번역 컨텍스트
+ * @param dataContext 데이터 컨텍스트
+ * @returns 번역한 글자
+ */
+function resolveLayoutText(engine: TranslationEngine, text: string, context: TranslationContext, dataContext: any): string {
+  return engine.resolveTranslations(text, context, dataContext, { paramSources: collectParamSources(text) });
+}
 
 describe('TranslationEngine', () => {
   let engine: TranslationEngine;
@@ -198,7 +212,8 @@ describe('TranslationEngine', () => {
         'messages.greeting',
         context,
         '|name={{user.name}}',
-        dataContext
+        dataContext,
+        { paramSources: new Set(['{{user.name}}']) }
       );
       expect(result).toBe('안녕하세요, 홍길동님');
     });
@@ -282,8 +297,7 @@ describe('TranslationEngine', () => {
       const dataContext = { userName: '이순신', user: { name: '홍길동' } };
 
       // 단순 변수 바인딩
-      const result1 = engine.resolveTranslations(
-        '$t:messages.greeting|name=이순신',
+      const result1 = resolveLayoutText(engine, '$t:messages.greeting|name=이순신',
         context,
         dataContext
       );
@@ -336,8 +350,7 @@ describe('TranslationEngine', () => {
     // @scenario locale=ko, locale_value_presence=has_locale
     // @effects translation_param_expressions_evaluate_against_the_data_context
     it('파라미터 표현식에서 $localized 헬퍼를 쓸 수 있다', () => {
-      const result = engine.resolveTranslations(
-        "$t:messages.greeting|name={{$localized('이순신')}}",
+      const result = resolveLayoutText(engine, "$t:messages.greeting|name={{$localized('이순신')}}",
         context,
         {}
       );
@@ -356,8 +369,7 @@ describe('TranslationEngine', () => {
 
       // 단순 경로(`{{user.name}}`)는 함수를 만들지 않는 분기라 이 결함을 밟지 않는다.
       // 연산자가 들어간 식이어야 종전 구현이 `new Function` 을 시도했다.
-      const result = engine.resolveTranslations(
-        "$t:messages.greeting|name={{user.name ?? ''}}",
+      const result = resolveLayoutText(engine, "$t:messages.greeting|name={{user.name ?? ''}}",
         context,
         dataContext
       );
@@ -606,21 +618,21 @@ describe('TranslationEngine', () => {
     // @scenario locale=ko, locale_value_presence=has_locale
     // @effects translation_engine_tolerates_edge_case_inputs
     it('빈 데이터 컨텍스트 처리', () => {
-      const result = engine.resolveTranslations('$t:test.value', context, {});
+      const result = resolveLayoutText(engine, '$t:test.value', context, {});
       expect(result).toBe('테스트');
     });
 
     // @scenario locale=ko, locale_value_presence=has_locale
     // @effects translation_engine_tolerates_edge_case_inputs
     it('null 데이터 컨텍스트 처리', () => {
-      const result = engine.resolveTranslations('$t:test.value', context, null);
+      const result = resolveLayoutText(engine, '$t:test.value', context, null);
       expect(result).toBe('테스트');
     });
 
     // @scenario locale=ko, locale_value_presence=has_locale
     // @effects translation_engine_tolerates_edge_case_inputs
     it('undefined 데이터 컨텍스트 처리', () => {
-      const result = engine.resolveTranslations('$t:test.value', context, undefined);
+      const result = resolveLayoutText(engine, '$t:test.value', context, undefined);
       expect(result).toBe('테스트');
     });
 
@@ -639,8 +651,7 @@ describe('TranslationEngine', () => {
         'test.value',
         context,
         '|param={{non.existent.path}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|param={{non.existent.path}}'}`) });
       expect(result).toBe('테스트'); // 파라미터는 빈 문자열로 치환됨
     });
 
@@ -727,8 +738,7 @@ describe('TranslationEngine', () => {
         'pagination.info',
         context,
         '|total={{users.data.total}}|from={{users.data.from}}|to={{users.data.to}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|total={{users.data.total}}|from={{users.data.from}}|to={{users.data.to}}'}`) });
       expect(result).toBe('총 200명 중 21-30명 표시');
     });
 
@@ -764,7 +774,7 @@ describe('TranslationEngine', () => {
       };
       const run = (keyValue: string, paramsStr: string): string => {
         engine.setTranslationValue('template-1', 'ko', 'custom.t', keyValue);
-        return engine.translate('custom.t', ctx, paramsStr, dc);
+        return engine.translate('custom.t', ctx, paramsStr, dc, { paramSources: collectParamSources(`$t:key${paramsStr}`) });
       };
 
       // @scenario locale=ko, locale_value_presence=has_locale
@@ -840,16 +850,14 @@ describe('TranslationEngine', () => {
         'auth.valid_until',
         context,
         '|until={{expires_at | datetime}}',
-        { expires_at: '2026-09-07T14:03:00' }
-      );
+        { expires_at: '2026-09-07T14:03:00' }, { paramSources: collectParamSources(`$t:key${'|until={{expires_at | datetime}}'}`) });
 
       expect(result).toBe('유효시간 2026-09-07 14:03 까지');
     });
 
     /** @effects translation_param_values_apply_pipe_filters */
     it('resolveTranslations 에서도 파라미터 파이프 필터가 적용된다', () => {
-      const result = engine.resolveTranslations(
-        '$t:auth.valid_until',
+      const result = resolveLayoutText(engine, '$t:auth.valid_until',
         context,
         { expires_at: '2026-09-07T14:03:00' }
       );
@@ -924,8 +932,7 @@ describe('TranslationEngine', () => {
     // @effects translation_engine_resolves_inline_t_expressions_in_strings
     it('파라미터가 있는 다중 번역 표현식', () => {
       const dataContext = { val1: 'A', val2: 'B' };
-      const result = engine.resolveTranslations(
-        '$t:nested.level1|value1={{val1}} / $t:nested.level2|value2={{val2}}',
+      const result = resolveLayoutText(engine, '$t:nested.level1|value1={{val1}} / $t:nested.level2|value2={{val2}}',
         context,
         dataContext
       );
@@ -1075,8 +1082,7 @@ describe('TranslationEngine', () => {
         'templates.deactivate_confirm',
         context,
         '|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}'}`) });
       // name[$locale]이 undefined이고, name.ko도 undefined이므로 name이 반환됨
       expect(result).toBe('Admin Basic 템플릿을 비활성화하시겠습니까?');
     });
@@ -1100,8 +1106,7 @@ describe('TranslationEngine', () => {
         'templates.deactivate_confirm',
         context,
         '|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}'}`) });
       expect(result).toBe('관리자 기본 템플릿을 비활성화하시겠습니까?');
     });
 
@@ -1123,8 +1128,7 @@ describe('TranslationEngine', () => {
         'templates.deactivate_confirm',
         context,
         '|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name.en}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name.en}}'}`) });
       // name['ko']가 undefined이고, name.ko도 undefined이므로 name.en이 반환됨
       expect(result).toBe('Admin Basic 템플릿을 비활성화하시겠습니까?');
     });
@@ -1143,8 +1147,7 @@ describe('TranslationEngine', () => {
         'messages.greeting',
         context,
         '|name={{user.isAdmin && user.name}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|name={{user.isAdmin && user.name}}'}`) });
       expect(result).toBe('안녕하세요, 홍길동님');
     });
 
@@ -1159,8 +1162,7 @@ describe('TranslationEngine', () => {
         'messages.with_fallback',
         context,
         '|value={{value > 5 ? "높음" : "낮음"}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|value={{value > 5 ? "높음" : "낮음"}}'}`) });
       expect(result).toBe('높음 값이 설정되었습니다.');
     });
 
@@ -1176,8 +1178,7 @@ describe('TranslationEngine', () => {
         $locale: 'ko',
       };
 
-      const result = engine.resolveTranslations(
-        '$t:templates.deactivate_confirm|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}',
+      const result = resolveLayoutText(engine, '$t:templates.deactivate_confirm|name={{_global.selectedTemplate.name[$locale] || _global.selectedTemplate.name.ko || _global.selectedTemplate.name}}',
         context,
         dataContext
       );
@@ -1197,8 +1198,7 @@ describe('TranslationEngine', () => {
         'templates.deactivate_confirm',
         context,
         '|name={{template.displayName || "기본 템플릿"}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|name={{template.displayName || "기본 템플릿"}}'}`) });
       expect(result).toBe('Admin Basic Template 템플릿을 비활성화하시겠습니까?');
     });
 
@@ -1245,8 +1245,7 @@ describe('TranslationEngine', () => {
         'order.product.more',
         context,
         '|count={{row.options_count - 1}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|count={{row.options_count - 1}}'}`) });
       expect(result).toBe('외 7건');
     });
 
@@ -1262,8 +1261,7 @@ describe('TranslationEngine', () => {
         'pagination.info',
         context,
         '|from={{(page - 1) * perPage + 1}}|to={{page * perPage}}|total={{total}}',
-        dataContext
-      );
+        dataContext, { paramSources: collectParamSources(`$t:key${'|from={{(page - 1) * perPage + 1}}|to={{page * perPage}}|total={{total}}'}`) });
       expect(result).toBe('21~30 / 48');
     });
   });
@@ -1344,8 +1342,7 @@ describe('TranslationEngine', () => {
       const dataContext = {
         _global: { bulkSelectedItems: [1, 2, 3] },
       };
-      const result = engine.resolveTranslations(
-        '$t:promotion_coupon.modal.status_change.message|count={{_global.bulkSelectedItems.length}}|status=$t:enums.coupon_issue_status.issuing',
+      const result = resolveLayoutText(engine, '$t:promotion_coupon.modal.status_change.message|count={{_global.bulkSelectedItems.length}}|status=$t:enums.coupon_issue_status.issuing',
         context,
         dataContext
       );
@@ -1400,8 +1397,7 @@ describe('TranslationEngine', () => {
         _global: { bulkSelectedItems: [1, 2] },
         status: null,
       };
-      const result = engine.resolveTranslations(
-        '$t:promotion_coupon.modal.status_change.message|count={{(_global.bulkSelectedItems ?? []).length}}|status={{status ?? "미설정"}}',
+      const result = resolveLayoutText(engine, '$t:promotion_coupon.modal.status_change.message|count={{(_global.bulkSelectedItems ?? []).length}}|status={{status ?? "미설정"}}',
         context,
         dataContext
       );

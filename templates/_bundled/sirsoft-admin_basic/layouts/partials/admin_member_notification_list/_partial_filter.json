@@ -104,7 +104,7 @@
                                         "type": "text",
                                         "placeholder": "$t:admin.member_notification.search_placeholder",
                                         "className": "input pl-10",
-                                        "value": "{{_local.filter.search || ''}}"
+                                        "value": "{{raw:_local.filter.search || ''}}"
                                     }
                                 }
                             ]

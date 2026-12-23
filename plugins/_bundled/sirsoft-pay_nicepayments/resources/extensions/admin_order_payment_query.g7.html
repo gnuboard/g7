@@ -149,7 +149,7 @@
               <span class="pay-nicepayments-text-muted">$t:sirsoft-pay_nicepayments.admin.result_escrow</span>
               <span class="paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100">{{((_local._nicepayResult ?? nicepay_status.data).EscrowYN === 'Y' || (_local._nicepayResult ?? nicepay_status.data)._local_is_escrow) ? '$t:sirsoft-pay_nicepayments.admin.escrow_yes' : '$t:sirsoft-pay_nicepayments.admin.escrow_no'}}</span>
               <span class="pay-nicepayments-text-muted">$t:sirsoft-pay_nicepayments.admin.result_result_code</span>
-              <span class="paynicepayments:font-mono paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100">{{((_local._nicepayResult ?? nicepay_status.data).ResultCode ?? '') + ' ' + ((_local._nicepayResult ?? nicepay_status.data).ResultMsg ?? '')}}</span>
+              <span class="paynicepayments:font-mono paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100">{{raw:((_local._nicepayResult ?? nicepay_status.data).ResultCode ?? '') + ' ' + ((_local._nicepayResult ?? nicepay_status.data).ResultMsg ?? '')}}</span>
             </div>
           </div>
         </div>
@@ -195,7 +195,7 @@
           <span data-if="{{!!_local._vbankNotiData.summary?.cancelled_at}}" class="pay-nicepayments-text-muted">$t:sirsoft-pay_nicepayments.admin.vbank_noti_cancelled_at</span>
           <span data-if="{{!!_local._vbankNotiData.summary?.cancelled_at}}" class="paynicepayments:text-rose-700 paynicepayments:dark:text-rose-400 paynicepayments:font-mono">{{_local._vbankNotiData.summary?.cancelled_at | datetime('YYYY-MM-DD HH:mm:ss')}}</span>
           <span class="pay-nicepayments-text-muted">$t:sirsoft-pay_nicepayments.admin.vbank_noti_depositor</span>
-          <span class="paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100">{{_local._vbankNotiData.summary?.last_depositor ?? '-'}}</span>
+          <span class="paynicepayments:text-gray-900 paynicepayments:dark:text-gray-100">{{raw:_local._vbankNotiData.summary?.last_depositor ?? '-'}}</span>
         </div>
         <div class="paynicepayments:border-t paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700 paynicepayments:pt-3">
           <p class="paynicepayments:text-xs paynicepayments:font-semibold paynicepayments:text-gray-700 paynicepayments:dark:text-gray-300 paynicepayments:mb-2">$t:sirsoft-pay_nicepayments.admin.vbank_noti_history</p>
@@ -205,9 +205,9 @@
               <span data-if="{{noti.type === 'cancelled'}}" class="paynicepayments:inline-flex paynicepayments:items-center paynicepayments:px-2 paynicepayments:py-0.5 paynicepayments:rounded paynicepayments:text-[10px] paynicepayments:font-semibold paynicepayments:bg-rose-100 paynicepayments:text-rose-800 paynicepayments:dark:bg-rose-900/30 paynicepayments:dark:text-rose-300 paynicepayments:flex-shrink-0">$t:sirsoft-pay_nicepayments.admin.vbank_noti_type_cancelled</span>
               <span data-if="{{noti.type !== 'deposited' &amp;&amp; noti.type !== 'cancelled'}}" class="paynicepayments:inline-flex paynicepayments:items-center paynicepayments:px-2 paynicepayments:py-0.5 paynicepayments:rounded paynicepayments:text-[10px] paynicepayments:font-semibold paynicepayments:bg-gray-100 paynicepayments:text-gray-700 paynicepayments:dark:bg-gray-700 paynicepayments:dark:text-gray-300 paynicepayments:flex-shrink-0">$t:sirsoft-pay_nicepayments.admin.vbank_noti_type_other</span>
               <span class="paynicepayments:font-mono paynicepayments:text-gray-700 paynicepayments:dark:text-gray-300">{{noti.received_at | datetime('YYYY-MM-DD HH:mm:ss')}}</span>
-              <span class="pay-nicepayments-text-muted paynicepayments:font-mono">{{noti.result_code ?? '-'}}</span>
-              <span class="paynicepayments:text-gray-700 paynicepayments:dark:text-gray-300">{{noti.result_msg ?? ''}}</span>
-              <span data-if="{{noti.depositor}}" class="paynicepayments:text-gray-600 paynicepayments:dark:text-gray-400 paynicepayments:ml-auto">{{noti.depositor + ' / ' + $t('sirsoft-ecommerce.currency.krw_prefix') + (noti.amt ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix')}}</span>
+              <span class="pay-nicepayments-text-muted paynicepayments:font-mono">{{raw:noti.result_code ?? '-'}}</span>
+              <span class="paynicepayments:text-gray-700 paynicepayments:dark:text-gray-300">{{raw:noti.result_msg ?? ''}}</span>
+              <span data-if="{{noti.depositor}}" class="paynicepayments:text-gray-600 paynicepayments:dark:text-gray-400 paynicepayments:ml-auto">{{raw:noti.depositor + ' / ' + $t('sirsoft-ecommerce.currency.krw_prefix') + (noti.amt ?? 0).toLocaleString() + $t('sirsoft-ecommerce.currency.krw_suffix')}}</span>
             </div>
           </div>
         </div>

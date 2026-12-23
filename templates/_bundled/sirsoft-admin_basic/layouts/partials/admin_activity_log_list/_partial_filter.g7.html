@@ -20,7 +20,7 @@
         </select>
         <div class="relative flex-1">
           <icon name="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none"/>
-          <input name="search" type="text" placeholder="$t:admin.activity_log.filter.search_placeholder" class="input pl-10" value="{{_local.filter.search || ''}}">
+          <input name="search" type="text" placeholder="$t:admin.activity_log.filter.search_placeholder" class="input pl-10" value="{{raw:_local.filter.search || ''}}">
             <on type="change">
               <!-- 타이핑은 담아만 둔다. 실제 조회는 Enter 또는 아래 검색 버튼이 한다. -->
               <set-state target="local" filter.search="{{$event.target.value}}"/>
@@ -81,7 +81,7 @@
         <responsive on="768-" class="flex flex-row gap-2 items-center"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.activity_log.filter.actor_label</span>
         <div class="flex-center gap-2">
-          <searchable-dropdown data-type="composite" aria-label="$t:admin.activity_log.filter.actor_label" options="{{_local.actorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:admin.activity_log.filter.actor_select" searchPlaceholder="$t:admin.activity_log.filter.actor_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:admin.activity_log.filter.actor_search_initial" class="w-64">
+          <searchable-dropdown data-type="composite" aria-label="$t:admin.activity_log.filter.actor_label" options="{{raw:_local.actorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:admin.activity_log.filter.actor_select" searchPlaceholder="$t:admin.activity_log.filter.actor_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:admin.activity_log.filter.actor_search_initial" class="w-64">
             <on event="onSearch">
               <!-- 행위자는 목록이 아니라 **검색해서 고른다** — 회원 수가 많아 전건을 미리 받아 둘 수 없다.
                 타이핑이 멎기를 잠깐 기다렸다 찾고, 받은 회원을 드롭다운이 읽는 모양(값·이름·부가설명)으로

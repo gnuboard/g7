@@ -184,6 +184,19 @@ describe('SSO 설정 화면', () => {
   });
 
   /**
+   * 요약의 유효 시각과 대상은 검증에 실패한 외부 응답에 적혀 온 글자라 번역하지 않는다.
+   *
+   * @scenario tab=diagnostics, attempt=failed_with_summary
+   * @effects response_summary_text_is_raw
+   */
+  it('실패한 IdP 응답 요약은 번역 면제로 묶는다', () => {
+    const summary = flatten(edit).find((n: any) => typeof n?.id === 'string' && n.id.startsWith('attempt_response_summary_'));
+    expect(summary?.text).toMatch(/^\{\{raw:/);
+    expect(summary?.text).toContain('attempt.response_summary?.audiences');
+    expect(summary?.text).toContain('attempt.response_summary?.not_on_or_after');
+  });
+
+  /**
    * @scenario tab=policy, notice=deactivate
    * @effects deactivate_notice_always_shown
    */

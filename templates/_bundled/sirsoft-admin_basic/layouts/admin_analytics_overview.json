@@ -605,7 +605,7 @@
                                                                     "data-label": "$t:admin.analytics.trend_table.period",
                                                                     "className": "tabular-nums"
                                                                 },
-                                                                "text": "{{row.label}}"
+                                                                "text": "{{raw:row.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -1062,9 +1062,9 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1212,9 +1212,9 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1362,7 +1362,7 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
                                                         "children": [
                                                             {
@@ -1376,7 +1376,7 @@
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Span",
-                                                                "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                                "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                             }
                                                         ]
                                                     },

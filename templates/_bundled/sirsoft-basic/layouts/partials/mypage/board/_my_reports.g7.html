@@ -76,7 +76,7 @@
             <set-state target="global" myReportsSearchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input type="text" placeholder="$t:mypage.board_activities.search_placeholder" value="{{_global.myReportsSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400">
+        <input type="text" placeholder="$t:mypage.board_activities.search_placeholder" value="{{raw:_global.myReportsSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400">
           <on type="change">
             <!-- 검색어 — 담아만 둔다 -->
             <set-state target="global" myReportsSearch="{{$event.target.value}}"/>
@@ -139,7 +139,7 @@
               <icon name="flag" class="text-[10px] flex-shrink-0 mt-[3px]"/>
               <div class="min-w-0">
                 <span class="font-medium">{{report.reason_type_label ?? ''}}</span>
-                <span data-if="{{!!report.reason_detail}}" class="block line-clamp-2">{{report.reason_detail}}</span>
+                <span data-if="{{!!report.reason_detail}}" class="block line-clamp-2">{{raw:report.reason_detail}}</span>
               </div>
             </div>
           </div>

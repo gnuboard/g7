@@ -267,7 +267,7 @@
                                     "props": {
                                         "className": "ecommerce:w-32 ecommerce:shrink-0 ecommerce-text-primary ecommerce:text-sm"
                                     },
-                                    "text": "{{log.user?.name ?? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.system')}}"
+                                    "text": "{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.personal_payment_detail.log.system')}}"
                                 },
                                 {
                                     "type": "basic",
@@ -282,7 +282,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-sm ecommerce-text-primary"
                                             },
-                                            "text": "{{log.localized_description ?? ''}}"
+                                            "text": "{{raw:log.localized_description ?? ''}}"
                                         },
                                         {
                                             "comment": "바뀐 칸 전→후 — 휴대폰·이메일은 서버가 가린 값으로 남긴다",
@@ -319,7 +319,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:break-all"
                                                             },
-                                                            "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                            "text": "{{raw:change.old_label ?? change.old ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -327,7 +327,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400 ecommerce:break-all"
                                                             },
-                                                            "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                            "text": "{{raw:change.new_label ?? change.new ?? '-'}}"
                                                         }
                                                     ]
                                                 }

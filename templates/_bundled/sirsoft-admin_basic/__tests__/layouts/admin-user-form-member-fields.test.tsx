@@ -59,7 +59,7 @@ const byId = (tree: any, id: string): Json | undefined => flatten(tree).find((no
 
 /** 표현식({{ }})을 주어진 변수로 계산한다. */
 function evaluate(expression: string, scope: Record<string, unknown>): any {
-  const body = String(expression).replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = String(expression).replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), 'return (' + body + ');')(...Object.values(scope));
 }

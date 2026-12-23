@@ -122,7 +122,7 @@
                                         "autoBinding": false,
                                         "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.members.search",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.members.search",
-                                        "value": "{{_global.memberGradeMembersKeyword ?? ''}}",
+                                        "value": "{{raw:_global.memberGradeMembersKeyword ?? ''}}",
                                         "maxLength": 100,
                                         "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-0"
                                     }
@@ -368,7 +368,7 @@
                                 }
                             ],
                             "props": {
-                                "data": "{{memberGradeMembers?.data?.data ?? []}}",
+                                "data": "{{raw:memberGradeMembers?.data?.data ?? []}}",
                                 "idField": "id",
                                 "rowLabelField": "name",
                                 "selectable": "{{_global.memberGradeMembersQuery?.can_assign === true}}",
@@ -454,10 +454,10 @@
                                                                 "type": "basic",
                                                                 "name": "Span",
                                                                 "props": {
-                                                                    "title": "{{row.email ?? ''}}",
+                                                                    "title": "{{raw:row.email ?? ''}}",
                                                                     "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline"
                                                                 },
-                                                                "text": "{{row.nickname || row.name || ('#' + row.id)}}"
+                                                                "text": "{{raw:row.nickname || row.name || ('#' + row.id)}}"
                                                             }
                                                         ]
                                                     },
@@ -467,7 +467,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate"
                                                         },
-                                                        "text": "{{row.email ?? ''}}"
+                                                        "text": "{{raw:row.email ?? ''}}"
                                                     }
                                                 ]
                                             }

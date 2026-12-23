@@ -58,7 +58,7 @@ const byId = (root: any, id: string) => findFirst(root, (n) => n.id === id);
  * @returns 값
  */
 function evalExpr(expr: string, ctx: Record<string, unknown>): any {
-  const body = expr.trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expr.trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   return evaluateSafeExpression(body, ctx as any);
 }
 
@@ -293,8 +293,8 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
    *
    * @effects member_grade_index_screen_evaluate_same_population
    */
-  it('@scenario 미리보기 표의 산정 후는 산정한 활성 회원 분포 + 산정 제외(활성 아닌) 회원 분포라, 승급·강등 0 이면 변화가 0 이다(#1008 PO 검수 지금 106 → 35)', () => {
-    // PO 실측 재현: 일반 등급 하나, 활성 35 + 비활성 37 + 차단 34 = 목록 회원 수 106
+  it('@scenario 미리보기 표의 산정 후는 산정한 활성 회원 분포 + 산정 제외(활성 아닌) 회원 분포라, 승급·강등 0 이면 변화가 0 이다(지금 106 → 35)', () => {
+    // 실측 재현: 일반 등급 하나, 활성 35 + 비활성 37 + 차단 34 = 목록 회원 수 106
     const g = { id: 1, member_count: 106 };
     const preview = { evaluated: 35, promoted: 0, demoted: 0, pending: 0, distribution: { 1: 35 }, excluded: 71, excluded_distribution: { 1: 71 } };
     const ctx = { g, _global: { memberGradeEvaluate: { phase: 'preview', preview } } };
@@ -324,7 +324,7 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
    *
    * @effects member_grade_index_screen_worker_missing_clears
    */
-  it('@scenario 작업이 집혀 queued 를 벗어나면 진행 조회가 덧붙여 합친 옛 worker_missing 이 남아도 경고를 숨긴다(18차 R18-C2)', () => {
+  it('@scenario 작업이 집혀 queued 를 벗어나면 진행 조회가 덧붙여 합친 옛 worker_missing 이 남아도 경고를 숨긴다', () => {
     // 진행 조회는 run 에 덧붙여 합치고 서버는 queued 일 때만 worker_missing 을 싣는다
     const notice = byId(modalEvaluate, 'member_grade_evaluate_worker_missing');
     const shown = (r: any) => evalExpr(notice.if, { _global: { memberGradeEvaluate: { phase: 'running', run: r } } });
@@ -338,7 +338,7 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
    *
    * @effects member_grade_index_screen_worker_missing
    */
-  it('@scenario 큐 실행에 워커가 없으면 진행 칸에 워커 없음 경고를 보이고, 진행 조회가 준 값으로 갱신된다(PO 최종 결정 5)', () => {
+  it('@scenario 큐 실행에 워커가 없으면 진행 칸에 워커 없음 경고를 보이고, 진행 조회가 준 값으로 갱신된다', () => {
     const run = byId(modalEvaluate, 'member_grade_evaluate_run_button');
     expect(JSON.stringify(run)).toContain('worker_missing: response?.data?.worker_missing === true');
     const notice = byId(modalEvaluate, 'member_grade_evaluate_worker_missing');
@@ -441,7 +441,7 @@ describe('변경 대기 탭', () => {
 
   /**
    * 쪽 링크(href)가 지금 조건(쪽당 건수·방향·회원 한정)을 잃으면 새 탭·가운데 단추로 연 쪽이 기본 조건으로 돌아간다 —
-   * 형제 목록 표(주문·상품·클레임·타임세일)처럼 쪽 링크에 지금 주소 조건을 합친다(#1008 관문 실측: href 에 per_page 누락).
+   * 형제 목록 표(주문·상품·클레임·타임세일)처럼 쪽 링크에 지금 주소 조건을 합친다(종전에는 href 에 per_page 가 빠졌다).
    *
    * @scenario case=member_grade_pending_page_href_keeps_query
    *
@@ -504,7 +504,7 @@ describe('등급 폼 — 상시할인 규칙과 저장', () => {
 
   /**
    * 등급 목록(blocking)이 init 보다 먼저 도착하면 목록 성공 처리가 채운 순위를 init 의 작업본 기본값이 null 로 덮었다 —
-   * 추가 화면 [저장]이 늘 422(순위 필수)였다(#1008 관문 실측). init 도 같은 식으로 채우고, 목록이 아직 없을 때만 null 이다.
+   * 추가 화면 [저장]이 늘 422(순위 필수)였다. init 도 같은 식으로 채우고, 목록이 아직 없을 때만 null 이다.
    *
    * @scenario case=member_grade_form_rank_init_order
    *
@@ -607,7 +607,7 @@ describe('회원등급 레이아웃 식 — 엔진 평가기', () => {
       if (typeof v === 'string') {
         for (const m of v.matchAll(/\{\{([\s\S]*?)\}\}(?!\})/g)) {
           // 끝의 `| number` 같은 표시 필터는 바인딩 엔진이 식 밖에서 처리한다 — 식 본문만 잰다
-          const expr = m[1].replace(/\s\|\s*[a-zA-Z]+(?::[^|]*)?\s*$/, '');
+          const expr = m[1].replace(/^\s*raw:/, '').replace(/\s\|\s*[a-zA-Z]+(?::[^|]*)?\s*$/, '');
           try {
             parseToAstCached(expr);
           } catch {
@@ -798,7 +798,7 @@ describe('등급 폼 — 상시할인 규칙 창', () => {
   });
 });
 
-describe('회원등급 현황 탭 — 집계 시각 (#1008 B7)', () => {
+describe('회원등급 현황 탭 — 집계 시각', () => {
     /**
      * 집계 시각은 서버가 보는 관리자 시간대로 만든 표기를 그대로 보인다. ISO(UTC)를 잘라 보이면 「09:32 기준」처럼 9시간 이르게 떴다.
      * @scenario case=grade_stats_generated_at_user_timezone

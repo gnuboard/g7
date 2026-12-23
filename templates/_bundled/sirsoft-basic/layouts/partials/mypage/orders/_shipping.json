@@ -165,7 +165,7 @@
                             "props": {
                                 "className": "text-gray-900 dark:text-white"
                             },
-                            "text": "{{order.data.shipping_address?.recipient_name ?? ''}}"
+                            "text": "{{raw:order.data.shipping_address?.recipient_name ?? ''}}"
                         }
                     ]
                 },
@@ -254,7 +254,7 @@
                             "props": {
                                 "className": "text-gray-900 dark:text-white"
                             },
-                            "text": "{{order.data.shipping_address?.recipient_phone ?? ''}}"
+                            "text": "{{raw:order.data.shipping_address?.recipient_phone ?? ''}}"
                         }
                     ]
                 },
@@ -292,7 +292,7 @@
                             "props": {
                                 "className": "text-gray-900 dark:text-white"
                             },
-                            "text": "{{order.data.shipping_address?.full_address ?? ''}}"
+                            "text": "{{raw:order.data.shipping_address?.full_address ?? ''}}"
                         }
                     ]
                 },
@@ -331,7 +331,7 @@
                             "props": {
                                 "className": "text-gray-900 dark:text-white"
                             },
-                            "text": "{{order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}"
+                            "text": "{{raw:order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}"
                         }
                     ]
                 },
@@ -421,7 +421,7 @@
                                     "props": {
                                         "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                     },
-                                    "text": "{{extraField.display_value}}"
+                                    "text": "{{raw:extraField.display_value}}"
                                 }
                             ]
                         }

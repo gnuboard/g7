@@ -109,7 +109,7 @@ describe('목록 검색칸 최근 검색어 — 구조', () => {
       const box = comboboxOf(file);
       expect(box.props.scope).toBe('sirsoft-ecommerce.products');
       expect(box.props.name).toBe('keyword');
-      expect(box.props.value).toBe("{{query.keyword ?? ''}}");
+      expect(box.props.value).toBe("{{raw:query.keyword ?? ''}}");
       expect(box.props.placeholder).toBe('$t:shop.search_placeholder');
       expect(box.props.buttonText).toBe('$t:shop.search');
       expect(box.props.showButton).toBe(true);
@@ -159,7 +159,7 @@ describe('목록 검색칸 최근 검색어 — 구조', () => {
       const box = comboboxOf(file);
       expect(box.props.scope).toBe('sirsoft-board.posts');
       expect(box.props.name).toBe('search');
-      expect(box.props.value).toBe("{{query.search || ''}}");
+      expect(box.props.value).toBe("{{raw:query.search || ''}}");
       expect(box.props.placeholder).toBe('$t:board.search_placeholder');
       // 종전처럼 단추 없이 Enter 로 제출한다(기본값 false)
       expect(box.props.showButton ?? false).toBe(false);

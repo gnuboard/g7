@@ -188,7 +188,7 @@
                 <p class="text-xs text-muted mt-0.5">{{item.product_option_name}}</p>
                 <!-- 추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2) -->
                 <p data-if="{{item.additional_options_summary}}" class="text-xs text-muted mt-0.5">
-                  <span>{{item.additional_options_summary?.label}}</span>
+                  <span>{{raw:item.additional_options_summary?.label}}</span>
                   <!-- 「외 N건」 은 번역 키로 — 한국어를 이어 붙이면 다른 언어 화면에 한국어가 섞인다. -->
                   <span data-if="{{(item.additional_options_summary?.extra_count ?? 0) > 0}}" class="ml-1">$t:mypage.orders.additional_options_more|count={{item.additional_options_summary?.extra_count ?? 0}}</span>
                 </p>

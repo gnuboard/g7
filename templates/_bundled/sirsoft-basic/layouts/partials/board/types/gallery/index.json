@@ -218,7 +218,7 @@
                             "props": {
                                 "scope": "sirsoft-board.posts",
                                 "name": "search",
-                                "value": "{{query.search || ''}}",
+                                "value": "{{raw:query.search || ''}}",
                                 "placeholder": "$t:board.search_placeholder",
                                 "submitEmpty": true,
                                 "showClear": true,
@@ -455,7 +455,7 @@
                                             "props": {
                                                 "className": "inline-block truncate max-w-32 px-2 py-0.5 rounded text-sm font-medium bg-black/60 text-white backdrop-blur-sm flex-shrink-0"
                                             },
-                                            "text": "{{post?.category}}"
+                                            "text": "{{raw:post?.category}}"
                                         }
                                     ]
                                 },
@@ -571,10 +571,10 @@
                                     "name": "P",
                                     "if": "{{(post?.extra_fields ?? []).length > 0}}",
                                     "props": {
-                                        "title": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
+                                        "title": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
                                         "className": "text-xs text-gray-300 dark:text-gray-300 truncate mb-1.5"
                                     },
-                                    "text": "{{(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
+                                    "text": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
                                 },
                                 {
                                     "comment": "메타 행 (작성자 + 날짜 | 조회수 + 댓글수)",
@@ -596,7 +596,7 @@
                                                     "name": "Avatar",
                                                     "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "size": "xs",
                                                         "className": "{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"
                                                     }
@@ -605,7 +605,7 @@
                                                     "type": "composite",
                                                     "name": "UserInfo",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "showDropdown": true,
                                                         "stopPropagation": true,
                                                         "className": "relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-gray-200 dark:text-gray-200'}}"

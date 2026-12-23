@@ -103,10 +103,10 @@ describe('화면 문구 자리표시자', () => {
     const ko: TranslationContext = { templateId: T, locale: 'ko' };
     const en: TranslationContext = { templateId: T, locale: 'en' };
 
-    expect(engine.resolveTranslations('$t:sirsoft-sso.buttons.login_with|idp={{idp.label}}', ko, { idp: { label: '모의 회사' } })).toBe(
+    expect(engine.resolveTranslations('$t:sirsoft-sso.buttons.login_with|idp={{idp.label}}', ko, { idp: { label: '모의 회사' } }, { paramSources: new Set(['{{idp.label}}']) })).toBe(
       '모의 회사 계정으로 로그인',
     );
-    expect(engine.resolveTranslations('$t:sirsoft-sso.buttons.login_with|idp={{idp.label}}', en, { idp: { label: 'Mock SSO' } })).toBe(
+    expect(engine.resolveTranslations('$t:sirsoft-sso.buttons.login_with|idp={{idp.label}}', en, { idp: { label: 'Mock SSO' } }, { paramSources: new Set(['{{idp.label}}']) })).toBe(
       'Sign in with Mock SSO',
     );
   });

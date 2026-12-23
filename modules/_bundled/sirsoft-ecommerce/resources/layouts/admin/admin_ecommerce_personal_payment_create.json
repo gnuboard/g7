@@ -782,7 +782,7 @@
                                                         ],
                                                         "props": {
                                                             "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select",
-                                                            "options": "{{_local.memberSearchResults ?? []}}",
+                                                            "options": "{{raw:_local.memberSearchResults ?? []}}",
                                                             "value": "{{_local.form?.user_uuid || ''}}",
                                                             "triggerLabel": "$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select",
                                                             "searchPlaceholder": "$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_placeholder",
@@ -847,7 +847,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce:font-medium ecommerce-text-heading"
                                                                         },
-                                                                        "text": "{{_local.selectedMember?.name || _local.form?.recipient_name || ''}}"
+                                                                        "text": "{{raw:_local.selectedMember?.name || _local.form?.recipient_name || ''}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
@@ -856,7 +856,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
                                                                         },
-                                                                        "text": "{{_local.selectedMember?.email}}"
+                                                                        "text": "{{raw:_local.selectedMember?.email}}"
                                                                     }
                                                                 ]
                                                             }

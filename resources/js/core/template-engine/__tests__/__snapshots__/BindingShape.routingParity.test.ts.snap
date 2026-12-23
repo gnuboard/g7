@@ -125,14 +125,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
 ]
 `;
 
-exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `2237`;
+exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `2243`;
 
 exports[`BindingShape 라우팅 diff 하네스 > 판정이 갈리는 식의 분류별 건수 요약 1`] = `
 {
-  "numericIndex": 49,
+  "numericIndex": 48,
   "other": 8,
   "quotedBracket": 42,
-  "total": 99,
+  "total": 98,
 }
 `;
 
@@ -1168,19 +1168,6 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
     "expr": "descEntry[1]",
     "files": [
       "modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_category_index/_panel_view.json",
-    ],
-    "old": {
-      "DataBindingEngine.isBaseExpression": false,
-      "DataBindingEngine.resolveBindings": false,
-      "DynamicRenderer/ConditionEvaluator": false,
-      "RenderHelpers": true,
-    },
-  },
-  {
-    "canonical": true,
-    "expr": "entry[0]",
-    "files": [
-      "templates/_bundled/sirsoft-admin_basic/layouts/admin_analytics_realtime.json",
     ],
     "old": {
       "DataBindingEngine.isBaseExpression": false,

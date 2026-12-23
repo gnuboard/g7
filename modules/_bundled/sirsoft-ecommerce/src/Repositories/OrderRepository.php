@@ -14,6 +14,7 @@ use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Repositories\Concerns\SortsByRelatedColumn;
 use App\Support\Query\PaginationLimits;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -1526,5 +1527,25 @@ class OrderRepository implements OrderRepositoryInterface
     public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int
     {
         return OrderTaxInvoice::query()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function chunkForCouponAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void
+    {
+        Order::query()
+            ->select(['id', 'order_number', 'order_status', 'promotions_applied_snapshot'])
+            ->whereNotNull('promotions_applied_snapshot')
+            ->when($from !== null, fn ($query) => $query->where('ordered_at', '>=', $from))
+            ->when($to !== null, fn ($query) => $query->where('ordered_at', '<=', $to))
+            ->with([
+                'options:id,order_id,product_id,product_option_id',
+                'options.product' => fn ($query) => $query->withTrashed()->select('id'),
+                'options.product.categories',
+            ])
+            ->chunkById($size, function (Collection $orders) use ($callback): void {
+                $callback($orders);
+            });
     }
 }

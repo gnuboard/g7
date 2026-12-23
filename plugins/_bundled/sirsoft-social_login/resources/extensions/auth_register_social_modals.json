@@ -209,7 +209,7 @@
                                                         "type": "text",
                                                         "id": "social_signup_name",
                                                         "name": "social_name",
-                                                        "value": "{{_global.socialLoginForm?.name ?? ''}}",
+                                                        "value": "{{raw:_global.socialLoginForm?.name ?? ''}}",
                                                         "maxLength": "255",
                                                         "className": "sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white",
                                                         "disabled": "{{_global.socialLoginBusy}}"
@@ -248,7 +248,7 @@
                                                         "type": "text",
                                                         "id": "social_signup_nickname",
                                                         "name": "social_nickname",
-                                                        "value": "{{_global.socialLoginForm?.nickname ?? ''}}",
+                                                        "value": "{{raw:_global.socialLoginForm?.nickname ?? ''}}",
                                                         "maxLength": "50",
                                                         "className": "sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white",
                                                         "disabled": "{{_global.socialLoginBusy}}"
@@ -278,7 +278,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": " {{_global.socialLoginSignup?.email?.value ?? ''}}"
+                                            "text": " {{raw:_global.socialLoginSignup?.email?.value ?? ''}}"
                                         }
                                     ]
                                 },
@@ -376,7 +376,7 @@
                                                         "type": "email",
                                                         "id": "social_signup_email",
                                                         "name": "social_email",
-                                                        "value": "{{_global.socialLoginForm?.email ?? ''}}",
+                                                        "value": "{{raw:_global.socialLoginForm?.email ?? ''}}",
                                                         "maxLength": "255",
                                                         "className": "sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white",
                                                         "disabled": "{{_global.socialLoginBusy || _global.socialLoginEmailVerified}}"

@@ -46,7 +46,7 @@
         </span>
         <span class="text-gray-900 dark:text-white">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.recipient_name ?? ''}}
+          {{raw:order.data.shipping_address?.recipient_name ?? ''}}
         </span>
       </div>
       <!-- 배송국가 (D9 — 항상 표시, KR 포함) -->
@@ -69,7 +69,7 @@
         </span>
         <span class="text-gray-900 dark:text-white">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.recipient_phone ?? ''}}
+          {{raw:order.data.shipping_address?.recipient_phone ?? ''}}
         </span>
       </div>
       <!-- 주소 -->
@@ -80,7 +80,7 @@
         </span>
         <span class="text-gray-900 dark:text-white">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.full_address ?? ''}}
+          {{raw:order.data.shipping_address?.full_address ?? ''}}
         </span>
       </div>
       <!-- 배송 메모 (있는 경우만 표시) -->
@@ -91,7 +91,7 @@
         </span>
         <span class="text-gray-900 dark:text-white">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}
+          {{raw:order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}
         </span>
       </div>
       <!-- 희망배송일 (고른 주문만) -->
@@ -114,7 +114,7 @@
           </span>
           <span class="min-w-0 text-gray-900 dark:text-white break-words">
             <responsive on="portable" class-merge="text-sm"/>
-            {{extraField.display_value}}
+            {{raw:extraField.display_value}}
           </span>
         </div>
       </div>

@@ -42,6 +42,7 @@ class MileageUsageLimitTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $this->settingsDir = storage_path('framework/testing/modules/sirsoft-ecommerce/settings');
         if (! is_dir($this->settingsDir)) {

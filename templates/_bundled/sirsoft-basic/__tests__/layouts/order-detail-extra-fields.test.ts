@@ -73,7 +73,7 @@ describe('주문 상세의 주문서 추가 항목', () => {
 
         const [label, value] = line.children as Node[];
         expect(label.text).toBe('{{extraField.label}}');
-        expect(value.text).toBe('{{extraField.display_value}}');
+        expect(value.text).toBe('{{raw:extraField.display_value}}');
       });
 
       /**

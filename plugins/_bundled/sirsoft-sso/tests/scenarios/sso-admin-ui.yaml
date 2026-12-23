@@ -32,6 +32,7 @@ effects:
   - on_login_fixed_on
   - on_login_not_submitted
   - response_summary_shown_when_present
+  - response_summary_text_is_raw # 외부 응답에 적혀 온 유효 시각·대상은 온 글자 그대로
   - settings_i18n_keys_present
   - uses_plugin_api_only
   - no_core_settings_save

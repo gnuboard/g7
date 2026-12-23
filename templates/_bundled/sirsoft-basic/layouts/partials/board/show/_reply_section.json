@@ -133,7 +133,7 @@
                                             "name": "Avatar",
                                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
-                                                "author": "{{reply?.author}}",
+                                                "author": "{{raw:reply?.author}}",
                                                 "size": "sm"
                                             }
                                         },
@@ -141,7 +141,7 @@
                                             "type": "composite",
                                             "name": "UserInfo",
                                             "props": {
-                                                "author": "{{reply?.author}}",
+                                                "author": "{{raw:reply?.author}}",
                                                 "layout": "horizontal"
                                             }
                                         }
@@ -250,7 +250,7 @@
                                     "if": "{{reply?.status !== 'blinded' && !(reply?.is_secret && reply?.content == null)}}",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{reply?.content ?? ''}}",
+                                        "content": "{{raw:reply?.content ?? ''}}",
                                         "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                     },
@@ -260,7 +260,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{reply?.content ?? ''}}",
+                                                "content": "{{raw:reply?.content ?? ''}}",
                                                 "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                             }

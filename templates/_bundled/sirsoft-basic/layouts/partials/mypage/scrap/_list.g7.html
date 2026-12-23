@@ -24,7 +24,7 @@
           <set-state target="local" scrapSearchField="{{$event.target.value}}"/>
         </on>
       </select>
-      <input data-ref="scrap_search_input" data-testid="scrap-search-input" type="text" placeholder="$t:mypage.scrap.search_placeholder" value="{{_local.scrapSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+      <input data-ref="scrap_search_input" data-testid="scrap-search-input" type="text" placeholder="$t:mypage.scrap.search_placeholder" value="{{raw:_local.scrapSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
         <on type="change">
           <!-- 검색어 — 담아만 둔다 -->
           <set-state target="local" scrapSearch="{{$event.target.value}}"/>
@@ -139,12 +139,12 @@
                     <!-- audit:allow layout-list-context-navigate-merge-query 제목 → 원글 이동. 스크랩 목록과 게시판 상세는 서로 다른 목록 정체성이라 병합하지 않는다. -->
                     <navigate/>
                   </on>
-                  {{item.title ?? ''}}
+                  {{raw:item.title ?? ''}}
                 </a>
                 <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 정상 글 행에만 둔다. item.id 는 스크랩 id 라 글 id 는 item.post_id 다 -->
                 <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_desktop_{{item.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{item}}" postId="{{item.post_id}}" boardSlug="{{item.board_slug}}" context="mypage_scrap"/>
               </td>
-              <td class="px-4 py-3 text-center text-gray-600 dark:text-gray-300 whitespace-nowrap truncate">{{item.author_name ?? ''}}</td>
+              <td class="px-4 py-3 text-center text-gray-600 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.author_name ?? ''}}</td>
               <td class="px-4 py-3 text-center text-gray-500 dark:text-gray-300">{{item.comments_count ?? 0}}</td>
               <td class="px-4 py-3 text-center text-gray-500 dark:text-gray-300 whitespace-nowrap">{{item.scrapped_at ?? ''}}</td>
               <td class="px-4 py-3 text-center">
@@ -176,11 +176,11 @@
               </td>
               <td class="px-4 py-3 text-left text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{item.board_name ?? ''}}</td>
               <td class="px-4 py-3">
-                <span class="font-medium text-gray-700 dark:text-gray-300">{{item.title ?? ''}}</span>
+                <span class="font-medium text-gray-700 dark:text-gray-300">{{raw:item.title ?? ''}}</span>
                 <span data-if="{{!item.board_deleted}}" class="ml-2 text-xs font-semibold px-2 py-1 rounded text-yellow-950 dark:text-yellow-200 bg-yellow-50 dark:bg-yellow-900">$t:mypage.scrap.disabled_flag</span>
                 <span data-if="{{item.board_deleted}}" class="ml-2 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">$t:mypage.scrap.board_deleted_flag</span>
               </td>
-              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{item.author_name ?? ''}}</td>
+              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.author_name ?? ''}}</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300">{{item.comments_count ?? 0}}</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap">{{item.scrapped_at ?? ''}}</td>
               <td class="px-4 py-3 text-center">
@@ -220,7 +220,7 @@
                 <span class="italic text-gray-700 dark:text-gray-300">$t:mypage.scrap.deleted_post</span>
                 <span class="ml-2 text-xs font-semibold px-2 py-1 rounded text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-900">$t:mypage.scrap.deleted_flag</span>
               </td>
-              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{item.author_name ?? ''}}</td>
+              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.author_name ?? ''}}</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300">—</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap">{{item.scrapped_at ?? ''}}</td>
               <td class="px-4 py-3 text-center">
@@ -266,12 +266,12 @@
               <!-- 뱃지 + 제목 한 줄 -->
               <div class="flex items-center gap-2 mb-1">
                 <span class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-900">{{item.board_name ?? ''}}</span>
-                <h3 class="min-w-0 text-sm font-medium text-gray-900 dark:text-white truncate hover:underline">{{item.title ?? ''}}</h3>
+                <h3 class="min-w-0 text-sm font-medium text-gray-900 dark:text-white truncate hover:underline">{{raw:item.title ?? ''}}</h3>
                 <!-- 확장 자리 — 모바일 카드의 글 배지 자리(공개 #149). PC 표와 같은 이름이라 조각이 두 번 렌더되고 화면 폭에 따라 한쪽만 보인다 -->
                 <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_mobile_{{item.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{item}}" postId="{{item.post_id}}" boardSlug="{{item.board_slug}}" context="mypage_scrap"/>
               </div>
               <div class="flex items-center gap-3 text-xs text-muted">
-                <span>{{item.author_name ?? ''}}</span>
+                <span>{{raw:item.author_name ?? ''}}</span>
                 <span>$t:mypage.scrap.comments|count={{item.comments_count ?? 0}}</span>
                 <span class="text-muted">{{item.scrapped_at ?? ''}}</span>
               </div>
@@ -281,11 +281,11 @@
               <div class="flex items-center gap-2 mb-1 flex-wrap">
                 <span data-if="{{!item.board_deleted}}" class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">{{item.board_name ?? ''}}</span>
                 <span data-if="{{item.board_deleted}}" class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">$t:mypage.scrap.board_deleted_flag</span>
-                <h3 class="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{{item.title ?? ''}}</h3>
+                <h3 class="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{{raw:item.title ?? ''}}</h3>
                 <span data-if="{{!item.board_deleted}}" class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-yellow-950 dark:text-yellow-200 bg-yellow-50 dark:bg-yellow-900">$t:mypage.scrap.disabled_flag</span>
               </div>
               <div class="flex items-center gap-3 text-xs text-gray-700 dark:text-gray-300">
-                <span>{{item.author_name ?? ''}}</span>
+                <span>{{raw:item.author_name ?? ''}}</span>
                 <span>$t:mypage.scrap.comments|count={{item.comments_count ?? 0}}</span>
                 <span class="text-gray-700 dark:text-gray-300">{{item.scrapped_at ?? ''}}</span>
               </div>
@@ -300,7 +300,7 @@
               </div>
               <!-- 게시판째 지워진 글은 작성자도 null 로 온다 — 빈 칸이 gap 을 차지하지 않게 있을 때만 그린다 -->
               <div class="flex items-center gap-3 text-xs text-muted">
-                <span data-if="{{!!item.author_name}}">{{item.author_name ?? ''}}</span>
+                <span data-if="{{!!item.author_name}}">{{raw:item.author_name ?? ''}}</span>
                 <span>{{item.scrapped_at ?? ''}}</span>
               </div>
             </div>

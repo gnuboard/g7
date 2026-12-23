@@ -38,6 +38,7 @@ import { evaluateConditionBranches } from './helpers/ConditionEvaluator';
 import { addMissingLeafKeys, collectEmptyObjectNullTree, deepMergeState, isEmptyPlainObject } from './helpers/StateMerge';
 import { beginLoadingFlag, endLoadingFlag, makeLoadingFlagUpdater, pruneFinishedLoadingFlags } from './helpers/loadingFlags';
 import { isLayoutListenerResult } from './helpers/componentEventResult';
+import { isAuthoredTranslation, paramSourceOptions } from './helpers/translationParamSources';
 import { triggerModalParentUpdate } from './ParentContextProvider';
 import type { GlobalHeaderRule } from './LayoutLoader';
 import { IdentityGuardInterceptor } from '../identity/IdentityGuardInterceptor';
@@ -3190,7 +3191,7 @@ export class ActionDispatcher {
           break;
 
         case 'setError':
-          result = await this.handleSetError(resolvedTarget!, resolvedParams, context);
+          result = await this.handleSetError(resolvedTarget!, resolvedParams, context, action.target);
           break;
 
         case 'openModal':
@@ -3202,11 +3203,11 @@ export class ActionDispatcher {
           break;
 
         case 'showAlert':
-          result = await this.handleShowAlert(resolvedTarget!, context);
+          result = await this.handleShowAlert(resolvedTarget!, context, action.target);
           break;
 
         case 'toast':
-          result = await this.handleToast(resolvedParams, context);
+          result = await this.handleToast(resolvedParams, context, action.params?.message);
           break;
 
         case 'switch':
@@ -6383,23 +6384,24 @@ export class ActionDispatcher {
    * @param target 에러 메시지, 다국어 키, 또는 바인딩 표현식
    * @param params 추가 파라미터 (stateTarget: 'local' | 'global' | 'isolated')
    * @param context 액션 컨텍스트
+   * @param source 해석 전 target 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleSetError(
     target: string,
     params: any,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
+    // `{{}}` 는 executeAction 이 이미 값으로 바꿨다. 여기서 다시 풀면 값에 든 식(서버 메시지·사용자 입력)이 계산된다 (engine-v1.103.0)
     let errorMessage = target;
-
-    // {{}} 바인딩 처리 (예: {{error.message}}, {{response.error}})
-    errorMessage = this.resolveValue(errorMessage, context.data);
 
     // $t: 다국어 구문 처리
     if (this.translationEngine && this.translationContext && errorMessage.startsWith('$t:')) {
       errorMessage = this.translationEngine.resolveTranslations(
         errorMessage,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(errorMessage, source)
       );
     }
 
@@ -6699,10 +6701,12 @@ export class ActionDispatcher {
    *
    * @param target 알림 메시지
    * @param context 액션 컨텍스트
+   * @param source 해석 전 target 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleShowAlert(
     target: string,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
     let message = target;
 
@@ -6711,7 +6715,8 @@ export class ActionDispatcher {
       message = this.translationEngine.resolveTranslations(
         target,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(target, source)
       );
     }
 
@@ -6725,10 +6730,12 @@ export class ActionDispatcher {
    *
    * @param params 토스트 파라미터 (type, message, icon, duration)
    * @param context 액션 컨텍스트
+   * @param source 해석 전 message 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleToast(
     params: Record<string, any>,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
     const { type = 'info', message, icon, duration } = params;
 
@@ -6759,7 +6766,8 @@ export class ActionDispatcher {
       resolvedMessage = this.translationEngine.resolveTranslations(
         message,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(message, source)
       );
     }
 
@@ -8678,7 +8686,7 @@ export class ActionDispatcher {
    * {{}} 표현식을 평가합니다.
    *
    * DataBindingEngine.evaluateExpression을 사용하여 $t: 토큰 등을 올바르게 처리합니다.
-   * 평가 결과가 $t:로 시작하는 문자열이면 번역을 수행합니다.
+   * 평가 결과가 식에 적힌 `$t:` 문구면 번역을 수행합니다. 데이터에서 온 `$t:` 글자는 번역하지 않습니다.
    *
    * @param expr 표현식 문자열
    * @param dataContext 데이터 컨텍스트
@@ -8786,12 +8794,17 @@ export class ActionDispatcher {
         logger.log('[evaluateExpression] result:', result);
       }
 
-      // 결과가 $t:로 시작하는 문자열이면 번역 수행
-      if (typeof result === 'string' && result.startsWith('$t:') && this.translationEngine && this.translationContext) {
+      // 결과가 식에 적힌 `$t:` 문구면 번역한다. 데이터에서 온 `$t:` 글자(회원 이름·입력 이벤트 값·검색어)는 그대로 둔다 —
+      // 번역하면 바뀐 값이 상태·요청 본문에 담겨 표시 자리의 `raw:` 로도 원문을 되살리지 못한다 (engine-v1.103.0)
+      if (
+        typeof result === 'string' && result.startsWith('$t:') && isAuthoredTranslation(result, expression)
+        && this.translationEngine && this.translationContext
+      ) {
         return this.translationEngine.resolveTranslations(
           result,
           this.translationContext,
-          dataContext
+          dataContext,
+          paramSourceOptions(result, `{{${expression}}}`)
         );
       }
 
@@ -8963,7 +8976,12 @@ export class ActionDispatcher {
     let message = String(this.resolveValue(confirmDef, data) ?? '');
     // $t: 다국어 구문 처리
     if (this.translationEngine && this.translationContext && message.startsWith('$t:')) {
-      message = this.translationEngine.resolveTranslations(message, this.translationContext, data);
+      message = this.translationEngine.resolveTranslations(
+        message,
+        this.translationContext,
+        data,
+        paramSourceOptions(message, confirmDef)
+      );
     }
 
     return message.trim() === '' ? null : message;

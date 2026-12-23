@@ -3120,7 +3120,7 @@
                                             "type": "search",
                                             "id": "hero_filter_search",
                                             "className": "hs:px-3 hs:py-2 hs:bg-white hs:dark:bg-gray-700 hs:border hs:border-gray-300 hs:dark:border-gray-600 hs:rounded-lg hs:text-sm",
-                                            "value": "{{_local.filter.search}}",
+                                            "value": "{{raw:_local.filter.search}}",
                                             "placeholder": "$t:sirsoft-hero_section.admin.list.search_placeholder"
                                         }
                                     }

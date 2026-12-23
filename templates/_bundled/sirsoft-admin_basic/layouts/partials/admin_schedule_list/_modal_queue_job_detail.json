@@ -422,7 +422,7 @@
                             "props": {
                                 "className": "mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg"
                             },
-                            "text": "{{_global.queueJobDetailKind === 'failed' ? (_global.queueJobDetail?.exception ?? _global.queueJobDetail?.exception_summary ?? '') : ((_global.queueJobDetail?.exception_class ?? '') + '\\n' + (_global.queueJobDetail?.exception_message ?? ''))}}"
+                            "text": "{{raw:_global.queueJobDetailKind === 'failed' ? (_global.queueJobDetail?.exception ?? _global.queueJobDetail?.exception_summary ?? '') : ((_global.queueJobDetail?.exception_class ?? '') + '\\n' + (_global.queueJobDetail?.exception_message ?? ''))}}"
                         }
                     ]
                 },

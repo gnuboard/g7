@@ -91,7 +91,7 @@
       </div>
     </div>
     <div data-ref="order_datagrid_card" class="ecommerce:p-0">
-      <data-grid data-type="composite" data-ref="order_datagrid" pageHref="/admin/ecommerce/orders?page={page}" :pageHrefMergeQuery="true" rowLabelField="order_number" data="{{orders?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{(_local.visibleColumns || []).filter(f => f !== 'desired_delivery_date' || orders?.data?.desired_delivery_enabled)}}" :responsiveBreakpoint="768" emptyMessage="{{orders === undefined ? '' : $t('sirsoft-ecommerce.admin.order.message.no_orders')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{orders?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{orders?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{orders?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
+      <data-grid data-type="composite" data-ref="order_datagrid" pageHref="/admin/ecommerce/orders?page={page}" :pageHrefMergeQuery="true" rowLabelField="order_number" data="{{raw:orders?.data?.data || []}}" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :showColumnSelector="false" selectedCountText="" visibleColumns="{{(_local.visibleColumns || []).filter(f => f !== 'desired_delivery_date' || orders?.data?.desired_delivery_enabled)}}" :responsiveBreakpoint="768" emptyMessage="{{orders === undefined ? '' : $t('sirsoft-ecommerce.admin.order.message.no_orders')}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{orders?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{orders?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{orders?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true">
         <blur-until-loaded sources="orders"/>
         <column field="no" header="NO" width="60px" :sortable="false" :required="false">
           <cell>
@@ -132,7 +132,7 @@
                 <div data-if="{{row.first_option?.product_option_name}}" class="ecommerce-text-tertiary">{{row.first_option?.product_option_name}}</div>
                 <!-- 추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2) -->
                 <div data-if="{{row.first_option?.additional_options_summary}}" class="ecommerce-text-tertiary ecommerce:text-xs">
-                  <span>{{row.first_option?.additional_options_summary?.label}}</span>
+                  <span>{{raw:row.first_option?.additional_options_summary?.label}}</span>
                   <span data-if="{{(row.first_option?.additional_options_summary?.extra_count ?? 0) > 0}}" class="ecommerce:ml-1">$t:defer:sirsoft-ecommerce.admin.order.product.more|count={{row.first_option.additional_options_summary.extra_count}}</span>
                 </div>
               </div>
@@ -199,10 +199,10 @@
               <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors">
                 <icon data-if="{{!!row.user?.uuid}}" name="fa-regular fa-user" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
                 <div class="ecommerce:min-w-0 ecommerce:flex-1">
-                  <span data-if="{{!!row.user?.uuid}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{row.address?.orderer_name || row.user?.name}}</span>
-                  <span data-if="{{!row.user?.uuid}}" class="ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block">{{row.address?.orderer_name || row.user?.name}}</span>
+                  <span data-if="{{!!row.user?.uuid}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{raw:row.address?.orderer_name || row.user?.name}}</span>
+                  <span data-if="{{!row.user?.uuid}}" class="ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block">{{raw:row.address?.orderer_name || row.user?.name}}</span>
                   <!-- 실명 보조 줄 — 서버가 회원의 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. 이 칸은 주문서에 적힌 주문자 이름을 먼저 보이므로, 그 이름이 실명과 같으면 같은 글자를 두 번 적지 않는다. -->
-                  <span data-if="{{!!row.user?.real_name &amp;&amp; row.user?.real_name !== (row.address?.orderer_name || row.user?.name)}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block">{{row.user?.real_name}}</span>
+                  <span data-if="{{!!row.user?.real_name &amp;&amp; row.user?.real_name !== (row.address?.orderer_name || row.user?.name)}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}" class="ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block">{{raw:row.user?.real_name}}</span>
                   <!-- 첫구매 표시 -->
                   <span data-if="{{row.is_first_order}}" class="ecommerce:text-xs ecommerce:text-emerald-700 ecommerce:dark:text-emerald-400">$t:sirsoft-ecommerce.admin.order.column.first_order</span>
                 </div>

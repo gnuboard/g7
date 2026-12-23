@@ -220,7 +220,7 @@
               </radio-group>
             </form-field>
             <form-field data-type="composite" data-ref="field_member" data-if="{{_local.form?.recipient_type === 'member'}}" label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" :required="true" error="{{_local.errors?.user_uuid?.[0] ?? (_local.errorCode === 'member_not_found' ? $t('sirsoft-ecommerce.admin.personal_payment_create.error_code.member_not_found') : '')}}">
-              <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" options="{{_local.memberSearchResults ?? []}}" value="{{_local.form?.user_uuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_initial" class="ecommerce:w-full ecommerce:max-w-full">
+              <searchable-dropdown data-type="composite" data-ref="member_searchable_dropdown" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" options="{{raw:_local.memberSearchResults ?? []}}" value="{{_local.form?.user_uuid || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_search_initial" class="ecommerce:w-full ecommerce:max-w-full">
                 <on event="onSearch">
                   <!-- 회원 검색 — 주문 목록 주문자 필터와 같은 코어 회원 검색(탈퇴 회원 제외). 연락처 스냅숏을 채우려고 원본 행도 따로 둔다. 빈 검색어는 부르지 않는다(422) -->
                   <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/admin/users/search" method="GET">
@@ -254,8 +254,8 @@
                 </span>
                 <div class="ecommerce:min-w-0">
                   <div class="ecommerce:text-xs ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.personal_payment_create.field.selected_member</div>
-                  <div class="ecommerce:font-medium ecommerce-text-heading">{{_local.selectedMember?.name || _local.form?.recipient_name || ''}}</div>
-                  <div data-if="{{!!_local.selectedMember?.email}}" class="ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">{{_local.selectedMember?.email}}</div>
+                  <div class="ecommerce:font-medium ecommerce-text-heading">{{raw:_local.selectedMember?.name || _local.form?.recipient_name || ''}}</div>
+                  <div data-if="{{!!_local.selectedMember?.email}}" class="ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate">{{raw:_local.selectedMember?.email}}</div>
                 </div>
               </div>
               <p class="ecommerce-text-secondary ecommerce:text-xs ecommerce:mt-3">$t:sirsoft-ecommerce.admin.personal_payment_create.field.member_snapshot_hint</p>

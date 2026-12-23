@@ -389,7 +389,7 @@
                                                                                 "data-label": "$t:sirsoft-sso.admin.user_tab.attribute_value",
                                                                                 "className": "sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all"
                                                                             },
-                                                                            "text": "{{attribute.value ?? '-'}}"
+                                                                            "text": "{{raw:attribute.value ?? '-'}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",

@@ -325,7 +325,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_name}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_name}}"
                                                     }
                                                 ]
                                             },
@@ -350,7 +350,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_account}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_account}}"
                                                     }
                                                 ]
                                             },
@@ -375,7 +375,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_holder}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_holder}}"
                                                     }
                                                 ]
                                             },
@@ -402,7 +402,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.depositor_name}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.depositor_name}}"
                                                     }
                                                 ]
                                             },
@@ -572,7 +572,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.vbank_holder}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.vbank_holder}}"
                                                     }
                                                 ]
                                             },
@@ -859,7 +859,7 @@
                                                                                 "props": {
                                                                                     "className": "text-xs text-muted"
                                                                                 },
-                                                                                "text": "{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                                                                                "text": "{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                                                                             }
                                                                         ]
                                                                     },
@@ -1005,7 +1005,7 @@
                                                                 "props": {
                                                                     "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{extraField.display_value}}"
+                                                                "text": "{{raw:extraField.display_value}}"
                                                             }
                                                         ]
                                                     }
@@ -1035,7 +1035,7 @@
                                                 "props": {
                                                     "className": "text-gray-700 dark:text-gray-300"
                                                 },
-                                                "text": "{{orderData?.data?.shipping_address?.recipient_name}} ({{orderData?.data?.shipping_address?.recipient_phone}})"
+                                                "text": "{{raw:orderData?.data?.shipping_address?.recipient_name}} ({{raw:orderData?.data?.shipping_address?.recipient_phone}})"
                                             },
                                             {
                                                 "comment": "국내 주소",
@@ -1045,10 +1045,10 @@
                                                 "props": {
                                                     "className": "text-gray-600 dark:text-gray-400 text-sm"
                                                 },
-                                                "text": "({{orderData?.data?.shipping_address?.zipcode}}) {{orderData?.data?.shipping_address?.address}} {{orderData?.data?.shipping_address?.address_detail}}"
+                                                "text": "({{raw:orderData?.data?.shipping_address?.zipcode}}) {{raw:orderData?.data?.shipping_address?.address}} {{raw:orderData?.data?.shipping_address?.address_detail}}"
                                             },
                                             {
-                                                "comment": "해외 주소",
+                                                "comment": "해외 주소 — 주문 응답은 해외 칸을 address_line_*·intl_* 로 준다. 국내 칸(address·zipcode)은 비어 있다",
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "if": "{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') !== 'KR'}}",
@@ -1059,12 +1059,12 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.address}}"
+                                                        "text": "{{raw:[orderData?.data?.shipping_address?.address_line_1 || orderData?.data?.shipping_address?.address, orderData?.data?.shipping_address?.address_line_2].filter(Boolean).join(' ')}}"
                                                     },
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.city}}, {{orderData?.data?.shipping_address?.state}} {{orderData?.data?.shipping_address?.zipcode}}"
+                                                        "text": "{{raw:[[orderData?.data?.shipping_address?.intl_city, orderData?.data?.shipping_address?.intl_state].filter(Boolean).join(', '), orderData?.data?.shipping_address?.intl_postal_code].filter(Boolean).join(' ')}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1150,7 +1150,7 @@
                                                                 "props": {
                                                                     "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{extraField.display_value}}"
+                                                                "text": "{{raw:extraField.display_value}}"
                                                             }
                                                         ]
                                                     }

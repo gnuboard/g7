@@ -464,7 +464,7 @@
                                             },
                                             "props": {
                                                 "src": "{{user.data?.avatar}}",
-                                                "fallbackText": "{{user.data?.name?.charAt(0) ?? 'U'}}",
+                                                "fallbackText": "{{raw:user.data?.name?.charAt(0) ?? 'U'}}",
                                                 "size": "xl",
                                                 "showDeleteButton": true,
                                                 "confirmDelete": true,
@@ -641,7 +641,7 @@
                                                     "props": {
                                                         "type": "email",
                                                         "aria-label": "$t:mypage.profile.email",
-                                                        "value": "{{user.data?.email}}",
+                                                        "value": "{{raw:user.data?.email}}",
                                                         "readOnly": true,
                                                         "className": "w-full px-4 py-2.5 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-muted cursor-not-allowed"
                                                     }
@@ -750,7 +750,7 @@
                                                 "value": "{{(profileFields?.data?.display_name?.options ?? []).some(function(o) { return o.value === _local.profileEditForm?.display_name_kind; }) ? _local.profileEditForm?.display_name_kind : ''}}",
                                                 "disabled": "{{_local.isSavingProfile}}",
                                                 "className": "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500",
-                                                "options": "{{[{ value: '', label: $t('member.display_name.option_default', { label: profileFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((profileFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}"
+                                                "options": "{{raw:[{ value: '', label: $t('member.display_name.option_default', { label: profileFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((profileFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}"
                                             }
                                         },
                                         {
@@ -772,7 +772,7 @@
                                             "props": {
                                                 "className": "text-xs text-muted break-words"
                                             },
-                                            "text": "{{$t('member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}"
+                                            "text": "{{raw:$t('member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}"
                                         },
                                         {
                                             "id": "profile_display_name_nickname_required",

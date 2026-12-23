@@ -61,10 +61,15 @@ function byId(node: unknown, id: string): Json {
 function evaluate(binding: string, ctx: Record<string, unknown>): any {
   const m = /^\{\{([\s\S]*)\}\}$/.exec(String(binding).trim());
   expect(m, `바인딩 식이 아닙니다: ${binding}`).not.toBeNull();
-  const keys = Object.keys(ctx);
+  // `$t(키, 인자)` 는 고른 키와 인자를 그대로 적어 돌려준다 — 번역 결과가 아니라 무엇을 골랐는지를 본다
+  const scope: Record<string, unknown> = {
+    $t: (key: string, params: Record<string, unknown> = {}) => `$t:${key}${Object.entries(params).map(([name, value]) => `|${name}=${value}`).join('')}`,
+    ...ctx,
+  };
+  const keys = Object.keys(scope);
   // eslint-disable-next-line @typescript-eslint/no-implied-eval, no-new-func
   const fn = new Function(...keys, `return (${m![1]});`);
-  return fn(...keys.map((k) => ctx[k]));
+  return fn(...keys.map((k) => scope[k]));
 }
 
 describe('역할 목록 — 보호 역할', () => {

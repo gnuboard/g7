@@ -45,6 +45,9 @@ class ExpressionEvaluator
      */
     private const TRANSLATION_TOKEN_PATTERN = '/\$t:(?:defer:)?([\w.\-]+(?:\|[\w.\-]+=[\w.\-{}]+)*)/';
 
+    /** `raw:` 바인딩 값을 번역하는 동안 대신 넣어 두는 자리 표식 (U+FDD2, 브라우저 `RAW_PLACEHOLDER_MARKER` 와 같은 글자) */
+    private const RAW_PLACEHOLDER = "\u{FDD2}";
+
     /**
      * 평가기를 생성합니다.
      *
@@ -162,7 +165,7 @@ class ExpressionEvaluator
         if ($this->isBooleanExpression($expr)) {
             $value = $this->resolveToValue($expr, $context);
 
-            return is_string($value) && ! $rawExempt ? $this->translateInlineTokens($value, $context) : $value;
+            return is_string($value) && ! $rawExempt ? $this->translateInlineTokens($value, $context, $trimmed) : $value;
         }
 
         // 연산자/함수 호출/리터럴/묶음 뒤 접근/백틱 문자열이 포함된 표현식은 resolveToValue로 처리
@@ -414,23 +417,23 @@ class ExpressionEvaluator
     {
         // $t: 번역 키 처리 (전체가 $t:로 시작하는 경우) — 인자 식의 계산 오류는 이 값에만 가둔다(7.2.3)
         if (str_starts_with($expression, '$t:')) {
-            return (string) $this->guard($expression, fn () => $this->resolveTranslation($expression, $context), '');
+            return (string) $this->guard($expression, fn () => $this->resolveTranslation($expression, $context, $expression), '');
         }
 
         // raw: 접두사(번역 면제 바인딩)를 벗기고 후처리 대상에서 제외한다.
         // React 는 `{{raw:expr}}` 의 접두사를 떼고 평가한 뒤 결과의 `$t:` 토큰을
         // 번역하지 않는다(rawMarkers). 여기서 접두사를 그대로 두면 콜론이 식의
         // 일부로 파싱되어 평가가 실패하고, 봇 화면에서만 값이 사라진다.
-        $rawExempt = false;
+        $rawValues = [];
         $hasEmptyBinding = false;
 
         // {{binding | pipe}} 패턴 치환 (파이프 표현식 지원) — 바인딩 하나의 계산 오류는 그 바인딩(빈 글자)에만 가둔다.
         // 백틱 문자열 안의 `}}` 는 바인딩 끝이 아니다(7.2.3).
-        $result = ExpressionScanner::replaceBindings($expression, function ($matches) use ($context, &$rawExempt, &$hasEmptyBinding) {
+        $result = ExpressionScanner::replaceBindings($expression, function ($matches) use ($context, &$rawValues, &$hasEmptyBinding) {
             $expr = trim($matches[1]);
 
-            if (str_starts_with($expr, self::RAW_PREFIX)) {
-                $rawExempt = true;
+            $isRaw = str_starts_with($expr, self::RAW_PREFIX);
+            if ($isRaw) {
                 $expr = trim(substr($expr, strlen(self::RAW_PREFIX)));
             }
 
@@ -438,14 +441,25 @@ class ExpressionEvaluator
             if ($value === '') {
                 $hasEmptyBinding = true;
             }
+            if ($isRaw) {
+                $rawValues[] = $value;
+
+                return self::RAW_PLACEHOLDER.(count($rawValues) - 1).self::RAW_PLACEHOLDER;
+            }
 
             return $value;
         });
 
         // 인라인 $t:key 토큰 해석 ({{}} 외부 텍스트 내 $t:key|param=value 패턴)
-        // raw: 바인딩 결과는 번역 면제 — React 와 동일하게 토큰을 그대로 둔다.
-        if (! $rawExempt) {
-            $result = (string) $this->guard($expression, fn () => $this->translateInlineTokens($result, $context), $result);
+        // raw: 바인딩 값은 번역 면제 — 자리 표식으로 바꿔 두고 바깥 글자만 번역한 뒤 되돌린다. React 의 혼합 보간과 같다.
+        // 종전에는 raw: 가 하나라도 있으면 전체를 번역하지 않아 옆에 적힌 `$t:` 문구가 키 그대로 나갔다(7.2.3)
+        $result = (string) $this->guard($expression, fn () => $this->translateInlineTokens($result, $context, $expression), $result);
+        if ($rawValues !== []) {
+            $result = (string) preg_replace_callback(
+                '/'.self::RAW_PLACEHOLDER.'(\d+)'.self::RAW_PLACEHOLDER.'/',
+                static fn (array $m): string => $rawValues[(int) $m[1]] ?? '',
+                $result
+            );
         }
 
         // 후처리: 빈 {{}} 치환으로 남은 고립된 연산자/부호 정리 (예: "+{{미지원식()}}" → "")
@@ -466,11 +480,15 @@ class ExpressionEvaluator
      * 동일한 키로 취급합니다 — SEO는 서버에서 한 번에 해석하므로 지연 개념이
      * 없고, `defer:` 를 키에 포함시키면 사전 조회가 실패해 빈 문자열이 됩니다.
      *
+     * 인자 값의 `{{식}}` 은 해석 전 원문(`$source`)에 글자 그대로 있을 때만 계산한다 — 데이터에서 온 식은 글자로 남긴다
+     * (브라우저 engine-v1.103.0 과 같은 규칙, 7.2.3).
+     *
      * @param  string  $expression  번역 표현식 ($t:key, $t:defer:key 또는 $t:key|param=value)
      * @param  array  $context  데이터 컨텍스트 (파라미터 값의 {{}} 표현식 해석용)
+     * @param  mixed  $source  해석 전 원문 (레이아웃·설정에 적힌 글자 또는 배열). 없으면 식을 계산하지 않는다
      * @return string 번역된 문자열
      */
-    private function resolveTranslation(string $expression, array $context = []): string
+    private function resolveTranslation(string $expression, array $context = [], mixed $source = null): string
     {
         $key = substr($expression, 3);
 
@@ -505,7 +523,12 @@ class ExpressionEvaluator
 
                     // {{}} 표현식이 포함된 파라미터 값을 해석 (파이프 포함 — evaluate() 와 같은 바인딩 규칙)
                     if (str_contains($paramValue, '{{') && ! empty($context)) {
-                        $paramValue = (string) preg_replace_callback('/\{\{(?:[^}]|\}(?!\}))*\}\}/', function ($m) use ($context) {
+                        $sources = self::paramSources($source);
+                        $paramValue = (string) preg_replace_callback('/\{\{(?:[^}]|\}(?!\}))*\}\}/', function ($m) use ($context, $sources) {
+                            if (! isset($sources[$m[0]])) {
+                                return $m[0];
+                            }
+
                             $expr = trim(substr($m[0], 2, -2));
 
                             if (str_starts_with($expr, self::RAW_PREFIX)) {
@@ -549,9 +572,10 @@ class ExpressionEvaluator
      * @param  mixed  $value  번역할 값 (문자열·배열·스칼라)
      * @param  array  $context  데이터 컨텍스트 (번역 인자의 `{{}}` 해석용)
      * @param  bool  $rawExempt  번역 면제 바인딩(`{{raw:…}}`)의 결과인지 — 호출자가 원문으로 판정해 넘긴다
+     * @param  mixed  $source  해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다. 없으면 계산하지 않는다 (7.2.3)
      * @return mixed 번역된 값 (구조·타입 보존)
      */
-    public function resolveTranslationsDeep(mixed $value, array $context = [], bool $rawExempt = false): mixed
+    public function resolveTranslationsDeep(mixed $value, array $context = [], bool $rawExempt = false, mixed $source = null): mixed
     {
         if (is_string($value)) {
             if ($rawExempt || ! str_contains($value, '$t:') || self::isJsonShapedString($value)) {
@@ -559,7 +583,7 @@ class ExpressionEvaluator
             }
 
             // 번역 인자 식의 계산 오류는 이 값에만 가둔다 — 원문을 그대로 둔다(7.2.3)
-            return $this->guard($value, fn () => $this->translateInlineTokens($value, $context), $value);
+            return $this->guard($value, fn () => $this->translateInlineTokens($value, $context, $source), $value);
         }
 
         if (is_array($value)) {
@@ -569,7 +593,7 @@ class ExpressionEvaluator
 
             $result = [];
             foreach ($value as $key => $item) {
-                $result[$key] = $this->resolveTranslationsDeep($item, $context, $rawExempt);
+                $result[$key] = $this->resolveTranslationsDeep($item, $context, $rawExempt, $source);
             }
 
             return $result;
@@ -584,8 +608,8 @@ class ExpressionEvaluator
      * 봇 화면은 접두사를 `evaluate()`·`evaluateRaw()` 가 **소비**하고 깨끗한 값을 돌려주므로
      * 하류 값에는 표식이 남지 않는다(브라우저처럼 표식 문자를 심으면 raw 결과의 exact-string
      * 계약이 깨진다). 그래서 호출자가 바인딩 전 **원문**으로 이 판정을 하고 결과를
-     * `resolveTranslationsDeep()` 에 넘긴다. 판정 기준은 `evaluate()` 의 면제 판정과 같다
-     * — 바인딩 하나라도 `raw:` 로 시작하면 면제다(두 경로가 어긋나지 않게).
+     * `resolveTranslationsDeep()` 에 넘긴다. 바인딩 하나라도 `raw:` 로 시작하면 면제다 — 다른
+     * 글자와 섞인 값의 바깥 문구는 `evaluate()` 가 이미 번역했으므로 여기서 다시 번역하지 않는다.
      *
      * @param  mixed  $expression  prop 원문
      * @return bool 번역 면제 바인딩이면 true
@@ -650,17 +674,44 @@ class ExpressionEvaluator
      *
      * @param  string  $text  번역할 문자열
      * @param  array  $context  데이터 컨텍스트 (번역 인자의 `{{}}` 해석용)
+     * @param  mixed  $source  해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다
      * @return string 번역된 문자열
      */
-    private function translateInlineTokens(string $text, array $context): string
+    private function translateInlineTokens(string $text, array $context, mixed $source = null): string
     {
         if (! str_contains($text, '$t:')) {
             return $text;
         }
 
-        return (string) preg_replace_callback(self::TRANSLATION_TOKEN_PATTERN, function ($matches) use ($context) {
-            return $this->resolveTranslation('$t:'.$matches[1], $context);
+        return (string) preg_replace_callback(self::TRANSLATION_TOKEN_PATTERN, function ($matches) use ($context, $source) {
+            return $this->resolveTranslation('$t:'.$matches[1], $context, $source);
         }, $text);
+    }
+
+    /**
+     * 해석 전 원문에서 번역 인자로 계산해도 되는 `{{식}}` 목록을 모읍니다 (브라우저 `collectParamSources` 의 짝).
+     *
+     * 식 안의 글자에 든 안쪽 식도 모으도록 여는 괄호마다 본다. 바인딩 결과를 넘기면 막으려던 식이 목록에 들어가므로
+     * 반드시 해석 전 원문을 넘긴다.
+     *
+     * @param  mixed  $source  원문 글자, 또는 원문이 든 배열
+     * @return array<string, true> 식 글자 → true
+     *
+     * @since 7.2.3
+     */
+    private static function paramSources(mixed $source): array
+    {
+        if (is_array($source)) {
+            return array_merge([], ...array_map(self::paramSources(...), array_values($source)));
+        }
+
+        if (! is_string($source) || ! str_contains($source, '$t:') || ! str_contains($source, '{{')) {
+            return [];
+        }
+
+        preg_match_all('/(?=(\{\{(?:[^}]|\}(?!\}))*\}\}))/', $source, $matches);
+
+        return array_fill_keys($matches[1], true);
     }
 
     /**

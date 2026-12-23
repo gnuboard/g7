@@ -486,7 +486,7 @@
                                 "aria-label": "$t:shop.checkout.depositor_name",
                                 "type": "text",
                                 "name": "depositor_name",
-                                "value": "{{_local.depositorName ?? _local.orderer?.name ?? ''}}",
+                                "value": "{{raw:_local.depositorName ?? _local.orderer?.name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.depositor_name_placeholder",
                                 "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }
@@ -581,7 +581,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:shop.checkout.refund_bank_account_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -610,7 +610,7 @@
                             "props": {
                                 "type": "text",
                                 "name": "refund_bank_holder",
-                                "value": "{{_local.refundBankHolder ?? ''}}",
+                                "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                 "placeholder": "$t:shop.checkout.refund_bank_holder_placeholder",
                                 "className": "w-full mt-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }
@@ -709,7 +709,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
-                                                    "comment": "계좌 객체를 통째로 담는다 — 주문 생성 때 은행코드·계좌번호·예금주를 함께 보내기 때문",
+                                                    "comment": "계좌 객체를 통째로 담는다 — 주문 생성 때 은행코드·계좌번호·예금주를 함께 보내기 때문. 고른 표시도 세 값을 모두 견준다 —\n                     은행코드만 보면 같은 은행 계좌가 함께 켜지고, 거절 뒤 바뀐 계좌가 고르지 않았는데 고른 것으로 보인다",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {
@@ -720,7 +720,7 @@
                                             ],
                                             "props": {
                                                 "type": "button",
-                                                "className": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'w-full p-3 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-left' : 'w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                                                "className": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'w-full p-3 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-left' : 'w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-gray-700'}}"
                                             },
                                             "children": [
                                                 {
@@ -736,9 +736,9 @@
                                                             "type": "basic",
                                                             "name": "Icon",
                                                             "props": {
-                                                                "name": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'circle-check' : 'circle'}}",
-                                                                "iconStyle": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'solid' : 'regular'}}",
-                                                                "className": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'text-xl text-blue-500 dark:text-blue-400 flex-shrink-0' : 'text-xl text-muted flex-shrink-0'}}"
+                                                                "name": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'circle-check' : 'circle'}}",
+                                                                "iconStyle": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'solid' : 'regular'}}",
+                                                                "className": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'text-xl text-blue-500 dark:text-blue-400 flex-shrink-0' : 'text-xl text-muted flex-shrink-0'}}"
                                                             }
                                                         },
                                                         {
@@ -847,7 +847,7 @@
                                 "aria-label": "$t:shop.checkout.depositor_name",
                                 "type": "text",
                                 "name": "depositor_name",
-                                "value": "{{_local.depositorName ?? _computed.ordererDefaults?.name ?? ''}}",
+                                "value": "{{raw:_local.depositorName ?? _computed.ordererDefaults?.name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.depositor_name_placeholder",
                                 "className": "{{_local.errors?.depositor_name ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -951,7 +951,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:shop.checkout.refund_bank_account_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -980,7 +980,7 @@
                             "props": {
                                 "type": "text",
                                 "name": "refund_bank_holder",
-                                "value": "{{_local.refundBankHolder ?? ''}}",
+                                "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                 "placeholder": "$t:shop.checkout.refund_bank_holder_placeholder",
                                 "className": "w-full mt-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }

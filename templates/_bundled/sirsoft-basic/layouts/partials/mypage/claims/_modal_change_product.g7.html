@@ -63,7 +63,7 @@
             </select>
             <div data-if="{{(claimAddGroup.values ?? []).find(v => v.id === Number(_local.changeProductAdditionalSelections?.[claimAddGroup.id]))?.allow_custom_text === true}}" class="mt-2">
               <!-- 직접입력 글 — 공백만 남기면 그 그룹의 글을 null 로 지워 빈 글이 신청서에 실리지 않게 한다(키를 빼면 deep 병합이 앞 글을 남긴다 — 7.1.1). 적용하면 글은 추가옵션 이름 옆 괄호로 붙어 신청서 줄에 보인다. -->
-              <input type="text" aria-label="$t:common.row_cell|row={{claimAddGroup.name ?? ''}}|column={{$t('shop.additional_option_custom_text_label')}}" :maxLength="255" value="{{_local.changeProductAdditionalTexts?.[claimAddGroup.id] ?? ''}}" placeholder="$t:shop.additional_option_custom_text_placeholder" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+              <input type="text" aria-label="$t:common.row_cell|row={{claimAddGroup.name ?? ''}}|column={{$t('shop.additional_option_custom_text_label')}}" :maxLength="255" value="{{raw:_local.changeProductAdditionalTexts?.[claimAddGroup.id] ?? ''}}" placeholder="$t:shop.additional_option_custom_text_placeholder" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
                 <on type="input">
                   <set-state target="_local" changeProductAdditionalTexts="{{Object.assign({}, _local.changeProductAdditionalTexts ?? {}, { [claimAddGroup.id]: $event.target.value.trim() === '' ? null : $event.target.value })}}"/>
                 </on>

@@ -419,7 +419,7 @@
       <div data-ref="placement_add_content" class="page:flex page:flex-col page:gap-3">
         <p class="page-text-label-subtle">{{$t('sirsoft-page.admin.placement.add_modal.description', {position: _computed.currentDef ? (_computed.currentDef.label_key ? $t(_computed.currentDef.label_key) : (_computed.currentDef.label ?? _computed.currentDef.key)) : ''})}}</p>
         <div class="page:flex page:gap-2">
-          <input data-ref="placement_add_keyword" data-testid="page-placement-add-keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-page.admin.placement.add_modal.search_label" placeholder="$t:sirsoft-page.admin.placement.add_modal.search_placeholder" value="{{_global.pagePlacementAdd?.keyword ?? ''}}" class="page-input page:flex-1 page:min-w-[120px]">
+          <input data-ref="placement_add_keyword" data-testid="page-placement-add-keyword" type="text" :autoBinding="false" aria-label="$t:sirsoft-page.admin.placement.add_modal.search_label" placeholder="$t:sirsoft-page.admin.placement.add_modal.search_placeholder" value="{{raw:_global.pagePlacementAdd?.keyword ?? ''}}" class="page-input page:flex-1 page:min-w-[120px]">
             <on type="change">
               <!-- 검색어를 쌓아만 둔다 — 찾기는 Enter 나 찾기 단추가 한다 -->
               <set-state target="global" pagePlacementAdd.keyword="{{$event.target.value}}"/>

@@ -60,7 +60,7 @@ describe('관리자 헤더 사용자 사진·로고 썸네일', () => {
     const img = byId(layout, 'user_avatar_img');
     expect(img?.props?.loading).toBe('eager');
     // 대체 문구는 옆 이름 줄과 같이 표시 이름을 먼저 읽는다
-    expect(img?.props?.alt).toBe("{{current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}");
+    expect(img?.props?.alt).toBe("{{raw:current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}");
     expect(String(img?.props?.alt)).not.toContain("'User'");
   });
 

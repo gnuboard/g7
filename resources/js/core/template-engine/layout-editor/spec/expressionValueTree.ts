@@ -138,6 +138,11 @@ export interface ParsedValue {
   decomposed: boolean;
   /** 원문 — 입력 그대로(라운드트립 비교 기준) */
   original: string;
+  /**
+   * 번역 면제 식(`{{raw:…}}`)인지. 트리의 리프는 `raw:` 없이 다루고, 다시 쓸 때 `serializeValueNode` 의
+   * `raw` 로 넘겨 접두사를 되살린다.
+   */
+  raw?: boolean;
 }
 
 /**
@@ -344,14 +349,26 @@ export function parseExpressionValue(value: unknown): ParsedValue {
     return { node: { kind: 'leaf', text: original }, decomposed: false, original };
   }
 
+  // 번역 면제 식 — 접두사를 떼고, 이 안의 문구 표기 `$t('키', {…})` 를 리프가 다루는 `$t:키|…` 로 바꿔 분해한다.
+  const raw = RAW_PREFIX_RE.test(inner);
+  const body = raw ? inner.replace(RAW_PREFIX_RE, '') : inner;
+  const rawFlag = raw ? { raw } : {};
+
   let tree: ValueNode | null;
   try {
-    tree = parseExpr(inner);
+    tree = parseExpr(raw ? translateCallsToKeys(body) : body);
   } catch {
     tree = null;
   }
   if (tree === null) {
-    return { node: { kind: 'raw', source: inner }, decomposed: false, original };
+    return { node: { kind: 'raw', source: inner }, decomposed: false, original, ...rawFlag };
+  }
+
+  // `{{raw:경로}}` 는 원문 그대로 단일 바인딩(D). 그 밖의 리프(`{{raw:$t('키')}}`·리터럴)는 원문을 지켜 잠근다.
+  if (raw && tree.kind === 'leaf') {
+    return isSingleBindingLeaf(tree)
+      ? { node: { kind: 'leaf', text: original }, decomposed: false, original, raw }
+      : { node: { kind: 'raw', source: inner }, decomposed: false, original, raw };
   }
 
   // 단일 경로 바인딩(D)은 leaf 1개로 환원 → 분해할 게 없으니 decomposed:false(기존 위젯).
@@ -368,16 +385,16 @@ export function parseExpressionValue(value: unknown): ParsedValue {
     isSingleBindingLeaf(tree.primary) &&
     isLiteralLeaf(tree.fallback)
   ) {
-    return { node: { kind: 'leaf', text: original }, decomposed: false, original };
+    return { node: { kind: 'leaf', text: original }, decomposed: false, original, ...rawFlag };
   }
 
   // round-trip 자기검증 — 직렬화한 식이 원문과 의미 동일(공백 정규화 후)인지. 깨지면 raw 폴백.
-  const reserialized = serializeValueNode(tree, true);
-  if (!exprEquivalent(inner, reserialized)) {
-    return { node: { kind: 'raw', source: inner }, decomposed: false, original };
+  const reserialized = serializeValueNode(tree, true, raw);
+  if (!exprEquivalent(raw ? keysToTranslateCalls(body) : body, reserialized)) {
+    return { node: { kind: 'raw', source: inner }, decomposed: false, original, ...rawFlag };
   }
 
-  return { node: tree, decomposed: true, original };
+  return { node: tree, decomposed: true, original, ...rawFlag };
 }
 
 /**
@@ -385,14 +402,17 @@ export function parseExpressionValue(value: unknown): ParsedValue {
  *
  * @param node 트리
  * @param asExpr true 면 식 본문(보간 래핑 없이), false 면 node.text 값 형태(`{{...}}` 래핑 등)
+ * @param raw 번역 면제 식(`{{raw:…}}`)으로 쓸지. 리프에 `{{raw:…}}` 가 들어 있으면 넘기지 않아도 켜진다 —
+ *   `raw:` 는 식 맨 앞에만 쓸 수 있어 안쪽에 남기면 식이 깨진다
  * @returns 식 문자열
  */
-export function serializeValueNode(node: ValueNode, asExpr = false): string {
-  const body = serializeNodeBody(node);
-  if (asExpr) return body;
+export function serializeValueNode(node: ValueNode, asExpr = false, raw = false): string {
+  const isRaw = raw || hasRawLeaf(node);
   // 트리 전체를 node.text 값으로 — 리프 단독이면 그 텍스트, 식이면 `{{...}}` 래핑.
-  if (node.kind === 'leaf') return node.text;
-  return `{{${body}}}`;
+  if (!asExpr && node.kind === 'leaf') return raw ? toRawLeafText(node.text) : node.text;
+  const body = serializeNodeBody(node, isRaw);
+  if (asExpr) return body;
+  return isRaw ? `{{raw:${body}}}` : `{{${body}}}`;
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -541,7 +561,7 @@ export function reduceExpressionToPlain(value: unknown): string {
       if (seg === undefined || seg === '') continue;
       if (/^\{\{[\s\S]*\}\}$/.test(seg)) {
         // 첫 조각이 표현식 — 첫 분기 리프(바인딩이면 빈 값).
-        return plainOrEmpty(extractFirstLeafText(parseExpressionValue(seg).node));
+        return firstLeafValue(seg);
       }
       // 첫 조각이 평문(인라인 칩 포함 가능) — 그 평문만.
       return seg;
@@ -549,7 +569,14 @@ export function reduceExpressionToPlain(value: unknown): string {
     return '';
   }
   // 단일 식/평문 — 첫 분기 리프(바인딩이면 빈 값).
-  return plainOrEmpty(extractFirstLeafText(parseExpressionValue(value).node));
+  return firstLeafValue(value);
+}
+
+/** 식 하나의 첫 분기 리프 — 번역 면제 식이었으면 남는 데이터에도 `raw:` 를 지킨다. */
+function firstLeafValue(expression: string): string {
+  const parsed = parseExpressionValue(expression);
+  const text = plainOrEmpty(extractFirstLeafText(parsed.node));
+  return parsed.raw && parsed.node.kind !== 'raw' ? toRawLeafText(text) : text;
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -579,9 +606,18 @@ function isLiteralLeaf(node: ValueNode): boolean {
   return true;
 }
 
-/** 평문 조각을 작은따옴표 문자열 리터럴로(내부 백슬래시/작은따옴표 이스케이프). */
+/** 문자열 리터럴의 글자 이스케이프(`\n` 등) ↔ 실제 글자. */
+const CONTROL_ESCAPES: Record<string, string> = { n: '\n', r: '\r', t: '\t' };
+
+/** 평문 조각을 작은따옴표 문자열 리터럴로(내부 백슬래시/작은따옴표/줄바꿈 이스케이프). */
 function quoteLiteral(text: string): string {
-  return `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  const escaped = text
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t');
+  return `'${escaped}'`;
 }
 
 /**
@@ -613,8 +649,7 @@ function mixedLeafToConcatExpr(text: string): string {
       let j = i + 2;
       while (j < n && !(text[j] === '}' && text[j + 1] === '}')) j++;
       if (j >= n) break; // 미닫힘 — 폴백(아래에서 통째 문자열).
-      const inner = text.slice(i + 2, j).trim();
-      parts.push(inner);
+      parts.push(asConcatOperand(text.slice(i + 2, j).trim()));
       i = j + 2;
       last = i;
       continue;
@@ -624,7 +659,238 @@ function mixedLeafToConcatExpr(text: string): string {
   if (last < n) parts.push(quoteLiteral(text.slice(last)));
   // 미닫힘 보간 등으로 칩을 못 뗐으면(parts 가 비었으면) 통째 문자열 폴백.
   if (parts.length === 0) return quoteLiteral(text);
-  return parts.join(' + ');
+  return joinConcatOperands(parts);
+}
+
+/** `+` 의 피연산자로 쓸 식 — `??`·삼항처럼 `+` 보다 늦게 묶이는 식은 괄호로 감싼다. */
+function asConcatOperand(expr: string): string {
+  return isSimplePath(expr) || isLiteralOrPath(expr) ? expr : `(${expr})`;
+}
+
+/** 피연산자를 `+` 로 잇는다. 앞 두 개가 모두 데이터면 숫자끼리 더해지지 않게 빈 글자로 시작한다. */
+function joinConcatOperands(parts: string[]): string {
+  const isText = (part: string): boolean => /^(?:'|\$t\()/.test(part);
+  return (parts.length > 1 && !isText(parts[0]) && !isText(parts[1]) ? ["''", ...parts] : parts).join(' + ');
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+ * 번역 면제 식(`{{raw:…}}`) — 문구 표기 변환
+ *
+ * `raw:` 결과는 번역 단계를 건너뛰므로 식 안의 `'$t:키'` 는 키 글자가 그대로 나간다. 그래서 이 안의 문구는
+ * `$t('키', { 이름: 값 })` 로 쓴다. 편집기의 리프 입력기는 `$t:키|이름={{값}}` 만 다루므로 읽고 쓸 때 서로 바꾼다.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+/** 번역 면제 접두사 */
+const RAW_PREFIX_RE = /^raw:\s*/;
+
+/** 리프 텍스트의 한 조각 — 글자 / 데이터(`{{식}}`) / 다국어 키(+인자) */
+type LeafPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'binding'; expr: string }
+  | { kind: 'key'; key: string; params: Array<{ name: string; value: string }> };
+
+/** 리프 텍스트를 글자·데이터·다국어 키 조각으로 나눈다(순서 보존). */
+function splitLeafParts(text: string): LeafPart[] {
+  const parts: LeafPart[] = [];
+  let plain = '';
+  const flush = (): void => {
+    if (plain !== '') parts.push({ kind: 'text', text: plain });
+    plain = '';
+  };
+  const bindingEnd = (from: number): number => {
+    const close = text.startsWith('{{', from) ? text.indexOf('}}', from + 2) : -1;
+    return close === -1 ? -1 : close + 2;
+  };
+  let i = 0;
+  while (i < text.length) {
+    const end = bindingEnd(i);
+    if (end !== -1) {
+      flush();
+      parts.push({ kind: 'binding', expr: text.slice(i + 2, end - 2).trim().replace(RAW_PREFIX_RE, '') });
+      i = end;
+      continue;
+    }
+    const key = /^\$t:([a-zA-Z0-9._-]+)/.exec(text.slice(i));
+    if (!key) {
+      plain += text[i++];
+      continue;
+    }
+    flush();
+    i += key[0].length;
+    const params: Array<{ name: string; value: string }> = [];
+    for (;;) {
+      const head = /^\|([a-zA-Z0-9_]+)=/.exec(text.slice(i));
+      if (!head) break;
+      i += head[0].length;
+      const valueEnd = bindingEnd(i);
+      const value = valueEnd !== -1 ? text.slice(i, valueEnd) : (/^[^|{]*/.exec(text.slice(i)) as RegExpExecArray)[0];
+      params.push({ name: head[1], value });
+      i += value.length;
+    }
+    parts.push({ kind: 'key', key: key[1], params });
+  }
+  flush();
+  return parts;
+}
+
+/** 트리의 리프에 `{{raw:…}}` 가 들어 있는지 */
+function hasRawLeaf(node: ValueNode): boolean {
+  switch (node.kind) {
+    case 'leaf':
+      return /\{\{\s*raw:/.test(node.text);
+    case 'conditional':
+      return hasRawLeaf(node.then) || hasRawLeaf(node.else);
+    case 'fallback':
+      return hasRawLeaf(node.primary) || hasRawLeaf(node.fallback);
+    case 'concat':
+      return node.parts.some(hasRawLeaf);
+    default:
+      return false;
+  }
+}
+
+/** 번역 면제 식 밖으로 나오는 리프 — 데이터마다 `raw:` 를 붙인다. 키의 인자는 엔진이 보호하므로 그대로 둔다. */
+function toRawLeafText(text: string): string {
+  return splitLeafParts(text)
+    .map((part) => {
+      if (part.kind === 'text') return part.text;
+      if (part.kind === 'binding') return `{{raw:${part.expr}}}`;
+      return `$t:${part.key}${part.params.map((p) => `|${p.name}=${p.value}`).join('')}`;
+    })
+    .join('');
+}
+
+/** 번역 면제 식 안의 리프 → 식. 다국어 키는 `$t()` 호출로 쓴다. */
+function rawLeafToExpr(text: string): string {
+  const parts = splitLeafParts(text);
+  if (parts.length === 0) return "''";
+  // 데이터 하나뿐인 리프는 괄호 없이 그 식 그대로(부모 노드가 우선순위를 지킨다).
+  if (parts.length === 1 && parts[0].kind === 'binding') return keysToTranslateCalls(parts[0].expr);
+  return joinConcatOperands(parts.map((part) => {
+    if (part.kind === 'text') return quoteLiteral(part.text);
+    if (part.kind === 'binding') return asConcatOperand(keysToTranslateCalls(part.expr));
+    if (part.params.length === 0) return `$t('${part.key}')`;
+    const params = part.params.map((p) => {
+      const name = /^[a-zA-Z_]/.test(p.name) ? p.name : `'${p.name}'`;
+      return `${name}: ${p.value.startsWith('{{') ? rawLeafToExpr(p.value) : quoteLiteral(p.value)}`;
+    });
+    return `$t('${part.key}', { ${params.join(', ')} })`;
+  }));
+}
+
+/**
+ * 식 안의 다국어 키 문자열(`'$t:키|이름={{값}}'`·따옴표 없는 `$t:키`)을 `$t('키', { 이름: 값 })` 호출로 바꾼다.
+ *
+ * @param src 식 본문(보간·`raw:` 없음)
+ * @returns 바꾼 식(토큰으로 나눌 수 없는 식은 원문)
+ */
+export function keysToTranslateCalls(src: string): string {
+  if (!src.includes('$t:')) return src;
+  let toks: Tok[];
+  try {
+    toks = tokenize(src);
+  } catch {
+    return src;
+  }
+  let out = '';
+  let last = 0;
+  toks.forEach((tok, i) => {
+    if ((tok.kind !== 'string' && tok.kind !== 'tkey') || !tok.value.includes('$t:')) return;
+    const expr = rawLeafToExpr(tok.kind === 'string' ? unquote(tok.value) : tok.value);
+    const next = toks[i + 1]?.kind;
+    out += src.slice(last, tok.start) + (next === 'dot' || next === 'lbracket' ? `(${expr})` : expr);
+    last = tok.end;
+  });
+  return out + src.slice(last);
+}
+
+/** 같은 깊이의 구분자 위치에서 자른다(따옴표·괄호 안은 건너뜀). 닫히지 않으면 null. */
+function splitTopLevel(src: string, separator: string): string[] | null {
+  const out: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = 0;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '(' || ch === '[' || ch === '{') depth++;
+    else if (ch === ')' || ch === ']' || ch === '}') depth--;
+    else if (ch === separator && depth === 0) {
+      out.push(src.slice(start, i));
+      start = i + 1;
+    }
+  }
+  if (quote || depth !== 0) return null;
+  out.push(src.slice(start));
+  return out;
+}
+
+/** `$t(…)` 의 인자 글자 → `$t:키|이름={{값}}`. 리프로 옮길 수 없는 모양(키가 식, 인자가 변수 등)이면 null. */
+function translateArgsToKey(argsSource: string): string | null {
+  const args = splitTopLevel(argsSource, ',');
+  const key = args && /^\s*(['"])([a-zA-Z0-9._-]+)\1\s*$/.exec(args[0]);
+  if (!args || !key || args.length > 2) return null;
+  if (args.length === 1) return `$t:${key[2]}`;
+  const literal = /^\s*\{([\s\S]*)\}\s*$/.exec(args[1]);
+  const entries = literal && splitTopLevel(literal[1], ',');
+  if (!entries) return null;
+  let out = `$t:${key[2]}`;
+  for (const entry of entries) {
+    const m = /^\s*(['"]?)([a-zA-Z0-9_]+)\1\s*:([\s\S]+)$/.exec(entry);
+    if (!m) return null;
+    const value = m[3].trim();
+    // 리프의 인자 경계(`{{ }}`·`|이름=`)와 겹치는 식은 옮기면 잘린다.
+    if (value === '' || /\{\{|\}\}|\}$|\|[a-zA-Z0-9_]+=/.test(value)) return null;
+    out += `|${m[2]}={{${value}}}`;
+  }
+  return out;
+}
+
+/** 식 안의 `$t('키', { 이름: 값 })` 호출을 리프가 다루는 키 문자열로 바꾼다. 옮길 수 없는 호출은 그대로 둔다. */
+function translateCallsToKeys(src: string): string {
+  let out = '';
+  let quote = '';
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === '\\') {
+        out += ch + (src[++i] ?? '');
+        continue;
+      }
+      if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+    } else if (src.startsWith('$t(', i) && !/[\w$.]/.test(src[i - 1] ?? '')) {
+      const end = closingParen(src, i + 2);
+      const key = end === -1 ? null : translateArgsToKey(src.slice(i + 3, end));
+      if (key !== null) {
+        out += quoteLiteral(key);
+        i = end;
+        continue;
+      }
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/** `open` 위치의 여는 괄호와 짝이 맞는 닫는 괄호 위치(없으면 -1). 따옴표 안은 건너뛴다. */
+function closingParen(src: string, open: number): number {
+  let depth = 0;
+  let quote = '';
+  for (let i = open; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === "'" || ch === '"' || ch === '`') quote = ch;
+    else if (ch === '(') depth++;
+    else if (ch === ')' && --depth === 0) return i;
+  }
+  return -1;
 }
 
 /**
@@ -639,9 +905,9 @@ function mixedLeafToConcatExpr(text: string): string {
  */
 function leafToExpr(text: string): string {
   const t = text.trim();
-  // 전체가 단일 `{{...}}` → 보간 안쪽 식 그대로(따옴표 없이).
-  const m = /^\{\{([\s\S]*)\}\}$/.exec(t);
-  if (m) return m[1].trim();
+  // 전체가 단일 `{{...}}` → 보간 안쪽 식 그대로(따옴표 없이). `{{a}} - {{b}}` 는 단일이 아니다.
+  const single = singleWrapInner(t);
+  if (single !== null) return single;
   // 평문 + 데이터칩 혼합(`$t:` 키 아님 + `{{}}` 포함) → 이어붙이기로 칩 보존(중첩 `{{}}` 손상 차단).
   // `$t:` 키(`$t:x` / `$t:x|pN={{}}`)는 통째 문자열로(키 시스템 SSoT — 위 string 분기가 흡수 복원).
   if (!t.startsWith('$t:') && /\{\{/.test(t)) {
@@ -682,21 +948,32 @@ function needsParensForNot(left: string): boolean {
 }
 
 /** 노드 본문(보간 래핑 없는 식) 직렬화 */
-function serializeNodeBody(node: ValueNode): string {
+function serializeNodeBody(node: ValueNode, raw: boolean): string {
   switch (node.kind) {
     case 'leaf':
-      return leafToExpr(node.text);
+      return raw ? rawLeafToExpr(node.text) : leafToExpr(node.text);
     case 'raw':
       return node.source;
     case 'concat':
-      return node.parts.map((p) => serializeChild(p, 'concat')).join(' + ');
+      return node.parts.map((p) => serializeChild(p, 'concat', raw)).join(' + ');
     case 'fallback':
-      return `${serializeChild(node.primary, 'fallback')} ${node.op} ${serializeChild(node.fallback, 'fallback')}`;
-    case 'conditional':
-      return `${serializeCondition(node.condition)} ? ${serializeChild(node.then, 'conditional')} : ${serializeChild(node.else, 'conditional')}`;
+      return `${serializeFallbackOperand(node.primary, node.op, raw)} ${node.op} ${serializeFallbackOperand(node.fallback, node.op, raw)}`;
+    case 'conditional': {
+      const condition = serializeCondition(node.condition);
+      return `${raw ? keysToTranslateCalls(condition) : condition} ? ${serializeChild(node.then, 'conditional', raw)} : ${serializeChild(node.else, 'conditional', raw)}`;
+    }
     default:
       return '';
   }
+}
+
+/** 폴백의 한쪽 — `??` 와 `||` 를 괄호 없이 섞으면 문법 오류라, 연산자가 다른 폴백은 괄호로 감싼다. */
+function serializeFallbackOperand(node: ValueNode, op: FallbackNode['op'], raw: boolean): string {
+  const body = serializeChild(node, 'fallback', raw);
+  if (node.kind === 'fallback') return node.op === op ? body : `(${body})`;
+  // 데이터 리프도 안쪽 식이 폴백·삼항일 수 있다(리프 안에서 조각을 더한 경우).
+  if (node.kind === 'leaf' && singleWrapInner(node.text) !== null) return asConcatOperand(body);
+  return body;
 }
 
 /**
@@ -705,8 +982,9 @@ function serializeNodeBody(node: ValueNode): string {
  * JS 우선순위: 삼항(`?:`) < 논리/널병합(`||`/`??`) < 산술(`+`). 부모보다 낮은 우선순위
  * 자식은 괄호로 감싼다(의미 보존).
  */
-function serializeChild(node: ValueNode, parent: 'conditional' | 'fallback' | 'concat'): string {
-  const body = serializeNodeBody(node);
+function serializeChild(node: ValueNode, parent: 'conditional' | 'fallback' | 'concat', raw: boolean): string {
+  const body = serializeNodeBody(node, raw);
+  if (node.kind === 'leaf' && parent === 'concat' && singleWrapInner(node.text) !== null) return asConcatOperand(body);
   if (node.kind === 'leaf' || node.kind === 'raw') return body;
   // 자식이 conditional 이면 거의 항상 괄호 필요(삼항이 최저 우선순위).
   if (node.kind === 'conditional') {
@@ -1299,12 +1577,20 @@ function isLiteralOrPath(s: string): boolean {
  * 보조 — unquote / round-trip 동등성
  * ──────────────────────────────────────────────────────────────────────────── */
 
-/** 따옴표 문자열 리터럴 → 원문(이스케이프 복원). */
+/**
+ * 따옴표 문자열 리터럴 → 원문(이스케이프 복원).
+ *
+ * @throws 되돌려 쓸 수 없는 이스케이프(`\\u` 등) — 호출자가 분해를 포기하고 원문을 지킨다
+ */
 function unquote(lit: string): string {
   const t = lit.trim();
   if (t.length >= 2 && (t[0] === "'" || t[0] === '"' || t[0] === '`')) {
     const inner = t.slice(1, -1);
-    return inner.replace(/\\(['"`\\])/g, '$1');
+    return inner.replace(/\\([\s\S])/g, (_whole, ch: string) => {
+      if (/['"`\\]/.test(ch)) return ch;
+      if (CONTROL_ESCAPES[ch] === undefined) throw new Error('unsupported-escape');
+      return CONTROL_ESCAPES[ch];
+    });
   }
   return t;
 }

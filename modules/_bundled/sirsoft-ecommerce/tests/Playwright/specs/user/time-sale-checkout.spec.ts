@@ -6,8 +6,8 @@
  *   타임세일 할인이 잡히며, 만든 주문의 마이페이지 상세에도 같은 할인이 남는다.
  *
  * 전제는 spec 이 스스로 세운다 — `playwright:seed-member-grade-sale` 이 진행 중 타임세일(20,000원 → 15,000원, 한정 5개)과
- * 골드 회원을 만든다(fixtures/member-grade-sale-seed.ts). 무통장 계좌는 공개 설정에서 읽고, 사용 중인 계좌가 없으면
- * 주문 생성 요청에 시험용 값을 넣는다(서버는 계좌를 설정과 대조하지 않는다 — 결제 화면 흐름은 dbank-checkout spec 몫).
+ * 골드 회원을 만든다(fixtures/member-grade-sale-seed.ts). 무통장 계좌는 공개 설정의 사용 중 계좌를 쓴다 — 서버는
+ * 상점에 등록된 계좌만 받는다(결제 화면 흐름은 dbank-checkout spec 몫).
  *
  * 매트릭스:
  *   T1 상품 상세 — 남은 시간·세일 배지·세일가 15,000원·원래 가격 20,000원
@@ -75,7 +75,8 @@ test.describe('타임세일 → 주문서 → 주문 → 마이페이지', () =>
 
     // T3 주문 → 마이페이지 상세
     const settings = await (await page.request.get(`${EC}/settings`, { headers })).json().catch(() => null);
-    const account = (settings?.data?.order_settings?.bank_accounts ?? []).find((a: any) => a?.is_active !== false);
+    const account = (settings?.data?.order_settings?.bank_accounts ?? []).find((a: any) => a?.is_active && a?.account_number);
+    expect(account, '사용 중인 입금 계좌가 없다').toBeTruthy();
     const created = await page.request.post(`${EC}/user/orders`, {
       headers,
       data: {
@@ -87,9 +88,9 @@ test.describe('타임세일 → 주문서 → 주문 → 마이페이지', () =>
         payment_method: 'dbank',
         depositor_name: 'E2E1008',
         dbank: {
-          bank_code: account?.bank_code || '004',
-          account_number: account?.account_number || '000-1008-000000',
-          account_holder: account?.account_holder || 'E2E-1008',
+          bank_code: account.bank_code,
+          account_number: account.account_number,
+          account_holder: account.account_holder,
         },
         expected_total_amount: summary.final_amount,
       },

@@ -116,7 +116,7 @@
                                 "className": "ecommerce-input ecommerce:flex-1",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_create.modal.order_search.search_placeholder",
-                                "value": "{{_local.orderSearchKeyword ?? ''}}"
+                                "value": "{{raw:_local.orderSearchKeyword ?? ''}}"
                             }
                         }
                     ]
@@ -404,7 +404,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm"
                                     },
-                                    "text": "{{row.ordered_at_formatted ?? ''}} · {{row.address?.orderer_name ?? row.user?.name ?? ''}}"
+                                    "text": "{{row.ordered_at_formatted ?? ''}} · {{raw:row.address?.orderer_name ?? row.user?.name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",

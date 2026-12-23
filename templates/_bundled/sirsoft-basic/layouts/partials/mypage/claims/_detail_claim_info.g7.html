@@ -401,7 +401,7 @@
       <!-- 환불 계좌 —계좌번호·예금주는 서버가 마스킹해 내려준다(MasksRefundBankAccount). 화면이 원문을 요구하지 않는다. -->
       <div data-if="{{!!claim.data?.claim?.refund_bank_code}}" class="flex items-start justify-between gap-2">
         <span class="text-sm text-muted flex-shrink-0">$t:claim.detail.refund_account</span>
-        <span class="text-sm text-gray-900 dark:text-white text-right break-all">{{claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{claim.data?.claim?.refund_bank_account ?? ''}} {{claim.data?.claim?.refund_bank_holder ?? ''}}</span>
+        <span class="text-sm text-gray-900 dark:text-white text-right break-all">{{raw:claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{raw:claim.data?.claim?.refund_bank_account ?? ''}} {{raw:claim.data?.claim?.refund_bank_holder ?? ''}}</span>
       </div>
       <div data-if="{{!!claim.data?.claim?.refunded_at_formatted}}" class="flex items-baseline justify-between gap-2">
         <span class="text-sm text-muted">$t:claim.detail.refunded_at</span>

@@ -1187,7 +1187,7 @@ class Module extends AbstractModule
         if ($pageType === 'post') {
             return [
                 'image' => ['expr' => '{{post.data.thumbnail}}', 'label' => 'sirsoft-board::seo.auto_value.post_image'],
-                'image_alt' => ['expr' => '{{post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
+                'image_alt' => ['expr' => '{{raw:post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
             ];
         }
 
@@ -1210,7 +1210,7 @@ class Module extends AbstractModule
         }
 
         return [
-            'headline' => ['expr' => '{{post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
+            'headline' => ['expr' => '{{raw:post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
             'image' => ['expr' => '{{post.data.thumbnail}}', 'label' => 'sirsoft-board::seo.auto_value.post_image'],
         ];
     }

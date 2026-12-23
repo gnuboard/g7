@@ -18,7 +18,7 @@
         </div>
         <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1 ecommerce:min-w-0">
           <span class="ecommerce-text-muted">$t:sirsoft-ecommerce.admin.export.modal_downloads.requested</span>
-          <span class="ecommerce-text-primary">{{_global.ecommerceExportTarget?.requester?.name ?? '-'}}</span>
+          <span class="ecommerce-text-primary">{{raw:_global.ecommerceExportTarget?.requester?.name ?? '-'}}</span>
           <span class="ecommerce:text-gray-600 ecommerce:dark:text-gray-400">{{_global.ecommerceExportTarget?.requested_at ?? '-'}}</span>
         </div>
         <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
@@ -56,7 +56,7 @@
           <tbody class="ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
             <tr data-each="item in _global.ecommerceExportDownloadHistory?.data ?? []">
               <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.sequence" class="ecommerce:px-3 ecommerce:py-2 ecommerce-text-muted">{{item.sequence}}</td>
-              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.user" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{item.user?.name ?? '-'}}</td>
+              <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.user" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:item.user?.name ?? '-'}}</td>
               <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.downloaded_at" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap">{{item.downloaded_at ?? '-'}}</td>
               <td data-label="$t:sirsoft-ecommerce.admin.export.modal_downloads.column.ip" class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:font-mono">{{item.ip_address ?? '-'}}</td>
             </tr>

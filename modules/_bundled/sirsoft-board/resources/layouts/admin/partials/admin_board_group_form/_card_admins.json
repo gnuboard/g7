@@ -114,7 +114,7 @@
                         "data-testid": "board-group-admins",
                         "searchResultsFor": "{{_local.adminSearchTerm ?? ''}}",
                         "value": "{{_local.form?.admin_uuids ?? []}}",
-                        "options": "{{ [...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                        "options": "{{raw:[...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                         "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.search_users",
                         "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                         "className": "board:w-full",

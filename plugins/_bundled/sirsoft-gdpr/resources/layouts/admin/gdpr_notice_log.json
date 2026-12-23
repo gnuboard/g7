@@ -253,7 +253,7 @@
                         "props": {
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-gdpr/notice-log?page={page}",
-                            "data": "{{gdprNoticeLog?.data?.data ?? []}}",
+                            "data": "{{raw:gdprNoticeLog?.data?.data ?? []}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{gdprNoticeLog?.data?.pagination?.current_page ?? 1}}",
@@ -327,10 +327,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "title": "{{raw:[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                                 "className": "gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline"
                                                             },
-                                                            "text": "{{row.user?.name ?? '-'}}"
+                                                            "text": "{{raw:row.user?.name ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -343,7 +343,7 @@
                                                         "data-testid": "real-name-sub",
                                                         "className": "gdpr:sr-only"
                                                     },
-                                                    "text": "{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
+                                                    "text": "{{raw:$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
                                                 },
                                                 {
                                                     "comment": "완전 삭제된 회원은 연결이 끊겨 이력만 남는다",

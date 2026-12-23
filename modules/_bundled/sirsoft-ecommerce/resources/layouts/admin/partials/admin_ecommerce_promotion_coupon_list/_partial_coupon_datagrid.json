@@ -358,7 +358,7 @@
                 "pageHref": "/admin/ecommerce/promotion-coupons?page={page}",
                 "pageHrefMergeQuery": true,
                 "rowLabelField": "localized_name",
-                "data": "{{coupons?.data?.data || []}}",
+                "data": "{{raw:coupons?.data?.data || []}}",
                 "pagination": true,
                 "serverSidePagination": true,
                 "serverCurrentPage": "{{coupons?.data?.pagination?.current_page ?? 1}}",
@@ -789,7 +789,7 @@
                                                         "props": {
                                                             "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block"
                                                         },
-                                                        "text": "{{row.created_by_name}}"
+                                                        "text": "{{raw:row.created_by_name}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -798,7 +798,7 @@
                                                         "props": {
                                                             "className": "ecommerce-text-tertiary ecommerce:truncate ecommerce:block"
                                                         },
-                                                        "text": "({{row.created_by_email}})"
+                                                        "text": "({{raw:row.created_by_email}})"
                                                     }
                                                 ]
                                             }

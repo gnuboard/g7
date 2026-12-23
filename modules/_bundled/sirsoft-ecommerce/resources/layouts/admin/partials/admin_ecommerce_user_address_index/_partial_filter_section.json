@@ -116,7 +116,7 @@
                                 "name": "searchKeyword",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.user_addresses.search.placeholder",
-                                "value": "{{_local.filter.searchKeyword || ''}}"
+                                "value": "{{raw:_local.filter.searchKeyword || ''}}"
                             }
                         }
                     ]
@@ -312,7 +312,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.user_addresses.filter.member",
                                         "multiple": true,
-                                        "options": "{{(_local.memberSearchResultsKeyword ?? null) === (_local.memberSearchKeyword ?? '').trim() ? (_local.memberSearchResults ?? []) : []}}",
+                                        "options": "{{raw:(_local.memberSearchResultsKeyword ?? null) === (_local.memberSearchKeyword ?? '').trim() ? (_local.memberSearchResults ?? []) : []}}",
                                         "value": "{{_local.filter.memberUuids ?? []}}",
                                         "triggerLabel": "$t:sirsoft-ecommerce.admin.user_addresses.filter.member_select",
                                         "selectedCountLabel": "$t:sirsoft-ecommerce.admin.user_addresses.filter.member_selected_count",
@@ -346,7 +346,7 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "text": "{{member.label}}"
+                                                    "text": "{{raw:member.label}}"
                                                 },
                                                 {
                                                     "type": "basic",

@@ -321,7 +321,7 @@
                                 "props": {
                                     "scope": "sirsoft-ecommerce.products",
                                     "name": "keyword",
-                                    "value": "{{query.keyword ?? ''}}",
+                                    "value": "{{raw:query.keyword ?? ''}}",
                                     "placeholder": "$t:shop.search_placeholder",
                                     "showButton": true,
                                     "buttonText": "$t:shop.search",

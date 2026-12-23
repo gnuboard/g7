@@ -127,7 +127,7 @@
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-board.admin.reactions.search_placeholder",
                                         "className": "board-input board:pl-10",
-                                        "value": "{{_local.searchQuery || ''}}"
+                                        "value": "{{raw:_local.searchQuery || ''}}"
                                     }
                                 }
                             ]

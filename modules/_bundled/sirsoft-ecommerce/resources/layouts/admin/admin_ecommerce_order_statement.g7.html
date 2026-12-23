@@ -66,8 +66,8 @@
         </div>
         <div data-ref="order_statement_receiver" class="ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:p-4 ecommerce:text-sm ecommerce:space-y-1">
           <h2 class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order_statement.receiver</h2>
-          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.name</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.receiver?.name || '-'}}</span></div>
-          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.phone</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{orderStatement?.data?.receiver?.phone || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.name</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:orderStatement?.data?.receiver?.name || '-'}}</span></div>
+          <div class="ecommerce:flex ecommerce:gap-2"><span class="ecommerce-text-secondary ecommerce:w-32 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.order_statement.phone</span><span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:orderStatement?.data?.receiver?.phone || '-'}}</span></div>
         </div>
       </div>
       <!-- 거래 내역 표 — 줄마다 상품·옵션·수량·단가·판매가 할인·쿠폰 할인·금액·과세 구분. 좁은 화면은 가로 스크롤(V13) -->

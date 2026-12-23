@@ -615,7 +615,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "name": "refund_bank_account",
-                                                "value": "{{_global.ppRefund?.refund_bank_account ?? ''}}",
+                                                "value": "{{raw:_global.ppRefund?.refund_bank_account ?? ''}}",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_account",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_account"
                                             }
@@ -638,7 +638,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "name": "refund_bank_holder",
-                                                "value": "{{_global.ppRefund?.refund_bank_holder ?? ''}}",
+                                                "value": "{{raw:_global.ppRefund?.refund_bank_holder ?? ''}}",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_holder",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_holder"
                                             }

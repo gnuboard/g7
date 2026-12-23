@@ -29,7 +29,7 @@
                             "props": {
                                 "className": "text-blue-600 dark:text-blue-400 font-medium"
                             },
-                            "text": "\"{{query?.q}}\""
+                            "text": "\"{{raw:query?.q}}\""
                         },
                         {
                             "type": "basic",

@@ -9,8 +9,8 @@
         <div class="flex items-center justify-between">
           <!-- 아바타 + 이름 -->
           <div class="flex items-center gap-2">
-            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{_global.reviewForModal?.userName ?? '?'}}" avatar="{{_global.reviewForModal?.userAvatar ?? null}}" size="sm"/>
-            <span class="font-medium text-sm text-gray-900 dark:text-white">{{_global.reviewForModal?.userName ?? ''}}</span>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{raw:_global.reviewForModal?.userName ?? '?'}}" avatar="{{_global.reviewForModal?.userAvatar ?? null}}" size="sm"/>
+            <span class="font-medium text-sm text-gray-900 dark:text-white">{{raw:_global.reviewForModal?.userName ?? ''}}</span>
           </div>
           <div class="flex items-center gap-2">
             <!-- 별점 아이콘 -->
@@ -29,7 +29,7 @@
           </span>
         </div>
         <!-- 리뷰 내용 (2줄 말줄임) -->
-        <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">{{_global.reviewForModal?.content ?? ''}}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">{{raw:_global.reviewForModal?.content ?? ''}}</p>
       </div>
       <!-- 이미지 슬라이더 영역 -->
       <div class="flex flex-col items-center gap-3">

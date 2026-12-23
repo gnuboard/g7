@@ -169,7 +169,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line break-words"
                             },
-                            "text": "{{claim.data?.claim?.reason_detail}}"
+                            "text": "{{raw:claim.data?.claim?.reason_detail}}"
                         }
                     ]
                 }
@@ -257,7 +257,7 @@
                                         "thumbPreset": "md",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{claimImage.original_name ?? ''}}",
+                                        "alt": "{{raw:claimImage.original_name ?? ''}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 }

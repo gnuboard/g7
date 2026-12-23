@@ -232,6 +232,70 @@ class AutoApplyCouponTest extends ModuleTestCase
     }
 
     /**
+     * 자동 적용 쿠폰과 같은 쿠폰을 고객이 직접 골라 검사에 걸리면, 자동 쿠폰은 그대로 붙고 고객 쿠폰의 오류 안내는 남는지 확인한다.
+     *
+     * 자동 쿠폰 오류를 쿠폰 ID 로 걷어내면 쿠폰이 같은 고객 쿠폰의 오류까지 사라져, 할인이 빠진 이유가 안내되지 않았다.
+     *
+     * @scenario case=customer_error_kept_when_same_coupon_is_auto_applied
+     *
+     * @effects customer_error_kept_when_same_coupon_is_auto_applied
+     *
+     * @return void 반환값 없음
+     */
+    public function test_customer_error_kept_when_same_coupon_is_auto_applied(): void
+    {
+        $first = $this->option(30000);
+        $second = $this->option(20000);
+        $user = User::factory()->create();
+        $coupon = $this->autoCoupon(1000, ['target_type' => CouponTargetType::PRODUCT_AMOUNT, 'is_combinable' => true]);
+        $issue = CouponIssue::create(['coupon_id' => $coupon->id, 'user_id' => $user->id, 'coupon_code' => 'SAME'.uniqid(),
+            'status' => CouponIssueRecordStatus::AVAILABLE, 'issued_at' => now(), 'expired_at' => now()->addDay()]);
+
+        // 한 장을 두 상품에 함께 놓았다 — 둘째 자리는 중복이라 할인되지 않는다
+        $result = $this->calculator->calculate(new CalculationInput(
+            items: [
+                new CalculationItem(productId: $first->product_id, productOptionId: $first->id, quantity: 1),
+                new CalculationItem(productId: $second->product_id, productOptionId: $second->id, quantity: 1),
+            ],
+            itemCoupons: [$first->id => [$issue->id], $second->id => [$issue->id]],
+            userId: $user->id,
+        ));
+
+        $this->assertSame(['duplicate_issue'], array_map(fn ($error) => $error->code, $result->validationErrors), '고객 쿠폰의 오류는 남는다');
+        $this->assertSame([$coupon->id], $result->metadata['auto_coupons']['coupon_ids'], '자동 쿠폰은 빠지지 않는다');
+        $this->assertArrayNotHasKey('coupon_issue_id', $result->validationErrors[0]->toArray(), '발급 ID 는 응답에 싣지 않는다');
+    }
+
+    /**
+     * 자동 적용 쿠폰 스스로 한도에 걸려 빠지면 종전처럼 오류로 남지 않는지 확인한다. 남으면 주문이 막힌다.
+     *
+     * @scenario case=auto_coupon_own_error_is_dropped
+     *
+     * @effects auto_coupon_own_error_is_dropped
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_coupon_own_error_is_dropped(): void
+    {
+        $option = $this->option(30000);
+        $user = User::factory()->create();
+        $coupon = $this->autoCoupon(1000, ['target_type' => CouponTargetType::PRODUCT_AMOUNT, 'is_combinable' => true, 'per_user_limit' => 1]);
+        $issue = CouponIssue::create(['coupon_id' => $coupon->id, 'user_id' => $user->id, 'coupon_code' => 'OWN'.uniqid(),
+            'status' => CouponIssueRecordStatus::AVAILABLE, 'issued_at' => now(), 'expired_at' => now()->addDay()]);
+
+        // 고객이 같은 쿠폰을 먼저 써 회원당 1장 한도가 찼다 — 자동분만 빠진다
+        $result = $this->calculator->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $option->product_id, productOptionId: $option->id, quantity: 1)],
+            itemCoupons: [$option->id => [$issue->id]],
+            userId: $user->id,
+        ));
+
+        $this->assertSame([], $result->validationErrors);
+        $this->assertSame(1000, $result->summary->productCouponDiscount);
+        $this->assertSame([], $result->metadata['auto_coupons']['coupon_ids'] ?? []);
+    }
+
+    /**
      * 같은 자리(주문 금액)에서 더 큰 자동 적용 쿠폰이 고객이 고른 쿠폰을 대신하고, 대체된 발급 ID 가 기록되는지 확인한다.
      *
      * @scenario case=larger_auto_coupon_replaces_customer_coupon_in_same_slot

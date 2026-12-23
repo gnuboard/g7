@@ -417,7 +417,7 @@
                                                 "props": {
                                                     "className": "text-xs text-red-700 dark:text-red-400 mt-1"
                                                 },
-                                                "text": "{{_local.orderErrorMessage}}"
+                                                "text": "{{raw:_local.orderErrorMessage}}"
                                             }
                                         ]
                                     }

@@ -7,7 +7,7 @@
     <!-- 답글 아이콘 (depth > 0일 때만) -->
     <icon data-if="{{(comment?.depth ?? 0) > 0}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0 self-start mt-4"/>
     <!-- 댓글 작성자 아바타 -->
-    <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{comment?.author}}" size="sm"/>
+    <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:comment?.author}}" size="sm"/>
     <!-- 본문 칸은 줄어들 수 있고(min-w-0) 댓글 글은 아무 데서나 줄을 바꾼다 — 공백 없는 긴 URL 이 화면 밖으로 넘쳤다(공개 #143). -->
     <div class="flex-1 min-w-0">
       <!-- 작성자 정보 + 버튼 영역 -->
@@ -15,7 +15,7 @@
         <!-- 작성자 정보 -->
         <div class="flex items-center gap-1">
           <!-- UserInfo 컴포넌트 (이름 + 작성일시 한 줄) -->
-          <user-info data-type="composite" author="{{comment?.author}}" subText="{{comment?.created_at_formatted ?? ''}}" subTextTitle="{{comment?.created_at ?? ''}}" layout="horizontal"/>
+          <user-info data-type="composite" author="{{raw:comment?.author}}" subText="{{comment?.created_at_formatted ?? ''}}" subTextTitle="{{comment?.created_at ?? ''}}" layout="horizontal"/>
           <!-- 댓글 작성자 IP — 값이 있을 때만 그린다. 보일지와 어디까지 가릴지는 서버가 정한다
             (게시판 설정·대상에 「댓글」 포함·관리 권한). 관리 권한자에게는 원본이 온다. -->
           <span data-ref="comment_ip_address_{{comment.id}}" data-if="{{!!comment?.ip_address}}" class="text-xs text-muted">· IP {{comment.ip_address}}</span>
@@ -301,7 +301,7 @@
         <div data-if="{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid}}" data-ref="board_reply_guest_fixed_fields" class="grid grid-cols-2 gap-3 mb-3">
           <div class="min-w-0">
             <div class="flex items-center gap-1">
-              <input data-ref="board_reply_guest_author_name" type="text" name="guest_reply_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.replyErrors?.author_name}}" value="{{_local.guest_reply_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}">
+              <input data-ref="board_reply_guest_author_name" type="text" name="guest_reply_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.replyErrors?.author_name}}" value="{{raw:_local.guest_reply_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}">
                 <on type="input">
                   <!-- 답글의 비회원 이름 — 새 댓글 입력창과 다른 칸이다(둘이 동시에 열려 있을 수 있어 값을 나눠 담는다). -->
                   <set-state target="local" guest_reply_author_name="{{$event.target.value}}"/>
@@ -333,7 +333,7 @@
         <!-- 답글 입력 영역 -->
         <div class="flex gap-3">
           <!-- 현재 사용자 아바타 (로그인 시만 표시) -->
-          <avatar data-type="composite" data-if="{{_global.currentUser?.uuid}}" name="{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
+          <avatar data-type="composite" data-if="{{_global.currentUser?.uuid}}" name="{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
           <div class="flex-1">
             <textarea name="reply_content" value="{{raw:_local.reply_content ?? ''}}" placeholder="$t:board.reply_placeholder" :rows="3" class="w-full px-4 py-2 border border-blue-300 dark:border-blue-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none mb-2">
               <on type="input">

@@ -46,7 +46,7 @@ function engineComputed(definitions: Record<string, string>, context: Record<str
 
 /** 표현식({{ }}) 하나를 엔진의 식 평가기로 계산한다 (반복 원천처럼 계산값이 아닌 식을 엔진으로 잴 때) */
 function engineExpression(expression: string, context: Record<string, unknown>): any {
-  const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   return new DataBindingEngine().evaluateExpression(body, context as any, { skipCache: true });
 }
 
@@ -61,7 +61,7 @@ function collect(input: Node | Node[] | undefined, out: Node[] = []): Node[] {
 
 /** 표현식({{ }})을 주어진 변수로 계산한다 */
 function evaluate(expression: string, scope: Record<string, unknown>): any {
-  const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), 'return (' + body + ');')(...Object.values(scope));
 }
@@ -278,7 +278,7 @@ describe('내 정보 수정 — 운영자 설정을 따르는 항목', () => {
       const email = editNodes.find((node) => node.name === 'Input' && node.props?.type === 'email')!;
       expect(email.props.readOnly).toBe(true);
       expect(email.props.name).toBeUndefined();
-      expect(email.props.value).toBe('{{user.data?.email}}');
+      expect(email.props.value).toBe('{{raw:user.data?.email}}');
 
       // 확장이 뒤에 자기 카드를 붙이는 앵커 — 반복 밖의 고정 노드다
       const bio = editNodes.find((node) => node.id === 'profile_bio_card')!;

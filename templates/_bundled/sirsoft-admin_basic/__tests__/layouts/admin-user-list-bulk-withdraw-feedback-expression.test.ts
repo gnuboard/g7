@@ -5,13 +5,11 @@
  * 구조 단언(노드에 failed_count 가 들어 있다)만으로는 표현식이 런타임에 평가된다는
  * 보장이 없다 — 오타 하나면 undefined 가 되어 안내가 통째로 비고, 예외도 남지 않는다.
  * 레이아웃에 실제로 적힌 문자열을 엔진에 그대로 넣어 세 갈래를 모두 확인한다.
- *
- * @scenario entry_point=admin_bulk_status, target_account=admin, confirm_action=submit
- * @effects bulk_status_result_is_reflected_in_feedback
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { dataBindingEngine } from '@core/template-engine/DataBindingEngine';
+import { TranslationEngine } from '@core/template-engine/TranslationEngine';
 import userListLayout from '../../layouts/admin_user_list.json';
 
 type Json = Record<string, any>;
@@ -49,6 +47,12 @@ function findWithdrawToast(): Json {
 
 const toast = findWithdrawToast();
 
+// 사전이 없는 하네스라 식 안의 `$t(키, 인자)` 는 고른 키와 인자를 그대로 적어 돌려준다
+vi.spyOn(TranslationEngine.getInstance(), 'translate').mockImplementation(
+  (key: string, _context: unknown, params?: Record<string, unknown> | string) =>
+    `$t:${key}${Object.entries((params ?? {}) as Record<string, unknown>).map(([name, value]) => `|${name}=${value}`).join('')}`,
+);
+
 /**
  * 레이아웃에 적힌 표현식을 주어진 응답으로 평가한다.
  *
@@ -63,6 +67,10 @@ function evaluate(expression: string, data: Json): string {
 }
 
 describe('일괄 탈퇴 결과 안내 표현식', () => {
+  /**
+   * @scenario entry_point=admin_bulk_status, target_account=admin, confirm_action=submit
+   * @effects bulk_status_result_is_reflected_in_feedback
+   */
   it('전건 성공이면 성공 안내', () => {
     const context = { updated_count: 3, failed_count: 0, failed_reasons: [] };
 
@@ -70,6 +78,10 @@ describe('일괄 탈퇴 결과 안내 표현식', () => {
     expect(evaluate(toast.params.message, context)).toBe('admin.users.modals.bulk_withdraw_success');
   });
 
+  /**
+   * @scenario entry_point=admin_bulk_status, target_account=admin, confirm_action=submit
+   * @effects bulk_status_result_is_reflected_in_feedback
+   */
   it('전건 실패면 오류 안내에 사유가 실린다', () => {
     const context = {
       updated_count: 0,
@@ -85,6 +97,10 @@ describe('일괄 탈퇴 결과 안내 표현식', () => {
     expect(message).toContain('관리자 계정은 탈퇴할 수 없습니다.');
   });
 
+  /**
+   * @scenario entry_point=admin_bulk_status, target_account=admin, confirm_action=submit
+   * @effects bulk_status_result_is_reflected_in_feedback
+   */
   it('부분 실패면 경고 안내에 처리/미처리 인원이 실린다', () => {
     const context = {
       updated_count: 2,
@@ -102,6 +118,10 @@ describe('일괄 탈퇴 결과 안내 표현식', () => {
     expect(message).toContain('관리자 계정은 탈퇴할 수 없습니다.');
   });
 
+  /**
+   * @scenario entry_point=admin_bulk_status, target_account=admin, confirm_action=submit
+   * @effects bulk_status_result_is_reflected_in_feedback
+   */
   it('응답에 필드가 없어도 성공 안내로 떨어진다 (구버전 서버 하위호환)', () => {
     expect(evaluate(toast.params.type, {})).toBe('success');
   });

@@ -1766,7 +1766,7 @@
                                             }
                                         ],
                                         "props": {
-                                            "data": "{{analytics_collect_failures?.data?.data ?? []}}",
+                                            "data": "{{raw:analytics_collect_failures?.data?.data ?? []}}",
                                             "pagination": true,
                                             "serverSidePagination": true,
                                             "pageHref": "/admin/analytics/diagnostics?failures_page={page}",
@@ -1821,7 +1821,7 @@
                                                             "props": {
                                                                 "className": "text-body break-all"
                                                             },
-                                                            "text": "{{row.message ?? '-'}}"
+                                                            "text": "{{raw:row.message ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -1836,7 +1836,7 @@
                                                             "props": {
                                                                 "className": "text-label break-all"
                                                             },
-                                                            "text": "{{row.url ?? '-'}}"
+                                                            "text": "{{raw:row.url ?? '-'}}"
                                                         }
                                                     ]
                                                 },

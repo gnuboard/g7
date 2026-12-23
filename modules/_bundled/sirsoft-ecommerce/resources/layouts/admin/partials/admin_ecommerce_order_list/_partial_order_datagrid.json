@@ -364,7 +364,7 @@
                         "pageHref": "/admin/ecommerce/orders?page={page}",
                         "pageHrefMergeQuery": true,
                         "rowLabelField": "order_number",
-                        "data": "{{orders?.data?.data || []}}",
+                        "data": "{{raw:orders?.data?.data || []}}",
                         "selectable": true,
                         "selectionScope": "page",
                         "selectedIds": "{{_local.selectedItems || []}}",
@@ -557,7 +557,7 @@
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Span",
-                                                                "text": "{{row.first_option?.additional_options_summary?.label}}"
+                                                                "text": "{{raw:row.first_option?.additional_options_summary?.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -840,7 +840,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.address?.orderer_name || row.user?.name}}"
+                                                                "text": "{{raw:row.address?.orderer_name || row.user?.name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -849,7 +849,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.address?.orderer_name || row.user?.name}}"
+                                                                "text": "{{raw:row.address?.orderer_name || row.user?.name}}"
                                                             },
                                                             {
                                                                 "comment": "실명 보조 줄 — 서버가 회원의 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. 이 칸은 주문서에 적힌 주문자 이름을 먼저 보이므로, 그 이름이 실명과 같으면 같은 글자를 두 번 적지 않는다.",
@@ -859,10 +859,10 @@
                                                                 "props": {
                                                                     "data-testid": "real-name-sub",
                                                                     "role": "note",
-                                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}",
+                                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}",
                                                                     "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.user?.real_name}}"
+                                                                "text": "{{raw:row.user?.real_name}}"
                                                             },
                                                             {
                                                                 "comment": "첫구매 표시",

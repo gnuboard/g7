@@ -27,7 +27,7 @@
           <sirsoft-social_login.provider-mark brand="{{account.brand}}" label="{{account.label}}"/>
           <div class="sl:flex-1 sl:min-w-0">
             <p class="sl:text-sm sl:font-medium sl:text-gray-900 sl:dark:text-white">{{account.label}}</p>
-            <p class="sl:text-xs sl-text-muted sl:truncate">{{account.email ?? ''}}</p>
+            <p class="sl:text-xs sl-text-muted sl:truncate">{{raw:account.email ?? ''}}</p>
             <p class="sl:text-xs sl:text-gray-400 sl:dark:text-gray-500">
               <span>$t:sirsoft-social_login.mypage.linked_label</span>
               <span> {{account.linked_at | date}}</span>

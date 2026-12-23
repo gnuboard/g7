@@ -120,7 +120,7 @@
                                             "props": {
                                                 "className": "bizppurio:text-sm bizppurio:text-gray-700 bizppurio:dark:text-gray-200 bizppurio:whitespace-pre-line bizppurio-admin-card"
                                             },
-                                            "text": "{{(dispatchResults?.data?.results ?? {})[row.id]?.content}}"
+                                            "text": "{{raw:(dispatchResults?.data?.results ?? {})[row.id]?.content}}"
                                         },
                                         {
                                             "type": "basic",

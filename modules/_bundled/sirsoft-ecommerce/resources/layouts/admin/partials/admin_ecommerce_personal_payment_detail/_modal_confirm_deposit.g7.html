@@ -13,7 +13,7 @@
       </div>
       <div>
         <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.depositor_name</label>
-        <input data-ref="deposit_depositor_input" type="text" name="depositor_name" value="{{_global.ppDeposit?.depositor_name ?? ''}}" class="ecommerce-input ecommerce:w-full">
+        <input data-ref="deposit_depositor_input" type="text" name="depositor_name" value="{{raw:_global.ppDeposit?.depositor_name ?? ''}}" class="ecommerce-input ecommerce:w-full">
           <on type="input">
             <!-- 입금자명 — 선택. 통장 표기가 받는 사람과 다를 때 남겨 두는 자리 -->
             <set-state target="global" ppDeposit.depositor_name="{{$event.target.value}}"/>

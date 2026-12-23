@@ -39,7 +39,7 @@
         <span data-if="{{!!kcp_status.data?._embedded_pg_provider_label}}" class="pay-nhnkcp-text-muted">$t:sirsoft-pay_nhnkcp.admin.result_easy_pay</span>
         <span data-if="{{!!kcp_status.data?._embedded_pg_provider_label}}" data-testid="nhnkcp-admin-easy-pay-label" class="paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100">{{kcp_status.data?._embedded_pg_provider_label}}</span>
         <span class="pay-nhnkcp-text-muted">$t:sirsoft-pay_nhnkcp.admin.result_res_cd</span>
-        <span class="paynhnkcp:font-mono paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100">{{kcp_status.data?.res_cd ?? '-'}}</span>
+        <span class="paynhnkcp:font-mono paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100">{{raw:kcp_status.data?.res_cd ?? '-'}}</span>
         <span data-if="{{(kcp_status.data?.cancelled_amount ?? 0) > 0}}" class="pay-nhnkcp-text-muted">$t:sirsoft-pay_nhnkcp.admin.result_cancelled_amount</span>
         <span data-if="{{(kcp_status.data?.cancelled_amount ?? 0) > 0}}" class="paynhnkcp:font-mono paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100">{{kcp_status.data?.cancelled_amount_formatted ?? '-'}}</span>
         <span data-if="{{!!kcp_status.data?.cancelled_at}}" class="pay-nhnkcp-text-muted">$t:sirsoft-pay_nhnkcp.admin.result_cancelled_at</span>

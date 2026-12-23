@@ -799,7 +799,7 @@
                     ],
                     "props": {
                         "rowLabelField": "product_name",
-                        "data": "{{claim?.data?.claim?.items ?? []}}",
+                        "data": "{{raw:claim?.data?.claim?.items ?? []}}",
                         "idField": "id",
                         "selectable": "{{(claim?.data?.claim?.claim_type ?? '') !== 'cancel'}}",
                         "selectionScope": "page",
@@ -896,7 +896,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5"
                                                         },
-                                                        "text": "+ {{(row.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
+                                                        "text": "+ {{raw:(row.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
                                                     }
                                                 ]
                                             }

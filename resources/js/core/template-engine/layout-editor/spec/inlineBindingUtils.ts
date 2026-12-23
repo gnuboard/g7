@@ -442,7 +442,7 @@ export function bindingChipLabel(expression: string): string {
   const parsed = parseBindingExpression(expression);
   if (parsed) return parsed.path || parsed.sourceId;
   // 2) 파이프 필터 동반 — 첫 top-level `|` (이중 `||` 제외) 앞부분만 떼서 단일 경로로 재시도.
-  const inner = expression.trim().replace(/^\{\{\s*/, '').replace(/\s*\}\}$/, '');
+  const inner = expression.trim().replace(/^\{\{\s*(?:raw:\s*)?/, '').replace(/\s*\}\}$/, '');
   let pipeIdx = -1;
   for (let i = 0; i < inner.length; i++) {
     if (inner[i] === '|' && inner[i + 1] !== '|' && inner[i - 1] !== '|') {
@@ -585,7 +585,7 @@ export function deriveChipModel(
   // 보간 표현식을 다음 칩 번호로 등록하고 자리표시 토큰(`{pN}`)을 돌려준다.
   const registerBinding = (expr: string): string => {
     const name = `p${bindings.length}`;
-    bindings.push(expr);
+    bindings.push(toParamBinding(expr));
     // 칩 친화 라벨 — bindingChipLabel 이 파이프 필터(`| date`) 보간도 경로(`data.published_at`)로
     // 추출.
     paramLabels[name] = bindingChipLabel(expr);
@@ -653,6 +653,11 @@ export function buildKeyTextFromChipModel(keyToken: string, model: ChipModel): s
   return keyToken + model.bindings.map((b, i) => `|p${i}=${b}`).join('');
 }
 
+/** 번역 인자 자리에 넣을 보간 — 인자 값은 엔진이 보호하고 `raw:` 는 이 자리에서 지원하지 않으므로 뗀다. */
+function toParamBinding(expression: string): string {
+  return expression.replace(/^(\s*\{\{\s*)raw:\s*/, '$1');
+}
+
 /**
  * param 정규화 — 키 텍스트 빌더.
  *
@@ -669,7 +674,7 @@ export function buildKeyTextFromChipModel(keyToken: string, model: ChipModel): s
  * @returns param 부착 키 텍스트. 보간이 0 이면 keyToken 그대로.
  */
 export function buildParamizedKeyText(keyToken: string, originalText: string): string {
-  const tokens = extractBindingSegments(originalText).map((s) => s.raw);
+  const tokens = extractBindingSegments(originalText).map((s) => toParamBinding(s.raw));
   if (tokens.length === 0) return keyToken;
   // 등장 순서대로 |p{i}={{보간}} 부착. PARAM_PATTERN(/([^=|&]+)=([^|&]+)/) 와 placeholder
   // 보호로 토큰 내부 |/& 는 안전(TranslationEngine.parseParams).

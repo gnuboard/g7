@@ -4,7 +4,7 @@
     <!-- 검색 결과 요약 -->
     <div data-if="{{query?.q &amp;&amp; searchResults?.data}}" class="mb-4">
       <p class="text-sm text-gray-600 dark:text-gray-400">
-        <span class="text-blue-600 dark:text-blue-400 font-medium">"{{query?.q}}"</span>
+        <span class="text-blue-600 dark:text-blue-400 font-medium">"{{raw:query?.q}}"</span>
         <span> $t:search.results</span>
         <span class="font-medium"> {{(searchResults.data.total ?? 0) | number}}</span>
         <!-- 총 건수가 상한에 걸리면 '건' 이 아니라 '건 이상' — 세지 않은 값을 정확한 것처럼 말하지 않는다 -->

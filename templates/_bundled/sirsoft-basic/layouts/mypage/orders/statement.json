@@ -278,7 +278,7 @@
                                                     "props": {
                                                         "className": "break-words"
                                                     },
-                                                    "text": "$t:mypage.statement.receiver_name {{statement?.data?.receiver?.name || '-'}}"
+                                                    "text": "$t:mypage.statement.receiver_name {{raw:statement?.data?.receiver?.name || '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -286,7 +286,7 @@
                                                     "props": {
                                                         "className": "break-words"
                                                     },
-                                                    "text": "$t:mypage.statement.phone {{statement?.data?.receiver?.phone || '-'}}"
+                                                    "text": "$t:mypage.statement.phone {{raw:statement?.data?.receiver?.phone || '-'}}"
                                                 }
                                             ]
                                         }

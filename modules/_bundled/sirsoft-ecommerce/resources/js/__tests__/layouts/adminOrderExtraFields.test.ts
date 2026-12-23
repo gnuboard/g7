@@ -24,7 +24,7 @@ const engine = new DataBindingEngine();
 /** 식({{ }})을 식 엔진으로 계산한다 */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /** 자식 노드(children)만 따라 내려가며 모은다 */
@@ -69,7 +69,7 @@ describe('관리자 주문 상세의 주문서 추가 항목', () => {
     expect(evaluate(line.iteration.source, { order: { data: {} } })).toEqual([]);
 
     const [label, value] = line.children as Node[];
-    expect(value.text).toBe('{{extraField.display_value}}');
+    expect(value.text).toBe('{{raw:extraField.display_value}}');
     expect(label.text).toContain('{{extraField.label}}');
     // 구획 이름은 번역 키로 고른다 — 주문자 구획이면 주문자, 그 밖은 배송지
     expect(label.text).toContain("extraField.section === 'orderer'");

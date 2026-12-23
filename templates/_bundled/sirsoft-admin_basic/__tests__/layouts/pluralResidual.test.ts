@@ -98,7 +98,7 @@ describe('admin_basic 호출부 — count 가 아닌 수 인자도 count 로 넘
   // @effects call_site_passes_count
   it('회원 일괄 처리 부분 성공 토스트 4곳이 updated 값을 count 로도 넘긴다', () => {
     const src = read('layouts/admin_user_list.g7.html');
-    const hits = src.match(/_partial\|updated=' \+ \(response\.data\?\.updated_count \?\? 0\) \+ '\|count=' \+ \(response\.data\?\.updated_count \?\? 0\)/g) ?? [];
+    const hits = src.match(/_partial', \{ updated: response\.data\?\.updated_count \?\? 0, count: response\.data\?\.updated_count \?\? 0,/g) ?? [];
     expect(hits.length).toBe(4);
   });
 

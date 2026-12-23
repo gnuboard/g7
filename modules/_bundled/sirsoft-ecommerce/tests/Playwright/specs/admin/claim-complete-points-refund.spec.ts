@@ -87,7 +87,7 @@ test.describe('반품 완료 처리 창의 마일리지 반환 표기', () => {
     // 2) 회원 — 마일리지를 쓴 무통장 주문
     await authenticatePage(page, memberToken);
     const settings = JSON.parse((await api(page, `${B}/settings/payment`)).body);
-    const account = settings?.data?.order_settings?.bank_accounts?.[0];
+    const account = settings?.data?.order_settings?.bank_accounts?.find((a: any) => a.is_active && a.account_number);
     const list = JSON.parse((await api(page, `${B}/products?per_page=30`)).body);
     let order: { id: number; no: string; total: number } | null = null;
     for (const candidate of (list?.data?.data ?? []) as Array<{ id: number }>) {

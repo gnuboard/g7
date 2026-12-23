@@ -289,7 +289,7 @@
                                                                     "props": {
                                                                         "className": "sl:py-2 sl:pr-3 sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all"
                                                                     },
-                                                                    "text": "{{account.email ?? '-'}}"
+                                                                    "text": "{{raw:account.email ?? '-'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -518,7 +518,7 @@
                                                     "props": {
                                                         "className": "sl:text-sm sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all"
                                                     },
-                                                    "text": "{{account.email ?? '-'}}"
+                                                    "text": "{{raw:account.email ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",

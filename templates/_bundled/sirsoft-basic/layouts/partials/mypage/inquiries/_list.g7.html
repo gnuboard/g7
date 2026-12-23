@@ -86,8 +86,8 @@
                 <div class="flex items-center gap-1.5 mb-1">
                   <icon data-if="{{!!item.is_secret}}" name="lock" class="text-xs text-gray-500 dark:text-gray-500 shrink-0"/>
                   <!-- 분류태그 -->
-                  <span data-if="{{!!item.category}}" class="shrink-0 inline-block truncate max-w-32 px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">{{item.category ?? ''}}</span>
-                  <span class="font-semibold text-gray-900 dark:text-white truncate">{{item.title ?? item.content ?? ''}}</span>
+                  <span data-if="{{!!item.category}}" class="shrink-0 inline-block truncate max-w-32 px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">{{raw:item.category ?? ''}}</span>
+                  <span class="font-semibold text-gray-900 dark:text-white truncate">{{raw:item.title ?? item.content ?? ''}}</span>
                 </div>
                 <!-- 메타줄: 날짜 · 수정됨 -->
                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -169,7 +169,7 @@
                 </div>
                 <!-- 문의 본문 박스 -->
                 <div class="rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3">
-                  <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{item.content ?? ''}}</p>
+                  <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{raw:item.content ?? ''}}</p>
                 </div>
               </div>
               <!-- 판매자 답변 (있을 때) -->

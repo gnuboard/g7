@@ -523,7 +523,7 @@ describe('화면의 식', () => {
                 for (const e of exprs) {
                     count++;
                     try {
-                        parseToAstCached(e.trim());
+                        parseToAstCached(e.trim().replace(/^raw:/, ''));
                     } catch (err: any) {
                         bad.push(`${f}: ${err?.message} :: ${e.slice(0, 120)}`);
                     }

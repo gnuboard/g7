@@ -1251,7 +1251,7 @@
                                                             "type": "text",
                                                             "name": "pp_depositor_name",
                                                             "aria-label": "$t:shop.personal_payment.dbank.depositor_name",
-                                                            "value": "{{_local.ppDepositorName ?? ''}}",
+                                                            "value": "{{raw:_local.ppDepositorName ?? ''}}",
                                                             "placeholder": "$t:shop.personal_payment.dbank.depositor_placeholder",
                                                             "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                                         }
@@ -2045,7 +2045,7 @@
                                                 "props": {
                                                     "className": "text-gray-900 dark:text-white wrap-anywhere"
                                                 },
-                                                "text": "{{personalPayment?.data?.deposit?.account_holder ?? ''}}"
+                                                "text": "{{raw:personalPayment?.data?.deposit?.account_holder ?? ''}}"
                                             }
                                         ]
                                     },
@@ -2071,7 +2071,7 @@
                                                 "props": {
                                                     "className": "text-gray-900 dark:text-white wrap-anywhere"
                                                 },
-                                                "text": "{{personalPayment?.data?.deposit?.depositor_name ?? ''}}"
+                                                "text": "{{raw:personalPayment?.data?.deposit?.depositor_name ?? ''}}"
                                             }
                                         ]
                                     },
@@ -2520,7 +2520,7 @@
                                                         "props": {
                                                             "className": "text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{personalPayment?.data?.cash_receipt_issued?.identifier_masked ?? ''}}"
+                                                        "text": "{{raw:personalPayment?.data?.cash_receipt_issued?.identifier_masked ?? ''}}"
                                                     }
                                                 ]
                                             },

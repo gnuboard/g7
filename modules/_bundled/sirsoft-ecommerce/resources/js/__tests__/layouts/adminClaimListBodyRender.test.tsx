@@ -208,7 +208,7 @@ function renderCell(column: any, row: any): string {
  */
 function evaluate(expression: string, row: any): unknown {
   // eslint-disable-next-line no-new-func
-  return new Function('row', `"use strict"; try { return (${expression}); } catch (e) { return undefined; }`)(row);
+  return new Function('row', `"use strict"; try { return (${expression.replace(/^\s*raw:/, '')}); } catch (e) { return undefined; }`)(row);
 }
 
 /**

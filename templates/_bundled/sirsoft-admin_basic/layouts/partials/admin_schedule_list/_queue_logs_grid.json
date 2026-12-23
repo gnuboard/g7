@@ -313,7 +313,7 @@
                                 "props": {
                                     "className": "block max-w-md text-xs text-red-700 dark:text-red-300 mt-1 break-all"
                                 },
-                                "text": "{{row.exception_message}}"
+                                "text": "{{raw:row.exception_message}}"
                             }
                         ]
                     },

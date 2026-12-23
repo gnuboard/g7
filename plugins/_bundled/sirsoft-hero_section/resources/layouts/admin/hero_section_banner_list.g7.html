@@ -793,7 +793,7 @@
         </label>
         <label class="hs:flex hs:flex-col hs:gap-1 hs:text-sm hs:text-gray-700 hs:dark:text-gray-300 hs:flex-1 hs:min-w-[12rem]" htmlFor="hero_filter_search">
           <span>$t:sirsoft-hero_section.admin.list.search</span>
-          <input type="search" id="hero_filter_search" class="hs:px-3 hs:py-2 hs:bg-white hs:dark:bg-gray-700 hs:border hs:border-gray-300 hs:dark:border-gray-600 hs:rounded-lg hs:text-sm" value="{{_local.filter.search}}" placeholder="$t:sirsoft-hero_section.admin.list.search_placeholder">
+          <input type="search" id="hero_filter_search" class="hs:px-3 hs:py-2 hs:bg-white hs:dark:bg-gray-700 hs:border hs:border-gray-300 hs:dark:border-gray-600 hs:rounded-lg hs:text-sm" value="{{raw:_local.filter.search}}" placeholder="$t:sirsoft-hero_section.admin.list.search_placeholder">
             <on type="change">
               <!-- 검색어는 담기만 한다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
               <set-state target="local" filter.search="{{$event.target.value}}"/>

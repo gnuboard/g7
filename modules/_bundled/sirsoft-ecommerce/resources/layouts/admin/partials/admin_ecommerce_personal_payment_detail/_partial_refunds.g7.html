@@ -54,11 +54,11 @@
             <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{refund.reason || '-'}}</td>
             <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status" class="ecommerce:py-2 ecommerce:pr-2">
               <span class="ecommerce-text-primary ecommerce:block">{{refund.status_label ?? refund.status}}</span>
-              <span data-if="{{!!refund.pg_error_message || !!refund.pg_error_code}}" class="ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block">{{refund.pg_error_message || refund.pg_error_code}}</span>
+              <span data-if="{{!!refund.pg_error_message || !!refund.pg_error_code}}" class="ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block">{{raw:refund.pg_error_message || refund.pg_error_code}}</span>
             </td>
             <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.refunded_at" class="ecommerce-text-secondary ecommerce:py-2">
               <span class="ecommerce:block">{{refund.refunded_at || refund.created_at || '-'}}</span>
-              <span data-if="{{!!refund.processor_name}}" class="ecommerce-text-tertiary ecommerce:text-xs ecommerce:block">{{refund.processor_name ?? ''}}</span>
+              <span data-if="{{!!refund.processor_name}}" class="ecommerce-text-tertiary ecommerce:text-xs ecommerce:block">{{raw:refund.processor_name ?? ''}}</span>
             </td>
           </tr>
         </tbody>

@@ -893,7 +893,7 @@
                                             "type": "search",
                                             "id": "popup_filter_search",
                                             "className": "gpp:px-3 gpp:py-2 gpp:bg-white gpp:dark:bg-gray-700 gpp:border gpp:border-gray-300 gpp:dark:border-gray-600 gpp:rounded-lg gpp:text-sm",
-                                            "value": "{{_local.filter.search}}",
+                                            "value": "{{raw:_local.filter.search}}",
                                             "placeholder": "$t:sirsoft-popup.admin.list.search_placeholder"
                                         }
                                     }

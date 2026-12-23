@@ -371,6 +371,11 @@ export interface ParsedBinding {
    * 현재 로케일 문자열로 추출하는 코어 SEO 표현식 함수(ExpressionEvaluator) 와 정합.
    */
   localeFn?: string;
+  /**
+   * 번역 면제 바인딩(`{{raw:식}}`)인지. 사용자가 입력한 값을 글자 그대로 보이는 자리라,
+   * 데이터를 바꿔 다시 쓸 때도 `raw:` 를 지킨다(`keepRawBinding`).
+   */
+  raw?: boolean;
 }
 
 /** 단일 경로 인자를 감싸는 알려진 SEO 추출 함수 — 인자 경로를 단일 바인딩 칩으로 노출한다. */
@@ -473,7 +478,9 @@ export function parseBindingExpression(value: unknown): ParsedBinding | null {
   // 정확히 `{{ ... }}` 한 쌍만(앞뒤 보간 텍스트/다중 바인딩 배제).
   const m = /^\{\{\s*([^{}]+?)\s*\}\}$/.exec(trimmed);
   if (!m) return null;
-  let inner = stripOuterParens(m[1].trim());
+  // 번역 면제 접두사 분리 — 경로 해석에는 영향이 없고 재기입 때 되살린다.
+  const raw = /^raw:/.test(m[1]);
+  let inner = stripOuterParens(m[1].replace(/^raw:/, '').trim());
 
   // 외곽 널 병합 폴백 분리 — `<expr> ?? <fallback>`. top-level `??` 만(괄호 깊이 0).
   let fallback: string | undefined;
@@ -517,7 +524,20 @@ export function parseBindingExpression(value: unknown): ParsedBinding | null {
     ? { source: head as BindingSourceKind, sourceId: head, path: rest }
     : // data_source — 첫 세그먼트가 소스 id, 나머지가 경로
       { source: 'data_source' as BindingSourceKind, sourceId: head, path: rest };
-  return { ...base, optional, fallback, localeFn };
+  return { ...base, optional, fallback, localeFn, ...(raw ? { raw } : {}) };
+}
+
+/**
+ * 바꾸기 전 식이 번역 면제(`{{raw:…}}`)였으면 새 식에도 `raw:` 를 붙인다.
+ *
+ * 빠뜨리면 운영자가 편집기에서 데이터를 바꾸는 순간 사용자가 쓴 `$t:키` 글자가 다시 번역된다.
+ *
+ * @param previous 바꾸기 전 값
+ * @param next 새 `{{…}}` 식
+ * @return `raw:` 여부를 지킨 식
+ */
+export function keepRawBinding(previous: unknown, next: string): string {
+  return parseBindingExpression(previous)?.raw ? next.replace(/^\{\{(?!raw:)/, '{{raw:') : next;
 }
 
 /**

@@ -198,7 +198,7 @@
                             "props": {
                                 "searchResultsFor": "{{_local.managerSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.board_manager_ids ?? []}}",
-                                "options": "{{ [...(_local.form?.board_managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                                "options": "{{raw:[...(_local.form?.board_managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                 "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",
                                 "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                                 "className": "board:w-full",
@@ -303,7 +303,7 @@
                             "props": {
                                 "searchResultsFor": "{{_local.stepSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.board_step_ids ?? []}}",
-                                "options": "{{ [...(_local.form?.board_steps ?? []), ...(_local.stepSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                                "options": "{{raw:[...(_local.form?.board_steps ?? []), ...(_local.stepSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
                                 "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",
                                 "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                                 "className": "board:w-full",

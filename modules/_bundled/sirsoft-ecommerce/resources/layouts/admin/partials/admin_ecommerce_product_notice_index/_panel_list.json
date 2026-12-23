@@ -89,7 +89,7 @@
                     ],
                     "props": {
                         "placeholder": "$t:sirsoft-ecommerce.admin.product_notice_template.list.search_placeholder",
-                        "value": "{{query.search || ''}}",
+                        "value": "{{raw:query.search || ''}}",
                         "className": "ecommerce:w-full",
                         "showButton": true
                     }

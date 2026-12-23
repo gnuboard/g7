@@ -35,6 +35,7 @@ class CheckoutOverseasAddressDetailTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $this->cartKey = Str::uuid()->toString();
 

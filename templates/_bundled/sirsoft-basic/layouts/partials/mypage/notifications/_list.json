@@ -286,7 +286,7 @@
                                     "props": {
                                         "href": "{{notification.url || null}}",
                                         "fallbackHref": "/mypage/notifications",
-                                        "aria-label": "{{notification.subject ?? notification.body ?? ''}}",
+                                        "aria-label": "{{raw:notification.subject ?? notification.body ?? ''}}",
                                         "className": "absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400"
                                     }
                                 },
@@ -378,7 +378,7 @@
                                                                     "props": {
                                                                         "className": "text-sm text-gray-900 dark:text-white truncate {{notification.read_at ? '' : 'font-semibold'}}"
                                                                     },
-                                                                    "text": "{{notification.subject ?? ''}}"
+                                                                    "text": "{{raw:notification.subject ?? ''}}"
                                                                 },
                                                                 {
                                                                     "comment": "타입 태그 — type_label은 BE의 NotificationDefinition.name(다국어)에서 해석된 값. 미정의 type은 식별자 fallback",
@@ -464,7 +464,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-600 dark:text-gray-400 mb-1 break-words"
                                                     },
-                                                    "text": "{{notification.body ?? ''}}"
+                                                    "text": "{{raw:notification.body ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "날짜",

@@ -41,7 +41,7 @@
                                     "props": {
                                         "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:text-sm"
                                     },
-                                    "text": "{{_global.reviewForModal?.userName ?? ''}}"
+                                    "text": "{{raw:_global.reviewForModal?.userName ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -132,7 +132,7 @@
                                     "props": {
                                         "className": "ecommerce-text-body ecommerce:line-clamp-2"
                                     },
-                                    "text": "{{_global.reviewForModal?.content ?? ''}}"
+                                    "text": "{{raw:_global.reviewForModal?.content ?? ''}}"
                                 }
                             ]
                         }

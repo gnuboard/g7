@@ -485,7 +485,7 @@
           </select>
         </div>
         <div class="overflow-x-auto">
-          <data-grid data-type="composite" data-ref="collect_failures_grid" data="{{analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.failures_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
+          <data-grid data-type="composite" data-ref="collect_failures_grid" data="{{raw:analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.failures_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
             <on type="action" event="onPageChange">
               <!-- 실패 로그의 쪽 이동 — `failures_page` 만 바꾼다. 걸어 둔 사유 필터(`reason`)는 병합으로 그대로 남는다. -->
               <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">
@@ -504,12 +504,12 @@
             </column>
             <column field="message" header="$t:admin.analytics.diagnostics.failure_columns.message">
               <cell>
-                <span class="text-body break-all">{{row.message ?? '-'}}</span>
+                <span class="text-body break-all">{{raw:row.message ?? '-'}}</span>
               </cell>
             </column>
             <column field="url" header="$t:admin.analytics.diagnostics.failure_columns.url" width="220px">
               <cell>
-                <span class="text-label break-all">{{row.url ?? '-'}}</span>
+                <span class="text-label break-all">{{raw:row.url ?? '-'}}</span>
               </cell>
             </column>
             <column field="ip" header="{{(analytics_diagnostics?.data?.collection?.ip_mask_octets ?? 0) > 0 ? $t('admin.analytics.diagnostics.failure_columns.ip_masked') : $t('admin.analytics.diagnostics.failure_columns.ip')}}" width="150px">

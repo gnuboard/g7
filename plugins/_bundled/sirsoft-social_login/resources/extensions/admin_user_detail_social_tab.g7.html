@@ -62,7 +62,7 @@
                   </div>
                 </td>
                 <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:font-mono sl:text-xs sl:text-gray-700 sl:dark:text-gray-300">{{account.provider_user_id_prefix + '…'}}</td>
-                <td class="sl:py-2 sl:pr-3 sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{account.email ?? '-'}}</td>
+                <td class="sl:py-2 sl:pr-3 sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{raw:account.email ?? '-'}}</td>
                 <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{account.linked_at ?? '-'}}</td>
                 <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{account.last_login_at ?? '-'}}</td>
                 <td class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-right">
@@ -113,7 +113,7 @@
             <div class="sl:text-xs sl-text-muted">$t:sirsoft-social_login.admin.users.col.provider_user_id</div>
             <div class="sl:font-mono sl:text-xs sl:text-gray-700 sl:dark:text-gray-300">{{account.provider_user_id_prefix + '…'}}</div>
             <div class="sl:text-xs sl-text-muted">$t:sirsoft-social_login.admin.users.col.email</div>
-            <div class="sl:text-sm sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{account.email ?? '-'}}</div>
+            <div class="sl:text-sm sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{raw:account.email ?? '-'}}</div>
             <div class="sl:text-xs sl-text-muted">$t:sirsoft-social_login.admin.users.col.linked_at</div>
             <div class="sl:text-sm sl:text-gray-700 sl:dark:text-gray-300">{{account.linked_at ?? '-'}}</div>
             <div class="sl:text-xs sl-text-muted">$t:sirsoft-social_login.admin.users.col.last_login_at</div>

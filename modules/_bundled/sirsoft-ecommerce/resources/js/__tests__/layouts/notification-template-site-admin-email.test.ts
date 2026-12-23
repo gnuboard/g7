@@ -56,7 +56,7 @@ describe('이커머스 알림 템플릿 편집 창 — 사이트 관리자 이�
     const texts = findAll(definitionsTab, (n) => typeof n.text === 'string' && n.text.includes("rcpt.type === 'trigger_user'"));
     expect(texts.length).toBeGreaterThan(0);
     for (const node of texts) {
-      expect(node.text).toContain("rcpt.type === 'site_admin_email' ? '$t:admin.settings.notification_definitions.recipients.types.site_admin_email'");
+      expect(node.text).toContain("rcpt.type === 'site_admin_email' ? $t('admin.settings.notification_definitions.recipients.types.site_admin_email')");
     }
   });
 });

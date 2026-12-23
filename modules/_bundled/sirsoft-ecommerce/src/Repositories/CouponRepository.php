@@ -634,4 +634,20 @@ class CouponRepository implements CouponRepositoryInterface
         // 두 칸 모두 부호 없는 정수라 빼지 않고 곱해서 비교한다
         return $this->ongoingQuery($now)->whereNotNull('total_quantity')->whereRaw('issued_count * 5 >= total_quantity * 4');
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findWithTargetsIncludingTrashed(array $ids): Collection
+    {
+        if (empty($ids)) {
+            return new Collection;
+        }
+
+        return Coupon::withTrashed()
+            ->with(['includedProducts:id', 'excludedProducts:id', 'includedCategories', 'excludedCategories'])
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+    }
 }

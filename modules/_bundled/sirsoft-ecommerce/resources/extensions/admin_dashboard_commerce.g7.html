@@ -186,7 +186,7 @@
                     <span data-ref="latest_review_rating_text_{{i}}">{{review?.rating ?? 0}}</span>
                   </span>
                 </div>
-                <p data-ref="latest_review_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}</p>
+                <p data-ref="latest_review_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{raw:(review?.author_name ?? '') + ' · ' + (review?.created_at ?? '')}}</p>
               </a>
             </div>
           </div>
@@ -209,7 +209,7 @@
                   <navigate/>
                 </on>
                 <p data-ref="pending_inquiry_title_{{i}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{inquiry?.product_name ?? ''}}</p>
-                <p data-ref="pending_inquiry_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}</p>
+                <p data-ref="pending_inquiry_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{raw:(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}</p>
               </a>
             </div>
           </div>

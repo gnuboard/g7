@@ -93,7 +93,7 @@
                                             "props": {
                                                 "className": "text-xs font-medium text-purple-600 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30 px-1.5 py-0.5 rounded shrink-0 truncate max-w-32"
                                             },
-                                            "text": "{{post.category}}"
+                                            "text": "{{raw:post.category}}"
                                         },
                                         {
                                             "type": "basic",

@@ -399,6 +399,8 @@
 
 자동 점검: `php artisan template:check-compat {식별자}`(관리자 템플릿 관리 › 상세 › 「호환성 점검」과 같다, 코어 7.2.3+)가 빠진 자리와 속성, 없는 화면 주소, 로그인 단계 처리를 먼저 찾아 준다. 나머지는 아래로 확인한다.
 
+값을 그리는 자리: 회원·비회원·구매자가 입력했거나 바깥에서 받은 값은 `{{raw:…}}` 로 적는다. 엔진 `engine-v1.103.0`(코어 7.2.3)부터 `$t:키|이름={{식}}` 의 식은 화면 정의에 적힌 것만 계산하므로, 템플릿 컴포넌트가 `TranslationEngine.resolveTranslations()` 를 직접 부르며 식 인자를 넘기면 원문을 `paramSources` 로 함께 넘긴다. 복사해 만든 템플릿에는 `raw:` 가 없으니 원본의 변경 이력을 보고 옮긴다([데이터 바인딩과 다국어](../frontend/data-binding-i18n.md)).
+
 앵커와 확장점:
 
 1. `auth/register` 에 `register_extension_fields`, `register_privacy_agreement` 가 있는가.

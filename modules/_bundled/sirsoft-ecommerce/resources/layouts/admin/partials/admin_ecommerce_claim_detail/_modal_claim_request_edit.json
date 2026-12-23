@@ -117,7 +117,7 @@
                         "maxLength": 1000,
                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.request_edit.detail_placeholder",
-                        "value": "{{_global.claimRequestEditReasonDetail ?? ''}}"
+                        "value": "{{raw:_global.claimRequestEditReasonDetail ?? ''}}"
                     }
                 },
                 {

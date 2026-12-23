@@ -167,7 +167,7 @@
                   <span class="{{row.credentials_unreadable ? 'sl:text-red-700 sl:dark:text-red-300' : (row.enabled ? 'sl:text-green-700 sl:dark:text-green-300' : 'sl:text-gray-600 sl:dark:text-gray-300')}}">{{row.credentials_unreadable ? $t('sirsoft-social_login.admin.diagnostics.providers.unreadable') : (row.enabled ? $t('sirsoft-social_login.admin.providers.enabled') : (row.configured ? $t('sirsoft-social_login.admin.diagnostics.providers.configured') : $t('sirsoft-social_login.admin.diagnostics.providers.not_configured')))}}</span>
                 </td>
                 <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_success" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_success_at ?? '-'}}</td>
-                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_error" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_error" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{raw:row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}</td>
                 <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.last_webhook" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300">{{row.last_webhook_at ?? '-'}}</td>
               </tr>
             </tbody>
@@ -233,7 +233,7 @@
             </on>
           </select>
         </div>
-        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?attempt_page={page}" data-type="composite" data-ref="attempts_datagrid" data="{{attempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{attempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{attempts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.attempt_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{attempts === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.attempts.empty')}}">
+        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?attempt_page={page}" data-type="composite" data-ref="attempts_datagrid" data="{{raw:attempts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{attempts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{attempts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.attempt_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{attempts === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.attempts.empty')}}">
           <on type="change" event="onPageChange">
             <!-- 시도 기록 쪽 이동 — 다른 필터는 그대로 두고 쪽 번호만 바꾼다 -->
             <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="attempts_datagrid__body">
@@ -262,7 +262,7 @@
           </column>
           <column field="error_code" header="$t:sirsoft-social_login.admin.diagnostics.attempts.col.error" :sortable="false">
             <cell>
-              <span class="sl:text-xs sl:font-mono sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}</span>
+              <span class="sl:text-xs sl:font-mono sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all">{{raw:(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}</span>
             </cell>
           </column>
         </data-grid>

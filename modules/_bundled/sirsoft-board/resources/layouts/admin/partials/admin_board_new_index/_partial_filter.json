@@ -75,7 +75,7 @@
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-board.admin.new.filters.author_placeholder",
                                         "className": "board-input board:pl-10",
-                                        "value": "{{_local.authorQuery || ''}}"
+                                        "value": "{{raw:_local.authorQuery || ''}}"
                                     }
                                 }
                             ]

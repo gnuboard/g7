@@ -779,7 +779,7 @@
                                                 "props": {
                                                     "className": "sl:text-xs sl-text-muted"
                                                 },
-                                                "text": "{{$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}"
+                                                "text": "{{raw:$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}"
                                             },
                                             {
                                                 "id": "provider_test_result_{{provider.key}}",
@@ -821,7 +821,7 @@
                                                                 "props": {
                                                                     "className": "sl:text-xs"
                                                                 },
-                                                                "text": "{{$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}"
+                                                                "text": "{{raw:$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}"
                                                             }
                                                         ]
                                                     }

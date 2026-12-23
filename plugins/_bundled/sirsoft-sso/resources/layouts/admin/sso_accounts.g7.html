@@ -191,8 +191,8 @@
           <ul data-if="{{(_local.userCandidates ?? []).length > 0}}" class="sso:divide-y sso:divide-gray-100 sso:dark:divide-gray-700">
             <li data-each="candidate in _local.userCandidates ?? []" data-key="{{candidate.uuid}}" class="sso:py-2 sso:flex sso:items-center sso:gap-3">
               <div class="sso:flex-1 sso:min-w-0">
-                <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{candidate.name}}</p>
-                <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{candidate.email ?? ''}}</p>
+                <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{raw:candidate.name}}</p>
+                <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{raw:candidate.email ?? ''}}</p>
               </div>
               <button type="button" class="sso-btn sso-btn-secondary sso:text-xs">
                 <on type="click">
@@ -325,7 +325,7 @@
             <tbody>
               <tr data-each="row in (_local.csvResult ?? _local.csvPreview)?.rows ?? []" data-key="{{row.line}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
                 <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.line" class="sso:py-1.5 sso:pr-3 sso-text-muted">{{row.line}}</td>
-                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.email" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{row.email}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.email" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{raw:row.email}}</td>
                 <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.idp" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200">{{row.idp_key}}</td>
                 <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.outcome" class="sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}">{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}</td>
                 <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.reason" class="sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300">{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}</td>
@@ -361,7 +361,7 @@
             <set-state target="local" filter.via="{{$event.target.value}}"/>
           </on>
         </select>
-        <input data-ref="filter_q" type="search" class="sso-input sso:w-56" value="{{_local.filter?.q ?? ''}}" placeholder="$t:sirsoft-sso.admin.accounts.filters.search" aria-label="$t:sirsoft-sso.admin.accounts.filters.search">
+        <input data-ref="filter_q" type="search" class="sso-input sso:w-56" value="{{raw:_local.filter?.q ?? ''}}" placeholder="$t:sirsoft-sso.admin.accounts.filters.search" aria-label="$t:sirsoft-sso.admin.accounts.filters.search">
           <on type="change">
             <!-- 검색어 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
             <set-state target="local" filter.q="{{$event.target.value}}"/>
@@ -416,7 +416,7 @@
           </on>
         </select>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/accounts?page={page}" data-type="composite" data-ref="accounts_datagrid" data="{{ssoAccounts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAccounts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAccounts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.accounts.empty">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/accounts?page={page}" data-type="composite" data-ref="accounts_datagrid" data="{{raw:ssoAccounts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAccounts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAccounts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.accounts.empty">
         <on type="change" event="onPageChange">
           <!-- 쪽 이동 — 다른 필터는 주소에 그대로 둔다 -->
           <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
@@ -441,10 +441,10 @@
                     </case>
                   </switch>
                 </on>
-                <span title="{{[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="sso:font-medium sso:whitespace-nowrap sso:text-gray-900 sso:dark:text-white sso:cursor-pointer sso:hover:underline">{{row.user?.name ?? '-'}}</span>
+                <span title="{{raw:[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="sso:font-medium sso:whitespace-nowrap sso:text-gray-900 sso:dark:text-white sso:cursor-pointer sso:hover:underline">{{raw:row.user?.name ?? '-'}}</span>
               </action-menu>
               <!-- 실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="sso:sr-only">{{$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
+              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="sso:sr-only">{{raw:$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
               <span data-if="{{!row.user?.uuid}}" class="sso-text-body">-</span>
             </div>
           </cell>

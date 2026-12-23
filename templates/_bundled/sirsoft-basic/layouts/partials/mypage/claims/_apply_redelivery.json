@@ -92,7 +92,7 @@
                     "props": {
                         "className": "text-sm text-gray-900 dark:text-white"
                     },
-                    "text": "{{(_local.claimRedelivery?.recipient_name ?? order.data.shipping_address?.recipient_name ?? '') + ' / ' + (_local.claimRedelivery?.phone ?? order.data.shipping_address?.recipient_phone ?? '')}}"
+                    "text": "{{raw:(_local.claimRedelivery?.recipient_name ?? order.data.shipping_address?.recipient_name ?? '') + ' / ' + (_local.claimRedelivery?.phone ?? order.data.shipping_address?.recipient_phone ?? '')}}"
                 },
                 {
                     "comment": "해외 주문은 국내 칸(우편번호·주소·상세주소)이 빈 문자열이라 `||` 로 해외 칸에 넘어가고, 도시·주는 뒤에 붙인다 — 국내 칸만 이으면 주소 없이 빈 괄호만 남는다(S2-D8).",
@@ -101,7 +101,7 @@
                     "props": {
                         "className": "text-sm text-muted"
                     },
-                    "text": "{{'(' + (_local.claimRedelivery?.zipcode ?? (order.data.shipping_address?.zipcode || order.data.shipping_address?.intl_postal_code || '')) + ') ' + [_local.claimRedelivery?.address1 ?? (order.data.shipping_address?.address || order.data.shipping_address?.address_line_1), _local.claimRedelivery?.address2 ?? (order.data.shipping_address?.address_detail || order.data.shipping_address?.address_line_2)].filter(Boolean).join(' ') + [_local.claimRedelivery ? _local.claimRedelivery.city : order.data.shipping_address?.intl_city, _local.claimRedelivery ? _local.claimRedelivery.state : order.data.shipping_address?.intl_state].filter(Boolean).map(part => ', ' + part).join('')}}"
+                    "text": "{{raw:'(' + (_local.claimRedelivery?.zipcode ?? (order.data.shipping_address?.zipcode || order.data.shipping_address?.intl_postal_code || '')) + ') ' + [_local.claimRedelivery?.address1 ?? (order.data.shipping_address?.address || order.data.shipping_address?.address_line_1), _local.claimRedelivery?.address2 ?? (order.data.shipping_address?.address_detail || order.data.shipping_address?.address_line_2)].filter(Boolean).join(' ') + [_local.claimRedelivery ? _local.claimRedelivery.city : order.data.shipping_address?.intl_city, _local.claimRedelivery ? _local.claimRedelivery.state : order.data.shipping_address?.intl_state].filter(Boolean).map(part => ', ' + part).join('')}}"
                 },
                 {
                     "comment": "재발송지를 바꿔 도서산간이 다시 판정된 경우 — 배송비가 왜 달라졌는지 밝힌다(D14).",
@@ -189,7 +189,7 @@
                                         "type": "text",
                                         "aria-label": "$t:claim.apply.recipient_name",
                                         "maxLength": 50,
-                                        "value": "{{_local.claimRedelivery?.recipient_name ?? ''}}",
+                                        "value": "{{raw:_local.claimRedelivery?.recipient_name ?? ''}}",
                                         "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                     }
                                 }
@@ -225,7 +225,7 @@
                                         "type": "text",
                                         "aria-label": "$t:claim.apply.recipient_phone",
                                         "maxLength": 20,
-                                        "value": "{{_local.claimRedelivery?.phone ?? ''}}",
+                                        "value": "{{raw:_local.claimRedelivery?.phone ?? ''}}",
                                         "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                     }
                                 }
@@ -263,7 +263,7 @@
                                 "type": "text",
                                 "aria-label": "$t:claim.apply.zipcode",
                                 "maxLength": 20,
-                                "value": "{{_local.claimRedelivery?.zipcode ?? ''}}",
+                                "value": "{{raw:_local.claimRedelivery?.zipcode ?? ''}}",
                                 "className": "w-40 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                             }
                         }
@@ -299,7 +299,7 @@
                                 "type": "text",
                                 "aria-label": "$t:claim.apply.address1",
                                 "maxLength": 255,
-                                "value": "{{_local.claimRedelivery?.address1 ?? ''}}",
+                                "value": "{{raw:_local.claimRedelivery?.address1 ?? ''}}",
                                 "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                             }
                         }
@@ -335,7 +335,7 @@
                                 "type": "text",
                                 "aria-label": "$t:claim.apply.address2",
                                 "maxLength": 255,
-                                "value": "{{_local.claimRedelivery?.address2 ?? ''}}",
+                                "value": "{{raw:_local.claimRedelivery?.address2 ?? ''}}",
                                 "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                             }
                         }
@@ -387,7 +387,7 @@
                                         "type": "text",
                                         "aria-label": "$t:claim.apply.city",
                                         "maxLength": 100,
-                                        "value": "{{_local.claimRedelivery?.city ?? ''}}",
+                                        "value": "{{raw:_local.claimRedelivery?.city ?? ''}}",
                                         "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                     }
                                 }
@@ -423,7 +423,7 @@
                                         "type": "text",
                                         "aria-label": "$t:claim.apply.state",
                                         "maxLength": 100,
-                                        "value": "{{_local.claimRedelivery?.state ?? ''}}",
+                                        "value": "{{raw:_local.claimRedelivery?.state ?? ''}}",
                                         "className": "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                     }
                                 }

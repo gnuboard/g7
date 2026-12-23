@@ -79,16 +79,16 @@
                   <!-- 내 문의 배지 (본인 글일 때만) -->
                   <span data-if="{{!!item.is_owner}}" class="shrink-0 inline-flex items-center px-1.5 py-0.5 text-xs font-medium bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-400 rounded">$t:shop.qna.my_inquiry</span>
                   <!-- 카테고리 배지 -->
-                  <span data-if="{{!!item.category}}" class="inline-block truncate max-w-32 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0">{{item.category ?? ''}}</span>
+                  <span data-if="{{!!item.category}}" class="inline-block truncate max-w-32 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0">{{raw:item.category ?? ''}}</span>
                   <!-- 제목 또는 내용 미리보기 (비밀글: can_update 또는 소유자만 노출) -->
-                  <span class="text-sm text-gray-900 dark:text-white truncate">{{(item.is_secret &amp;&amp; !item.is_owner &amp;&amp; !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}</span>
+                  <span class="text-sm text-gray-900 dark:text-white truncate">{{raw:(item.is_secret &amp;&amp; !item.is_owner &amp;&amp; !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}</span>
                 </div>
               </div>
             </div>
             <!-- 작성자 셀 (데스크톱): 본인이면 '나', 아니면 마스킹된 이름 -->
             <div class="w-24 text-center shrink-0 flex items-center justify-center">
               <responsive on="portable" class="hidden"/>
-              <span class="text-xs text-gray-600 dark:text-gray-300">{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
+              <span class="text-xs text-gray-600 dark:text-gray-300">{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
             </div>
             <!-- 날짜 셀 (데스크톱) -->
             <div class="w-28 text-center shrink-0 flex items-center justify-center">
@@ -105,7 +105,7 @@
             <div class="hidden">
               <responsive on="portable" class="flex items-center gap-2"/>
               <!-- 모바일 작성자: 본인이면 '나', 아니면 마스킹된 이름 -->
-              <span class="text-xs text-gray-600 dark:text-gray-300">{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
+              <span class="text-xs text-gray-600 dark:text-gray-300">{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
               <span class="text-xs text-gray-600 dark:text-gray-300">{{item.created_at | date}}</span>
               <span data-if="{{!!item.updated_at &amp;&amp; item.updated_at !== item.created_at}}" class="text-xs text-gray-600 dark:text-gray-300">$t:shop.qna.updated_label</span>
               <span class="{{item.is_answered ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-400' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}}">{{item.is_answered ? $t('shop.qna.answered') : $t('shop.qna.pending')}}</span>
@@ -192,7 +192,7 @@
               </div>
               <!-- 문의 본문 박스 -->
               <div class="rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3">
-                <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{item.content ?? ''}}</p>
+                <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{raw:item.content ?? ''}}</p>
               </div>
             </div>
             <!-- 판매자 답변 영역 (답변 있을 때) -->

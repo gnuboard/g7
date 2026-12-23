@@ -443,12 +443,12 @@
           </select>
         </div>
       </div>
-      <data-grid pageHref="/admin/users?page={page}" :pageHrefMergeQuery="true" data-type="composite" selectedCountText="" data-ref="users_data_grid" rowLabelField="name" :data-blur-until-loaded="true" data="{{users?.data?.data}}" :sortable="true" sortField="{{query.sort_by}}" sortDirection="{{query.sort_order || 'asc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="15" :serverSidePagination="true" serverCurrentPage="{{users?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{users?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{users?.data?.pagination?.has_more_pages ?? false}}" selectable="{{users?.data?.abilities?.can_update === true}}" selectionScope="page" nonSelectableIds="{{current_user?.data?.uuid ? [current_user.data.uuid] : []}}" selectedIds="{{_global.selectedIds_admin_users || []}}" idField="uuid" :showColumnSelector="false" visibleColumns="{{_global.visibleColumns_admin_users}}" dynamicColumns="{{_computed.memberFieldColumns ?? []}}" dynamicColumnsInsertAfter="nickname" :responsiveBreakpoint="768" emptyMessage="{{users === undefined ? '' : $t('common.no_data')}}" actionsColumnHeader="$t:common.actions">
+      <data-grid pageHref="/admin/users?page={page}" :pageHrefMergeQuery="true" data-type="composite" selectedCountText="" data-ref="users_data_grid" rowLabelField="name" :data-blur-until-loaded="true" data="{{raw:users?.data?.data}}" :sortable="true" sortField="{{query.sort_by}}" sortDirection="{{query.sort_order || 'asc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="15" :serverSidePagination="true" serverCurrentPage="{{users?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{users?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{users?.data?.pagination?.has_more_pages ?? false}}" selectable="{{users?.data?.abilities?.can_update === true}}" selectionScope="page" nonSelectableIds="{{current_user?.data?.uuid ? [current_user.data.uuid] : []}}" selectedIds="{{_global.selectedIds_admin_users || []}}" idField="uuid" :showColumnSelector="false" visibleColumns="{{_global.visibleColumns_admin_users}}" dynamicColumns="{{_computed.memberFieldColumns ?? []}}" dynamicColumnsInsertAfter="nickname" :responsiveBreakpoint="768" emptyMessage="{{users === undefined ? '' : $t('common.no_data')}}" actionsColumnHeader="$t:common.actions">
         <column field="name" header="$t:admin.users.columns.name" :sortable="true" :required="true">
           <cell>
             <div>
-              <span class="font-medium text-gray-900 dark:text-white">{{row.name}}</span>
-              <div data-if="{{row.nickname}}" class="text-tertiary">{{row.nickname}}</div>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:row.name}}</span>
+              <div data-if="{{row.nickname}}" class="text-tertiary">{{raw:row.nickname}}</div>
             </div>
           </cell>
         </column>
@@ -463,12 +463,12 @@
         <column field="display_name" header="$t:admin.users.list_member_fields.display_name_column" :sortable="false">
           <cell>
             <!-- 「보이는 이름」 — 이 회원이 사이트 기본 자리에서 다른 회원에게 보이는 이름(표시 이름 설정과 회원이 고른 종류를 따른 값). 이름 열은 가리지 않은 실명 그대로다. 기본은 꺼진 열이다. -->
-            <span class="display-name-cell break-words">{{row.display_name ?? '-'}}</span>
+            <span class="display-name-cell break-words">{{raw:row.display_name ?? '-'}}</span>
           </cell>
         </column>
         <column field="nickname" header="$t:admin.users.columns.nickname" :sortable="false">
           <cell>
-            <span>{{row.nickname ?? ''}}</span>
+            <span>{{raw:row.nickname ?? ''}}</span>
           </cell>
         </column>
         <column field="pending_required_fields" header="$t:admin.users.list_member_fields.pending_column" :sortable="false">
@@ -597,7 +597,7 @@
                     <query/>
                   </navigate>
                   <!-- 서버는 슈퍼 관리자·관리 범위 밖 회원을 조용히 빼고 200 으로 끝낸다 — 그 수가 failed_count 로 오므로 읽지 않으면 일부만 바뀌었는데 전원 성공으로 안내된다. -->
-                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"/>
+                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"/>
                 </success>
                 <fail>
                   <set-state target="global" :isProcessing="false" errorMessage="{{error.message}}"/>
@@ -640,7 +640,7 @@
                     <query/>
                   </navigate>
                   <!-- 서버는 슈퍼 관리자·관리 범위 밖 회원을 조용히 빼고 200 으로 끝낸다 — 그 수가 failed_count 로 오므로 읽지 않으면 일부만 바뀌었는데 전원 성공으로 안내된다. -->
-                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"/>
+                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"/>
                 </success>
                 <fail>
                   <set-state target="global" :isProcessing="false" errorMessage="{{error.message}}"/>
@@ -742,7 +742,7 @@
                     <query/>
                   </navigate>
                   <!-- 서버는 슈퍼 관리자·관리 범위 밖 회원을 조용히 빼고 200 으로 끝낸다 — 그 수가 failed_count 로 오므로 읽지 않으면 일부만 바뀌었는데 전원 성공으로 안내된다. -->
-                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"/>
+                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"/>
                 </success>
                 <fail>
                   <set-state target="global" :isProcessing="false" errorMessage="{{error.message}}"/>
@@ -785,7 +785,7 @@
                     <query/>
                   </navigate>
                   <!-- 탈퇴 불가 대상(관리자 계정 등)은 200 응답 안에서 건별로 실패한다 — failed_count 를 읽지 않으면 아무 일도 없었는데 성공으로 안내된다. -->
-                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_withdraw_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"/>
+                  <toast type="{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}" message="{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_withdraw_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_withdraw_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"/>
                 </success>
                 <fail>
                   <set-state target="global" :isProcessing="false" errorMessage="{{error.message}}"/>

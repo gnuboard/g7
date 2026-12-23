@@ -23,7 +23,7 @@
       <div data-ref="time_sale_search_row" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:w-28 ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.time_sale.filter.search</span>
-        <input data-ref="time_sale_filter_search" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.filter.search" placeholder="$t:sirsoft-ecommerce.admin.time_sale.filter.search_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0" value="{{_local.filter?.search ?? ''}}">
+        <input data-ref="time_sale_filter_search" type="text" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.filter.search" placeholder="$t:sirsoft-ecommerce.admin.time_sale.filter.search_placeholder" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-0" value="{{raw:_local.filter?.search ?? ''}}">
           <on type="change">
             <!-- 검색어 — 칸을 벗어날 때 담긴다 -->
             <set-state target="local" filter.search="{{$event.target.value}}"/>

@@ -22,7 +22,7 @@
         </select>
         <div class="relative flex-1">
           <icon name="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none"/>
-          <input name="search" type="text" placeholder="$t:admin.member_notification.search_placeholder" class="input pl-10" value="{{_local.filter.search || ''}}">
+          <input name="search" type="text" placeholder="$t:admin.member_notification.search_placeholder" class="input pl-10" value="{{raw:_local.filter.search || ''}}">
             <on type="change">
               <!-- 수신자로 찾을 때는 이름과 이메일 둘 다 걸린다 — 운영자가 둘 중 무엇을 들고 있는지 모르기 때문이다. -->
               <set-state target="local" filter.search="{{$event.target.value}}"/>

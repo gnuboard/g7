@@ -231,7 +231,7 @@
                                                             }
                                                         },
                                                         "props": {
-                                                            "author": "{{profile.data}}",
+                                                            "author": "{{raw:profile.data}}",
                                                             "size": "xl"
                                                         }
                                                     },
@@ -249,7 +249,7 @@
                                                             }
                                                         },
                                                         "props": {
-                                                            "name": "{{profile.data?.name ?? ''}}",
+                                                            "name": "{{raw:profile.data?.name ?? ''}}",
                                                             "isGuest": true,
                                                             "size": "xl"
                                                         }
@@ -282,7 +282,7 @@
                                                                 "props": {
                                                                     "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{profile.data?.name ?? '-'}}"
+                                                                "text": "{{raw:profile.data?.name ?? '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -342,7 +342,7 @@
                                                                 "props": {
                                                                     "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{profile.data?.name ?? '-'}}"
+                                                                "text": "{{raw:profile.data?.name ?? '-'}}"
                                                             },
                                                             {
                                                                 "comment": "가입일",
@@ -388,7 +388,7 @@
                                                                 "props": {
                                                                     "className": "text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4"
                                                                 },
-                                                                "text": "{{profile.data?.bio}}"
+                                                                "text": "{{raw:profile.data?.bio}}"
                                                             },
                                                             {
                                                                 "comment": "공개 회원 항목 — 운영자가 「공개 프로필 노출」을 켠 항목 중 값이 있는 것만 서버가 항목 순서대로 준다(value_display 는 표시용 글자)",
@@ -720,7 +720,7 @@
                                                                                 "props": {
                                                                                     "className": "flex-shrink-0 truncate max-w-32 text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded whitespace-nowrap"
                                                                                 },
-                                                                                "text": "{{post.category}}"
+                                                                                "text": "{{raw:post.category}}"
                                                                             },
                                                                             {
                                                                                 "comment": "비밀글 아이콘",
@@ -759,7 +759,7 @@
                                                                                         "props": {
                                                                                             "className": "truncate text-sm font-medium text-gray-900 dark:text-white"
                                                                                         },
-                                                                                        "text": "{{post.title}}"
+                                                                                        "text": "{{raw:post.title}}"
                                                                                     },
                                                                                     {
                                                                                         "comment": "확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다",

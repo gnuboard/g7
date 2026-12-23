@@ -188,6 +188,8 @@
 - [ ] 배치나 페이지를 바꾸는 저장 경로를 더하면 `placement.after_*`·`page.after_*` 훅이 발화하는지 확인 — 공개 캐시(60초)는 이 훅으로만 즉시 비워진다. 훅 없이 행을 바꾸면 사이트 화면이 최대 60초 늦는다
 - [ ] 페이지를 지우는 경로를 더하면 `page_placements` 도 명시적으로 지운다(DB CASCADE 는 안전망) + 캐스케이드 대장 갱신
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan module:update sirsoft-page --force`
+- [ ] 사람이 입력했거나 바깥에서 받은 값(페이지 제목·작성자 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
+- [ ] 화면 부품(TSX)에서 사이트 안 주소나 API 주소를 만들 때는 [`resources/js/apiUrl.ts`](resources/js/apiUrl.ts) 의 `sitePath`·`apiUrl` 을 쓴다 — 하위 폴더에 설치한 사이트의 폴더 이름을 붙인다. 이 파일은 게시판 모듈과 같은 사본이라 한쪽만 고치지 않는다
 
 ## 6. 금지 패턴
 

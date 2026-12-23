@@ -6,7 +6,7 @@
     "meta": {
         "leave_guard": "{{_local.hasChanges === true}}",
         "title": "{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}",
-        "description": "{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"
+        "description": "{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"
     },
     "data_sources": [
         {
@@ -312,7 +312,7 @@
                         "name": "PageHeader",
                         "props": {
                             "title": "{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}",
-                            "description": "{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"
+                            "description": "{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"
                         }
                     },
                     {
@@ -709,7 +709,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-site"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -734,7 +734,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-admin"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name_admin ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name_admin ?? '-'}}"
                                                                     }
                                                                 ]
                                                             }
@@ -2750,7 +2750,7 @@
                                                                         "props": {
                                                                             "className": "text-muted text-sm break-all"
                                                                         },
-                                                                        "text": "{{history.keyword}}"
+                                                                        "text": "{{raw:history.keyword}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",

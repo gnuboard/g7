@@ -75,6 +75,7 @@ class OrderContactFieldSetTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $this->createDefaultRoles();
         app(FieldSetRegistry::class)->flush();

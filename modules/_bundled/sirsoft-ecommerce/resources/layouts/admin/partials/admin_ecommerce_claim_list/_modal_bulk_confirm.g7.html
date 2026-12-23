@@ -28,7 +28,7 @@
         <p data-ref="cbc_009_tracking_hint" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.claim.detail.shipping.tracking_incomplete</p>
         <div class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
           <div data-each="trackRow, trackIdx in {{_global.claimBulkConfirmData?.trackings ?? []}}" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:p-3">
-            <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-[8rem] ecommerce:truncate">{{[trackRow.claim_number, trackRow.requester_name].filter(Boolean).join(' · ')}}</span>
+            <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-[8rem] ecommerce:truncate">{{raw:[trackRow.claim_number, trackRow.requester_name].filter(Boolean).join(' · ')}}</span>
             <select name="bulkTrackingCarrier" aria-label="$t:common.row_cell|row={{trackRow.claim_number ?? ''}}|column={{$t('sirsoft-ecommerce.admin.claim.detail.shipping.carrier_placeholder')}}" class="ecommerce:w-32 ecommerce:px-2 ecommerce:py-1 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" value="{{trackRow.carrier_id ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.claim.detail.shipping.carrier_placeholder'), disabled: true }].concat(_global.claimBulkConfirmData?.carriers ?? [])}}">
               <on type="change">
                 <!-- 일괄 처리 확인 창에서 신청서별 택배사를 고치면 그 행의 송장 정보에 바로 반영한다 -->

@@ -39,7 +39,7 @@ function collect(tree: unknown, match: (node: Node) => boolean, out: Node[] = []
 
 /** 표현식({{ }}) 하나를 엔진의 식 평가기로 계산한다. */
 function engineExpression(expression: string, context: Record<string, unknown>): any {
-  const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   return new DataBindingEngine().evaluateExpression(body, context as any, { skipCache: true });
 }
 
@@ -62,7 +62,7 @@ describe('표시 이름 — 헤더와 모바일 드로어', () => {
   it('데스크톱 헤더는 로그인 사용자 객체를 통째로 받는다(표시 이름은 컴포넌트가 고른다)', () => {
     const header = collect(userBase, (node) => node.id === 'desktop_header')[0];
     expect(header.name).toBe('Header');
-    expect(header.props.user).toBe('{{_global.currentUser}}');
+    expect(header.props.user).toBe('{{raw:_global.currentUser}}');
     // 로그인 사용자는 current_user 소스가 전역 currentUser 로 올린다 — 저장 뒤 이 소스를 다시 받으면 헤더가 따라 바뀐다
     const source = (userBase as Node).data_sources.find((item: Node) => item.id === 'current_user');
     expect(source.initGlobal).toBe('currentUser');
@@ -74,12 +74,12 @@ describe('표시 이름 — 헤더와 모바일 드로어', () => {
    * @effects drawer_card_shows_display_name_before_real_name
    */
   it('모바일 드로어의 사용자 카드는 표시 이름을 먼저, 없으면 실명을 보인다', () => {
-    expect(drawerName.text).toBe("{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}");
+    expect(drawerName.text).toBe("{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}");
     expect(engineExpression(drawerName.text, { _global: { currentUser: nicknameMember } })).toBe('길동이');
     expect(engineExpression(drawerName.text, { _global: { currentUser: legacyMember } })).toBe('홍길동');
 
     const avatar = drawerCard.children.find((child: Node) => child.name === 'Avatar');
-    expect(avatar.props.name).toBe("{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}");
+    expect(avatar.props.name).toBe("{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}");
     expect(engineExpression(avatar.props.name, { _global: { currentUser: nicknameMember } })).toBe('길동이');
   });
 
@@ -104,7 +104,7 @@ describe('표시 이름 — 댓글 입력 칸의 내 아바타', () => {
    * @effects comment_avatar_uses_display_name_then_real_name_then_guest_name
    */
   it('댓글 입력 칸의 아바타는 표시 이름, 실명, 비회원이 적은 이름 순서로 읽는다', () => {
-    expect(inputAvatar.props.name).toBe("{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}");
+    expect(inputAvatar.props.name).toBe("{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}");
     const nameOf = (currentUser: unknown, guest?: string) => engineExpression(inputAvatar.props.name, { _global: { currentUser }, _local: { guest_comment_author_name: guest } });
     expect(nameOf(nicknameMember)).toBe('길동이');
     expect(nameOf(legacyMember)).toBe('홍길동');
@@ -120,7 +120,7 @@ describe('표시 이름 — 댓글 입력 칸의 내 아바타', () => {
    * @effects reply_avatar_uses_display_name_and_is_null_safe
    */
   it('답글 입력 칸의 아바타도 표시 이름을 먼저 읽고, 이름이 없으면 빈 글자다', () => {
-    expect(replyAvatar.props.name).toBe("{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}");
+    expect(replyAvatar.props.name).toBe("{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}");
     const nameOf = (currentUser: unknown) => engineExpression(replyAvatar.props.name, { _global: { currentUser } });
     expect(nameOf(nicknameMember)).toBe('길동이');
     expect(nameOf(legacyMember)).toBe('홍길동');

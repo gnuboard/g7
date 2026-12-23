@@ -60,7 +60,7 @@ interface ToastItem {
 `_admin_base.g7.html`에서 Toast 컴포넌트 바인딩:
 
 ```html
-<toast data-ref="global_toast" toasts="{{_global.toasts}}" position="top-right" :duration="5000"/>
+<toast data-ref="global_toast" toasts="{{raw:_global.toasts}}" position="top-right" :duration="5000"/>
 ```
 
 > 위는 소스(`.g7.html`), 아래는 그 컴파일 결과인 런타임 계약 JSON 이다.
@@ -71,7 +71,7 @@ interface ToastItem {
   "type": "composite",
   "name": "Toast",
   "props": {
-    "toasts": "{{_global.toasts}}",
+    "toasts": "{{raw:_global.toasts}}",
     "position": "top-right",
     "duration": 5000
   }

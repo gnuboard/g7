@@ -57,7 +57,7 @@
               </div>
               <!-- 환불 행의 원 신청서 번호(보완 5) — 반품·교환에서 생긴 환불이면 그 번호를 함께 적는다(서버가 같은 주문의 신청서에서 찾아 준다). -->
               <div data-if="{{!!claim.source_claim_number}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.claim_history.source_claim|number={{claim.source_claim_number ?? ''}}</div>
-              <div class="ecommerce:text-xs ecommerce-text-muted">{{claim.requested_at_formatted ?? ''}} · {{claim.requester_name ?? ''}}</div>
+              <div class="ecommerce:text-xs ecommerce-text-muted">{{claim.requested_at_formatted ?? ''}} · {{raw:claim.requester_name ?? ''}}</div>
               <div data-if="{{!!claim.reason_label}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{claim.reason_label ?? ''}}{{claim.fault_type_label ? ' · ' + claim.fault_type_label : ''}}</div>
               <div data-if="{{!!claim.reject_reason}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-300">$t:sirsoft-ecommerce.admin.order.detail.claim_history.reject_reason: {{claim.reject_reason ?? ''}}</div>
               <!-- 배송비·총 청구액은 신청서 단위 축이라 상품 행에 안분하지 않는다 (S6c 판정 ②) — 카드에서는 헤더가, 표에서는 병합셀이 그 자리다. -->
@@ -126,7 +126,7 @@
                 <badge data-type="composite" data-if="{{claim.has_pending_refund === true}}" variant="warning" size="sm">$t:sirsoft-ecommerce.admin.order.detail.claim_history.pending_refund_badge</badge>
                 <!-- 환불 행의 원 신청서 번호(보완 5) -->
                 <div data-if="{{!!claim.source_claim_number}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.detail.claim_history.source_claim|number={{claim.source_claim_number ?? ''}}</div>
-                <div class="ecommerce:text-xs ecommerce-text-muted">{{claim.requested_at_formatted ?? ''}} · {{claim.requester_name ?? ''}}</div>
+                <div class="ecommerce:text-xs ecommerce-text-muted">{{claim.requested_at_formatted ?? ''}} · {{raw:claim.requester_name ?? ''}}</div>
                 <div data-if="{{!!claim.reason_label}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{claim.reason_label ?? ''}}{{claim.fault_type_label ? ' · ' + claim.fault_type_label : ''}}</div>
                 <div data-if="{{!!claim.reject_reason}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400">$t:sirsoft-ecommerce.admin.order.detail.claim_history.reject_reason: {{claim.reject_reason ?? ''}}</div>
                 <!-- 배송비·총 청구액은 신청서 단위 축이라 상품 행에 안분하지 않는다 (S6c 판정 ②). -->

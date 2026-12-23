@@ -50,7 +50,7 @@
           <tr class="border-b border-gray-100 dark:border-gray-700/50">
             <td class="px-4 py-3 text-muted whitespace-nowrap">{{log.created_at | datetime}}</td>
             <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{log.action_label ?? log.action}}</td>
-            <td class="px-4 py-3 text-gray-700 dark:text-gray-300 break-words">{{log.description ?? ''}}</td>
+            <td class="px-4 py-3 text-gray-700 dark:text-gray-300 break-words">{{raw:log.description ?? ''}}</td>
           </tr>
         </tbody>
       </table>
@@ -63,7 +63,7 @@
           <span class="text-sm font-medium text-gray-900 dark:text-white">{{log.action_label ?? log.action}}</span>
           <span class="text-xs text-muted whitespace-nowrap">{{log.created_at | datetime}}</span>
         </div>
-        <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{log.description ?? ''}}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{raw:log.description ?? ''}}</p>
       </div>
     </div>
     <!-- 빈 상태 -->

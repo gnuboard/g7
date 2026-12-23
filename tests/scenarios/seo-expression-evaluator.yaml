@@ -16,10 +16,16 @@ description: |
       `evaluate()` 는 이 모양에 따라 번역 해석·바인딩 치환·인라인 토큰 치환으로 갈라진다.
 
 axes:
-  entry_point: [evaluate, evaluate_raw]
-  expression_form: [single_binding, embedded_binding, translation_key, plain_text]
+  entry_point: [evaluate, evaluate_raw, resolve_translations_deep]
+  expression_form: [single_binding, embedded_binding, translation_key, plain_text, data_expression, raw_binding, layout_expression]
 
 exclusions:
+  - { entry_point: evaluate_raw, expression_form: [data_expression, raw_binding, layout_expression],
+      reason: "번역 단계는 evaluate 와 같은 resolveTranslationsDeep 이다 — 데이터 식 시험이 evaluateRaw 호출도 함께 단언한다" }
+  - { entry_point: evaluate, expression_form: layout_expression,
+      reason: "설정 원문에 적힌 식의 시험이 evaluate 호출도 함께 단언한다" }
+  - { entry_point: resolve_translations_deep, expression_form: [single_binding, embedded_binding, translation_key, plain_text, data_expression, raw_binding],
+      reason: "바인딩을 푼 뒤의 번역 단계라 입력 모양이 갈리지 않는다 — 출처로 넘긴 식만 이 칸이 따로 본다" }
   - { entry_point: evaluate_raw, expression_form: [translation_key, plain_text],
       reason: "evaluateRaw() 는 입력이 단일 {{}} 바인딩이 아니면 그대로 evaluate() 에 넘긴다 — 번역 키·평문은 evaluate 칸이 같은 코드 경로를 대표하고, 위임 자체는 evaluate_raw × embedded_binding 칸이 잠근다" }
 
@@ -54,6 +60,9 @@ effects:
   - unknown_inline_translation_renders_empty
   - defer_translation_prefix_resolves_like_t
   - translation_params_resolve_bound_expressions
+  - seo_data_param_expression_kept_literal   # 데이터에서 온 인자 식은 계산하지 않는다(engine-v1.103.0 과 같은 규칙)
+  - seo_layout_param_expression_evaluated   # 레이아웃·설정 원문에 적힌 인자 식은 계산한다
+  - seo_raw_binding_kept_verbatim   # raw: 값은 번역 키 모양이어도 글자 그대로, 폴백 $t() 는 번역
   - seo_translation_param_value_kept_verbatim   # 인자 값의 & | = 를 구분자로 읽지 않음
   - seo_translation_param_expression_not_split   # 인자 식 안의 || · 파이프로 인자를 자르지 않음
   - literal_operator_text_kept   # 바인딩 없는 / · - 와 비지 않은 바인딩 값은 고립 연산자 정리 대상이 아니다, URL 자리는 정리하지 않는다

@@ -181,7 +181,7 @@ const getHideAt = (toast: ToastItem, defaultDuration: number, fallbackStart: num
  *   "type": "composite",
  *   "name": "Toast",
  *   "props": {
- *     "toasts": "{{_global.toasts}}",
+ *     "toasts": "{{raw:_global.toasts}}",
  *     "position": "bottom-center",
  *     "duration": 3000
  *   }

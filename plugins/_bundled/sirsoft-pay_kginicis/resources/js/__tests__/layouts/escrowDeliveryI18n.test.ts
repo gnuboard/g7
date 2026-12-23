@@ -33,4 +33,13 @@ describe('KG 이니시스 결제 조회 — 에스크로 문구 번역', () => {
     expect(ko.admin.escrow_deny_confirm_buyer_denied_at).toBe('일시');
     expect(typeof en.admin.escrow_deny_confirm_buyer_denied_at).toBe('string');
   });
+
+  // @scenario surface=kginicis_escrow_delivery
+  // @effects registered_delivery_address_is_raw
+  it('등록한 배송 주소(구매자가 쓴 주소)를 번역 면제(raw:)로 묶는다', () => {
+    const bindings = [...text.matchAll(/\{\{[^{}"]*\brecv_addr\b[^{}"]*\}\}/g)].map((m) => m[0]);
+
+    expect(bindings.length).toBeGreaterThan(0);
+    bindings.forEach((binding) => expect(binding).toMatch(/^\{\{raw:/));
+  });
 });

@@ -34,7 +34,7 @@
           <span class="board:absolute board:left-3 board:top-1/2 board:-translate-y-1/2 board:pointer-events-none">
             <icon name="fa-solid fa-search" class="board:text-sm board-text-muted"/>
           </span>
-          <input data-ref="search_input" name="search" type="text" placeholder="$t:sirsoft-board.admin.scraps.search_placeholder" class="board-input board:pl-10" value="{{_local.searchQuery || ''}}">
+          <input data-ref="search_input" name="search" type="text" placeholder="$t:sirsoft-board.admin.scraps.search_placeholder" class="board-input board:pl-10" value="{{raw:_local.searchQuery || ''}}">
             <on type="change">
               <set-state searchQuery="{{$event.target.value}}"/>
             </on>

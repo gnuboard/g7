@@ -611,7 +611,7 @@
           <ul class="sso:space-y-1">
             <li data-each="check in _local.testResult?.checks ?? []" data-key="{{check.key}}" class="sso:text-xs sso:flex sso:items-start sso:gap-2">
               <icon name="{{check.ok ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark'}}" class="{{check.ok ? 'sso:text-green-600 sso:dark:text-green-400' : 'sso:text-red-600 sso:dark:text-red-400'}} sso:flex-shrink-0 sso:mt-0.5"/>
-              <span class="sso:break-all sso-break-all">{{(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}</span>
+              <span class="sso:break-all sso-break-all">{{raw:(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}</span>
             </li>
           </ul>
         </div>
@@ -635,7 +635,7 @@
               <span class="{{attempt.outcome === 'failed' || attempt.outcome === 'denied' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-green-700 sso:dark:text-green-300'}}">{{$t('sirsoft-sso.admin.logs.outcomes.' + attempt.outcome)}}</span>
               <span data-if="{{!!attempt.reason_code}}" class="sso:font-mono sso:text-gray-600 sso:dark:text-gray-300">{{attempt.reason_code}}</span>
               <!-- 실패한 IdP 응답 요약(§7 L-3) — 서명이 붙었는지, 어설션 유효 시각, 대상. 서명 없음·시계 차이·SP 엔티티 ID 불일치를 가려 본다(원문은 저장하지 않는다) -->
-              <span data-if="{{!!attempt.response_summary}}" data-ref="attempt_response_summary_{{attempt.id}}" class="sso:basis-full sso-text-muted sso:break-all sso-break-all">{{[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}</span>
+              <span data-if="{{!!attempt.response_summary}}" data-ref="attempt_response_summary_{{attempt.id}}" class="sso:basis-full sso-text-muted sso:break-all sso-break-all">{{raw:[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}</span>
             </li>
           </ul>
         </div>

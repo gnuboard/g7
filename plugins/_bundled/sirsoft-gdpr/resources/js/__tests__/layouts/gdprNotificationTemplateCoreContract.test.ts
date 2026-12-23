@@ -69,7 +69,7 @@ const relationWarning = findNode(modal, (n) => String(n.text ?? '').includes('re
  * 괄호를 벗겨 `evaluateExpression` 에 넣는다(엔진이 단일 바인딩에서 하는 일과 같다).
  */
 function evalBinding(binding: string, context: Json): unknown {
-  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{|\}\}$/g, ''), context);
+  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{(?:raw:)?|\}\}$/g, ''), context);
 }
 
 /** 규칙 종류 전환 표현식을 주어진 상태로 평가한다. */

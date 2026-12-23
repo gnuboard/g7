@@ -174,7 +174,7 @@
                     "props": {
                         "className": "text-label-subtle font-mono break-all"
                     },
-                    "text": "{{_global.analyticsLabelDelete?.label_display || _global.analyticsLabelDelete?.label || ''}}"
+                    "text": "{{raw:_global.analyticsLabelDelete?.label_display || _global.analyticsLabelDelete?.label || ''}}"
                 },
                 {
                     "id": "label_delete_scope",

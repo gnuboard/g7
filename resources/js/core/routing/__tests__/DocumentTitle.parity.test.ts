@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { computeTitleInput, hasMissingRequiredSeoVar, resolveDocumentTitle, substituteSeoVars } from '../DocumentTitle';
+import { computeTitleInput, DocumentTitleController, hasMissingRequiredSeoVar, resolveDocumentTitle, substituteSeoVars } from '../DocumentTitle';
 
 /** 판정 사례 한 건 — 이름과 사례별 입력·기대값 */
 type TitleRuleCase = { name: string } & Record<string, any>;
@@ -103,5 +103,38 @@ describe('DocumentTitle 후보 — 레이아웃 편집기 「검색 제목」(me
 
     const localized = computeTitleInput(layout({ title: { ko: '아웃도어', en: 'Outdoor' } }), {}, route, deps);
     expect(resolveDocumentTitle(localized).title).toBe('아웃도어');
+  });
+});
+
+describe('DocumentTitle 사용자 글 — `raw:` 와 데이터에 든 식 (engine-v1.103.0)', () => {
+  const typed = '$t:common.confirm|name={{secret}}';
+  const context = { post: { data: { title: typed } }, secret: '비밀' };
+  const titleOf = (og: string): string => {
+    const controller = new DocumentTitleController();
+    const calls: string[] = [];
+    controller.configure({
+      payload: { site_name: '캠핑상회', suffix: '' },
+      getLocale: () => 'ko',
+      translate: (text) => {
+        calls.push(text);
+        return text.split('$t:common.by').join('글쓴이');
+      },
+    });
+    const layout = { data_sources: [{ id: 'post' }], meta: { seo: { enabled: true, data_sources: ['post'], og: { title: og } } } };
+    controller.beginRoute({ path: '/board/free/1' });
+    controller.bind(layout, context);
+    expect(calls.some((text) => text.includes('{{secret}}'))).toBe(false);
+
+    return document.title;
+  };
+
+  // @scenario case=raw_title_engine
+  // @effects raw_title_kept_verbatim
+  it.each([
+    ['식 하나', '{{raw:post.data.title}}', typed],
+    ['폴백이 있는 식', "{{raw:post.data.none ?? post.data.title ?? ''}}", typed],
+    ['글자와 섞인 식 — 바깥 문구만 번역한다', '{{raw:post.data.title}} $t:common.by', `${typed} 글쓴이`],
+  ])('%s 는 쓴 글자 그대로 제목이 된다', (_name, og, expected) => {
+    expect(titleOf(og)).toBe(`${expected} - 캠핑상회`);
   });
 });

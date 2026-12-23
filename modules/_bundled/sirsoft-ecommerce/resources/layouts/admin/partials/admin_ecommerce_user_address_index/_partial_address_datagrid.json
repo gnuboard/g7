@@ -304,7 +304,7 @@
                 "pageHref": "/admin/ecommerce/user-addresses?page={page}",
                 "pageHrefMergeQuery": true,
                 "rowLabelField": "recipient_name",
-                "data": "{{addresses?.data?.data || []}}",
+                "data": "{{raw:addresses?.data?.data || []}}",
                 "pagination": true,
                 "serverSidePagination": true,
                 "serverCurrentPage": "{{addresses?.data?.pagination?.current_page ?? 1}}",
@@ -438,10 +438,10 @@
                                         "type": "basic",
                                         "name": "Span",
                                         "props": {
-                                            "title": "{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                            "title": "{{raw:[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
                                             "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:cursor-pointer ecommerce:hover:underline"
                                         },
-                                        "text": "{{row.member?.name}}"
+                                        "text": "{{raw:row.member?.name}}"
                                     }
                                 ]
                             },
@@ -453,10 +453,10 @@
                                 "props": {
                                     "data-testid": "real-name-sub",
                                     "role": "note",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
                                     "className": "ecommerce:sr-only"
                                 },
-                                "text": "{{row.member?.real_name}}"
+                                "text": "{{raw:row.member?.real_name}}"
                             },
                             {
                                 "type": "basic",
@@ -507,7 +507,7 @@
                                         "props": {
                                             "className": "ecommerce:font-medium"
                                         },
-                                        "text": "{{row.recipient_name}}"
+                                        "text": "{{raw:row.recipient_name}}"
                                     },
                                     {
                                         "type": "composite",
@@ -528,7 +528,7 @@
                                 "props": {
                                     "className": "ecommerce-text-tertiary ecommerce:block ecommerce:truncate"
                                 },
-                                "text": "{{row.label}}"
+                                "text": "{{raw:row.label}}"
                             }
                         ]
                     },
@@ -543,7 +543,7 @@
                                 "props": {
                                     "className": "ecommerce:whitespace-nowrap"
                                 },
-                                "text": "{{row.recipient_phone ?? '-'}}"
+                                "text": "{{raw:row.recipient_phone ?? '-'}}"
                             }
                         ]
                     },
@@ -554,7 +554,7 @@
                             {
                                 "type": "basic",
                                 "name": "Span",
-                                "text": "{{row.address_summary}}"
+                                "text": "{{raw:row.address_summary}}"
                             }
                         ]
                     }

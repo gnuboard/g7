@@ -416,7 +416,7 @@
             "props": {
                 "selectedCountText": "",
                 "rowLabelField": "display_name",
-                "data": "{{queue_failed?.data?.data}}",
+                "data": "{{raw:queue_failed?.data?.data}}",
                 "pagination": true,
                 "serverSidePagination": true,
                 "pageHref": "/admin/schedules/queue?page={page}",
@@ -538,7 +538,7 @@
                                 "props": {
                                     "className": "block max-w-md text-xs text-red-700 dark:text-red-300 break-all"
                                 },
-                                "text": "{{row.exception_summary}}"
+                                "text": "{{raw:row.exception_summary}}"
                             },
                             {
                                 "type": "basic",

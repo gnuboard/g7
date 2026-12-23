@@ -922,6 +922,7 @@ return [
         'dbank_bank_name_required' => '入金銀行名が必要です。',
         'dbank_account_number_required' => '入金口座番号が必要です。',
         'dbank_account_holder_required' => '預金者名が必要です。',
+        'dbank_account_not_registered' => '選択した入金口座は現在ご利用いただけません。入金口座を選び直してください。',
         'orderer_email_required' => '注文者のメールアドレスを入力してください。',
         'guest_lookup_password_required' => '注文照会パスワードを入力してください。',
         'guest_lookup_password_min' => '注文照会パスワードは8文字以上である必要があります。',

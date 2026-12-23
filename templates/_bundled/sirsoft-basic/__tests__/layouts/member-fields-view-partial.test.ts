@@ -37,7 +37,7 @@ function collect(input: Node | Node[] | undefined, out: Node[] = []): Node[] {
 
 /** 표현식({{ }})을 주어진 변수로 계산한다 */
 function evaluate(expression: string, scope: Record<string, unknown>): unknown {
-  const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), 'return (' + body + ');')(...Object.values(scope));
 }
@@ -93,7 +93,7 @@ describe('회원 항목 보기 조각', () => {
       // 한 줄 항목의 값은 국기 자리와 글자로 나뉜다
       const value = box.children?.at(-1) ?? box;
       expect(label.text).toBe('{{field.label}}');
-      expect(value.text).toBe("{{field.display_value || '-'}}");
+      expect(value.text).toBe("{{raw:field.display_value || '-'}}");
       expect(evaluate(value.text!, { field: { display_value: '직장인' } })).toBe('직장인');
       expect(evaluate(value.text!, { field: { display_value: null } })).toBe('-');
       expect(evaluate(value.text!, { field: { display_value: '' } })).toBe('-');
@@ -136,7 +136,7 @@ describe('회원 항목 보기 조각', () => {
     expect(button.props?.type).toBe('button');
     expect(actionsOf(button)[0].handler).toBe('downloadAttachment');
     expect(actionsOf(button)[0].params).toEqual({ url: '{{fieldFile.url}}', filename: '{{fieldFile.name}}' });
-    expect(collect(button).some((node) => node.text === '{{fieldFile.name}}')).toBe(true);
+    expect(collect(button).some((node) => node.text === '{{raw:fieldFile.name}}')).toBe(true);
     // 보기 화면에서는 올리거나 지우지 않는다
     expect(JSON.stringify(partial)).not.toContain('apiCall');
   });

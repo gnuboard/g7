@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest';
 import checkoutItemsJson from '../../layouts/partials/shop/_checkout_items.json';
 import shopKo from '../../lang/partial/ko/shop.json';
 import shopEn from '../../lang/partial/en/shop.json';
+import { DataBindingEngine } from '@core/template-engine/DataBindingEngine';
 import { asArray, callbacksOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 /** 트리 전체에서 조건을 만족하는 모든 노드 수집 */
@@ -43,6 +44,48 @@ describe('상품 쿠폰 per_user_limit 중복 비활성화/안내 (_checkout_ite
       expect(sel.props.options, 'options 표현식이 없음').toBeTypeOf('string');
       expect(sel.props.options).toMatch(/disabled: [^}]*disabled_coupon_ids/);
     });
+  });
+
+  /**
+   * 두 칸의 선택지를 실제 식 엔진으로 계산해, 막힌 발급 ID 를 칸마다 돌려준다.
+   *
+   * @param picked 이 상품의 두 칸에 고른 발급 ID
+   * @param disabledIds 서버가 내려준 다른 자리에서 쓴 발급 ID
+   * @returns [첫째 칸에서 막힌 ID, 둘째 칸에서 막힌 ID]
+   */
+  const disabledInSlots = (picked: Array<number | null>, disabledIds: number[]): string[][] => {
+    const coupon = (id: number) => ({ id, localized_name: `쿠폰${id}`, target_type_short_label: '상품', benefit_formatted: '10%' });
+    const context = {
+      item: { product_option_id: 486, disabled_coupon_ids: disabledIds, available_coupons: [coupon(1), coupon(2), coupon(3)] },
+      _local: { checkout: { item_coupons: { 486: picked } } },
+      $t: (key: string) => key,
+    };
+
+    return ['item_coupon_1', 'item_coupon_2'].map((name) => {
+      const select = collectNodes(checkoutItemsJson, (n) => n.name === 'Select' && n.props?.name === name)[0];
+      const options = new DataBindingEngine().evaluateExpression(select.props.options.slice(2, -2), context, { skipCache: true }) as any[];
+
+      return options.filter((option) => option.disabled).map((option) => option.value);
+    });
+  };
+
+  /**
+   * @scenario surface=checkout_items
+   * @effects coupon_slots_disable_each_other
+   */
+  it('한 칸에서 고른 발급분은 같은 상품의 다른 칸에서 막히고, 자기 칸에서는 막히지 않는다', () => {
+    expect(disabledInSlots([1, null], [])).toEqual([[], ['1']]);
+    expect(disabledInSlots([1, 2], [])).toEqual([['2'], ['1']]);
+    expect(disabledInSlots([null, null], [])).toEqual([[], []]);
+  });
+
+  /**
+   * @scenario surface=checkout_items
+   * @effects coupon_slots_disable_each_other
+   */
+  it('다른 상품에서 쓴 발급분은 두 칸 모두에서 막히고, 같은 쿠폰의 다른 발급분은 고를 수 있다', () => {
+    expect(disabledInSlots([null, null], [3])).toEqual([['3'], ['3']]);
+    expect(disabledInSlots([1, null], [3])).toEqual([['3'], ['1', '3']]);
   });
 
   /**

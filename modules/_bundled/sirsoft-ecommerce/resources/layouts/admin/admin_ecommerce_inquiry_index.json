@@ -405,7 +405,7 @@
                                                     "type": "text",
                                                     "className": "ecommerce:text-sm",
                                                     "placeholder": "$t:sirsoft-ecommerce.admin.inquiries.filters.keyword_placeholder",
-                                                    "value": "{{_local.filter.searchKeyword ?? ''}}"
+                                                    "value": "{{raw:_local.filter.searchKeyword ?? ''}}"
                                                 }
                                             }
                                         ]
@@ -906,7 +906,7 @@
                             "pageHref": "/admin/ecommerce/inquiries?page={page}",
                             "pageHrefMergeQuery": true,
                             "rowLabelField": "product.name",
-                            "data": "{{inquiries?.data?.data}}",
+                            "data": "{{raw:inquiries?.data?.data}}",
                             "pagination": true,
                             "alwaysShowPagination": true,
                             "pageSize": 20,
@@ -1031,10 +1031,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "title": "{{raw:[row.member?.real_name ? $t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name }) : '', row.member?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                                 "className": "ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline"
                                                             },
-                                                            "text": "{{row.member?.name}}"
+                                                            "text": "{{raw:row.member?.name}}"
                                                         }
                                                     ]
                                                 },
@@ -1065,10 +1065,10 @@
                                                     "props": {
                                                         "data-testid": "real-name-sub",
                                                         "role": "note",
-                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
+                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.member?.real_name })}}",
                                                         "className": "ecommerce:sr-only"
                                                     },
-                                                    "text": "{{row.member?.real_name}}"
+                                                    "text": "{{raw:row.member?.real_name}}"
                                                 }
                                             ]
                                         }
@@ -1151,7 +1151,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                             },
-                                            "text": "{{row.content_excerpt}}"
+                                            "text": "{{raw:row.content_excerpt}}"
                                         },
                                         {
                                             "type": "basic",
@@ -1468,7 +1468,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1"
                                     },
-                                    "text": "{{_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{_global.replyTarget_inquiries?.product?.name ?? '-'}}"
+                                    "text": "{{raw:_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{_global.replyTarget_inquiries?.product?.name ?? '-'}}"
                                 },
                                 {
                                     "type": "basic",
@@ -1476,7 +1476,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
-                                    "text": "{{_global.replyTarget_inquiries?.content_excerpt ?? ''}}"
+                                    "text": "{{raw:_global.replyTarget_inquiries?.content_excerpt ?? ''}}"
                                 }
                             ]
                         },

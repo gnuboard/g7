@@ -90,7 +90,7 @@
             <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.meta.created_at</span>
             <span class="ecommerce-text-primary">{{personalPayment?.data?.created_at ?? '-'}}</span>
             <span data-if="{{!!personalPayment?.data?.creator_name}}" class="ecommerce-text-muted">·</span>
-            <span data-if="{{!!personalPayment?.data?.creator_name}}" class="ecommerce-text-primary">{{personalPayment?.data?.creator_name ?? ''}}</span>
+            <span data-if="{{!!personalPayment?.data?.creator_name}}" class="ecommerce-text-primary">{{raw:personalPayment?.data?.creator_name ?? ''}}</span>
           </div>
         </div>
         <div data-ref="page_header_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">

@@ -347,7 +347,7 @@
                                                             "type": "text",
                                                             "placeholder": "$t:sirsoft-gdpr.admin.consent_log.search_placeholder",
                                                             "className": "gdpr-input gdpr:pl-10",
-                                                            "value": "{{_local.filter.search || ''}}"
+                                                            "value": "{{raw:_local.filter.search || ''}}"
                                                         }
                                                     }
                                                 ]
@@ -1283,7 +1283,7 @@
                         "props": {
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-gdpr/consent-log?page={page}",
-                            "data": "{{gdprConsentLog?.data?.data}}",
+                            "data": "{{raw:gdprConsentLog?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{gdprConsentLog?.data?.pagination?.current_page ?? 1}}",
@@ -1357,7 +1357,7 @@
                                                             "props": {
                                                                 "className": "gdpr:block gdpr:text-xs gdpr:text-gray-700 gdpr:dark:text-gray-300 gdpr:break-all gdpr-break-all gdpr:mt-0.5"
                                                             },
-                                                            "text": "{{row.user_agent ?? '-'}}"
+                                                            "text": "{{raw:row.user_agent ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -1515,10 +1515,10 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "title": "{{[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                        "title": "{{raw:[row.user?.real_name ? $t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
                                                         "className": "gdpr:font-medium gdpr:whitespace-nowrap gdpr:text-gray-900 gdpr:dark:text-white gdpr:cursor-pointer gdpr:hover:underline"
                                                     },
-                                                    "text": "{{row.user?.name ?? '-'}}"
+                                                    "text": "{{raw:row.user?.name ?? '-'}}"
                                                 }
                                             ]
                                         },
@@ -1531,7 +1531,7 @@
                                                 "data-testid": "real-name-sub",
                                                 "className": "gdpr:sr-only"
                                             },
-                                            "text": "{{$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
+                                            "text": "{{raw:$t('sirsoft-gdpr.admin.list_tools.real_name', { name: row.user?.real_name })}}"
                                         },
                                         {
                                             "type": "basic",

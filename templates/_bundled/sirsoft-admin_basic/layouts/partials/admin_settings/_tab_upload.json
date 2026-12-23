@@ -1279,7 +1279,7 @@
                                                         "className": "input w-full",
                                                         "placeholder": "$t:admin.settings.upload.thumbnail.storage.scope_search",
                                                         "aria-label": "$t:admin.settings.upload.thumbnail.storage.scope_search",
-                                                        "value": "{{_local.thumbnailSourcePurge?.q ?? ''}}",
+                                                        "value": "{{raw:_local.thumbnailSourcePurge?.q ?? ''}}",
                                                         "disabled": "{{_computed.isReadOnly || !!_global.thumbnailPurgeRun}}",
                                                         "data-testid": "thumbnail-scope-search"
                                                     }

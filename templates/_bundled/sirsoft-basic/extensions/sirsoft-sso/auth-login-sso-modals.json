@@ -270,7 +270,7 @@
                                             "props": {
                                                 "className": "sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{_global.ssoPending?.name}}"
+                                            "text": "{{raw:_global.ssoPending?.name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -288,7 +288,7 @@
                                             "props": {
                                                 "className": "sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{_global.ssoPending?.email}}"
+                                            "text": "{{raw:_global.ssoPending?.email}}"
                                         }
                                     ]
                                 },

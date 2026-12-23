@@ -328,7 +328,7 @@
                                 ],
                                 "props": {
                                     "placeholder": "$t:admin.roles.search_placeholder",
-                                    "value": "{{_local.filter.search || ''}}",
+                                    "value": "{{raw:_local.filter.search || ''}}",
                                     "showButton": true,
                                     "className": "w-64"
                                 }

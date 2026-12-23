@@ -261,7 +261,7 @@
                                                         "if": "{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}",
                                                         "params": {
                                                             "type": "success",
-                                                            "message": "{{response.data?.updated_count > 0 ? '$t:admin.templates.check_updates_success|count=' + response.data.updated_count : '$t:admin.templates.check_updates_no_updates'}}"
+                                                            "message": "{{response.data?.updated_count > 0 ? $t('admin.templates.check_updates_success', { count: response.data.updated_count }) : '$t:admin.templates.check_updates_no_updates'}}"
                                                         }
                                                     },
                                                     {

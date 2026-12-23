@@ -47,7 +47,7 @@ const byId = (root: unknown, id: string) => findAll(root, (n) => n.id === id)[0]
 
 /** `{{식}}` 하나를 주어진 문맥으로 평가한다 ($t 는 키를, $localized 는 ko 값을 돌려준다). */
 function evaluate(expr: string, ctx: Record<string, unknown>): any {
-    const body = expr.trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+    const body = expr.trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
     const scope = { $t: (k: string) => k, $localized: (v: any) => (v && typeof v === 'object' ? v.ko : v), ...ctx };
     // eslint-disable-next-line no-new-func
     return new Function(...Object.keys(scope), `return (${body});`)(...Object.values(scope));

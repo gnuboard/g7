@@ -67,7 +67,7 @@
               <tbody>
                 <tr data-each="attribute in user?.data?.sso?.attributes ?? []" data-key="{{attribute.idp_id + ':' + attribute.key}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
                   <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_key" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso:text-gray-700 sso:dark:text-gray-300">{{$t('sirsoft-sso.admin.attribute_keys.' + attribute.key) === 'sirsoft-sso.admin.attribute_keys.' + attribute.key ? attribute.key : $t('sirsoft-sso.admin.attribute_keys.' + attribute.key)}}</td>
-                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_value" class="sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all">{{attribute.value ?? '-'}}</td>
+                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_value" class="sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all">{{raw:attribute.value ?? '-'}}</td>
                   <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_idp" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted">{{attribute.idp_label}}</td>
                 </tr>
               </tbody>

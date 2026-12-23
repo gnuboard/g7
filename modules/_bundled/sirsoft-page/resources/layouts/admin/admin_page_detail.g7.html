@@ -132,9 +132,9 @@
           <div class="page:flex page:items-baseline page:gap-3">
             <span class="page-text-table-header page:shrink-0 page:w-20">$t:sirsoft-page.admin.page.detail.info.creator</span>
             <div class="page:min-w-0">
-              <p class="page-text-primary page:text-sm">{{page?.data?.creator?.name ?? '-'}}</p>
+              <p class="page-text-primary page:text-sm">{{raw:page?.data?.creator?.name ?? '-'}}</p>
               <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-if="{{!!page?.data?.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}" class="page:block page:mt-0.5 page-text-tertiary">{{page.data.creator.real_name}}</span>
+              <span data-if="{{!!page?.data?.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}" class="page:block page:mt-0.5 page-text-tertiary">{{raw:page.data.creator.real_name}}</span>
             </div>
           </div>
           <div class="page:flex page:items-baseline page:gap-3">
@@ -230,7 +230,7 @@
           <icon name="circle-info" class="page:text-blue-500 page:dark:text-blue-400"/>
           <span>$t:sirsoft-page.admin.page.detail.versions.restore_guide</span>
         </div>
-        <data-grid data-type="composite" data-ref="versions_datagrid" data="{{versions?.data ?? []}}" idField="id" emptyMessage="{{versions === undefined ? '' : $t('common.no_data')}}" :responsiveBreakpoint="768" :pagination="true" :pageSize="10" class="page:pb-4">
+        <data-grid data-type="composite" data-ref="versions_datagrid" data="{{raw:versions?.data ?? []}}" idField="id" emptyMessage="{{versions === undefined ? '' : $t('common.no_data')}}" :responsiveBreakpoint="768" :pagination="true" :pageSize="10" class="page:pb-4">
           <blur-until-loaded sources="versions"/>
           <column field="version" header="$t:sirsoft-page.admin.page.detail.versions.version" width="120px">
             <cell>
@@ -241,9 +241,9 @@
           <column field="creator" header="$t:sirsoft-page.admin.page.detail.versions.creator" width="120px">
             <cell>
               <div>
-                <span class="page:block page-text-body">{{row.creator?.name ?? '-'}}</span>
+                <span class="page:block page-text-body">{{raw:row.creator?.name ?? '-'}}</span>
                 <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-                <span data-if="{{!!row.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}" class="page:block page-text-tertiary">{{row.creator.real_name}}</span>
+                <span data-if="{{!!row.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}" class="page:block page-text-tertiary">{{raw:row.creator.real_name}}</span>
               </div>
             </cell>
           </column>

@@ -104,7 +104,7 @@
                                         "type": "text",
                                         "placeholder": "$t:admin.activity_log.filter.search_placeholder",
                                         "className": "input pl-10",
-                                        "value": "{{_local.filter.search || ''}}"
+                                        "value": "{{raw:_local.filter.search || ''}}"
                                     }
                                 }
                             ]
@@ -389,7 +389,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:admin.activity_log.filter.actor_label",
-                                        "options": "{{_local.actorSearchResults ?? []}}",
+                                        "options": "{{raw:_local.actorSearchResults ?? []}}",
                                         "value": "{{_local.filter.createdBy || ''}}",
                                         "triggerLabel": "$t:admin.activity_log.filter.actor_select",
                                         "searchPlaceholder": "$t:admin.activity_log.filter.actor_search_placeholder",

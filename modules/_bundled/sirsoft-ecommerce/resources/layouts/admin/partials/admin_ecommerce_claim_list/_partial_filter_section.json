@@ -2563,7 +2563,7 @@
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",
-                                        "value": "{{_local.filter.searchKeyword}}"
+                                        "value": "{{raw:_local.filter.searchKeyword}}"
                                     }
                                 },
                                 {

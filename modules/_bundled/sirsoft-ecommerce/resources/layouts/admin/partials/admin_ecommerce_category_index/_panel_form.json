@@ -966,7 +966,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.category.form.managers",
                                 "searchResultsFor": "{{_local.managerSearchTerm ?? ''}}",
                                 "value": "{{_local.form?.manager_uuids ?? []}}",
-                                "options": "{{[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) }))}}",
+                                "options": "{{raw:[...(_local.form?.managers ?? []), ...(_local.managerSearchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) }))}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.category.form.managers_placeholder",
                                 "noOptionsMessage": "$t:sirsoft-ecommerce.admin.category.form.managers_no_results",
                                 "className": "ecommerce:w-full",

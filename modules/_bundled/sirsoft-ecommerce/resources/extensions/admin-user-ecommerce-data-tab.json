@@ -275,7 +275,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                                     },
-                                                                    "text": "{{address.recipient_name}}"
+                                                                    "text": "{{raw:address.recipient_name}}"
                                                                 },
                                                                 {
                                                                     "type": "composite",
@@ -294,7 +294,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-xs ecommerce-text-muted"
                                                                     },
-                                                                    "text": "{{address.label}}"
+                                                                    "text": "{{raw:address.label}}"
                                                                 }
                                                             ]
                                                         },
@@ -304,7 +304,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:mt-1"
                                                             },
-                                                            "text": "{{address.address_summary}}"
+                                                            "text": "{{raw:address.address_summary}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -313,7 +313,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5"
                                                             },
-                                                            "text": "{{address.recipient_phone}}"
+                                                            "text": "{{raw:address.recipient_phone}}"
                                                         }
                                                     ]
                                                 }
@@ -384,7 +384,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:break-all ecommerce-break-all"
                                                             },
-                                                            "text": "{{history.keyword}}"
+                                                            "text": "{{raw:history.keyword}}"
                                                         },
                                                         {
                                                             "type": "basic",

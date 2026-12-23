@@ -306,7 +306,7 @@
                 </div>
               </div>
               <label class="form-label" for="pp_depositor_name">$t:shop.personal_payment.dbank.depositor_name</label>
-              <input id="pp_depositor_name" type="text" name="pp_depositor_name" aria-label="$t:shop.personal_payment.dbank.depositor_name" value="{{_local.ppDepositorName ?? ''}}" placeholder="$t:shop.personal_payment.dbank.depositor_placeholder" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+              <input id="pp_depositor_name" type="text" name="pp_depositor_name" aria-label="$t:shop.personal_payment.dbank.depositor_name" value="{{raw:_local.ppDepositorName ?? ''}}" placeholder="$t:shop.personal_payment.dbank.depositor_placeholder" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
                 <responsive on="portable" class-merge="px-3 text-sm"/>
                 <on type="change">
                   <!-- 입금자명 — 이 이름으로 입금을 대조한다 -->
@@ -483,11 +483,11 @@
           </div>
           <div class="flex items-center justify-between gap-3">
             <span class="text-muted">$t:shop.personal_payment.deposit.holder</span>
-            <span class="text-gray-900 dark:text-white wrap-anywhere">{{personalPayment?.data?.deposit?.account_holder ?? ''}}</span>
+            <span class="text-gray-900 dark:text-white wrap-anywhere">{{raw:personalPayment?.data?.deposit?.account_holder ?? ''}}</span>
           </div>
           <div data-if="{{!!personalPayment?.data?.deposit?.depositor_name}}" class="flex items-center justify-between gap-3">
             <span class="text-muted">$t:shop.personal_payment.deposit.depositor</span>
-            <span class="text-gray-900 dark:text-white wrap-anywhere">{{personalPayment?.data?.deposit?.depositor_name ?? ''}}</span>
+            <span class="text-gray-900 dark:text-white wrap-anywhere">{{raw:personalPayment?.data?.deposit?.depositor_name ?? ''}}</span>
           </div>
           <div class="flex items-center justify-between gap-3">
             <span class="text-muted">$t:shop.personal_payment.deposit.amount</span>
@@ -560,7 +560,7 @@
             </div>
             <div class="flex items-center justify-between gap-3">
               <span class="text-muted">$t:shop.personal_payment.cash_receipt.identifier</span>
-              <span class="text-gray-900 dark:text-white">{{personalPayment?.data?.cash_receipt_issued?.identifier_masked ?? ''}}</span>
+              <span class="text-gray-900 dark:text-white">{{raw:personalPayment?.data?.cash_receipt_issued?.identifier_masked ?? ''}}</span>
             </div>
             <div class="flex items-center justify-between gap-3">
               <span class="text-muted">$t:shop.personal_payment.cash_receipt.amount</span>

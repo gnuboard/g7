@@ -44,7 +44,7 @@ import {
   disconnectParamAllLocales,
 } from './inlineBindingApi';
 import { removeParamBinding, bindingChipLabel, hasSettingsRef, toValueChipTokens } from '../../spec/inlineBindingUtils';
-import { parseBindingExpression } from '../../spec/bindingCandidates';
+import { keepRawBinding, parseBindingExpression } from '../../spec/bindingCandidates';
 import { isTemplateSettingsBinding, TemplateSettingsOpenLink } from './boundValueGuard';
 import type { BindingCandidate } from '../../spec/bindingCandidates';
 import {
@@ -279,7 +279,8 @@ export function I18nTextField({
       ) : parsed.decomposed ? (
         <ConditionalValueEditor
           node={parsed.node}
-          onChange={(next: ValueNode) => onChange(serializeValueNode(next, false))}
+          onChange={(next: ValueNode) => onChange(serializeValueNode(next, false, parsed.raw))}
+          raw={parsed.raw}
           t={t}
           candidates={candidates}
           testidPrefix={`${testidPrefix}-tree`}
@@ -993,7 +994,7 @@ function BindingDataField({
             // 불필요 — 폴백 없는 바인딩이면 parseBindingExpression 이 단일 경로 리프로만 인지(중첩 0).
             const segs = c.path ? c.path.split('.').filter(Boolean) : [];
             const chain = [c.sourceId, ...segs].join('?.');
-            onChange(`{{${chain}}}`);
+            onChange(keepRawBinding(value, `{{${chain}}}`));
             setPicking(false);
           }}
           testIdSuffix={`${testidPrefix}-pick`}

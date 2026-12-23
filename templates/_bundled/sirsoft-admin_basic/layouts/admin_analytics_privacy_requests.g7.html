@@ -107,7 +107,7 @@
           <div class="flex flex-col gap-2">
             <responsive on="768-" class="flex flex-row gap-2 items-center"/>
             <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.analytics.privacy_requests.search.value_label</span>
-            <input data-ref="subject_value" name="analytics_subject_value" type="text" class="input w-80" placeholder="{{(_local.search?.subject || 'ip') === 'ip' ? $t('admin.analytics.privacy_requests.search.placeholder_ip') : ((_local.search?.subject === 'user_id') ? $t('admin.analytics.privacy_requests.search.placeholder_user') : $t('admin.analytics.privacy_requests.search.placeholder_key'))}}" value="{{_local.search?.value || ''}}">
+            <input data-ref="subject_value" name="analytics_subject_value" type="text" class="input w-80" placeholder="{{(_local.search?.subject || 'ip') === 'ip' ? $t('admin.analytics.privacy_requests.search.placeholder_ip') : ((_local.search?.subject === 'user_id') ? $t('admin.analytics.privacy_requests.search.placeholder_user') : $t('admin.analytics.privacy_requests.search.placeholder_key'))}}" value="{{raw:_local.search?.value || ''}}">
               <on type="change">
                 <!-- 입력값을 폼에 담아 둔다. 조회하지 않는다 — 주소에 올릴 때까지 결과 카드는 앞선 검색 그대로다. -->
                 <set-state target="local" search.value="{{$event.target.value}}"/>
@@ -235,7 +235,7 @@
         </div>
         <empty-state data-type="composite" data-ref="subjects_empty" data-if="{{analytics_subjects !== undefined &amp;&amp; (analytics_subjects?.data?.visits ?? []).length === 0}}" iconName="user-shield" title="$t:admin.analytics.privacy_requests.no_results" class="py-8"/>
         <div class="overflow-x-auto" data-if="{{(analytics_subjects?.data?.visits ?? []).length > 0}}">
-          <data-grid data-type="composite" data-ref="subjects_grid" data="{{analytics_subjects?.data?.visits ?? []}}" :pagination="true" :pageSize="25" idField="visit_id" :selectable="false" :sortable="false">
+          <data-grid data-type="composite" data-ref="subjects_grid" data="{{raw:analytics_subjects?.data?.visits ?? []}}" :pagination="true" :pageSize="25" idField="visit_id" :selectable="false" :sortable="false">
             <column field="first_action_at" header="$t:admin.analytics.privacy_requests.columns.visit_at" width="170px">
               <cell>
                 <span class="text-label">{{row.first_action_at | datetime | default('-')}}</span>

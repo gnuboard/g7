@@ -270,7 +270,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-xs ecommerce-text-muted"
                                                     },
-                                                    "text": "{{claim.requested_at_formatted ?? ''}} · {{claim.requester_name ?? ''}}"
+                                                    "text": "{{claim.requested_at_formatted ?? ''}} · {{raw:claim.requester_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -661,7 +661,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:text-xs ecommerce-text-muted"
                                                             },
-                                                            "text": "{{claim.requested_at_formatted ?? ''}} · {{claim.requester_name ?? ''}}"
+                                                            "text": "{{claim.requested_at_formatted ?? ''}} · {{raw:claim.requester_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",

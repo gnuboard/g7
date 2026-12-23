@@ -605,7 +605,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-site"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -630,7 +630,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-admin"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name_admin ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name_admin ?? '-'}}"
                                                                     }
                                                                 ]
                                                             }
@@ -1021,7 +1021,7 @@
                                                                 "props": {
                                                                     "className": "text-primary text-sm"
                                                                 },
-                                                                "text": "{{user?.data?.email ?? '-'}}"
+                                                                "text": "{{raw:user?.data?.email ?? '-'}}"
                                                             }
                                                         ]
                                                     }
@@ -2144,7 +2144,7 @@
                                                                 "props": {
                                                                     "className": "text-primary text-sm break-all"
                                                                 },
-                                                                "text": "{{history.keyword}}"
+                                                                "text": "{{raw:history.keyword}}"
                                                             },
                                                             {
                                                                 "type": "basic",

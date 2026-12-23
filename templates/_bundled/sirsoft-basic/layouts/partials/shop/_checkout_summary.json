@@ -1360,6 +1360,14 @@
                                             "params": {
                                                 "dataSourceId": "checkoutData"
                                             }
+                                        },
+                                        {
+                                            "comment": "고른 입금 계좌가 운영자 목록에 없어 거절됐다(주문서를 연 뒤 운영자가 계좌를 바꾸거나 껐음) — 결제 설정을 다시 받아 지금 고를 수 있는 계좌를 보인다",
+                                            "handler": "refetchDataSource",
+                                            "if": "{{!!(error.response?.errors ?? error.errors)?.['dbank.bank_code']}}",
+                                            "params": {
+                                                "dataSourceId": "paymentSettings"
+                                            }
                                         }
                                     ]
                                 }

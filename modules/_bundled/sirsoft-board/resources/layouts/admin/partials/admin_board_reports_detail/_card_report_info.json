@@ -249,7 +249,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "triggerLabel": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}",
+                                        "triggerLabel": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}",
                                         "triggerIconName": "",
                                         "position": "right",
                                         "items": [
@@ -270,7 +270,7 @@
                                     "props": {
                                         "className": "board-text-heading"
                                     },
-                                    "text": "{{(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name) ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                    "text": "{{raw:(report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name) ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                 },
                                 {
                                     "comment": "비회원 작성자: 이름 + 배지 (드롭다운 없음)",
@@ -287,7 +287,7 @@
                                             "props": {
                                                 "className": "board-text-heading"
                                             },
-                                            "text": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}"
+                                            "text": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.name : report_detail?.data?.comment?.author?.name}}"
                                         },
                                         {
                                             "type": "composite",
@@ -308,9 +308,9 @@
                                     "props": {
                                         "data-testid": "author-real-name",
                                         "className": "board-form-hint",
-                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name })}}"
+                                        "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name })}}"
                                     },
-                                    "text": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name}}"
+                                    "text": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.real_name : report_detail?.data?.comment?.author?.real_name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -319,7 +319,7 @@
                                     "props": {
                                         "className": "board-form-hint"
                                     },
-                                    "text": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.email : report_detail?.data?.comment?.author?.email}}"
+                                    "text": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.author?.email : report_detail?.data?.comment?.author?.email}}"
                                 }
                             ]
                         },
@@ -429,7 +429,7 @@
                                             "props": {
                                                 "className": "board:border-b board:border-transparent board-link-underline board:transition-all"
                                             },
-                                            "text": "{{report_detail?.data?.post?.title}}"
+                                            "text": "{{raw:report_detail?.data?.post?.title}}"
                                         },
                                         {
                                             "type": "basic",
@@ -448,7 +448,7 @@
                                     "props": {
                                         "className": "board-text-primary board:text-sm"
                                     },
-                                    "text": "{{report_detail?.data?.post?.title}}"
+                                    "text": "{{raw:report_detail?.data?.post?.title}}"
                                 }
                             ]
                         },
@@ -487,7 +487,7 @@
                                             "props": {
                                                 "className": "board:border-b board:border-transparent board-link-underline board:transition-all"
                                             },
-                                            "text": "{{report_detail?.data?.post?.title}}"
+                                            "text": "{{raw:report_detail?.data?.post?.title}}"
                                         },
                                         {
                                             "type": "basic",
@@ -506,7 +506,7 @@
                                     "props": {
                                         "className": "board-text-primary board:text-sm"
                                     },
-                                    "text": "{{report_detail?.data?.post?.title}}"
+                                    "text": "{{raw:report_detail?.data?.post?.title}}"
                                 }
                             ]
                         },
@@ -578,7 +578,7 @@
                                     "name": "html_content",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}",
+                                        "content": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}",
                                         "isHtml": "{{report_detail?.data?.target_type === 'post' && (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}",
                                         "className": "board:text-sm board:text-gray-900 board:dark:text-gray-100"
                                     },
@@ -588,7 +588,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}",
+                                                "content": "{{raw:report_detail?.data?.target_type === 'post' ? report_detail?.data?.post?.content : report_detail?.data?.comment?.content}}",
                                                 "isHtml": "{{report_detail?.data?.target_type === 'post' && (report_detail?.data?.post?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "board:text-sm board:text-gray-900 board:dark:text-gray-100"
                                             }
@@ -723,7 +723,7 @@
                                                                 }
                                                             ],
                                                             "props": {
-                                                                "triggerLabel": "{{reporter.reporter?.name ?? '-'}}",
+                                                                "triggerLabel": "{{raw:reporter.reporter?.name ?? '-'}}",
                                                                 "triggerIconName": "",
                                                                 "position": "right",
                                                                 "items": [
@@ -753,9 +753,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board-form-hint",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: reporter.reporter?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: reporter.reporter?.real_name })}}"
                                                             },
-                                                            "text": "{{reporter.reporter?.real_name}}"
+                                                            "text": "{{raw:reporter.reporter?.real_name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -764,7 +764,7 @@
                                                             "props": {
                                                                 "className": "board-form-hint"
                                                             },
-                                                            "text": "{{reporter.reporter?.email}}"
+                                                            "text": "{{raw:reporter.reporter?.email}}"
                                                         }
                                                     ]
                                                 },
@@ -840,7 +840,7 @@
                                                             "props": {
                                                                 "className": "board-text-body board:line-clamp-3"
                                                             },
-                                                            "text": "{{reporter.reason_detail}}"
+                                                            "text": "{{raw:reporter.reason_detail}}"
                                                         }
                                                     ]
                                                 }

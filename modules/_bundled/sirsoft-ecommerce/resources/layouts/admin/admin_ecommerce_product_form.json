@@ -1184,7 +1184,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce-text-label"
                                                                 },
-                                                                "text": "$t:sirsoft-ecommerce.admin.product.fields.product_code: {{query.copy_id ?? '-'}}"
+                                                                "text": "$t:sirsoft-ecommerce.admin.product.fields.product_code: {{raw:query.copy_id ?? '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",

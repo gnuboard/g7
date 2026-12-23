@@ -206,6 +206,7 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 게시판 읽기·쓰기 판정을 새로 만들면 `Support\BoardReadGate` 를 쓴다(게시판 권한과 그룹 명단의 AND, 1.3.4). 사용자 `{slug}` 라우트에는 `EnsureBoardGroupAccess` 가 붙는다 — 미들웨어 대상(targets)에서 빠진 새 라우트는 원장 테스트(`tests/Feature/Security/BoardGroupGateLedgerTest.php`)가 막는다. 코어 `hasPermission` 에는 결과 필터 훅이 없어 그룹 명단은 이 게이트로만 반영된다. 관리자 쓰기의 그룹 능력(관리자 지정·명단·소속 그룹 변경)은 라우트의 `EnsureBoardGroupActorAbility:{능력}` 이 본다
 - [ ] 글 제목 노출은 `BoardReadGate::canList`, 본문 노출은 `canRead`/`canReadBodyOf` 로 판정한다(1.3.4 목록 보기·글 읽기 분리). 게시판 권한 키를 더하면 능력 값 맵(`BoardResource` abilities)·업그레이드 백필(권한 행과 저장된 기본 권한)·`config/settings/defaults.json` 을 함께 고치고, 시험 기반 클래스의 업그레이드 비추기 규칙(`ModuleTestCase::SPLIT_MIRROR`)도 맞춘다
 - [ ] 금지 키워드 판정은 코어 `App\Rules\ForbiddenWords::firstMatch()` 가 한다(`BlockedKeywordsRule` 은 게시판 문구만 입힌다, 코어 7.2.0) — 막는 기준을 바꾸려면 코어 규칙의 다른 호출처(회원 닉네임 금지어)까지 함께 본다. 게시판만 다르게 막아야 하면 이 규칙 안에서 따로 구현하지 말고 코어 규칙에 선택 인자를 더한다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(글 제목·본문·작성자 이름·신고 내용 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

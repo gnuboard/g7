@@ -96,7 +96,7 @@
                                                             "props": {
                                                                 "className": "board-text-heading"
                                                             },
-                                                            "text": "{{form_meta?.data?.author?.email ? form_meta.data.author.name + ' (' + form_meta.data.author.email + ')' : form_meta?.data?.author?.name}}"
+                                                            "text": "{{raw:form_meta?.data?.author?.email ? form_meta.data.author.name + ' (' + form_meta.data.author.email + ')' : form_meta?.data?.author?.name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -389,7 +389,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "name": "title",
-                                                "value": "{{_local.form?.title ?? ''}}",
+                                                "value": "{{raw:_local.form?.title ?? ''}}",
                                                 "disabled": "{{_computed.isReadOnly}}",
                                                 "placeholder": "$t:sirsoft-board.admin.posts.form.title_placeholder",
                                                 "className": "board:block board:focus:ring-1 board:dark:focus:ring-blue-400"
@@ -659,7 +659,7 @@
                                                         "id": null
                                                     },
                                                     "triggerEvent": "upload:board_attachments",
-                                                    "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                                                    "initialFiles": "{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}",
                                                     "disabled": "{{!!_computed.isReadOnly || !!_local.isSaving}}",
                                                     "autoUpload": false,
                                                     "ui": {
@@ -717,7 +717,7 @@
                                                         "maxFiles": "{{field.file_rules?.max_count ?? 1}}",
                                                         "maxSize": "{{field.file_rules?.max_size_mb ?? 10}}",
                                                         "accept": "{{'.' + (field.file_rules?.extensions ?? []).join(',.')}}",
-                                                        "initialFiles": "{{form_data?.data?.post_field_values?.[field.key] ?? []}}",
+                                                        "initialFiles": "{{raw:form_data?.data?.post_field_values?.[field.key] ?? []}}",
                                                         "autoUpload": false,
                                                         "uploadTriggerEvent": "upload:board_attachments",
                                                         "confirmBeforeRemove": true,

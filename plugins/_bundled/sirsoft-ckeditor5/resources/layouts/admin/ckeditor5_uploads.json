@@ -360,7 +360,7 @@
                                                     "type": "text",
                                                     "placeholder": "$t:sirsoft-ckeditor5.admin.uploads.filter.search_placeholder",
                                                     "className": "ckeditor-input ckeditor:pl-10",
-                                                    "value": "{{_local.filter.search || ''}}"
+                                                    "value": "{{raw:_local.filter.search || ''}}"
                                                 }
                                             }
                                         ]
@@ -734,7 +734,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-ckeditor5/uploads?page={page}",
                             "rowLabelField": "original_name",
-                            "data": "{{ckeditor5Uploads?.data?.data ?? []}}",
+                            "data": "{{raw:ckeditor5Uploads?.data?.data ?? []}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ckeditor5Uploads?.data?.pagination?.current_page ?? 1}}",
@@ -781,7 +781,7 @@
                                                 "src": "{{row.preview_url ?? row.download_url}}",
                                                 "thumbPreset": "sm",
                                                 "decoding": "async",
-                                                "alt": "{{row.original_name ?? ''}}",
+                                                "alt": "{{raw:row.original_name ?? ''}}",
                                                 "loading": "lazy",
                                                 "className": "ckeditor:w-16 ckeditor:h-16 ckeditor:object-cover ckeditor:rounded-lg ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700"
                                             }
@@ -804,7 +804,7 @@
                                                     "props": {
                                                         "className": "ckeditor:block ckeditor-text-heading ckeditor:line-clamp-1"
                                                     },
-                                                    "text": "{{row.original_name ?? '-'}}"
+                                                    "text": "{{raw:row.original_name ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -892,10 +892,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{[row.uploader_real_name ? $t('sirsoft-ckeditor5.admin.list_tools.real_name', { name: row.uploader_real_name }) : '', ''].filter(Boolean).join(' · ')}}",
+                                                                "title": "{{raw:[row.uploader_real_name ? $t('sirsoft-ckeditor5.admin.list_tools.real_name', { name: row.uploader_real_name }) : '', ''].filter(Boolean).join(' · ')}}",
                                                                 "className": "ckeditor:font-medium ckeditor:whitespace-nowrap ckeditor:text-gray-900 ckeditor:dark:text-white ckeditor:cursor-pointer ckeditor:hover:underline"
                                                             },
-                                                            "text": "{{row.uploader_name ?? '-'}}"
+                                                            "text": "{{raw:row.uploader_name ?? '-'}}"
                                                         }
                                                     ]
                                                 },
@@ -908,7 +908,7 @@
                                                         "data-testid": "real-name-sub",
                                                         "className": "ckeditor:sr-only"
                                                     },
-                                                    "text": "{{$t('sirsoft-ckeditor5.admin.list_tools.real_name', { name: row.uploader_real_name })}}"
+                                                    "text": "{{raw:$t('sirsoft-ckeditor5.admin.list_tools.real_name', { name: row.uploader_real_name })}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -917,7 +917,7 @@
                                                     "props": {
                                                         "className": "ckeditor-text-body"
                                                     },
-                                                    "text": "{{row.uploader_name ?? '-'}}"
+                                                    "text": "{{raw:row.uploader_name ?? '-'}}"
                                                 }
                                             ]
                                         }

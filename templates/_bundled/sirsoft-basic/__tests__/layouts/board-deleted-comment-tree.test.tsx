@@ -1,6 +1,3 @@
-// @scenario viewer=regular
-// (매니페스트 소속 표기 — 회차 16 W6: 선언된 파일은 마킹을 최소 1개 가진다)
-
 /**
  * @file board-deleted-comment-tree.test.tsx
  * @description 부모 댓글 삭제 시 tombstone 표시 + 자식 트리 보존 (56-2)
@@ -28,6 +25,7 @@ import { describe, it, expect } from 'vitest';
 
 import commentItem from '../../layouts/partials/board/show/_comment_item.json';
 import { TranslationEngine } from '@core/template-engine/TranslationEngine';
+import { collectParamSources } from '@core/template-engine/helpers/translationParamSources';
 import boardKo from '../../lang/partial/ko/board.json';
 
 type Node = Record<string, unknown> & { children?: unknown };
@@ -81,9 +79,8 @@ describe('56-2 — 삭제 댓글 tombstone 표시 게이트 (_comment_item.json)
      * content 를 보지 않아 그대로 뜬다.
      *
      * @scenario viewer=regular
-     */
-    /**
      * @scenario viewer=guest
+     * @effects deleted_parent_with_live_child_shown_as_tombstone
      */
     it('tombstone 안내는 content 존재에 의존하지 않는다 (비권한자도 안내는 노출)', () => {
         const blocks = findByComment(commentItem, '삭제된 댓글');
@@ -125,6 +122,7 @@ describe('56-2 — 삭제 댓글 tombstone 표시 게이트 (_comment_item.json)
 
     /**
      * @scenario comment_trigger=user
+     * @effects deleted_parent_with_live_child_shown_as_tombstone
      */
     it('블라인드와 삭제 표시 블록이 deleted_at 으로 상호 배타적으로 분리된다', () => {
         // 블라인드 블록은 !deleted_at, 삭제 블록은 deleted_at — 동시에 켜지지 않음
@@ -144,6 +142,7 @@ describe('56-2 — 삭제 댓글 tombstone 표시 게이트 (_comment_item.json)
 
     /**
      * @scenario comment_trigger=user
+     * @effects deleted_parent_with_live_child_shown_as_tombstone
      */
     it('읽기 모드 본문 블록도 deleted_at 이 아닐 때만 노출되어 tombstone 과 충돌하지 않는다', () => {
         const readBlocks = findByComment(commentItem, '댓글 내용 (읽기 모드)');
@@ -206,7 +205,7 @@ describe('계정 없는 작성자 댓글의 답변 안내 (7.1.1)', () => {
         // 실제 번역 엔진으로 풀어 본다 — 이름이 있으면 그 이름, 없으면 「알 수 없음」
         const engine = TranslationEngine.getInstance();
         (engine as any).translations.set('sirsoft-basic:ko', { board: boardKo });
-        const resolve = (author: unknown) => engine.resolveTranslations(texts[0], { templateId: 'sirsoft-basic', locale: 'ko' }, { comment: { author }, $templateId: 'sirsoft-basic', $locale: 'ko' } as any);
+        const resolve = (author: unknown) => engine.resolveTranslations(texts[0], { templateId: 'sirsoft-basic', locale: 'ko' }, { comment: { author }, $templateId: 'sirsoft-basic', $locale: 'ko' } as any, { paramSources: collectParamSources(texts[0]) });
         expect(resolve({ name: '홍길동' })).toBe('홍길동님에게 답변 작성 중...');
         expect(resolve({ name: null })).toBe('알 수 없음님에게 답변 작성 중...');
         expect(resolve(null)).not.toContain('{{name}}');

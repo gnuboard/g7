@@ -22,7 +22,7 @@
           </input>
           <div class="ecommerce:flex ecommerce:flex-col">
             <span class="ecommerce-text-primary ecommerce:text-sm ecommerce:font-medium">{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel.' + ch.channel)}}</span>
-            <span data-if="{{!!ch.address}}" class="ecommerce-text-secondary ecommerce:text-xs">{{ch.address ?? ''}}</span>
+            <span data-if="{{!!ch.address}}" class="ecommerce-text-secondary ecommerce:text-xs">{{raw:ch.address ?? ''}}</span>
             <span data-if="{{!ch.available &amp;&amp; !!ch.reason}}" class="ecommerce-text-warning-soft ecommerce:text-xs">{{$t('sirsoft-ecommerce.admin.personal_payment.common.channel_reason.' + ch.reason)}}</span>
           </div>
         </label>

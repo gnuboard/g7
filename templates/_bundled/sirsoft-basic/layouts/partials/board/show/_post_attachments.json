@@ -138,7 +138,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{attachment?.original_filename}}",
+                                        "alt": "{{raw:attachment?.original_filename}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 }
@@ -177,7 +177,7 @@
                                     "props": {
                                         "className": "block text-sm font-medium text-gray-900 dark:text-white truncate mb-1"
                                     },
-                                    "text": "{{attachment?.original_filename}}"
+                                    "text": "{{raw:attachment?.original_filename}}"
                                 },
                                 {
                                     "comment": "크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때",
@@ -211,7 +211,7 @@
                                         "data-testid": "attachment-description",
                                         "className": "block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words"
                                     },
-                                    "text": "{{attachment?.description}}"
+                                    "text": "{{raw:attachment?.description}}"
                                 }
                             ]
                         },
@@ -292,7 +292,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{attachment?.original_filename}}",
+                                        "alt": "{{raw:attachment?.original_filename}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 }
@@ -331,7 +331,7 @@
                                     "props": {
                                         "className": "block text-sm font-medium text-gray-900 dark:text-white truncate mb-1"
                                     },
-                                    "text": "{{attachment?.original_filename}}"
+                                    "text": "{{raw:attachment?.original_filename}}"
                                 },
                                 {
                                     "comment": "크기 옆 다운로드 횟수는 게시판 「다운로드 횟수 표시」가 켜졌을 때, 설명 줄은 「파일 설명 사용」이 켜졌고 설명이 있을 때",
@@ -365,7 +365,7 @@
                                         "data-testid": "attachment-description",
                                         "className": "block text-xs text-gray-600 dark:text-gray-300 mt-1 break-words"
                                     },
-                                    "text": "{{attachment?.description}}"
+                                    "text": "{{raw:attachment?.description}}"
                                 }
                             ]
                         },

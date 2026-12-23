@@ -134,6 +134,7 @@
 - [ ] 훅 인자와 API 응답에 비밀값, 토큰, 어설션 XML, id_token 원문이 실리지 않는지 확인(`secrets` 는 마스크만)
 - [ ] IdP 로 나가는 새 HTTP 호출을 더하면 주소를 `SsoOutboundUrl::isAllowed()` 로 **호출 직전** 검사하고, 클라이언트에 `OutboundRedirectGuard::options()` 를 붙여 리다이렉트 목적지도 매 홉 같은 검사를 받게 한다 — 최초 주소만 보면 302 로 내부 주소를 가리키는 IdP 에 뚫린다(KVE-2026-3422). 저장 시점 검사는 `SsoOutboundUrl::storeError()` 로 `validateConfig()` 에 넣고, **제공자 응답에서 온 주소**(`jwks_uri` 같은)는 저장 검사가 닿지 않으므로 호출 직전 검사가 유일한 방어선이다
 - [ ] 브라우저가 만드는 주소는 `resources/js/apiUrl.ts` 의 `apiUrl()`, `sitePath()`, `routePath()` 만 쓴다 — 이동, 링크, 요청 주소는 `sitePath()`/`apiUrl()` 로 접두사를 붙이고, `location.pathname` 을 화면 판정에 쓸 때는 `routePath()` 로 벗긴다. 이 파일은 번들 확장 전체가 바이트 동일한 사본으로 갖는다. 어기면 하위 폴더 설치(`https://host/g7/`)에서만 오류 없이 회사 계정 로그인과 계정 연결 시작이 사이트 밖으로 나간다. 서버가 주는 시작 주소는 앱 기준 경로이고, 같은 출처 절대 주소로 오면 `routePath()` 로 벗긴 뒤 허용 접두와 대조한다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(연결 계정 이름·이메일·IdP 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 

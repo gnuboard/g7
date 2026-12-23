@@ -74,7 +74,7 @@
         <!-- 너비는 이 래퍼가 맡는다 — SearchBar 는 받은 class 를 안쪽 input 에만 걸고 바깥 div 는 내용 폭이라, 한 줄 flex 툴바에서 늘어나지 않는다. 모바일은 전폭으로 다음 줄에 내려간다. -->
         <div data-ref="search_bar_box" class="w-80">
           <responsive on="portable" class="w-full"/>
-          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.templates.search_placeholder" value="{{_local.searchQuery || ''}}" class="w-full" :showButton="true">
+          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.templates.search_placeholder" value="{{raw:_local.searchQuery || ''}}" class="w-full" :showButton="true">
             <on type="change">
               <set-state searchQuery="{{$event.target.value}}"/>
             </on>

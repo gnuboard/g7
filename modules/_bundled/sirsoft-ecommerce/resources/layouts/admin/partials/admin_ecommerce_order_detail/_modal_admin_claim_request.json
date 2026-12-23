@@ -371,7 +371,7 @@
                                 "type": "text",
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.recipient_name",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.recipient_name ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.recipient_name ?? ''}}"
                             }
                         },
                         {
@@ -392,7 +392,7 @@
                                 "type": "text",
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.phone",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.phone ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.phone ?? ''}}"
                             }
                         },
                         {
@@ -413,7 +413,7 @@
                                 "type": "text",
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.zipcode",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.zipcode ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.zipcode ?? ''}}"
                             }
                         },
                         {
@@ -434,7 +434,7 @@
                                 "type": "text",
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.address1",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.address1 ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.address1 ?? ''}}"
                             }
                         },
                         {
@@ -460,7 +460,7 @@
                                 "type": "text",
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.address2",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.address2 ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.address2 ?? ''}}"
                             }
                         },
                         {
@@ -484,7 +484,7 @@
                                 "maxLength": 100,
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.city",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.city ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.city ?? ''}}"
                             }
                         },
                         {
@@ -508,7 +508,7 @@
                                 "maxLength": 100,
                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.state",
-                                "value": "{{_global.adminClaimRequest?.redelivery?.state ?? ''}}"
+                                "value": "{{raw:_global.adminClaimRequest?.redelivery?.state ?? ''}}"
                             }
                         }
                     ]
@@ -581,7 +581,7 @@
                                         "type": "text",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_account_placeholder",
-                                        "value": "{{_global.adminClaimRequest?.refundBank?.account_number ?? ''}}"
+                                        "value": "{{raw:_global.adminClaimRequest?.refundBank?.account_number ?? ''}}"
                                     }
                                 },
                                 {
@@ -602,7 +602,7 @@
                                         "type": "text",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_holder_placeholder",
-                                        "value": "{{_global.adminClaimRequest?.refundBank?.holder ?? ''}}"
+                                        "value": "{{raw:_global.adminClaimRequest?.refundBank?.holder ?? ''}}"
                                     }
                                 }
                             ]

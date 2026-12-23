@@ -13,6 +13,8 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -27,6 +29,11 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 {
     protected OrderCalculationService $service;
 
+    /**
+     * 시험용 설정을 저장하고 계산 서비스를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +41,11 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
         $this->service = app(OrderCalculationService::class);
     }
 
+    /**
+     * 시험이 만든 설정 파일을 지웁니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         foreach (['language_currency.json', 'mileage.json'] as $f) {
@@ -47,6 +59,8 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 테스트용 통화/마일리지 설정을 격리 경로에 저장합니다.
+     *
+     * @return void 반환값 없음
      */
     protected function setupTestSettings(): void
     {
@@ -78,7 +92,7 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
      * 테스트용 상품/옵션을 생성합니다.
      *
      * @param  int  $price  판매가
-     * @return array{0: \Modules\Sirsoft\Ecommerce\Models\Product, 1: \Modules\Sirsoft\Ecommerce\Models\ProductOption}
+     * @return array{0: Product, 1: ProductOption} 만든 상품과 옵션
      */
     protected function createProductWithOption(int $price = 50000): array
     {
@@ -104,7 +118,7 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
      * @param  int  $minOrderAmount  최소 주문금액
      * @param  int  $perUserLimit  1인 사용 한도 (0=무제한)
      * @param  int  $discountValue  정액 할인값
-     * @return CouponIssue
+     * @return CouponIssue 만든 발급 내역
      */
     protected function makeProductCouponIssue(int $userId, int $minOrderAmount = 0, int $perUserLimit = 0, int $discountValue = 1000): CouponIssue
     {
@@ -138,6 +152,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 적용 상품 소계가 미달이면 전체 합계가 충족해도 차단된다.
+     *
+     * @scenario coupon_type=product, min_amount=not_met, application_item=low_subtotal
+     *
+     * @effects product_coupon_min_amount_enforced_on_applicable_item
+     *
+     * @return void 반환값 없음
      */
     public function test_product_coupon_min_amount_enforced_on_applicable_item(): void
     {
@@ -165,6 +185,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 적용 상품 소계가 충족하면 정상 적용된다.
+     *
+     * @scenario coupon_type=product, min_amount=met, application_item=high_subtotal
+     *
+     * @effects product_coupon_min_amount_passes_when_applicable_meets
+     *
+     * @return void 반환값 없음
      */
     public function test_product_coupon_min_amount_passes_when_applicable_meets(): void
     {
@@ -193,6 +219,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 축1: 과거 사용 1건 + limit=1 → 차단.
+     *
+     * @scenario per_user_limit=limited, prior_used=one, application=single_line, actor=member
+     *
+     * @effects per_user_limit_axis1_prior_used_blocked
+     *
+     * @return void 반환값 없음
      */
     public function test_per_user_limit_axis1_prior_used_blocked(): void
     {
@@ -227,6 +259,14 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 축2: 한 주문 내 동일 쿠폰을 두 라인 적용 → 둘째 라인 차단.
+     *
+     * 한 장을 두 번 쓰면 중복 검사가 먼저 걸리므로, 회원당 한도는 같은 쿠폰을 두 장 받은 회원으로 본다.
+     *
+     * @scenario per_user_limit=limited, prior_used=none, application=multi_line_duplicate, actor=member
+     *
+     * @effects per_user_limit_axis2_within_order_blocked
+     *
+     * @return void 반환값 없음
      */
     public function test_per_user_limit_axis2_within_order_blocked(): void
     {
@@ -236,7 +276,15 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
         $issue = $this->makeProductCouponIssue($user->id, minOrderAmount: 0, perUserLimit: 1);
 
-        // 동일 발급 ID 를 두 옵션 라인에 지정
+        $second = CouponIssue::create([
+            'coupon_id' => $issue->coupon_id,
+            'user_id' => $user->id,
+            'status' => CouponIssueRecordStatus::AVAILABLE,
+            'issued_at' => now(),
+            'expired_at' => now()->addDay(),
+        ]);
+
+        // 같은 쿠폰의 발급분 두 장을 두 옵션 라인에 지정
         $input = new CalculationInput(
             items: [
                 new CalculationItem(productId: $productA->id, productOptionId: $optionA->id, quantity: 1),
@@ -244,7 +292,7 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
             ],
             itemCoupons: [
                 $optionA->id => [$issue->id],
-                $optionB->id => [$issue->id],
+                $optionB->id => [$second->id],
             ],
             userId: $user->id,
         );
@@ -257,6 +305,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * per_user_limit=0(무제한)은 차단하지 않는다.
+     *
+     * @scenario per_user_limit=unlimited, prior_used=none, application=multi_line_duplicate, actor=member
+     *
+     * @effects per_user_limit_unlimited_never_blocks
+     *
+     * @return void 반환값 없음
      */
     public function test_per_user_limit_unlimited_never_blocks(): void
     {
@@ -286,6 +340,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * 비회원(userId null)은 축1(과거 사용) 조회를 skip하고 축2만 적용한다.
+     *
+     * @scenario per_user_limit=limited, prior_used=one, application=single_line, actor=guest
+     *
+     * @effects per_user_limit_guest_skips_axis1
+     *
+     * @return void 반환값 없음
      */
     public function test_per_user_limit_guest_skips_axis1(): void
     {
@@ -325,6 +385,12 @@ class OrderCalculationCouponValidationTest extends ModuleTestCase
 
     /**
      * getUserUsedCountForCoupon 은 used_at 세팅 건만 센다.
+     *
+     * @scenario per_user_limit=limited, prior_used=one, application=single_line, actor=member
+     *
+     * @effects per_user_limit_axis1_prior_used_blocked
+     *
+     * @return void 반환값 없음
      */
     public function test_repository_counts_only_used_at_set(): void
     {

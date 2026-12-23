@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Rules\CashReceiptIdentifier;
 use Modules\Sirsoft\Ecommerce\Services\CheckoutPaymentMethodFilter;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\PaymentMethodResolver;
 use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 
@@ -192,7 +193,7 @@ class CreateOrderRequest extends FormRequest
     }
 
     /**
-     * 검증기 확장 — 환불 계좌의 부분 입력을 거부합니다.
+     * 검증기 확장 — 운영자 목록에 없는 입금 계좌와 환불 계좌의 부분 입력을 거부합니다.
      *
      * 3필드는 모두 선택 입력이지만 일부만 채우면 환불 자체가 불가능합니다.
      * 계좌번호만 있고 예금주가 없으면 PG 환불 API 가 거부하고, 무통장은 관리자가 이체할 수 없습니다.
@@ -203,6 +204,21 @@ class CreateOrderRequest extends FormRequest
      */
     public function withValidator(Validator $validator): void
     {
+        $validator->after(function (Validator $validator): void {
+            // 형식 오류(누락·길이)가 이미 있으면 그 문구만 보인다
+            if ($this->input('payment_method') !== PaymentMethodEnum::DBANK->value || $validator->errors()->has('dbank.*')) {
+                return;
+            }
+
+            // 주문서 화면이 계좌 목록 아래에 띄우는 오류 자리가 dbank.bank_code 다
+            if ($this->registeredDbankAccount() === null) {
+                $validator->errors()->add(
+                    'dbank.bank_code',
+                    __('sirsoft-ecommerce::validation.order.dbank_account_not_registered')
+                );
+            }
+        });
+
         $validator->after(function (Validator $validator): void {
             $fields = ['bank_code', 'account_number', 'holder'];
 
@@ -498,7 +514,10 @@ class CreateOrderRequest extends FormRequest
     /**
      * 무통장 수동입금 정보 반환
      *
-     * @return array<string, mixed>|null dbank 결제 시 입금 정보, 그 외 null
+     * 요청 값이 아니라 운영자 계좌 목록의 값을 돌려준다. 은행명은 요청에 실려 와도 쓰지 않는다
+     * (주문 생성이 은행코드로 운영자 은행 목록에서 찾는다).
+     *
+     * @return array{bank_code: string, account_number: string, account_holder: string}|null dbank 결제 시 입금 정보, 그 외 null
      */
     public function getDbankInfo(): ?array
     {
@@ -506,7 +525,30 @@ class CreateOrderRequest extends FormRequest
             return null;
         }
 
-        return $this->input('dbank');
+        $account = $this->registeredDbankAccount();
+
+        return $account === null ? null : [
+            'bank_code' => trim((string) ($account['bank_code'] ?? '')),
+            'account_number' => trim((string) $account['account_number']),
+            'account_holder' => trim((string) ($account['account_holder'] ?? '')),
+        ];
+    }
+
+    /**
+     * 요청이 고른 입금 계좌를 운영자 계좌 목록에서 찾습니다.
+     *
+     * @return array<string, mixed>|null 목록의 계좌 (없거나 형식이 맞지 않으면 null)
+     */
+    private function registeredDbankAccount(): ?array
+    {
+        $values = array_map(
+            fn (string $key): mixed => $this->input("dbank.{$key}"),
+            ['bank_code', 'account_number', 'account_holder']
+        );
+
+        return array_filter($values, 'is_string') === $values
+            ? app(EcommerceSettingsService::class)->findUsableBankAccount(...$values)
+            : null;
     }
 
     /**

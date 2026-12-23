@@ -20,12 +20,14 @@ namespace App\Services\LanguagePack;
 class CustomTranslationUsageScanner
 {
     /**
-     * `$t:custom.{layoutKey}.{seq}` 매칭 정규식.
+     * `$t:custom.{layoutKey}.{seq}` · `$t('custom.{layoutKey}.{seq}')` 매칭 정규식.
+     *
+     * 번역 면제 식(`{{raw:…}}`) 안의 문구는 편집기가 함수 표기로 저장한다. 빠뜨리면 쓰는 키가 미사용으로 처리된다.
      *
      * - layoutKey: 영숫자/언더스코어/하이픈 (normalizeLayoutKey 출력과 동형)
      * - seq: 숫자
      */
-    private const CUSTOM_KEY_RE = '/\$t:(custom\.[A-Za-z0-9_\-]+\.\d+)/';
+    private const CUSTOM_KEY_RE = '/\$t(?::|\(\s*[\'"])(custom\.[A-Za-z0-9_\-]+\.\d+)/';
 
     /**
      * 레이아웃 content 에서 참조되는 커스텀 키 목록을 수집합니다.
@@ -64,11 +66,12 @@ class CustomTranslationUsageScanner
      *
      * @param  mixed  $value  순회 대상 값
      * @param  array<int, string>  $keys  누적 키 (참조 전달)
+     * @return void 반환값 없음
      */
     private function walk(mixed $value, array &$keys): void
     {
         if (is_string($value)) {
-            if (str_contains($value, '$t:custom.') && preg_match_all(self::CUSTOM_KEY_RE, $value, $matches)) {
+            if (str_contains($value, '$t') && str_contains($value, 'custom.') && preg_match_all(self::CUSTOM_KEY_RE, $value, $matches)) {
                 foreach ($matches[1] as $key) {
                     $keys[] = $key;
                 }

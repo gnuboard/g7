@@ -731,7 +731,7 @@
                                                                     "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.last_error",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300"
                                                                 },
-                                                                "text": "{{row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}"
+                                                                "text": "{{raw:row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -1044,7 +1044,7 @@
                                 "props": {
                                     "pageHrefMergeQuery": true,
                                     "pageHref": "/admin/plugins/sirsoft-social_login/diagnostics?attempt_page={page}",
-                                    "data": "{{attempts?.data?.data}}",
+                                    "data": "{{raw:attempts?.data?.data}}",
                                     "pagination": true,
                                     "serverSidePagination": true,
                                     "serverCurrentPage": "{{attempts?.data?.pagination?.current_page ?? 1}}",
@@ -1129,7 +1129,7 @@
                                                     "props": {
                                                         "className": "sl:text-xs sl:font-mono sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all"
                                                     },
-                                                    "text": "{{(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}"
+                                                    "text": "{{raw:(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}"
                                                 }
                                             ]
                                         }

@@ -95,7 +95,8 @@ function externalNavigates(): Array<{ file: string; target: string; fallbackPath
 describe('바깥 주소 navigate 의 fallbackPath', () => {
   // @scenario redirect=javascript_scheme
   // @effects external_navigate_declares_fallback_path
-  it('쿼리·서버 값·이벤트 값으로 가는 navigate 는 모두 비지 않은 fallbackPath 를 가진다', () => {
+  // 전체 레이아웃을 읽는 전수 시험 — 단독 1초 안쪽, 전체 병렬 실행에서 기본 5초를 넘긴다
+  it('쿼리·서버 값·이벤트 값으로 가는 navigate 는 모두 비지 않은 fallbackPath 를 가진다', { timeout: 30_000 }, () => {
     const missing = externalNavigates()
       .filter((n) => typeof n.fallbackPath !== 'string' || n.fallbackPath.trim() === '')
       .map((n) => `${n.file}: ${n.target.slice(0, 80)}`);

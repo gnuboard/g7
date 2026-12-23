@@ -3204,7 +3204,7 @@
                                                     "props": {
                                                         "className": "sso:break-all sso-break-all"
                                                     },
-                                                    "text": "{{(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}"
+                                                    "text": "{{raw:(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}"
                                                 }
                                             ]
                                         }
@@ -3371,7 +3371,7 @@
                                                     "props": {
                                                         "className": "sso:basis-full sso-text-muted sso:break-all sso-break-all"
                                                     },
-                                                    "text": "{{[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}"
+                                                    "text": "{{raw:[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}"
                                                 }
                                             ]
                                         }
