@@ -908,7 +908,8 @@ class ClaimCancellationRecordTest extends ModuleTestCase
      */
     public function test_unpaid_cancel_rolls_back_when_coupon_restore_fails(): void
     {
-        $order = $this->unpaidOrder(['promotions_applied_snapshot' => ['coupon_issue_ids' => [987654]]]);
+        $order = $this->unpaidOrder();
+        $this->attachUsedCoupon($order);
         HookManager::addAction('sirsoft-ecommerce.coupon.restore', function () {
             throw new \RuntimeException('쿠폰 잠금 실패');
         }, 5);

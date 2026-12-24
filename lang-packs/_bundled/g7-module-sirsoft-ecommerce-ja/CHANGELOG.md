@@ -19,6 +19,7 @@
 - 대시보드의 「등급 산정 예정·변경 대기」·「쿠폰 현황」 카드 문구(`admin.dashboard.grade_schedule`·`admin.dashboard.coupon_status`)의 일본어 번역을 추가했습니다.
 - 같은 쿠폰을 겹쳐 적용했을 때의 안내(`coupon.duplicate_issue`)와 쿠폰 적용 점검 명령(`console.audit_coupon_applications`) 문구의 일본어 번역을 추가했습니다.
 - 등록되지 않은 입금 계좌로 주문했을 때의 안내(`order.dbank_account_not_registered`)의 일본어 번역을 추가했습니다.
+- 클레임 상세의 「복원될 쿠폰」 줄(`admin.claim.detail.settlement.restored_coupons_*`)과 주문 금액 점검 명령(`messages.console.audit_order_amounts`) 문구의 일본어 번역을 추가했습니다.
 
 ### Changed
 

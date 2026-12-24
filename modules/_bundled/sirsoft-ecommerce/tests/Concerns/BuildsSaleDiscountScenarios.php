@@ -2,12 +2,14 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Concerns;
 
+use App\Helpers\TimezoneHelper;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ExhibitionFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ExhibitionSectionFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
+use Modules\Sirsoft\Ecommerce\DTO\AdjustmentResult;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
@@ -20,6 +22,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponIssueStatus;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
@@ -36,9 +39,11 @@ use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Models\TimeSale;
 use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Models\UserGrade;
+use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
+use Modules\Sirsoft\Ecommerce\Services\OrderCancellationService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
 
@@ -104,7 +109,7 @@ trait BuildsSaleDiscountScenarios
         Config::set('g7_settings.modules.sirsoft-ecommerce.language_currency', $value);
         app(EcommerceSettingsService::class)->setSetting('language_currency.currencies', $currencies);
         CurrencySettingsCache::clear();
-        foreach ([\Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService::class, OrderCalculationService::class] as $abstract) {
+        foreach ([CurrencyConversionService::class, OrderCalculationService::class] as $abstract) {
             app()->forgetInstance($abstract);
         }
     }
@@ -125,7 +130,7 @@ trait BuildsSaleDiscountScenarios
         $settings->setSetting('language_currency.default_currency', 'USD');
         $settings->setSetting('language_currency.currencies', $currencies);
         CurrencySettingsCache::clear();
-        foreach ([\Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService::class, OrderCalculationService::class] as $abstract) {
+        foreach ([CurrencyConversionService::class, OrderCalculationService::class] as $abstract) {
             app()->forgetInstance($abstract);
         }
     }
@@ -277,7 +282,7 @@ trait BuildsSaleDiscountScenarios
                 if ($userId !== null) {
                     DiscountUsage::create([
                         'kind' => 'member_month_cap', 'rule_type' => 'grade', 'rule_id' => $rule->id, 'product_id' => $products[0]->id,
-                        'user_id' => $userId, 'order_id' => 999999, 'quantity' => 1, 'amount' => 4000, 'period_key' => now(\App\Helpers\TimezoneHelper::getSiteTimezone())->format('Y-m'), 'status' => 'active',
+                        'user_id' => $userId, 'order_id' => 999999, 'quantity' => 1, 'amount' => 4000, 'period_key' => now(TimezoneHelper::getSiteTimezone())->format('Y-m'), 'status' => 'active',
                     ]);
                 }
 
@@ -391,7 +396,8 @@ trait BuildsSaleDiscountScenarios
         $temp = TempOrder::create([
             'user_id' => $input->userId,
             'cart_key' => $input->userId === null ? 'ck_'.uniqid() : null,
-            'items' => array_map(fn (CalculationItem $i) => ['product_id' => $i->productId, 'product_option_id' => $i->productOptionId, 'quantity' => $i->quantity], $input->items),
+            'items' => array_map(fn (CalculationItem $i) => ['product_id' => $i->productId, 'product_option_id' => $i->productOptionId, 'quantity' => $i->quantity]
+                + ($i->additionalOptionSelections ? ['additional_option_selections' => $i->additionalOptionSelections] : []), $input->items),
             'calculation_input' => [
                 'promotions' => [
                     'item_coupons' => $input->itemCoupons,
@@ -421,7 +427,7 @@ trait BuildsSaleDiscountScenarios
         if ($pay && (float) $order->total_due_amount > 0) {
             $order = $order->fresh();
             // PG 콜백 실청구액 = 결제 통화 최소 단위 정수(validatePaymentAmount 2단계 기준)
-            $charge = app(\Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService::class)
+            $charge = app(CurrencyConversionService::class)
                 ->resolveSnapshotPaymentCharge((float) $order->total_due_amount, $order->currency_snapshot ?? []);
             $order = $processing->completePayment($order, ['transaction_id' => 'tx_'.uniqid()], (int) $charge['minor_unit_amount']);
         }
@@ -434,11 +440,11 @@ trait BuildsSaleDiscountScenarios
      *
      * @param  Order  $order  주문
      * @param  array<int, array{order_option_id: int, cancel_quantity: int}>  $items  취소 줄
-     * @return \Modules\Sirsoft\Ecommerce\DTO\AdjustmentResult 실행 전 미리보기(재계산 포함)
+     * @return AdjustmentResult 실행 전 미리보기(재계산 포함)
      */
-    protected function cancelScenarioLines(Order $order, array $items): \Modules\Sirsoft\Ecommerce\DTO\AdjustmentResult
+    protected function cancelScenarioLines(Order $order, array $items): AdjustmentResult
     {
-        $service = app(\Modules\Sirsoft\Ecommerce\Services\OrderCancellationService::class);
+        $service = app(OrderCancellationService::class);
         $order = $order->fresh(['options', 'shippings', 'payment']);
         $preview = $service->previewRefund($order, $items);
         $service->cancelOrderOptions(order: $order, cancelItems: $items, cancelPg: false);
@@ -457,7 +463,7 @@ trait BuildsSaleDiscountScenarios
     {
         $out = [];
         foreach ($order->fresh('options')->options as $row) {
-            if ($row->option_status === \Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum::CANCELLED) {
+            if ($row->option_status === OrderStatusEnum::CANCELLED) {
                 continue;
             }
             foreach ($columns as $col) {

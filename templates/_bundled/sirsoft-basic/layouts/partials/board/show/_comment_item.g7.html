@@ -200,7 +200,7 @@
                       <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
                       <!-- 실패 롤백 — 이 댓글 자리의 override 를 걷어내 서버값(comment.*)으로 되돌린다 -->
                       <set-state target="local" commentReacting="{{Object.assign({}, _local?.commentReacting || {}, {[comment?.id]: null})}}" commentReactionApplied="{{Object.assign({}, _local?.commentReactionApplied || {}, {[comment?.id]: false})}}" commentMyReaction="{{Object.assign({}, _local?.commentMyReaction || {}, {[comment?.id]: null})}}" commentReactionCounts="{{Object.assign({}, _local?.commentReactionCounts || {}, {[comment?.id]: null})}}"/>
-                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="$t:board.reaction.failed"/>
+                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message ?? $t('board.reaction.failed')}}"/>
                     </fail>
                     <body reaction_type_id="{{commentReactionType.id}}"/>
                   </api-call>

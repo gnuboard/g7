@@ -1,0 +1,29 @@
+feature: 관리자가 연결된 IdP 의 신원 항목 보호
+
+description: |
+  연결 정보·비밀값·2단계 인증 방식·SCIM 토큰·SP 키를 바꾸면 관리자로 로그인할 수 있다. 관리자가 연결된 IdP 는 최고관리자만 바꾼다.
+
+axes:
+  case:
+    - identity_super_only_403
+    - unchanged_identity_saved
+    - identity_editable
+    - skip_matrix
+    - idp_identity_controls_locked
+    - idp_identity_notice_names_only_controls_of_its_tab
+
+effects:
+  - identity_super_only_403 # 최고관리자가 아니면 403
+  - idp_unchanged # 거절하면 그대로
+  - unchanged_identity_saved # 값이 같으면 저장
+  - identity_locked_flag # 잠김 여부를 응답에 실음
+  - identity_editable # 관리자 연결이 없거나 최고관리자면 그대로
+  - skip_matrix # 방식·신호·회원별 2단계 인증 결과
+  - admin_never_always_skipped # 「항상 건너뜀」 은 관리자에게 적용하지 않음
+  - idp_identity_controls_locked # 화면의 칸·단추 잠금
+  - idp_identity_notice_names_only_controls_of_its_tab # 안내는 그 탭의 항목만
+
+test_files:
+  - plugins/_bundled/sirsoft-sso/tests/Feature/Admin/AdminIdpApiTest.php
+  - plugins/_bundled/sirsoft-sso/tests/Feature/Policy/TwoFactorContextTest.php
+  - plugins/_bundled/sirsoft-sso/resources/js/__tests__/layouts/plugin-settings.test.tsx

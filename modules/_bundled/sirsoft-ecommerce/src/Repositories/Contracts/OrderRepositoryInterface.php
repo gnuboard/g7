@@ -465,4 +465,17 @@ interface OrderRepositoryInterface
      * @return void 반환값 없음
      */
     public function chunkForCouponAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void;
+
+    /**
+     * 주문 금액 점검에 쓸 주문을 묶음으로 읽어 넘깁니다. (조회 전용)
+     *
+     * 주문자 정보는 읽지 않는다. 주문 상품·환불신청서·교환신청서를 함께 읽는다.
+     *
+     * @param  CarbonInterface|null  $from  주문일 시작 (없으면 처음부터)
+     * @param  CarbonInterface|null  $to  주문일 끝 (없으면 끝까지)
+     * @param  int  $size  한 묶음의 주문 수
+     * @param  callable(Collection<int, Order>): void  $callback  묶음을 받을 함수
+     * @return void 반환값 없음
+     */
+    public function chunkForAmountAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void;
 }

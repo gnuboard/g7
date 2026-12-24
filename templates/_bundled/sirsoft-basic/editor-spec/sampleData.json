@@ -3577,6 +3577,15 @@
             "quantity": 2,
             "subtotal_formatted": "58,000원",
             "final_amount_formatted": "53,000원",
+            "applied_coupons": [
+              {
+                "coupon_issue_id": 5001,
+                "name": "이어버드 단독 10% 할인",
+                "target_type": "product_amount",
+                "discount_amount": 5000,
+                "discount_amount_formatted": "5,000원"
+              }
+            ],
             "product_coupon_discount_amount": 5000,
             "multi_currency_subtotal": {
               "KRW": {
@@ -3642,6 +3651,7 @@
             "quantity": 1,
             "subtotal_formatted": "18,000원",
             "final_amount_formatted": "18,000원",
+            "applied_coupons": [],
             "product_coupon_discount_amount": 0,
             "multi_currency_subtotal": {
               "KRW": {
@@ -3693,6 +3703,7 @@
             "quantity": 1,
             "subtotal_formatted": "42,000원",
             "final_amount_formatted": "42,000원",
+            "applied_coupons": [],
             "product_coupon_discount_amount": 0,
             "multi_currency_subtotal": {
               "KRW": {
@@ -4855,6 +4866,15 @@
             "can_confirm": true,
             "can_write_review": true,
             "has_review": false,
+            "applied_coupons": [
+              {
+                "coupon_issue_id": 5001,
+                "name": "이어버드 단독 10% 할인",
+                "target_type": "product_amount",
+                "discount_amount": 5000,
+                "discount_amount_formatted": "5,000원"
+              }
+            ],
             "promotions_applied_snapshot": {
               "coupons": [
                 {
@@ -4962,6 +4982,7 @@
             "can_confirm": true,
             "can_write_review": true,
             "has_review": false,
+            "applied_coupons": [],
             "promotions_applied_snapshot": {
               "coupons": [],
               "discount_codes": [],

@@ -121,6 +121,20 @@ class CouponIssue extends Model
     }
 
     /**
+     * 이 쿠폰을 해당 주문이 쥐고 있는지 확인합니다.
+     *
+     * 복원된 쿠폰을 다른 주문이 다시 쓰면 주문 번호가 그 주문으로 바뀐다. 번호가 비어 있는 옛 레코드는
+     * 어느 주문의 것인지 알 수 없으므로 그 주문의 것으로 본다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return bool 이 주문의 쿠폰이면 true
+     */
+    public function isHeldByOrder(int $orderId): bool
+    {
+        return $this->order_id === null || (int) $this->order_id === $orderId;
+    }
+
+    /**
      * 사용 가능 여부 확인
      *
      * @return bool 사용 가능 여부

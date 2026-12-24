@@ -1030,11 +1030,14 @@ class PostController extends PublicBaseController
                 // 기본 양식을 본문에 미리 깐다 — 새 글과 답변글 모두 적용한다
                 $default = app(PostTemplateService::class)->defaultContentFor($board);
 
+                // 원글을 목록에서 볼 수 없는 회원에게는 제목과 분류를 채우지 않는다
+                $titleVisible = $this->canSeeReplyParentTitle($parentPost);
+
                 $formData = [
-                    'title' => 'Re: '.$parentPost->title,
+                    'title' => $titleVisible ? 'Re: '.$parentPost->title : 'Re:',
                     'content' => $default['content'],
                     'content_mode' => $default['content_mode'],
-                    'category' => $parentPost->category ?? null,
+                    'category' => $titleVisible ? $parentPost->category : null,
                     'is_notice' => false,
                     'is_secret' => $parentPost->is_secret ?? false,
                     'parent_id' => $parentId,

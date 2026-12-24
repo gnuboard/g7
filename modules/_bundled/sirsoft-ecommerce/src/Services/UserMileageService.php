@@ -17,7 +17,6 @@ use Modules\Sirsoft\Ecommerce\Contracts\Mileage\Data\MileageBalanceChange;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminDeductDto;
 use Modules\Sirsoft\Ecommerce\DTO\MileageAdminEarnDto;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
-use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\MileageValidationException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
@@ -30,6 +29,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInt
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\EarnFamilyCalculator;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -462,32 +462,58 @@ class UserMileageService
             return null;
         }
 
-        // 금액 델타 멱등: 목표 적립액(옵션 subtotal_earned) − 기적립 purchase_earn 합계 = 델타만 적립.
-        // 나눠 확정·병합으로 목표액이 늘면 차액을 추가 지급하고, 단순 재확정·스케줄러 재실행은 델타 0 으로 no-op.
-        $target = (float) $option->subtotal_earned_points_amount;
-        // 교환 후속 행은 원 행(교환 전 상품)이 이미 받은 적립을 기적립으로 센다(S1) — 같은 구매에 두 번 적립하지 않는다.
-        $chainEarned = $this->earnedByExchangeSource($option);
-        $alreadyEarned = $this->ledger->sumPurchaseEarnedForOption($option->id) + $chainEarned;
-        $amount = $target - $alreadyEarned;
-        if ($amount <= 0) {
+        // 가족의 뿌리 행은 트랜잭션을 열기 전에 정한다 — 안에서 먼저 읽으면 잠금을 기다리는 동안 다른 요청이
+        // 지급한 금액이 뒤이은 조회에 보이지 않는다.
+        $rootId = $this->earnStates([(int) $order->id])[(int) $option->id]['root'] ?? null;
+        if ($rootId === null) {
             return null;
         }
 
         $currency = $this->baseCurrencyForOrder($order);
+        $nested = DB::transactionLevel() > 0;
 
-        // 방식 A: 기존 purchase_earn lot 이 있으면 그 lot 에 델타를 증액(적립 내역 한 줄 유지).
-        // 취소 회수(findEarnLotForOption 단일 lot 가정)·유효기간 정합을 위해 신규 lot 을 늘리지 않는다.
-        if ($type === MileageTransactionTypeEnum::PURCHASE_EARN
-            && $this->ledger->findEarnLotForOption($option->id) !== null) {
-            $increased = $this->applyDeltaToExistingEarnLot($order, $option, $currency, $target - $chainEarned);
-            // 증액 경로는 이번에 늘어난 **증액분**만 알린다
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $increased);
+        // 한도 확인과 지급은 가족의 뿌리 행을 잠근 한 트랜잭션에서 한다. 나뉜 행을 동시에 확정하면 두 요청이
+        // 같은 남은 한도를 읽고 각자 지급한다.
+        [$tx, $amount] = DB::transaction(function () use ($order, $option, $type, $currency, $rootId, $nested) {
+            $this->orderOptionRepository->lockById($rootId);
 
-            return $increased;
+            // 금액 델타 멱등: 가족 한도 안에서 이 행이 아직 받지 못한 금액만 적립한다. 나눠 확정·병합으로 목표액이
+            // 늘면 차액을 추가 지급하고, 재확정·스케줄러 재실행·이미 적립한 상품에서 나뉜 조각·교환품은 0 이라 no-op.
+            $amount = $this->earnStates([(int) $order->id], $nested)[(int) $option->id]['payable'] ?? 0.0;
+            if ($amount <= 0) {
+                return [null, 0.0];
+            }
+
+            // 방식 A: 기존 purchase_earn lot 이 있으면 그 lot 에 델타를 증액(적립 내역 한 줄 유지).
+            // 취소 회수(findEarnLotForOption 단일 lot 가정)·유효기간 정합을 위해 신규 lot 을 늘리지 않는다.
+            if ($type === MileageTransactionTypeEnum::PURCHASE_EARN
+                && $this->ledger->findEarnLotForOption($option->id) !== null) {
+                return [$this->applyDeltaToExistingEarnLot($order, $option, $currency, $amount), $amount];
+            }
+
+            return [$this->createEarnLot($order, $option, $type, $currency, $amount), $amount];
+        });
+
+        // 알림은 지급이 확정된 뒤에 보낸다. 증액 경로는 이번에 늘어난 **증액분**만 알린다.
+        if ($tx !== null && $type === MileageTransactionTypeEnum::PURCHASE_EARN) {
+            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $tx);
         }
 
-        $expiresAt = $this->resolveEarnExpiry();
+        return $tx;
+    }
 
+    /**
+     * 주문상품의 새 적립건(lot)을 만듭니다. (가족의 뿌리 행을 잠근 트랜잭션 안에서 호출)
+     *
+     * @param  Order  $order  주문
+     * @param  OrderOption  $option  주문옵션
+     * @param  MileageTransactionTypeEnum  $type  적립 유형
+     * @param  string  $currency  기준 통화
+     * @param  float  $amount  지급액
+     * @return MileageTransaction|null 생성(또는 증액)된 적립 거래
+     */
+    private function createEarnLot(Order $order, OrderOption $option, MileageTransactionTypeEnum $type, string $currency, float $amount): ?MileageTransaction
+    {
         try {
             $tx = $this->createLedgerTransaction([
                 'user_id' => $order->user_id,
@@ -498,7 +524,7 @@ class UserMileageService
                 'balance_after' => $this->ledger->getBalanceByCurrency($order->user_id, $currency) + $amount,
                 'order_id' => $order->id,
                 'order_option_id' => $option->id,
-                'expires_at' => $expiresAt,
+                'expires_at' => $this->resolveEarnExpiry(),
                 'description' => __('sirsoft-ecommerce::activity_log.description.mileage_earn', ['amount' => ecommerce_format_price($amount, $currency)]),
             ]);
         } catch (UniqueConstraintViolationException $e) {
@@ -509,10 +535,7 @@ class UserMileageService
                 throw $e;
             }
 
-            $increased = $this->applyDeltaToExistingEarnLot($order, $option, $currency, $target - $chainEarned);
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $increased);
-
-            return $increased;
+            return $this->applyDeltaToExistingEarnLot($order, $option, $currency, $amount);
         }
 
         $this->cache->recalculateForUser($order->user_id, $currency);
@@ -527,11 +550,42 @@ class UserMileageService
 
         $this->forfeitIfWithdrawn($tx);
 
-        if ($type === MileageTransactionTypeEnum::PURCHASE_EARN) {
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $tx);
+        return $tx;
+    }
+
+    /**
+     * 주문들의 상품 행마다 남은 적립을 계산합니다. (지급·적립 예정 표시 공용)
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @param  bool  $lock  최신 값을 잠그며 읽을지 여부 (이미 열린 트랜잭션 안의 지급 판단, 주문 1건)
+     * @return array<int, array{payable: float, allocated: float, root: int}> 주문옵션 ID → 남은 적립
+     */
+    public function earnStates(array $orderIds, bool $lock = false): array
+    {
+        $options = $lock && count($orderIds) === 1
+            ? $this->orderOptionRepository->getByOrderIdForUpdate($orderIds[0])
+            : $this->orderOptionRepository->getByOrderIds($orderIds);
+
+        return EarnFamilyCalculator::evaluate($options, $this->netEarnedOf($options, $lock));
+    }
+
+    /**
+     * 상품 행들의 구매 적립 순액을 읽습니다.
+     *
+     * @param  iterable<OrderOption>  $options  주문상품 행
+     * @param  bool  $lock  최신 값을 잠그며 읽을지 여부
+     * @return array<int, float> 주문옵션 ID → 순액
+     */
+    private function netEarnedOf(iterable $options, bool $lock = false): array
+    {
+        $ids = [];
+        foreach ($options as $option) {
+            if ($option->exists) {
+                $ids[] = (int) $option->id;
+            }
         }
 
-        return $tx;
+        return $this->ledger->sumNetEarnedByOption($ids, $lock);
     }
 
     /**
@@ -1619,25 +1673,25 @@ class UserMileageService
     /**
      * 기존 구매 적립 lot 에 목표액 대비 델타만 증액합니다 (방식 A — 적립 내역 한 줄 유지).
      *
-     * 델타는 행을 잠근 뒤 다시 산정한다 — 두 확정 요청이 같은 기적립 합계를 읽으면 같은
-     * 델타를 각자 증액해 목표 적립액을 넘어선다.
+     * 상한은 두 겹이다: 부르는 쪽이 가족 한도 안에서 정한 금액, 그리고 적립건을 잠근 뒤 다시 읽은 이 행의
+     * 목표와 순액의 차이. 두 확정 요청이 같은 합계를 읽고 각자 증액하는 일을 막는다.
      *
      * @param  Order  $order  주문
      * @param  OrderOption  $option  주문옵션
      * @param  string  $currency  기준 통화
-     * @param  float  $target  목표 적립액
+     * @param  float  $amount  가족 한도 안에서 정한 증액분
      * @return MileageTransaction|null 증액된 적립건 (대상 없으면 null)
      */
-    private function applyDeltaToExistingEarnLot(Order $order, OrderOption $option, string $currency, float $target): ?MileageTransaction
+    private function applyDeltaToExistingEarnLot(Order $order, OrderOption $option, string $currency, float $amount): ?MileageTransaction
     {
-        return DB::transaction(function () use ($order, $option, $currency, $target) {
+        return DB::transaction(function () use ($order, $option, $currency, $amount) {
             $existingLot = $this->ledger->findEarnLotForOptionForUpdate($option->id);
 
             if ($existingLot === null) {
                 return null;
             }
 
-            $delta = $target - $this->ledger->sumPurchaseEarnedForOption($option->id);
+            $delta = min($amount, $this->earnStates([(int) $order->id], true)[(int) $option->id]['payable'] ?? 0.0);
 
             if ($delta <= 0) {
                 return $existingLot;
@@ -1781,6 +1835,16 @@ class UserMileageService
         }
 
         return $rules[0] ?? [];
+    }
+
+    /**
+     * 기본 통화 적립의 절사 기준을 돌려줍니다 — 주문 전 화면이 적립 예정액을 줄로 나눌 때 쓴다.
+     *
+     * @return array{unit: string, method: string} 절사 기준
+     */
+    public function earnRounding(): array
+    {
+        return MileageRounding::normalize($this->currencyRule($this->defaultCurrency()));
     }
 
     /**
@@ -2299,24 +2363,21 @@ class UserMileageService
     }
 
     /**
-     * 이 주문상품 줄을 지금 확정하면 더 적립될 남은 몫을 반환합니다 (D22 기준 — 주문상품 응답·주문 합계 공용).
+     * 이 주문상품 줄의 남은 적립 예정을 반환합니다. (지급과 같은 계산)
      *
-     * 이미 그 줄에 구매 적립 거래가 있으면 0, 취소·반품완료·교환완료(원 행)는 다시 적립 대상이 되지 않으므로 0,
-     * 교환 후속 행은 원 행 사슬이 이미 받은 적립을 뺀다.
+     * 취소·반품완료·교환완료(원 행)는 0, 이미 적립한 상품에서 나뉜 조각과 교환품은 묶음이 받은 만큼 뺀다.
+     * 목록에서는 줄마다 부르지 말고 `earnStates()` 로 한 번에 구한다.
      *
      * @param  OrderOption  $option  주문상품 줄
-     * @param  bool  $earnedSelf  그 줄에 구매 적립 거래가 있는지
-     * @return float 남은 적립 몫
+     * @return array{payable: float, allocated: float, root: int} 남은 적립 (`allocated` 가 표시 금액)
      */
-    public function remainingEarnPoints(OrderOption $option, bool $earnedSelf): float
+    public function earnStateOf(OrderOption $option): array
     {
-        $earnEnded = in_array($option->option_status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::RETURNED, OrderStatusEnum::EXCHANGED], true);
+        $states = $option->exists && $option->order_id
+            ? $this->earnStates([(int) $option->order_id])
+            : EarnFamilyCalculator::evaluate([$option], []);
 
-        if ($earnedSelf || $earnEnded) {
-            return 0.0;
-        }
-
-        return max(0.0, (float) $option->subtotal_earned_points_amount - $this->exchangeChainEarnedPoints($option));
+        return $states[(int) $option->id] ?? ['payable' => 0.0, 'allocated' => 0.0, 'root' => (int) $option->id];
     }
 
     /**
@@ -2324,7 +2385,7 @@ class UserMileageService
      *
      * 저장 목표액(`orders.total_earned_points_amount`)은 줄 목표액 합이라 클레임 뒤에도 반품 줄·교환 원 행·교환품 줄을 모두
      * 세었다(주문 B: 470P, 실제 335P). 「적립 완료」 는 그 주문의 구매 적립 거래 합, 「남은 적립 예정」 은 줄마다
-     * `remainingEarnPoints()` 의 합이다 — 구매확정이 끝난 주문은 예정이 0 이 된다.
+     * 남은 적립(`EarnFamilyCalculator`)의 합이다 — 구매확정이 끝난 주문은 예정이 0 이 된다.
      *
      * @param  Order  $order  주문
      * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
@@ -2340,7 +2401,7 @@ class UserMileageService
     /**
      * 여러 주문의 합계 적립을 한 번에 셉니다 — 주문 목록이 행마다 원장·상품 줄을 읽지 않게(Q13, 목록 N+1 방지).
      *
-     * 원장 1회 + 상품 줄 1회로 끝난다. 교환 후속 행만 원 행 사슬을 따라 더 읽는다(교환이 있는 주문에 한함).
+     * 원장 2회(지급 합·순액) + 상품 줄 1회로 끝난다.
      *
      * @param  iterable<Order>  $orders  주문들
      * @return array<int, array{done: float, remaining: float}> 주문 ID → 적립 완료 · 남은 적립 예정
@@ -2359,11 +2420,13 @@ class UserMileageService
         }
 
         $earned = $this->ledger->sumPurchaseEarnedByOptionForOrders($ids);
-        $optionsByOrder = $this->orderOptionRepository->getByOrderIds($ids)->groupBy('order_id');
+        $options = $this->orderOptionRepository->getByOrderIds($ids);
+        $net = $this->netEarnedOf($options);
+        $optionsByOrder = $options->groupBy('order_id');
 
         $result = [];
         foreach ($ids as $id) {
-            $result[$id] = $this->summarizeEarn($optionsByOrder->get($id, collect()), $earned[$id] ?? []);
+            $result[$id] = $this->summarizeEarn($optionsByOrder->get($id, collect()), $earned[$id] ?? [], $net);
         }
 
         return $result;
@@ -2374,14 +2437,12 @@ class UserMileageService
      *
      * @param  iterable<OrderOption>  $options  주문 상품 줄
      * @param  array<int, float>  $earnedByOption  주문옵션 ID → 구매 적립 총액
+     * @param  array<int, float>|null  $netByOption  주문옵션 ID → 구매 적립 순액 (null 이면 조회)
      * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
      */
-    private function summarizeEarn(iterable $options, array $earnedByOption): array
+    private function summarizeEarn(iterable $options, array $earnedByOption, ?array $netByOption = null): array
     {
-        $remaining = 0.0;
-        foreach ($options as $option) {
-            $remaining += $this->remainingEarnPoints($option, ($earnedByOption[$option->id] ?? 0.0) > 0);
-        }
+        $remaining = (float) array_sum(array_column(EarnFamilyCalculator::evaluate($options, $netByOption ?? $this->netEarnedOf($options)), 'allocated'));
 
         return ['done' => (float) array_sum($earnedByOption), 'remaining' => $remaining];
     }

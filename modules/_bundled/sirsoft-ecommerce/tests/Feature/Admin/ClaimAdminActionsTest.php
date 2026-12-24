@@ -653,9 +653,8 @@ class ClaimAdminActionsTest extends ModuleTestCase
     public function test_return_completion_rolls_back_when_coupon_restore_fails(): void
     {
         // 재계산이 적용하지 못하는 쿠폰이 원 주문에 있었다 = 조건 소멸 → 완료 시 복원 대상.
-        $order = $this->deliveredClaimOrder(orderOverrides: [
-            'promotions_applied_snapshot' => ['coupon_issue_ids' => [987654]],
-        ]);
+        $order = $this->deliveredClaimOrder();
+        $this->attachUsedCoupon($order);
         $service = app(OrderReturnService::class);
         $return = $service->transition($this->requestedReturn($order), ReturnStatusEnum::APPROVED);
         $return = $service->transition($return, ReturnStatusEnum::COLLECTED);

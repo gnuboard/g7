@@ -16,6 +16,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
 use Modules\Sirsoft\Board\Support\BoardReadGate;
+use Modules\Sirsoft\Board\Support\BoardReadScope;
 
 /**
  * 게시판 권한 체크 Trait
@@ -359,6 +360,28 @@ trait ChecksBoardPermission
         $userId = Auth::id();
 
         return $userId !== null && self::threadRootAuthorId($post) === (int) $userId;
+    }
+
+    /**
+     * 답변 폼에서 원글의 제목·작성자·분류·날짜를 볼 수 있는지 확인합니다.
+     *
+     * 답변 진입은 답변글 작성 권한만 보므로, 목록에서 그 글을 볼 수 없는 회원도 폼을 연다. 목록에 보이는 값은 목록 보기 권한과
+     * 그 범위 안에서만 싣는다 — 상품 문의 목록(`EcommerceInquiryHookListener::inquiryVisibility()`)과 같은 판정이다.
+     *
+     * @param  Post  $post  원글
+     * @return bool 볼 수 있으면 true (자기 글 묶음 안의 글은 항상 true)
+     */
+    protected function canSeeReplyParentTitle(Post $post): bool
+    {
+        if ($this->isOwnThread($post)) {
+            return true;
+        }
+
+        $board = $post->board;
+
+        return $board !== null
+            && BoardReadGate::canList($board)
+            && BoardReadScope::allowsItem((string) $board->slug, $post->user_id !== null ? (int) $post->user_id : null, 'posts.list');
     }
 
     /**

@@ -172,6 +172,11 @@ describe('주문 도메인 편집기 샘플 — sirsoft-basic 템플릿', () => 
       const discounts = d.options.map((o: any) => o.subtotal_discount_amount);
       expect(discounts.some((x: number) => x > 0)).toBe(true);
       expect(discounts.some((x: number) => x === 0)).toBe(true);
+      expect(d.options.map((o: any) => o.applied_coupons.length)).toEqual([1, 0]);
+      const lines = [...d.options, ...byId.checkoutData.data.items];
+      for (const line of lines) {
+        expect(line.applied_coupons.reduce((sum: number, c: any) => sum + c.discount_amount, 0)).toBe(line.product_coupon_discount_amount);
+      }
     });
     // @scenario case=order_sample_matches_response_shape
     // @effects order_sample_matches_response_shape

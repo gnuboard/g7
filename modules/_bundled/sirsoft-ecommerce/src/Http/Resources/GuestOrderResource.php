@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiResource;
+use App\Support\LocalizedValue;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
@@ -11,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\OrderPersonalPayments;
 use Modules\Sirsoft\Ecommerce\Support\OrderProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
@@ -94,7 +96,7 @@ class GuestOrderResource extends BaseApiResource
             // 주문 당시 등급 (스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름)
             'user_grade' => is_array($this->user_grade_snapshot) ? [
                 'id' => $this->user_grade_snapshot['id'] ?? null,
-                'name' => \App\Support\LocalizedValue::pick($this->user_grade_snapshot['name'] ?? [], app()->getLocale()),
+                'name' => LocalizedValue::pick($this->user_grade_snapshot['name'] ?? [], app()->getLocale()),
                 'color' => $this->user_grade_snapshot['badge_color'] ?? null,
                 // 아이콘은 스냅샷에 없다 — 지금 등급의 것을 쓰고, 지워진 등급이면 화면이 이름으로 그린다
                 'icon_spec' => app(MemberGradeService::class)->badgeOf($this->user_grade_snapshot['id'] ?? null)['badge_icon_spec'] ?? null,
@@ -179,11 +181,13 @@ class GuestOrderResource extends BaseApiResource
             // 비회원 주문 품목 표시 — 리뷰 작성 가능(can_write_review)을 끈다 (비회원 상세에는 리뷰 창이 없다)
             'options' => $this->whenLoaded('options', function () use ($orderCurrency, $currencySnapshot) {
                 $locked = OrderOptionResource::lockedQuantitiesFor($this->options);
+                $earnStates = $this->id ? app(UserMileageService::class)->earnStates([(int) $this->id]) : [];
 
                 return OrderOptionResource::collection($this->options)->each(
                     fn ($r) => $r->withOrderCurrency($orderCurrency)
                         ->withCurrencySnapshot($currencySnapshot)
                         ->withClaimLockedQuantity($locked[(int) $r->resource->id] ?? null)
+                        ->withEarnState($earnStates[(int) $r->resource->id] ?? null)
                         ->forGuestOrder()
                 );
             }),

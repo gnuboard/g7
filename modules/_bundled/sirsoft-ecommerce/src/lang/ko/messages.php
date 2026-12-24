@@ -1841,6 +1841,24 @@ return [
                 'duplicate' => '중복 적용 (같은 발급 쿠폰)',
             ],
         ],
+        'audit_order_amounts' => [
+            'invalid_date' => ':option 는 YYYY-MM-DD 형식이어야 합니다.',
+            'none' => '주문 :scanned건을 살펴봤고, 금액이 의심되는 주문이 없습니다.',
+            'found' => '주문 :scanned건 중 :orders건에서 의심 :items건을 찾았습니다. 주문은 바꾸지 않았습니다.',
+            'notice' => '의심되는 주문만 고른 목록입니다. 정상 주문이 섞일 수 있으니 하나씩 확인해 주세요.',
+            'columns' => [
+                'order_number' => '주문번호',
+                'reason' => '사유',
+                'difference' => '차이 금액',
+            ],
+            'reasons' => [
+                'product_coupon_repeated' => '같은 상품 여러 줄에 쿠폰이 거듭 적용됨',
+                'line_amount_duplicated' => '같은 상품 여러 줄에 합계 금액이 줄마다 저장됨',
+                'mileage_over_earned' => '적립금이 받을 금액보다 많이 지급됨',
+                'coupon_reused' => '쿠폰 한 장이 여러 주문에 쓰임',
+                'exchange_over_refund' => '교환품을 처음 값으로 환불·재교환함',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => '마일리지 잔액 캐시 재산출 시작...',
             'done' => '마일리지 잔액 캐시 재산출 완료.',

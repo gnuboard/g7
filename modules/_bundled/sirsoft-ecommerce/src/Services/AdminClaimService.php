@@ -1294,7 +1294,7 @@ class AdminClaimService
      * 단건 상세 전용이다 — 목록 응답의 행마다 부르면 주문 재계산이 행 수만큼 돈다.
      *
      * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
-     * @return array{refund_amount: float, refund_amount_formatted: string, refund_points_amount: float, refund_points_amount_formatted: string, deducted_shipping_fee: float, deducted_shipping_fee_formatted: string, refund_product_amount: float|null, refund_product_amount_formatted: string|null, refund_shipping_amount: float|null, refund_shipping_amount_formatted: string|null, blocked_reason: string|null, already_filed: bool, earn_recovery: bool, currency_code: string}|null 정산 근거 (환불신청서는 null)
+     * @return array{refund_amount: float, refund_amount_formatted: string, refund_points_amount: float, refund_points_amount_formatted: string, deducted_shipping_fee: float, deducted_shipping_fee_formatted: string, refund_product_amount: float|null, refund_product_amount_formatted: string|null, refund_shipping_amount: float|null, refund_shipping_amount_formatted: string|null, restored_coupons: array<int, array{coupon_name: string, target_type: string|null, discount_amount: float, discount_amount_formatted: string}>|null, blocked_reason: string|null, already_filed: bool, earn_recovery: bool, currency_code: string}|null 정산 근거 (환불신청서는 null)
      */
     public function settlementFor(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim): ?array
     {
@@ -1344,6 +1344,9 @@ class AdminClaimService
                 ? (float) $preview['refund_shipping_amount'] : null,
             'refund_shipping_amount_formatted' => isset($preview['refund_shipping_amount'])
                 ? $format((float) $preview['refund_shipping_amount']) : null,
+            // 반품 완료로 쿠폰함에 돌아갈 쿠폰 — 접수할 것이 없거나 쿠폰을 돌려주지 않는 교환이면 null 이라 화면이 줄을 그리지 않는다
+            'restored_coupons' => $claim instanceof OrderReturn && $preview['blocked_reason'] === null
+                ? $preview['restored_coupons'] : null,
             'blocked_reason' => $preview['blocked_reason'],
             'already_filed' => (bool) ($preview['already_filed']
                 ?? ($preview['blocked_reason'] === 'claim_refund_request_exists')),

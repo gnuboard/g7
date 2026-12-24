@@ -189,10 +189,10 @@
             </div>
             <!-- 적용 프로모션 목록 (쿠폰/할인코드) -->
             <div data-if="{{(item.subtotal_discount_amount_value ?? 0) > 0}}" class="mt-1.5 space-y-1">
-              <!-- 적용 쿠폰 목록 -->
-              <div data-if="{{(item.promotions_applied_snapshot?.coupons ?? []).length > 0}}" data-each="coupon in {{item.promotions_applied_snapshot?.coupons ?? []}}" class="flex items-center gap-1.5">
+              <!-- 적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다 -->
+              <div data-if="{{(item.applied_coupons ?? []).length > 0}}" data-each="coupon in {{item.applied_coupons ?? []}}" class="flex items-center gap-1.5">
                 <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs text-teal-600 dark:text-teal-400')}}"/>
-                <span class="text-xs text-red-600 dark:text-red-400">{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}</span>
+                <span class="text-xs text-red-600 dark:text-red-400">{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}</span>
               </div>
               <!-- 적용 할인코드 목록 -->
               <div data-if="{{(item.promotions_applied_snapshot?.discount_codes ?? []).length > 0}}" data-each="discountCode in {{item.promotions_applied_snapshot?.discount_codes ?? []}}" class="flex items-center gap-1.5">

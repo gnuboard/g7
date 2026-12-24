@@ -209,6 +209,7 @@
     "category": "Category",
     "select_category": "Select Category",
     "reply_to": "Reply to",
+    "parent_hidden": "You do not have permission to view the original post",
     "view_original": "View Original",
     "show_full_content": "Show Full Content",
     "hide_content": "Hide",

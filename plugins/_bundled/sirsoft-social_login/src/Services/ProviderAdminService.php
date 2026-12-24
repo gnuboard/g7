@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\SocialLogin\Services;
 
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
+use App\Models\User;
 use App\Support\SensitiveSettingMask;
 use App\Support\SiteUrl;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,9 @@ class ProviderAdminService
     /** `extra` 에서 운영자가 드라이버와 무관하게 바꿀 수 있는 켬·끔 키 — 모의 표지·주소 덮어쓰기는 받지 않는다. 카카오 앱 ID(`app_id`)는 카카오에만 받으므로 아래에서 따로 다룬다 */
     private const EDITABLE_EXTRA = ['webhook_ip_allowlist_enabled'];
 
+    /** 제공자의 신원을 정하는 컬럼 — 관리자 계정이 연결돼 있으면 최고관리자만 바꾼다(비밀값과 카카오 앱 ID 는 따로 더한다) */
+    private const IDENTITY_FIELDS = ['client_id', 'discovery_url', 'authorize_url', 'token_url', 'userinfo_url', 'jwks_url', 'issuer'];
+
     /**
      * @param  ProviderRepositoryInterface  $providers  제공자 저장소
      * @param  SocialAccountRepositoryInterface  $accounts  연결 저장소
@@ -142,17 +146,20 @@ class ProviderAdminService
      *
      * @param  string  $key  제공자 키
      * @param  array<string, mixed>  $input  검증된 입력
+     * @param  User  $actor  요청한 관리자
      * @return array<string, mixed> 바뀐 제공자
      *
-     * @throws SocialFlowException 테이블에 없는 제공자(404), 자격증명 없이 켜기(`credentials_required`, 422)
+     * @throws SocialFlowException 테이블에 없는 제공자(404), 자격증명 없이 켜기(`credentials_required`, 422),
+     *                             관리자 계정이 연결된 제공자의 신원 칸 변경(`super_only`, 403)
      */
-    public function update(string $key, array $input): array
+    public function update(string $key, array $input, User $actor): array
     {
         $row = $this->findOrFail($key);
         $values = $this->editableValues($row->type, $row->driver, $row->label ?? [], $input);
         $values += $this->secretValues($row->driver, $input);
         $values += $this->extraValues($row, $input);
 
+        $this->assertIdentityEditable($row, $values, $actor);
         $this->assertEnableable($row, $values);
 
         $changed = $this->providers->update($row, $values);
@@ -381,6 +388,7 @@ class ProviderAdminService
             'credential_schema' => $driver?->credentialSchema() ?? [],
             'supports' => $driver?->supports() ?? [],
             'notes' => $this->notes($row->driver),
+            'identity_locked' => $this->accounts->hasPrivilegedLinkedUser($row->key),
             'redirect_uri' => OAuthFlowService::callbackUrl($row->key),
             'webhook_urls' => $this->webhookUrls($row->key, $row->isBuiltin()),
             'last_success_at' => TimezoneHelper::toUserDateTimeString($row->last_success_at),
@@ -523,6 +531,80 @@ class ProviderAdminService
         }
 
         return $touched ? ['extra' => $extra] : [];
+    }
+
+    /**
+     * 신원 칸을 바꿀 수 있는 요청자인지 확인합니다.
+     *
+     * 관리자 계정이 연결된 제공자의 주소나 키를 바꾸면 바꾼 사람이 그 관리자로 로그인할 수 있다. 그래서 최고관리자만 바꾼다.
+     * 화면이 폼 전체를 다시 보내므로 값이 실제로 달라진 칸만 본다.
+     *
+     * @param  SocialLoginProvider  $row  저장된 행
+     * @param  array<string, mixed>  $values  이번에 바꿀 컬럼 값
+     * @param  User  $actor  요청한 관리자
+     * @return void 반환값 없음
+     *
+     * @throws SocialFlowException `super_only`(403)
+     */
+    private function assertIdentityEditable(SocialLoginProvider $row, array $values, User $actor): void
+    {
+        if ($actor->isSuperAdmin()) {
+            return;
+        }
+
+        $field = $this->changedIdentityField($row, $values);
+        if ($field !== null && $this->accounts->hasPrivilegedLinkedUser($row->key)) {
+            throw new SocialFlowException('super_only', 403, 'exceptions.admin.super_only', $field);
+        }
+    }
+
+    /**
+     * 값이 달라지는 첫 신원 칸을 찾습니다.
+     *
+     * @param  SocialLoginProvider  $row  저장된 행
+     * @param  array<string, mixed>  $values  이번에 바꿀 컬럼 값
+     * @return string|null 화면의 입력 칸 이름, 달라지는 칸이 없으면 null
+     */
+    private function changedIdentityField(SocialLoginProvider $row, array $values): ?string
+    {
+        foreach (self::IDENTITY_FIELDS as $field) {
+            if (array_key_exists($field, $values) && (string) $values[$field] !== (string) $row->getAttribute($field)) {
+                return $field;
+            }
+        }
+
+        foreach (self::SECRET_FIELDS as $field) {
+            if (array_key_exists($field, $values) && ! $this->secretMatches($row, $field, $values[$field])) {
+                return $field;
+            }
+        }
+
+        if (array_key_exists('extra', $values) && (string) ($values['extra']['app_id'] ?? '') !== (string) ($row->extra['app_id'] ?? '')) {
+            return 'webhook_app_id';
+        }
+
+        return null;
+    }
+
+    /**
+     * 새 비밀값이 저장된 값과 같은지 확인합니다 — 앱 키가 바뀌어 저장된 값을 풀 수 없으면 다른 값으로 본다.
+     *
+     * @param  SocialLoginProvider  $row  저장된 행
+     * @param  string  $field  비밀값 컬럼
+     * @param  string|null  $value  새 값
+     * @return bool 같으면 true
+     */
+    private function secretMatches(SocialLoginProvider $row, string $field, ?string $value): bool
+    {
+        if ($value === null || $row->getRawOriginal($field) === null) {
+            return $value === $row->getRawOriginal($field);
+        }
+
+        try {
+            return hash_equals((string) $row->getAttribute($field), $value);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

@@ -204,6 +204,7 @@
     "category": "カテゴリ",
     "select_category": "カテゴリを選択",
     "reply_to": "返信対象",
+    "parent_hidden": "元の投稿を閲覧する権限がありません",
     "view_original": "原文を表示",
     "show_full_content": "全文を表示",
     "hide_content": "折りたたむ",

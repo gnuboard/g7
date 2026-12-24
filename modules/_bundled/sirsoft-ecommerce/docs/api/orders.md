@@ -778,6 +778,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].applied_coupons | array | `[{"coupon_issue_id":9,"name":"2,000원 할인","target_type":"product_amount","discount_amount":2000,"discount_amount_formatted":"2,000원"}]` | 이 품목에 걸린 쿠폰과 품목이 받은 할인액(1.5.0). 같은 옵션을 여러 줄로 담아도 줄의 몫이다. `options[].promotions_applied_snapshot` 의 쿠폰 금액은 환불 재계산용 옵션 합계라 화면에 쓰지 않는다 |
 | options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
@@ -1963,7 +1964,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 | shipping_difference | number | `0` | 배송비 차이 (양수 환불 / 음수 추가결제) |
 | discount_difference | number | `0` | 할인 차이 (양수: 할인 감소분) |
 | additional_payment_amount | number | `0` | 추가결제 필요 금액 (환불액이 음수일 때의 절댓값, 없으면 0) |
-| cancelled_items | array | `[{"order_option_id":1,"cancel_quantity":1,"cancel_amount":31000}]` | 취소 대상 아이템별 취소 수량·취소 금액 |
+| cancelled_items | array | `[{"order_option_id":1,"cancel_quantity":1,"cancel_amount":31000}]` | 취소 대상 아이템별 취소 수량·취소 금액. `cancel_amount` 는 할인 전 (단가 + 추가옵션) × 수량이다 |
 | refund_priority | string | `pg_first` | 적용된 환불 배분 우선순위 (RefundPriorityEnum — `pg_first` / `points_first`) |
 | remaining_pg_balance | number | `153000` | 환불 후 잔여 PG 결제 잔액 |
 | remaining_points_balance | number | `0` | 환불 후 잔여 포인트 잔액 |
@@ -3457,6 +3458,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].applied_coupons | array | `[{"coupon_issue_id":9,"name":"2,000원 할인","target_type":"product_amount","discount_amount":2000,"discount_amount_formatted":"2,000원"}]` | 이 품목에 걸린 쿠폰과 품목이 받은 할인액(1.5.0). 같은 옵션을 여러 줄로 담아도 줄의 몫이다. `options[].promotions_applied_snapshot` 의 쿠폰 금액은 환불 재계산용 옵션 합계라 화면에 쓰지 않는다 |
 | options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |
@@ -3848,7 +3850,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 | shipping_difference | number | `0` | 배송비 차이 (양수 환불 / 음수 추가결제) |
 | discount_difference | number | `0` | 할인 차이 (양수: 할인 감소분) |
 | additional_payment_amount | number | `0` | 추가결제 필요 금액 (없으면 0) |
-| cancelled_items | array | `[{"order_option_id":1,"cancel_quantity":1,"cancel_amount":31000}]` | 취소 대상 아이템별 취소 수량·금액 |
+| cancelled_items | array | `[{"order_option_id":1,"cancel_quantity":1,"cancel_amount":31000}]` | 취소 대상 아이템별 취소 수량·금액. `cancel_amount` 는 할인 전 (단가 + 추가옵션) × 수량이다 |
 | refund_priority | string | `pg_first` | 적용된 환불 배분 우선순위 |
 | remaining_pg_balance | number | `153000` | 환불 후 잔여 PG 결제 잔액 |
 | remaining_points_balance | number | `0` | 환불 후 잔여 포인트 잔액 |
@@ -4384,6 +4386,7 @@ _단건 응답: `data` 객체의 필드._
 | options[].subtotal_vat_amount | integer | `1000` | 과세 품목의 부가세(주문 시점 세율), 면세·영세는 0. `_formatted` 동반 |
 | options[].subtotal_zero_rated_amount | integer | `0` | 영세 품목의 영세 금액(= 과세 금액), 그 외 0. `_formatted` 동반 |
 | options[].subtotal_tax_free_amount | integer | `0` | 면세 품목의 면세 금액. `_formatted` 동반 |
+| options[].applied_coupons | array | `[{"coupon_issue_id":9,"name":"2,000원 할인","target_type":"product_amount","discount_amount":2000,"discount_amount_formatted":"2,000원"}]` | 이 품목에 걸린 쿠폰과 품목이 받은 할인액(1.5.0). 같은 옵션을 여러 줄로 담아도 줄의 몫이다. `options[].promotions_applied_snapshot` 의 쿠폰 금액은 환불 재계산용 옵션 합계라 화면에 쓰지 않는다 |
 | options[].timesale_discount_amount | number | `2000` | 이 품목의 타임세일 할인(1.5.0). `_formatted` 동반 |
 | options[].exhibition_discount_amount | number | `0` | 이 품목의 기획전 할인(1.5.0). `_formatted` 동반 |
 | options[].grade_discount_amount | number | `400` | 이 품목의 등급 상시할인(1.5.0). `_formatted` 동반 |

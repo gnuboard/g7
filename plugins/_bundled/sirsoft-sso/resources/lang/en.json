@@ -224,7 +224,7 @@
                     "allow_local_password": "When off (default), members linked to this IdP cannot create a site password. Enforced members cannot create one even when on.",
                     "attribute_map": "Member fields are name, nickname, mobile, phone, language, email or attr:key (extra attributes such as department). Choose sync and lock, sync, first time only, or ignore.",
                     "email_sync": "Email is changed only to an address in this IdP's owned domains. If another member uses it, it is not changed and administrators are notified.",
-                    "two_factor_mode": "Skip only when the IdP reports multi-factor authentication (default), always skip, or always require G7 two-factor authentication.",
+                    "two_factor_mode": "Skip only when the IdP reports multi-factor authentication (default), always skip, or always require G7 two-factor authentication. Always skip does not apply to administrator accounts.",
                     "logout_mode": "Sign out of G7 only, sign out of G7 and then the IdP, or also sign out of G7 when the IdP signs out (both ways).",
                     "logout_unsupported": "This protocol does not support IdP sign-out.",
                     "max_session_minutes": "Leave empty to use the site default. Members must sign in again after this time (480 minutes recommended).",
@@ -280,7 +280,13 @@
                     "domain_auto": "Turn this on only if the IdP really verifies the email. Otherwise members may be linked to someone else's account.",
                     "authoritative": "Roles not covered by IdP groups are revoked, including roles granted manually by administrators (the default role is kept)."
                 },
-                "role_rules_locked": "Administrator accounts are linked to this IdP, so only super administrators can change the role sync mode and group source.",
+                "role_rules_locked": "Administrator accounts are linked to this IdP, so only super administrators can change the role sync mode, group source and group name comparison.",
+                "identity_locked": {
+                    "connection": "Administrator accounts are linked to this IdP, so only super administrators can change the connection settings.",
+                    "connection_saml": "Administrator accounts are linked to this IdP, so only super administrators can change the connection settings and generate SP keys.",
+                    "security": "Administrator accounts are linked to this IdP, so only super administrators can change G7 two-factor authentication.",
+                    "provisioning": "Administrator accounts are linked to this IdP, so only super administrators can issue or reissue the SCIM token."
+                },
                 "super_only": "Super administrators only",
                 "add_attribute": "Add attribute rule",
                 "add_role_rule": "Add role rule",

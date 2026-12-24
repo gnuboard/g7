@@ -224,7 +224,9 @@
             "policy": "Policies",
             "notifications": "Notifications"
         },
+        "policy_super_only_notice": "Only super administrators can change Existing Member With Same Email, Two-Factor For Social Login, and Allow Administrators.",
         "providers": {
+            "identity_locked": "An administrator account is linked to this provider, so only super administrators can change the following:",
             "read_only": "You can only view this; you have no permission to change settings.",
             "types": {
                 "builtin": "Built-in",

@@ -47,6 +47,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 
 - 정책의 사이트 전체 강제, 역할 강제, 비상 계정 변경 — 아니면 403 `super_only`
 - 관리자 권한 역할로 이어지는 역할 매핑 규칙의 추가, 수정, 삭제, 그리고 관리자가 연결된 IdP 의 역할 매핑 방식과 그룹 출처 변경
+- 관리자가 연결된 IdP 의 연결 정보(`config`), 비밀값, G7 2단계 인증 방식 변경, SP 키 만들기, SCIM 토큰 발급과 다시 발급 — 아니면 403 `super_only`
 - 관리자, 최고관리자 계정을 대상으로 하는 연결 추가 — 아니면 403 `admin_target_manual_only`(CSV 는 그 행을 건너뜀)
 
 설정 화면 진입은 코어 자동 경로라 코어 `core.plugins.read` 가 필요하고, 화면 안의 조회와 저장은 `settings.view`, `settings.update` 가 막습니다.

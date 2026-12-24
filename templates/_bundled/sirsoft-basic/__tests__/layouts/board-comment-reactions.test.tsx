@@ -106,11 +106,16 @@ describe('댓글 반응 클릭 흐름', () => {
         expect(/response\.data\.reaction_counts/.test(json)).toBe(true);
     });
 
+    // @scenario case=comment_reaction_failure_shows_server_message
     // @scenario case=comment_buttons_key_state_by_comment_id
-    // @effects comment_reaction_failure_rolls_back_overrides
+    // @effects comment_reaction_failure_rolls_back_overrides, comment_reaction_failure_shows_server_message
     it('실패하면 그 댓글 자리의 override 를 걷어 서버값으로 되돌린다', () => {
         expect(/\{\[comment\?\.id\]: false\}/.test(json)).toBe(true);
-        expect(/board\.reaction\.failed/.test(json)).toBe(true);
+        // 글 반응과 같은 식으로 서버가 준 이유를 먼저 보이고, 없을 때만 기본 문구를 쓴다
+        const message = "{{error.message ?? $t('board.reaction.failed')}}";
+        expect(json).toContain(JSON.stringify(message));
+        expect(postJson).toContain(JSON.stringify(message));
+        expect(json).not.toContain('$t:board.reaction.failed');
     });
 
     // @scenario case=comment_buttons_key_state_by_comment_id

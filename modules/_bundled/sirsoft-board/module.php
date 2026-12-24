@@ -18,6 +18,7 @@ use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Fields\UserNotificationFieldHandler;
+use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardActive;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardExists;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupAccess;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupActorAbility;
@@ -154,6 +155,7 @@ class Module extends AbstractModule
      *   `{slug}` 가 없는 같은 서브트리 라우트(`boards.posts.recent`)는 미들웨어가 그대로 통과시킨다.
      *   `boards.show`·`admin.boards.show-by-slug` 는 컨트롤러가 이미 404 를 돌려줘 대상에서 뺀다.
      *   정합성은 `MissingBoardNotFoundTest` 가 라우트 테이블 전수(게시판별 권한을 보는 라우트)로 강제한다.
+     * - EnsureBoardActive: 비활성 게시판의 사용자 쓰기 요청을 404 로 끝낸다(관리자 API 제외).
      *
      * @return array<int, array{class: class-string, groups: array<int, string>, timing?: string, targets: array<int, string>}> 미들웨어 선언
      */
@@ -172,6 +174,32 @@ class Module extends AbstractModule
                     // 본문 미디어 업로드·서빙 — 서빙(show)은 컨트롤러도 없는 게시판을 404 로 돌려 결과가 같다
                     'api.modules.sirsoft-board.boards.content-media.*',
                     'api.modules.sirsoft-board.admin.board.*',
+                ],
+            ],
+            [
+                // 비활성 게시판의 사용자 쓰기 차단(1.3.4) — 관리자 API 와 읽기 라우트는 대상이 아니다. 스스로 활성 검사를 하는
+                // 라우트와 관리 권한자 전용 라우트는 `Security/InactiveBoardWriteLedgerTest` 에 사유와 함께 예외로 적는다
+                'class' => EnsureBoardActive::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.store',
+                    'api.modules.sirsoft-board.boards.posts.update',
+                    'api.modules.sirsoft-board.boards.posts.destroy',
+                    'api.modules.sirsoft-board.boards.posts.comments.store',
+                    'api.modules.sirsoft-board.boards.posts.comments.update',
+                    'api.modules.sirsoft-board.boards.posts.comments.destroy',
+                    'api.modules.sirsoft-board.boards.comments.verify-password',
+                    'api.modules.sirsoft-board.boards.posts.react',
+                    'api.modules.sirsoft-board.boards.comments.react',
+                    'api.modules.sirsoft-board.boards.posts.reports.store',
+                    'api.modules.sirsoft-board.boards.comments.reports.store',
+                    'api.modules.sirsoft-board.boards.posts.scrap.toggle',
+                    'api.modules.sirsoft-board.boards.attachments.upload',
+                    'api.modules.sirsoft-board.boards.attachments.reorder',
+                    'api.modules.sirsoft-board.boards.attachments.destroy',
+                    'api.modules.sirsoft-board.boards.content-media.upload',
+                    'api.modules.sirsoft-board.boards.content-media.target',
                 ],
             ],
             [

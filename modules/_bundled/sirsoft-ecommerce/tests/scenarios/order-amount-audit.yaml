@@ -1,0 +1,20 @@
+feature: 주문 금액 점검 명령
+
+description: |
+  이미 끝난 주문의 금액은 자동으로 고치지 않는다. 의심되는 주문만 골라 보여 주는 조회 전용 명령이다.
+
+axes:
+  case:
+    - audit_order_amounts_reports_only_suspicious_orders
+    - audit_order_amounts_uses_line_share_for_earn_limit
+    - audit_order_amounts_output_has_no_personal_data
+
+effects:
+  - audit_order_amounts_reports_only_suspicious_orders # 사유별로 찾고 정상 주문은 찾지 않음
+  - audit_order_amounts_never_writes # 쓰기 없음
+  - audit_order_amounts_uses_line_share_for_earn_limit # 부푼 적립 목표는 줄 몫으로 견줌
+  - audit_order_amounts_output_has_no_personal_data # 주문자 정보 없음
+  - audit_order_amounts_period_uses_site_days # 기간은 사이트 시간대 날짜
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Console/AuditOrderAmountsCommandTest.php

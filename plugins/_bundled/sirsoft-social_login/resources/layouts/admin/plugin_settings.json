@@ -140,6 +140,7 @@
         "isPluginReadOnly": "{{settings?.data?.abilities?.can_update !== true}}",
         "isNotificationReadOnly": "{{slNotificationDefinitions?.data?.abilities?.can_update !== true}}",
         "canEditProviders": "{{providers?.data?.abilities?.can_update === true}}",
+        "isSuperAdmin": "{{providers?.data?.abilities?.is_super === true}}",
         "sortableKeys": "{{(providers?.data?.providers ?? []).filter(p => !p.read_only).map(p => p.key)}}"
     },
     "permissions": [

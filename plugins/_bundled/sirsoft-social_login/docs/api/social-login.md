@@ -69,6 +69,7 @@
 | `mail_failed` | 503 | 인증번호 메일 발송이 실패했다(가입 이메일·기존 계정 이메일 모두) — 「관리자에게 문의」 안내 |
 | `provider_unknown` | 404 | 관리자 API 에서 제공자 표에 없는 키(확장 등록 제공자 포함) |
 | `credentials_required` | 422 | 클라이언트 ID 와 비밀값 없이 제공자를 켜려 했다 |
+| `super_only` | 403 | 최고관리자가 아닌데 관리자 계정이 연결된 제공자의 신원 칸을 바꾸려 했다 |
 | `key_taken` | 422 | 일반 OIDC 추가 키가 예약 키이거나 이미 있다 |
 | `custom_limit_reached` | 422 | 일반 OIDC 제공자 수가 설정 `custom_provider_limit` 에 닿았다 |
 | `builtin_not_deletable` | 422 | 내장 제공자는 지울 수 없다(끄기만) |
@@ -298,7 +299,7 @@
       {
         "key": "kakao", "driver": "kakao", "type": "builtin", "read_only": false, "enabled": false, "sort_order": 10,
         "label": { "ko": "카카오", "en": "Kakao" }, "display_label": "카카오", "brand": "kakao",
-        "client_id": "…", "client_secret": "••••••••", "admin_key": null, "credentials_unreadable": false,
+        "client_id": "…", "client_secret": "••••••••", "admin_key": null, "credentials_unreadable": false, "identity_locked": false,
         "scopes": ["profile_nickname", "account_email"], "discovery_url": null, "authorize_url": null, "token_url": null,
         "userinfo_url": null, "jwks_url": null, "issuer": null, "graph_api_version": null, "button_style": null,
         "signup_allowed": true, "email_missing_policy": "ask", "email_trust": "flag", "webhook_ip_allowlist_enabled": true, "webhook_app_id": null,
@@ -310,14 +311,16 @@
       }
     ],
     "limits": { "custom_count": 0, "custom_limit": 10 },
-    "abilities": { "can_update": true }
+    "abilities": { "can_update": true, "is_super": false }
   }
 }
 ```
 
 - `credentials_unreadable`: 앱 키가 바뀌어 저장된 비밀값을 풀 수 없다. 화면은 다시 입력하라고 안내한다.
 - `webhook_urls`: 카카오 `unlink`, 네이버 `unlink`, 페이스북 `deauthorize` `data_deletion`. 일반 OIDC 는 빈 객체.
+- `identity_locked`: 관리자 계정이 연결된 제공자인지. 참이면 신원 칸(아래 「신원 칸」)은 최고관리자만 바꿀 수 있다.
 - `abilities.can_update`: 이 관리자가 `settings.update` 를 가졌는지. 화면은 이 값으로 편집 단추를 끈다.
+- `abilities.is_super`: 최고관리자인지. 화면은 이 값으로 최고관리자 전용 칸을 잠근다.
 
 ### PUT /api/plugins/sirsoft-social_login/admin/providers/{key}
 
@@ -325,6 +328,7 @@
 
 - **라우트명**: `api.plugins.sirsoft-social_login.admin.providers.update` (`settings.update`)
 - **본문**: `enabled`, `label`(로케일별, 100자), `client_id`, `client_secret`, `admin_key`, `scopes`(배열, 20개) 또는 `scopes_text`(공백·쉼표로 나눈 글자, 보내면 `scopes` 보다 우선), `signup_allowed`, `email_missing_policy`(`ask`|`deny`|`placeholder`), `email_trust`(`flag`|`trust`|`verify`), `discovery_url` `authorize_url` `token_url` `userinfo_url` `jwks_url`(https), `issuer`, `graph_api_version`(`v26.0` 꼴), `button_style`(`bg` `fg` `border`, 16진 색), `webhook_ip_allowlist_enabled`, `webhook_app_id`(카카오만, 숫자 20자 이하 — 넣으면 다른 앱의 연결 끊기 알림을 무시, 빈 값이면 대조하지 않음)
+- **신원 칸**: `client_id` `client_secret` `admin_key` `discovery_url` `issuer` `authorize_url` `token_url` `userinfo_url` `jwks_url` `webhook_app_id`. 관리자 계정이 연결된 제공자면 최고관리자만 바꿀 수 있고, 다른 관리자가 바꾸면 403 `super_only` 로 아무것도 저장하지 않는다. 지금과 같은 값(비밀값은 마스크)이면 통과한다.
 - **비밀값 규칙**: 칸을 보내지 않거나 마스크를 그대로 보내면 유지, `null` 또는 빈 문자열이면 삭제, 그 밖의 값이면 교체.
 
 **응답 200** — `data` 는 목록의 제공자 1건과 같은 모양. 자격증명 없이 `enabled: true` 면 422 `credentials_required`, 없는 키는 404 `provider_unknown`. 확장 등록 제공자(테이블에 없는 키)도 404 입니다.

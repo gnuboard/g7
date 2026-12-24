@@ -53,8 +53,8 @@ class DiscountUsageService
      * 주문의 판매가 할인 사용을 원장에 남깁니다 — 한정 수량·1인 한도는 잠금으로 다시 센다.
      *
      * @param  int  $orderId  주문 ID
-     * @param  OrderCalculationResult  $result  계산 결과
-     * @param  array<int, OrderOption>  $createdOptions  상품옵션 ID → 주문상품
+     * @param  OrderCalculationResult  $result  줄 몫으로 나눈 계산 결과 (LineAmountAllocator)
+     * @param  array<int, OrderOption>  $createdOptions  줄 순서의 주문상품
      * @param  int|null  $userId  회원 ID
      * @param  string|null  $guestEmail  비회원 연락처 이메일
      * @return void 반환값 없음
@@ -78,8 +78,8 @@ class DiscountUsageService
         $timesaleLines = [];
         $monthChecks = [];
 
-        foreach ($result->items as $item) {
-            $option = $createdOptions[$item->productOptionId] ?? null;
+        foreach (array_values($result->items) as $line => $item) {
+            $option = $createdOptions[$line] ?? null;
             foreach ($item->saleDiscounts as $entry) {
                 $kind = (string) ($entry['kind'] ?? '');
                 $ruleId = (int) ($entry['rule_id'] ?? 0);

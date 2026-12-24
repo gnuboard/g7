@@ -38,7 +38,7 @@ trait MasksPhoneInquiryPrice
             'base_price', 'base_price_formatted', 'multi_currency_base_price',
             'coupon_price', 'coupon_price_formatted', 'multi_currency_coupon_price',
             'coupon_discount_amount', 'coupon_discount_amount_formatted', 'multi_currency_coupon_discount_amount',
-            'coupon_applied', 'points_earning_formatted', 'payment_prices', 'quantity_prices',
+            'coupon_applied', 'applied_coupons', 'points_earning_formatted', 'payment_prices', 'quantity_prices',
             // 할인 배지(`sale_badges[]`)의 1개 할인액 — 기획전 화면이 보이는 할인율과 함께 쓰면 판매가가 나온다
             'discount_amount', 'discount_amount_formatted', 'multi_currency_discount_amount',
             // 옵션·추가옵션의 추가금 (더한 값으로 판매가를 짐작할 수 있다)

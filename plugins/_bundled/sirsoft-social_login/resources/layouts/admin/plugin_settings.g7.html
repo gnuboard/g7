@@ -53,6 +53,7 @@
   <computed name="isPluginReadOnly">{{settings?.data?.abilities?.can_update !== true}}</computed>
   <computed name="isNotificationReadOnly">{{slNotificationDefinitions?.data?.abilities?.can_update !== true}}</computed>
   <computed name="canEditProviders">{{providers?.data?.abilities?.can_update === true}}</computed>
+  <computed name="isSuperAdmin">{{providers?.data?.abilities?.is_super === true}}</computed>
   <computed name="sortableKeys">{{(providers?.data?.providers ?? []).filter(p => !p.read_only).map(p => p.key)}}</computed>
   <init-local>
     <field name="editingKey" :value="null"/>

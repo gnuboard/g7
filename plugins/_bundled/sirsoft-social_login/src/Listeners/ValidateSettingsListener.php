@@ -3,6 +3,8 @@
 namespace Plugins\Sirsoft\SocialLogin\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Plugins\Sirsoft\SocialLogin\Enums\EmailConflictPolicy;
 use Plugins\Sirsoft\SocialLogin\Enums\ExtraInfoMode;
@@ -34,6 +36,9 @@ class ValidateSettingsListener implements HookListenerInterface
 
     /** 불리언 설정 */
     public const BOOLEANS = ['two_factor_enabled', 'allow_admin_social_login', 'allow_unlink_last_method', 'revoke_on_unlink'];
+
+    /** 최고관리자만 바꿀 수 있는 보안 정책 — 다른 관리자 계정의 로그인 수단을 바꾸는 칸 */
+    public const SUPER_ONLY = ['email_conflict_policy', 'two_factor_enabled', 'allow_admin_social_login'];
 
     /**
      * 구독할 훅과 메서드 매핑을 반환합니다.
@@ -81,6 +86,37 @@ class ValidateSettingsListener implements HookListenerInterface
             $rules[$field] = ['sometimes', 'required', 'integer', 'between:'.$min.','.$max];
         }
 
+        $actor = Auth::user();
+        if ($actor instanceof User && ! $actor->isSuperAdmin()) {
+            foreach (self::SUPER_ONLY as $field) {
+                $rules[$field][] = $this->superOnlyRule($field);
+            }
+        }
+
         return $rules;
+    }
+
+    /**
+     * 저장된 값과 다르면 거절하는 규칙을 만듭니다.
+     *
+     * 설정 화면은 폼 전체를 다시 보내므로 칸이 왔는지가 아니라 값이 달라졌는지로 판정한다. 켬·끔 칸은 `"1"`·`0` 같은 값도 받으므로
+     * 불리언으로 맞춘 뒤 비교한다.
+     *
+     * @param  string  $field  설정 키
+     * @return \Closure(string, mixed, \Closure): void 검증 규칙
+     */
+    private function superOnlyRule(string $field): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($field): void {
+            $current = plugin_setting(self::IDENTIFIER, $field);
+
+            $changed = in_array($field, self::BOOLEANS, true)
+                ? filter_var($value, FILTER_VALIDATE_BOOLEAN) !== filter_var($current, FILTER_VALIDATE_BOOLEAN)
+                : (string) $value !== (string) $current;
+
+            if ($changed) {
+                $fail(__('sirsoft-social_login::exceptions.admin.super_only'));
+            }
+        };
     }
 }

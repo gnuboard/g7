@@ -44,7 +44,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | providers | array | `[{"key":"kakao","driver":"kakao","type":"builtin","read_o…` | 설정 화면의 제공자 목록. 제공자 표의 행(내장 `builtin`, 일반 OIDC `custom`)을 표시 순서대로 싣고, 다른 확장이 등록한 제공자는 `type: "extension"`, `read_only: true` 로 뒤에 붙인다(키 일부만). 항목 모양은 아래 「제공자 항목」 참조 |
 | limits | object | `{"custom_count":0,"custom_limit":10}` | 일반 OIDC 제공자 수(`custom_count`)와 추가 상한(`custom_limit`, 플러그인 설정 `custom_provider_limit`, 기본 10) |
-| abilities | object | `{"can_update":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_update":true,"is_super":false}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
 **응답 예시**
 
@@ -66,7 +66,7 @@ HTTP/1.1 200
                 "type": "builtin",
                 "read_only": false,
                 "enabled": true,
-                "...": "(30개 키 생략, 총 35개)"
+                "...": "(31개 키 생략, 총 36개)"
             },
             {
                 "key": "naver",
@@ -74,7 +74,7 @@ HTTP/1.1 200
                 "type": "builtin",
                 "read_only": false,
                 "enabled": false,
-                "...": "(30개 키 생략, 총 35개)"
+                "...": "(31개 키 생략, 총 36개)"
             },
             {
                 "key": "google",
@@ -82,7 +82,7 @@ HTTP/1.1 200
                 "type": "builtin",
                 "read_only": false,
                 "enabled": false,
-                "...": "(30개 키 생략, 총 35개)"
+                "...": "(31개 키 생략, 총 36개)"
             },
             {
                 "key": "facebook",
@@ -90,7 +90,7 @@ HTTP/1.1 200
                 "type": "builtin",
                 "read_only": false,
                 "enabled": false,
-                "...": "(30개 키 생략, 총 35개)"
+                "...": "(31개 키 생략, 총 36개)"
             }
         ],
         "limits": {
@@ -98,7 +98,8 @@ HTTP/1.1 200
             "custom_limit": 10
         },
         "abilities": {
-            "can_update": true
+            "can_update": true,
+            "is_super": false
         }
     }
 }
@@ -119,7 +120,7 @@ HTTP/1.1 200
 
 비밀값(`client_secret`, `admin_key`)은 값 대신 저장 여부만 마스크로 알린다. 마스크 판정은 암호문이 있는지만 보고 복호화하지 않으므로, 앱 키가 바뀌어 복호화가 안 되는 사이트에서도 목록이 열리고 `credentials_unreadable` 로 재입력이 필요함을 알린다.
 
-`abilities.can_update` 는 호출자에게 `sirsoft-social_login.settings.update` 권한이 있는지다. 화면은 이 값으로 저장, 추가, 테스트 버튼을 잠근다.
+`abilities.can_update` 는 호출자에게 `sirsoft-social_login.settings.update` 권한이 있는지다. 화면은 이 값으로 저장, 추가, 테스트 버튼을 잠근다. `abilities.is_super` 는 호출자가 최고관리자인지이고, `providers[].identity_locked` 는 그 제공자에 관리자 계정이 연결돼 있는지다. `identity_locked` 가 참이고 `is_super` 가 거짓이면 신원 칸(클라이언트 ID·비밀값·어드민 키·주소 6칸·웹훅 앱 ID)이 잠긴다.
 
 **제공자 항목** (`providers[]`, 추가와 수정 응답의 `data` 와 같은 모양)
 
@@ -659,6 +660,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-social_login.settings.update`)이 없는 경우 |
+| 403 | `super_only` | 관리자 계정이 연결된 제공자의 신원 칸(`client_id`, `client_secret`, `admin_key`, 주소 6칸, `webhook_app_id`)을 최고관리자가 아닌 관리자가 바꾸려 한 경우. `errors` 에 그 칸의 메시지가 실린다. 값이 같거나 마스크(`••••••••`)를 그대로 보내면 통과한다 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 422 | `credentials_required` | 켜려는데(`enabled: true` 이거나 이미 켜져 있음) 클라이언트 ID 나 비밀값이 비는 경우. 일반 OIDC 는 `discovery_url` 도, 주소 넷(`authorize_url`, `token_url`, `jwks_url`, `issuer`)도 다 갖추지 못한 경우 포함 |
 | 404 | `provider_unknown` | 제공자 표에 없는 키인 경우(확장 등록 제공자는 이 화면에서 바꿀 수 없다) |

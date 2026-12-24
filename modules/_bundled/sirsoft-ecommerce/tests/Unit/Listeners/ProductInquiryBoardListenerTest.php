@@ -345,4 +345,56 @@ class ProductInquiryBoardListenerTest extends ModuleTestCase
         $this->assertSame($other, $this->listener->blockInquiryRelocation($other, $linked, 'move'));
         $this->assertSame('filter', ProductInquiryBoardListener::getSubscribedHooks()['sirsoft-board.post.filter_relocate_block_reason']['type']);
     }
+
+    /**
+     * 문의의 비밀 여부가 바뀌면 게시판에 답변을 맞추도록 요청하고, 문의가 아닌 글·답변 글·비밀 여부가 그대로인 수정에는 요청하지 않는다.
+     *
+     * @scenario case=secret_sync_requested
+     *
+     * @effects secret_sync_requested, unrelated_posts_untouched
+     *
+     * @return void 반환값 없음
+     */
+    public function test_secret_change_requests_reply_sync(): void
+    {
+        ProductInquiry::factory()->create(['product_id' => $this->product->id, 'inquirable_type' => 'stdClass', 'inquirable_id' => 701]);
+        $calls = [];
+        HookManager::clearFilter('sirsoft-ecommerce.inquiry.sync_secret');
+        HookManager::addFilter('sirsoft-ecommerce.inquiry.sync_secret', function ($carry, ...$args) use (&$calls) {
+            $calls[] = $args;
+
+            return $carry;
+        });
+        $update = fn (int $id, bool $from, bool $to, ?int $parentId = null) => $this->listener->handlePostUpdating(
+            (object) ['id' => $id, 'parent_id' => $parentId, 'is_secret' => $to], 'inquiry', [], ['title' => '예전 제목', 'is_secret' => $from]
+        );
+
+        $update(701, false, true);
+        $update(701, true, false);
+        $update(701, true, true);
+        $update(702, false, true);
+        $update(703, false, true, 701);
+
+        $this->assertSame([[701, true, '예전 제목'], [701, false, '예전 제목']], $calls);
+    }
+
+    /**
+     * 답변을 맞추다 실패하면 예외를 그대로 올려 문의 수정이 되돌아가게 한다.
+     *
+     * @scenario case=sync_failure_propagates
+     *
+     * @effects sync_failure_propagates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reply_sync_failure_is_not_swallowed(): void
+    {
+        ProductInquiry::factory()->create(['product_id' => $this->product->id, 'inquirable_type' => 'stdClass', 'inquirable_id' => 711]);
+        HookManager::clearFilter('sirsoft-ecommerce.inquiry.sync_secret');
+        HookManager::addFilter('sirsoft-ecommerce.inquiry.sync_secret', fn () => throw new \RuntimeException('sync failed'));
+
+        $this->assertTrue(ProductInquiryBoardListener::getSubscribedHooks()['sirsoft-board.post.before_update_commit']['sync']);
+        $this->expectExceptionMessage('sync failed');
+        $this->listener->handlePostUpdating((object) ['id' => 711, 'parent_id' => null, 'is_secret' => true], 'inquiry', [], ['is_secret' => false]);
+    }
 }

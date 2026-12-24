@@ -204,6 +204,7 @@
     "category": "카테고리",
     "select_category": "카테고리 선택",
     "reply_to": "답글 대상",
+    "parent_hidden": "원글을 볼 권한이 없습니다",
     "view_original": "원문 보기",
     "show_full_content": "전체 내용 보기",
     "hide_content": "접기",

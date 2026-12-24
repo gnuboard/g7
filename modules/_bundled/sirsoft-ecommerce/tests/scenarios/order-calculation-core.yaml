@@ -101,6 +101,7 @@ effects:
   - product_coupon_rate_discount_not_multiplied_by_quantity # 정률은 수량에 곱해지지 않음(소계에 이미 반영)
   - product_coupon_fixed_discount_capped_by_item_subtotal   # 수량 곱 결과가 소계를 넘지 못함
   - multiple_product_coupons_each_computed_on_original_subtotal # 다중 상품쿠폰은 각자 원가 기준 개별 산출 후 합산
+  - multiple_product_coupons_capped_at_line_remaining # 합산이 그 옵션의 남은 금액을 넘으면 남은 금액까지만 깎는다
 
   # 주문금액 쿠폰
   - order_coupon_discount_apportioned_by_amount_ratio  # 주문쿠폰 할인이 옵션 금액 비율로 안분

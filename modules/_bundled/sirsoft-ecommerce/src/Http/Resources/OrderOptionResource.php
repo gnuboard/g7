@@ -12,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\ShippingType;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
 use Modules\Sirsoft\Ecommerce\Services\ClaimQuantityGuard;
 use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
@@ -32,9 +33,29 @@ class OrderOptionResource extends BaseApiResource
     protected ?int $claimLockedQuantity = null;
 
     /**
+     * 부모가 주입한 남은 적립 (null 이면 스스로 구한다)
+     *
+     * @var array{payable: float, allocated: float, root: int}|null
+     */
+    private ?array $earnState = null;
+
+    /**
      * 비회원 주문의 품목인지 여부 (비회원 주문 응답이 지정)
      */
     private bool $guestOrder = false;
+
+    /**
+     * 부모가 한 번에 구한 남은 적립을 주입합니다. (줄마다 주문 전체를 다시 읽지 않게)
+     *
+     * @param  array{payable: float, allocated: float, root: int}|null  $state  남은 적립
+     * @return static 체이닝용 자기 자신
+     */
+    public function withEarnState(?array $state): static
+    {
+        $this->earnState = $state;
+
+        return $this;
+    }
 
     /**
      * 비회원 주문의 품목으로 표시합니다.
@@ -73,8 +94,13 @@ class OrderOptionResource extends BaseApiResource
         $earnedSelf = (bool) ($this->purchase_earn_transactions_exists ?? false);
         $chainEarned = app(UserMileageService::class)->exchangeChainEarnedPoints($this->resource);
         // 취소·반품완료·교환완료(원 행)는 다시 적립 대상이 되지 않으므로 남은 몫도 0 이다(is_points_earn_cancelled 와 같은 기준).
-        // 판정은 주문 합계 「남은 적립 예정」(Q13)과 같은 함수다.
-        $remainingEarn = app(UserMileageService::class)->remainingEarnPoints($this->resource, $earnedSelf);
+        // 판정은 실제 지급·주문 합계 「남은 적립 예정」(Q13)과 같은 계산이다.
+        $earnState = $this->earnState ?? app(UserMileageService::class)->earnStateOf($this->resource);
+        $remainingEarn = $earnState['allocated'];
+        // 이미 적립한 상품에서 나뉜 조각은 자기 거래가 없어도 받을 몫이 없다 — 「적립예정」 이라고 말하지 않는다.
+        $coveredByFamily = $earnState['payable'] <= 0
+            && (float) $this->subtotal_earned_points_amount > 0
+            && ! in_array($this->option_status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::RETURNED, OrderStatusEnum::EXCHANGED], true);
 
         return [
             'id' => $this->id,
@@ -112,7 +138,7 @@ class OrderOptionResource extends BaseApiResource
             // 실제 적립 발생 여부 (해당 옵션에 구매 적립 거래가 발행되었으면 true)
             // withExists('purchaseEarnTransactions') 로 로드된 집계 컬럼 사용 (미로드 경로에서는 false)
             // 교환 후속 행은 원 행이 이미 받은 적립을 이 구매의 적립으로 본다(D22) — 적립 계산과 같은 기준.
-            'is_points_earned' => $earnedSelf || ($chainEarned > 0 && $chainEarned >= (float) $this->subtotal_earned_points_amount),
+            'is_points_earned' => $earnedSelf || $coveredByFamily || ($chainEarned > 0 && $chainEarned >= (float) $this->subtotal_earned_points_amount),
             // S1-D19: 적립이 **끝내 일어나지 않을** 옵션인지.
             // 적립 여부는 두 값(발행됨/아직)으로 읽히지만 도메인 상태는 셋이다 — 취소된
             // 옵션은 `MileageTransactionListener` 가 기적립분을 회수하고
@@ -182,6 +208,9 @@ class OrderOptionResource extends BaseApiResource
             // 지금 확정하면 더 적립될 몫(D22) — 이미 적립된 행은 0, 교환 후속 행은 원 행 사슬의 기적립을 뺀다.
             'remaining_earn_points_amount' => $remainingEarn,
             'remaining_earn_points_amount_formatted' => $this->formatEarnedPoints($remainingEarn),
+
+            // 이 줄에 걸린 쿠폰과 줄 몫 — 화면의 쿠폰 이름 옆 금액. 아래 스냅샷의 쿠폰 금액은 옵션 합계라 줄마다 같다
+            'applied_coupons' => $this->appliedCoupons(),
 
             // 프로모션 스냅샷
             'promotions_applied_snapshot' => $this->promotions_applied_snapshot,
@@ -275,6 +304,30 @@ class OrderOptionResource extends BaseApiResource
             'review_deadline_passed' => $this->calculateReviewDeadlinePassed(),
             'has_review' => $this->review !== null,
         ];
+    }
+
+    /**
+     * 이 줄에 걸린 쿠폰마다 줄이 받은 할인액을 만듭니다.
+     *
+     * 저장된 줄 할인액을 나누므로 줄을 나누기 전에 만든 주문과 일부 취소로 갈라진 줄에도 맞는다.
+     *
+     * @return array<int, array{coupon_issue_id: int, name: string, target_type: string, discount_amount: int|float, discount_amount_formatted: string}> 쿠폰별 줄 몫
+     */
+    private function appliedCoupons(): array
+    {
+        $coupons = (array) (($this->promotions_applied_snapshot ?? [])['coupons'] ?? []);
+        if ($coupons === []) {
+            return [];
+        }
+
+        return array_map(fn (array $coupon) => $coupon + [
+            'discount_amount_formatted' => $this->formatOrderCurrency($coupon['discount_amount']),
+        ], LineAmountAllocator::couponShares(
+            $coupons,
+            BaseMoney::tidy($this->product_coupon_discount_amount),
+            BaseMoney::tidy($this->order_coupon_discount_amount),
+            $this->order !== null ? BaseMoney::forOrder($this->order) : BaseMoney::forBaseCurrency(),
+        ));
     }
 
     /**

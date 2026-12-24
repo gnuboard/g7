@@ -1645,6 +1645,24 @@ return [
                 'duplicate' => '重複適用（同じ発行クーポン）',
             ],
         ],
+        'audit_order_amounts' => [
+            'invalid_date' => ':option は YYYY-MM-DD 形式で入力してください。',
+            'none' => '注文 :scanned 件を確認しました。金額が疑われる注文はありません。',
+            'found' => '注文 :scanned 件中 :orders 件で疑わしい金額 :items 件が見つかりました。注文は変更していません。',
+            'notice' => '疑わしい注文のみを抽出した一覧です。正常な注文が含まれる場合があるため、1件ずつご確認ください。',
+            'columns' => [
+                'order_number' => '注文番号',
+                'reason' => '理由',
+                'difference' => '差額',
+            ],
+            'reasons' => [
+                'product_coupon_repeated' => '同じ商品の複数行にクーポンが重複適用',
+                'line_amount_duplicated' => '同じ商品の複数行に合計金額が行ごとに保存',
+                'mileage_over_earned' => 'ポイントが本来の額より多く付与',
+                'coupon_reused' => '1枚のクーポンが複数の注文で使用',
+                'exchange_over_refund' => '交換品を最初の価格で返金・再交換',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => 'マイレージ残高キャッシュの再算出を開始します...',
             'done' => 'マイレージ残高キャッシュの再算出が完了しました。',

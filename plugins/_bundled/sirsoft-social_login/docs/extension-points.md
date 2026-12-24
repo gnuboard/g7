@@ -15,15 +15,15 @@
 | `sirsoft-social_login.account.before_unlink` | action | 소셜 계정 연결을 지우기 직전에 발행됩니다. 인자: (SocialAccount $account, User $user, string $reason — user·admin·webhook·withdraw·delete) | `src/Services/AccountLinkService.php:341` |
 | `sirsoft-social_login.account.unlinked_by_admin` | action | 관리자가 회원의 소셜 계정 연결을 강제로 해제한 직후 발행됩니다(회원 알림). 인자: (User $user, string $providerKey) | `src/Services/AccountLinkService.php:300` |
 | `sirsoft-social_login.account.unlinked_last_method` | action | 제공자 웹훅으로 연결이 지워져 회원에게 비밀번호도 다른 연결도 남지 않았을 때 발행됩니다(메일을 받을 수 있는 회원만, 가입 미완료 알림 제외). 인자: (User $user, string $providerKey) | `src/Services/WebhookProcessor.php:104` |
-| `sirsoft-social_login.auth.after_social_login` | action | 연결된 회원에게 로그인 인계 코드를 발급한 직후 발행됩니다. 2단계 인증·비밀번호 변경 같은 코어 관문은 그 뒤 로그인 화면에서 진행됩니다. 인자: (User $user, SocialAccount $account) | `src/Services/SocialLoginService.php:143` |
-| `sirsoft-social_login.auth.after_social_signup` | action | 소셜 계정으로 회원 가입을 마친 직후(연결 생성 뒤) 발행됩니다. 인자: (User $user, SocialAccount $account) | `src/Services/SignupFlowService.php:416` |
+| `sirsoft-social_login.auth.after_social_login` | action | 연결된 회원에게 로그인 인계 코드를 발급한 직후 발행됩니다. 2단계 인증·비밀번호 변경 같은 코어 관문은 그 뒤 로그인 화면에서 진행됩니다. 인자: (User $user, SocialAccount $account) | `src/Services/SocialLoginService.php:145` |
+| `sirsoft-social_login.auth.after_social_signup` | action | 소셜 계정으로 회원 가입을 마친 직후(연결 생성 뒤) 발행됩니다. 인자: (User $user, SocialAccount $account) | `src/Services/SignupFlowService.php:418` |
 | `sirsoft-social_login.profile.filter_normalized` | filter | 제공자 프로필을 정규화한 직후 걸러 냅니다. 인자: (NormalizedProfile $profile, string $providerKey) | `src/Services/OAuthFlowService.php:252` |
-| `sirsoft-social_login.provider.after_create` | action | 관리자가 일반 OIDC 제공자를 추가한 직후 발행됩니다. 인자: (array $summary — key·driver·type·enabled·label, 비밀값 없음) | `src/Services/ProviderAdminService.php:207` |
-| `sirsoft-social_login.provider.after_delete` | action | 관리자가 일반 OIDC 제공자를 삭제한 직후 발행됩니다. 인자: (array $summary) | `src/Services/ProviderAdminService.php:239` |
-| `sirsoft-social_login.provider.after_update` | action | 관리자가 제공자 설정을 바꾼 직후 발행됩니다(바뀐 칸이 있을 때만). 인자: (array $summary, array $changed — 바뀐 칸 이름, 값은 싣지 않음) | `src/Services/ProviderAdminService.php:162` |
+| `sirsoft-social_login.provider.after_create` | action | 관리자가 일반 OIDC 제공자를 추가한 직후 발행됩니다. 인자: (array $summary — key·driver·type·enabled·label, 비밀값 없음) | `src/Services/ProviderAdminService.php:214` |
+| `sirsoft-social_login.provider.after_delete` | action | 관리자가 일반 OIDC 제공자를 삭제한 직후 발행됩니다. 인자: (array $summary) | `src/Services/ProviderAdminService.php:246` |
+| `sirsoft-social_login.provider.after_update` | action | 관리자가 제공자 설정을 바꾼 직후 발행됩니다(바뀐 칸이 있을 때만). 인자: (array $summary, array $changed — 바뀐 칸 이름, 값은 싣지 않음) | `src/Services/ProviderAdminService.php:169` |
 | `sirsoft-social_login.provider.failing` | action | 한 제공자의 로그인 왕복이 10분 안에 설정 기준 이상 실패하면 하루 한 번 발행됩니다(회원의 동의 취소·관리자 연결 테스트는 세지 않음). 인자: (string $providerKey, int $count, string $lastErrorCode) | `src/Services/FailureStreakMonitor.php:83` |
 | `sirsoft-social_login.provider.filter_registered` | filter | 제공자 드라이버 목록을 걸러 냅니다. 확장이 새 키로 ProviderDriverInterface 구현을 더할 수 있습니다(내장 키 덮어쓰기는 무시). 인자: (array<string, ProviderDriverInterface> $drivers) | `src/Services/ProviderRegistry.php:80` |
-| `sirsoft-social_login.signup.filter_registration_data` | filter | 소셜 가입으로 코어 가입에 넘기기 직전의 가입 데이터를 걸러 냅니다. 필수 키(name, email, 동의)는 지워도 되살립니다. 인자: (array $data, NormalizedProfile $profile) | `src/Services/SignupFlowService.php:394` |
+| `sirsoft-social_login.signup.filter_registration_data` | filter | 소셜 가입으로 코어 가입에 넘기기 직전의 가입 데이터를 걸러 냅니다. 필수 키(name, email, 동의)는 지워도 되살립니다. 인자: (array $data, NormalizedProfile $profile) | `src/Services/SignupFlowService.php:396` |
 | `sirsoft-social_login.signup.surge` | action | 한 제공자의 시간당 소셜 가입 수가 설정 기준에 닿으면 하루 한 번 발행됩니다. 인자: (string $providerKey, int $count, int $threshold) | `src/Services/SignupSurgeMonitor.php:60` |
 | `sirsoft-social_login.webhook.after_receive` | action | 제공자 웹훅을 검증해 처음 저장한 직후(처리 잡 예약 전) 발행됩니다. 인자: (SocialLoginWebhookEvent $event — 서명·암호문을 뺀 요약 본문) | `src/Services/WebhookReceiver.php:84` |
 | `sirsoft-social_login.webhook.failed` | action | 웹훅 처리가 다시 시도해도 실패했거나 정책상 거절됐을 때(관리자 탈퇴 거부) 발행됩니다. 인자: (array $summary — event_id·provider_key·event_type·error) | `src/Services/WebhookProcessor.php:150` |

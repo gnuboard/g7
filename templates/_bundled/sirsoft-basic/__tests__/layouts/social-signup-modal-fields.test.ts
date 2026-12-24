@@ -387,6 +387,10 @@ describe('소셜 가입 창 판본 — 원본 창의 동작 유지', () => {
     const mine = byId(nodes, 'social_existing_account');
     const theirs = byId(sourceNodes, 'social_existing_account');
     expect(mine).toEqual(theirs);
+    // 비밀번호 칸의 폭 클래스도 원본과 함께 바뀐다
+    const passwordProps = (list: Node[]): Node => list.find((node) => node.name === 'PasswordInput' && node.props?.id === 'social_existing_password_input')!.props;
+    expect(passwordProps(nodes).wrapperClassName).toBe('sl:flex-1 sl:min-w-0');
+    expect(passwordProps(nodes)).toEqual(passwordProps(sourceNodes));
     // 창 둘이 원본과 같은 순서로 있다
     expect((fragment.modals as Node[]).map((modal) => modal.id)).toEqual((source.modals as Node[]).map((modal) => modal.id));
   });

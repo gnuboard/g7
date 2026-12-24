@@ -1068,6 +1068,22 @@ describe('이 클레임의 정산 (D18)', () => {
   });
 
   /**
+   * 어떤 쿠폰이 돌아가는지는 서버가 정한다(이 주문이 쥔 쿠폰, 만료·자동 적용 제외). 화면은 null(해당 없음)과
+   * 빈 목록(돌려줄 쿠폰 없음)을 가른다.
+   *
+   * @scenario case=claim_settlement_shows_restored_coupons
+   * @effects claim_settlement_shows_restored_coupons
+   */
+  it('복원될 쿠폰 줄이 서버 목록을 그대로 읽는다', () => {
+    const row = byId(paymentSection, 'cst_012_restored_coupons');
+
+    expect(row.if).toBe('{{claim?.data?.settlement?.restored_coupons != null}}');
+    expect(byId(paymentSection, 'cst_012a_restored_coupons_none').if).toContain('.length === 0');
+    expect(byId(paymentSection, 'cst_012b_restored_coupons_notice').if).toContain('.length > 0');
+    expect(JSON.stringify(row)).not.toMatch(/toLocaleString|Number\(/);
+  });
+
+  /**
    * 접수 불가 사유 둘은 뜻이 다르다 — 이미 접수됐거나(다른 신청서가 맡았다), 애초에 환불
    * 대상이 없다. 감추면 0원 예고가 정상으로 보인다.
    *

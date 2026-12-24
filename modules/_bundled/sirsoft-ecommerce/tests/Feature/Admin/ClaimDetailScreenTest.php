@@ -1383,4 +1383,66 @@ class ClaimDetailScreenTest extends ModuleTestCase
         $this->assertContains('claim_refund.execute', $actions, '취소 발 환불 행의 로그가 빠졌다');
         $this->assertNotContains('claim_refund.complete', $actions, '다른 취소의 환불 로그가 섞였다');
     }
+
+    /**
+     * 상세의 정산은 반품이 끝나면 돌아갈 쿠폰을 싣는다 — 일부 반품이면 빈 목록, 접수할 것이 없거나 교환이면 null.
+     *
+     * @scenario case=claim_settlement_shows_restored_coupons
+     *
+     * @effects claim_settlement_shows_restored_coupons, claim_settlement_restored_coupons_null_when_not_applicable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_detail_settlement_carries_restored_coupons(): void
+    {
+        $settlement = fn (string $number): array => $this->actingAs($this->admin)->getJson($this->base().'/claims/'.$number)->assertOk()->json('data.settlement');
+        $withCoupon = function (int $quantity): Order {
+            $order = $this->deliveredClaimOrder(quantity: $quantity);
+            $issue = $this->attachUsedCoupon($order);
+            // 일부만 반품하면 남은 상품이 조건을 채워 쿠폰이 돌아가지 않는다
+            $issue->coupon->update(['min_order_amount' => 10000]);
+            // 실제 주문처럼 할인액은 주문 스냅샷에만 있다 — 직접 받은 쿠폰의 발급 행은 할인액이 비어 있다
+            $order->update(['promotions_applied_snapshot' => [
+                'coupon_issue_ids' => [$issue->id],
+                'order_promotions' => ['coupons' => [[
+                    'coupon_issue_id' => $issue->id, 'discount_type' => 'fixed', 'discount_value' => 1500, 'total_discount' => 1500,
+                    'min_order_amount' => 10000, 'target_type' => 'order_amount', 'target_scope' => 'all',
+                ]]],
+            ]]);
+
+            return $order->fresh(['options', 'shippings', 'payment', 'shippingAddress']);
+        };
+
+        $collected = function (int $quantity) use ($withCoupon): OrderReturn {
+            $return = $this->makeReturn($withCoupon($quantity));
+            foreach ([ReturnStatusEnum::APPROVED, ReturnStatusEnum::COLLECTION_READY, ReturnStatusEnum::COLLECTING, ReturnStatusEnum::COLLECTED] as $step) {
+                $return = app(OrderReturnService::class)->transition($return, $step, $this->claimTrackingFor($step));
+            }
+
+            return $return;
+        };
+
+        $restored = $settlement($collected(1)->return_number)['restored_coupons'];
+        $this->assertCount(1, $restored, '전량 반품');
+        $this->assertSame(1500, (int) $restored[0]['discount_amount'], '주문할 때 깎인 금액');
+        $this->assertStringContainsString('1,500', $restored[0]['discount_amount_formatted']);
+        $this->assertSame([], $settlement($collected(2)->return_number)['restored_coupons'], '일부 반품');
+
+        // 한 장이 두 번 적용된 옛 주문 — 두 기록을 더한 금액이다
+        $twice = $collected(1);
+        $snapshot = $twice->order->promotions_applied_snapshot;
+        $snapshot['order_promotions']['coupons'][] = $snapshot['order_promotions']['coupons'][0];
+        $twice->order->update(['promotions_applied_snapshot' => $snapshot]);
+        $this->assertSame(3000, (int) $settlement($twice->return_number)['restored_coupons'][0]['discount_amount'], '두 번 적용된 옛 주문');
+
+        [$order, $exchange] = $this->redeliveredLowerPricedExchange();
+        $this->attachUsedCoupon($order);
+        $exchanged = $settlement($exchange->exchange_number);
+        $this->assertNull($exchanged['blocked_reason']);
+        $this->assertNull($exchanged['restored_coupons'], '교환');
+
+        $requested = $settlement($this->makeReturn($withCoupon(1))->return_number);
+        $this->assertNotNull($requested['blocked_reason']);
+        $this->assertNull($requested['restored_coupons'], '아직 접수할 것이 없는 신청서');
+    }
 }

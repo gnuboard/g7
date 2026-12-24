@@ -44,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInt
 use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationReads;
 use Modules\Sirsoft\Ecommerce\Services\Calculation\CalculationRules;
 use Modules\Sirsoft\Ecommerce\Services\Calculation\CouponRules;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ResolvesAdditionalOptions;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\SalePriceDiscountEngine;
@@ -878,13 +879,35 @@ class OrderCalculationService
                         ?? $discountedItems[$optionId]['subtotal']
                         ?? 0;
 
+                    // 같은 옵션이 여러 번 적힌 기록은 줄마다 거듭 깎인 과거 주문이다 — 재계산이 그때 할인(원래 소계 기준, 남은
+                    // 줄 수까지)을 재현하지 않으면 일부만 반품한 고객이 덜 돌려받는다
+                    $recorded = $snapshotMode
+                        ? array_filter((array) ($snapshot['applied_items'] ?? []), fn ($row) => (string) ($row['product_option_id'] ?? '') === (string) $optionId)
+                        : [];
+                    $times = 1;
+                    $discountBase = $currentSubtotal;
+                    if (count($recorded) > 1) {
+                        $times = count($this->couponLinesOncePerOption(
+                            array_filter($preparedItems, fn ($item) => (string) $item['product_option_id'] === (string) $optionId),
+                            $recorded
+                        ));
+                        $discountBase = $this->settle(($discountedItems[$optionId]['subtotal'] ?? 0) - ($discountedItems[$optionId]['sale_discount'] ?? 0));
+                    }
+
                     // 상품금액 쿠폰 정액할인: 수량만큼 할인
                     $targetType = $snapshot['target_type'] ?? $coupon->target_type->value;
                     $itemQuantity = ($targetType === CouponTargetType::PRODUCT_AMOUNT->value || $targetType === 'product_amount')
                         ? ($discountedItems[$optionId]['quantity'] ?? 1)
                         : 1;
 
-                    $discount = $this->calculateCouponDiscount($coupon, $currentSubtotal, $this->couponSnapshotForLine($snapshot, $optionId), $itemQuantity);
+                    $discount = $this->calculateCouponDiscount($coupon, $discountBase, $this->couponSnapshotForLine($snapshot, $optionId), $itemQuantity);
+                    if ($times > 1) {
+                        $discount = $this->settle($discount * $times);
+                        $maxDiscountAmount = $this->money->of($snapshot['max_discount_amount'] ?? 0);
+                        if ($maxDiscountAmount > 0) {
+                            $discount = min($discount, $maxDiscountAmount);
+                        }
+                    }
                     // 공통 조건 한도 (주문 1건·회원 월) — 같은 쿠폰이 여러 줄에 걸리면 누적으로 자른다
                     $conditionCap = $this->couponConditionCap($coupon, $snapshot, $snapshotMode);
                     if ($conditionCap !== null) {
@@ -914,13 +937,11 @@ class OrderCalculationService
                         conditions: $this->couponPolicyValue($coupon, $snapshot, 'conditions'),
                         targetGradeIds: $this->couponPolicyValue($coupon, $snapshot, 'target_grade_ids'),
                         memberMonthCap: $this->couponMonthCapFor($coupon, $snapshot),
-                        appliedItems: [
-                            [
-                                'product_option_id' => $optionId,
-                                'discount_amount' => $discount,
-                                'discount_amount_formatted' => $this->currencyService->formatPrice($discount, $defaultCurrency),
-                            ],
-                        ],
+                        appliedItems: array_map(fn ($share) => [
+                            'product_option_id' => $optionId,
+                            'discount_amount' => $share,
+                            'discount_amount_formatted' => $this->currencyService->formatPrice($share, $defaultCurrency),
+                        ], LineAmountAllocator::splitByWeight($discount, array_fill(0, $times, 1), $this->money)),
                     ));
                     $usedIssueIds[$couponIssue->id] = true;
                 }
@@ -987,6 +1008,7 @@ class OrderCalculationService
 
                     continue;
                 }
+                $targetItems = $this->couponLinesOncePerOption($targetItems, $snapshotMode ? (array) ($snapshot['applied_items'] ?? []) : []);
 
                 // 할인 계산 (1단계: 아이템별 할인 산출)
                 $totalDiscount = 0;
@@ -1001,6 +1023,11 @@ class OrderCalculationService
                     $itemQuantity = $discountedItems[$optionId]['quantity'] ?? 1;
 
                     $discount = $this->calculateCouponDiscount($coupon, $originalSubtotal, $this->couponSnapshotForLine($snapshot, $optionId), $itemQuantity);
+                    // 앞서 적용된 쿠폰을 뺀 남은 금액까지만 깎는다 — 넘으면 줄이 음수가 되어 다른 상품 값까지 깎는다.
+                    // 확정된 주문의 재계산은 주문 당시 할인을 재현해야 하므로 자르지 않는다.
+                    if (! $snapshotMode) {
+                        $discount = max(0, min($discount, $this->settle($originalSubtotal - ($discountedItems[$optionId]['coupon_discount'] ?? 0))));
+                    }
 
                     $totalDiscount = $this->settle($totalDiscount + $discount);
                     $appliedItems[] = [
@@ -1077,6 +1104,30 @@ class OrderCalculationService
         }
 
         return [$discountedItems, $appliedPromotions, $validationErrors];
+    }
+
+    /**
+     * 주문 단위 상품 쿠폰을 걸 줄을 옵션마다 한 줄로 줄입니다.
+     *
+     * 할인은 옵션 합계 금액·수량으로 계산하므로 같은 옵션의 줄마다 걸면 줄 수만큼 거듭 깎인다. 재계산은 주문 당시 할인을
+     * 재현한다 — 이미 거듭 깎인 과거 주문은 적용 기록에 같은 옵션이 그 횟수만큼 적혀 있어, 그 횟수와 남은 줄 수 가운데 작은
+     * 값만큼 건다. 주문 뒤 행이 나뉜 주문은 기록이 하나라 한 번이고, 적용 기록이 없는 옛 주문도 한 번이다.
+     *
+     * @param  array<int, array<string, mixed>>  $lines  쿠폰 대상 줄
+     * @param  array<int, array<string, mixed>>  $recorded  주문 당시 적용 기록 (새 계산이면 빈 배열)
+     * @return array<int, array<string, mixed>> 할인을 계산할 줄
+     */
+    protected function couponLinesOncePerOption(array $lines, array $recorded): array
+    {
+        $allowed = array_count_values(array_map('strval', array_column($recorded, 'product_option_id')));
+        $seen = [];
+
+        return array_filter($lines, function (array $line) use ($allowed, &$seen): bool {
+            $optionId = (string) $line['product_option_id'];
+            $seen[$optionId] = ($seen[$optionId] ?? 0) + 1;
+
+            return $seen[$optionId] <= max(1, $allowed[$optionId] ?? 1);
+        });
     }
 
     /**
@@ -2229,7 +2280,7 @@ class OrderCalculationService
      * @param  ItemCalculation  $item  아이템 계산 결과
      * @return MultiCurrencyPrices 다통화 변환 금액
      */
-    protected function buildItemMultiCurrency(ItemCalculation $item): MultiCurrencyPrices
+    public function buildItemMultiCurrency(ItemCalculation $item): MultiCurrencyPrices
     {
         $amounts = [
             'unit_price' => $item->unitPrice,
@@ -2589,7 +2640,7 @@ class OrderCalculationService
 
             // 같은 상품옵션 라인이 둘이면 discountedItems 는 키 합계라, 라인마다 그대로 더하면 그룹 금액이 두 배가
             // 되어 조건부무료 기준을 잘못 넘긴다(S-Q26-c 엔진 측). 키 금액을 라인 소계 비중으로 나누고 마지막 라인이
-            // 나머지를 받는다. 체크아웃은 키당 한 라인이라 첫 분기(종전과 같음)만 탄다.
+            // 나머지를 받는다. 주문서에도 같은 옵션이 여러 줄로 온다(추가옵션이 다르거나 바로구매에 같은 줄을 담은 경우).
             $keyAmount = $this->money->of($discountedItems[$optionId]['discounted_subtotal']
                 ?? $discountedItems[$optionId]['subtotal']
                 ?? 0);
@@ -2626,6 +2677,8 @@ class OrderCalculationService
             // 스냅샷 모드 + 훅 오버라이드 배송비: 원 주문 시 훅이 계산한 배송비를 그룹에 누적
             // → 훅 비활성 시에도 스냅샷 기반 환불 정확성 보장 (내장 정책은 재계산으로 처리)
             if ($isSnapshotMode
+                // 스냅샷 배송비는 옵션 합계라 같은 옵션의 줄이 여럿이어도 한 번만 더한다
+                && $keySeen[$optionId] === 1
                 && ! empty($shippingPolicySnapshots[$optionId]['hook_overridden'])
                 && isset($shippingPolicySnapshots[$optionId]['shipping_amount'])
             ) {
@@ -4089,7 +4142,7 @@ class OrderCalculationService
     }
 
     /**
-     * 고객 쿠폰의 추정용 수량 — 상품별 쿠폰은 그 쿠폰을 지정한 줄의 수량, 그 밖은 적용 범위의 수량 합.
+     * 고객 쿠폰의 추정용 수량 — 상품별 쿠폰은 그 쿠폰을 지정한 옵션의 줄 수량 합, 그 밖은 적용 범위의 수량 합.
      *
      * @param  CouponIssue  $issue  고객 쿠폰 발급
      * @param  CalculationInput  $input  입력 (itemCoupons: 상품옵션 ID => 발급 ID 목록)
@@ -4104,10 +4157,14 @@ class OrderCalculationService
         }
         foreach ($input->itemCoupons as $optionId => $issueIds) {
             if (in_array((int) $issue->id, array_map('intval', (array) $issueIds), true)) {
+                $quantity = 0;
                 foreach ($preparedItems as $item) {
                     if ((string) $item['product_option_id'] === (string) $optionId) {
-                        return max(1, (int) $item['quantity']);
+                        $quantity += (int) $item['quantity'];
                     }
+                }
+                if ($quantity > 0) {
+                    return $quantity;
                 }
             }
         }
@@ -4142,7 +4199,8 @@ class OrderCalculationService
             }
             $base = 0;
             $found = false;
-            foreach ($this->filterItemsByScope($preparedItems, $coupon) as $item) {
+            // 줄별 소계는 옵션 합계라 옵션마다 한 번만 더한다
+            foreach ($this->couponLinesOncePerOption($this->filterItemsByScope($preparedItems, $coupon), []) as $item) {
                 $optionId = $item['product_option_id'];
                 $line = $itemSubtotals[$optionId] ?? [];
                 if ($this->lineBlockedForCoupon($line, $coupon) || ! $this->couponLineMatches($coupon, $line, $optionId, $preparedItems)) {

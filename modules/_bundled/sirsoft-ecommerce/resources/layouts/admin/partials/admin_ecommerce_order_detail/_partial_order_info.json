@@ -734,16 +734,16 @@
                                                         ]
                                                     },
                                                     {
-                                                        "comment": "적용 쿠폰 목록",
+                                                        "comment": "적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다",
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "if": "{{(row.promotions_applied_snapshot?.coupons ?? []).length > 0}}",
+                                                        "if": "{{(row.applied_coupons ?? []).length > 0}}",
                                                         "children": [
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Div",
                                                                 "iteration": {
-                                                                    "source": "{{row.promotions_applied_snapshot?.coupons ?? []}}",
+                                                                    "source": "{{row.applied_coupons ?? []}}",
                                                                     "item_var": "coupon"
                                                                 },
                                                                 "props": {
@@ -764,7 +764,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-tertiary"
                                                                         },
-                                                                        "text": "{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}"
+                                                                        "text": "{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
                                                                     }
                                                                 ]
                                                             }

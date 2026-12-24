@@ -1898,9 +1898,8 @@ class ClaimRefundExecutionTest extends ModuleTestCase
     {
         $this->fakePgRefund($calls);
         // 재계산이 적용하지 못하는 쿠폰이 원 주문에 있었다 = 조건 소멸 → 복원 대상.
-        [$order, $refund] = $this->approvedDirectRefund(10000, 0, [
-            'promotions_applied_snapshot' => ['coupon_issue_ids' => [987654]],
-        ]);
+        [$order, $refund] = $this->approvedDirectRefund(10000);
+        $this->attachUsedCoupon($order);
         HookManager::addAction('sirsoft-ecommerce.coupon.restore', function () {
             throw new \RuntimeException('쿠폰 잠금 실패');
         }, 5);

@@ -231,7 +231,7 @@
         <div data-if="{{_global.socialLoginSignup?.existing_account?.has_password !== false}}" data-ref="social_existing_password" class="sl:space-y-2">
           <label for="social_existing_password_input" class="sl:block sl:text-sm sl:font-medium sl:text-gray-700 sl:dark:text-gray-300">$t:sirsoft-social_login.existing.by_password</label>
           <div class="sl:flex sl:gap-2">
-            <password-input id="social_existing_password_input" name="social_existing_password" value="{{_global.socialLoginForm?.password ?? ''}}" class="sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" :showToggle="true" disabled="{{_global.socialLoginBusy}}">
+            <password-input id="social_existing_password_input" name="social_existing_password" value="{{_global.socialLoginForm?.password ?? ''}}" wrapperClassName="sl:flex-1 sl:min-w-0" class="sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white" :showToggle="true" disabled="{{_global.socialLoginBusy}}">
               <on type="change">
                 <!-- 기존 계정 연결용 비밀번호를 담는다 — 연결 요청 본문이 이 값을 읽고, 요청 뒤에는 지운다 -->
                 <set-state target="global" socialLoginForm.password="{{$event.target.value}}"/>

@@ -295,6 +295,18 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function updateIfUsedByOrder(int $id, int $orderId, array $data): int
+    {
+        return $this->model
+            ->where('id', $id)
+            ->where('status', CouponIssueRecordStatus::USED->value)
+            ->where(fn ($query) => $query->where('order_id', $orderId)->orWhereNull('order_id'))
+            ->update($data);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function findByIds(array $ids): \Illuminate\Database\Eloquent\Collection
     {
         if (empty($ids)) {

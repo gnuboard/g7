@@ -189,6 +189,24 @@ interface OrderOptionRepositoryInterface
     public function getByOrderIds(array $orderIds): Collection;
 
     /**
+     * 주문상품 한 행을 배타 잠금합니다. (트랜잭션 안에서만 뜻이 있다)
+     *
+     * @param  int  $id  주문상품 ID
+     * @return OrderOption|null 잠근 행의 최신 값 (없으면 null)
+     */
+    public function lockById(int $id): ?OrderOption;
+
+    /**
+     * 한 주문의 상품 행 전부를 잠그며 최신 값으로 읽습니다.
+     *
+     * 이미 열린 트랜잭션 안에서는 일반 조회가 트랜잭션을 연 시점의 값을 돌려주므로, 잠근 뒤의 판단에는 이 조회를 쓴다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return Collection<int, OrderOption> 상품 행 (ID 오름차순)
+     */
+    public function getByOrderIdForUpdate(int $orderId): Collection;
+
+    /**
      * 주문에 아직 살아 있는(취소·반품완료·교환완료가 아닌) 주문상품 행이 있는지 봅니다.
      *
      * @param  int  $orderId  주문 ID

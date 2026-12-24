@@ -85,7 +85,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
     // ==========================================
 
     /**
-     * 운영 연동 8개, 문의 게시판 준비 1개, 샘플 시더 2개, 모두 11개 훅이 등록되어 있고 모두 filter 타입이어야 합니다.
+     * 운영 연동 9개, 문의 게시판 준비 1개, 샘플 시더 2개, 모두 12개 훅이 등록되어 있고 모두 filter 타입이어야 합니다.
      *
      * @return void 반환값 없음
      *
@@ -104,6 +104,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
             'sirsoft-ecommerce.inquiry.get_by_ids',
             'sirsoft-ecommerce.inquiry.get_settings',
             'sirsoft-ecommerce.inquiry.count_replies',
+            'sirsoft-ecommerce.inquiry.sync_secret',
             'sirsoft-ecommerce.inquiry.ensure_board',
             'sirsoft-ecommerce.inquiry.seed_sample_post',
             'sirsoft-ecommerce.inquiry.purge_sample_posts',
@@ -114,7 +115,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
             $this->assertSame('filter', $hooks[$hookName]['type'], "훅 {$hookName}은 filter 타입이어야 합니다.");
         }
 
-        $this->assertCount(11, $hooks, '총 11개의 훅이 등록되어 있어야 합니다(운영 8 + 문의 게시판 준비 1 + 샘플 시더 2).');
+        $this->assertCount(12, $hooks, '총 12개의 훅이 등록되어 있어야 합니다(운영 9 + 문의 게시판 준비 1 + 샘플 시더 2).');
     }
 
     // ==========================================
@@ -702,6 +703,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
         $reply = Post::where('parent_id', $question->id)->first();
         $this->assertNotNull($reply, '답변 글이 함께 만들어져야 합니다.');
         $this->assertSame('Re: 샘플 문의 제목', $reply->title);
+        $this->assertTrue($reply->is_secret, '비밀 문의의 답변은 비밀이어야 합니다.');
     }
 
     /**
@@ -813,5 +815,145 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
             $this->listener->countReplies(0, $parentPostId),
             'soft delete 된 답변은 집계에서 제외되어야 합니다.'
         );
+    }
+
+    /**
+     * 비밀 문의의 답변은 비밀로, 공개 문의의 답변은 공개로 만들어진다.
+     *
+     * @scenario case=reply_inherits_inquiry_secret
+     *
+     * @effects reply_inherits_inquiry_secret
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reply_inherits_secret_from_inquiry(): void
+    {
+        foreach ([true, false] as $isSecret) {
+            $parentId = $this->createTestPost(['title' => '문의', 'is_secret' => $isSecret]);
+
+            $result = $this->listener->createAndReturn(null, $this->board->slug, ['content' => '답변', 'parent_id' => $parentId]);
+
+            $this->assertSame($isSecret, Post::find($result['post_id'])->is_secret);
+        }
+    }
+
+    /**
+     * 「항상 비밀글」 게시판의 문의와 답변은 요청 값과 무관하게 비밀로 저장되고, 수정해도 비밀로 남는다.
+     *
+     * @scenario case=always_secret_board_enforced
+     *
+     * @effects always_secret_board_enforced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_always_secret_board_forces_secret(): void
+    {
+        $this->updateBoardSettings(['secret_mode' => 'always']);
+
+        $question = $this->listener->createAndReturn(null, $this->board->slug, ['content' => '문의 내용입니다', 'is_secret' => false]);
+        $legacyParent = $this->createTestPost(['title' => '전환 전 공개 문의', 'is_secret' => false]);
+        $reply = $this->listener->createAndReturn(null, $this->board->slug, ['content' => '답변', 'parent_id' => $legacyParent]);
+
+        $this->assertTrue(Post::find($question['post_id'])->is_secret);
+        $this->assertTrue(Post::find($reply['post_id'])->is_secret);
+
+        $this->listener->updatePost(null, $this->board->slug, $question['post_id'], ['content' => '고친 내용입니다', 'is_secret' => false]);
+        $this->assertTrue(Post::find($question['post_id'])->is_secret);
+    }
+
+    /**
+     * 부모 문의를 찾지 못하면 답변을 만들지 않는다.
+     *
+     * @scenario case=reply_without_parent_rejected
+     *
+     * @effects reply_without_parent_rejected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reply_without_parent_is_not_created(): void
+    {
+        $before = Post::query()->count();
+
+        $this->assertNull($this->listener->createAndReturn(null, $this->board->slug, ['content' => '답변', 'parent_id' => 99999999]));
+        $this->assertSame($before, Post::query()->count());
+    }
+
+    /**
+     * 제목 없는 비밀 문의는 기본 제목으로, 공개 문의는 내용 앞 50자로 저장된다. 직접 쓴 제목은 그대로다.
+     *
+     * @scenario case=secret_inquiry_title_hides_content
+     *
+     * @effects secret_inquiry_title_hides_content
+     *
+     * @return void 반환값 없음
+     */
+    public function test_secret_inquiry_title_does_not_carry_content(): void
+    {
+        $content = '<p>'.str_repeat('가', 51).'</p>';
+        $default = __('sirsoft-board::messages.inquiry.default_title');
+        $titleOf = fn (array $data) => Post::find($this->listener->createAndReturn(null, $this->board->slug, $data + ['content' => $content])['post_id'])->title;
+
+        $this->assertSame($default, $titleOf(['is_secret' => true]));
+        $this->assertSame(str_repeat('가', 50), $titleOf(['is_secret' => false]));
+        $this->assertSame('직접 쓴 제목', $titleOf(['is_secret' => true, 'title' => '직접 쓴 제목']));
+    }
+
+    /**
+     * 문의를 비밀로 바꾸면 내용에서 만든 제목은 기본 제목이 되고, 직접 쓴 제목과 비운 제목은 저장된 제목을 유지한다.
+     *
+     * @scenario case=updated_title_hides_content
+     *
+     * @effects updated_title_hides_content, blank_title_keeps_stored
+     *
+     * @return void 반환값 없음
+     */
+    public function test_update_to_secret_replaces_generated_title_only(): void
+    {
+        $default = __('sirsoft-board::messages.inquiry.default_title');
+        $cases = [
+            '자동 제목을 다시 보냄' => ['내용입니다', ['title' => '내용입니다'], $default],
+            '자동 제목을 비워 보냄' => ['내용입니다', ['title' => null], $default],
+            '직접 쓴 제목을 비워 보냄' => ['직접 쓴 제목', ['title' => ''], '직접 쓴 제목'],
+        ];
+
+        foreach ($cases as $name => [$stored, $data, $expected]) {
+            $id = $this->createTestPost(['title' => $stored, 'content' => '내용입니다', 'is_secret' => false]);
+            $this->listener->updatePost(null, $this->board->slug, $id, $data + ['content' => '새 내용', 'is_secret' => true]);
+
+            $this->assertSame($expected, Post::find($id)->title, $name);
+        }
+    }
+
+    /**
+     * 비밀로 바뀌면 하위 글(휴지통 포함)이 모두 비밀이 되고, 공개로 바뀌면 첫 답변만 공개가 된다.
+     *
+     * @scenario case=secret_change_follows_replies
+     *
+     * @effects secret_change_follows_replies, others_secret_kept
+     *
+     * @return void 반환값 없음
+     */
+    public function test_sync_secret_follows_inquiry(): void
+    {
+        $question = $this->createTestPost(['title' => '상품 문의', 'content' => '내용', 'is_secret' => true]);
+        $first = $this->createTestPost(['title' => 'Re: 예전 제목', 'parent_id' => $question, 'depth' => 1, 'is_secret' => false, 'created_at' => now()->subHour()]);
+        $second = $this->createTestPost(['title' => '직접 쓴 답변 제목', 'parent_id' => $question, 'depth' => 1, 'is_secret' => false]);
+        $nested = $this->createTestPost(['title' => 'Re: Re: 예전 제목', 'parent_id' => $first, 'depth' => 2, 'is_secret' => false]);
+        $trashed = $this->createTestPost(['title' => 'Re: 예전 제목', 'parent_id' => $question, 'depth' => 1, 'is_secret' => false, 'deleted_at' => now()]);
+
+        $this->listener->syncSecret(null, $question, true, '예전 제목');
+
+        $rows = Post::withTrashed()->whereKey([$first, $second, $nested, $trashed])->get()->keyBy('id');
+        $this->assertSame([true, true, true, true], $rows->map(fn ($post) => $post->is_secret)->values()->all());
+        $this->assertSame('Re: 상품 문의', $rows[$first]->title);
+        $this->assertSame('직접 쓴 답변 제목', $rows[$second]->title);
+        $this->assertSame('Re: Re: 상품 문의', $rows[$nested]->title);
+
+        Post::find($question)->update(['is_secret' => false]);
+        $this->listener->syncSecret(null, $question, false, '상품 문의');
+
+        $this->assertFalse(Post::find($first)->is_secret);
+        $this->assertTrue(Post::find($second)->is_secret);
+        $this->assertTrue(Post::find($nested)->is_secret);
     }
 }

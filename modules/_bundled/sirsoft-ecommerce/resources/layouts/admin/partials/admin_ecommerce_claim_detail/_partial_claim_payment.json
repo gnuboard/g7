@@ -2064,6 +2064,85 @@
                                             "text": "$t:sirsoft-ecommerce.admin.claim.detail.settlement.earn_recovery_yes"
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "복원될 쿠폰 — 반품 완료로 쿠폰함에 돌아갈 쿠폰만 서버가 고른다. 쿠폰을 돌려주지 않는 신청(교환·접수할 것이 없는 상태)은 null 이라 줄을 그리지 않고, 일부만 반품하는 신청은 빈 목록이라 「없음」 이다.",
+                                    "id": "cst_012_restored_coupons",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{claim?.data?.settlement?.restored_coupons != null}}",
+                                    "props": {
+                                        "className": "ecommerce:pt-2 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:text-sm"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce-text-secondary"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_label"
+                                                },
+                                                {
+                                                    "id": "cst_012a_restored_coupons_none",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{(claim?.data?.settlement?.restored_coupons ?? []).length === 0}}",
+                                                    "props": {
+                                                        "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_none"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "iteration": {
+                                                "source": "claim?.data?.settlement?.restored_coupons ?? []",
+                                                "item_var": "coupon",
+                                                "index_var": "couponIdx"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:flex ecommerce:justify-between ecommerce:gap-3 ecommerce:mt-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:min-w-0 ecommerce:break-words ecommerce-text-secondary"
+                                                    },
+                                                    "text": "{{coupon.coupon_name ?? ''}}"
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "ecommerce:shrink-0 ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                    },
+                                                    "text": "{{coupon.discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "id": "cst_012b_restored_coupons_notice",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{(claim?.data?.settlement?.restored_coupons ?? []).length > 0}}",
+                                            "props": {
+                                                "className": "ecommerce-text-hint ecommerce:mt-1"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_notice"
+                                        }
+                                    ]
                                 }
                             ]
                         }
