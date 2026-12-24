@@ -56,11 +56,13 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingTypeRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ConcurrencyErrors;
 use Modules\Sirsoft\Ecommerce\Support\LocalizedText;
+use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 use Modules\Sirsoft\Ecommerce\Support\SaleDiscountMultiCurrency;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
@@ -278,13 +280,21 @@ class OrderProcessingService
                 app(CouponIssueRepositoryInterface::class)->assignOrder($autoIssueIds, (int) $order->id);
             }
 
-            // 주문 옵션 생성 (배송 정보 연결을 위해 옵션 ID 매핑 반환)
-            $createdOptions = $this->createOrderOptions($order, $tempOrder, $calculationResult, $currencySnapshot, $paymentMethod);
+            // 계산 결과의 줄은 옵션 합계를 들고 있다 — 저장은 줄 몫으로 한다(같은 옵션이 여러 줄인 주문)
+            $lineResult = clone $calculationResult;
+            $lineResult->items = LineAmountAllocator::forResult(
+                $calculationResult,
+                BaseMoney::forOrder($order),
+                MileageRounding::fromOrderSnapshot($order->mileage_policy_snapshot),
+            );
+
+            // 주문 옵션 생성 (배송 정보·할인 원장 연결을 위해 줄 순서의 주문 행을 받는다)
+            $createdOptions = $this->createOrderOptions($order, $tempOrder, $lineResult, $currencySnapshot, $paymentMethod);
 
             // 판매가 할인 사용 원장 — 타임세일 한정 수량·1인 한도 재확인(잠금), 회원별 월 한도
             app(DiscountUsageService::class)->recordForOrder(
                 (int) $order->id,
-                $calculationResult,
+                $lineResult,
                 $createdOptions,
                 $tempOrder->user_id !== null ? (int) $tempOrder->user_id : null,
                 $ordererInfo['email'] ?? null,
@@ -303,7 +313,7 @@ class OrderProcessingService
             $this->createOrderPayment($order, $paymentMethod, $depositorName, $dbankInfo, $calculationResult, $currencySnapshot, $ordererInfo, $cashReceiptInfo, $refundBankInfo);
 
             // 배송 정보 생성 (주문 옵션과 연결)
-            $this->createOrderShippings($order, $tempOrder, $calculationResult, $currencySnapshot, $createdOptions);
+            $this->createOrderShippings($order, $tempOrder, $lineResult, $currencySnapshot, $createdOptions);
 
             // 쿠폰 사용 처리 (재계산 결과에서 적용된 쿠폰 ID 추출)
             $appliedCouponIds = $calculationResult->getAppliedCouponIds();
@@ -952,10 +962,10 @@ class OrderProcessingService
      *
      * @param  Order  $order  주문
      * @param  TempOrder  $tempOrder  임시 주문
-     * @param  OrderCalculationResult  $calculationResult  계산 결과
+     * @param  OrderCalculationResult  $calculationResult  줄 몫으로 나눈 계산 결과
      * @param  array  $currencySnapshot  통화 스냅샷
      * @param  string|null  $paymentMethod  결제수단 (현금영수증 동기화 판정에 쓴다)
-     * @return array<int, OrderOption> productOptionId => OrderOption 매핑
+     * @return array<int, OrderOption> 줄 순서의 주문 행
      */
     protected function createOrderOptions(
         Order $order,
@@ -1063,8 +1073,8 @@ class OrderProcessingService
                 ),
             ]);
 
-            // productOptionId → OrderOption 매핑 저장
-            $createdOptions[$item->productOptionId] = $orderOption;
+            // 줄 순서로 돌려준다 — 옵션 ID 로 묶으면 같은 옵션의 마지막 줄만 남는다
+            $createdOptions[] = $orderOption;
         }
 
         // 주문 합계 무게/부피는 옵션 소계의 합이다.
@@ -1493,9 +1503,9 @@ class OrderProcessingService
      *
      * @param  Order  $order  주문
      * @param  TempOrder  $tempOrder  임시 주문
-     * @param  OrderCalculationResult  $calculationResult  계산 결과
+     * @param  OrderCalculationResult  $calculationResult  줄 몫으로 나눈 계산 결과
      * @param  array  $currencySnapshot  통화 스냅샷
-     * @param  array  $createdOptions  productOptionId => OrderOption 매핑
+     * @param  array<int, OrderOption>  $createdOptions  줄 순서의 주문 행
      * @return void 반환값 없음
      */
     protected function createOrderShippings(
@@ -1505,9 +1515,9 @@ class OrderProcessingService
         array $currencySnapshot,
         array $createdOptions = []
     ): void {
-        foreach ($calculationResult->items as $item) {
-            // 해당 아이템의 OrderOption 찾기
-            $orderOption = $createdOptions[$item->productOptionId] ?? null;
+        foreach (array_values($calculationResult->items) as $line => $item) {
+            // 같은 순서로 만든 주문 행
+            $orderOption = $createdOptions[$line] ?? null;
 
             if ($orderOption === null) {
                 continue; // 주문 옵션이 없으면 배송 정보 생성 불가

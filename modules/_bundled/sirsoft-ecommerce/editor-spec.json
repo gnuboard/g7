@@ -1733,6 +1733,15 @@
               },
               "confirmed_at": null,
               "confirm_source": null,
+              "applied_coupons": [
+                {
+                  "coupon_issue_id": 5001,
+                  "name": "이어버드 단독 10% 할인",
+                  "target_type": "product_amount",
+                  "discount_amount": 5000,
+                  "discount_amount_formatted": "5,000원"
+                }
+              ],
               "promotions_applied_snapshot": {
                 "coupons": [
                   {
@@ -1842,6 +1851,7 @@
               },
               "confirmed_at": null,
               "confirm_source": null,
+              "applied_coupons": [],
               "promotions_applied_snapshot": {
                 "coupons": [],
                 "discount_codes": [],
@@ -14934,6 +14944,15 @@
                         },
                         "confirmed_at": null,
                         "confirm_source": null,
+                        "applied_coupons": [
+                          {
+                            "coupon_issue_id": 5001,
+                            "name": "이어버드 단독 10% 할인",
+                            "target_type": "product_amount",
+                            "discount_amount": 5000,
+                            "discount_amount_formatted": "5,000원"
+                          }
+                        ],
                         "promotions_applied_snapshot": {
                           "coupons": [
                             {
@@ -15043,6 +15062,7 @@
                         },
                         "confirmed_at": null,
                         "confirm_source": null,
+                        "applied_coupons": [],
                         "promotions_applied_snapshot": {
                           "coupons": [],
                           "discount_codes": [],

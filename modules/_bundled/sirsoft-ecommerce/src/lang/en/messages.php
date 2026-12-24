@@ -1851,6 +1851,24 @@ return [
                 'duplicate' => 'Applied more than once (same issued coupon)',
             ],
         ],
+        'audit_order_amounts' => [
+            'invalid_date' => ':option must be in YYYY-MM-DD format.',
+            'none' => 'Checked :scanned orders. No suspicious order amounts found.',
+            'found' => 'Found :items suspicious amounts in :orders of :scanned orders. No orders were changed.',
+            'notice' => 'These orders are only suspected. Some may be correct, so please review each one.',
+            'columns' => [
+                'order_number' => 'Order number',
+                'reason' => 'Reason',
+                'difference' => 'Difference',
+            ],
+            'reasons' => [
+                'product_coupon_repeated' => 'Coupon applied repeatedly to lines of the same product',
+                'line_amount_duplicated' => 'Combined amount stored on every line of the same product',
+                'mileage_over_earned' => 'More points earned than due',
+                'coupon_reused' => 'One coupon used in several orders',
+                'exchange_over_refund' => 'Exchanged item refunded or re-exchanged at its original price',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => 'Recalculating the mileage balance cache...',
             'done' => 'Mileage balance cache recalculation complete.',

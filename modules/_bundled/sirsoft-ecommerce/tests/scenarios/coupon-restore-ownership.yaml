@@ -1,0 +1,43 @@
+feature: 취소·반품의 쿠폰 복원 대상
+
+description: |
+  돌려받은 쿠폰을 다른 주문에 다시 쓴 뒤 먼저 주문을 또 취소·반품하면 사용 중인 쿠폰이 풀렸다.
+  그 주문이 쥐고 있는 쿠폰만 복원하고 안내한다.
+
+axes:
+  case:
+    - coupon_reused_by_another_order_stays_used
+    - coupon_held_by_another_order_is_not_announced_as_restored
+    - completion_preview_lists_only_coupons_returned_to_the_wallet
+    - claim_settlement_shows_restored_coupons
+    - restore_basics
+
+effects:
+  - coupon_reused_by_another_order_stays_used # 다른 주문이 쓴 쿠폰은 그대로
+  - coupon_held_by_this_order_is_restored # 이 주문의 쿠폰은 복원
+  - coupon_held_by_another_order_is_not_announced_as_restored # 돌려주지 않는 쿠폰은 안내하지 않음
+  - completion_preview_lists_only_coupons_returned_to_the_wallet # 완료 미리보기는 쿠폰함으로 갈 쿠폰만
+  - claim_settlement_shows_restored_coupons # 클레임 상세의 목록·「없음」·숨김
+  - restores_used_coupon_to_available
+  - expired_coupon_becomes_expired_not_available
+  - already_available_coupon_is_not_modified
+  - order_without_promotions_snapshot_is_skipped
+  - restores_multiple_coupons
+  - subscribes_to_after_cancel_hook
+  - restore_coupons_by_ids_restores_only_passed_ids
+  - restores_from_real_snapshot_coupon_issue_ids
+  - restore_is_idempotent_and_does_not_touch_already_restored
+  - restore_skips_coupon_that_is_no_longer_used
+  - stale_snapshot_does_not_overwrite_concurrently_changed_row
+  - expired_restore_is_conditional
+  - concurrent_restore_waits_and_keeps_the_new_use # 두 연결 — 기다린 뒤 새 사용을 덮지 않음
+  - reuse_between_two_returns_is_kept # 반품 1회 → 재사용 → 반품 2회
+  - restore_log_only_for_returned_coupons # 돌려준 쿠폰만 활동 기록
+  - claim_settlement_restored_coupons_null_when_not_applicable # 교환·접수 불가는 null
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Admin/ClaimDetailScreenTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/CouponRestoreListenerTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/SequentialReturnRestoresCouponTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimDetail.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimDetailRender.test.tsx

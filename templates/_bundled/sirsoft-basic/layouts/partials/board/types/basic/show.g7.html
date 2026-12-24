@@ -320,7 +320,7 @@
                         <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
                         <!-- 실패 롤백 — override 를 서버 초기값(post.data)으로 되돌리고 로딩 해제 -->
                         <set-state target="local" :reactingTypeId="null" :reactionApplied="false" :myReactionTypeId="null" :reactionCounts="null"/>
-                        <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="$t:board.reaction.failed"/>
+                        <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message ?? $t('board.reaction.failed')}}"/>
                       </fail>
                       <body reaction_type_id="{{reactionType.id}}"/>
                     </api-call>

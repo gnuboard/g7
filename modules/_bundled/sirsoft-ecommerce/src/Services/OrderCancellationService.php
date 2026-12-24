@@ -1101,6 +1101,9 @@ class OrderCancellationService
                 continue;
             }
 
+            // 1개 금액은 추가옵션을 포함한다 — 신청 상세의 상품 줄이 이 값을 그대로 보인다
+            $unitPrice = array_sum($this->adjustmentService->accountingUnitAmounts($option));
+
             $this->orderCancelOptionRepository->create([
                 'order_cancel_id' => $cancel->id,
                 'order_id' => $order->id,
@@ -1108,8 +1111,8 @@ class OrderCancellationService
                 'option_status' => CancelOptionStatusEnum::REQUESTED,
                 'cancel_quantity' => $item['cancel_quantity'],
                 'original_quantity' => $option->quantity,
-                'unit_price' => (float) $option->unit_price,
-                'subtotal_amount' => (float) $option->unit_price * $item['cancel_quantity'],
+                'unit_price' => $unitPrice,
+                'subtotal_amount' => $unitPrice * $item['cancel_quantity'],
             ]);
         }
     }

@@ -525,7 +525,7 @@ _단건 응답: `data` 객체의 필드 (`AdjustmentResult::toPreviewArray()` �
 | shipping_difference | number | `0` | 배송비 차이 (양수: 환불 / 음수: 추가결제) |
 | discount_difference | number | `0` | 할인 차이 (양수: 할인 감소분) |
 | additional_payment_amount | number | `0` | 추가결제 필요 금액 (환불액이 음수일 때만 > 0) |
-| cancelled_items | array | — | 취소 대상 항목 정보 (`order_option_id`, `cancel_quantity`, `cancel_amount`) |
+| cancelled_items | array | — | 취소 대상 항목 정보 (`order_option_id`, `cancel_quantity`, `cancel_amount`). `cancel_amount` 는 할인 전 (단가 + 추가옵션) × 수량이다 |
 | refund_priority | string | `pg_first` | 적용된 환불 배분 우선순위 (`pg_first`, `points_first`) |
 | remaining_pg_balance | number | `0` | 환불 후 잔여 PG 결제 잔액 |
 | remaining_points_balance | number | `0` | 환불 후 잔여 마일리지 잔액 |

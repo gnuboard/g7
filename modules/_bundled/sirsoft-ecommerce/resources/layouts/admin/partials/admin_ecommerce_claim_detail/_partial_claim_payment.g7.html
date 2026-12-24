@@ -400,6 +400,18 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
             <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.settlement.earn_recovery</span>
             <span class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.claim.detail.settlement.earn_recovery_yes</span>
           </div>
+          <!-- 복원될 쿠폰 — 반품 완료로 쿠폰함에 돌아갈 쿠폰만 서버가 고른다. 쿠폰을 돌려주지 않는 신청(교환·접수할 것이 없는 상태)은 null 이라 줄을 그리지 않고, 일부만 반품하는 신청은 빈 목록이라 「없음」 이다. -->
+          <div data-ref="cst_012_restored_coupons" data-if="{{claim?.data?.settlement?.restored_coupons != null}}" class="ecommerce:pt-2 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:text-sm">
+            <div class="ecommerce:flex ecommerce:justify-between">
+              <span class="ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_label</span>
+              <span data-ref="cst_012a_restored_coupons_none" data-if="{{(claim?.data?.settlement?.restored_coupons ?? []).length === 0}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_none</span>
+            </div>
+            <div data-each="coupon, couponIdx in claim?.data?.settlement?.restored_coupons ?? []" class="ecommerce:flex ecommerce:justify-between ecommerce:gap-3 ecommerce:mt-1">
+              <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce-text-secondary">{{coupon.coupon_name ?? ''}}</span>
+              <span class="ecommerce:shrink-0 ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{coupon.discount_amount_formatted ?? ''}}</span>
+            </div>
+            <p data-ref="cst_012b_restored_coupons_notice" data-if="{{(claim?.data?.settlement?.restored_coupons ?? []).length > 0}}" class="ecommerce-text-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_notice</p>
+          </div>
         </div>
       </div>
     </div>

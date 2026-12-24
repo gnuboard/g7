@@ -1863,6 +1863,7 @@ class OrderReturnService
                 'refund_shipping_amount' => 0.0,
                 'deducted_shipping_fee' => 0.0,
                 'coupon_restore' => false,
+                'restored_coupons' => [],
                 'fully_completed' => false,
             ];
         }
@@ -1925,6 +1926,8 @@ class OrderReturnService
             'refund_shipping_amount' => $delta['refund_shipping_amount'],
             'deducted_shipping_fee' => $deductedFee,
             'coupon_restore' => $fullyCompleted && $result->restoredCouponIssueIds !== [],
+            // 쿠폰은 신청한 상품이 모두 반품될 때만 돌아간다 — 위 판정과 같은 조건으로 목록을 싣는다
+            'restored_coupons' => $fullyCompleted ? $result->restoredCoupons : [],
             'fully_completed' => $fullyCompleted,
         ];
     }
@@ -2111,7 +2114,8 @@ class OrderReturnService
         // 감사용 값은 전이 **전에** 캡처해야 신청 직전의 사실이 남는다.
         $originalStatus = $option->option_status;
         $originalQuantity = (int) $option->quantity;
-        $unitPrice = (float) $option->unit_price;
+        // 1개 금액은 추가옵션을 포함한다 — 신청 상세의 상품 줄이 이 값을 그대로 보인다
+        $unitPrice = array_sum($this->adjustmentService->accountingUnitAmounts($option));
 
         $transition = $this->orderOptionService->changeStatusWithQuantity(
             $option,

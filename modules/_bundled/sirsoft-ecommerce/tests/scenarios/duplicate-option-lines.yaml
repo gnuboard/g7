@@ -1,0 +1,61 @@
+feature: 같은 상품을 여러 줄로 담은 주문의 쿠폰과 줄 금액
+
+description: |
+  같은 옵션을 추가옵션만 달리해 여러 줄로 담으면 상품 쿠폰이 줄 수만큼 적용되고 옵션 합계가 줄마다 저장됐다.
+  쿠폰은 옵션마다 한 번만 적용하고, 저장·표시하는 줄 금액은 줄 몫으로 나눈다.
+
+axes:
+  case:
+    - product_coupon_applied_once_per_option
+    - product_coupon_capped_at_remaining
+    - auto_coupon_applied_once_per_option
+    - split_rows_discounted_once
+    - order_lines_sum_to_order_total
+    - line_shares_sum_to_option_total
+    - zero_weight_split_evenly
+    - checkout_lines_show_line_share
+    - coupon_label_shows_line_share
+    - misaligned_lines_matched_by_option
+    - snapshot_basics
+
+effects:
+  - product_coupon_applied_once_per_option # 같은 옵션이 몇 줄이든 쿠폰은 한 번
+  - product_coupon_capped_at_remaining # 쿠폰을 겹쳐도 남은 상품 금액까지만
+  - auto_coupon_applied_once_per_option # 자동 적용 쿠폰도 같은 규칙
+  - coupon_comparison_counts_each_option_once # 자동·고객 쿠폰 비교도 옵션마다 한 번
+  - split_rows_discounted_once # 재계산에서 나뉜 행도 한 번
+  - split_return_refunds_exactly_what_was_paid # 나눠 반품한 합 = 결제액
+  - past_repeated_order_never_refunds_more_than_paid # 과거 반복 할인 주문도 결제액까지만
+  - past_repeated_discount_reproduced # 거듭 적용된 과거 주문은 기록대로 재현
+  - order_lines_sum_to_order_total # 저장된 줄 합 = 주문 합계
+  - shipping_rows_per_line # 배송 행 배송비가 겹치지 않음
+  - weight_counts_every_line # 주문 무게는 모든 줄의 합
+  - ledger_records_line_share # 할인 원장은 줄 몫
+  - checkout_lines_show_line_share # 체크아웃 줄 금액도 줄 몫
+  - coupon_label_shows_line_share # 쿠폰 이름 옆 금액도 줄 몫
+  - misaligned_lines_matched_by_option # 순서가 어긋나도 옵션으로 짝짓기
+  - line_shares_sum_to_option_total # 줄 몫의 합 = 옵션 합계
+  - multi_currency_values_follow_line_share # 소수 통화 합계 보존, 나뉜 줄의 다통화 값은 다시 만든다
+  - zero_weight_split_evenly # 비중이 0 이면 고르게
+  - mileage_rounding_respected # 적립 절사 단위 유지
+  - snapshot_product_creates_from_array
+  - snapshot_product_option_creates_from_array
+  - snapshot_product_uses_defaults_for_missing_fields
+  - snapshot_mode_calculates_subtotal_without_db
+  - snapshot_mode_uses_order_time_price_not_current
+  - snapshot_mode_applies_expired_coupon
+  - snapshot_mode_uses_snapshot_coupon_rules_over_current
+  - snapshot_mode_calculates_shipping_with_snapshot_policy
+  - convert_multiple_amounts_with_snapshot
+  - snapshot_exchange_rate_differs_from_current
+  - product_option_snapshot_includes_mileage_fields
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Claims/DuplicateOptionLineOrderTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/OrderCalculationServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/SnapshotRecalculationTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/OrderProcessingServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/Calculation/LineAmountAllocatorTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Resources/CheckoutItemResourceLineAmountTest.php
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/coupon-line-share.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/orderDetailLayouts.test.tsx

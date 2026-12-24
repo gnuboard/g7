@@ -7,12 +7,13 @@ use App\Models\User;
 use Plugins\Sirsoft\Sso\DTO\ExternalIdentity;
 use Plugins\Sirsoft\Sso\Models\IdentityProvider;
 use Plugins\Sirsoft\Sso\Models\SsoAccount;
+use Plugins\Sirsoft\Sso\Services\AccountResolver;
 
 /**
  * SSO 로그인 뒤 G7 2단계 인증 생략 여부(D13) — 플러그인 필터 `sirsoft-sso.handoff.filter_context` 에 `skip_two_factor` 를 싣습니다.
  *
  * IdP 의 2단계 인증 방식: `always_skip` → 생략 / `skip_if_mfa`(기본) → IdP 가 다중 인증을 알려 준 때만 생략(신호가 없으면 G7 2단계) /
- * `always` → 항상 G7 2단계.
+ * `always` → 항상 G7 2단계. 관리자 계정에는 `always_skip` 을 적용하지 않고 `skip_if_mfa` 로 판정한다.
  *
  * @since 1.0.0
  */
@@ -56,7 +57,12 @@ class TwoFactorContextListener implements HookListenerInterface
             return $context;
         }
 
-        $context['skip_two_factor'] = self::skip($idp->two_factor_mode, $identity?->mfa);
+        $mode = $idp->two_factor_mode;
+        if ($mode === 'always_skip' && $user !== null && AccountResolver::isPrivileged($user)) {
+            $mode = 'skip_if_mfa';
+        }
+
+        $context['skip_two_factor'] = self::skip($mode, $identity?->mfa);
 
         return $context;
     }

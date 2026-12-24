@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
@@ -159,7 +160,7 @@ class CouponRestoreListener implements HookListenerInterface
      * 쿠폰 발급 ID 목록을 used→available(만료 시 expired) 로 복원합니다.
      *
      * @param  int[]  $couponIssueIds  복원 대상 쿠폰 발급 ID 배열
-     * @param  Order  $order  주문 (로깅용)
+     * @param  Order  $order  취소·환불하는 주문 (이 주문이 쥔 쿠폰만 복원한다)
      * @return int 실제 available 복원 건수
      */
     protected function restoreIssues(array $couponIssueIds, Order $order): int
@@ -178,11 +179,17 @@ class CouponRestoreListener implements HookListenerInterface
                 continue;
             }
 
+            // 다른 주문이 다시 쓴 쿠폰은 그 주문의 것이다 — 이 주문의 취소·환불이 풀면 한 장을 여러 주문에 쓸 수 있다.
+            // 복원할 때 주문 번호를 비우지 않으므로(다음 사용 때 덮인다) 번호가 다르면 이미 다른 주문이 쓴 것이다.
+            if (! $couponIssue->isHeldByOrder((int) $order->id)) {
+                continue;
+            }
+
             // 자동 적용 발급은 쿠폰함에 돌려주지 않고 닫는다 — 다음 주문에 또 붙는 쿠폰이라 돌려줄 대상이 없다.
-            if ($couponIssue->issue_source === \Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource::AUTO_APPLY->value) {
-                $this->couponIssueRepository->updateIfStatus(
+            if ($couponIssue->issue_source === CouponIssueSource::AUTO_APPLY->value) {
+                $this->couponIssueRepository->updateIfUsedByOrder(
                     $issueId,
-                    CouponIssueRecordStatus::USED,
+                    (int) $order->id,
                     ['status' => CouponIssueRecordStatus::CANCELLED]
                 );
 
@@ -190,12 +197,12 @@ class CouponRestoreListener implements HookListenerInterface
             }
 
             // 만료 확인: 만료된 쿠폰은 expired 상태로 변경.
-            // 조회 시점의 USED 를 조건으로 실어 원자적으로 쓴다 — 그 사이 다른 요청이 상태를
+            // 조회 시점의 상태와 주문 번호를 조건으로 실어 원자적으로 쓴다 — 그 사이 다른 요청이 상태를
             // 바꿨다면 갱신을 포기해야 낡은 스냅샷이 최신 상태를 덮어쓰지 않는다.
             if ($couponIssue->expired_at !== null && $couponIssue->expired_at->isPast()) {
-                $expiredAffected = $this->couponIssueRepository->updateIfStatus(
+                $expiredAffected = $this->couponIssueRepository->updateIfUsedByOrder(
                     $issueId,
-                    CouponIssueRecordStatus::USED,
+                    (int) $order->id,
                     [
                         'status' => CouponIssueRecordStatus::EXPIRED,
                         'used_at' => null,
@@ -214,9 +221,9 @@ class CouponRestoreListener implements HookListenerInterface
             }
 
             // 사용 가능 상태로 복원 (복원은 멱등이 정상이므로 경쟁에서 밀리면 조용히 skip)
-            $affected = $this->couponIssueRepository->updateIfStatus(
+            $affected = $this->couponIssueRepository->updateIfUsedByOrder(
                 $issueId,
-                CouponIssueRecordStatus::USED,
+                (int) $order->id,
                 [
                     'status' => CouponIssueRecordStatus::AVAILABLE,
                     'used_at' => null,

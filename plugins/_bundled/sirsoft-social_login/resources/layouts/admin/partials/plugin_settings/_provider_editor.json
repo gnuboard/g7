@@ -15,6 +15,35 @@
     },
     "children": [
         {
+            "comment": "관리자 계정이 연결된 제공자의 신원 칸은 최고관리자만 바꾼다. 잠긴 칸 이름은 그 제공자 화면에 실제로 있는 칸의 라벨을 그대로 이어 쓴다",
+            "id": "identity_locked_notice_{{provider.key}}",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}",
+            "props": {
+                "role": "status",
+                "className": "sl-alert-info"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "lock",
+                        "className": "sl:text-blue-600 sl:dark:text-blue-400 sl:flex-shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "sl:text-sm sl:text-blue-800 sl:dark:text-blue-200"
+                    },
+                    "text": "{{$t('sirsoft-social_login.admin.providers.identity_locked') + ' ' + ['client_id_' + provider.driver, 'client_secret_' + provider.driver].concat(provider.driver === 'kakao' ? ['admin_key', 'webhook_app_id'] : []).concat(provider.type === 'custom' ? ['discovery_url', 'issuer', 'authorize_url', 'token_url', 'userinfo_url', 'jwks_url'] : []).map(f => $t('sirsoft-social_login.admin.providers.fields.' + f)).concat(provider.type === 'custom' ? [$t('sirsoft-social_login.admin.providers.discover')] : []).join(', ')}}"
+                }
+            ]
+        },
+        {
             "id": "editor_enabled_row_{{provider.key}}",
             "type": "basic",
             "name": "Div",
@@ -131,7 +160,8 @@
                                 "type": "text",
                                 "name": "client_id",
                                 "className": "sl-input",
-                                "autoComplete": "off"
+                                "autoComplete": "off",
+                                "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                             }
                         },
                         {
@@ -164,7 +194,8 @@
                                 "type": "password",
                                 "name": "client_secret",
                                 "className": "sl-input",
-                                "autoComplete": "new-password"
+                                "autoComplete": "new-password",
+                                "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                             }
                         },
                         {
@@ -206,7 +237,8 @@
                                 "type": "password",
                                 "name": "admin_key",
                                 "className": "sl-input",
-                                "autoComplete": "new-password"
+                                "autoComplete": "new-password",
+                                "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                             }
                         },
                         {
@@ -216,6 +248,15 @@
                                 "className": "sl-form-hint"
                             },
                             "text": "$t:sirsoft-social_login.admin.providers.hints.admin_key"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!_local.providerErrors?.admin_key}}",
+                            "props": {
+                                "className": "sl-form-error"
+                            },
+                            "text": "{{_local.providerErrors?.admin_key?.[0] ?? ''}}"
                         }
                     ]
                 },
@@ -332,7 +373,8 @@
                                         "type": "url",
                                         "name": "discovery_url",
                                         "className": "sl-input",
-                                        "placeholder": "https://"
+                                        "placeholder": "https://",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
                                 },
                                 {
@@ -390,7 +432,8 @@
                             ],
                             "props": {
                                 "type": "button",
-                                "className": "sl-btn sl-btn-secondary sl:text-sm"
+                                "className": "sl-btn sl-btn-secondary sl:text-sm",
+                                "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                             },
                             "children": [
                                 {
@@ -434,8 +477,18 @@
                                     "props": {
                                         "type": "text",
                                         "name": "issuer",
-                                        "className": "sl-input"
+                                        "className": "sl-input",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_local.providerErrors?.issuer}}",
+                                    "props": {
+                                        "className": "sl-form-error"
+                                    },
+                                    "text": "{{_local.providerErrors?.issuer?.[0] ?? ''}}"
                                 }
                             ]
                         },
@@ -457,8 +510,18 @@
                                     "props": {
                                         "type": "url",
                                         "name": "authorize_url",
-                                        "className": "sl-input"
+                                        "className": "sl-input",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_local.providerErrors?.authorize_url}}",
+                                    "props": {
+                                        "className": "sl-form-error"
+                                    },
+                                    "text": "{{_local.providerErrors?.authorize_url?.[0] ?? ''}}"
                                 }
                             ]
                         },
@@ -480,8 +543,18 @@
                                     "props": {
                                         "type": "url",
                                         "name": "token_url",
-                                        "className": "sl-input"
+                                        "className": "sl-input",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_local.providerErrors?.token_url}}",
+                                    "props": {
+                                        "className": "sl-form-error"
+                                    },
+                                    "text": "{{_local.providerErrors?.token_url?.[0] ?? ''}}"
                                 }
                             ]
                         },
@@ -503,8 +576,18 @@
                                     "props": {
                                         "type": "url",
                                         "name": "userinfo_url",
-                                        "className": "sl-input"
+                                        "className": "sl-input",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_local.providerErrors?.userinfo_url}}",
+                                    "props": {
+                                        "className": "sl-form-error"
+                                    },
+                                    "text": "{{_local.providerErrors?.userinfo_url?.[0] ?? ''}}"
                                 }
                             ]
                         },
@@ -526,8 +609,18 @@
                                     "props": {
                                         "type": "url",
                                         "name": "jwks_url",
-                                        "className": "sl-input"
+                                        "className": "sl-input",
+                                        "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                                     }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!_local.providerErrors?.jwks_url}}",
+                                    "props": {
+                                        "className": "sl-form-error"
+                                    },
+                                    "text": "{{_local.providerErrors?.jwks_url?.[0] ?? ''}}"
                                 }
                             ]
                         }
@@ -769,7 +862,8 @@
                                 "name": "webhook_app_id",
                                 "className": "sl-input",
                                 "inputMode": "numeric",
-                                "autoComplete": "off"
+                                "autoComplete": "off",
+                                "disabled": "{{provider.identity_locked === true && !_computed.isSuperAdmin}}"
                             }
                         },
                         {

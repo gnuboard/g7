@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Enums\SecretMode;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
@@ -28,6 +29,7 @@ use Modules\Sirsoft\Board\Support\SecretThreadAccess;
  * - sirsoft-ecommerce.inquiry.create       → Post 생성 후 post_id/inquirable_type 반환
  * - sirsoft-ecommerce.inquiry.get_by_ids   → ID 목록으로 Post 배열 반환
  * - sirsoft-ecommerce.inquiry.get_settings → 게시판 slug로 게시판 설정 전체 반환
+ * - sirsoft-ecommerce.inquiry.sync_secret  → 문의의 비밀 여부가 바뀌면 답변을 맞춤
  * - sirsoft-ecommerce.inquiry.ensure_board → 상품 문의 게시판을 준비하고(없으면 생성) 주소 이름 반환
  * - sirsoft-ecommerce.inquiry.seed_sample_post / purge_sample_posts → 이커머스 샘플 시더의
  *   문의 글 생성·정리 (이커머스가 게시판 모델을 직접 만지지 않도록 게시판이 대신 답한다)
@@ -105,6 +107,12 @@ class EcommerceInquiryHookListener implements HookListenerInterface
             // 이커머스 → 게시판: 살아있는 답변 수 조회 (Filter 훅)
             'sirsoft-ecommerce.inquiry.count_replies' => [
                 'method' => 'countReplies',
+                'priority' => 10,
+                'type' => 'filter',
+            ],
+            // 이커머스 → 게시판: 문의의 비밀 여부가 바뀌면 답변을 맞춤 (Filter 훅)
+            'sirsoft-ecommerce.inquiry.sync_secret' => [
+                'method' => 'syncSecret',
                 'priority' => 10,
                 'type' => 'filter',
             ],
@@ -202,17 +210,34 @@ class EcommerceInquiryHookListener implements HookListenerInterface
                 return ['duplicate' => true];
             }
 
-            // parent_id 있으면 답변글 → 부모 Post 제목으로 Re: 원글제목 설정
-            if (! empty($data['parent_id']) && empty($data['title'])) {
-                $parentPost = $this->postRepository->findWithBoard($data['parent_id']);
-                $parentTitle = $parentPost?->title ?? '';
-                $data['title'] = $parentTitle ? 'Re: '.$parentTitle : 'Re:';
+            $isSecret = ! empty($data['is_secret'])
+                || $this->boardRepository->findBySlug($slug)?->secret_mode === SecretMode::Always;
+
+            // parent_id 있으면 답변글 → 부모 문의의 비밀 여부를 잇고, 제목은 Re: 원글제목
+            if (! empty($data['parent_id'])) {
+                $parentPost = $this->postRepository->findWithBoard((int) $data['parent_id']);
+
+                if ($parentPost === null) {
+                    // 비밀 여부를 알 수 없는 답변은 만들지 않는다 — 비밀 문의의 답변이 공개로 남을 수 있다
+                    Log::warning('EcommerceInquiryHookListener: 부모 문의를 찾지 못해 답변을 만들지 않음', [
+                        'slug' => $slug,
+                        'parent_id' => $data['parent_id'],
+                    ]);
+
+                    return null;
+                }
+
+                $isSecret = $isSecret || (bool) $parentPost->is_secret;
+
+                if (empty($data['title'])) {
+                    $data['title'] = $parentPost->title ? 'Re: '.$parentPost->title : 'Re:';
+                }
             }
 
-            // title이 없으면 content 앞부분으로 자동 생성 (board_posts.title NOT NULL)
+            $data['is_secret'] = $isSecret;
+
             if (empty($data['title'])) {
-                $content = $data['content'] ?? '';
-                $data['title'] = mb_substr(strip_tags($content), 0, 50) ?: __('sirsoft-board::messages.inquiry.default_title');
+                $data['title'] = $this->inquiryTitle($data, $isSecret);
             }
 
             $post = $this->postService->createPost($slug, $data, options: ['skip_notification' => true]);
@@ -229,6 +254,36 @@ class EcommerceInquiryHookListener implements HookListenerInterface
 
             return null;
         }
+    }
+
+    /**
+     * 제목을 적지 않은 문의의 제목을 정합니다 (board_posts.title NOT NULL).
+     *
+     * 제목은 비밀글도 목록에 보인다. 그래서 비밀 문의에는 내용 앞부분을 쓰지 않는다.
+     *
+     * @param  array<string, mixed>  $data  문의 데이터 (`content`)
+     * @param  bool  $isSecret  비밀 문의 여부
+     * @return string 제목
+     */
+    private function inquiryTitle(array $data, bool $isSecret): string
+    {
+        $default = __('sirsoft-board::messages.inquiry.default_title');
+
+        return $isSecret ? $default : (mb_substr(strip_tags((string) ($data['content'] ?? '')), 0, 50) ?: $default);
+    }
+
+    /**
+     * 제목이 내용 앞부분으로 자동 생성된 것인지 확인합니다.
+     *
+     * @param  string  $title  제목
+     * @param  string|null  $content  그 제목을 만든 내용
+     * @return bool 자동 생성 결과와 같으면 true
+     */
+    private function isGeneratedTitle(string $title, ?string $content): bool
+    {
+        $generated = trim(mb_substr(strip_tags((string) $content), 0, 50));
+
+        return $generated !== '' && trim($title) === $generated;
     }
 
     /**
@@ -480,6 +535,25 @@ class EcommerceInquiryHookListener implements HookListenerInterface
                 throw new ModelNotFoundException("Post {$postId} or its board could not be found.");
             }
 
+            // 「항상 비밀글」 게시판의 문의는 수정해도 비밀로 남는다
+            if ($post->board->secret_mode === SecretMode::Always) {
+                $data['is_secret'] = true;
+            }
+
+            // 제목을 비워 보내면 저장된 제목을 그대로 둔다
+            if (array_key_exists('title', $data) && trim((string) $data['title']) === '') {
+                unset($data['title']);
+            }
+
+            // 비밀로 바뀌는 문의의 제목이 내용 앞부분이면 목록에 내용이 남으므로 기본 제목으로 바꾼다
+            if (! empty($data['is_secret']) && ! $post->is_secret) {
+                $title = (string) ($data['title'] ?? $post->title);
+
+                if ($this->isGeneratedTitle($title, $post->content) || $this->isGeneratedTitle($title, $data['content'] ?? null)) {
+                    $data['title'] = $this->inquiryTitle($data, true);
+                }
+            }
+
             $attachmentIds = $data['attachment_ids'] ?? [];
             $this->postService->updatePost($post->board->slug, $postId, $data, $attachmentIds);
         } catch (ModelNotFoundException $e) {
@@ -503,6 +577,64 @@ class EcommerceInquiryHookListener implements HookListenerInterface
         }
 
         return $carry;
+    }
+
+    /**
+     * 문의의 비밀 여부가 바뀐 뒤 답변을 맞춥니다 (`sirsoft-ecommerce.inquiry.sync_secret` 필터 훅).
+     *
+     * 비밀로 바뀌면 하위 글을 모두 비밀로 바꾼다. 공개로 바뀌면 상품 화면에 보이는 답변 1건만 공개로 바꾼다 —
+     * 다른 사람이 일부러 비밀로 쓴 하위 글은 공개하지 않는다. 문의 제목을 이어받은 `Re:` 제목은 새 제목으로 맞춘다.
+     * 「항상 비밀글」 게시판에서는 공개로 바뀐 문의를 다시 비밀로 두고 답변도 비밀로 맞춘다.
+     * 글 수정 트랜잭션 안에서 불리므로 실패하면 예외를 그대로 던져 문의 수정까지 되돌린다.
+     *
+     * @param  mixed  $carry  이전 필터 결과
+     * @param  int  $postId  문의 글 ID
+     * @param  bool  $isSecret  바뀐 비밀 여부
+     * @param  string|null  $previousTitle  바뀌기 전 문의 제목
+     * @return mixed 바꾼 답변 수 (문의를 찾지 못하면 이전 필터 결과)
+     */
+    public function syncSecret(mixed $carry, int $postId, bool $isSecret, ?string $previousTitle = null): mixed
+    {
+        $post = $this->postRepository->findWithBoard($postId);
+
+        if ($post === null || $post->board === null) {
+            return $carry;
+        }
+
+        $slug = $post->board->slug;
+
+        // 관리자 글 수정은 비밀글 모드를 강제하지 않는다 — 여기서 막지 않으면 문의와 답변이 함께 공개된다
+        if (! $isSecret && $post->board->secret_mode === SecretMode::Always) {
+            $isSecret = true;
+            $post = $this->postRepository->saveWithoutTouching($post, ['is_secret' => true]);
+        }
+
+        // 게시판 글 수정 화면은 updatePost() 를 거치지 않으므로 내용 앞부분으로 만든 제목을 여기서도 바꾼다
+        if ($isSecret && $this->isGeneratedTitle((string) $post->title, $post->content)) {
+            $post = $this->postRepository->update($slug, $postId, ['title' => $this->inquiryTitle([], true)]);
+        }
+
+        // 휴지통의 답변도 비밀로 바꾼다 — 나중에 복원하면 비밀 문의의 답변이 공개로 되살아난다
+        $replies = $isSecret
+            ? $this->postRepository->getWithTrashedByIds((int) $post->board_id, $this->postRepository->collectDescendantIds($slug, $postId))
+            : array_filter([$this->postRepository->findFirstReplyWithBoard($postId)]);
+
+        $changed = 0;
+        foreach ($replies as $reply) {
+            $values = (bool) $reply->is_secret === $isSecret ? [] : ['is_secret' => $isSecret];
+
+            if ($previousTitle !== null && $previousTitle !== '' && $previousTitle !== $post->title
+                && preg_match('/^((?:Re: )+)'.preg_quote($previousTitle, '/').'$/u', (string) $reply->title, $matches) === 1) {
+                $values['title'] = $matches[1].$post->title;
+            }
+
+            if ($values !== []) {
+                $this->postRepository->saveWithoutTouching($reply, $values);
+                $changed++;
+            }
+        }
+
+        return $changed;
     }
 
     /**
@@ -741,7 +873,7 @@ class EcommerceInquiryHookListener implements HookListenerInterface
                 'content_mode' => 'text',
                 'user_id' => $reply['user_id'] ?? null,
                 'ip_address' => '127.0.0.1',
-                'is_secret' => false,
+                'is_secret' => (bool) $post->is_secret,
                 'status' => PostStatus::Published,
                 'parent_id' => $post->id,
                 'depth' => 1,

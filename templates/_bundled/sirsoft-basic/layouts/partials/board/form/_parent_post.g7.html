@@ -8,12 +8,14 @@
       <span data-if="{{form_meta?.data?.parent_post?.is_secret}}" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300">$t:board.post.secret</span>
     </div>
     <div class="flex items-center gap-2 mb-2">
-      <h4 class="text-base font-semibold text-gray-900 dark:text-white">{{raw:form_meta?.data?.parent_post?.title}}</h4>
-      <a href="/board/{{route.slug}}/{{form_meta?.data?.parent_post?.id}}" title="$t:board.form.view_original" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
+      <!-- 목록에서 원글을 볼 수 없는 회원에게는 서버가 제목·작성자·날짜를 주지 않는다(title_hidden) -->
+      <p data-ref="parent_title_hidden" data-if="{{form_meta?.data?.parent_post?.title_hidden === true}}" class="text-sm text-muted">$t:board.form.parent_hidden</p>
+      <h4 data-if="{{form_meta?.data?.parent_post?.title_hidden !== true}}" class="text-base font-semibold text-gray-900 dark:text-white">{{raw:form_meta?.data?.parent_post?.title}}</h4>
+      <a data-if="{{form_meta?.data?.parent_post?.title_hidden !== true}}" href="/board/{{route.slug}}/{{form_meta?.data?.parent_post?.id}}" title="$t:board.form.view_original" class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors">
         <icon name="arrow-up-right-from-square" class="text-sm"/>
       </a>
     </div>
-    <div class="flex items-center gap-2 text-xs text-muted mb-3">
+    <div data-if="{{form_meta?.data?.parent_post?.title_hidden !== true}}" class="flex items-center gap-2 text-xs text-muted mb-3">
       <span>{{raw:form_meta?.data?.parent_post?.author?.name ?? $t('board.unknown_author')}}</span>
       <span>·</span>
       <span>{{form_meta?.data?.parent_post?.created_at}}</span>

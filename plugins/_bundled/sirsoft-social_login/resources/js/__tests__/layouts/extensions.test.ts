@@ -368,6 +368,22 @@ describe('사용자 화면 확장 조각', () => {
   });
 
   /**
+   * 비밀번호 입력 컴포넌트는 입력칸을 상자로 한 번 감싼다 — 폭 클래스를 입력칸에 주면 상자가 늘지 않아 칸이 좁게 남는다.
+   *
+   * @scenario case=existing_account_password_input_fills_the_row
+   * @effects existing_account_password_input_fills_the_row
+   */
+  it('기존 계정 모달의 비밀번호 칸은 바깥 상자가 남은 폭을 차지하고 입력칸이 그 상자를 채운다', () => {
+    const input = flatten(load('auth_register_social_modals')).find((n) => n.name === 'PasswordInput' && n.props?.id === 'social_existing_password_input');
+    const tokens = String(input.props.className).split(/\s+/);
+
+    expect(input).toBeDefined();
+    expect(input.props.wrapperClassName).toBe('sl:flex-1 sl:min-w-0');
+    expect(tokens).toContain('sl:w-full');
+    expect(tokens).not.toContain('sl:flex-1');
+  });
+
+  /**
    * @scenario surface=mypage_card, response=409
    * @effects mypage_card_after_other_cards, unlink_409_shows_last_method
    */

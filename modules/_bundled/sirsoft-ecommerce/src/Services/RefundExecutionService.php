@@ -575,14 +575,14 @@ class RefundExecutionService
             $quantity = (int) $item['cancel_quantity'];
 
             // 단가는 **한 가지**로 센다 — 재계산이 적은 회계 단가(`adjustedItems` — 교환 후속 행이면
-            // 신규 옵션 단가)가 있으면 그것을, 없으면 행의 저장 단가를 쓴다. 종전에는 소계는 저장
+            // 신규 옵션 단가)가 있으면 그것을, 없으면 행의 저장 단가를 쓴다. 추가옵션 금액을 포함한다. 종전에는 소계는 저장
             // 단가로, 취소액은 회계 단가 × **재계산이 본 수량**으로 따로 세어, 저가 교환 후속 행이나
             // 누적 재계산(반품 2회차)에서 한 행 안의 단가·소계·환불액이 서로 다른 값을 말했다
             // (validate P2 minor).
             $adjustedQuantity = (int) ($adjustedItem['cancel_quantity'] ?? 0);
             $unitPrice = $adjustedItem !== null && $adjustedQuantity > 0 && isset($adjustedItem['cancel_amount'])
                 ? (float) $adjustedItem['cancel_amount'] / $adjustedQuantity
-                : (float) $option->unit_price;
+                : (float) $option->unit_price + (float) ($option->additional_options_total ?? 0);
             $subtotalAmount = $unitPrice * $quantity;
 
             // 할인 차감분 계산 (원래 옵션 할인 비율 기반)

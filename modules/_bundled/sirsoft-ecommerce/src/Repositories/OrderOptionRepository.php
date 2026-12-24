@@ -293,6 +293,22 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function lockById(int $id): ?OrderOption
+    {
+        return $this->model->newQuery()->whereKey($id)->lockForUpdate()->first();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getByOrderIdForUpdate(int $orderId): Collection
+    {
+        return $this->model->newQuery()->where('order_id', $orderId)->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function getCancelledIdsByOrderId(int $orderId): array
     {
         return array_map('intval', $this->model->newQuery()

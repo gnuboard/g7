@@ -1,0 +1,23 @@
+feature: 비활성 게시판의 쓰기 차단
+
+description: |
+  비활성 게시판에서도 주소를 알면 글·댓글·반응·첨부를 쓸 수 있었다. 사용자 쓰기 경로를 모두 막는다.
+
+axes:
+  case:
+    - inactive_ledger_complete
+    - inactive_write_404
+    - guest_401_first
+    - active_write_kept
+
+effects:
+  - inactive_ledger_complete # 쓰기 경로 전수가 차단 대상이거나 사유 있는 예외
+  - inactive_write_404 # 비활성이면 404
+  - rows_unchanged # 저장된 것이 없음
+  - guest_401_first # 로그인이 필요한 경로는 401 이 먼저
+  - active_write_kept # 활성 게시판은 그대로
+  - inquiry_create_kept # 상품 문의 작성은 그대로
+  - admin_write_on_inactive_board_kept # 관리자 글쓰기는 그대로
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Security/InactiveBoardWriteLedgerTest.php

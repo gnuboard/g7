@@ -855,6 +855,19 @@ describe('Partial 레이아웃 구조 검증', () => {
         });
 
         /**
+         * 같은 옵션을 두 줄로 담은 주문 — 스냅샷의 쿠폰 금액은 옵션 합계라 줄마다 같다.
+         *
+         * @scenario case=coupon_label_shows_line_share
+         * @effects coupon_label_shows_line_share
+         */
+        it('상품 줄의 쿠폰 금액은 줄이 받은 몫(applied_coupons)을 쓴다', () => {
+            const json = JSON.stringify(orderInfoPartial);
+            expect(json).toContain('"source":"{{row.applied_coupons ?? []}}"');
+            expect(json).toContain("{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}");
+            expect(json).not.toContain('row.promotions_applied_snapshot?.coupons');
+        });
+
+        /**
          * @scenario surface=order_info
          * @effects order_info_footer_totals_read_backend_aggregates_not_computed
          */

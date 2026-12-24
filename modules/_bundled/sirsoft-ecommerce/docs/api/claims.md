@@ -319,9 +319,9 @@
 | status | string\|null | `requested` | 상품 행 상태 (유형별 옵션 상태 Enum) |
 | status_label | string\|null | `반품신청` | 상태 라벨 (헤더와 같은 유형별 어휘) |
 | status_variant | string\|null | `info` | 상태 뱃지 variant |
-| unit_price | number | `29000` | 단가 |
+| unit_price | number | `29000` | 상품 1개 금액. 취소·반품·환불 행은 추가옵션을 포함한다(1.5.0 전에 접수한 행은 뺀 값이 저장돼 있다). 교환 행은 추가옵션을 뺀 단가다 |
 | unit_price_formatted | string | `29,000원` | 단가 표기 |
-| mc_unit_price | object | `{"USD":{"amount":21.75,"formatted":"$21.75"}}` | 단가의 통화별 표기. **거래 시점에 동결된 통화별 단가**이며 수량을 곱하지 않는다(그건 `mc_subtotal_amount`). 화면은 `unit_price_formatted` 아래에 이 값을 병기하므로 둘은 같은 금액의 다른 표기여야 한다 — 이 키가 없으면 그 자리가 **다른 필드의 보조 통화로 흘러가** 단가 줄에 교환 차액이 찍힌다(2026-09-15 실측: `28,000원` 줄에 `$-3.00`). 주문 옵션이 함께 로드되지 않은 응답에서는 빈 객체 |
+| mc_unit_price | object | `{"USD":{"amount":21.75,"formatted":"$21.75"}}` | 단가의 통화별 표기. **거래 시점에 동결된 통화별 단가**(`unit_price` 가 추가옵션을 포함하면 동결된 추가옵션 금액을 더하고, 차액을 돌려준 교환품처럼 주문 단가와 다르면 같은 비율로 맞춘다)이며 수량을 곱하지 않는다(그건 `mc_subtotal_amount`). 화면은 `unit_price_formatted` 아래에 이 값을 병기하므로 둘은 같은 금액의 다른 표기여야 한다 — 이 키가 없으면 그 자리가 **다른 필드의 보조 통화로 흘러가** 단가 줄에 교환 차액이 찍힌다(2026-09-15 실측: `28,000원` 줄에 `$-3.00`). 주문 옵션이 함께 로드되지 않은 응답에서는 빈 객체 |
 | subtotal_amount | number | `29000` | 단가 × 수량 |
 | subtotal_amount_formatted | string | `29,000원` | 소계 표기 |
 | mc_subtotal_amount | object | `{"USD":{"amount":21.75,"formatted":"$21.75"}}` | 소계의 통화별 표기. **거래 시점에 동결된 통화별 단가 × 클레임 수량**이며 환율을 다시 보지 않는다. 화면은 `subtotal_amount_formatted` 와 이 값을 같은 자리에 나란히 그리므로 둘은 같은 금액의 다른 표기여야 한다 — 차액(`mc_price_difference`)은 교환 행에만 있는 별개 축이다. 주문 옵션이 함께 로드되지 않은 응답에서는 빈 객체 |
@@ -1143,7 +1143,7 @@ HTTP/1.1 200
             "refund_points_amount": 0,
             "refund_points_amount_formatted": "¥0",
             "deducted_shipping_fee": 3000,
-            "...": "(9개 키 생략, 총 14개)"
+            "...": "(10개 키 생략, 총 15개)"
         },
         "pending_refund": null,
         "linked_claims": {
@@ -1254,6 +1254,7 @@ HTTP/1.1 200
 | blocked_reason | string\|null | `claim_refund_request_exists` | 접수 불가 사유. `claim_refund_request_exists` 이미 접수됨, `claim_refund_not_applicable` 환불 대상 없음 — 둘은 뜻이 달라 화면이 구분해 알린다 |
 | already_filed | boolean | `false` | 이 신청서에 살아 있는 환불신청서가 있는지 |
 | earn_recovery | boolean | `true` | 완료 시 적립 예정분이 사라지는지 — 회원 주문이고, 완료 대상 중 **아직 적립이 나가지 않은** 주문옵션이 있을 때만 `true`. 이미 적립된 상품은 완료해도 되돌리지 않으므로 `false` |
+| restored_coupons | array\|null | `[]` | 지금 완료 처리하면 고객 쿠폰함으로 돌아갈 쿠폰 `[{coupon_name, target_type, discount_amount, discount_amount_formatted, …}]`. 이 주문에 쓰인 쿠폰만 담고, 다른 주문에 쓴 쿠폰·만료된 쿠폰·자동 적용 쿠폰은 뺀다. 일부만 반품해 돌아갈 쿠폰이 없으면 빈 배열, 교환이거나 접수할 환불이 없으면(`blocked_reason` 있음) `null` |
 | currency_code | string | `KRW` | 표기 통화 (거래 시점 동결) |
 
 **linked_claims 채움**
@@ -2133,7 +2134,7 @@ HTTP/1.1 200
             "refund_points_amount": 0,
             "refund_points_amount_formatted": "¥0",
             "deducted_shipping_fee": 0,
-            "...": "(9개 키 생략, 총 14개)"
+            "...": "(10개 키 생략, 총 15개)"
         },
         "pending_refund": null,
         "linked_claims": {

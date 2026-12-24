@@ -30,6 +30,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
 use Modules\Sirsoft\Ecommerce\Services\UserClaimService;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\ClaimProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ClaimUrl;
 use Modules\Sirsoft\Ecommerce\Support\RefundBankMask;
@@ -77,6 +78,7 @@ trait HandlesClaimActions
             $payload = $this->claims()->claimableOptions($order);
             $currency = $order->currency_snapshot['base_currency'] ?? $order->currency ?? null;
             $snapshot = $order->currency_snapshot;
+            $earnStates = app(UserMileageService::class)->earnStates([(int) $order->id]);
 
             return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.claims.claimable_retrieved', [
                 'order_id' => $order->id,
@@ -93,6 +95,7 @@ trait HandlesClaimActions
                         ->withOrderCurrency($currency)
                         ->withCurrencySnapshot($snapshot)
                         ->withClaimLockedQuantity((int) $row['locked_quantity'])
+                        ->withEarnState($earnStates[(int) $row['option']->id] ?? null)
                         ->toArray(request()),
                     'available_quantity' => $row['available_quantity'],
                     'locked_quantity' => $row['locked_quantity'],

@@ -37,6 +37,19 @@ function collectNodes(node: unknown, predicate: (n: Node) => boolean): Node[] {
     return result;
 }
 
+/**
+ * `{{…}}` 표현식을 주어진 변수로 계산한다 (계약 확인용 — 엔진 평가기와 같은 JS 식).
+ *
+ * @param expr 표현식 문자열
+ * @param scope 변수
+ * @returns 결과
+ */
+function evaluate(expr: string, scope: Record<string, unknown>): unknown {
+    const body = expr.replace(/^\{\{/, '').replace(/\}\}$/, '');
+    // eslint-disable-next-line no-new-func
+    return new Function(...Object.keys(scope), `return (${body});`)(...Object.values(scope));
+}
+
 function findByComment(root: unknown, commentText: string): Node[] {
     return collectNodes(root, (n) => typeof n.comment === 'string' && (n.comment as string).includes(commentText));
 }
@@ -168,8 +181,9 @@ describe('게시글 상세 반응 버튼 (basic/show.json)', () => {
         expect((navParams.query as Record<string, unknown>).redirect).toContain('/board/');
     });
 
+    // @scenario case=reaction_failure_shows_server_message
     // @scenario case=react_failure_rolls_back
-    // @effects reaction_failure_rolls_back_optimistic_state
+    // @effects reaction_failure_rolls_back_optimistic_state, reaction_failure_shows_server_message
     it('실패 시 낙관 상태를 롤백하고 안내 토스트를 발화한다 (onError)', () => {
         const areas = findByComment(basicShow, '반응(추천/비추천) 영역 — 반응 사용 on');
         const buttons = collectNodes(areas[0], (n) => n.name === 'Button');
@@ -189,12 +203,14 @@ describe('게시글 상세 반응 버튼 (basic/show.json)', () => {
         expect(rp.reactionCounts).toBe(null);
         expect(rp.reactingTypeId).toBe(null);
 
-        // 안내 토스트 (하드코딩 아닌 $t: 키)
+        // 안내 토스트 — 서버가 준 이유(비활성 게시판 등)를 보이고, 이유가 없을 때만 기본 문구(다국어 키)를 쓴다
         const toast = onError.find((a) => a.handler === 'toast')!;
         expect(toast).toBeDefined();
         const tp = toast.params as Record<string, unknown>;
         expect(tp.type).toBe('error');
-        expect(String(tp.message)).toContain('$t:');
+        const message = (error: Record<string, unknown>): unknown => evaluate(String(tp.message), { error, $t: (key: string) => key });
+        expect(message({ message: '게시판을 찾을 수 없습니다.' })).toBe('게시판을 찾을 수 없습니다.');
+        expect(message({})).toBe('board.reaction.failed');
     });
 
     // @scenario case=react_pending_disables_button

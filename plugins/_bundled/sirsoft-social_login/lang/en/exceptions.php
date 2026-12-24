@@ -35,6 +35,7 @@ return [
     ],
     // 관리자 화면 전용 문구 — 회원 흐름의 같은 코드는 공통 문구(flow.provider_error)로 답한다.
     'admin' => [
+        'super_only' => 'Only super administrators can change this item.',
         'discovery_failed' => 'Could not fetch the discovery document. Check the URL and the provider status.',
         'discovery_incomplete' => 'The discovery document lacks required entries (issuer, authorization, token and signing key URLs).',
     ],

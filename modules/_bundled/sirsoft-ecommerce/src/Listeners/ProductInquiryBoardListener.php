@@ -15,6 +15,7 @@ use Modules\Sirsoft\Ecommerce\Services\ProductInquiryService;
  * 게시판 Post 삭제/복원 이벤트를 수신하여 문의 피벗 데이터를 관리합니다.
  * - sirsoft-board.post.after_delete → 질문 글 삭제 시 피벗 소프트 삭제, 답변 글 삭제 시 답변완료 재계산
  * - sirsoft-board.post.after_restore → 질문 글 복원 시 피벗 복원, 답변 글 복원 시 답변완료 재마킹
+ * - sirsoft-board.post.before_update_commit → 문의의 비밀 여부가 바뀌면 답변도 맞추도록 게시판에 요청
  * - sirsoft-board.board.posts.before_force_delete → 게시판 삭제 시 삭제될 글의 피벗 일괄 정리
  * - sirsoft-board.post.filter_relocate_block_reason → 상품 문의 글을 다른 게시판으로 옮기지 못하게 막음
  * - sirsoft-board.group.filter_restriction_block_reason → 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음
@@ -52,6 +53,12 @@ class ProductInquiryBoardListener implements HookListenerInterface
             // 게시판 Post 복원 후 피벗 복원/재마킹 (Action 훅)
             'sirsoft-board.post.after_restore' => [
                 'method' => 'handlePostRestored',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 글 수정 트랜잭션 안 — 상품 문의 화면과 게시판 글 수정 화면을 모두 덮는다 (Action 훅)
+            'sirsoft-board.post.before_update_commit' => [
+                'method' => 'handlePostUpdating',
                 'priority' => 20,
                 'sync' => true,
             ],
@@ -221,6 +228,35 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * 상품 문의의 비밀 여부가 바뀌면 답변도 맞추도록 게시판에 요청합니다.
+     *
+     * 글 수정 트랜잭션 안에서 불린다. 답변을 맞추지 못하면 비밀 문의의 답변이 공개로 남으므로, 예외를 삼키지 않고 문의
+     * 수정까지 되돌리게 한다.
+     *
+     * @param  object|null  $post  수정된 글
+     * @param  string  $slug  게시판 슬러그
+     * @param  array<string, mixed>  $data  수정 데이터
+     * @param  array<string, mixed>  $snapshot  수정 전 글
+     * @return void 반환값 없음
+     */
+    public function handlePostUpdating(?object $post, string $slug = '', array $data = [], array $snapshot = []): void
+    {
+        if ($post === null || ! empty($post->parent_id) || ! array_key_exists('is_secret', $snapshot)
+            || (bool) $snapshot['is_secret'] === (bool) $post->is_secret
+            || $this->repository->findByInquirable(get_class($post), (int) $post->id) === null) {
+            return;
+        }
+
+        HookManager::applyFilters(
+            'sirsoft-ecommerce.inquiry.sync_secret',
+            null,
+            (int) $post->id,
+            (bool) $post->is_secret,
+            isset($snapshot['title']) ? (string) $snapshot['title'] : null
+        );
     }
 
     /**

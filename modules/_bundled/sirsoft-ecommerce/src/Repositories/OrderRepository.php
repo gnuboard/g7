@@ -1548,4 +1548,19 @@ class OrderRepository implements OrderRepositoryInterface
                 $callback($orders);
             });
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function chunkForAmountAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void
+    {
+        Order::query()
+            ->select(['id', 'order_number', 'order_status', 'promotions_applied_snapshot'])
+            ->when($from !== null, fn ($query) => $query->where('ordered_at', '>=', $from))
+            ->when($to !== null, fn ($query) => $query->where('ordered_at', '<=', $to))
+            ->with(['options', 'refunds.refundOptions', 'exchanges.exchangeOptions'])
+            ->chunkById($size, function (Collection $orders) use ($callback): void {
+                $callback($orders);
+            });
+    }
 }

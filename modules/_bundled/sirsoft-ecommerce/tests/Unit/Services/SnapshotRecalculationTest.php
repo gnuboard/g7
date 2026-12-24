@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
@@ -18,10 +19,8 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
-use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
-use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyCountrySetting;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -42,6 +41,11 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     protected CurrencyConversionService $currencyService;
 
+    /**
+     * 시험에 쓸 서비스를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -52,6 +56,8 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 테스트용 통화 설정을 저장합니다.
+     *
+     * @return void 반환값 없음
      */
     protected function setupTestCurrencySettings(): void
     {
@@ -90,12 +96,17 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
         // g7_module_settings() 는 Config::get('g7_settings.modules.{id}') 기반.
         // 테스트 환경에서는 모듈 활성화가 안 돼 있어 CoreServiceProvider 가 Config 를 주입하지 않음.
-        \Illuminate\Support\Facades\Config::set(
+        Config::set(
             'g7_settings.modules.sirsoft-ecommerce.language_currency',
             $settings
         );
     }
 
+    /**
+     * 시험이 만든 설정을 지웁니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function tearDown(): void
     {
         $settingsFile = storage_path('framework/testing/modules/sirsoft-ecommerce/settings/language_currency.json');
@@ -112,6 +123,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * SnapshotProduct DTO가 스냅샷 배열에서 올바르게 생성됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_product_creates_from_array
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_product_creates_from_array(): void
     {
@@ -137,6 +154,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * SnapshotProductOption DTO가 스냅샷 배열에서 올바르게 생성됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_product_option_creates_from_array
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_product_option_creates_from_array(): void
     {
@@ -167,6 +190,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * SnapshotProduct는 누락된 필드에 대해 기본값을 사용합니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_product_uses_defaults_for_missing_fields
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_product_uses_defaults_for_missing_fields(): void
     {
@@ -185,6 +214,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 모드에서 DB 조회 없이 옵션별 소계를 계산합니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_mode_calculates_subtotal_without_db
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_mode_calculates_subtotal_without_db(): void
     {
@@ -232,6 +267,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 모드에서 가격 변경이 반영되지 않습니다 (주문 시점 가격 유지).
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_mode_uses_order_time_price_not_current
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_mode_uses_order_time_price_not_current(): void
     {
@@ -290,7 +331,7 @@ class SnapshotRecalculationTest extends ModuleTestCase
      *
      * @param  array  $couponOverrides  쿠폰 데이터 오버라이드
      * @param  array  $issueOverrides  발급 레코드 오버라이드
-     * @return CouponIssue
+     * @return CouponIssue 발급 쿠폰
      */
     protected function createCouponIssue(array $couponOverrides = [], array $issueOverrides = []): CouponIssue
     {
@@ -321,6 +362,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 모드에서 만료된 쿠폰도 재계산에 적용됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_mode_applies_expired_coupon
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_mode_applies_expired_coupon(): void
     {
@@ -390,6 +437,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 모드에서 쿠폰 스냅샷 규칙이 현재 쿠폰 규칙보다 우선합니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_mode_uses_snapshot_coupon_rules_over_current
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_mode_uses_snapshot_coupon_rules_over_current(): void
     {
@@ -459,6 +512,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 모드에서 배송비가 스냅샷 정책으로 계산됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_mode_calculates_shipping_with_snapshot_policy
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_mode_calculates_shipping_with_snapshot_policy(): void
     {
@@ -535,6 +594,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 환율로 다통화 변환이 수행됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects convert_multiple_amounts_with_snapshot
+     *
+     * @return void 반환값 없음
      */
     public function test_convert_multiple_amounts_with_snapshot(): void
     {
@@ -571,6 +636,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * 스냅샷 환율이 현재 설정 환율과 다르게 변환됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects snapshot_exchange_rate_differs_from_current
+     *
+     * @return void 반환값 없음
      */
     public function test_snapshot_exchange_rate_differs_from_current(): void
     {
@@ -603,6 +674,12 @@ class SnapshotRecalculationTest extends ModuleTestCase
 
     /**
      * ProductOption::toSnapshotArray()에 마일리지 필드가 포함됩니다.
+     *
+     * @scenario case=snapshot_basics
+     *
+     * @effects product_option_snapshot_includes_mileage_fields
+     *
+     * @return void 반환값 없음
      */
     public function test_product_option_snapshot_includes_mileage_fields(): void
     {
@@ -625,5 +702,68 @@ class SnapshotRecalculationTest extends ModuleTestCase
         $this->assertArrayHasKey('mileage_type', $snapshot);
         $this->assertEquals(5.0, $snapshot['mileage_value']);
         $this->assertEquals('rate', $snapshot['mileage_type']);
+    }
+
+    /**
+     * 같은 옵션 여러 줄의 주문을 스냅샷으로 다시 계산해 상품 쿠폰 할인을 돌려줍니다.
+     *
+     * @param  int  $lines  남은 줄 수 (각 10,000원 1개)
+     * @param  array<int, array<string, int>>|null  $appliedItems  주문 당시 쿠폰 적용 기록
+     * @param  int|null  $version  계산 판
+     * @param  bool  $itemSlot  쿠폰을 상품별 자리로 넘길지 (취소·반품 재계산이 넘기는 모양)
+     * @param  int  $max  최대 할인액 (0 이면 없음)
+     * @return int|float 할인액
+     */
+    private function recalculatedCouponDiscount(int $lines, ?array $appliedItems, ?int $version = null, bool $itemSlot = false, int $max = 0): int|float
+    {
+        $issue = CouponIssue::create([
+            'coupon_id' => Coupon::create([
+                'name' => ['ko' => '반복 쿠폰'], 'target_type' => CouponTargetType::PRODUCT_AMOUNT, 'target_scope' => CouponTargetScope::ALL,
+                'discount_type' => CouponDiscountType::RATE, 'discount_value' => 10, 'min_order_amount' => 0, 'is_combinable' => true,
+                'valid_from' => now()->subDay(), 'valid_to' => now()->addDay(),
+            ])->id,
+            'user_id' => User::factory()->create()->id, 'status' => CouponIssueRecordStatus::USED, 'issued_at' => now(),
+        ]);
+        $snapshot = ['discount_type' => 'rate', 'discount_value' => 10, 'min_order_amount' => 0, 'target_type' => 'product_amount', 'target_scope' => 'all', 'max_discount_amount' => $max];
+        if ($appliedItems !== null) {
+            $snapshot['applied_items'] = $appliedItems;
+        }
+
+        return $this->service->calculate(new CalculationInput(
+            items: array_map(fn () => new CalculationItem(
+                productId: 9999, productOptionId: 8888, quantity: 1,
+                productSnapshot: ['id' => 9999, 'name' => '상품', 'selling_price' => 10000, 'tax_status' => 'taxable'],
+                optionSnapshot: ['id' => 8888, 'option_name' => '기본', 'price_adjustment' => 0],
+            ), range(1, $lines)),
+            couponIssueIds: $itemSlot ? [] : [$issue->id],
+            itemCoupons: $itemSlot ? [8888 => [$issue->id]] : [],
+            metadata: ['snapshot_mode' => true, 'coupon_snapshots' => [$issue->id => $snapshot]] + ($version === null ? [] : ['calculation_version' => $version]),
+        ))->summary->productCouponDiscount;
+    }
+
+    /**
+     * 주문 뒤 행이 나뉜 주문은 한 번만, 이미 거듭 깎인 과거 주문은 기록된 횟수와 남은 줄 수 가운데 작은 값만큼 깎는다. 기록 없는 옛 주문은 한 번이다.
+     *
+     * @scenario case=split_rows_discounted_once
+     *
+     * @effects split_rows_discounted_once, past_repeated_discount_reproduced
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_coupon_repeat_follows_order_time_record(): void
+    {
+        $record = fn (int $times) => array_fill(0, $times, ['product_option_id' => 8888, 'discount_amount' => 2000]);
+
+        foreach ([null, 1, 2] as $version) {
+            foreach (['주문 자리' => false, '상품별 자리' => true] as $slot => $itemSlot) {
+                $discount = fn (int $lines, ?array $items, int $max = 0) => $this->recalculatedCouponDiscount($lines, $items, $version, $itemSlot, $max);
+                $this->assertEquals(2000, $discount(2, $record(1)), $slot.' 행이 나뉜 주문');
+                $this->assertEquals(4000, $discount(2, $record(2)), $slot.' 거듭 깎인 과거 주문');
+                $this->assertEquals(4000, $discount(2, $record(3)), $slot.' 한 줄이 빠진 과거 주문');
+                $this->assertEquals(1000, $discount(1, $record(2)), $slot.' 한 줄만 남은 과거 주문');
+                $this->assertEquals(2000, $discount(2, null), $slot.' 기록 없는 옛 주문');
+            }
+            $this->assertEquals(3000, $this->recalculatedCouponDiscount(2, $record(2), $version, true, 3000), '최대 할인액까지만');
+        }
     }
 }

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AggregateEcommerceStatsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AuditCouponApplicationsCommand;
+use Modules\Sirsoft\Ecommerce\Console\Commands\AuditOrderAmountsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\AutoConfirmPurchasesCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelOrphanClaimPaymentsCommand;
 use Modules\Sirsoft\Ecommerce\Console\Commands\CancelPendingPaymentOrdersCommand;
@@ -374,6 +375,7 @@ class EcommerceServiceProvider extends BaseModuleServiceProvider
     protected array $commands = [
         AggregateEcommerceStatsCommand::class,
         AuditCouponApplicationsCommand::class,
+        AuditOrderAmountsCommand::class,
         CancelOrphanClaimPaymentsCommand::class,
         ExpirePersonalPaymentsCommand::class,
         CancelPendingPaymentOrdersCommand::class,

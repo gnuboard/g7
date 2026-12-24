@@ -729,7 +729,8 @@ class PostResource extends BaseApiResource
      *
      * 답변 진입은 쓰기·답변 권한(또는 원글 작성자 예외)만 보므로, 「답변글 작성」만 있고 「글 읽기」가 없는
      * 회원도 이 폼을 연다. 상세와 같게 본문·첨부·링크·추가 항목 값은 읽을 수 있는 사람에게만 싣는다.
-     * 제목·작성자·날짜는 목록 수준 값이라 그대로 둔다. 관리자 화면은 관리자 키로 판정한다(S10).
+     * 제목·작성자·분류·날짜는 목록에서 그 글을 볼 수 있는 사람에게만 싣고, 가렸으면 `title_hidden` 을 함께 싣는다.
+     * 관리자 화면은 관리자 키로 판정한다(S10).
      *
      * @param  Request  $request  요청
      * @return array<string, mixed> 원글 폼 배열
@@ -740,6 +741,13 @@ class PostResource extends BaseApiResource
 
         if ($this->isAdminRequest($request)) {
             return $form;
+        }
+
+        $form['title_hidden'] = ! $this->canSeeReplyParentTitle($this->resource);
+        if ($form['title_hidden']) {
+            foreach (['title', 'author', 'category', 'created_at', 'created_at_formatted'] as $key) {
+                $form[$key] = null;
+            }
         }
 
         // 자기 글 묶음 안의 글은 「본인 글만」 범위에서도 싣는다 — 원글 상세의 답변 목록이 같은 본문을 보인다(D130 유지 결정)

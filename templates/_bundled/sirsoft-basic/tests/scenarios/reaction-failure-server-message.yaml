@@ -1,0 +1,17 @@
+feature: 반응 실패 안내
+
+description: |
+  글·댓글 반응이 실패하면 이유와 상관없이 같은 문구만 보였다. 서버가 준 이유를 보인다.
+
+axes:
+  case:
+    - reaction_failure_shows_server_message
+    - comment_reaction_failure_shows_server_message
+
+effects:
+  - reaction_failure_shows_server_message # 글 반응 실패 이유
+  - comment_reaction_failure_shows_server_message # 댓글 반응 실패 이유
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-reaction-buttons.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/board-comment-reactions.test.tsx

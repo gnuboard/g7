@@ -5,8 +5,8 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\ExchangeAccountingResolver;
 
 /**
  * 교환으로 받은 상품을 반품·환불할 때 돌려줄 「상위 옵션 교환 차액」을 산정합니다. (S2 · Q9)
@@ -22,12 +22,12 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterf
 class ExchangeDifferenceRefundPlanner
 {
     /**
-     * @param  OrderExchangeOptionRepositoryInterface  $exchangeOptionRepository  교환 상품 저장소
+     * @param  ExchangeAccountingResolver  $exchangeAccounting  교환 이력 회계 금액
      * @param  OrderRefundRepositoryInterface  $refundRepository  환불신청서 저장소
      * @param  ClaimPaymentService  $claimPaymentService  클레임 추가결제 서비스
      */
     public function __construct(
-        private OrderExchangeOptionRepositoryInterface $exchangeOptionRepository,
+        private ExchangeAccountingResolver $exchangeAccounting,
         private OrderRefundRepositoryInterface $refundRepository,
         private ClaimPaymentService $claimPaymentService,
     ) {}
@@ -48,38 +48,29 @@ class ExchangeDifferenceRefundPlanner
             $quantities[$id] = ($quantities[$id] ?? 0) + (int) ($item['cancel_quantity'] ?? $item['quantity'] ?? 0);
         }
 
-        // 대상 행을 교환 후속 행으로 거슬러 올린다 — 일부만 반품하면 후속 행이 분할되어 대상이 분할 조각
-        // (source_type=split, 부모=후속 행)이 된다. 수량은 후속 행 단위로 모은다.
-        $byId = $order->options->keyBy(fn ($option) => (int) $option->id);
-        $successorQuantities = [];
-        foreach ($quantities as $id => $quantity) {
-            $row = $byId->get($id);
-            if ($row !== null && ! $row->isExchanged() && $row->parent_option_id && (int) $row->parent_option_id !== $id) {
-                $row = $byId->get((int) $row->parent_option_id);
+        // 대상 행이 거쳐 온 교환을 모두 본다. 일부만 반품하면 교환품이 나뉜 조각이 대상이 되고, 차액을 내고 받은
+        // 교환품을 다시 교환했으면 처음 낸 차액은 앞 교환의 장부에 있다 — 마지막 교환만 보면 그 돈이 돌아가지 않는다.
+        $items = [];
+        $itemQuantities = [];
+        foreach ($this->exchangeAccounting->chains($order, ['orderExchange']) as $rowId => $steps) {
+            foreach ($steps as $exchangeOption) {
+                $itemId = (int) $exchangeOption->id;
+                $items[$itemId] = $exchangeOption;
+                $itemQuantities[$itemId] = ($itemQuantities[$itemId] ?? 0) + ($quantities[$rowId] ?? 0);
             }
-            if ($row === null || ! $row->isExchanged()) {
-                continue;
-            }
-            $successorQuantities[(int) $row->id] = ($successorQuantities[(int) $row->id] ?? 0) + $quantity;
-        }
-        $quantities = $successorQuantities;
-        $successorIds = array_keys($quantities);
-
-        if ($successorIds === []) {
-            return [];
         }
 
         // 교환별 이번 몫 (수량 비례, 상품 차액만)
         $shareByExchange = [];
         $exchanges = [];
-        foreach ($this->exchangeOptionRepository->listByNewOrderOptionIds($successorIds, ['orderExchange']) as $exchangeOption) {
+        foreach ($items as $itemId => $exchangeOption) {
             $difference = (float) $exchangeOption->price_difference;
             $exchangeQuantity = (int) $exchangeOption->exchange_quantity;
-            if ($difference <= 0 || $exchangeQuantity <= 0 || $exchangeOption->orderExchange === null) {
+            $quantity = min($itemQuantities[$itemId], $exchangeQuantity);
+            if ($difference <= 0 || $quantity <= 0 || $exchangeOption->orderExchange === null) {
                 continue;
             }
 
-            $quantity = min($quantities[(int) $exchangeOption->new_order_option_id] ?? 0, $exchangeQuantity);
             $exchangeId = (int) $exchangeOption->order_exchange_id;
             $shareByExchange[$exchangeId] = ($shareByExchange[$exchangeId] ?? 0) + round($difference * $quantity / $exchangeQuantity, 2);
             $exchanges[$exchangeId] = $exchangeOption->orderExchange;

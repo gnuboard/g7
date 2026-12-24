@@ -44,6 +44,34 @@
             ]
         },
         {
+            "id": "policy_super_only_notice",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!_computed.isPluginReadOnly && !!providers?.data && !_computed.isSuperAdmin}}",
+            "props": {
+                "role": "status",
+                "className": "sl-alert-info"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "lock",
+                        "className": "sl:text-blue-600 sl:dark:text-blue-400 sl:flex-shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "sl:text-sm sl:text-blue-800 sl:dark:text-blue-200"
+                    },
+                    "text": "$t:sirsoft-social_login.admin.policy_super_only_notice"
+                }
+            ]
+        },
+        {
             "id": "policy_section",
             "type": "basic",
             "name": "Div",
@@ -138,7 +166,7 @@
                                             "props": {
                                                 "name": "email_conflict_policy",
                                                 "className": "sl:focus:border-transparent",
-                                                "disabled": "{{_computed.isPluginReadOnly}}"
+                                                "disabled": "{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}"
                                             },
                                             "children": [
                                                 {
@@ -398,8 +426,8 @@
                                     "props": {
                                         "type": "checkbox",
                                         "name": "two_factor_enabled",
-                                        "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600",
-                                        "disabled": "{{_computed.isPluginReadOnly}}"
+                                        "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600 sl:disabled:opacity-50 sl:disabled:cursor-not-allowed",
+                                        "disabled": "{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}"
                                     }
                                 },
                                 {
@@ -461,8 +489,8 @@
                                     "props": {
                                         "type": "checkbox",
                                         "name": "allow_admin_social_login",
-                                        "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600",
-                                        "disabled": "{{_computed.isPluginReadOnly}}"
+                                        "className": "sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600 sl:disabled:opacity-50 sl:disabled:cursor-not-allowed",
+                                        "disabled": "{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}"
                                     }
                                 },
                                 {

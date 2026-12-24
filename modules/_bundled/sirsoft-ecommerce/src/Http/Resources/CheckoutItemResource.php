@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 체크아웃 아이템 리소스
@@ -26,7 +28,7 @@ class CheckoutItemResource extends BaseOrderItemResource
      * productCoupons가 제공되면 각 상품에 적용 가능한 쿠폰 목록을 포함합니다.
      *
      * @param  array  $items  TempOrder의 items 배열
-     * @param  array  $calculationItems  계산 결과의 items 배열 (product_option_id로 매칭)
+     * @param  array  $calculationItems  계산 결과의 items 배열 (줄 몫, 주문서 줄과 같은 순서)
      * @param  array  $productCoupons  상품별 적용 가능한 쿠폰 배열 (product_id => coupons)
      * @param  array  $selectedItemCoupons  현재 선택된 상품 쿠폰 (product_option_id => [발급ID, ...]) — 다른 라인 중복 비활성화 계산용
      * @return array 변환된 아이템 배열
@@ -82,21 +84,24 @@ class CheckoutItemResource extends BaseOrderItemResource
             ->get()
             ->keyBy('id');
 
-        // calculationItems를 product_option_id로 인덱싱
+        // 계산 결과는 주문서 줄과 같은 순서다. 순서가 어긋난 줄만 product_option_id 로 찾는다
+        $calculationItems = array_values($calculationItems);
         $calculationByOptionId = [];
         foreach ($calculationItems as $calcItem) {
             $optionId = $calcItem['product_option_id'] ?? null;
             if ($optionId !== null) {
-                $calculationByOptionId[$optionId] = $calcItem;
+                $calculationByOptionId[$optionId] ??= $calcItem;
             }
         }
 
         // 각 아이템 변환
         $result = [];
-        foreach ($items as $item) {
+        foreach (array_values($items) as $line => $item) {
             $product = $products->get($item['product_id']);
             $option = $options->get($item['product_option_id']);
-            $calculation = $calculationByOptionId[$item['product_option_id']] ?? null;
+            $calculation = (string) ($calculationItems[$line]['product_option_id'] ?? '') === (string) $item['product_option_id']
+                ? $calculationItems[$line]
+                : ($calculationByOptionId[$item['product_option_id']] ?? null);
             $coupons = $productCoupons[$item['product_id']] ?? [];
             $currentOptionId = (int) ($item['product_option_id'] ?? 0);
 
@@ -227,6 +232,15 @@ class CheckoutItemResource extends BaseOrderItemResource
             // 할인 정보
             'product_coupon_discount_amount' => $this->roundToBaseCurrency($calculation['product_coupon_discount_amount'] ?? 0),
             'product_coupon_discount_formatted' => $this->formatCurrencyPrice($calculation['product_coupon_discount_amount'] ?? 0, $this->getDefaultCurrencyCode()),
+            // 이 줄에 걸린 상품 쿠폰과 줄 몫 — 같은 옵션이 여러 줄이면 옵션 합계가 아니라 줄마다 나눈 금액이다
+            'applied_coupons' => array_map(fn (array $coupon) => $coupon + [
+                'discount_amount_formatted' => $this->formatCurrencyPrice($coupon['discount_amount'], $this->getDefaultCurrencyCode()),
+            ], LineAmountAllocator::couponShares(
+                $calculation['applied_promotions']['coupons'] ?? [],
+                $calculation['product_coupon_discount_amount'] ?? 0,
+                $calculation['order_coupon_discount_share'] ?? 0,
+                BaseMoney::forBaseCurrency(),
+            )),
             'code_discount_amount' => $this->roundToBaseCurrency($calculation['code_discount_amount'] ?? 0),
             'code_discount_formatted' => $this->formatCurrencyPrice($calculation['code_discount_amount'] ?? 0, $this->getDefaultCurrencyCode()),
             'order_coupon_discount_share' => $this->roundToBaseCurrency($calculation['order_coupon_discount_share'] ?? 0),

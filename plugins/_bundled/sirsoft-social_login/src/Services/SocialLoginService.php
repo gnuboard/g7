@@ -13,6 +13,7 @@ use Plugins\Sirsoft\SocialLogin\Enums\AttemptIntent;
 use Plugins\Sirsoft\SocialLogin\Enums\AttemptOutcome;
 use Plugins\Sirsoft\SocialLogin\Exceptions\SocialFlowException;
 use Plugins\Sirsoft\SocialLogin\Models\SocialAccount;
+use Plugins\Sirsoft\SocialLogin\Support\PrivilegedAccount;
 
 /**
  * 본인이 확인된 회원을 코어 로그인 인계로 넘깁니다.
@@ -42,7 +43,7 @@ class SocialLoginService
     /**
      * 관리자 소셜 로그인 차단 규칙을 적용합니다.
      *
-     * 관리자 판정은 코어 관리자 로그인이 쓰는 `User::isAdmin()` 을 그대로 쓴다(판정식을 따로 두지 않는다).
+     * 관리자 판정은 `PrivilegedAccount` 를 쓴다 — 역할과 권한이 하나도 없는 최고관리자도 막는다.
      *
      * @param  User  $user  회원
      * @return void
@@ -53,7 +54,7 @@ class SocialLoginService
     {
         $allowAdmin = (bool) plugin_setting('sirsoft-social_login', 'allow_admin_social_login', false);
 
-        if (! $allowAdmin && $user->isAdmin()) {
+        if (! $allowAdmin && PrivilegedAccount::is($user)) {
             throw new SocialFlowException('admin_blocked', 403);
         }
     }
@@ -61,8 +62,8 @@ class SocialLoginService
     /**
      * 인계 코드를 발급합니다.
      *
-     * 사이트 설정에서 「소셜 로그인에도 2단계 인증」을 껐으면 인계 컨텍스트에 `skip_two_factor` 를 실어 코어가 2단계
-     * 인증 단계만 건너뛰게 한다(잠금·상태·비밀번호 변경·휴면은 그대로). 가입 직후 로그인도 코어 일반 가입과 같게
+     * 플러그인 설정에서 「소셜 로그인에도 2단계 인증」을 껐으면 인계 컨텍스트에 `skip_two_factor` 를 실어 코어가 2단계
+     * 인증 단계만 건너뛰게 한다(잠금·상태·비밀번호 변경·휴면은 그대로). 관리자 계정에는 이 설정을 적용하지 않는다. 가입 직후 로그인도 코어 일반 가입과 같게
      * 2단계 인증 없이 들어가므로 호출자가 `$skipTwoFactor` 를 켠다.
      *
      * @param  User  $user  회원
@@ -72,7 +73,7 @@ class SocialLoginService
      */
     public function issueHandoff(User $user, string $providerKey, bool $skipTwoFactor = false): string
     {
-        return $this->handoff->issue($user, $this->handoffContext($providerKey, $skipTwoFactor));
+        return $this->handoff->issue($user, $this->handoffContext($user, $providerKey, $skipTwoFactor));
     }
 
     /**
@@ -88,23 +89,24 @@ class SocialLoginService
      */
     public function issueHandoffTicket(User $user, string $providerKey, bool $skipTwoFactor = false): HandoffTicket
     {
-        return $this->handoff->issueTicket($user, $this->handoffContext($providerKey, $skipTwoFactor));
+        return $this->handoff->issueTicket($user, $this->handoffContext($user, $providerKey, $skipTwoFactor));
     }
 
     /**
      * 인계 컨텍스트를 만듭니다.
      *
+     * @param  User  $user  회원 (관리자 계정은 플러그인 설정으로 2단계 인증을 건너뛰지 못한다)
      * @param  string  $providerKey  제공자 키
      * @param  bool  $skipTwoFactor  2단계 인증을 건너뛸지
      * @return array{login_method: string, skip_two_factor: bool} 컨텍스트
      */
-    private function handoffContext(string $providerKey, bool $skipTwoFactor): array
+    private function handoffContext(User $user, string $providerKey, bool $skipTwoFactor): array
     {
         $twoFactorEnabled = (bool) plugin_setting('sirsoft-social_login', 'two_factor_enabled', true);
 
         return [
             'login_method' => 'social:'.$providerKey,
-            'skip_two_factor' => $skipTwoFactor || ! $twoFactorEnabled,
+            'skip_two_factor' => $skipTwoFactor || (! $twoFactorEnabled && ! PrivilegedAccount::is($user)),
         ];
     }
 

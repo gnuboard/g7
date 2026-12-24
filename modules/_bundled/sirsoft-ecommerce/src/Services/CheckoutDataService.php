@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
+use Modules\Sirsoft\Ecommerce\DTO\ItemCalculation;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
@@ -14,7 +15,9 @@ use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Resources\CheckoutItemResource;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
 use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 
@@ -107,6 +110,8 @@ class CheckoutDataService
         $calculationArray = $calculation instanceof OrderCalculationResult
             ? $calculation->toArray()
             : $calculation;
+        // 같은 옵션이 여러 줄이면 계산 결과의 줄마다 옵션 합계가 실려 있다 — 화면·쿠폰 조건·할인 합계는 줄 몫으로 본다
+        $calculationArray['items'] = $this->splitLineAmounts($calculationArray['items'] ?? []);
 
         // 회원인 경우 쿠폰/마일리지 조회
         $availableCoupons = [];
@@ -228,7 +233,7 @@ class CheckoutDataService
         $hidden = array_filter($calculation['items'] ?? [], fn (array $item): bool => in_array($item['product_id'] ?? null, $productIds));
         $calculation['items'] = [
             ...array_map(fn (array $item): array => array_intersect_key($item, $identity) + $blank($item), array_values($hidden)),
-            ...$this->calculateLinesExcept($productIds, $tempOrder, $userId),
+            ...$this->splitLineAmounts($this->calculateLinesExcept($productIds, $tempOrder, $userId)),
         ];
         foreach (['summary', 'promotions'] as $section) {
             if (is_array($calculation[$section] ?? null)) {
@@ -241,6 +246,35 @@ class CheckoutDataService
         }
 
         return $calculation;
+    }
+
+    /**
+     * 같은 상품옵션이 여러 줄인 계산 결과를 줄 몫으로 나눕니다 — 줄이 하나인 옵션은 그대로 둔다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  계산 결과 줄 (옵션 합계)
+     * @return array<int, array<string, mixed>> 같은 순서의 줄 몫
+     */
+    private function splitLineAmounts(array $items): array
+    {
+        $items = array_values($items);
+        $lineCounts = array_count_values(array_map('strval', array_column($items, 'product_option_id')));
+        if ($lineCounts === [] || max($lineCounts) === 1) {
+            return $items;
+        }
+
+        $lines = LineAmountAllocator::forResult(
+            new OrderCalculationResult(items: array_map(ItemCalculation::fromArray(...), $items)),
+            BaseMoney::forBaseCurrency(),
+            $this->userMileageService->earnRounding(),
+        );
+        foreach ($lines as $index => $line) {
+            if ($lineCounts[(string) $line->productOptionId] > 1) {
+                $line->multiCurrency = $this->orderCalculationService->buildItemMultiCurrency($line);
+                $items[$index] = $line->toArray() + $items[$index];
+            }
+        }
+
+        return $items;
     }
 
     /**
@@ -266,7 +300,7 @@ class CheckoutDataService
             shippingAddress: $address !== null ? ShippingAddress::fromArray($address) : null,
             userId: $userId,
             paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
-            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            device: DiscountContext::requestDevice(),
         ))->toArray()['items'] ?? [];
     }
 

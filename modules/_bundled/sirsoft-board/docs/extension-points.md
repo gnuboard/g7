@@ -574,6 +574,7 @@ class LanguageBoardListener implements HookListenerInterface
 | `sirsoft-ecommerce.inquiry.get_settings` | filter | `EcommerceInquiryHookListener` | `getBoardSettings` | 10 |
 | `sirsoft-ecommerce.inquiry.purge_sample_posts` | filter | `EcommerceInquiryHookListener` | `purgeSamplePosts` | 10 |
 | `sirsoft-ecommerce.inquiry.seed_sample_post` | filter | `EcommerceInquiryHookListener` | `seedSamplePost` | 10 |
+| `sirsoft-ecommerce.inquiry.sync_secret` | filter | `EcommerceInquiryHookListener` | `syncSecret` | 10 |
 | `sirsoft-ecommerce.inquiry.update` | filter | `EcommerceInquiryHookListener` | `updatePost` | 10 |
 | `sirsoft-ecommerce.inquiry.update_reply` | filter | `EcommerceInquiryHookListener` | `updateReplyPost` | 10 |
 | `sirsoft-gdpr.necessary_storage.filter_provided_keys` | filter | `ProvideNecessaryStorageKeysListener` | `provide` | 10 |
@@ -591,8 +592,8 @@ class LanguageBoardListener implements HookListenerInterface
 두 번 저장하므로 넣지 않습니다. `sirsoft-ckeditor5.image.filter_reference_sources` 구독은
 board 글 본문(HTML 에디터)에 삽입된 이미지가 삭제 시 함께 정리되도록 참조 소스 목록에 게시글을
 등록하는 자리입니다. `sirsoft-ecommerce.inquiry.*` 는 이커머스 "상품 문의"가 board 의
-Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 정의하고 board 가 답합니다. 운영 경로 8개
-(`create`·`update`·`delete`·`update_reply`·`delete_reply`·`get_by_ids`·`get_settings`·`count_replies`)와
+Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 정의하고 board 가 답합니다. 운영 경로 9개
+(`create`·`update`·`delete`·`update_reply`·`delete_reply`·`get_by_ids`·`get_settings`·`count_replies`·`sync_secret`)와
 이커머스 샘플 시더 전용 2개(`seed_sample_post`·`purge_sample_posts`)입니다.
 
 두 모듈은 서로를 의존성으로 선언하지 않으므로 **각자 자기 것만 씁니다.** board 가 훅에 답하다 실패하면
@@ -763,7 +764,7 @@ public function duplicate(Post $copy, Post $source, string $sourceSlug, string $
 | `BoardScopeLedgerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/BoardScopeLedgerListener.php` |
 | `Ckeditor5ReferenceSourcesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/Ckeditor5ReferenceSourcesListener.php` |
 | `CommentReplySyncListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/CommentReplySyncListener.php` |
-| `EcommerceInquiryHookListener` | 11개 | 명시 등록 | ✅ | `src/Listeners/EcommerceInquiryHookListener.php` |
+| `EcommerceInquiryHookListener` | 12개 | 명시 등록 | ✅ | `src/Listeners/EcommerceInquiryHookListener.php` |
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `GuestAuthorFieldDefinitionListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/GuestAuthorFieldDefinitionListener.php` |
 | `PostAttachmentCountSyncListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PostAttachmentCountSyncListener.php` |
@@ -885,6 +886,7 @@ props 계약:
 | 미들웨어 | 부착 대상(targets) | 우선순위 |
 |---|---|---|
 | `EnsureBoardExists` | `api.modules.sirsoft-board.boards.posts.*`, `api.modules.sirsoft-board.boards.comments.*`, `api.modules.sirsoft-board.boards.attachments.*`, `api.modules.sirsoft-board.boards.attachment.*`, `api.modules.sirsoft-board.boards.content-media.*`, `api.modules.sirsoft-board.admin.board.*` | - |
+| `EnsureBoardActive` | `api.modules.sirsoft-board.boards.posts.store`, `api.modules.sirsoft-board.boards.posts.update`, `api.modules.sirsoft-board.boards.posts.destroy`, `api.modules.sirsoft-board.boards.posts.comments.store`, `api.modules.sirsoft-board.boards.posts.comments.update`, `api.modules.sirsoft-board.boards.posts.comments.destroy`, `api.modules.sirsoft-board.boards.comments.verify-password`, `api.modules.sirsoft-board.boards.posts.react`, `api.modules.sirsoft-board.boards.comments.react`, `api.modules.sirsoft-board.boards.posts.reports.store`, `api.modules.sirsoft-board.boards.comments.reports.store`, `api.modules.sirsoft-board.boards.posts.scrap.toggle`, `api.modules.sirsoft-board.boards.attachments.upload`, `api.modules.sirsoft-board.boards.attachments.reorder`, `api.modules.sirsoft-board.boards.attachments.destroy`, `api.modules.sirsoft-board.boards.content-media.upload`, `api.modules.sirsoft-board.boards.content-media.target` | - |
 | `RewriteBoardReadDenial` | `api.modules.sirsoft-board.boards.posts.index`, `api.modules.sirsoft-board.boards.posts.show` | - |
 | `EnsureBoardGroupAccess` | `api.modules.sirsoft-board.boards.show`, `api.modules.sirsoft-board.boards.posts.*`, `api.modules.sirsoft-board.boards.comments.*`, `api.modules.sirsoft-board.boards.attachments.*`, `api.modules.sirsoft-board.boards.attachment.download`, `api.modules.sirsoft-board.boards.content-media.*` | - |
 | `EnsurePostWriteOrReply` | `api.modules.sirsoft-board.boards.posts.store`, `api.modules.sirsoft-board.boards.posts.update`, `api.modules.sirsoft-board.boards.posts.destroy`, `api.modules.sirsoft-board.boards.posts.verify-password-for-modify` | - |
@@ -892,9 +894,13 @@ props 계약:
 <!-- @generated:middleware END -->
 
 <!-- @intent START -->
-공개 API 라우트(`optional.sanctum`)와 관리자 API 라우트(코어 `auth`+권한 미들웨어)는 전부
-코어가 이미 등록한 미들웨어로 충분합니다. board 만의 요청 전처리(예: 게시판별 rate limit)가
-필요해지면 이 자리에 선언형으로 추가하되, 대상(targets)을 명시해 자기 라우트에만 부착합니다.
+`EnsureBoardActive` 는 사용하지 않는(비활성) 게시판의 사용자 쓰기 요청을 404 로 막습니다. 글·댓글·반응·신고·
+스크랩뿐 아니라 첨부 올리기·순서·삭제(`attachments.*`)와 본문 미디어 올리기도 대상입니다. 관리자 라우트와 상품 문의
+API(이커머스 모듈)는 대상이 아니므로 문의 게시판이 비활성이어도 문의 작성은 됩니다. 다만 상품 문의 창에서 게시판 첨부
+주소를 직접 부르는 외부 템플릿은 그 게시판이 비활성이면 **첨부만 404** 가 됩니다(기본 템플릿의 문의 창은 이 주소를 쓰지
+않습니다). 새 사용자 쓰기 라우트를 더하면 대상에 넣거나 `InactiveBoardWriteLedgerTest` 에 예외 사유를 적습니다.
+
+그 밖의 요청 전처리(예: 게시판별 rate limit)가 필요해지면 이 자리에 선언형으로 추가하되, 대상(targets)을 명시해 자기 라우트에만 부착합니다.
 <!-- @intent END -->
 
 ## 브로드캐스트 채널

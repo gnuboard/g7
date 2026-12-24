@@ -9,11 +9,17 @@ use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimChargeMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimReasonFaultTypeEnum;
+use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\ExchangeStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimReason;
+use Modules\Sirsoft\Ecommerce\Models\Coupon;
+use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
@@ -443,5 +449,44 @@ trait BuildsClaimFlowOrders
         }
 
         return [$order->fresh(['options', 'shippings', 'payments']), $exchange->fresh(['exchangeOptions'])];
+    }
+
+    /**
+     * 주문이 실제로 쓴 쿠폰을 만들어 주문에 붙입니다 — 최소 주문금액이 커서 재계산에서는 탈락합니다. (= 취소·반품·환불의 복원 대상)
+     *
+     * 복원 대상은 그 주문이 쥔 발급분뿐이라, 없는 발급 번호로는 복원 경로를 탈 수 없다.
+     *
+     * @param  Order  $order  쿠폰을 쓴 주문
+     * @return CouponIssue 사용됨 상태의 발급 행
+     */
+    protected function attachUsedCoupon(Order $order): CouponIssue
+    {
+        $coupon = Coupon::create([
+            'name' => ['ko' => '조건이 사라질 쿠폰', 'en' => 'Coupon to be dropped'],
+            'description' => ['ko' => '테스트 쿠폰', 'en' => 'Test coupon'],
+            'target_type' => CouponTargetType::ORDER_AMOUNT,
+            'discount_type' => CouponDiscountType::FIXED,
+            'discount_value' => 1000,
+            'min_order_amount' => 90000000,
+            'target_scope' => CouponTargetScope::ALL,
+            'is_combinable' => true,
+            'valid_from' => now()->subDay(),
+            'valid_to' => now()->addDays(30),
+        ]);
+
+        $issue = CouponIssue::create([
+            'coupon_id' => $coupon->id,
+            'user_id' => $order->user_id ?? User::factory()->create()->id,
+            'coupon_code' => 'CF'.uniqid(),
+            'status' => CouponIssueRecordStatus::USED,
+            'issued_at' => now(),
+            'used_at' => now(),
+            'expired_at' => now()->addDays(30),
+            'order_id' => $order->id,
+        ]);
+
+        $order->forceFill(['promotions_applied_snapshot' => ['coupon_issue_ids' => [$issue->id]]])->save();
+
+        return $issue;
     }
 }

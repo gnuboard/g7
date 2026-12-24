@@ -144,13 +144,14 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | is_shippable_to_selected_country | boolean | `true` | 선택된 배송국가로 이 상품이 배송 가능한지 |
 | is_phone_inquiry | boolean | `false` | 전화 문의 상품인지. `true` 면 이 라인과 합계의 금액 키가 모두 `null` 이고, 쿠폰 오류(`validation_errors`)는 사유만 남으며, 마일리지를 쓸 수 없다. 이 주문서로 주문하면 422(`cart_unavailable`, 사유 `phone_inquiry`)다 |
 | time_sale_remaining | integer\|null | `3` | 한정 수량 타임세일 남은 수량(1.5.0) = 세일 수량 − 할인 사용 원장 활성 사용량. 이 줄에 그 세일 할인이 들어갔을 때만 싣고 아니면 `null` — 화면 「남은 수량 3」 |
-| subtotal | integer | `10000` | 표시 소계 = (옵션 판매가 + 추가옵션 단가 합계) × 수량 |
+| subtotal | integer | `10000` | 이 줄의 표시 소계 = (옵션 판매가 + 추가옵션 단가 합계) × 수량. 같은 옵션을 여러 줄로 담아도 줄의 몫만 싣는다 — 할인·적립·결제금액 칸도 같다 |
 | subtotal_formatted | string | `10,000원` | 소계 통화 포맷 |
 | multi_currency_subtotal | object | `{"KRW":{...}}` | 소계 다통화 환산 |
 | unit_price | integer | `10000` | 계산 기준 단가 |
 | unit_price_formatted | string | `10,000원` | 단가 통화 포맷 |
 | product_coupon_discount_amount | integer | `0` | 상품 쿠폰 할인액 |
 | product_coupon_discount_formatted | string | `0원` | 상품 쿠폰 할인액 포맷 |
+| applied_coupons | array | `[{"coupon_issue_id":9,"name":"2,000원 할인","target_type":"product_amount","discount_amount":2000,"discount_amount_formatted":"2,000원"}]` | 이 줄에 걸린 쿠폰과 줄이 받은 할인액(1.5.0). 같은 옵션을 여러 줄로 담아도 줄의 몫이며, 상품 쿠폰 금액의 합은 `product_coupon_discount_amount` 와 같다. 걸린 쿠폰이 없으면 빈 배열, 전화 문의 상품이면 `null` |
 | code_discount_amount | integer | `0` | 할인코드 할인액 |
 | code_discount_formatted | string | `0원` | 할인코드 할인액 포맷 |
 | order_coupon_discount_share | integer | `0` | 주문 쿠폰 할인의 이 라인 분담액 |
@@ -173,10 +174,10 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
-| items | array | `[...]` | 라인별 계산 결과 |
+| items | array | `[...]` | 라인별 계산 결과. 같은 옵션을 여러 줄로 담으면 줄마다 그 옵션의 합계가 실린다(계산 단위가 옵션이다). 줄 몫은 위 `items[]` 의 금액 칸을 쓴다 |
 | summary | object | `{...}` | 합계 정보 (`Summary::toArray()` — 아래 표) |
 | promotions | object | `{...}` | 실제 적용된 프로모션 요약 (상품/주문 프로모션 분리 + `coupon_issue_ids` / `item_coupons` / `discount_code` 평탄 키) |
-| validation_errors | array | `[]` | 쿠폰 검증 오류 목록 |
+| validation_errors | array | `[]` | 쿠폰 검증 오류 목록. `message` 는 번역된 글이 아니라 번역 키다 — 오류 종류는 `code` 로 가리고 문구는 화면이 만든다 |
 | metadata | object | `{}` | 계산 메타데이터 (비어 있으면 생략). 1.5.0 부터 아래 키가 함께 온다 — 주문 생성이 이 값을 주문의 정책 스냅샷으로 저장한다 |
 | metadata.calculation_version | integer | `2` | 계산 판. 1.5.0 계산(판매가 할인·주문쿠폰·적립금을 과세 확정 전에 반영)은 `2` |
 | metadata.payment_method_affects_price | boolean | `false` | 결제수단 조건이 걸린 판매가 할인 규칙이나 자동 적용 쿠폰이 있어 결제수단에 따라 금액이 바뀌는지(지금 고른 수단이 조건을 채우는지와 무관). `true` 면 화면은 결제수단을 바꿀 때마다 `PUT /checkout` 으로 다시 계산해야 한다 |

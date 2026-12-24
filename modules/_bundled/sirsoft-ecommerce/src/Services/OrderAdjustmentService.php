@@ -13,17 +13,17 @@ use Modules\Sirsoft\Ecommerce\DTO\OrderAdjustment;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ReactivationRecalcResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Enums\RefundPriorityEnum;
-use Modules\Sirsoft\Ecommerce\Enums\RefundSourceTypeEnum;
-use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeOptionRepositoryInterface;
-use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\ExchangeAccountingResolver;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\CalculationSnapshotPresenter;
 use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
@@ -54,121 +54,122 @@ class OrderAdjustmentService
      * @param  CurrencyConversionService  $currencyService  통화 변환 서비스
      * @param  CouponIssueRepositoryInterface  $couponIssueRepository  쿠폰 발급 Repository
      * @param  CalculationSnapshotPresenter  $snapshotPresenter  비교 스냅샷 표시 재료(정가 합계·다통화 줄) 단일 출처
-     * @param  OrderExchangeOptionRepositoryInterface  $exchangeOptionRepository  교환 신청상품 Repository (후속 행 회계 단가 판정)
-     * @param  OrderRefundRepositoryInterface  $refundRepository  환불신청서 Repository (교환 차액 환불 여부 판정)
+     * @param  ExchangeAccountingResolver  $exchangeAccounting  교환 이력 회계 금액 (교환품의 재계산·재교환 기준)
      */
     public function __construct(
         protected OrderCalculationService $calculationService,
         protected CurrencyConversionService $currencyService,
         protected CouponIssueRepositoryInterface $couponIssueRepository,
         protected CalculationSnapshotPresenter $snapshotPresenter,
-        protected OrderExchangeOptionRepositoryInterface $exchangeOptionRepository,
-        protected OrderRefundRepositoryInterface $refundRepository,
+        protected ExchangeAccountingResolver $exchangeAccounting,
     ) {}
 
     /**
-     * 그 주문의 후속 행 회계 단가 오버라이드를 한 번에 구합니다.
+     * 이 주문상품 1개가 원 결제에서 차지하는 금액을 돌려줍니다. (취소·반품이 돌려줄 기준)
      *
-     * 재계산(`buildRecalcInput()`)과 취소 장부(`buildAdjustedItems()`)는 **같은 단가**를 봐야
-     * 한다 — 두 값이 갈라지면 재계산이 본 금액과 장부에 적힌 금액이 어긋나 S3-D3 과 같은 종류의
-     * 금액 오류가 조용히 되살아난다. 종전에는 두 메서드가 후속 행 id 산출식까지 각자 복제해
-     * 갖고 있어 한쪽만 고치면 그대로 갈라지는 구조였고, 주문당 리포지토리 조회도 2회였다.
-     * 그래서 `calculate()` 가 한 번 구해 두 곳에 인자로 넘긴다.
+     * 교환으로 싼 상품을 받고 차액을 환불받은 행은 저장된 금액이 원래 상품 값이라 그대로 쓰면 이미 돌려준 차액이
+     * 또 나간다. 더 낸 차액은 클레임 추가결제 장부에 있으므로 여기에 넣지 않는다.
      *
-     * @param  Order  $order  주문 (options 로드됨)
-     * @return array<int, array{option_snapshot: array, unit_price: float}> 후속 행 id → 오버라이드
+     * @param  OrderOption  $option  주문상품
+     * @return array{unit_price: float, additional_options_total: float} 1개 금액
      */
-    private function resolveSuccessorOverrides(Order $order): array
+    public function accountingUnitAmounts(OrderOption $option): array
     {
-        $exchangedSourceIds = $order->options
-            ->filter(fn ($option) => $option->option_status === OrderStatusEnum::EXCHANGED)
-            ->pluck('id')
-            ->all();
+        $ledger = $this->accountingOf($option)['ledger'] ?? null;
 
-        $successorIds = $order->options
-            ->filter(fn ($option) => $option->isExchanged() && in_array((int) $option->source_option_id, $exchangedSourceIds, true))
-            ->pluck('id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
-
-        return $this->successorAccountingOverrides($order, $successorIds);
+        return [
+            'unit_price' => (float) ($ledger['unit_price'] ?? $option->unit_price),
+            'additional_options_total' => (float) ($ledger['additional_total'] ?? $option->additional_options_total ?? 0),
+        ];
     }
 
     /**
-     * 교환 후속 행의 **회계 단가** 오버라이드를 만듭니다.
+     * 이 주문상품을 다시 교환할 때 새 상품과 견줄 1개 금액을 돌려줍니다.
      *
-     * 후속 행(`source_type=exchange`)은 설계대로 원 행의 금액·스냅샷 가격을 승계한다(2026-08-22 판정 1)
-     * — 그래야 교환 뒤 **다른 상품**의 부분취소가 정확하다. 그런데 저가 옵션으로 바꾼 교환은 차액을
-     * 교환 발 환불신청서로 이미 돌려주므로, 후속 행 **자신**을 취소할 때까지 승계 단가로 세면 그
-     * 차액이 두 번 나간다(2026-09-17 실측 주문 1497: 29,000 → 24,000 교환·5,000 환불 뒤 후속 행 취소
-     * 환불액 29,000). 재계산에서만 후속 행을 신규 옵션 단가로 본다 — 저장 컬럼은 건드리지 않는다.
+     * 지금 갖고 있는 상품에 실제로 낸 금액이다 — 돌려받은 차액은 빠지고 더 낸 차액은 들어간다.
      *
-     * 적용 조건은 셋을 모두 만족할 때뿐이다: ① 원 행이 교환완료(회계 주체가 후속 행) ② 옵션 차액이
-     * 음수 ③ 그 차액의 환불신청서가 있고 반려·철회되지 않았다(「접수하지 않음」으로 완료했으면 차액이
-     * 돌아가지 않았으므로 승계 단가가 맞다). 양수 차액(추가결제)은 별도 장부(클레임 결제)라 손대지 않는다.
-     *
-     * @param  Order  $order  주문 (options 로드됨)
-     * @param  array<int, int>  $successorIds  회계 주체인 후속 행 id
-     * @return array<int, array{option_snapshot: array, unit_price: float}> 후속 행 id → 오버라이드
+     * @param  OrderOption  $option  주문상품
+     * @return array{unit_price: float, additional_options_total: float} 1개 금액
      */
-    private function successorAccountingOverrides(Order $order, array $successorIds): array
+    public function exchangeUnitAmounts(OrderOption $option): array
     {
-        if ($successorIds === []) {
-            return [];
+        $current = $this->accountingOf($option)['current'] ?? null;
+
+        return [
+            'unit_price' => (float) ($current['unit_price'] ?? $option->unit_price),
+            'additional_options_total' => (float) ($current['additional_total'] ?? $option->additional_options_total ?? 0),
+        ];
+    }
+
+    /**
+     * 주문상품 한 행의 교환 회계 금액을 찾습니다. (교환과 무관한 행은 조회 없이 null)
+     *
+     * @param  OrderOption  $option  주문상품
+     * @return array<string, mixed>|null 회계 금액
+     */
+    private function accountingOf(OrderOption $option): ?array
+    {
+        $order = $option->order;
+        if ($order === null || (! $option->isExchanged() && $option->parent_option_id === null)) {
+            return null;
         }
 
+        return $this->exchangeAccounting->resolve($order->loadMissing('options'))[(int) $option->id] ?? null;
+    }
+
+    /**
+     * 차액을 돌려준 교환품의 재계산 단가·추가옵션을 만듭니다.
+     *
+     * 교환품 행(`source_type=exchange`)은 설계대로 원 행의 금액·스냅샷 가격을 승계한다(2026-08-22 판정 1)
+     * — 그래야 교환 뒤 **다른 상품**의 부분취소가 정확하다. 그런데 저가 옵션으로 바꾼 교환은 차액을
+     * 교환 발 환불신청서로 이미 돌려주므로, 교환품 **자신**을 취소할 때까지 승계 금액으로 세면 그
+     * 차액이 두 번 나간다(2026-09-17 실측 주문 1497: 29,000 → 24,000 교환·5,000 환불 뒤 후속 행 취소
+     * 환불액 29,000). 재계산에서만 회계 금액으로 본다 — 저장 컬럼은 건드리지 않는다. 언제 반영하는지는
+     * `ExchangeAccountingResolver` 가 정한다.
+     *
+     * 재계산(`buildRecalcInput()`)과 취소 장부(`buildAdjustedItems()`)가 같은 값을 보도록 `calculate()` 가 한 번
+     * 구해 두 곳에 넘긴다.
+     *
+     * @param  Order  $order  주문 (options 로드됨)
+     * @return array<int, array{option_snapshot: array, additional_options_snapshot: array, unit_price: float, additional_options_total: float}> 주문상품 행 ID → 재계산 금액
+     */
+    private function resolveSuccessorOverrides(Order $order): array
+    {
         $overrides = [];
-        $refundedExchangeIds = [];
 
-        foreach ($this->exchangeOptionRepository->listByNewOrderOptionIds($successorIds) as $exchangeItem) {
-            if ((float) $exchangeItem->price_difference >= 0 || $exchangeItem->new_unit_price === null) {
+        foreach ($this->exchangeAccounting->resolve($order) as $rowId => $accounting) {
+            $ledger = $accounting['ledger'];
+            if ($ledger === null) {
                 continue;
             }
 
-            $exchangeId = (int) $exchangeItem->order_exchange_id;
+            $row = $order->options->find($rowId);
+            $snapshot = $row->option_snapshot ?? [];
 
-            if (! array_key_exists($exchangeId, $refundedExchangeIds)) {
-                $refundedExchangeIds[$exchangeId] = $this->refundRepository
-                    ->listBySource(RefundSourceTypeEnum::EXCHANGE->value, $exchangeId)
-                    ->contains(fn ($refund) => ! in_array($refund->refund_status, [RefundStatusEnum::REJECTED, RefundStatusEnum::WITHDRAWN], true));
-            }
-
-            if (! $refundedExchangeIds[$exchangeId]) {
-                continue;
-            }
-
-            $successor = $order->options->find((int) $exchangeItem->new_order_option_id);
-
-            if (! $successor) {
-                continue;
-            }
-
-            $newSnapshot = is_array($exchangeItem->new_option_snapshot) ? $exchangeItem->new_option_snapshot : [];
-            $snapshot = $successor->option_snapshot ?? [];
-
-            // 표시 축(정가·판매가)은 신규 옵션 값으로 — 정체(옵션명·SKU 등)는 후속 행 스냅샷 그대로.
+            // 표시 축(정가·판매가)은 신규 옵션 값으로 — 정체(옵션명·SKU 등)는 교환품 행 스냅샷 그대로.
+            $newSnapshot = is_array($accounting['item']?->new_option_snapshot) ? $accounting['item']->new_option_snapshot : [];
             foreach (['list_price', 'selling_price'] as $key) {
                 if (array_key_exists($key, $newSnapshot)) {
                     $snapshot[$key] = $newSnapshot[$key];
                 }
             }
-
             if (! array_key_exists('selling_price', $newSnapshot)) {
-                $snapshot['selling_price'] = (float) $exchangeItem->new_unit_price;
+                $snapshot['selling_price'] = $ledger['unit_price'];
             }
 
             // 엔진 단가는 `product_snapshot.selling_price + option_snapshot.price_adjustment` 다
             // (`SnapshotProductOption::getSellingPrice()`). 신규 옵션의 조정액을 그대로 복사하면
-            // 교환 신청 시점에 상품가가 바뀐 주문에서 엔진 단가가 `new_unit_price`(현재 상품가
-            // 기준)와 어긋나, 후속 행을 취소할 때 그 차이만큼 덜(또는 더) 환불된다. 치환 패스
-            // (`applySubstitutions()`)와 같은 식으로 조정액을 역산해 엔진 단가 == 신규 단가로
-            // 맞춘다(validate P2 3).
-            $snapshot['price_adjustment'] = (float) $exchangeItem->new_unit_price
-                - (float) (($successor->product_snapshot ?? [])['selling_price'] ?? 0);
+            // 교환 신청 시점에 상품가가 바뀐 주문에서 엔진 단가가 회계 단가와 어긋나, 교환품을 취소할 때
+            // 그 차이만큼 덜(또는 더) 환불된다. 치환 패스(`applySubstitutions()`)와 같은 식으로 조정액을
+            // 역산한다(validate P2 3).
+            $snapshot['price_adjustment'] = $ledger['unit_price']
+                - (float) (($row->product_snapshot ?? [])['selling_price'] ?? 0);
 
-            $overrides[(int) $successor->id] = [
+            $overrides[(int) $rowId] = [
                 'option_snapshot' => $snapshot,
-                'unit_price' => (float) $exchangeItem->new_unit_price,
+                'additional_options_snapshot' => $ledger['additional_snapshot'],
+                'unit_price' => $ledger['unit_price'],
+                'additional_options_total' => $ledger['additional_total'],
             ];
         }
 
@@ -357,7 +358,7 @@ class OrderAdjustmentService
         $restoredCouponIssueIds = $this->detectRestoredCoupons($order, $recalcResult);
 
         // 11. 복원 쿠폰 상세 정보 구성
-        $restoredCoupons = $this->buildRestoredCouponsInfo($restoredCouponIssueIds, $order->currency_snapshot);
+        $restoredCoupons = $this->buildRestoredCouponsInfo($restoredCouponIssueIds, $order);
 
         // 12. 배송비 정책별 상세
         $shippingDetails = $this->buildShippingDetails($order, $recalcResult, $priorResult);
@@ -877,7 +878,7 @@ class OrderAdjustmentService
                 'order_option_id' => (int) $orderOptionId,
                 'quantity' => (int) ($substitution['quantity'] ?? 0),
                 'product_option_id' => isset($substitution['product_option_id']) ? (int) $substitution['product_option_id'] : null,
-                'unit_price' => (float) $option->unit_price,
+                'unit_price' => $this->exchangeUnitAmounts($option)['unit_price'],
                 'new_unit_price' => (float) ($substitution['unit_price'] ?? 0),
                 'line_key' => self::substitutionLineKey((int) $orderOptionId),
                 'option_label' => $this->localizedText($optionSnapshot['option_value'] ?? null)
@@ -999,7 +1000,7 @@ class OrderAdjustmentService
                 'quantity' => $remainingQty,
                 'product_snapshot' => $option->product_snapshot,
                 'option_snapshot' => $optionSnapshot,
-                'additional_options_snapshot' => $option->additional_options_snapshot,
+                'additional_options_snapshot' => $successorOverrides[(int) $optionId]['additional_options_snapshot'] ?? $option->additional_options_snapshot,
             ]);
             $lineOrderOptionIds[] = (int) $optionId;
         }
@@ -1211,7 +1212,7 @@ class OrderAdjustmentService
         float $additionalCharges = 0,
         array $successorOverrides = [],
     ): AdjustmentResult {
-        // 취소 장부의 취소액은 부분취소(`buildAdjustedItems()`)와 같은 **할인 전 단가 × 수량**이다.
+        // 취소 장부의 취소액은 부분취소(`buildAdjustedItems()`)와 같은 **할인 전 (단가 + 추가옵션) × 수량**이다.
         // 환불 상세 행(`RefundExecutionService::buildRefundOptionRows()`)이 이 값을 정가로 보고 원 행의
         // 할인 비율을 뺀다 — 여기서 할인 반영 후 금액(`subtotal_paid_amount`)을 적으면 할인이 두 번
         // 빠져, 쿠폰 주문 전체취소의 행 환불액 합계가 신청서 총액보다 할인만큼 모자랐다(S3-D3).
@@ -1220,7 +1221,7 @@ class OrderAdjustmentService
             if ($option->option_status === OrderStatusEnum::CANCELLED) {
                 continue;
             }
-            $unitPrice = $successorOverrides[(int) $option->id]['unit_price'] ?? (float) $option->unit_price;
+            $unitPrice = $this->ledgerUnitTotal($option, $successorOverrides);
             $adjustedItems[] = [
                 'order_option_id' => $option->id,
                 'cancel_quantity' => $option->quantity,
@@ -1228,11 +1229,11 @@ class OrderAdjustmentService
             ];
         }
 
-        // 모든 쿠폰 복원
+        // 이 주문이 쥔 쿠폰을 모두 복원
         $restoredCouponIds = [];
         $promoSnapshot = $order->promotions_applied_snapshot ?? [];
         if (! empty($promoSnapshot['coupon_issue_ids'])) {
-            $restoredCouponIds = $promoSnapshot['coupon_issue_ids'];
+            $restoredCouponIds = $this->couponsHeldByOrder($order, $promoSnapshot['coupon_issue_ids']);
         }
 
         // 환불 우선순위 기반 배분 (전량 제외 시)
@@ -1286,7 +1287,7 @@ class OrderAdjustmentService
         $remainingPointsBalance = $this->remainingPointsBalance($order, $remainingPoints, $refundPointsAmount);
 
         // 복원 쿠폰 상세 정보
-        $restoredCoupons = $this->buildRestoredCouponsInfo($restoredCouponIds, $order->currency_snapshot);
+        $restoredCoupons = $this->buildRestoredCouponsInfo($restoredCouponIds, $order);
 
         // 배송비 정책별 상세 (전체취소: 원 주문 측 배송비 전부가 차액) — 정책별 한 줄
         //
@@ -1563,7 +1564,7 @@ class OrderAdjustmentService
      * 결과에도 없다.
      *
      * @param  Order  $order  주문
-     * @param  array<int, array{item: ItemCalculation, amounts: array<string, int|float>}>  $rowAllocation  행 몫 (allocateRecalcToRows)
+     * @param  array<int, array{item: ItemCalculation, amounts: array<string, int|float>, records: array{sale_discounts: array, grade_earn_bonus: array|null}}>  $rowAllocation  행 몫 (allocateRecalcToRows)
      * @return array [order_option_id => update_data]
      */
     private function buildOptionUpdates(Order $order, array $rowAllocation): array
@@ -1589,11 +1590,11 @@ class OrderAdjustmentService
             $amounts = $allocation['amounts'];
             // 적용 기록 — 쿠폰(키 단위) + 판매가 할인 줄·등급 추가 적립. 다음 부분취소가 이 값으로 다시 계산한다.
             $promotionSnapshot = $allocation['item']->appliedPromotions?->toArray() ?? [];
-            if (($allocation['item']->saleDiscounts ?? []) !== []) {
-                $promotionSnapshot['sale_discounts'] = $allocation['item']->saleDiscounts;
+            if ($allocation['records']['sale_discounts'] !== []) {
+                $promotionSnapshot['sale_discounts'] = $allocation['records']['sale_discounts'];
             }
-            if (isset($allocation['item']->metadata['grade_earn_bonus'])) {
-                $promotionSnapshot['grade_earn_bonus'] = $allocation['item']->metadata['grade_earn_bonus'];
+            if ($allocation['records']['grade_earn_bonus'] !== null) {
+                $promotionSnapshot['grade_earn_bonus'] = $allocation['records']['grade_earn_bonus'];
             }
             $updates[$rowId] = [
                 'subtotal_paid_amount' => (float) $amounts['finalAmount'],
@@ -1622,7 +1623,7 @@ class OrderAdjustmentService
             // 다통화 컬럼 재산출 (사용/적립 비대칭 해소 — 기존 mc_subtotal_points_used 도 함께 갱신)
             if ($currencySnapshot) {
                 $updates[$rowId] += $this->buildOptionMultiCurrencyUpdates(
-                    $this->itemWithAmounts($allocation['item'], $amounts),
+                    LineAmountAllocator::itemWithAmounts($allocation['item'], $amounts),
                     $currencySnapshot,
                     // 주문 당시 규칙 원본 (규칙의 통화별 끝자리)
                     (array) (((array) ($order->promotions_applied_snapshot ?? []))['sale_discount_rules'] ?? [])
@@ -1648,7 +1649,7 @@ class OrderAdjustmentService
      * @param  Order  $order  주문 (적립 절사 기준 스냅샷)
      * @param  CalculationInput  $input  재계산 입력
      * @param  OrderCalculationResult  $result  재계산 결과
-     * @return array<int, array{item: ItemCalculation, amounts: array<string, int|float>}> order_option_id => 행 몫
+     * @return array<int, array{item: ItemCalculation, amounts: array<string, int|float>, records: array{sale_discounts: array, grade_earn_bonus: array|null}}> order_option_id => 행 몫
      */
     private function allocateRecalcToRows(Order $order, CalculationInput $input, OrderCalculationResult $result): array
     {
@@ -1720,10 +1721,13 @@ class OrderAdjustmentService
             $weights = array_column($group, 'w');
             $split = [];
             foreach ($totals as $field => $total) {
-                $split[$field] = $this->splitByWeight($total, $weights, $money, $field === 'pointsEarning' ? $rounding : null);
+                $split[$field] = LineAmountAllocator::splitByWeight($total, $weights, $money, $field === 'pointsEarning' ? $rounding : null);
             }
+            // 적용 기록의 금액도 행 몫으로 — 행마다 옵션 합계가 남으면 행의 기록을 더했을 때 할인이 줄 수만큼 부푼다
+            $records = LineAmountAllocator::splitRecords($key, $weights, $money, $rounding);
             foreach ($group as $n => $line) {
                 $out[$line['row']] = [
+                    'records' => $records[$n],
                     'item' => $line['i'] !== null ? $items[$line['i']] : $key,
                     'amounts' => array_map(fn (array $shares) => $shares[$n], $split),
                 ];
@@ -1731,60 +1735,6 @@ class OrderAdjustmentService
         }
 
         return $out;
-    }
-
-    /**
-     * 합계를 비중으로 나눕니다(기준 통화 최소 단위) — 마지막 몫이 나머지를 받아 합이 정확합니다.
-     *
-     * 비중 합이 0 이면 균등하게 나눈다. 적립액은 분할(applySplitAmounts)과 같은 절사 기준을 쓴다.
-     *
-     * @param  int|float  $total  나눌 합계
-     * @param  array<int, int|float>  $weights  라인별 비중
-     * @param  BaseMoney  $money  주문의 기준 통화 자릿수
-     * @param  array|null  $rounding  적립 절사 기준 (적립액일 때만)
-     * @return array<int, int|float> 라인별 몫
-     */
-    private function splitByWeight(int|float $total, array $weights, BaseMoney $money, ?array $rounding = null): array
-    {
-        $count = count($weights);
-        if ($count <= 1) {
-            return [$total];
-        }
-
-        $sum = array_sum($weights);
-        $allocated = 0;
-        $shares = [];
-        foreach (array_values($weights) as $idx => $weight) {
-            if ($idx === $count - 1) {
-                $shares[] = $money->of($total - $allocated);
-                break;
-            }
-            $raw = $sum > 0 ? $total * $weight / $sum : $total / $count;
-            $share = $rounding !== null ? MileageRounding::apply($raw, $rounding) : $money->floor($raw);
-            $shares[] = $share;
-            $allocated += $share;
-        }
-
-        return $shares;
-    }
-
-    /**
-     * 배분된 금액으로 바꾼 결과 아이템 사본을 만듭니다. (mc_* 산출용)
-     *
-     * @param  ItemCalculation  $item  결과 아이템
-     * @param  array<string, int|float>  $amounts  행 몫
-     * @return ItemCalculation 금액을 바꾼 사본
-     */
-    private function itemWithAmounts(ItemCalculation $item, array $amounts): ItemCalculation
-    {
-        $copy = clone $item;
-        foreach (['subtotal', 'productCouponDiscountAmount', 'codeDiscountAmount', 'orderCouponDiscountShare',
-            'pointsUsedShare', 'pointsEarning', 'taxableAmount', 'taxFreeAmount', 'finalAmount',
-            'timesaleDiscountAmount', 'exhibitionDiscountAmount', 'gradeDiscountAmount', 'saleDiscountAmount', 'zeroRatedAmount'] as $field) {
-            $copy->{$field} = $amounts[$field];
-        }
-
-        return $copy;
     }
 
     /**
@@ -1862,7 +1812,7 @@ class OrderAdjustmentService
      * 5,500 이 되었다. 몫은 주문 행 단위 배분기(allocateRecalcToRows)가 상품옵션 몫을 행으로 나눈 값이다.
      * 쓰기는 OrderShippingAmountWriter 가 분할이 끝난 뒤 배송 행을 다시 읽어서 한다.
      *
-     * @param  array<int, array{item: ItemCalculation, amounts: array<string, int|float>}>  $rowAllocation  행 몫 (allocateRecalcToRows)
+     * @param  array<int, array{item: ItemCalculation, amounts: array<string, int|float>, records: array{sale_discounts: array, grade_earn_bonus: array|null}}>  $rowAllocation  행 몫 (allocateRecalcToRows)
      * @return array<int, array{base: int|float, extra: int|float}> order_option_id => 몫
      */
     private function buildShippingShares(array $rowAllocation): array
@@ -2083,6 +2033,24 @@ class OrderAdjustmentService
     }
 
     /**
+     * 취소 장부에 적을 1개 금액(단가 + 추가옵션)을 구합니다.
+     *
+     * 차액을 돌려준 교환품은 추가옵션도 회계 금액에서 가져온다 — 저장된 추가옵션은 원래 상품 값이다.
+     *
+     * @param  OrderOption  $option  주문상품
+     * @param  array  $successorOverrides  후속 행 회계 단가 오버라이드 (`resolveSuccessorOverrides()`)
+     * @return float 할인 전 1개 금액
+     */
+    private function ledgerUnitTotal(OrderOption $option, array $successorOverrides): float
+    {
+        $amounts = $successorOverrides[(int) $option->id] ?? null;
+
+        return $amounts !== null
+            ? $amounts['unit_price'] + $amounts['additional_options_total']
+            : (float) $option->unit_price + (float) ($option->additional_options_total ?? 0);
+    }
+
+    /**
      * 취소 대상 아이템 정보를 생성합니다.
      *
      * @param  Order  $order  주문
@@ -2097,7 +2065,7 @@ class OrderAdjustmentService
             $option = $order->options->find($optionId);
             if ($option) {
                 // 후속 행은 재계산과 같은 회계 단가로 취소 금액을 적는다(S3-D3).
-                $unitPrice = $successorOverrides[(int) $optionId]['unit_price'] ?? (float) $option->unit_price;
+                $unitPrice = $this->ledgerUnitTotal($option, $successorOverrides);
                 $items[] = [
                     'order_option_id' => $optionId,
                     'cancel_quantity' => $cancelQty,
@@ -2123,7 +2091,31 @@ class OrderAdjustmentService
         $originalCoupons = $order->promotions_applied_snapshot['coupon_issue_ids'] ?? [];
         $recalcCoupons = $recalcResult->getAppliedCouponIds();
 
-        return array_values(array_diff($originalCoupons, $recalcCoupons));
+        return $this->couponsHeldByOrder($order, array_diff($originalCoupons, $recalcCoupons));
+    }
+
+    /**
+     * 이 주문이 지금 쓰고 있는 쿠폰 발급만 남깁니다.
+     *
+     * 이미 복원된 쿠폰과 복원 뒤 다른 주문이 다시 쓴 쿠폰은 이 주문이 돌려줄 것이 아니다 — 실제 복원
+     * (`CouponRestoreListener`)이 건너뛰는 것을 미리보기와 활동 로그가 「복원됨」 으로 적지 않게 한다.
+     *
+     * @param  Order  $order  주문
+     * @param  iterable<int, int|string>  $couponIssueIds  쿠폰 발급 ID 목록
+     * @return array<int, int> 복원 대상 쿠폰 발급 ID (입력 순서)
+     */
+    private function couponsHeldByOrder(Order $order, iterable $couponIssueIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', [...$couponIssueIds])));
+        $issues = $this->couponIssueRepository->findByIds($ids)->keyBy('id');
+
+        return array_values(array_filter($ids, static function (int $id) use ($issues, $order): bool {
+            $issue = $issues->get($id);
+
+            return $issue !== null
+                && $issue->status === CouponIssueRecordStatus::USED
+                && $issue->isHeldByOrder((int) $order->id);
+        }));
     }
 
     /**
@@ -2190,14 +2182,30 @@ class OrderAdjustmentService
     /**
      * 복원 쿠폰 상세 정보를 구성합니다.
      *
+     * 할인액은 주문할 때 그 쿠폰으로 깎인 금액이다. 발급 행의 할인액은 자동 적용 쿠폰만 채워지므로, 비어 있으면 주문의
+     * 프로모션 스냅샷에서 읽는다.
+     *
      * @param  array  $restoredCouponIssueIds  복원 대상 쿠폰 발급 ID 배열
-     * @param  array|null  $currencySnapshot  주문 시점 통화 스냅샷
-     * @return array [{coupon_name, discount_amount, discount_amount_formatted}]
+     * @param  Order  $order  쿠폰을 쓴 주문
+     * @return array [{coupon_name, target_type, discount_amount, discount_amount_formatted}]
      */
-    private function buildRestoredCouponsInfo(array $restoredCouponIssueIds, ?array $currencySnapshot = null): array
+    private function buildRestoredCouponsInfo(array $restoredCouponIssueIds, Order $order): array
     {
         if (empty($restoredCouponIssueIds)) {
             return [];
+        }
+
+        $currencySnapshot = $order->currency_snapshot;
+        $snapshot = $order->promotions_applied_snapshot ?? [];
+        // 한 장이 여러 번 적용된 옛 주문은 같은 발급 ID 의 기록이 여럿이라 더한다
+        $discountByIssueId = [];
+        foreach (['product_promotions', 'order_promotions'] as $section) {
+            foreach ((array) ($snapshot[$section]['coupons'] ?? []) as $applied) {
+                $issueId = $applied['coupon_issue_id'] ?? null;
+                if ($issueId !== null) {
+                    $discountByIssueId[$issueId] = ($discountByIssueId[$issueId] ?? 0) + (float) ($applied['total_discount'] ?? 0);
+                }
+            }
         }
 
         $couponIssues = $this->couponIssueRepository->findByIdsWithRelations($restoredCouponIssueIds, ['coupon']);
@@ -2205,7 +2213,12 @@ class OrderAdjustmentService
 
         $restoredCoupons = [];
         foreach ($couponIssues as $issue) {
-            $discountAmount = (float) ($issue->discount_amount ?? 0);
+            // 자동 적용 쿠폰은 닫히고 만료 쿠폰은 만료로 바뀐다 — 쿠폰함으로 돌아가지 않으므로 복원 안내에 넣지 않는다.
+            if ($issue->issue_source === CouponIssueSource::AUTO_APPLY->value || $issue->expired_at?->isPast()) {
+                continue;
+            }
+
+            $discountAmount = (float) ($issue->discount_amount ?? $discountByIssueId[$issue->id] ?? 0);
 
             $restoredCoupons[] = [
                 'coupon_name' => $issue->coupon?->getLocalizedName() ?? '',

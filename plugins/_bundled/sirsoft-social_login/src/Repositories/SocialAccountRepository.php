@@ -2,6 +2,7 @@
 
 namespace Plugins\Sirsoft\SocialLogin\Repositories;
 
+use App\Enums\PermissionType;
 use App\Models\User;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
@@ -118,6 +119,23 @@ class SocialAccountRepository implements SocialAccountRepositoryInterface
                 $query->select('user_id')->from($accounts)->where('provider_key', '!=', $providerKey);
             })
             ->count();
+    }
+
+    /**
+     * 관리자 계정이 이 제공자에 연결돼 있는지 확인합니다 (판정은 `PrivilegedAccount` 와 같다).
+     *
+     * @param  string  $providerKey  제공자 키
+     * @return bool 있으면 true
+     */
+    public function hasPrivilegedLinkedUser(string $providerKey): bool
+    {
+        return SocialAccount::query()
+            ->where('provider_key', $providerKey)
+            ->whereHas('user', function ($user): void {
+                $user->where(fn ($account) => $account->where('is_super', true)
+                    ->orWhereHas('roles.permissions', fn ($permission) => $permission->where('type', PermissionType::Admin->value)));
+            })
+            ->exists();
     }
 
     /**

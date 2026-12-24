@@ -191,6 +191,48 @@ class SocialLoginServiceTest extends PluginTestCase
     }
 
     /**
+     * 플러그인의 「소셜 로그인에도 2단계 인증」을 꺼도 관리자 계정은 2단계 인증을 건너뛰지 못한다. 일반 회원은 앞 시험대로 건너뛴다.
+     *
+     * @scenario case=privileged_two_factor_not_skippable
+     *
+     * @effects privileged_two_factor_not_skippable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_two_factor_off_does_not_apply_to_admin(): void
+    {
+        $this->prepareIdentityNotifications();
+        $this->setSecurity(['two_factor_auth' => true, 'two_factor_scope' => 'all']);
+        $this->setPluginSettings(['two_factor_enabled' => false, 'allow_admin_social_login' => true]);
+        $admin = $this->makeAdminUser(['email' => $this->uniqueEmail('admin2fa')]);
+        $this->link($admin, 'k-admin-2fa');
+
+        $step = $this->exchange($this->handoffCode('k-admin-2fa'))->assertOk();
+        $this->assertTrue((bool) $step->json('data.two_factor_required'));
+        $this->assertNull($step->json('data.token'));
+    }
+
+    /**
+     * 역할과 권한이 하나도 없는 최고관리자(`is_super`)도 관리자 차단 설정을 따른다.
+     *
+     * @scenario case=super_admin_without_role_blocked
+     *
+     * @effects super_admin_without_role_blocked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_super_admin_without_role_is_blocked(): void
+    {
+        $super = User::factory()->create(['email' => $this->uniqueEmail('super')]);
+        $super->forceFill(['is_super' => true])->save();
+        $this->link($super, 'k-super');
+
+        $blocked = $this->kakaoRoundTrip($this->kakaoProfile('k-super'));
+
+        $this->assertSame('admin_blocked', $this->redirectQuery($blocked)['social_error'] ?? null);
+    }
+
+    /**
      * 인증 앱(TOTP 처럼 회원별 등록이 필요한 수단)을 등록한 회원은 소셜 로그인도 교환 때 그 수단의 2단계 인증 단계를 받는다.
      * 메일을 받을 수 없는 대체 이메일 회원도 등록했으면 같다. 등록하지 않은 대체 이메일 회원은 닿지 않는 메일로 인증번호를 보낼 수
      * 없으므로 2단계 인증 없이 로그인한다(코어 로그인과 같은 판정).

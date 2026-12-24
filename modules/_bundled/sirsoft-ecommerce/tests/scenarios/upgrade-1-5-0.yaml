@@ -9,6 +9,7 @@ axes:
     - seed_grade
     - backfill_timestamps
     - sitemap_screens
+    - redistribute_duplicate_option_lines
 
 effects:
   - seed_basic_grade_into_empty_table
@@ -22,9 +23,20 @@ effects:
   - sitemap_screens_added_once_to_existing_store
   - sitemap_screens_follow_seo_toggles
   - sitemap_screens_skip_empty_store
+  - redistribute_inflated_duplicate_option_lines
+  - redistribute_excludes_order_with_earn
+  - redistribute_leaves_correct_order_and_is_idempotent
+  - redistribute_splits_each_currency
+  - redistribute_keeps_weight_and_order_totals
+  - redistribute_uses_base_currency_scale
+  - redistribute_covers_open_statuses
+  - redistribute_recalculates_pending_points
+  - redistribute_excludes_orders_with_claim_or_split
+  - redistribute_skips_failed_order_and_continues
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SeedGradeTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150BackfillTimestampsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150BackfillNoRetroEarnTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SitemapScreensTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/RedistributeDuplicateOptionLinesTest.php

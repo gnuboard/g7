@@ -308,7 +308,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | role_mapping | array | — | 역할 규칙 `{group, role}` |
 | role_sync_mode | string | — | `managed_only`, `authoritative`, `first_only` |
 | group_source | string | — | 그룹 출처 `assertion`, `scim`, `ldap` |
-| two_factor_mode | string | — | G7 2단계 인증 `skip_if_mfa`, `always_skip`, `always` |
+| two_factor_mode | string | — | G7 2단계 인증 `skip_if_mfa`, `always_skip`, `always`. `always_skip` 은 관리자 계정에 적용하지 않고 `skip_if_mfa` 처럼 판정한다 |
 | logout_mode | string | — | 로그아웃 범위 `local`, `rp`, `both` |
 | idp_initiated | boolean | — | IdP 가 시작한 로그인(SAML)을 받는지 |
 | allow_local_password | boolean | — | 연결된 회원이 이 사이트 비밀번호를 만들 수 있는지 |
@@ -322,7 +322,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | sp_info | array | — | IdP 콘솔에 넣을 값 `{key, value, label}`. OIDC 는 `redirect_uri`, `post_logout_redirect_uri`, `backchannel_logout_uri`, `scopes`, SAML 은 `entity_id`, `acs_url`, `sls_url`, `metadata_url`, `name_id_format` |
 | capabilities | object | — | 드라이버 기능 참거짓 |
 | recent_attempts | array | — | 최근 시도 10건 `{id, intent, guard, outcome, reason_code, created_at}` |
-| abilities | object | — | `{is_super, role_rules_locked, can_update}`. `role_rules_locked` 는 관리자 계정이 연결된 IdP 라 최고관리자가 아니면 역할 동기화 방식과 그룹 출처를 못 바꾸는 상태 |
+| abilities | object | — | `{is_super, role_rules_locked, identity_locked, can_update}`. `identity_locked` 는 관리자 계정이 연결된 IdP 라 최고관리자가 아니면 연결 정보(`config`)·비밀값(`secrets`)·`two_factor_mode` 를 바꾸거나 SP 키와 SCIM 토큰을 발급하지 못하는 상태. `role_rules_locked` 는 관리자 계정이 연결된 IdP 라 최고관리자가 아니면 역할 동기화 방식과 그룹 출처를 못 바꾸는 상태 |
 
 **응답 예시** (미실측, 코드에서 옮긴 모양)
 
@@ -345,7 +345,7 @@ HTTP/1.1 200
         "schema": [{ "key": "discovery_url", "type": "url", "required": true, "label": "…", "hint": "…" }],
         "sp_info": [{ "key": "redirect_uri", "value": "https://www.example.com/plugins/sirsoft-sso/oidc/…/callback", "label": "…" }],
         "recent_attempts": [],
-        "abilities": { "is_super": false, "role_rules_locked": false, "can_update": true }
+        "abilities": { "is_super": false, "role_rules_locked": false, "identity_locked": false, "can_update": true }
     }
 }
 ```
@@ -465,7 +465,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우, 또는 `errors.code` = `super_only` — 최고관리자가 아닌데 관리자 역할로 가는 역할 매핑을 넣었거나, 관리자 계정이 연결된 IdP 의 역할 동기화 방식이나 그룹 출처를 바꿈 |
+| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우, 또는 `errors.code` = `super_only` — 최고관리자가 아닌데 관리자 역할로 가는 역할 매핑을 넣었거나, 관리자 계정이 연결된 IdP 의 역할 동기화 방식이나 그룹 출처, 연결 정보, 비밀값, 2단계 인증 방식을 바꿈(지금과 같은 값이면 통과) |
 | 404 | Not Found | `errors.code` = `idp_not_found` |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우, 또는 `errors.code` = `domain_owned_by_other_idp`(다른 IdP 가 소유한 도메인 — `errors.domains`), `driver_unavailable`(드라이버 없음 또는 이 서버에서 못 씀), `config_invalid`(켜려는데 연결 정보 검증 실패 — `errors.fields` 에 칸별 문구) |
 
@@ -538,7 +538,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우, 또는 `errors.code` = `super_only` — 관리자 계정이 연결된 IdP 인데 최고관리자가 아님 |
 | 404 | Not Found | `errors.code` = `idp_not_found` |
 
 <!-- @generated:end -->
@@ -595,7 +595,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-sso.settings.update`)이 없는 경우, 또는 `errors.code` = `super_only` — 관리자 계정이 연결된 IdP 인데 최고관리자가 아님 |
 | 404 | Not Found | `errors.code` = `idp_not_found` |
 | 422 | Unprocessable Entity | `errors.code` = `sp_keys_saml_only`(SAML 이 아닌 IdP) 또는 `driver_unavailable` |
 

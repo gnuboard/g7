@@ -97,11 +97,11 @@
                 <span class="min-w-0 leading-5 break-keep wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
               </p>
             </div>
-            <!-- 적용된 상품 쿠폰 상세 목록 -->
+            <!-- 적용된 상품 쿠폰 상세 목록 — 금액은 이 줄이 받은 몫이다(같은 옵션이 여러 줄이면 서버가 나눈다) -->
             <div data-if="{{(item.product_coupon_discount_amount ?? 0) > 0}}" class="mt-1 space-y-0.5">
-              <div data-each="appliedCoupon in {{(checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []).filter(c => (c.applied_items ?? []).some(ai => ai.product_option_id === item.product_option_id))}}" class="flex items-baseline gap-1 text-xs">
+              <div data-each="appliedCoupon in {{item.applied_coupons ?? []}}" class="flex items-baseline gap-1 text-xs">
                 <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
-                <span class="min-w-0 wrap-anywhere text-red-600 dark:text-red-400">{{appliedCoupon.name}} -{{appliedCoupon.applied_items?.find(ai => ai.product_option_id === item.product_option_id)?.discount_amount_formatted ?? ''}}</span>
+                <span class="min-w-0 wrap-anywhere text-red-600 dark:text-red-400">{{appliedCoupon.name}} -{{appliedCoupon.discount_amount_formatted ?? ''}}</span>
               </div>
             </div>
             <!-- 상품별 쿠폰 선택 영역 (회원만) -->

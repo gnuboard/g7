@@ -5,7 +5,7 @@
  * 연결 정보 칸을 드라이버 칸 정의로 그리고, 저장 전 영향 미리보기를 부른다. 모든 문구 키가 ko/en 에 있다.
  */
 import { describe, it, expect } from 'vitest';
-import { load, flatten, pluginKeys, missingKeys, byId, text } from './p4-layout-helpers';
+import { load, flatten, lang, pluginKeys, missingKeys, byId, text } from './p4-layout-helpers';
 import { applyResponsiveClassMerge } from '@core/template-engine/helpers/StyleHelpers';
 
 const shell = load('resources/layouts/admin/plugin_settings');
@@ -273,6 +273,73 @@ describe('SSO IdP 편집 — 화면 폭에 따라 바뀌는 칸', () => {
       const wide = rangeTokens(input, '640-');
       expect(wide).toContain('sso-input');
       expect(wide).toContain('sso:w-1/3');
+    }
+  });
+});
+
+describe('관리자가 연결된 IdP 의 신원 항목 잠금', () => {
+  const LOCK = '_local.idpForm?.abilities?.identity_locked === true';
+  const evaluate = (expr: string, scope: Record<string, unknown>): unknown => {
+    const body = expr.replace(/^\{\{/, '').replace(/\}\}$/, '');
+    // eslint-disable-next-line no-new-func
+    return new Function(...Object.keys(scope), `return (${body});`)(...Object.values(scope));
+  };
+  const scope = (identity_locked: boolean, canUpdate = true): Record<string, unknown> => ({
+    _local: { idpForm: { protocol: 'oidc', abilities: { identity_locked } } }, _computed: { canUpdate }, field: { readonly: false },
+  });
+  const nodes = flatten(edit);
+
+  /**
+   * @scenario case=idp_identity_controls_locked
+   * @effects idp_identity_controls_locked
+   */
+  it('연결 정보 칸 전부, SP 키, 2단계 인증 방식, SCIM 토큰, 그룹 비교 설정이 함께 잠긴다', () => {
+    const controls = [
+      ...nodes.filter((n: any) => n.props?.['aria-label'] === '{{field.label}}'),
+      ...['generate_sp_keys', 'issue_scim_token', 'reissue_scim_token'].map((id) => byId(edit, id)),
+      ...['two_factor_mode', 'config.group_case_sensitive', 'config.group_dn_cn'].map((name) => nodes.find((n: any) => n.props?.name === name)),
+    ];
+    expect(controls).toHaveLength(11);
+    for (const node of controls) {
+      expect(evaluate(node.props.disabled, scope(true))).toBe(true);
+      expect(evaluate(node.props.disabled, scope(false))).toBe(false);
+      expect(evaluate(node.props.disabled, scope(false, false))).toBe(true);
+    }
+  });
+
+  /**
+   * @scenario case=idp_identity_notice_names_only_controls_of_its_tab
+   * @effects idp_identity_notice_names_only_controls_of_its_tab
+   */
+  it('탭마다 안내가 있고 그 탭에서 잠긴 항목만 적는다', () => {
+    for (const id of ['identity_locked_connection_notice', 'identity_locked_security_notice', 'identity_locked_provisioning_notice']) {
+      expect(byId(edit, id).if).toBe(`{{${LOCK}}}`);
+    }
+
+    // SP 키 만들기는 SAML 화면에만 있다
+    const notice = (tab: string): string => flatten(byId(edit, `identity_locked_${tab}_notice`)).find((n: any) => typeof n.text === 'string').text;
+    const shown = (protocol: string): unknown =>
+      evaluate(notice('connection'), { _local: { idpForm: { protocol } }, $t: (key: string) => key.split('.').pop() });
+    expect([shown('oidc'), shown('ldap'), shown('saml')]).toEqual(['connection', 'connection', 'connection_saml']);
+    for (const tab of ['security', 'provisioning']) expect(notice(tab)).toBe(`$t:sirsoft-sso.admin.settings.idp.identity_locked.${tab}`);
+
+    // 안내마다 네 항목 모두에 대해 「적는다/적지 않는다」 를 언어별로 본다
+    const names: Record<string, string[]> = {
+      ko: ['연결 정보', 'SP 키', '2단계 인증', 'SCIM 토큰'],
+      en: ['connection settings', 'SP keys', 'two-factor authentication', 'SCIM token'],
+    };
+    const mentions: Record<string, boolean[]> = {
+      connection: [true, false, false, false],
+      connection_saml: [true, true, false, false],
+      security: [false, false, true, false],
+      provisioning: [false, false, false, true],
+    };
+    for (const [locale, items] of Object.entries(names)) {
+      const messages = lang(locale).admin.settings.idp.identity_locked;
+      expect(Object.keys(messages).sort()).toEqual(Object.keys(mentions).sort());
+      for (const [tab, expected] of Object.entries(mentions)) {
+        expect(items.map((item) => messages[tab].includes(item)), `${locale} ${tab}`).toEqual(expected);
+      }
     }
   });
 });

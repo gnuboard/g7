@@ -163,11 +163,11 @@
                     <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
                   </div>
                 </div>
-                <!-- 적용 쿠폰 목록 -->
-                <div data-if="{{(row.promotions_applied_snapshot?.coupons ?? []).length > 0}}">
-                  <div data-each="coupon in {{row.promotions_applied_snapshot?.coupons ?? []}}" class="ecommerce:flex ecommerce:items-start ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
+                <!-- 적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다 -->
+                <div data-if="{{(row.applied_coupons ?? []).length > 0}}">
+                  <div data-each="coupon in {{row.applied_coupons ?? []}}" class="ecommerce:flex ecommerce:items-start ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
                     <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
-                    <span class="ecommerce-text-tertiary">{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}</span>
+                    <span class="ecommerce-text-tertiary">{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}</span>
                   </div>
                 </div>
                 <!-- 적용 할인코드 목록 -->

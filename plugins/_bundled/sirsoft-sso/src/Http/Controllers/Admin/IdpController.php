@@ -149,7 +149,7 @@ class IdpController extends AdminBaseController
     public function spKeys(int $id): JsonResponse
     {
         try {
-            $result = $this->service->generateSpKeys($id);
+            $result = $this->service->generateSpKeys($id, $this->getCurrentUser());
         } catch (SsoException $e) {
             return $this->adminError($e);
         }
@@ -166,7 +166,7 @@ class IdpController extends AdminBaseController
     public function scimToken(int $id): JsonResponse
     {
         try {
-            $result = $this->service->issueScimToken($id);
+            $result = $this->service->issueScimToken($id, $this->getCurrentUser());
         } catch (SsoException $e) {
             return $this->adminError($e);
         }

@@ -34,6 +34,7 @@ return [
         'email_domain_blocked' => 'このメールドメインは会員登録に使用できません。別のメールを入力してください。',
     ],
     'admin' => [
+        'super_only' => '最高管理者のみ変更できる項目です。',
         'discovery_failed' => 'discovery ドキュメントを取得できませんでした。アドレスとプロバイダーの状態を確認してください。',
         'discovery_incomplete' => 'discovery ドキュメントに必須項目(issuer、認可、トークン、署名鍵のアドレス)がありません。',
     ],

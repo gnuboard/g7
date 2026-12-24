@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\EarnFamilyCalculator;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -26,6 +27,15 @@ use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
  */
 class MileageTransactionRepository implements MileageTransactionRepositoryInterface
 {
+    /** 적립 배치가 한 번에 살펴보는 후보 행 수 */
+    private const EARNABLE_CHUNK = 500;
+
+    /** 구매 적립 순액을 이루는 거래 유형 (지급은 양수, 회수는 음수) */
+    private const EARN_NET_TYPES = [
+        MileageTransactionTypeEnum::PURCHASE_EARN->value,
+        MileageTransactionTypeEnum::EARN_CANCEL->value,
+    ];
+
     use FiltersByDateRange;
     use PaginatesWithDeferredJoin;
 
@@ -130,6 +140,26 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
     public function sumPurchaseEarnedByOptionForOrder(int $orderId): array
     {
         return $this->sumPurchaseEarnedByOptionForOrders([$orderId])[$orderId] ?? [];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function sumNetEarnedByOption(array $orderOptionIds, bool $lock = false): array
+    {
+        if ($orderOptionIds === []) {
+            return [];
+        }
+
+        return MileageTransaction::query()
+            ->whereIn('order_option_id', $orderOptionIds)
+            ->whereIn('type', self::EARN_NET_TYPES)
+            ->groupBy('order_option_id')
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->selectRaw('order_option_id, SUM(amount) as net')
+            ->pluck('net', 'order_option_id')
+            ->map(fn ($net) => (float) $net)
+            ->all();
     }
 
     /**
@@ -595,7 +625,7 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
                 $sub->from((new MileageTransaction)->getTable())
                     ->selectRaw('COALESCE(SUM(amount), 0)')
                     ->whereColumn('order_option_id', 'opt.id')
-                    ->where('type', MileageTransactionTypeEnum::PURCHASE_EARN->value);
+                    ->whereIn('type', self::EARN_NET_TYPES);
             })
             ->orderBy('opt.id', 'asc')
             ->select([
@@ -604,11 +634,49 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
                 'ord.user_id as user_id',
             ]);
 
-        if ($limit !== null) {
-            $query->limit($limit);
-        }
+        // 행만 보면 받을 몫이 있어도 나뉜 묶음(가족)이 이미 다 받은 행은 뺀다 — 남기면 지급되지 않는 행이
+        // 매 실행의 처리 건수를 차지해 뒤의 정상 적립이 밀린다. 건수 제한은 거른 뒤의 개수로 센다.
+        $targets = collect();
+        $lastId = 0;
+        do {
+            $chunk = (clone $query)->where('opt.id', '>', $lastId)->limit(self::EARNABLE_CHUNK)->get();
+            if ($chunk->isEmpty()) {
+                break;
+            }
+            $lastId = (int) $chunk->last()->option_id;
 
-        return $query->get();
+            $payable = $this->payableByOption($chunk->pluck('order_id')->unique()->map(fn ($id) => (int) $id)->values()->all());
+            foreach ($chunk as $row) {
+                if (($payable[(int) $row->option_id] ?? 0.0) > 0) {
+                    $targets->push($row);
+                }
+                if ($limit !== null && $targets->count() >= $limit) {
+                    return $targets;
+                }
+            }
+        } while ($chunk->count() === self::EARNABLE_CHUNK);
+
+        return $targets;
+    }
+
+    /**
+     * 주문들의 상품 행마다 지금 지급될 적립을 계산합니다.
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록 (한 묶음)
+     * @return array<int, float> 주문옵션 ID → 지급될 금액
+     */
+    private function payableByOption(array $orderIds): array
+    {
+        // audit:allow query-unbounded-get reason: 한 묶음(EARNABLE_CHUNK)의 주문에 속한 상품 행만 읽는다
+        $rows = OrderOption::query()
+            ->whereIn('order_id', $orderIds)
+            ->toBase()
+            ->get(EarnFamilyCalculator::COLUMNS);
+
+        return array_map(
+            static fn (array $state): float => $state['payable'],
+            EarnFamilyCalculator::evaluate($rows, $this->sumNetEarnedByOption($rows->pluck('id')->map(fn ($id) => (int) $id)->all())),
+        );
     }
 
     /**

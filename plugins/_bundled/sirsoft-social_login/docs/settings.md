@@ -27,7 +27,11 @@
 <!-- @generated:settings-schema END -->
 
 <!-- @intent START -->
-설정은 사이트 전체 정책만 둡니다. 제공자별 자격증명은 제공자 테이블에 암호화해 두며, 어느 값도 공개 설정(frontend_schema)에 내보내지 않습니다. 범위는 `ValidateSettingsListener::INTEGER_RANGES` 가 SSoT 입니다. 사이트 앱 키를 바꿀 때의 비밀값 재저장, 보존 기간을 개인정보 처리방침에 적는 방법은 [운영자 가이드](operator-guide.md) 에 있습니다.
+설정은 사이트 전체 정책만 둡니다. 제공자별 자격증명은 제공자 테이블에 암호화해 두며, 어느 값도 공개 설정(frontend_schema)에 내보내지 않습니다. `email_conflict_policy` · `two_factor_enabled` · `allow_admin_social_login` 은 관리자 계정의 로그인 조건을 바꾸므로 최고관리자만 바꿀 수 있습니다 — 다른 관리자가 값을 바꾸면 422 이고, 지금과 같은 값을 다시 보내는 저장은 통과합니다. 관리자 계정은 `email_conflict_policy` 가 자동 연결이어도 본인 확인을 거치고, `two_factor_enabled` 를 꺼도 2단계 인증을 거칩니다. 관리자 계정이 연결된 제공자의 신원 칸(클라이언트 ID·비밀값·주소·웹훅 앱 ID)도 최고관리자만 바꿉니다(403 `super_only`).
+
+**남는 한계**: 관리자가 아직 연결되지 않은 제공자는 `settings.update` 권한이 있는 일반 관리자도 설정합니다. 이후 관리자가 그 제공자에 연결하면 그 설정을 한 사람을 신뢰하는 셈이므로, 연결하기 전에 제공자 주소가 맞는지 확인합니다. 이 제한이 생기기 전(1.0.2 이하)에 바뀐 값은 자동으로 찾지 못합니다 — 관리자가 연결된 제공자의 주소를 한 번 확인합니다.
+
+범위는 `ValidateSettingsListener::INTEGER_RANGES` 가 SSoT 입니다. 사이트 앱 키를 바꿀 때의 비밀값 재저장, 보존 기간을 개인정보 처리방침에 적는 방법은 [운영자 가이드](operator-guide.md) 에 있습니다.
 <!-- @intent END -->
 
 ## 권한
@@ -41,6 +45,8 @@
 
 <!-- @intent START -->
 설정 화면은 화면이 받는 두 목록과 같은 열람 권한(이 플러그인 `settings.view` 와 코어 `core.plugins.read`)으로 열립니다. 정책 탭 저장은 코어 설정 API 라 코어 `core.plugins.update` 를 따르고, 그 권한이 없으면 정책 탭이 안내 띠와 함께 읽기 전용이 됩니다. 이 플러그인의 권한 4종은 제공자 카드와 진단 통계 조회(`settings.view`), 제공자 변경과 연결 테스트(`settings.update`), 관리자 회원 상세 탭과 목록 가입경로 필터와 「소셜 연결」 열(`accounts.view`), 강제 해제(`accounts.unlink`)에 씁니다. `settings.update` 가 없으면 제공자 카드는 읽기 전용 안내와 함께 편집 단추가 꺼집니다. 알림 탭은 코어 알림 정의 API 를 쓰므로 코어 알림 설정 권한(`core.settings.read`, 바꾸려면 `core.settings.update`)을 따르고, 열람 권한이 없으면 권한 안내만 보입니다.
+
+제공자 목록 요청이 실패하면 화면이 최고관리자인지 알 수 없어 정책 탭의 최고관리자 전용 칸 3개가 안내 없이 잠깁니다. 저장은 서버가 따로 막으므로 권한은 지켜지고, 새로고침해 목록을 다시 받으면 풀립니다.
 <!-- @intent END -->
 
 ## 메뉴

@@ -936,7 +936,8 @@
                                                 "id": "social_existing_password_input",
                                                 "name": "social_existing_password",
                                                 "value": "{{_global.socialLoginForm?.password ?? ''}}",
-                                                "className": "sl:flex-1 sl:min-w-0 sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white",
+                                                "wrapperClassName": "sl:flex-1 sl:min-w-0",
+                                                "className": "sl:w-full sl:px-3 sl:py-2 sl:border sl:border-gray-300 sl:dark:border-gray-600 sl:rounded-lg sl:bg-white sl:dark:bg-gray-700 sl:text-gray-900 sl:dark:text-white",
                                                 "showToggle": true,
                                                 "disabled": "{{_global.socialLoginBusy}}"
                                             }

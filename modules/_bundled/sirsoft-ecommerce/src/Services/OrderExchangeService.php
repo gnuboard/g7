@@ -2238,7 +2238,10 @@ class OrderExchangeService
 
             [$target, $isOptionChange] = $this->resolveTargetProductOption($option, $newProductOptionId);
 
-            $unitPrice = (float) $option->unit_price;
+            // 앞서 교환한 상품이면 그 교환에서 오간 차액을 반영한 금액과 견준다 — 저장된 금액은 처음 산 상품 값이라,
+            // 그대로 쓰면 돌려받은 차액을 안 내고 비싼 상품을 받거나 이미 낸 차액을 또 내게 된다.
+            $unitAmounts = $this->adjustmentService->exchangeUnitAmounts($option);
+            $unitPrice = $unitAmounts['unit_price'];
             $newUnitPrice = $isOptionChange ? $target->getFinalPrice() : $unitPrice;
             $customOptions = isset($input['custom_options']) && is_array($input['custom_options']) && $input['custom_options'] !== []
                 ? $input['custom_options']
@@ -2255,7 +2258,7 @@ class OrderExchangeService
             // 주문의 소계 규칙(D6)은 `(옵션가 + 추가옵션 단위합계) × 수량` 이다. 교환 차액도 같은
             // 식이어야 한다 — 추가옵션 항을 양쪽에서 빼면 유료 추가옵션을 골라도 청구가 0 이 되고,
             // 원 주문의 추가옵션을 빼고 교환해도 그만큼이 돌아오지 않는다.
-            $originalAdditionalTotal = BaseMoney::tidy($option->additional_options_total ?? 0);
+            $originalAdditionalTotal = BaseMoney::tidy($unitAmounts['additional_options_total']);
 
             // 판매가 할인 승계 — 원래 줄의 할인율·정액·세일가를 새 옵션 단가에도 그대로 적용해
             // 차액을 할인 뒤 단가끼리 잰다. 할인 스냅샷이 없는 줄(v1 주문·할인 없는 줄)은 두 값이 0 이라 종전과 같다.

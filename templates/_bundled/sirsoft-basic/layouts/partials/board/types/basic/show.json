@@ -1357,7 +1357,7 @@
                                                                             "if": "{{error.error_code !== 'required_fields_pending'}}",
                                                                             "params": {
                                                                                 "type": "error",
-                                                                                "message": "$t:board.reaction.failed"
+                                                                                "message": "{{error.message ?? $t('board.reaction.failed')}}"
                                                                             }
                                                                         }
                                                                     ]
