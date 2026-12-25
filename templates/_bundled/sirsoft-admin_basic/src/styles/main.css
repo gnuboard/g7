@@ -45,6 +45,10 @@
     @apply text-gray-900;
     @apply dark:text-gray-100;
   }
+  /* 첫 화면이 그려지기 전(받는 중 덮개 아래)에 흰 바탕이 드러나지 않게 다크에서만 바탕을 깐다 */
+  .dark body {
+    background-color: var(--color-gray-900);
+  }
 
   /*
    * 입력칸 안내 글(placeholder) 기본색. Tailwind preflight 기본값은 「글자색 50%」라 흰·연회색 칸에서

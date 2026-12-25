@@ -15,7 +15,7 @@
     <div class="flex flex-col gap-3 mb-4">
       <responsive on="640-" class="flex flex-row gap-3 mb-4"/>
       <!-- 게시판 필터 -->
-      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myReactionsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
+      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myReactionsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
         <on type="change">
           <sequence>
             <set-state target="global" myReactionsBoard="{{$event.target.value}}" :myReactionsPage="1"/>
@@ -194,7 +194,7 @@
                 <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                 <img data-if="{{!!reaction.reaction_type?.icon_url}}" src="{{reaction.reaction_type?.icon_url}}" loading="lazy" decoding="async" alt="" class="w-4 h-4 object-contain"/>
                 <icon data-if="{{!reaction.reaction_type?.icon_url}}" name="{{reaction.reaction_type?.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                <span class="text-sm text-gray-700 dark:text-gray-200">{{reaction.reaction_type?.name ?? ''}}</span>
+                <span class="text-sm text-gray-700 dark:text-gray-200">{{raw:reaction.reaction_type?.name ?? ''}}</span>
               </div>
             </td>
             <td class="px-4 py-3">
@@ -213,7 +213,7 @@
               </div>
             </td>
             <td class="px-4 py-3">
-              <span class="text-sm text-muted">{{reaction.board_name ?? ''}}</span>
+              <span class="text-sm text-muted">{{raw:reaction.board_name ?? ''}}</span>
             </td>
             <td class="px-4 py-3">
               <span class="text-sm text-muted">{{reaction.reacted_at ?? ''}}</span>
@@ -252,7 +252,7 @@
                 <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                 <img data-if="{{!!reaction.reaction_type?.icon_url}}" src="{{reaction.reaction_type?.icon_url}}" loading="lazy" decoding="async" alt="" class="w-4 h-4 object-contain"/>
                 <icon data-if="{{!reaction.reaction_type?.icon_url}}" name="{{reaction.reaction_type?.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                <span class="text-sm text-gray-700 dark:text-gray-200">{{reaction.reaction_type?.name ?? ''}}</span>
+                <span class="text-sm text-gray-700 dark:text-gray-200">{{raw:reaction.reaction_type?.name ?? ''}}</span>
               </div>
             </td>
             <td class="px-4 py-3">
@@ -266,7 +266,7 @@
               </div>
             </td>
             <td class="px-4 py-3">
-              <span class="text-sm text-gray-700 dark:text-gray-300">{{reaction.board_name ?? ''}}</span>
+              <span class="text-sm text-gray-700 dark:text-gray-300">{{raw:reaction.board_name ?? ''}}</span>
             </td>
             <td class="px-4 py-3">
               <span class="text-sm text-gray-700 dark:text-gray-300">{{reaction.reacted_at ?? ''}}</span>
@@ -305,7 +305,7 @@
                 <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                 <img data-if="{{!!reaction.reaction_type?.icon_url}}" src="{{reaction.reaction_type?.icon_url}}" loading="lazy" decoding="async" alt="" class="w-4 h-4 object-contain"/>
                 <icon data-if="{{!reaction.reaction_type?.icon_url}}" name="{{reaction.reaction_type?.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                <span class="text-sm text-gray-700 dark:text-gray-200">{{reaction.reaction_type?.name ?? ''}}</span>
+                <span class="text-sm text-gray-700 dark:text-gray-200">{{raw:reaction.reaction_type?.name ?? ''}}</span>
               </div>
             </td>
             <td class="px-4 py-3">
@@ -318,7 +318,7 @@
               </div>
             </td>
             <td class="px-4 py-3">
-              <span class="text-sm text-gray-700 dark:text-gray-300">{{reaction.board_name ?? ''}}</span>
+              <span class="text-sm text-gray-700 dark:text-gray-300">{{raw:reaction.board_name ?? ''}}</span>
             </td>
             <td class="px-4 py-3">
               <span class="text-sm text-gray-700 dark:text-gray-300">{{reaction.reacted_at ?? ''}}</span>
@@ -363,7 +363,7 @@
                 <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                 <img data-if="{{!!reaction.reaction_type?.icon_url}}" src="{{reaction.reaction_type?.icon_url}}" loading="lazy" decoding="async" alt="" class="w-4 h-4 object-contain"/>
                 <icon data-if="{{!reaction.reaction_type?.icon_url}}" name="{{reaction.reaction_type?.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                <span>{{reaction.reaction_type?.name ?? ''}}</span>
+                <span>{{raw:reaction.reaction_type?.name ?? ''}}</span>
               </span>
               <span data-if="{{reaction.board_deleted}}" class="inline-flex items-center px-2 py-0.5 text-xs bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 rounded">$t:mypage.board_activities.reactions.board_deleted</span>
               <span data-if="{{!reaction.board_deleted &amp;&amp; !reaction.reaction_enabled &amp;&amp; !reaction.target_deleted}}" class="inline-flex items-center px-2 py-0.5 text-xs bg-yellow-100 text-yellow-950 dark:bg-yellow-900/40 dark:text-yellow-300 rounded">$t:mypage.board_activities.reactions.disabled_flag</span>
@@ -379,7 +379,7 @@
             <span data-if="{{reaction.target_deleted}}" class="block text-sm italic text-gray-700 dark:text-gray-300">{{reaction.target_type === 'comment' ? '$t:mypage.board_activities.reactions.deleted_comment' : '$t:mypage.board_activities.reactions.deleted_post'}}</span>
             <span data-if="{{!reaction.target_deleted &amp;&amp; (!reaction.reaction_enabled || reaction.board_deleted)}}" class="block text-sm text-gray-700 dark:text-gray-300 line-clamp-2">{{raw:reaction.excerpt ?? reaction.title}}</span>
             <div class="mt-2 flex items-center justify-between gap-2">
-              <span class="min-w-0 wrap-anywhere text-xs text-gray-700 dark:text-gray-300">{{reaction.board_name ?? ''}} · {{reaction.reacted_at ?? ''}}</span>
+              <span class="min-w-0 wrap-anywhere text-xs text-gray-700 dark:text-gray-300">{{raw:reaction.board_name ?? ''}} · {{reaction.reacted_at ?? ''}}</span>
               <button type="button" data-testid="my-reaction-remove-m-{{reaction.id}}" class="px-2 py-1 text-xs text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800 rounded hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                 <on type="click">
                   <!-- 해제 확인 창 열기 — 대상 ID·제목·삭제 여부를 전역에 두고 연다(여러 행이 창 하나를 돌려 쓴다) -->

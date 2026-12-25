@@ -2,7 +2,9 @@
 
 namespace Plugins\Sirsoft\Ckeditor5\Services;
 
+use App\Contracts\Extension\PluginManagerInterface;
 use App\Contracts\Repositories\ModuleRepositoryInterface;
+use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Enums\ExtensionStatus;
 use App\Extension\HookManager;
 use Illuminate\Support\Collection;
@@ -58,10 +60,14 @@ class ImageReferenceScanService
     /**
      * @param  ImageReferenceSourceRepositoryInterface  $sourceRepository  참조 소스 조회 리포지토리
      * @param  ModuleRepositoryInterface  $moduleRepository  모듈 상태 조회 리포지토리 (소스 불완전 감지)
+     * @param  PluginRepositoryInterface  $pluginRepository  플러그인 상태 조회 리포지토리 (소스 불완전 감지)
+     * @param  PluginManagerInterface  $pluginManager  꺼진 플러그인의 구독 훅 확인
      */
     public function __construct(
         protected ImageReferenceSourceRepositoryInterface $sourceRepository,
-        protected ModuleRepositoryInterface $moduleRepository
+        protected ModuleRepositoryInterface $moduleRepository,
+        protected PluginRepositoryInterface $pluginRepository,
+        protected PluginManagerInterface $pluginManager
     ) {}
 
     /**
@@ -72,14 +78,42 @@ class ImageReferenceScanService
      * "미참조" 로 오판된다(fail-open). 삭제(uninstalled)는 콘텐츠도 함께 정리되는
      * 상태이므로 대상이 아니다.
      *
-     * @return bool 비활성 설치 모듈이 하나라도 있으면 true
+     * 플러그인은 꺼 두는 일이 흔하므로(결제사 등) 참조 소스 훅을 구독하는 것만 따진다.
+     *
+     * @return bool 비활성 설치 모듈, 또는 참조 소스를 등록하는 비활성 플러그인이 하나라도 있으면 true
      */
     public function hasPotentiallyMissingSources(): bool
     {
         // audit:allow query-unbounded-get reason: modules 는 설치된 확장 수에 묶인 설정성 테이블 — 행 수가 데이터 증가에 비례하지 않는다
-        return $this->moduleRepository->getAll()
+        if ($this->moduleRepository->getAll()
             ->contains(fn ($module) => ! $module->isActive()
-                && $module->status !== ExtensionStatus::Uninstalled->value);
+                && $module->status !== ExtensionStatus::Uninstalled->value)) {
+            return true;
+        }
+
+        // audit:allow query-unbounded-get reason: plugins 도 설치된 확장 수에 묶인 설정성 테이블
+        return $this->pluginRepository->getAll()
+            ->contains(fn ($plugin) => ! $plugin->isActive()
+                && $plugin->status !== ExtensionStatus::Uninstalled->value
+                && $this->registersReferenceSources((string) $plugin->identifier));
+    }
+
+    /**
+     * 플러그인이 참조 소스 훅을 구독하는지 봅니다. (꺼져 있어도 선언은 읽을 수 있다)
+     *
+     * @param  string  $identifier  플러그인 식별자
+     * @return bool 구독하면 true
+     */
+    private function registersReferenceSources(string $identifier): bool
+    {
+        foreach ($this->pluginManager->getPlugin($identifier)?->getHookListeners() ?? [] as $listener) {
+            if (is_string($listener) && class_exists($listener) && is_callable([$listener, 'getSubscribedHooks'])
+                && array_key_exists(self::FILTER_REFERENCE_SOURCES, $listener::getSubscribedHooks())) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

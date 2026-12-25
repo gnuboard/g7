@@ -35,7 +35,9 @@
                 <success>
                   <refetch-data-source dataSourceId="userNotifications"/>
                   <refetch-data-source dataSourceId="notification_unread_count"/>
-                  <set-state target="global" :notificationCount="0"/>
+                  <!-- 머리말 종의 목록도 다시 받는다 — 그대로 두면 종을 열었을 때 방금 읽은 알림이 안 읽은 것으로 보인다 -->
+                  <set-state target="global" :notificationCount="0" :notificationsCurrentPage="1" :notificationsHasMore="null"/>
+                  <refetch-data-source dataSourceId="notifications"/>
                 </success>
                 <fail>
                   <toast type="error" message="{{error.message}}"/>
@@ -64,7 +66,6 @@
               <api-call if="{{!notification.read_at &amp;&amp; userNotifications?.data?.abilities?.can_update === true}}" :auth_required="true" target="/api/user/notifications/{{notification.id}}/read" method="PATCH">
                 <success>
                   <refetch-data-source dataSourceId="notification_unread_count"/>
-                  <set-state target="global" notificationCount="{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"/>
                 </success>
                 <fail>
                   <toast type="error" message="{{error.message}}"/>
@@ -105,7 +106,6 @@
                       <success>
                         <refetch-data-source dataSourceId="userNotifications"/>
                         <refetch-data-source dataSourceId="notification_unread_count"/>
-                        <set-state if="{{!notification.read_at}}" target="global" notificationCount="{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"/>
                       </success>
                       <fail>
                         <toast type="error" message="{{error.message}}"/>

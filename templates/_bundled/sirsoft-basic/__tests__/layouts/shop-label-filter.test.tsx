@@ -75,7 +75,7 @@ describe('라벨 칩 줄', () => {
     expect(ev(chip.props.style, at(''))).toBe('');
     const [check, dot, name] = chip.children;
     expect([ev(check.if, at('new')), ev(dot.if, at('new')), ev(check.if, at('')), ev(dot.if, at(''))]).toEqual([true, false, false, true]);
-    expect(text(name.text, at(''))).toBe('신상');
+    expect(text(name.text, at('')).replace(/[\uFDD0\uFDD1]/g, '')).toBe('신상');
   });
 
   // @scenario case=filter_limits

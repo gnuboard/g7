@@ -11,6 +11,7 @@ return [
     'delete_success' => 'Role has been deleted successfully.',
     'delete_failed' => 'Failed to delete role.',
     'system_role_delete_error' => 'System roles cannot be deleted.',
+    'extension_owned_role_delete_error' => 'Roles owned by extensions (modules/plugins) cannot be deleted. They will be cleaned up when the extension is removed.',
 
     // Validation messages
     'validation' => [

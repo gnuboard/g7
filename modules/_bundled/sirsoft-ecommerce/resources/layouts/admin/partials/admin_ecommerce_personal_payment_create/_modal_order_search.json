@@ -413,7 +413,7 @@
                                     "props": {
                                         "className": "ecommerce:block ecommerce-text-secondary ecommerce:text-sm ecommerce:truncate"
                                     },
-                                    "text": "{{typeof row.first_option?.product_name === 'object' ? $localized(row.first_option.product_name) : row.first_option?.product_name}}"
+                                    "text": "{{raw:typeof row.first_option?.product_name === 'object' ? $localized(row.first_option.product_name) : row.first_option?.product_name}}"
                                 }
                             ]
                         },

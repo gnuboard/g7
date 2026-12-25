@@ -417,7 +417,7 @@
                                 "name": "claimRejectReason",
                                 "className": "ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder",
-                                "value": "{{_local.claimRejectReason ?? ''}}"
+                                "value": "{{raw:_local.claimRejectReason ?? ''}}"
                             }
                         },
                         {
@@ -443,6 +443,7 @@
                                 }
                             ],
                             "props": {
+                                "lockRepeatClick": true,
                                 "type": "button",
                                 "className": "ecommerce-btn ecommerce-btn-primary",
                                 "disabled": "{{claim?.data?.abilities?.can_update_status !== true || (_local.claimBulkStatus ?? '') === '' || _local.isTransitioningClaim === true}}"
@@ -573,7 +574,7 @@
                                 "name": "itemRejectReason",
                                 "className": "ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder",
-                                "value": "{{_local.itemRejectReason ?? ''}}"
+                                "value": "{{raw:_local.itemRejectReason ?? ''}}"
                             }
                         },
                         {
@@ -832,7 +833,7 @@
                                                     "thumbPreset": "sm",
                                                     "loading": "lazy",
                                                     "decoding": "async",
-                                                    "alt": "{{row.product_name ?? ''}}",
+                                                    "alt": "{{raw:row.product_name ?? ''}}",
                                                     "className": "ecommerce:w-12 ecommerce:h-12 ecommerce:rounded ecommerce:object-cover ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
                                                 }
                                             },
@@ -867,7 +868,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                         },
-                                                        "text": "{{row.product_name ?? '-'}}"
+                                                        "text": "{{raw:row.product_name ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -875,7 +876,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5"
                                                         },
-                                                        "text": "{{row.option_name ?? row.product_option_name ?? ''}}"
+                                                        "text": "{{raw:row.option_name ?? row.product_option_name ?? ''}}"
                                                     },
                                                     {
                                                         "comment": "교환 대상은 `is_option_change` 가 근거다 — 서버는 옵션 변경이 아닌 행에도 `new_*` 를 원 값으로 채워 내려주므로(폴백), 값의 존재로 분기하면 동일 옵션 교환에도 교환 대상이 지정된 것처럼 보인다.",
@@ -1000,7 +1001,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                         },
-                                                        "text": "{{(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}"
+                                                        "text": "{{raw:(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1057,7 +1058,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                         },
-                                                        "text": "{{(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}"
+                                                        "text": "{{raw:(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1276,6 +1277,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "lockRepeatClick": true,
                                         "type": "button",
                                         "className": "ecommerce-btn ecommerce-btn-outline",
                                         "disabled": "{{claim?.data?.abilities?.can_update_status !== true}}"
@@ -1303,6 +1305,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "lockRepeatClick": true,
                                         "type": "button",
                                         "className": "ecommerce-btn ecommerce-btn-outline",
                                         "disabled": "{{claim?.data?.abilities?.can_update_status !== true || _local.isRestoringStock === true}}"

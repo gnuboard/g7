@@ -21,7 +21,7 @@ class ActivityLogDescriptionParamsTest extends ModuleTestCase
     /**
      * 시더 소스에서 (lang 키, description_params 키 목록) 쌍을 도출합니다.
      *
-     * @return array<int, array{key: string, params: array<int, string>, line: int}>
+     * @return array<int, array{key: string, params: array<int, string>, line: int}> 배열
      */
     private function declaredLogShapes(): array
     {
@@ -94,6 +94,10 @@ class ActivityLogDescriptionParamsTest extends ModuleTestCase
      *
      * 렌더 경로는 모델 접근자와 동일하게 필터 훅을 태운다 — 훅이 ID → 이름으로
      * 보강해 주는 키(coupon_id → coupon_name 등)를 결함으로 오판하지 않기 위해서다.
+     *
+     * @effects seeded_descriptions_leave_no_placeholder
+     *
+     * @return void 없음
      */
     #[Test]
     public function seeded_activity_log_descriptions_leave_no_placeholder(): void
@@ -144,5 +148,49 @@ class ActivityLogDescriptionParamsTest extends ModuleTestCase
             $unresolved,
             "샘플 활동 로그 설명에 치환자가 그대로 남습니다:\n  ".implode("\n  ", $unresolved)
         );
+    }
+
+    /**
+     * 기록 리스너가 넘기는 값과 해석기가 더하는 이름으로 문구의 치환자가 모두 채워지는지 확인한다.
+     *
+     * 리스너 소스에서 (키, 파라미터명)을 뽑으므로 새 기록이 늘어도 함께 검사한다. 값이 소스에 배열로 적히지 않고
+     * 변수나 properties 로 오는 기록은 각자의 시험이 맡는다.
+     *
+     * @effects listener_descriptions_leave_no_placeholder
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function every_listener_description_fills_its_placeholders(): void
+    {
+        $elsewhere = '/^(claim_reason_|coupon_use$|coupon_restore$|order_update_extra_fields$|export_)|_$/'; // 끝이 `_` 면 뒤를 이어 붙이는 키다
+        $left = [];
+        $checked = 0;
+
+        foreach (glob(dirname(__DIR__, 3).'/src/Listeners/*.php') as $file) {
+            $source = file_get_contents($file);
+            preg_match_all("/'description_key' => 'sirsoft-ecommerce::activity_log\\.description\\.(\\w+)'/", $source, $keys, PREG_OFFSET_CAPTURE);
+            foreach ($keys[1] as [$key, $offset]) {
+                if (preg_match($elsewhere, $key)) {
+                    continue;
+                }
+                $end = strpos($source, ']);', $offset);
+                $block = substr($source, $offset, ($end === false ? strlen($source) : $end) - $offset);
+                $names = [];
+                if (preg_match("/'description_params' => \\[(.*?)\\],?\\n/s", $block, $params)) {
+                    preg_match_all("/'(\\w+)' =>/", $params[1], $found);
+                    $names = $found[1];
+                }
+                $full = 'sirsoft-ecommerce::activity_log.description.'.$key;
+                $resolved = app(ActivityLogDescriptionResolver::class)->resolveDescriptionParams(array_fill_keys($names, 999999), $full, []);
+                $checked++;
+                if (preg_match('/:[a-z_]+/', __($full, $resolved, 'ko'))) {
+                    $left[] = $key;
+                }
+            }
+        }
+
+        $this->assertGreaterThan(50, $checked);
+        $this->assertSame([], $left, '치환자 원문이 남는 기록');
     }
 }

@@ -2390,7 +2390,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "type": "text",
-                                                                        "value": "{{row.name ?? ''}}",
+                                                                        "value": "{{raw:row.name ?? ''}}",
                                                                         "placeholder": "$t:admin.settings.upload.thumbnail.presets.placeholder.name",
                                                                         "aria-label": "$t:common.row_cell|row={{row.name || $t('common.row_n', {n: rowIdx + 1})}}|column={{$t('admin.settings.upload.thumbnail.presets.col.name')}}",
                                                                         "disabled": "{{_computed.isReadOnly}}",

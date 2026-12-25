@@ -1262,6 +1262,8 @@ return [
     ],
     'summary_more_error' => '(他 :count 件のエラー)',
     'summary_more_errors' => '(他 :count 件のエラー)',
+    'nothing_to_update' => '変更する内容がありません。',
+
     'attributes' => [
         'date_from' => '開始日',
         'date_to' => '終了日',

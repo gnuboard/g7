@@ -59,4 +59,7 @@ return [
         'ownership_verification_failed' => '注文の所有者確認に失敗しました。',
         'too_many_requests' => 'リクエストが多すぎます。しばらくしてから再度お試しください。',
     ],
+    'settings_validation' => [
+        'live_mid_required' => '本番モードでは本番の加盟店ID(MID)を入力してください。',
+    ],
 ];

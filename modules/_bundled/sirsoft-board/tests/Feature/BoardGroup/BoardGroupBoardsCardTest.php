@@ -273,6 +273,12 @@ class BoardGroupBoardsCardTest extends ModuleTestCase
         $meta = $this->actingAs($groupAdmin)->getJson(self::BASE.'/form-data')->assertOk();
         $meta->assertJsonPath('data.abilities.can_change_boards', false);
         $this->assertSame([], $meta->json('data.board_options'));
+        // 회원 조회 권한이 없으면 화면이 명단 회원 칸에 까닭을 보일 수 있게 알린다
+        $meta->assertJsonPath('data.abilities.can_search_users', false);
+        $usersRead = Permission::updateOrCreate(['identifier' => 'core.users.read'], ['name' => ['ko' => '회원 조회', 'en' => 'View users'], 'type' => 'admin']);
+        $groupAdmin->roles()->first()->permissions()->syncWithoutDetaching([$usersRead->id]);
+        $this->actingAs($groupAdmin->fresh())->getJson(self::BASE.'/form-data')
+            ->assertJsonPath('data.abilities.can_search_users', true);
 
         // 전체 권한 관리자는 선택지(지금 소속 그룹 이름 포함)를 받는다
         $options = collect($this->actingAs($this->superAdminForGroups)->getJson(self::BASE.'/form-data')->assertOk()->json('data.board_options'));

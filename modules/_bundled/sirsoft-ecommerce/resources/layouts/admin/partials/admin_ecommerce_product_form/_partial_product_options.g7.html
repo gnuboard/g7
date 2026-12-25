@@ -34,7 +34,7 @@
         <div data-ref="option_input_rows">
           <div data-each="optInput, optIdx in {{_local.ui.optionInputs ?? []}}" class="ecommerce-flex-center ecommerce:gap-3">
             <div class="ecommerce:w-48 ecommerce:shrink-0">
-              <multilingual-input data-type="composite" name="option_input_name_{{optIdx}}" ariaLabel="$t:sirsoft-ecommerce.admin.product.options.option_group_name_n|n={{optIdx + 1}}" value="{{optInput.name ?? {}}}" placeholder="$t:sirsoft-ecommerce.admin.product.options.option_name_placeholder" layout="compact" inputType="text" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
+              <multilingual-input data-type="composite" name="option_input_name_{{optIdx}}" ariaLabel="$t:sirsoft-ecommerce.admin.product.options.option_group_name_n|n={{optIdx + 1}}" value="{{raw:optInput.name ?? {}}}" placeholder="$t:sirsoft-ecommerce.admin.product.options.option_name_placeholder" layout="compact" inputType="text" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
                 <on type="change">
                   <!-- 옵션 그룹 이름(다국어). 타건마다 조합을 다시 세지 않도록 잠시 모아서 반영한다 -->
                   <action handler="sirsoft-ecommerce.updateOptionInput" :debounce="300" index="{{optIdx}}" field="name" value="{{$event.target.value}}"/>
@@ -111,12 +111,12 @@
                     <input type="radio" :autoBinding="false" name="default_option" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.default')}}" class="ecommerce-radio" checked="{{opt.is_default === true}}" disabled="{{_computed.isReadOnly}}">
                       <on type="change">
                         <!-- 기본 옵션 지정 — 상품 화면에서 처음 골라져 있는 한 줄이다 (넓은 화면 표) -->
-                        <action handler="sirsoft-ecommerce.setDefaultOption" index="{{optIdx}}"/>
+                        <action handler="sirsoft-ecommerce.setDefaultOptionFromGrid" index="{{optIdx}}"/>
                       </on>
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <multilingual-input data-type="composite" name="form_option_name_{{optIdx}}" ariaLabel="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.option')}}" value="{{opt.option_name ?? {}}}" layout="compact" :stacked="true" inputType="text" size="sm" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
+                    <multilingual-input data-type="composite" name="form_option_name_{{optIdx}}" ariaLabel="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.option')}}" value="{{raw:opt.option_name ?? {}}}" layout="compact" :stacked="true" inputType="text" size="sm" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
                       <on type="change">
                         <!-- 옵션명 — 조합해 만든 이름을 손으로 다듬을 수 있다. 언어 단추 아래 줄에 입력칸을 두어 칸 너비를 다 쓴다 (넓은 화면 표) -->
                         <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="option_name" value="{{$event.target.value}}"/>
@@ -269,10 +269,10 @@
                 <input type="radio" :autoBinding="false" name="default_option_mobile" aria-label="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.default')}}" class="ecommerce-radio" checked="{{opt.is_default === true}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 기본 옵션 지정 — 상품 화면에서 처음 골라져 있는 한 줄이다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
-                    <action handler="sirsoft-ecommerce.setDefaultOption" index="{{optIdx}}"/>
+                    <action handler="sirsoft-ecommerce.setDefaultOptionFromGrid" index="{{optIdx}}"/>
                   </on>
                 </input>
-                <span class="ecommerce-text-primary ecommerce:font-medium">{{$localized(opt.option_name) || opt.option_name_localized}}</span>
+                <span class="ecommerce-text-primary ecommerce:font-medium">{{raw:$localized(opt.option_name) || opt.option_name_localized}}</span>
                 <toggle data-type="composite" name="option_active_mobile_{{optIdx}}" ariaLabel="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.active')}}" checked="{{opt.is_active !== false}}" size="sm" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 이 옵션만 판매에서 내린다 — 상품 전체를 내리는 것과 다르다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
@@ -283,7 +283,7 @@
               <button data-if="{{!_computed.isReadOnly}}" type="button" class="ecommerce:p-1 ecommerce:text-red-500 ecommerce:dark:text-red-400" aria-label="$t:common.delete">
                 <on type="click">
                   <!-- 이 옵션 줄 지우기 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
-                  <action handler="sirsoft-ecommerce.deleteOption" index="{{optIdx}}"/>
+                  <action handler="sirsoft-ecommerce.deleteOption" rowIndex="{{optIdx}}"/>
                 </on>
                 <icon name="trash" class="ecommerce:text-xl"/>
               </button>
@@ -291,7 +291,7 @@
             <div class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-3">
               <div class="ecommerce-form-group ecommerce:col-span-2">
                 <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.columns.option</label>
-                <multilingual-input data-type="composite" name="form_option_name_mobile_{{optIdx}}" ariaLabel="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.option')}}" value="{{opt.option_name ?? {}}}" layout="compact" :stacked="true" inputType="text" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
+                <multilingual-input data-type="composite" name="form_option_name_mobile_{{optIdx}}" ariaLabel="$t:common.row_cell|row={{$localized(opt.option_name) || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.columns.option')}}" value="{{raw:opt.option_name ?? {}}}" layout="compact" :stacked="true" inputType="text" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
                   <on type="change">
                     <!-- 옵션명 — 조합해 만든 이름을 손으로 다듬을 수 있다 (좁은 화면 카드 — 같은 값을 다른 배치로 세운 것이다) -->
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="option_name" value="{{$event.target.value}}"/>
@@ -315,6 +315,10 @@
                     <action handler="sirsoft-ecommerce.updateFormOptionField" :debounce="300" index="{{optIdx}}" field="selling_price" value="{{$event.target.value}}"/>
                   </on>
                 </input>
+                <!-- 넓은 화면 표의 판매가 칸과 같은 외화 환산값 — 판매가와 환율로 계산한 읽기 전용 값이다 -->
+                <div data-ref="option_card_{{optIdx}}_currency_preview" data-if="{{(_computed.currencyColumns ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-0.5 ecommerce:mt-1">
+                  <span data-each="currencyCol in {{_computed.currencyColumns}}" class="ecommerce:text-xs ecommerce-text-tertiary ecommerce:whitespace-nowrap">{{opt.multi_currency_selling_price?.[currencyCol.currencyCode]?.formatted ?? ''}}</span>
+                </div>
                 <span data-if="{{ _local.errors?.['options.' + optIdx + '.selling_price'] }}" class="ecommerce-form-error-xs ecommerce:mt-0.5">{{ _local.errors?.['options.' + optIdx + '.selling_price']?.[0] }}</span>
               </div>
               <div class="ecommerce-form-group ecommerce:col-span-2">
@@ -446,7 +450,7 @@
                       <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.options.additional_name_label</label>
                       <span class="ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span>
                     </div>
-                    <multilingual-input data-type="composite" name="additional_options_{{addIdx}}_name" ariaLabel="$t:common.row_cell|row={{$t('common.row_n', {n: addIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_name_label')}}" value="{{addOpt.name}}" layout="compact" placeholder="$t:sirsoft-ecommerce.admin.product.options.additional_name_placeholder" :maxLength="100" :required="true" error="{{_local.errors?.['additional_options.' + addIdx + '.name']?.[0] ?? _local.errors?.['additional_options.' + addIdx + '.name.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
+                    <multilingual-input data-type="composite" name="additional_options_{{addIdx}}_name" ariaLabel="$t:common.row_cell|row={{$t('common.row_n', {n: addIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_name_label')}}" value="{{raw:addOpt.name}}" layout="compact" placeholder="$t:sirsoft-ecommerce.admin.product.options.additional_name_placeholder" :maxLength="100" :required="true" error="{{_local.errors?.['additional_options.' + addIdx + '.name']?.[0] ?? _local.errors?.['additional_options.' + addIdx + '.name.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
                       <on type="change">
                         <!-- 추가옵션 그룹 이름(다국어) — 「각인 문구」 같은 묶음의 이름이다 -->
                         <action handler="sirsoft-ecommerce.updateAdditionalOption" :debounce="300" index="{{addIdx}}" field="name" value="{{$event.target.value}}"/>
@@ -480,7 +484,7 @@
                         <label class="ecommerce-form-label ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.options.additional_value_name_label</label>
                         <span class="ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span>
                       </div>
-                      <multilingual-input data-type="composite" name="additional_options_{{addIdx}}_values_{{addValIdx}}_name" ariaLabel="$t:common.row_cell|row={{$t('common.row_n', {n: addValIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_value_name_label')}}" value="{{addVal.name}}" layout="compact" placeholder="$t:sirsoft-ecommerce.admin.product.options.additional_value_name_placeholder" :maxLength="100" :required="true" error="{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.name']?.[0] ?? _local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.name.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
+                      <multilingual-input data-type="composite" name="additional_options_{{addIdx}}_values_{{addValIdx}}_name" ariaLabel="$t:common.row_cell|row={{$t('common.row_n', {n: addValIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.options.additional_value_name_label')}}" value="{{raw:addVal.name}}" layout="compact" placeholder="$t:sirsoft-ecommerce.admin.product.options.additional_value_name_placeholder" :maxLength="100" :required="true" error="{{_local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.name']?.[0] ?? _local.errors?.['additional_options.' + addIdx + '.values.' + addValIdx + '.name.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}" :autoBinding="false">
                         <on type="change">
                           <!-- 선택지 이름(다국어) -->
                           <action handler="sirsoft-ecommerce.updateAdditionalOptionValue" :debounce="300" groupIndex="{{addIdx}}" valueIndex="{{addValIdx}}" field="name" value="{{$event.target.value}}"/>

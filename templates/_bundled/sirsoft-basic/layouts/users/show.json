@@ -710,7 +710,7 @@
                                                                                 "props": {
                                                                                     "className": "flex-shrink-0 text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded whitespace-nowrap truncate max-w-32"
                                                                                 },
-                                                                                "text": "{{post.board_name}}"
+                                                                                "text": "{{raw:post.board_name}}"
                                                                             },
                                                                             {
                                                                                 "comment": "카테고리 배지",

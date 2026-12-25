@@ -36,6 +36,22 @@ class SaleDiscountSourceRepository implements SaleDiscountSourceRepositoryInterf
     /**
      * {@inheritDoc}
      */
+    public function productsPricedUpTo(?float $maxPrice, ?array $productIds, bool $gradeDiscountOnly, int $afterId, int $limit): Collection
+    {
+        return Product::query()
+            ->where('id', '>', $afterId)
+            ->where('selling_price', '>', 0)
+            ->when($maxPrice !== null, fn ($query) => $query->where('selling_price', '<=', $maxPrice))
+            ->when($productIds !== null, fn ($query) => $query->whereIn('id', $productIds))
+            ->when($gradeDiscountOnly, fn ($query) => $query->where('exclude_grade_discount', false))
+            ->orderBy('id')
+            ->limit($limit)
+            ->get(['id', 'name', 'product_code']);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function excludedFromGradeDiscount(array $productIds): array
     {
         return Product::query()->whereIn('id', $productIds)->where('exclude_grade_discount', true)->pluck('id')->map(fn ($id) => (int) $id)->all();

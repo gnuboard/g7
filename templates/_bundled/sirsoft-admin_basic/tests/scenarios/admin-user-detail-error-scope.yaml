@@ -11,6 +11,7 @@ axes:
 effects:
   - shell_403_does_not_replace_detail
   - user_source_403_404_still_show_error_page
+  - detail_description_never_shows_placeholders
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-user-detail-error-scope.test.ts

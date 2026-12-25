@@ -202,6 +202,8 @@ abstract class BaseOrderItemResource extends BaseApiResource
         $result['sale_discount_formatted'] = $this->formatCurrencyPrice($calculation['sale_discount_amount'] ?? 0, $currency);
         // 어느 할인이 얼마인지 — 줄마다 규칙 이름·등급 이름·금액(기준 통화 + 통화별)
         $result['sale_discounts'] = $this->formatSaleDiscountLines((array) ($calculation['sale_discounts'] ?? []));
+        // 「쿠폰 사용 불가」 할인을 받은 줄 — 화면이 쿠폰 칸 대신 이유를 보인다
+        $result['coupon_blocked'] = (bool) ($calculation['coupon_blocked'] ?? false);
 
         return $result;
     }

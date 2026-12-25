@@ -35,6 +35,8 @@ const NOT_SEARCH = /[mM](?:in|ax)[A-Z_]|_(?:min|max)\b|search_history|[dD]ate/;
 const SKIP = new Set(['actions', 'if', 'params', 'state', 'data_sources', 'computed', 'comment', 'iteration']);
 
 const inputs: Found[] = [];
+/** 이름·설명을 언어별로 고치는 칸의 값 */
+const languageInputs: Found[] = [];
 const texts: Found[] = [];
 
 function walk(node: any, at: string, key = ''): void {
@@ -44,9 +46,22 @@ function walk(node: any, at: string, key = ''): void {
   const value = (node as Node).props?.value;
   if (SEARCH_INPUT.test(node.name ?? '') && typeof value === 'string' && node.props?.type !== 'date'
     && SEARCH_VALUE.test(value) && !NOT_SEARCH.test(value)) inputs.push({ at, value });
+  if (node.name === 'MultilingualInput' && typeof value === 'string') languageInputs.push({ at, value });
   for (const [k, v] of Object.entries(node)) if (!SKIP.has(k)) walk(v, at, k);
 }
 for (const file of FILES) walk(JSON.parse(readFileSync(path.join(ROOT, file), 'utf8')), file);
+
+/** 운영자가 상점·게시판 관리에서 치는 이름 — 번역 키 모양으로 써도 글자 그대로 보여야 한다 */
+const TYPED_NAME = /\b(?:(?:product|option|brand|category|coupon|board|policy|grade)_name|name_localized|option_name_localized)\b(?! *[=!]==)|\b(?:product|brand|category|coupon|exhibition|board|crumb)\??\.(?:data\??\.)?(?:name|title|localized_name)\b(?! *[=!]==)|\$localized\((?:cat\d?|opt|label|addVal|coupon|brand|product|item)\??\.(?:product_name|option_name|name)\)/;
+const DISPLAY = new Set(['text', 'title', 'alt', 'aria-label', 'ariaLabel', 'options']);
+/** `$t:키|이름={{값}}` 의 인자 — 엔진이 값을 보호한다 */
+const TRANSLATION_ARGUMENT = /\|[\w-]+=\{\{(?:[^}]|\}(?!\}))*\}\}/g;
+const displays: Found[] = [];
+(function collect(node: any, at: string, key: string): void {
+  if (Array.isArray(node)) { node.forEach((n) => collect(n, at, key)); return; }
+  if (typeof node === 'string') { if (DISPLAY.has(key) && node.includes('{{')) displays.push({ at, value: node }); return; }
+  if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) if (!SKIP.has(k)) collect(v, at || k, k);
+})(FILES.filter((f) => /\/sirsoft-(?:ecommerce|board|page|basic)\//.test(f)).map((f) => ({ [f]: JSON.parse(readFileSync(path.join(ROOT, f), 'utf8')) })), '', '');
 
 const unprotected = (list: Found[]) => list.filter(({ value }) => /\{\{(?!\s*raw:)/.test(value)).map(({ at, value }) => `${at} ${value}`);
 const matching = (pattern: RegExp) => texts.filter(({ value }) => pattern.test(value));
@@ -65,6 +80,23 @@ describe('번들 레이아웃의 바깥에서 온 값은 번역 면제로 묶인
     const found = matching(/\{\{(?:raw:)?\s*(?:query\??\.copy_id|route\??\.key)\s*\?\?/);
     expect(found).toHaveLength(2);
     expect(unprotected(found)).toEqual([]);
+  });
+
+  // @scenario place=operator_typed_name
+  // @effects operator_typed_names_are_shown_as_written
+  it('상품·옵션·브랜드·분류·쿠폰·라벨·기획전·게시판·등급 이름은 글자 그대로 보인다', () => {
+    const bindings = displays.flatMap(({ at, value }) =>
+      [...value.replace(TRANSLATION_ARGUMENT, '').matchAll(/\{\{(?:[^}]|\}(?!\}))*\}\}/g)].map(([binding]) => ({ at, value: binding })));
+    const found = bindings.filter(({ value }) => TYPED_NAME.test(value.replace(/'(?:\\.|[^'\\])*'/g, "''")));
+    expect(found.length).toBeGreaterThanOrEqual(220);
+    expect(unprotected(found)).toEqual([]);
+  });
+
+  // @scenario place=operator_typed_input
+  // @effects editing_input_keeps_stored_text
+  it('이름·설명을 언어별로 고치는 칸은 저장된 글자를 그대로 채운다 — 번역된 글자로 채우면 저장할 때 원래 이름이 바뀐다', () => {
+    expect(languageInputs.length).toBeGreaterThanOrEqual(70);
+    expect(unprotected(languageInputs)).toEqual([]);
   });
 
   // @scenario place=queue_exception

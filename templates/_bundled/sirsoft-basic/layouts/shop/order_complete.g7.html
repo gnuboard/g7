@@ -173,17 +173,17 @@
             <h3 class="font-semibold text-gray-900 dark:text-white mb-3">$t:shop.order_complete.ordered_items</h3>
             <div class="space-y-3">
               <div data-each="item, idx in {{orderData?.data?.options ?? []}}" class="flex gap-3">
-                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$localized(item.product_name)}}" class="w-16 h-16 object-cover rounded"/>
+                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$localized(item.product_name)}}" class="w-16 h-16 object-cover rounded"/>
                 <div data-if="{{!item.thumbnail_url}}" class="shrink-0 w-16 h-16 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
                   <icon name="image" class="text-xl text-muted"/>
                 </div>
                 <div class="flex-1 min-w-0">
-                  <p class="font-medium text-gray-900 dark:text-white truncate">{{$localized(item.product_name)}}</p>
+                  <p class="font-medium text-gray-900 dark:text-white truncate">{{raw:$localized(item.product_name)}}</p>
                   <!-- 옵션명 (product_option_name 또는 option_snapshot fallback) -->
-                  <p data-if="{{item.product_option_name || item.option_snapshot?.option_name}}" class="text-sm text-muted">{{$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}</p>
+                  <p data-if="{{item.product_option_name || item.option_snapshot?.option_name}}" class="wrap-anywhere text-sm text-muted">{{raw:$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}</p>
                   <!-- 선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래) -->
                   <div data-if="{{item.additional_options?.length > 0}}" data-each="addOpt in {{item.additional_options ?? []}}" class="space-y-0.5">
-                    <p class="text-xs text-muted">{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
+                    <p class="text-xs text-muted wrap-anywhere">{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
                   </div>
                   <!-- 단가 x 수량 (주 통화) -->
                   <p class="text-sm text-gray-600 dark:text-gray-400">{{item.mc_unit_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.unit_price_formatted}} x {{item.quantity}}</p>

@@ -68,6 +68,7 @@ axes:
     - issue_birthday_coupons_column_field
     - issue_birthday_coupons_withdrawn
     - notify_text_not_from_coupon_request
+    - issue_history_expiry_column
 
 effects:
   - signup_coupon_issued
@@ -108,6 +109,7 @@ effects:
   - promotion_birthday_no_candidates_hint
   - promotion_expiry_notification_fields
   - coupon_activity_log_keeps_hidden_old_values
+  - coupon_issue_expiry_visible_to_admin
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Coupon/AutoIssue/SignupCouponIssueTest.php

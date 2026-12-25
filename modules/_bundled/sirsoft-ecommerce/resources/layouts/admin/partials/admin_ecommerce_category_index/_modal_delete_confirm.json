@@ -153,7 +153,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:text-base"
                             },
-                            "text": "{{$localized(_global.selectedCategory?.name)}}{{$t('sirsoft-ecommerce.admin.category.delete_modal.message_can_delete')}}"
+                            "text": "{{raw:$localized(_global.selectedCategory?.name)}}{{$t('sirsoft-ecommerce.admin.category.delete_modal.message_can_delete')}}"
                         },
                         {
                             "type": "basic",
@@ -162,7 +162,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:text-base"
                             },
-                            "text": "{{$localized(_global.selectedCategory?.name)}}{{$t('sirsoft-ecommerce.admin.category.delete_modal.message_cannot_delete')}}"
+                            "text": "{{raw:$localized(_global.selectedCategory?.name)}}{{$t('sirsoft-ecommerce.admin.category.delete_modal.message_cannot_delete')}}"
                         },
                         {
                             "type": "basic",

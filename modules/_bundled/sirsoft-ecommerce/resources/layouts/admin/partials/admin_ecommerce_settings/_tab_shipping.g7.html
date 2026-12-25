@@ -82,7 +82,7 @@
             <!-- 라벨 = 로케일 표시명(예: 한국어 / English / 日本語). appConfig.localeNames 부재 시 로케일 코드로 폴백. -->
             <label class="ecommerce-text-tertiary ecommerce:block ecommerce:font-medium ecommerce:mb-1">{{_global.appConfig?.localeNames?.[loc] ?? loc}}</label>
             <!-- setState 는 params 키의 표현식을 해석하지 않는다(엔진 제약). 따라서 `newCountry.name.<loc>` 같은 동적 키 대신 name 객체를 통째로 재구성해 넣는다. -->
-            <input value="{{_local.newCountry?.name?.[loc] ?? ''}}" class="ecommerce:w-40" placeholder="{{$t('sirsoft-ecommerce.admin.settings.shipping.countries.country_name') + ' (' + (_global.appConfig?.localeNames?.[loc] ?? loc) + ')'}}" disabled="{{_computed.isReadOnly}}">
+            <input value="{{raw:_local.newCountry?.name?.[loc] ?? ''}}" class="ecommerce:w-40" placeholder="{{$t('sirsoft-ecommerce.admin.settings.shipping.countries.country_name') + ' (' + (_global.appConfig?.localeNames?.[loc] ?? loc) + ')'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <set-state target="local" newCountry.name="{{ { ...(_local.newCountry?.name ?? {}), [loc]: $event.target.value } }}"/>
               </on>

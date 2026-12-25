@@ -84,6 +84,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{(!$parent._local.batchOrderStatus && !$parent._local.batchCarrierId && !$parent._local.batchTrackingNumber) || (($parent._local.batchOrderStatus === 'shipping_ready' || $parent._local.batchOrderStatus === 'shipping') && (!$parent._local.batchCarrierId || !$parent._local.batchTrackingNumber)) || _global.manualPaidPreviewLoading === true || !!_global.manualPaidPreviewError || (_global.manualPaidPreview?.orders?.[0]?.restoration?.coupon_conflicts ?? []).length > 0 || _global.isProcessing}}"
@@ -287,7 +288,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
                                                                     },
-                                                                    "text": "{{confirmItem.product_name}}"
+                                                                    "text": "{{raw:confirmItem.product_name}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -296,7 +297,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-tertiary ecommerce:truncate"
                                                                     },
-                                                                    "text": "{{confirmItem.product_option_name}}"
+                                                                    "text": "{{raw:confirmItem.product_option_name}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -413,7 +414,7 @@
                                                             "props": {
                                                                 "className": "{{({'pending_order':'ecommerce:bg-gray-100 ecommerce:text-gray-800 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300','pending_payment':'ecommerce:bg-yellow-100 ecommerce:text-yellow-800 ecommerce:dark:bg-yellow-900 ecommerce:dark:text-yellow-300','payment_complete':'ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900 ecommerce:dark:text-green-300','shipping_hold':'ecommerce:bg-orange-100 ecommerce:text-orange-800 ecommerce:dark:bg-orange-900 ecommerce:dark:text-orange-300','preparing':'ecommerce:bg-blue-100 ecommerce:text-blue-800 ecommerce:dark:bg-blue-900 ecommerce:dark:text-blue-300','shipping_ready':'ecommerce:bg-indigo-100 ecommerce:text-indigo-800 ecommerce:dark:bg-indigo-900 ecommerce:dark:text-indigo-300','shipping':'ecommerce:bg-purple-100 ecommerce:text-purple-800 ecommerce:dark:bg-purple-900 ecommerce:dark:text-purple-300','delivered':'ecommerce:bg-teal-100 ecommerce:text-teal-800 ecommerce:dark:bg-teal-900 ecommerce:dark:text-teal-300','cancelled':'ecommerce:bg-red-100 ecommerce:text-red-800 ecommerce:dark:bg-red-900 ecommerce:dark:text-red-300','confirmed':'ecommerce:bg-emerald-100 ecommerce:text-emerald-800 ecommerce:dark:bg-emerald-900 ecommerce:dark:text-emerald-300'})[confirmItem.option_status] ?? 'ecommerce:bg-gray-100 ecommerce:text-gray-800 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300'}} ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs ecommerce:font-medium ecommerce:break-keep"
                                                             },
-                                                            "text": "{{({'pending_order':'$t:sirsoft-ecommerce.admin.order.status.waiting','pending_payment':'$t:sirsoft-ecommerce.admin.order.status.payment_pending','payment_complete':'$t:sirsoft-ecommerce.admin.order.status.payment_complete','shipping_hold':'$t:sirsoft-ecommerce.admin.order.status.shipping_hold','preparing':'$t:sirsoft-ecommerce.admin.order.status.preparing','shipping_ready':'$t:sirsoft-ecommerce.admin.order.status.shipping_ready','shipping':'$t:sirsoft-ecommerce.admin.order.status.shipping','delivered':'$t:sirsoft-ecommerce.admin.order.status.delivered','cancelled':'$t:sirsoft-ecommerce.admin.order.status.cancelled','confirmed':'$t:sirsoft-ecommerce.admin.order.status.confirmed'})[confirmItem.option_status] ?? confirmItem.option_status}}"
+                                                            "text": "{{confirmItem.option_status_label ?? confirmItem.option_status}}"
                                                         }
                                                     ]
                                                 }
@@ -459,7 +460,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                                "className": "ecommerce:font-semibold ecommerce:break-keep ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                             },
                                             "text": "{{({'pending_order':'$t:sirsoft-ecommerce.admin.order.status.waiting','pending_payment':'$t:sirsoft-ecommerce.admin.order.status.payment_pending','payment_complete':'$t:sirsoft-ecommerce.admin.order.status.payment_complete','shipping_hold':'$t:sirsoft-ecommerce.admin.order.status.shipping_hold','preparing':'$t:sirsoft-ecommerce.admin.order.status.preparing','shipping_ready':'$t:sirsoft-ecommerce.admin.order.status.shipping_ready','shipping':'$t:sirsoft-ecommerce.admin.order.status.shipping','delivered':'$t:sirsoft-ecommerce.admin.order.status.delivered','cancelled':'$t:sirsoft-ecommerce.admin.order.status.cancelled','confirmed':'$t:sirsoft-ecommerce.admin.order.status.confirmed'})[$parent._local.batchOrderStatus] ?? $parent._local.batchOrderStatus}}"
                                         }

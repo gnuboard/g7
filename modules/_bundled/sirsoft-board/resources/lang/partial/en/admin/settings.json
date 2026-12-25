@@ -164,7 +164,7 @@
     "date_display_format": "Date Display Format",
     "date_display_format_hint": "Choose how dates are displayed in post and comment lists. Applied immediately across all boards on the user-facing pages.",
     "clear_cache": "Clear Cache",
-    "clear_cache_description": "Clear all board-related caches",
+    "clear_cache_description": "Clears the board list and aggregate caches (post counts, recent and popular posts). View-count duplicate records are kept, so views are not counted again.",
     "clear_cache_success": "Cache has been cleared.",
     "clear_cache_error": "Failed to clear cache.",
     "descriptions": {
@@ -202,7 +202,7 @@
       "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
       "show_download_count": "When ON, new boards show attachment download counts on the post page.",
       "use_file_description": "When ON, writers on new boards can describe each attachment.",
-      "new_secret_visibility": "Inherited by new boards. \"Show title\" shows a lock and the title while hiding the content preview. \"Hide from list\" removes the row even for its own author, so the list count is the same for everyone.",
+      "new_secret_visibility": "Default inherited by new boards. It applies to both new posts and the home recent posts. \"Show title\" shows only the lock icon and title and hides the body preview. \"Leave out of the list\" removes the row even for the author so that everyone sees the same number of items.",
       "new_retention_days": "How far back the new posts list reaches. 0 keeps rows forever and the prune schedule deletes nothing. This is not per board — the list mixes several boards on one screen, so differing windows would make \"why is yesterday missing?\" unanswerable.",
       "use_rss": "Inherited by new boards. Boards whose post list guests cannot view do not serve a feed even when this is on.",
       "rss_include_content": "Inherited by new boards. When off, the feed carries only titles and links.",

@@ -56,7 +56,8 @@
                                         "claimId": "{{claim?.data?.claim?.id ?? null}}",
                                         "reasonCode": "{{claim?.data?.claim?.reason_code ?? ''}}",
                                         "reasonDetail": "{{claim?.data?.claim?.reason_detail ?? ''}}",
-                                        "reasonOptions": "{{claim?.data?.reason_options ?? []}}"
+                                        "reasonOptions": "{{claim?.data?.reason_options ?? []}}",
+                                        "chargeMethodOptions": "{{claim?.data?.claim?.charge_method ? [] : (claim?.data?.charge_methods ?? [])}}"
                                     }
                                 }
                             ],
@@ -662,7 +663,7 @@
                                 "maxLength": 2000,
                                 "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.memo.placeholder",
                                 "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
-                                "value": "{{_local.adminMemo ?? ''}}",
+                                "value": "{{raw:_local.adminMemo ?? ''}}",
                                 "disabled": "{{claim?.data?.abilities?.can_update_amounts !== true}}"
                             }
                         },

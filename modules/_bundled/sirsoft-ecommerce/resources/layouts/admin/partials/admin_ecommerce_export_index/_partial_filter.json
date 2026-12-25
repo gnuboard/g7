@@ -544,7 +544,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -565,7 +565,7 @@
                                         "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}",
                                         "type": "date",
                                         "value": "{{_local.filter.startDate ?? ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -594,7 +594,7 @@
                                         "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}",
                                         "type": "date",
                                         "value": "{{_local.filter.endDate ?? ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {

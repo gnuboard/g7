@@ -27,6 +27,7 @@ import {
     renderTextareaFallback,
 } from './textareaFallback';
 import { apiUrl, routePath } from '../apiUrl';
+import { resolvePlaceholder } from './resolvePlaceholder';
 
 /**
  * 편집기 최소 높이를 거는 컨테이너 속성·CSS 변수 — 규칙은 {@link LIBRARY_CSS}(라이브러리 DOM 보정 규칙) 4절에 있다.
@@ -1461,7 +1462,7 @@ export async function initEditorHandler(
     const withImageUpload = mediaTarget
         ? mediaTarget.policy?.image?.enabled === true
         : requestedImageUpload && viewerIsAdmin(globalState);
-    const placeholder = params.placeholder ?? '';
+    const placeholder = resolvePlaceholder(params.placeholder);
     const height = params.height !== undefined ? (Number(params.height) || 400) : (Number(pluginSettings.editorHeight) || 400);
     const toolbarType = (params.toolbar !== undefined ? (params.toolbar as string) : (pluginSettings.toolbar as string)) ?? 'standard';
     // 화면이 허용한 태그(금지 목록에서 뺄 것) — 배열이 아니면(미평가 표현식 등) 무시한다

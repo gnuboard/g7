@@ -19,12 +19,25 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 {
     private MileageBalanceRepositoryInterface $cache;
 
+    /**
+     * 잔액 저장소를 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
         $this->cache = app(MileageBalanceRepositoryInterface::class);
     }
 
+    /**
+     * 적립 묶음 하나를 만듭니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  float  $amount  적립액
+     * @param  mixed  $expiresAt  소멸 시각 (null 이면 소멸 없음)
+     * @return MileageTransaction 만든 묶음
+     */
     private function lot(int $userId, float $amount, $expiresAt = null): MileageTransaction
     {
         return MileageTransaction::create([
@@ -35,6 +48,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * recalculateForUser: available 이 원장 활성 lot SUM 과 일치.
+     *
+     * @scenario case=available
+     *
+     * @effects balance_available_matches_ledger
+     *
+     * @return void 반환값 없음
      */
     public function test_recalculate_for_user_matches_ledger_sum(): void
     {
@@ -55,6 +74,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * recalculatePending: 원장이 아닌 order_options(미취소·earn ledger 부재) 합에서 파생.
+     *
+     * @scenario case=pending
+     *
+     * @effects balance_pending_comes_from_order_options
+     *
+     * @return void 반환값 없음
      */
     public function test_recalculate_pending_derives_from_order_options(): void
     {
@@ -85,6 +110,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * recalculateAll: 임의 오염 캐시를 원장 기준으로 자기 치유 (drift 교정).
+     *
+     * @scenario case=heal
+     *
+     * @effects balance_drift_is_healed
+     *
+     * @return void 반환값 없음
      */
     public function test_recalculate_all_heals_drift(): void
     {
@@ -100,6 +131,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * recalculateExpiringWindow: N일 내 만료 lot 합/최근일 갱신.
+     *
+     * @scenario case=expiring
+     *
+     * @effects balance_expiring_window_is_counted
+     *
+     * @return void 반환값 없음
      */
     public function test_recalculate_expiring_window(): void
     {
@@ -117,6 +154,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * getCachedBalance: 통화별 + 전체 합산 + by_currency.
+     *
+     * @scenario case=multi_currency
+     *
+     * @effects balance_is_grouped_by_currency
+     *
+     * @return void 반환값 없음
      */
     public function test_get_cached_balance_aggregates_currencies(): void
     {
@@ -134,6 +177,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
 
     /**
      * getExpiringTargets: 소멸 예정 보유 회원만.
+     *
+     * @scenario case=expiring_targets
+     *
+     * @effects expiring_targets_are_unnotified_lots
+     *
+     * @return void 반환값 없음
      */
     public function test_get_expiring_targets(): void
     {
@@ -142,7 +191,12 @@ class MileageBalanceRepositoryTest extends ModuleTestCase
         MileageBalance::create(['user_id' => $user1->id, 'currency' => 'KRW', 'available' => 1000, 'expiring_soon' => 200, 'expiring_date' => now()->addDays(3)]);
         MileageBalance::create(['user_id' => $user2->id, 'currency' => 'KRW', 'available' => 1000, 'expiring_soon' => 0]);
 
-        $targets = $this->cache->getExpiringTargets();
+        MileageTransaction::create([
+            'user_id' => $user1->id, 'currency' => 'KRW', 'type' => 'purchase_earn',
+            'amount' => 200, 'remaining_amount' => 200, 'balance_after' => 200, 'expires_at' => now()->addDays(3),
+        ]);
+
+        $targets = $this->cache->getExpiringTargets(now(), now()->addDays(7));
 
         $this->assertSame(1, $targets->count());
         $this->assertSame($user1->id, $targets->first()->user_id);

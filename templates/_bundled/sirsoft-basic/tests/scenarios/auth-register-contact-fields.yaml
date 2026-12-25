@@ -17,6 +17,8 @@ effects:
   - contact_error_shown_under_field
   - contact_error_not_repeated_in_top_box
   - core_form_has_no_marketing_text
+  - register_rejection_scrolls_to_first_error
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/auth-register-contact-fields.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/auth-register-error-scroll.test.ts

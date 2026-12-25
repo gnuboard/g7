@@ -142,7 +142,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{reason.name ?? {}}}",
+                                                "value": "{{raw:reason.name ?? {}}}",
                                                 "ariaLabel": "$t:common.row_cell|row={{reason.code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.settings.claim.return_reasons.columns.name')}}",
                                                 "layout": "compact",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.settings.claim.return_reasons.form.name_ko_placeholder",

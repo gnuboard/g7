@@ -327,7 +327,7 @@
                                             "props": {
                                                 "className": "flex-shrink-0"
                                             },
-                                            "text": "{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : $t:admin.users.bulk_roles.reason_last_admin))}}"
+                                            "text": "{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : (skip.reason === 'self_admin' ? $t:admin.users.bulk_roles.reason_self_admin : $t:admin.users.bulk_roles.reason_last_admin)))}}"
                                         }
                                     ]
                                 }

@@ -116,6 +116,10 @@ describe('SSO 설정 화면', () => {
    */
   it('저장 전 영향 미리보기를 부르고 저장은 policyForm.policy 를 PUT 한다(W34)', () => {
     expect(text(policy)).toContain('/api/plugins/sirsoft-sso/admin/policy/impact');
+    // apiCall 은 배열 이름에 `[]` 를 스스로 붙인다 — 이름에 미리 적으면 `emergency_user_ids[][]` 로 나가 422 가 된다
+    const impact = flatten(policy).flatMap((n) => n?.actions ?? []).find((a: any) => a?.target?.endsWith?.('/admin/policy/impact'));
+    expect(Object.keys(impact.params.query)).toEqual(expect.arrayContaining(['enforce_roles', 'emergency_user_ids']));
+    expect(Object.keys(impact.params.query).filter((k) => k.endsWith('[]'))).toEqual([]);
     const save = shell.named_actions?.savePolicy ?? flatten(shell).find((n) => n?.name === 'savePolicy');
     expect(text(save ?? shell)).toContain('"method":"PUT"');
     expect(text(shell)).toContain('_local.policyForm?.policy');

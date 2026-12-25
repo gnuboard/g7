@@ -87,7 +87,7 @@
             <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.name</span>
             <span class="board:text-red-600 board:dark:text-red-400 board:ml-1">*</span>
           </div>
-          <multilingual-input data-type="composite" data-testid="guest-author-field-form-name" value="{{_global.guestAuthorFieldForm?.form?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.name" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'name' || k.startsWith('name.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+          <multilingual-input data-type="composite" data-testid="guest-author-field-form-name" value="{{raw:_global.guestAuthorFieldForm?.form?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.name" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'name' || k.startsWith('name.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
             <on type="change">
               <!-- 항목 이름(언어별). 사이트 기본 언어 칸이 필수다. -->
               <set-state target="global" guestAuthorFieldForm.form.name="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -98,7 +98,7 @@
           <div class="board-flex-center">
             <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.description</span>
           </div>
-          <multilingual-input data-type="composite" data-testid="guest-author-field-form-description" value="{{_global.guestAuthorFieldForm?.form?.description ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.description" layout="compact" inputType="textarea" :rows="2" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'description' || k.startsWith('description.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+          <multilingual-input data-type="composite" data-testid="guest-author-field-form-description" value="{{raw:_global.guestAuthorFieldForm?.form?.description ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.description" layout="compact" inputType="textarea" :rows="2" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'description' || k.startsWith('description.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
             <on type="change">
               <!-- 안내 문구(언어별). 입력칸 아래에 보이는 설명이다. -->
               <set-state target="global" guestAuthorFieldForm.form.description="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -111,7 +111,7 @@
             <div class="board-flex-center">
               <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.placeholder</span>
             </div>
-            <multilingual-input data-type="composite" data-testid="guest-author-field-form-placeholder" value="{{_global.guestAuthorFieldForm?.form?.placeholder ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.placeholder" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'placeholder' || k.startsWith('placeholder.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+            <multilingual-input data-type="composite" data-testid="guest-author-field-form-placeholder" value="{{raw:_global.guestAuthorFieldForm?.form?.placeholder ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.placeholder" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'placeholder' || k.startsWith('placeholder.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
               <on type="change">
                 <!-- 예시 글. 글을 받는 유형의 빈 입력칸에 흐리게 보이는 글이다. -->
                 <set-state target="global" guestAuthorFieldForm.form.placeholder="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -160,7 +160,7 @@
             <div class="board-flex-center">
               <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.c.regex_message</span>
             </div>
-            <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-regex_message" value="{{_global.guestAuthorFieldForm?.form?.constraints?.regex_message ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.regex_message" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.regex_message' || k.startsWith('constraints.regex_message.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+            <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-regex_message" value="{{raw:_global.guestAuthorFieldForm?.form?.constraints?.regex_message ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.regex_message" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.regex_message' || k.startsWith('constraints.regex_message.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
               <on type="change">
                 <!-- 형식 오류 문구. 정규식에 맞지 않을 때 비회원에게 보일 글이다. 비우면 기본 문구가 나온다. -->
                 <set-state target="global" guestAuthorFieldForm.form.constraints.regex_message="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -248,7 +248,7 @@
               <div class="board-flex-center">
                 <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.c.unit</span>
               </div>
-              <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-unit" value="{{_global.guestAuthorFieldForm?.form?.constraints?.unit ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.unit" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.unit' || k.startsWith('constraints.unit.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+              <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-unit" value="{{raw:_global.guestAuthorFieldForm?.form?.constraints?.unit ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.unit" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.unit' || k.startsWith('constraints.unit.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
                 <on type="change">
                   <!-- 단위. 입력칸 옆에 붙는 글이다(예: 세, 개). -->
                   <set-state target="global" guestAuthorFieldForm.form.constraints.unit="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -280,7 +280,7 @@
               <div class="board-flex-center">
                 <span class="board-form-label">$t:sirsoft-board.admin.form.post_fields.form.c.inline_label</span>
               </div>
-              <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-inline_label" value="{{_global.guestAuthorFieldForm?.form?.constraints?.inline_label ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.inline_label" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.inline_label' || k.startsWith('constraints.inline_label.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+              <multilingual-input data-type="composite" data-testid="guest-author-field-form-constraints-inline_label" value="{{raw:_global.guestAuthorFieldForm?.form?.constraints?.inline_label ?? {}}}" ariaLabel="$t:sirsoft-board.admin.form.post_fields.form.c.inline_label" layout="compact" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'constraints.inline_label' || k.startsWith('constraints.inline_label.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
                 <on type="change">
                   <!-- 옆 문구. 스위치나 체크박스 옆에 붙는 글이다. -->
                   <set-state target="global" guestAuthorFieldForm.form.constraints.inline_label="{{$event.target.value}}" :guestAuthorFieldForm.dirty="true"/>
@@ -478,7 +478,7 @@
             <div data-each="opt, oi in {{(_global.guestAuthorFieldForm?.form?.options ?? [])}}" data-testid="{{'guest-author-field-form-option-' + oi}}" class="board:p-3 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg">
               <div data-if="{{opt._removed === true}}" class="board-flex-between board:gap-3">
                 <div class="board:min-w-0">
-                  <div class="board-text-tertiary board:line-through board:break-words board-break-words">{{($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}</div>
+                  <div class="board-text-tertiary board:line-through board:break-words board-break-words">{{raw:($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}</div>
                   <p role="alert" class="board:text-red-600 board:dark:text-red-400 board:text-sm board:break-words board-break-words">{{Number(opt.usage_count ?? 0) &gt; 0 ? $t('sirsoft-board.admin.form.post_fields.form.options.remove_warning', { count: Number(opt.usage_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.form.options.remove_pending')}}</p>
                 </div>
                 <button data-testid="{{'guest-author-field-form-option-restore-' + oi}}" type="button" class="board-btn board-btn-secondary board-btn-sm board:whitespace-nowrap" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
@@ -503,7 +503,7 @@
                   <span data-if="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'options.' + oi + '.value' || k.startsWith('options.' + oi + '.value.')) ?? [])[1]?.[0] ?? '') !== ''}}" class="board-form-error">{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'options.' + oi + '.value' || k.startsWith('options.' + oi + '.value.')) ?? [])[1]?.[0] ?? '')}}</span>
                 </div>
                 <div class="board:flex-1 board:min-w-0">
-                  <multilingual-input data-type="composite" data-testid="{{'guest-author-field-form-option-label-' + oi}}" value="{{opt.label ?? { }}}" ariaLabel="$t:common.row_cell|row={{oi + 1}}|column={{$t('sirsoft-board.admin.form.post_fields.form.options.label')}}" layout="compact" placeholder="$t:sirsoft-board.admin.form.post_fields.form.options.label_placeholder" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'options.' + oi + '.label' || k.startsWith('options.' + oi + '.label.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
+                  <multilingual-input data-type="composite" data-testid="{{'guest-author-field-form-option-label-' + oi}}" value="{{raw:opt.label ?? { }}}" ariaLabel="$t:common.row_cell|row={{oi + 1}}|column={{$t('sirsoft-board.admin.form.post_fields.form.options.label')}}" layout="compact" placeholder="$t:sirsoft-board.admin.form.post_fields.form.options.label_placeholder" error="{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) =&gt; k === 'options.' + oi + '.label' || k.startsWith('options.' + oi + '.label.')) ?? [])[1]?.[0] ?? '')}}" disabled="{{(_global.guestAuthorFieldForm?.readOnly === true || _global.guestAuthorFieldForm?.isSaving === true)}}">
                     <on type="change">
                       <!-- 선택지 이름(언어별). 글쓰기 화면에 보이는 글이다. -->
                       <set-state target="global" guestAuthorFieldForm.form.options="{{(_global.guestAuthorFieldForm?.form?.options ?? []).map((o, i) =&gt; i === oi ? { ...o, label: $event.target.value } : o)}}" :guestAuthorFieldForm.dirty="true"/>
@@ -564,7 +564,7 @@
           </on>
           <span>$t:common.next</span>
         </button>
-        <button data-if="{{_global.guestAuthorFieldForm?.confirmClose !== true &amp;&amp; _global.guestAuthorFieldForm?.step !== 'type' &amp;&amp; _global.guestAuthorFieldForm?.readOnly !== true}}" data-testid="guest-author-field-form-save" type="button" disabled="{{_global.guestAuthorFieldForm?.isSaving === true || _global.guestAuthorFieldForm?.loading === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
+        <button :lockRepeatClick="true" data-if="{{_global.guestAuthorFieldForm?.confirmClose !== true &amp;&amp; _global.guestAuthorFieldForm?.step !== 'type' &amp;&amp; _global.guestAuthorFieldForm?.readOnly !== true}}" data-testid="guest-author-field-form-save" type="button" disabled="{{_global.guestAuthorFieldForm?.isSaving === true || _global.guestAuthorFieldForm?.loading === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
           <on type="click">
             <!-- 저장. 추가는 POST, 수정은 PUT 으로 주소와 메서드가 함께 갈린다. 본문은 항목의 출처에 맞는 값만 싣는다(선언 항목은 이름, 안내, 공통 옵션만.
                  운영자 항목은 유형별 옵션, 선택지, 표시 이름 사용, 본인인증 연결까지. 추가일 때만 키와 유형). 지우기로 표시한 선택지는 빼고 보낸다.

@@ -9,7 +9,7 @@
      routes.json 도 두지 않는다(확정 2026-09-18 — 이 화면은 플러그인 환경설정이지 별도
      메뉴로 세울 사항이 아니다). 이름을 바꾸면 설정 화면이 통째로 사라지므로 바꾸지 않는다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-totp.admin.security.title" description="$t:sirsoft-totp.admin.security.description"/>
+  <meta leave_guard="{{_local.settingsChanged === true}}" title="$t:sirsoft-totp.admin.security.title" description="$t:sirsoft-totp.admin.security.description"/>
   <!-- 현재 등록 상태 — 평문은 실리지 않는다(enrolled/pending/남은 백업 코드 수만). -->
   <data-source id="totpEnrollment" label_key="$t:sirsoft-totp.editor.data_source.totpEnrollment" type="api" endpoint="/api/plugins/sirsoft-totp/enrollment" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <error-handling>

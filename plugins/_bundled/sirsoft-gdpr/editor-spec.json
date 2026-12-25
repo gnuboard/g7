@@ -882,7 +882,7 @@
                     },
                     "needs_renewal": false,
                     "current_policy_version": "1",
-                    "is_member": false
+                    "is_member": true
                   }
                 }
               }

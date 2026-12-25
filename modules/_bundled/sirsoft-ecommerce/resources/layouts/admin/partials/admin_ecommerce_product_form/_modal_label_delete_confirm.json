@@ -110,7 +110,7 @@
                                                 "className": "ecommerce:mr-1",
                                                 "customColor": "{{(product_labels?.data?.data ?? []).find(l => l.id === _global.labelToDeleteId)?.color ?? '#6B7280'}}"
                                             },
-                                            "text": "{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _global.labelToDeleteId)?.name) ?? ''}}"
+                                            "text": "{{raw:$localized((product_labels?.data?.data ?? []).find(l => l.id === _global.labelToDeleteId)?.name) ?? ''}}"
                                         },
                                         {
                                             "type": "basic",

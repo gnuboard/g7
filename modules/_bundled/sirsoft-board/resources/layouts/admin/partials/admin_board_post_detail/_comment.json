@@ -509,7 +509,7 @@
                                             "props": {
                                                 "className": "board:text-amber-700 board:dark:text-amber-400"
                                             },
-                                            "text": "($t:sirsoft-board.admin.posts.detail.blind_reason_label {{(comment?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}})"
+                                            "text": "($t:sirsoft-board.admin.posts.detail.blind_reason_label {{raw:(comment?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}})"
                                         }
                                     ]
                                 },
@@ -628,7 +628,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{rt.name}}"
+                                    "text": "{{raw:rt.name}}"
                                 },
                                 {
                                     "type": "basic",

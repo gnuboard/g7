@@ -20,6 +20,9 @@
 - 명령줄 코어 업데이트의 실행 PHP 줄·PHP_BINARY 불일치 경고·「파일을 바꾸기 전에 멈춤」 안내(`settings.core_update.console.running_php`·`php_binary_mismatch`·`aborted_unchanged*`·`aborted_leftovers`·`manual_no_backup`·`disk_*`)와 안내 명령 꼬리표(`common.php_binary_note`)의 일본어 번역을 추가했습니다.
 - 관리자 코어 업데이트 시작 전 점검의 「쓸 수 있는 공간이 남아 있지 않음」 안내와 공간 기준 이름(`settings.core_update.web.preflight_no_space_left`·`disk_source_budget`·`disk_source_disk`)의 일본어 번역을 추가했습니다.
 - 서명 확인을 설정으로 끈 서버의 차단 문장과 명령줄 안내(`extension_integrity.errors.package_unverifiable_disabled_blocked*`·`commands.unverifiable_disabled_blocked_hint`)의 일본어 번역을 추가했습니다.
+- 활동 로그의 알림 정의 항목 이름, 권한이 없을 때의 안내, Cron 식·언어 값 형식 오류 문구의 일본어 번역을 추가했습니다.
+- 설치 패키지에 진입 파일이 없을 때의 안내(`modules.errors.entry_file_missing`·`plugins.errors.entry_file_missing`)의 일본어 번역을 추가했습니다.
+- 확장 소유 역할 삭제 거절, 언어팩 한꺼번에 켜기, 템플릿 조회·삭제 정보, 활성 언어 목록 등 API 응답 문구의 일본어 번역을 추가했습니다.
 
 ### Changed
 

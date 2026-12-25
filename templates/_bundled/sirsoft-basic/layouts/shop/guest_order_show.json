@@ -304,6 +304,17 @@
                                         ]
                                     },
                                     {
+                                        "comment": "교환·반품 신청 기한이 지난 상품이 있으면 단추가 닫힌 이유를 알린다",
+                                        "id": "claim_period_expired_notice",
+                                        "type": "basic",
+                                        "name": "P",
+                                        "if": "{{(claimable?.data?.options ?? []).some(o => o.request_period_expired === true)}}",
+                                        "props": {
+                                            "className": "text-sm text-muted text-center break-keep"
+                                        },
+                                        "text": "$t:claim.apply.period_expired|days={{claimable?.data?.settings?.request_period_days ?? ''}}"
+                                    },
+                                    {
                                         "comment": "권한 때문에 잠긴 버튼의 안내 — 신청 권한이 없거나(전체), 바로 취소되는 상품(결제완료 이전)을 골랐는데 주문 취소 권한이 없을 때. 판정 키는 신청 가능 상품 응답의 abilities 이고 서버가 같은 기준으로 403 을 낸다.",
                                         "type": "basic",
                                         "name": "P",

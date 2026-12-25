@@ -6,6 +6,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use App\Support\LocalizedValue;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimReasonTypeEnum;
 use Modules\Sirsoft\Ecommerce\Models\Brand;
+use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\ExtraFeeTemplate;
@@ -16,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 use Modules\Sirsoft\Ecommerce\Models\ProductNoticeTemplate;
 use Modules\Sirsoft\Ecommerce\Models\ProductReview;
 use Modules\Sirsoft\Ecommerce\Models\ShippingCarrier;
+use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
 
 /**
  * 이커머스 활동 로그 description_params 해석 리스너
@@ -73,6 +75,8 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
 
         return match (true) {
             str_starts_with($keySuffix, 'brand_') => $this->resolveEntityName($params, $properties, 'brand_name', Brand::class, 'brand_id'),
+            in_array($keySuffix, ['category_show', 'category_create', 'category_update', 'category_delete', 'category_toggle_status']) => $this->resolveEntityName($params, $properties, 'category_name', Category::class, 'category_id'),
+            in_array($keySuffix, ['shipping_policy_create', 'shipping_policy_update', 'shipping_policy_delete', 'shipping_policy_toggle_active', 'shipping_policy_set_default']) => $this->resolveEntityName($params, $properties, 'policy_name', ShippingPolicy::class, 'shipping_policy_id'),
             str_starts_with($keySuffix, 'label_') => $this->resolveEntityName($params, $properties, 'label_name', ProductLabel::class, 'label_id'),
             str_starts_with($keySuffix, 'product_common_info_') => $this->resolveEntityName($params, $properties, 'info_name', ProductCommonInfo::class, 'common_info_id'),
             str_starts_with($keySuffix, 'product_notice_template_') => $this->resolveEntityName($params, $properties, 'template_name', ProductNoticeTemplate::class, 'template_id'),
@@ -205,6 +209,9 @@ class ActivityLogDescriptionResolver implements HookListenerInterface
             } else {
                 $params['product_name'] = $this->entityIdFallback((string) $imageId);
             }
+        } else {
+            // 어느 이미지인지 남기지 않은 옛 순서 변경 기록 — 치환자 원문 대신 빈 값 표시를 보인다
+            $params['product_name'] = '-';
         }
 
         return $params;

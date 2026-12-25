@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ExchangeStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
+use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\ShippingCarrier;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
+use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\OrderExchangeService;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
@@ -956,6 +958,44 @@ class ClaimControllerTest extends ModuleTestCase
         $this->assertNotNull($payment);
         $this->assertTrue($payment->isPending());
         $this->assertNull($return->fresh()->approved_at);
+    }
+
+    /**
+     * 반려·철회로 끝난 신청서에 승인·결제대기를 주면 거절하고 결제 건을 만들지 않는다 — 만들면 회원이 끝난 신청서에
+     * 돈을 내고 돌려받을 자리가 없다. 이미 만들어진 대기 건이 있어도 낼 수 없다.
+     *
+     * @effects status_change_on_closed_claim_never_creates_payment
+     *
+     * @return void 반환값 없음
+     */
+    public function test_status_change_on_closed_claim_never_creates_payment(): void
+    {
+        foreach (['returns' => ['return_status', 'makeReturn'], 'exchanges' => ['exchange_status', 'makeExchange']] as $path => [$column, $make]) {
+            foreach (['rejected', 'withdrawn'] as $closed) {
+                foreach ([ClaimChargeMethodEnum::PAY_ON_APPROVAL, ClaimChargeMethodEnum::PAY_ON_REQUEST] as $method) {
+                    $claim = $this->{$make}(chargeMethod: $method);
+                    $claim->forceFill([$column => $closed])->save();
+                    $label = $path.' '.$closed.' '.$method->value;
+
+                    foreach (['approved', 'payment_pending'] as $target) {
+                        $this->actingAs($this->admin)->patchJson($this->base()."/{$path}/{$claim->id}/status", ['status' => $target])
+                            ->assertStatus(422);
+                        $this->assertSame(0, ClaimPayment::query()->where('payable_type', $claim->claimType()->value)
+                            ->where('payable_id', $claim->id)->count(), $label.' → '.$target);
+                    }
+                    $this->assertSame($closed, $claim->fresh()->{$column}->value, $label);
+                }
+            }
+        }
+
+        // 예전에 만들어진 대기 건 — 신청서가 끝났으면 낼 수 없다
+        $return = $this->makeReturn(chargeMethod: ClaimChargeMethodEnum::PAY_ON_APPROVAL);
+        $payment = app(ClaimPaymentService::class)->requestPaymentOnApproval($return, $this->admin->id);
+        $this->assertNotNull($payment);
+        $return->forceFill(['return_status' => 'rejected'])->save();
+
+        $this->expectException(OrderClaimException::class);
+        app(ClaimPaymentService::class)->pay($payment->fresh(), null, $return->order->user_id);
     }
 
     /**

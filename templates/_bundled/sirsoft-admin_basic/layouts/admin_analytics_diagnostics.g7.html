@@ -10,6 +10,7 @@
   <!-- 진단 한 장. 응답에 실행 중 이력이 있고 소켓이 없으면 2초 폴링을 걸고, 끝나면 멈춘다. -->
   <data-source id="analytics_diagnostics" label_key="$t:editor.data_source.analytics_diagnostics" type="api" endpoint="/api/admin/analytics/diagnostics" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="collection">
           <field name="enabled" :value="true"/>
@@ -80,6 +81,7 @@
   <data-source id="analytics_archive_runs" label_key="$t:editor.data_source.analytics_archive_runs" type="api" endpoint="/api/admin/analytics/archive-runs" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params page="{{query.runs_page || 1}}" per_page="{{query.runs_per_page || 10}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="data" :value="[]"/>
         <field name="pagination">
@@ -101,6 +103,7 @@
   <data-source id="analytics_collect_failures" label_key="$t:editor.data_source.analytics_collect_failures" type="api" endpoint="/api/admin/analytics/collect-failures" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params page="{{query.failures_page || 1}}" per_page="{{query.failures_per_page || 10}}" reason="{{query.reason}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="data" :value="[]"/>
         <field name="pagination">
@@ -187,7 +190,20 @@
           </div>
         </div>
       </div>
-      <div data-ref="status_cards" class="grid grid-cols-1 gap-4 mb-4">
+      <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+      <div data-ref="diagnostics_load_failed" data-if="{{analytics_diagnostics?.unavailable === true}}" class="alert-danger mb-4">
+        <div class="flex-center gap-3">
+          <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+          <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+          <button data-ref="diagnostics_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+            <on type="click">
+              <refetch-data-source dataSourceId="analytics_diagnostics"/>
+            </on>
+            $t:admin.analytics.alerts.load_failed_retry
+          </button>
+        </div>
+      </div>
+      <div data-ref="status_cards" data-if="{{analytics_diagnostics?.unavailable !== true}}" class="grid grid-cols-1 gap-4 mb-4">
         <responsive on="desktop" class="grid grid-cols-2 gap-4 mb-4"/>
         <blur-until-loaded sources="analytics_diagnostics"/>
         <div data-ref="card_collection" class="admin-card">
@@ -319,7 +335,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="exclusions_card" class="admin-card mb-4">
+      <div data-ref="exclusions_card" data-if="{{!!analytics_diagnostics &amp;&amp; analytics_diagnostics.unavailable !== true}}" class="admin-card mb-4">
         <div class="flex-between mb-3">
           <h2 class="section-heading">$t:admin.analytics.diagnostics.exclusions_title</h2>
           <span class="text-hint">$t:admin.analytics.diagnostics.exclusion_note</span>
@@ -362,7 +378,20 @@
           </select>
         </div>
         <div class="overflow-x-auto">
-          <data-grid data-type="composite" data-ref="archive_runs_grid" data="{{analytics_archive_runs?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?runs_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_archive_runs?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_archive_runs?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.runs_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_archive_runs === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
+          <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+          <div data-ref="runs_load_failed" data-if="{{analytics_archive_runs?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="runs_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_archive_runs"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <data-grid data-type="composite" data-ref="archive_runs_grid" data-if="{{analytics_archive_runs?.unavailable !== true}}" data="{{analytics_archive_runs?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?runs_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_archive_runs?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_archive_runs?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.runs_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_archive_runs === undefined ? '' : $t('admin.analytics.common.empty_title')}}">
             <on type="action" event="onPageChange">
               <!-- 집계 이력의 쪽 이동 — 이력 전용 키 `runs_page` 를 쓴다. 같은 화면의 실패 로그가 `failures_page` 를 따로 쓰므로
                    한쪽 표를 넘겨도 다른 표의 쪽이 따라 움직이지 않는다. -->
@@ -485,7 +514,20 @@
           </select>
         </div>
         <div class="overflow-x-auto">
-          <data-grid data-type="composite" data-ref="collect_failures_grid" data="{{raw:analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.failures_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
+          <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+          <div data-ref="failures_load_failed" data-if="{{analytics_collect_failures?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="failures_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_collect_failures"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <data-grid data-type="composite" data-ref="collect_failures_grid" data-if="{{analytics_collect_failures?.unavailable !== true}}" data="{{raw:analytics_collect_failures?.data?.data ?? []}}" :pagination="true" :serverSidePagination="true" pageHref="/admin/analytics/diagnostics?failures_page={page}" :pageHrefMergeQuery="true" serverCurrentPage="{{analytics_collect_failures?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{analytics_collect_failures?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.failures_per_page || 10)}}" :alwaysShowPagination="true" idField="id" :selectable="false" :sortable="false" emptyMessage="{{analytics_collect_failures === undefined ? '' : $t('admin.analytics.diagnostics.failures_empty')}}">
             <on type="action" event="onPageChange">
               <!-- 실패 로그의 쪽 이동 — `failures_page` 만 바꾼다. 걸어 둔 사유 필터(`reason`)는 병합으로 그대로 남는다. -->
               <navigate path="/admin/analytics/diagnostics" :mergeQuery="true" :replace="true">

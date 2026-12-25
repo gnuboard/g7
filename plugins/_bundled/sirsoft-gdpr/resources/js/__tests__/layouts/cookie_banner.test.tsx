@@ -12,9 +12,22 @@
 
 import { describe, it, expect } from 'vitest';
 import extension from '../../../extensions/cookie_banner.json';
+import editorSpec from '../../../../editor-spec.json';
+import { DataBindingEngine } from '@core/template-engine/DataBindingEngine';
 import { findById, collectHandlers, collectGdprI18nKeys, type AnyNode , serializeForSearch, pluginClassTextColors, TAILWIND_GRAY_400, TAILWIND_GRAY_500 } from './helpers';
 import { asArray } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 import { pickLocalized } from '@core/support/localeTag';
+
+/** 편집기 규격에서 데이터소스 견본 하나를 찾는다 */
+function findSample(node: any, id: string): any {
+    if (!node || typeof node !== 'object') return undefined;
+    if (!Array.isArray(node) && node[id]?.data) return node[id];
+    for (const v of Object.values(node)) {
+        const found = findSample(v, id);
+        if (found) return found;
+    }
+    return undefined;
+}
 
 describe('extensions/cookie_banner.json — 쿠키 동의 배너', () => {
     const root = extension as unknown as AnyNode & {
@@ -24,6 +37,32 @@ describe('extensions/cookie_banner.json — 쿠키 동의 배너', () => {
         modals?: AnyNode[];
         priority?: number;
     };
+
+    describe('시각 편집기 상태 견본', () => {
+        /**
+         * 편집기 견본 사용자는 로그인한 회원이다 — 견본 동의 응답이 비회원이면 배너 조건(응답 주체 = 지금 사용자)이 거짓이라 골라도 그려지지 않는다.
+         *
+         * @scenario surface=extension_meta
+         * @effects editor_banner_state_draws_banner
+         */
+        it('「쿠키 배너 표시」 상태의 견본은 로그인한 견본 사용자에게 배너를 그린다', () => {
+            const states: any[] = [];
+            const walk = (n: any): void => {
+                if (Array.isArray(n)) n.forEach(walk);
+                else if (n && typeof n === 'object') {
+                    if (n.id === 'gdpr_cookie_banner_visible') states.push(n);
+                    Object.values(n).forEach(walk);
+                }
+            };
+            walk(editorSpec);
+            expect(states).toHaveLength(1);
+            const base = findSample(editorSpec, 'gdprPublicSettings');
+            const samples = { gdprPublicSettings: base, ...states[0].sampleDataOverrides.byDataSourceId };
+            const banner = findById(root, 'gdpr_cookie_banner') as { if?: string };
+            const visible = (user: unknown) => new DataBindingEngine().evaluateExpression(String(banner.if).slice(2, -2), { ...samples, _global: { currentUser: user } });
+            expect(visible({ uuid: 'sample-uuid-current-user' })).toBe(true);
+        });
+    });
 
     describe('Extension 메타데이터', () => {
         /**

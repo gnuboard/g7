@@ -36,6 +36,7 @@ axes:
 effects:
   - mypage_filtered_empty_says_no_results
   - lists_own_logs_with_status_and_can_cancel
+  - my_reports_mark_deleted_targets
   - excludes_processor_metadata_and_other_reporters
   - filters_status_target_type_board_and_json_extract_search
   - cancel_deletes_log_and_force_deletes_case_when_last

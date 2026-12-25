@@ -396,6 +396,7 @@ export async function buildOrderDetailBulkConfirmDataHandler(
             original_price: opt.product_snapshot?.original_price || opt.unit_price,
             quantity: opt.quantity,
             option_status: opt.option_status,
+            option_status_label: opt.option_status_label,
         });
         changeQuantities[opt.id] = opt.quantity;
     }

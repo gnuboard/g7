@@ -198,10 +198,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "test_mode_card",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -310,6 +312,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -435,6 +438,15 @@
                                                             "className": "paykginicis:mt-1.5 pay-kginicis-text-tertiary"
                                                         },
                                                         "text": "$t:sirsoft-pay_kginicis.settings.live_mid_example"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{_local.errors?.live_mid}}",
+                                                        "props": {
+                                                            "className": "pay-kginicis-text-error-soft"
+                                                        },
+                                                        "text": "{{_local.errors?.live_mid?.[0]}}"
                                                     }
                                                 ]
                                             }
@@ -930,6 +942,7 @@
                         "name": "Div",
                         "if": "{{false}}",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -1169,6 +1182,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -1275,6 +1289,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -2520,6 +2535,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -2604,6 +2620,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -2780,6 +2797,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-blue-200 paykginicis:dark:border-blue-800"
                         },
                         "children": [
@@ -2977,7 +2995,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false
                                                         }
                                                     },
@@ -2992,6 +3009,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     }
                                                 ],

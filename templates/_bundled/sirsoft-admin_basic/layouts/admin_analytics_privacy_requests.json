@@ -25,6 +25,7 @@
                 "to": "{{query.to}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "visits": [],
                     "notice": null,
@@ -592,8 +593,10 @@
                                                 "text": "$t:admin.analytics.privacy_requests.results_title"
                                             },
                                             {
+                                                "id": "results_summary",
                                                 "type": "basic",
                                                 "name": "P",
+                                                "if": "{{analytics_subjects?.unavailable !== true}}",
                                                 "props": {
                                                     "className": "text-label-subtle"
                                                 },
@@ -747,10 +750,66 @@
                                 ]
                             },
                             {
+                                "comment": "불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다",
+                                "id": "subjects_load_failed",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{analytics_subjects?.unavailable === true}}",
+                                "props": {
+                                    "className": "alert-danger mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "flex-center gap-3"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "triangle-exclamation",
+                                                    "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "P",
+                                                "props": {
+                                                    "className": "text-error-soft flex-1"
+                                                },
+                                                "text": "$t:admin.analytics.alerts.load_failed"
+                                            },
+                                            {
+                                                "id": "subjects_retry_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "analytics_subjects"
+                                                        }
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                                                },
+                                                "text": "$t:admin.analytics.alerts.load_failed_retry"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
                                 "id": "subjects_empty",
                                 "type": "composite",
                                 "name": "EmptyState",
-                                "if": "{{analytics_subjects !== undefined && (analytics_subjects?.data?.visits ?? []).length === 0}}",
+                                "if": "{{analytics_subjects !== undefined && analytics_subjects?.unavailable !== true && (analytics_subjects?.data?.visits ?? []).length === 0}}",
                                 "props": {
                                     "iconName": "user-shield",
                                     "title": "$t:admin.analytics.privacy_requests.no_results",

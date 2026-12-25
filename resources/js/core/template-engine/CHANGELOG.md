@@ -5,6 +5,22 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.103.2] - 2026-12-25
+
+### Fixed
+
+- (engine-v1.103.2) 입력칸(`Input`·`Textarea`·`PasswordInput`·`MultilingualInput`·`HtmlEditor`)의 `value`·`defaultValue` 는 번역하지 않습니다(코어 7.2.3). 종전에는 칸에 든 글자가 `$t:키` 모양이면 칸에 다른 문구가 보였고, 그대로 저장하면 원래 글자가 그 문구로 바뀌었습니다. 레이아웃이 칸마다 `{{raw:…}}` 를 붙여야 막을 수 있던 것을 엔진이 맡습니다. 화면 정의에 `$t:` 를 직접 적은 식(`{{켜짐 ? '$t:a' : '$t:b'}}`)은 종전처럼 번역하고, 선택 칸·보이기용 컴포넌트와 다른 prop 도 종전과 같습니다. 판정은 `helpers/userEnteredValue.ts` 의 `isUserEnteredValue` 하나이고 `DynamicRenderer`(일반 렌더)와 `RenderHelpers`(반복·표 셀)가 함께 씁니다. 검색봇 렌더러는 입력칸의 값을 HTML 로 내지 않아 바꾸지 않았습니다. 회귀 잠금 `DynamicRenderer.userEnteredValue.test.tsx`(수정 전 10건 red).
+
+### Changed
+
+- (engine-v1.103.2) 데이터소스가 준 `$t:키` 를 입력칸 값으로 넣어 번역된 문구가 보이기를 기대한 확장은, 식에서 `$t('키')` 로 부르거나 서버에서 번역한 값을 내려 주세요.
+
+## [engine-v1.103.1] - 2026-12-25
+
+### Fixed
+
+- (engine-v1.103.1) 레이아웃 편집기에서 문구를 고친 뒤 되돌리기를 한 번 누르면 그 앞의 고침까지 사라지고, 다시 하기로도 마지막 고침이 돌아오지 않던 것을 고쳤습니다. 문구 확정(`useInlineEdit.commit`)과 칩 편집기의 키화(`keyifyChipValue`)가 바뀐 뒤의 트리(`nextComponents`)를 돌려주고, 이력에는 그 트리를 넣습니다. 종전에는 번역 키 생성을 기다리기 전에 잡은 문서를 넣었습니다. 회귀 잠금 `useInlineEdit.commit.test.tsx`.
+
 ## [engine-v1.103.0] - 2026-12-23
 
 ### Security

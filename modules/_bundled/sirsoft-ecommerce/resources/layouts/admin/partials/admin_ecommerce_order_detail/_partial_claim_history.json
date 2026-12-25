@@ -356,7 +356,7 @@
                                                                         "thumbPreset": "sm",
                                                                         "loading": "lazy",
                                                                         "decoding": "async",
-                                                                        "alt": "{{item.product_name ?? ''}}",
+                                                                        "alt": "{{raw:item.product_name ?? ''}}",
                                                                         "className": "ecommerce:w-full ecommerce:h-full ecommerce:object-cover"
                                                                     }
                                                                 },
@@ -385,7 +385,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                                     },
-                                                                    "text": "{{item.product_name ?? ''}}"
+                                                                    "text": "{{raw:item.product_name ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -394,7 +394,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-xs ecommerce-text-muted"
                                                                     },
-                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.claim_history.original_product: {{item.product_option_name ?? ''}} {{item.unit_price_formatted ?? ''}}"
+                                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.claim_history.original_product: {{raw:item.product_option_name ?? ''}} {{item.unit_price_formatted ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -741,7 +741,7 @@
                                                                                 "thumbPreset": "sm",
                                                                                 "loading": "lazy",
                                                                                 "decoding": "async",
-                                                                                "alt": "{{item.product_name ?? ''}}",
+                                                                                "alt": "{{raw:item.product_name ?? ''}}",
                                                                                 "className": "ecommerce:w-full ecommerce:h-full ecommerce:object-cover"
                                                                             }
                                                                         },
@@ -770,7 +770,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                                             },
-                                                                            "text": "{{item.product_name ?? ''}}"
+                                                                            "text": "{{raw:item.product_name ?? ''}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",
@@ -779,7 +779,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:text-xs ecommerce-text-muted"
                                                                             },
-                                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.claim_history.original_product: {{item.product_option_name ?? ''}} {{item.unit_price_formatted ?? ''}}"
+                                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.claim_history.original_product: {{raw:item.product_option_name ?? ''}} {{item.unit_price_formatted ?? ''}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",

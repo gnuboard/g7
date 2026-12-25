@@ -6,6 +6,7 @@ namespace Modules\Sirsoft\Ecommerce\Http\Requests\Admin;
 
 use App\DisplayName\DisplayNameArea;
 use App\DisplayName\DisplayNameKindRegistry;
+use App\Enums\ContentMediaKind;
 use App\Rules\LocaleRequiredTranslatable;
 use App\Rules\TranslatableField;
 use App\Services\DriverRegistryService;
@@ -94,6 +95,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
 
         $changed = $this->fillOmittedManagedExchangeRates($data) || $changed;
         $changed = $this->dropBlankPlaceholderBankAccounts($data) || $changed;
+        $changed = $this->dropBlankLocaleNames($data) || $changed;
 
         // 쓸 수 없게 된 공개 자산 디스크 안내는 설정 응답이 화면에 싣는 표시용 값이라 저장하지 않는다
         // (EcommerceSettingsAdminService::withPublicAssetCatalog). 화면은 받은 기본정보를 통째로 돌려보낸다.
@@ -199,6 +201,36 @@ class StoreEcommerceSettingsRequest extends FormRequest
         }
 
         return false;
+    }
+
+    /**
+     * 통화·배송 국가 이름에서 비워 둔 언어 칸을 뺍니다.
+     *
+     * 이름은 한 언어만 채워도 되고, 빠진 언어는 조회 때 언어팩 문구로 채워진다. 빈 칸을 그대로 두면 문자열
+     * 규칙에 걸려 탭 전체가 저장되지 않는다. 모두 비었으면 빈 목록이 되어 필수 규칙이 거절한다.
+     *
+     * @param  array<string, mixed>  $data  요청 입력 (참조로 갱신)
+     * @return bool 뺀 칸이 있으면 true
+     */
+    private function dropBlankLocaleNames(array &$data): bool
+    {
+        $changed = false;
+        foreach ([['language_currency', 'currencies'], ['shipping', 'available_countries']] as [$section, $list]) {
+            $rows = $data[$section][$list] ?? null;
+            foreach (is_array($rows) ? $rows : [] as $index => $row) {
+                if (! is_array($row) || ! is_array($row['name'] ?? null)) {
+                    continue;
+                }
+
+                $names = array_filter($row['name'], static fn (mixed $name): bool => $name !== null && (! is_string($name) || trim($name) !== ''));
+                if (count($names) !== count($row['name'])) {
+                    $data[$section][$list][$index]['name'] = $names;
+                    $changed = true;
+                }
+            }
+        }
+
+        return $changed;
     }
 
     /**
@@ -507,7 +539,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'order_settings.auto_confirm_enabled' => ['sometimes', 'boolean'],
             'order_settings.auto_confirm_days' => ['sometimes', 'required', 'integer', 'min:'.config('sirsoft-ecommerce.limits.auto_confirm_days_min', 1), 'max:'.config('sirsoft-ecommerce.limits.auto_confirm_days_max', 90)],
             'order_settings.auto_confirm_notice_days' => ['sometimes', 'required', 'integer', 'min:'.config('sirsoft-ecommerce.limits.auto_confirm_notice_days_min', 0), function (string $attribute, mixed $value, \Closure $fail) {
-                $days = (int) ($this->input('order_settings.auto_confirm_days') ?? app(\Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService::class)->getSetting('order_settings.auto_confirm_days', 7));
+                $days = (int) ($this->input('order_settings.auto_confirm_days') ?? app(EcommerceSettingsService::class)->getSetting('order_settings.auto_confirm_days', 7));
                 if (is_numeric($value) && (int) $value > max(0, $days - 1)) {
                     $fail(__('sirsoft-ecommerce::validation.custom.order_settings.auto_confirm_notice_days.lt_days'));
                 }
@@ -814,6 +846,13 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'order_settings.guest_privacy_consent.*' => __('sirsoft-ecommerce::validation.settings_attributes.guest_privacy_consent'),
             'order_settings.desired_delivery_min_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_min_days'),
             'order_settings.desired_delivery_window_days' => __('sirsoft-ecommerce::validation.settings_attributes.desired_delivery_window_days'),
+            // 직접 치는 칸 — 이름이 없으면 거절 사유에 내부 칸 이름이 나온다
+            'order_settings.auto_confirm_days' => __('sirsoft-ecommerce::validation.settings_attributes.auto_confirm_days'),
+            'order_settings.auto_confirm_notice_days' => __('sirsoft-ecommerce::validation.settings_attributes.auto_confirm_notice_days'),
+            'promotion.coupon_expiry_notification_days_before' => __('sirsoft-ecommerce::validation.settings_attributes.coupon_expiry_notification_days_before'),
+            'promotion.birthday_field_key' => __('sirsoft-ecommerce::validation.settings_attributes.birthday_field_key'),
+            'product_display.content_media.max_per_document' => __('sirsoft-ecommerce::validation.settings_attributes.content_media_max_per_document'),
+            ...$this->contentMediaKindAttributes(),
             // 개인결제 설정
             'order_settings.personal_payment' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment'),
             'order_settings.personal_payment.payment_methods' => __('sirsoft-ecommerce::validation.settings_attributes.personal_payment_methods'),
@@ -1363,6 +1402,8 @@ class StoreEcommerceSettingsRequest extends FormRequest
      * 무통장 계좌 기본+사용 설정 검증
      *
      * 계좌가 존재하는 경우 하나 이상은 기본 선택 + 사용 선택 상태여야 합니다.
+     * 무통장입금이 꺼져 있으면 검사하지 않습니다 — 쓰지 않는 결제수단 때문에 다른 설정까지 저장이 막히지 않게 한다.
+     * 다시 켤 때는 validateDbankRequiresUsableAccount 가 쓸 수 있는 계좌를 요구한다.
      *
      * @param  Validator  $validator  Validator 인스턴스
      * @return void 반환값 없음
@@ -1372,6 +1413,13 @@ class StoreEcommerceSettingsRequest extends FormRequest
         $bankAccounts = $this->input('order_settings.bank_accounts', []);
 
         if (empty($bankAccounts) || ! is_array($bankAccounts)) {
+            return;
+        }
+
+        $methods = $this->has('order_settings.payment_methods')
+            ? $this->input('order_settings.payment_methods')
+            : (app(EcommerceSettingsService::class)->getSettings('order_settings')['payment_methods'] ?? []);
+        if (! self::isDbankActive($methods)) {
             return;
         }
 
@@ -2086,7 +2134,7 @@ class StoreEcommerceSettingsRequest extends FormRequest
     {
         $locale = $this->requiredNameLocale();
 
-        return [
+        $messages = [
             // 기능별 작성자 표시 이름
             'display_name.*.mode.required_with' => __('sirsoft-ecommerce::display_name.validation.mode_required'),
             'display_name.*.mode.in' => __('sirsoft-ecommerce::display_name.validation.mode_invalid'),
@@ -2282,7 +2330,42 @@ class StoreEcommerceSettingsRequest extends FormRequest
             'shipping.types.*.category.required_with' => __('sirsoft-ecommerce::validation.custom.shipping.types.category.required_with'),
             'shipping.types.*.category.in' => __('sirsoft-ecommerce::validation.custom.shipping.types.category.in'),
             'shipping.types.*.is_active.boolean' => __('sirsoft-ecommerce::validation.custom.shipping.types.is_active.boolean'),
+
+            // order_settings.personal_payment 섹션
+            'order_settings.personal_payment.payment_methods.required_with' => __('sirsoft-ecommerce::validation.personal_payment.setting_methods_required'),
+            'order_settings.personal_payment.payment_methods.min' => __('sirsoft-ecommerce::validation.personal_payment.setting_methods_required'),
         ];
+
+        // 섹션이 있을 때만 필수인 칸(`required_with`)도 사유는 같다 — 전용 필수 문구가 있으면 그것을, 없으면 「… 필드는 필수입니다」를
+        // 쓴다. 기본 문구 「:values 필드가 있을 때 …」 는 화면에 없는 묶음 이름이 섞여 운영자가 뜻을 알기 어렵다 (7.2.3).
+        foreach ($messages as $key => $message) {
+            if (str_ends_with($key, '.required')) {
+                $messages[$key.'_with'] ??= $message;
+            }
+        }
+
+        return $messages
+            + ContentMediaPolicyRules::messages('product_display.content_media')
+            + ['required_with' => __('validation.required')];
+    }
+
+    /**
+     * 본문 미디어 종류별(이미지·동영상·오디오) 칸 이름
+     *
+     * @return array<string, string> 칸 경로 => 이름
+     */
+    private function contentMediaKindAttributes(): array
+    {
+        $attributes = [];
+        foreach (ContentMediaKind::cases() as $kind) {
+            $key = "product_display.content_media.{$kind->value}";
+            $replace = ['kind' => __("attachment.content_media.kind.{$kind->value}")];
+            $attributes["{$key}.max_size_mb"] = __('sirsoft-ecommerce::validation.settings_attributes.content_media_max_size_mb', $replace);
+            $attributes["{$key}.extensions"] = __('sirsoft-ecommerce::validation.settings_attributes.content_media_extensions', $replace);
+            $attributes["{$key}.extensions.*"] = $attributes["{$key}.extensions"];
+        }
+
+        return $attributes;
     }
 
     /**

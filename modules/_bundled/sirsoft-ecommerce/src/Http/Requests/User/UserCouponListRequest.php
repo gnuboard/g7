@@ -28,7 +28,7 @@ class UserCouponListRequest extends FormRequest
     public function rules(): array
     {
         $rules = [
-            'status' => ['nullable', 'string', 'in:available,used,expired'],
+            'status' => ['nullable', 'string', 'in:available,upcoming,used,expired'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ];
 

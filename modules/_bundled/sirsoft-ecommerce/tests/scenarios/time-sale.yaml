@@ -9,6 +9,7 @@ axes:
     - admin_without_permission_is_forbidden
     - transitions_notify_subscribers_once_and_mark_processed
     - public_list_and_subscription
+    - sold_out_hidden_sale_leaves_no_empty_group
     - six_definitions_are_declared_with_hooks_and_defaults
     - grade_change_goes_to_matching_direction_only
     - time_sale_started_data_lists_products
@@ -44,6 +45,7 @@ effects:
   - admin_without_permission_is_forbidden
   - transitions_notify_subscribers_once_and_mark_processed
   - public_list_and_subscription
+  - sold_out_hidden_sale_leaves_no_empty_group
   - six_definitions_are_declared_with_hooks_and_defaults
   - grade_change_goes_to_matching_direction_only
   - time_sale_started_data_lists_products

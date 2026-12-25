@@ -71,10 +71,12 @@
             ]
         },
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "enforcement_section",
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -354,6 +356,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-4"
             },
             "children": [
@@ -665,6 +668,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -863,8 +867,8 @@
                                 "query": {
                                     "enforce_site": "{{_local.policyForm?.policy?.enforce_site ? 1 : 0}}",
                                     "enforce_linked": "{{_local.policyForm?.policy?.enforce_linked ? 1 : 0}}",
-                                    "enforce_roles[]": "{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}",
-                                    "emergency_user_ids[]": "{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"
+                                    "enforce_roles": "{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}",
+                                    "emergency_user_ids": "{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"
                                 }
                             },
                             "onSuccess": {
@@ -908,7 +912,7 @@
                     "props": {
                         "type": "button",
                         "className": "sso-btn sso-btn-primary sso:text-sm",
-                        "disabled": "{{!_computed.canUpdate || _local.isSavingPolicy}}"
+                        "disabled": "{{!_computed.canUpdate || !_computed.policyChanged || _local.isSavingPolicy}}"
                     },
                     "children": [
                         {

@@ -118,14 +118,14 @@ exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: greedy
     "canonical": null,
     "greedy": "_global.shopBase}}/reorder/{{order.data.id ?? ''",
     "sites": [
-      "templates/_bundled/sirsoft-basic/layouts/mypage/orders/show.json :: slots.content.0.children.0.children.1.children.12.children.1.props.href",
+      "templates/_bundled/sirsoft-basic/layouts/mypage/orders/show.json :: slots.content.0.children.0.children.1.children.13.children.1.props.href",
     ],
     "value": "{{_global.shopBase}}/reorder/{{order.data.id ?? ''}}",
   },
 ]
 `;
 
-exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `2243`;
+exports[`BindingShape 라우팅 diff 하네스 > 단일 바인딩 판정: 구 정규식과 신 정본이 갈리는 총량 1`] = `2256`;
 
 exports[`BindingShape 라우팅 diff 하네스 > 판정이 갈리는 식의 분류별 건수 요약 1`] = `
 {
@@ -679,6 +679,7 @@ exports[`BindingShape 라우팅 diff 하네스 > 표현식/경로 판정: 구 �
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/mileage/_list.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/notifications/_list.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_list.json",
+      "templates/_bundled/sirsoft-basic/layouts/partials/mypage/orders/_modal_write_review.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/personal_payments/_list.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/reviews/_list.json",
       "templates/_bundled/sirsoft-basic/layouts/partials/mypage/scrap/_list.json",

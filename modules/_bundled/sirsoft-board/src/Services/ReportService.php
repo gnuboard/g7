@@ -409,7 +409,7 @@ class ReportService
         $manualBlindRestored = 0;
         $processedTargets = []; // 이미 처리한 대상 추적 (중복 게시글/댓글 상태 변경 방지)
 
-        // 케이스별로 처리 (deleted 상태 항목은 스킵)
+        // 케이스별로 처리 (deleted 상태·이미 그 상태인 항목은 스킵)
         foreach ($ids as $id) {
             try {
                 $report = $this->reportRepository->findOrFail($id);
@@ -420,6 +420,11 @@ class ReportService
                 }
 
                 $oldStatus = $report->status;
+
+                // 이미 그 상태인 항목도 스킵 — 단건 변경은 422 로 막고, 확인 창도 「변경할 수 없습니다」로 안내한다
+                if ($oldStatus->value === ($data['status'] ?? null)) {
+                    continue;
+                }
 
                 $existingHistories = $report->process_histories ?? [];
                 $existingHistories[] = $historyEntry;

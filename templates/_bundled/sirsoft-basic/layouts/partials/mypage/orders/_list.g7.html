@@ -174,7 +174,7 @@
               <!-- 상품 이미지 -->
               <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
                 <responsive on="portable" class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0"/>
-                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{item.product_name}}" class="w-full h-full object-cover"/>
+                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:item.product_name}}" class="w-full h-full object-cover"/>
                 <div data-if="{{!item.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
                   <icon name="image" size="lg" class="text-muted"/>
                 </div>
@@ -183,9 +183,9 @@
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
                   <responsive on="portable" class-merge="text-xs"/>
-                  {{item.product_name}}
+                  {{raw:item.product_name}}
                 </p>
-                <p class="text-xs text-muted mt-0.5">{{item.product_option_name}}</p>
+                <p class="text-xs text-muted mt-0.5">{{raw:item.product_option_name}}</p>
                 <!-- 추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2) -->
                 <p data-if="{{item.additional_options_summary}}" class="text-xs text-muted mt-0.5">
                   <span>{{raw:item.additional_options_summary?.label}}</span>

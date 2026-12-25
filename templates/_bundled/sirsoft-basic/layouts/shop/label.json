@@ -4,7 +4,7 @@
     "layout_name": "shop/label",
     "extends": "_user_base",
     "meta": {
-        "title": "{{label?.data?.name ?? $t:user.shop.label_title}}",
+        "title": "{{raw:label?.data?.name ?? $t('user.shop.label_title')}}",
         "seo": {
             "enabled": true,
             "page_type": "label",
@@ -28,12 +28,12 @@
             },
             "og": {
                 "type": "website",
-                "title": "{{_seo.label.title ?? label.data.name ?? ''}}",
+                "title": "{{raw:_seo.label.title ?? label.data.name ?? ''}}",
                 "description": "{{_seo.label.description ?? ''}}"
             },
             "structured_data": {
                 "@type": "ItemList",
-                "name": "{{_seo.label.title ?? label.data.name ?? ''}}"
+                "name": "{{raw:_seo.label.title ?? label.data.name ?? ''}}"
             }
         }
     },
@@ -138,7 +138,7 @@
                                             "className": "shrink-0 max-w-32 truncate px-2 py-0.5 rounded text-xs font-medium",
                                             "style": "background-color: {{String(label?.data?.color ?? '').length === 7 && String(label?.data?.color).startsWith('#') ? label?.data?.color : '#6B7280'}}; color: {{((h) => ((c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) > 0.179 ? '#000000' : '#ffffff')([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))))(String(label?.data?.color ?? '').length === 7 && String(label?.data?.color).startsWith('#') ? label?.data?.color : '#6B7280')}}"
                                         },
-                                        "text": "{{label?.data?.name ?? ''}}"
+                                        "text": "{{raw:label?.data?.name ?? ''}}"
                                     },
                                     {
                                         "id": "shop_label_name",
@@ -147,7 +147,7 @@
                                         "props": {
                                             "className": "min-w-0 wrap-anywhere"
                                         },
-                                        "text": "{{label?.data?.name ?? ''}}"
+                                        "text": "{{raw:label?.data?.name ?? ''}}"
                                     }
                                 ]
                             }

@@ -811,6 +811,32 @@ class StoreEcommerceSettingsRequestTest extends ModuleTestCase
         );
     }
 
+    /**
+     * 무통장입금이 꺼져 있으면 계좌를 모두 「사용 안 함」으로 두어도 막지 않고, 켜져 있으면 막는다.
+     *
+     * @scenario area=order_settings
+     *
+     * @effects settings_request_order_settings_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bank_account_defaults_are_checked_only_while_dbank_is_on(): void
+    {
+        foreach ([[false, false], [true, true]] as [$dbankActive, $expectError]) {
+            $request = new StoreEcommerceSettingsRequest;
+            $request->merge(['order_settings' => [
+                'payment_methods' => [['id' => 'dbank', 'is_active' => $dbankActive]],
+                'bank_accounts' => [
+                    ['bank_code' => '004', 'account_number' => '1234567890', 'account_holder' => '홍길동', 'is_active' => false, 'is_default' => true],
+                ],
+            ]]);
+            $validator = Validator::make([], []);
+            (new \ReflectionMethod($request, 'validateBankAccountDefaults'))->invoke($request, $validator);
+
+            $this->assertSame($expectError, $validator->errors()->has('order_settings.bank_accounts'), '무통장 '.($dbankActive ? '켬' : '끔'));
+        }
+    }
+
     // ──────────────────────────────────────────────
     // order_settings.banks 로케일별 은행명 검증
     // ──────────────────────────────────────────────

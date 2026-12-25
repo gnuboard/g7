@@ -94,7 +94,12 @@ function hasOwnName(el: HTMLElement): boolean {
  */
 function isUsableLabel(label: HTMLElement, el: HTMLElement, following = false, scope?: HTMLElement): boolean {
   if (label.contains(el) || el.contains(label)) return false;
-  if (label instanceof HTMLLabelElement && label.htmlFor) return false;
+  if (label instanceof HTMLLabelElement && label.htmlFor) {
+    // `for` 가 다른 칸을 가리킬 때만 제외한다. 스위치·고르기 상자처럼 레이아웃의 id 를 부품이 싣지 않으면
+    // 그 `for` 는 어디에도 닿지 않아, 바로 곁의 라벨인데도 이름이 비거나 설정 키로 읽혔다
+    const target = label.ownerDocument.getElementById(label.htmlFor);
+    if (target && target !== el && !target.contains(el) && !el.contains(target)) return false;
+  }
   if (label.querySelector(CONTROL_SELECTOR)) return false;
   const position = label.compareDocumentPosition(el);
   const ok = following ? position & Node.DOCUMENT_POSITION_PRECEDING : position & Node.DOCUMENT_POSITION_FOLLOWING;

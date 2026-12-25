@@ -34,7 +34,7 @@
         <ul class="text-sm space-y-1">
           <li data-each="skip in {{(_global.userBulkRoleResult?.skipped ?? []).slice(0, 5)}}" class="flex justify-between gap-3 text-gray-600 dark:text-gray-400">
             <span class="truncate">{{raw:(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}</span>
-            <span class="flex-shrink-0">{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : $t:admin.users.bulk_roles.reason_last_admin))}}</span>
+            <span class="flex-shrink-0">{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : (skip.reason === 'self_admin' ? $t:admin.users.bulk_roles.reason_self_admin : $t:admin.users.bulk_roles.reason_last_admin)))}}</span>
           </li>
         </ul>
         <!-- 이미 원하는 상태라 바뀌지 않은 회원 — 변경도 제외도 아니므로 따로 센다 -->

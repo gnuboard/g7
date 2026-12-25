@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\MemberGrade;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ProductListResource;
 use Modules\Sirsoft\Ecommerce\Models\GradeDiscountRule;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
@@ -153,5 +154,45 @@ class GradePriceAndExclusiveTest extends ModuleTestCase
         $this->assertTrue($eligibility->gradeAllows($locked, $goldUser->id));
         $this->assertSame(['min_grade_name' => '골드', 'min_grade_badge' => ['name' => '골드', 'badge_color' => '#6B7280', 'badge_icon_spec' => null], 'mode' => 'visible_locked', 'purchasable' => false],
             $eligibility->gradeRestrictionOf($locked, $basicUser->id));
+    }
+
+    /**
+     * 숨김 등급 전용 상품의 주소로 바로 들어온 비회원·낮은 등급에게는 상세 응답에 가격이 없다 — 화면만 가리면 응답 본문에 값이 남는다.
+     * 살 수 있는 등급과 「보이되 구매 불가」 상품은 가격이 그대로다.
+     *
+     * @scenario case=hidden_exclusive_detail_has_no_price
+     *
+     * @effects hidden_exclusive_detail_has_no_price
+     *
+     * @return void 반환값 없음
+     */
+    public function test_hidden_exclusive_detail_has_no_price_for_lower_grades_and_guests(): void
+    {
+        $make = fn (string $mode) => ProductFactory::new()->create(['selling_price' => 43210, 'list_price' => 54321, 'min_grade_id' => $this->gold->id, 'grade_restriction_mode' => $mode]);
+        $hidden = $make('hidden');
+        ProductOptionFactory::new()->create(['product_id' => $hidden->id, 'price_adjustment' => 0, 'is_active' => true]);
+        $locked = $make('visible_locked');
+        $url = fn (Product $p): string => '/api/modules/sirsoft-ecommerce/products/'.$p->product_code;
+
+        $check = function (string $who) use ($url, $hidden, $locked): void {
+            $response = $this->getJson($url($hidden))->assertOk()
+                ->assertJsonPath('data.grade_restriction.purchasable', false)
+                ->assertJsonPath('data.selling_price', null)
+                ->assertJsonPath('data.sale_price', null);
+            $this->assertStringNotContainsString('43210', $response->getContent(), $who);
+            $this->assertStringNotContainsString('43,210', $response->getContent(), $who);
+            $this->assertStringNotContainsString('54,321', $response->getContent(), $who);
+            $this->getJson($url($locked))->assertOk()->assertJsonPath('data.selling_price', 43210);
+        };
+
+        $check('비회원');
+        $this->actingAs($this->createUser());
+        $check('낮은 등급');
+
+        $gold = $this->createUser();
+        UserGrade::create(['user_id' => $gold->id, 'grade_id' => $this->gold->id, 'assigned_at' => now()]);
+        app(MemberGradeService::class)->forget($gold->id);
+        $this->actingAs($gold);
+        $this->getJson($url($hidden))->assertOk()->assertJsonPath('data.selling_price', 43210);
     }
 }

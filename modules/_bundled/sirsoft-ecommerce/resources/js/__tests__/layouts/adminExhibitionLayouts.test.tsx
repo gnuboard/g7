@@ -31,7 +31,7 @@ import formLayout from '../../../layouts/admin/admin_ecommerce_exhibition_form.j
 import { saveExhibitionCategoriesHandler } from '../../handlers/exhibitionCategoryHandlers';
 import { copyToClipboardHandler } from '../../handlers/copyToClipboard';
 import { handlerMap } from '../../handlers';
-import { actionsFor, byId, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
+import { actionsFor, byId, discountFormSave, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
 
 const LAYOUT_ROOT = resolve(__dirname, '../../../layouts/admin');
 
@@ -464,10 +464,9 @@ describe('기획전 폼 진입과 저장', () => {
     // @scenario case=admin_screens
     // @effects exhibition_admin_screens_wired
     it('저장 응답에 warnings 가 있으면 성공 안내 뒤 스타일 문구를 띄우고, 수정은 응답으로 폼을 갈아 끼운다', () => {
-        const save = byId(layout, 'footer_save_button');
         const response = { message: '기획전을 저장했습니다.', data: { ...detail, sections: [{ ...detail.sections[0], key: '31', id: 31 }], tabs: [], warnings: { dropped_styles: 2, message: '스타일 2개가 정책에 따라 빠졌습니다.' } } };
         const s: RunState = { local: { form: { slug: 'winter-sale', use_tabs: false, tabs: [], sections: [{ key: 'new-a', type: 'content' }], section_contents: { 'new-a': { ko: 'x' } } }, ui: { contentMediaTempKey: 'm' } }, global: {} };
-        const log = run(actionsFor(save, 'click'), s, { route: { id: '501' } }, undefined, () => ({ ok: true, response }));
+        const log = run(discountFormSave(layout), s, { route: { id: '501' } }, undefined, () => ({ ok: true, response }));
         expect(log.requests[0]).toMatchObject({ target: '/api/modules/sirsoft-ecommerce/admin/exhibitions/501', method: 'PUT' });
         expect(log.toasts).toEqual([
             { type: 'success', message: '기획전을 저장했습니다.' },
@@ -477,7 +476,7 @@ describe('기획전 폼 진입과 저장', () => {
         expect(s.local.hasChanges).toBe(false);
         expect(log.navigations).toEqual([]);
 
-        const created = run(actionsFor(save, 'click'), { local: { form: {}, ui: {} }, global: {} }, { route: {} }, undefined, () => ({ ok: true, response: { message: '등록', data: { id: 777, warnings: null } } }));
+        const created = run(discountFormSave(layout), { local: { form: {}, ui: {} }, global: {} }, { route: {} }, undefined, () => ({ ok: true, response: { message: '등록', data: { id: 777, warnings: null } } }));
         expect(created.requests[0]).toMatchObject({ target: '/api/modules/sirsoft-ecommerce/admin/exhibitions', method: 'POST' });
         expect(created.toasts).toHaveLength(1);
         expect(created.navigations[0].path).toBe('/admin/ecommerce/exhibitions/777/edit');
@@ -486,9 +485,8 @@ describe('기획전 폼 진입과 저장', () => {
     // @scenario case=admin_screens
     // @effects exhibition_admin_screens_wired
     it('422 는 오류를 폼에 남기고 [저장] 잠금을 푼다', () => {
-        const save = byId(layout, 'footer_save_button');
         const s: RunState = { local: { form: { sections: [] }, ui: {} }, global: {} };
-        run(actionsFor(save, 'click'), s, { route: {} }, undefined, () => ({ ok: false, error: { status: 422, message: '오류', errors: { slug: ['이미 사용 중입니다.'] } } }));
+        run(discountFormSave(layout), s, { route: {} }, undefined, () => ({ ok: false, error: { status: 422, message: '오류', errors: { slug: ['이미 사용 중입니다.'] } } }));
         expect(s.local.errors).toEqual({ slug: ['이미 사용 중입니다.'] });
         expect(s.local.isSaving).toBe(false);
     });

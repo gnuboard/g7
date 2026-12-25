@@ -663,9 +663,9 @@ HTTP/1.1 200
 | analytics.pseudonymize_user_id | body | boolean | 아니오 | — | pseudonymize user 식별자 |
 | analytics.visitor_cookie_days | body | integer | 아니오 | min 1, max 730 | 방문자 구분 쿠키 보관일 (기본 395) |
 | analytics.excluded_url_patterns | body | array | 아니오 | — | 수집에서 뺄 경로 글로브 목록 (기본 `/admin*`·`/_boost*`·`/health*`, 원소 255자 이하) |
-| analytics.excluded_ips | body | array | 아니오 | — | 수집에서 뺄 IP·대역 목록 (기본 `[]`, 원소 64자 이하). `ip_allowlist` 에 든 주소에는 적용하지 않는다 |
+| analytics.excluded_ips | body | array | 아니오 | — | 수집에서 뺄 IP·대역 목록 (기본 `[]`, 원소 64자 이하의 IP·CIDR 대역·IPv4 와일드카드 `203.0.113.*`). `ip_allowlist` 에 든 주소에는 적용하지 않는다 |
 | analytics.excluded_user_agents | body | array | 아니오 | — | 수집에서 뺄 User-Agent 부분 문자열 목록 (기본 `[]`, 원소 255자 이하) |
-| analytics.ip_allowlist | body | array | 아니오 | — | 제외 규칙을 건너뛸 IP·대역 목록 (기본 `[]`, 원소 64자 이하). 여기 든 주소는 IP·UA·자동화 브라우저·클라우드 대역·국가 규칙을 적용하지 않는다(봇 판정은 그대로) |
+| analytics.ip_allowlist | body | array | 아니오 | — | 제외 규칙을 건너뛸 IP·대역 목록 (기본 `[]`, 원소 64자 이하의 IP·CIDR 대역·IPv4 와일드카드 `203.0.113.*`). 여기 든 주소는 IP·UA·자동화 브라우저·클라우드 대역·국가 규칙을 적용하지 않는다(봇 판정은 그대로) |
 | analytics.block_headless | body | boolean | 아니오 | — | 자동화(헤드리스) 브라우저 요청을 수집에서 뺄지 (기본 true) |
 | analytics.block_cloud_ip_ranges | body | boolean | 아니오 | — | 클라우드 사업자 IP 대역에서 온 요청을 수집에서 뺄지 (기본 false) |
 | analytics.cloud_ip_ranges_updated_at | body | string | 아니오 | max 64 | cloud ip ranges updated 일시 |
@@ -2043,7 +2043,7 @@ _단건 응답: `data` 객체의 필드._
 | rows[].clamped_timeout_count | integer | `0` | 이 연결·큐로 디스패치된 리스너의 timeout 을 retry_after 아래로 줄인 횟수(24시간 보관) |
 | rows[].long_queue_hint | boolean | `false` | 긴 작업 큐(`long`)를 retry_after 가 짧은 일반 연결에 등록했으면 true — `*-long` 연결로 띄우라는 안내 |
 | long_worker | object | `{"connection":"database-long","queue":"long","status":"registered"}` | 긴 작업 전용 워커 등록 단계 — `registered`(연결·큐 둘 다) · `partial`(연결만) · `not_registered` |
-| commands | array | `[{"connection":"database","queues":"default,notifications","command":"php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600"}]` | 등록 연결별 Supervisor 실행 명령. 긴 작업 연결은 `--timeout=3600` 이 붙는다 |
+| commands | array | `[{"connection":"database","queues":"default,notifications","command":"php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600 --memory=512"}]` | 등록 연결별 Supervisor 실행 명령. 긴 작업 연결은 `--timeout=3600` 이 붙는다 |
 | php_note | string\|null | `null` | 명령이 `php` 그대로일 때(웹 서버가 실제 PHP 경로를 모를 때) 명령 아래에 보일 안내, 실제 경로를 알면 `null` (7.2.3) |
 | placement | object | `{"timeout_clamped":{"count":0,"last":null},"fallback":{"count":0,"last":null}}` | 리스너 timeout 축소·미등록 연결/큐 폴백의 누적 횟수와 마지막 사례(마지막 발생 뒤 24시간 보관). 관리자 화면은 `fallback.count` 가 1 이상이면 「큐 워커」 구역에 경고 안내와 `fallback.last`(리스너·요청 연결·요청 큐)를 그린다 |
 
@@ -2085,7 +2085,7 @@ HTTP/1.1 200
             {
                 "connection": "database",
                 "queues": "default",
-                "command": "php artisan queue:work database --queue=default --sleep=3 --tries=3 --max-time=3600"
+                "command": "php artisan queue:work database --queue=default --sleep=3 --tries=3 --max-time=3600 --memory=512"
             }
         ],
         "placement": {

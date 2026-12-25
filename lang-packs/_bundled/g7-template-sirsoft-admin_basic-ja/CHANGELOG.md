@@ -12,6 +12,8 @@
 - 업데이트 탭의 서명 확인 방식·검증 불가 배지, 실패 화면의 「미서명으로 계속해 다시 시작」·차단 설정 바로가기·「바뀐 것 없음」 안내, 보안 탭의 순수 PHP 서명 확인 안내, 확장 업데이트 미리보기의 패키지 서명 줄(`package_integrity.*`·`settings.core_update.*`·`settings.security.extension_trust.compat_info`·`extension_update.integrity_*`)의 일본어 번역을 추가했습니다.
 - 서명 확인을 설정으로 끈 서버의 차단 안내(`package_integrity.blocked_hint_unverifiable_disabled`)와 설정으로 순수 PHP 확인을 고른 서버의 안내(`settings.security.extension_trust.compat_forced_info`)의 일본어 번역을 추가했습니다.
 - 레이아웃 편집기 「상태」 고르개의 쇼핑몰 환경설정 「개인결제」 탭 상태 이름(`editor.state.tab.personal_payment` 「個人決済タブ」)의 일본어 번역을 추가했습니다.
+- 보호된 언어팩의 잠긴 까닭(`language_packs.messages.protected_hint`)의 일본어 번역을 추가했습니다.
+- 역할 일괄 제거에서 본인의 관리자 역할이 제외된 사유의 일본어 번역을 추가했습니다.
 
 ### Changed
 

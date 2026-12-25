@@ -274,6 +274,7 @@
       "exceeds": "The amount exceeds the cancellable limit.",
       "save": "Save amounts",
       "execute": "Refund",
+      "no_permission": "You do not have permission to execute the refund for this order.",
       "manual_transfer_notice": "No PG integration was found for this payment method, so the refund fell back to a bank transfer. Send the money manually, then press Refund to mark it complete. Reinstalling the PG plugin restores automatic refunds.",
       "points_cash_credit_notice": "With \"Refund as mileage\", the cash refund amount is also credited to the member's mileage (no expiry). No card cancellation or bank transfer takes place, and the payment stays as paid.",
       "pg_settled_pending_ledger_notice": "The PG refund has already gone through, but recording it failed. Press [Refund] to record it without calling the PG again.",
@@ -338,6 +339,7 @@
       "description": "Edit the reason and details. Seller-fault reasons are available too.",
       "detail_placeholder": "Details",
       "fee_hint": "If the fault changes, the shipping fee is recalculated and pending or paid charges are adjusted to match.",
+      "charge_method_hint": "If this reason adds a shipping charge, it is collected this way. Not saved when there is no charge.",
       "save": "Save",
       "success": "The request was updated.",
       "error": "Could not update the request."

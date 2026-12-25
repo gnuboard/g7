@@ -30,7 +30,7 @@
           <responsive on="desktop" class="sso:grid sso:grid-cols-2 sso:gap-3"/>
           <div data-each="account in user?.data?.sso?.accounts ?? []" data-key="{{account.id}}" data-ref="admin_user_sso_account_{{account.id}}" class="sso:rounded-lg sso:border sso:border-gray-200 sso:dark:border-gray-700 sso:p-4 sso:space-y-2">
             <div class="sso:flex sso:flex-wrap sso:items-center sso:gap-2">
-              <span class="sso:text-sm sso:font-semibold sso:text-gray-900 sso:dark:text-white">{{account.idp?.label ?? '-'}}</span>
+              <span class="sso:text-sm sso:font-semibold sso:text-gray-900 sso:dark:text-white">{{raw:account.idp?.label ?? '-'}}</span>
               <span class="sso:text-xs sso-text-muted">{{account.idp?.protocol ? $t('sirsoft-sso.admin.protocols.' + account.idp.protocol) : ''}}</span>
               <span data-if="{{account.active}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-green-100 sso:text-green-800 sso:dark:bg-green-900/30 sso:dark:text-green-300">$t:sirsoft-sso.admin.accounts.status.active</span>
               <span data-if="{{!account.active}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-red-100 sso:text-red-800 sso:dark:bg-red-900/30 sso:dark:text-red-300">$t:sirsoft-sso.admin.accounts.status.deprovisioned</span>
@@ -68,7 +68,7 @@
                 <tr data-each="attribute in user?.data?.sso?.attributes ?? []" data-key="{{attribute.idp_id + ':' + attribute.key}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
                   <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_key" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso:text-gray-700 sso:dark:text-gray-300">{{$t('sirsoft-sso.admin.attribute_keys.' + attribute.key) === 'sirsoft-sso.admin.attribute_keys.' + attribute.key ? attribute.key : $t('sirsoft-sso.admin.attribute_keys.' + attribute.key)}}</td>
                   <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_value" class="sso:py-2 sso:pr-3 sso:text-gray-900 sso:dark:text-white sso:break-all sso-break-all">{{raw:attribute.value ?? '-'}}</td>
-                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_idp" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted">{{attribute.idp_label}}</td>
+                  <td data-label="$t:sirsoft-sso.admin.user_tab.attribute_idp" class="sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted">{{raw:attribute.idp_label}}</td>
                 </tr>
               </tbody>
             </table>

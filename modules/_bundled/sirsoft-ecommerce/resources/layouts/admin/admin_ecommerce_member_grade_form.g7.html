@@ -106,6 +106,37 @@
   </init>
   <slot name="content">
     <div data-ref="member_grade_form_container" class="ecommerce-admin-page-content">
+      <on listen="sirsoft-ecommerce:discount-form-save">
+        <!-- 저장 사건 — [저장] 은 0원 확인을 켜서, 확인 창의 [0으로 저장] 은 끄고 보낸다. 켜져 있으면 서버가 0원이 되는 상품을 찾았을 때 저장하지 않고 409 로 돌려준다 -->
+        <sequence>
+          <set-state target="local" :isSaving="true" :errors="null"/>
+          <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; return Object.assign({}, f, { zero_price_check: _eventData?.zeroPriceCheck === true, discount_rules: (f.discount_rules ?? []).map((r, i) =&gt; Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}">
+            <success>
+              <set-state target="local" :isSaving="false" :hasChanges="false"/>
+              <toast type="success" message="{{response?.message}}"/>
+              <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/member-grades" :mergeQuery="true" :query="{}"/>
+            </success>
+            <fail>
+              <conditions>
+                <when if="{{!!error.errors?.zero_price}}">
+                  <!-- 0원이 되는 상품이 있어 저장하지 않았다 — 상품을 보이고 확인을 받는다 -->
+                  <sequence>
+                    <set-state target="local" :isSaving="false"/>
+                    <set-state target="global" zeroPriceDiscount="{{error.errors.zero_price}}"/>
+                    <open-modal target="zero_price_discount_modal"/>
+                  </sequence>
+                </when>
+                <else>
+                  <sequence>
+                    <set-state target="local" :isSaving="false" errors="{{error.errors ?? { _general: [error.message] } }}"/>
+                    <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
+                  </sequence>
+                </else>
+              </conditions>
+            </fail>
+          </api-call>
+        </sequence>
+      </on>
       <div data-ref="page_header" class="ecommerce:flex ecommerce:justify-between ecommerce:mb-6 ecommerce:flex-col ecommerce:items-start ecommerce:gap-4">
         <responsive on="641-" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:mb-6"/>
         <div>
@@ -140,18 +171,12 @@
               <!-- 저장 — 추가/수정은 `route.id` 로 가른다. 초대 전용·가입 등급은 조건을 쓰지 않으므로 조건 묶음을 그대로 보내도 서버가 무시한다.
                    규칙의 화면 전용 키(_key)는 빼고 보낸다. 성공하면 목록으로 돌아간다 -->
               <sequence>
-                <set-state target="local" :isSaving="true" :errors="null"/>
-                <api-call :auth_required="true" target="{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}" method="{{route.id ? 'PUT' : 'POST'}}" body="{{(() =&gt; { const f = _local.form ?? {}; return Object.assign({}, f, { discount_rules: (f.discount_rules ?? []).map((r, i) =&gt; Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}">
-                  <success>
-                    <set-state target="local" :isSaving="false" :hasChanges="false"/>
-                    <toast type="success" message="{{response?.message}}"/>
-                    <navigate :bypassLeaveGuard="true" path="/admin/ecommerce/member-grades" :mergeQuery="true" :query="{}"/>
-                  </success>
-                  <fail>
-                    <set-state target="local" :isSaving="false" errors="{{error.errors ?? { _general: [error.message] } }}"/>
-                    <toast type="error" message="{{error.message || '$t:common.validation_error'}}"/>
-                  </fail>
-                </api-call>
+                <!-- 저장 요청은 저장 사건을 받는 곳 한 군데서 보낸다. 처음에는 서버가 0원이 되는 상품을 확인하게 한다 -->
+                <emit-event event="sirsoft-ecommerce:discount-form-save">
+                  <field name="data">
+                    <field name="zeroPriceCheck" :value="true"/>
+                  </field>
+                </emit-event>
               </sequence>
             </on>
             <icon data-if="{{_local.isSaving}}" name="spinner" class="ecommerce-spinner-sm"/>
@@ -163,4 +188,6 @@
   </slot>
   <!-- 상시할인 규칙 추가·수정 창 -->
   <modal src="partials/admin_ecommerce_member_grade_form/_modal_discount_rule.g7.html"/>
+  <!-- 0원 판매 확인 — 할인으로 판매가가 0이 되는 상품이 있을 때 저장 응답(409)이 연다 -->
+  <modal src="partials/common/_modal_zero_price_discount_confirm.g7.html"/>
 </layout>

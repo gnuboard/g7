@@ -174,6 +174,35 @@ class UserClaimApiTest extends ModuleTestCase
     }
 
     /**
+     * 신청 기한이 지난 상품은 교환·반품을 열지 않고 이유를 함께 알린다 — 접수 때 거절하는 기한과 같은 기준이다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects claimable_options_close_expired_claims
+     */
+    public function test_claimable_options_close_after_request_period(): void
+    {
+        app(EcommerceSettingsService::class)->setSetting('claim.request_period_days', 7);
+        $order = $this->myDeliveredOrder();
+        $url = $this->base()."/orders/{$order->id}/claimable-options";
+
+        $order->options()->update(['delivered_at' => now()->subDays(6)]);
+        $this->actingAs($this->user)->getJson($url)->assertOk()
+            ->assertJsonPath('data.options.0.claimable_types', ['exchange', 'return'])
+            ->assertJsonPath('data.options.0.request_period_expired', false);
+
+        $order->options()->update(['delivered_at' => now()->subDays(8)]);
+        $this->actingAs($this->user)->getJson($url)->assertOk()
+            ->assertJsonPath('data.options.0.claimable_types', [])
+            ->assertJsonPath('data.options.0.request_period_expired', true)
+            ->assertJsonPath('data.settings.request_period_days', 7);
+
+        app(EcommerceSettingsService::class)->setSetting('claim.request_period_days', 0);
+        $this->actingAs($this->user)->getJson($url)->assertOk()
+            ->assertJsonPath('data.options.0.claimable_types', ['exchange', 'return']);
+    }
+
+    /**
      * PG 결제 주문은 환불계좌를 요구하지 않는다. (§6-3 — 무통장 원결제면 환불계좌 입력)
      *
      * 어느 결제수단이 계좌 환불인지는 서버가 정한다. 화면이 결제수단 코드로 재현하면 확장
@@ -1138,6 +1167,28 @@ class UserClaimApiTest extends ModuleTestCase
         $this->actingAs($this->user)->patchJson($this->base()."/claims/{$return->return_number}", ['reason_detail' => 'x'])
             ->assertStatus(422)
             ->assertJsonPath('message', __('sirsoft-ecommerce::exceptions.claim_not_editable'));
+    }
+
+    /**
+     * 청구 0원으로 접수한 신청서를 고객 귀책 사유로 고칠 때, 고른 청구 방식을 함께 보내면 저장된다.
+     *
+     * @return void 반환값 없음
+     *
+     * @effects claim_edit_asks_charge_method_when_a_new_charge_appears
+     */
+    public function test_update_accepts_a_charge_method_when_the_reason_creates_a_new_charge(): void
+    {
+        $order = $this->myDeliveredOrder();
+        $return = app(UserClaimService::class)->requestReturn($order, ['items' => $this->items($order), 'reason_code' => 'defective_product', 'charge_method' => 'deduct_from_refund', 'requested_by' => $this->user->id])['claim'];
+        $this->assertNull($return->fresh()->charge_method);
+        $url = $this->base()."/claims/{$return->return_number}";
+
+        $this->actingAs($this->user)->patchJson($url, ['reason_code' => 'changed_mind'])->assertStatus(422);
+        $this->actingAs($this->user)->patchJson($url, ['reason_code' => 'changed_mind', 'charge_method' => 'deduct_from_refund'])->assertOk();
+
+        $fresh = $return->fresh();
+        $this->assertSame('deduct_from_refund', $fresh->charge_method->value);
+        $this->assertGreaterThan(0, (float) $fresh->total_charge_amount);
     }
 
     /**

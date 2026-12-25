@@ -59,6 +59,8 @@ effects:
   - log_masks_code
   - log_masks_action_url
   - general_notification_not_masked
+  - log_masks_password_reset_link
+  - stored_log_token_masked_on_read
   - store_creates_operator_policy_definition
   - list_row_operator_definition_deletable
   - store_rejects_invalid_policy

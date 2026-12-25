@@ -14,14 +14,14 @@
             "id": "statement",
             "label_key": "$t:editor.data_source.statement",
             "type": "api",
-            "endpoint": "/api/modules/sirsoft-ecommerce/{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? 'guest' : 'user'}}/orders/{{route.order_number}}/statement",
+            "endpoint": "/api/modules/sirsoft-ecommerce/{{_global.statementOrderScope === 'guest' ? 'guest' : 'user'}}/orders/{{route.order_number}}/statement",
             "method": "GET",
             "auto_fetch": true,
             "auth_mode": "optional",
             "loading_strategy": "progressive",
             "cache": false,
             "headers": {
-                "X-Guest-Order-Token": "{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? (_global.guestOrderToken ?? '') : ''}}"
+                "X-Guest-Order-Token": "{{_global.statementOrderScope === 'guest' ? (_global.guestOrderToken ?? '') : ''}}"
             },
             "fallback": {
                 "data": null
@@ -40,6 +40,14 @@
         }
     ],
     "init_actions": [
+        {
+            "comment": "회원/비회원 가름 — 데이터 요청의 route 에는 주소 매개변수만 있고 path 가 없어, path 가 있는 이 자리에서 갈라 _global 로 넘긴다",
+            "handler": "setState",
+            "params": {
+                "target": "global",
+                "statementOrderScope": "{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? 'guest' : 'user'}}"
+            }
+        },
         {
             "comment": "비회원 조회 토큰을 _global 에 세운다 — 상속원(_user_base)이 하던 일을 이 독립 화면이 직접 한다",
             "handler": "initGuestOrderToken"
@@ -399,7 +407,7 @@
                                                                     "props": {
                                                                         "className": "px-2 py-2 break-words"
                                                                     },
-                                                                    "text": "{{line.product_name}}{{line.option_name ? ' (' + line.option_name + ')' : ''}}"
+                                                                    "text": "{{raw:line.product_name + (line.option_name ? ' (' + line.option_name + ')' : '')}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",

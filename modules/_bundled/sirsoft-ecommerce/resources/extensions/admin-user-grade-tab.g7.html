@@ -48,7 +48,7 @@
           <!-- 지금 등급 -->
           <div data-ref="member_grade_current" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:justify-between ecommerce:gap-3">
             <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
-              <grade-emblem data-type="composite" data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.grade}}" name="{{ecommerceMemberGradeUser?.data?.summary?.grade?.name}}" color="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color}}" iconSpec="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_icon_spec}}" size="lg" namePlacement="right"/>
+              <grade-emblem data-type="composite" data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.grade}}" name="{{raw:ecommerceMemberGradeUser?.data?.summary?.grade?.name}}" color="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color}}" iconSpec="{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_icon_spec}}" size="lg" namePlacement="right"/>
               <span data-if="{{ecommerceMemberGradeUser !== undefined &amp;&amp; !ecommerceMemberGradeUser?.data?.summary?.grade}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_tab.no_grade</span>
               <span data-if="{{ecommerceMemberGradeUser?.data?.summary?.locked === true}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300">
                 <icon name="lock" class="ecommerce:text-xs"/>
@@ -95,7 +95,7 @@
             <p data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.next_evaluation_date}}">$t:sirsoft-ecommerce.admin.member_grade.user_tab.next_evaluation|date={{ecommerceMemberGradeUser?.data?.summary?.next_evaluation_date ?? ''}}</p>
             <div data-if="{{!!ecommerceMemberGradeUser?.data?.summary?.demotion_forecast}}" role="note" class="ecommerce-alert-warning">
               <icon name="triangle-exclamation" class="ecommerce:shrink-0"/>
-              <span>{{$t('sirsoft-ecommerce.admin.member_grade.user_tab.demotion_forecast', { name: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.grade?.name ?? '', date: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.date ?? '' })}}</span>
+              <span>{{raw:$t('sirsoft-ecommerce.admin.member_grade.user_tab.demotion_forecast', { name: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.grade?.name ?? '', date: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.date ?? '' })}}</span>
             </div>
           </div>
           <!-- 이력 -->
@@ -116,7 +116,7 @@
                 <tbody>
                   <tr data-each="h in (ecommerceMemberGradeUser?.data?.history?.data ?? [])" class="ecommerce:border-b ecommerce:border-gray-100 ecommerce:dark:border-gray-800">
                     <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.date" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:whitespace-nowrap ecommerce-text-muted">{{String(h.created_at_formatted ?? '').slice(0, 16)}}</td>
-                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white">{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}</td>
+                    <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white">{{raw:(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}</td>
                     <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.reason" class="ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{$t('sirsoft-ecommerce.admin.member_grade.reason_types.' + (h.reason_type ?? 'manual')) + (h.reason ? ' · ' + h.reason : '')}}</td>
                     <td data-label="$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.actor" class="ecommerce:py-2 ecommerce:whitespace-nowrap ecommerce-text-muted">{{h.actor_id ? ('#' + h.actor_id) : $t('sirsoft-ecommerce.admin.member_grade.user_tab.system')}}</td>
                   </tr>
@@ -195,7 +195,7 @@
         </div>
         <div>
           <label for="ec_user_grade_assign_reason" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.assign.reason</label>
-          <textarea id="ec_user_grade_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{_global.ecommerceMemberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
+          <textarea id="ec_user_grade_assign_reason" aria-label="$t:sirsoft-ecommerce.admin.member_grade.assign.reason" :rows="3" :maxLength="500" value="{{raw:_global.ecommerceMemberGradeAssign?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder" class="ecommerce-input ecommerce:w-full">
             <on type="input">
               <!-- 변경 사유 — 이력에 그대로 남는다 -->
               <set-state target="global" ecommerceMemberGradeAssign.reason="{{$event.target.value}}"/>

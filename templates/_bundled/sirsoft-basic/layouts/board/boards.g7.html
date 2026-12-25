@@ -53,7 +53,7 @@
           <div class="flex items-center justify-between gap-2 mb-3">
             <div class="flex items-center gap-2 min-w-0">
               <icon name="{{section.group ? 'folder' : 'folder-tree'}}" class="text-muted"/>
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{section.group ? section.group.name : $t('board.group.etc')}}</h2>
+              <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{raw:section.group ? section.group.name : $t('board.group.etc')}}</h2>
             </div>
             <a data-if="{{!!section.group}}" href="/boards/group/{{section.group?.slug}}" data-testid="boards-group-main-link-{{section.key}}" class="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer flex-shrink-0">
               <on type="click">

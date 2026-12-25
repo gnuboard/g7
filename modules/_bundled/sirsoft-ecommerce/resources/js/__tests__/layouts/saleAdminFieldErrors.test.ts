@@ -29,7 +29,7 @@ import koCoupon from '../../../lang/partial/ko/admin/promotion_coupon.json';
 import enCoupon from '../../../lang/partial/en/admin/promotion_coupon.json';
 import koOrder from '../../../lang/partial/ko/admin/order.json';
 import enOrder from '../../../lang/partial/en/admin/order.json';
-import { actionsFor, byId, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
+import { actionsFor, byId, discountFormSave, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
 import { initStateOf } from '@core/template-engine/__tests__/utils/layoutShapeUtils';
 
 const ctx = (extra: Json = {}) => ({ ...helpers(), _global: {}, _computed: {}, _local: {}, ...extra });
@@ -106,7 +106,7 @@ describe('기획전 등급별 할인 표 오류', () => {
     };
     const fail = (errors: Json): Json => {
         const s: RunState = { local: { form }, global: {} };
-        run(actionsFor(byId(exhibitionForm as Json, 'footer_save_button'), 'click'), s, { route: { id: '1' }, _computed: { discountReadOnly: false, discountBaseCurrency: 'KRW' } }, undefined, () => ({ ok: false, error: { errors, message: '확인하세요' } }));
+        run(discountFormSave(exhibitionForm), s, { route: { id: '1' }, _computed: { discountReadOnly: false, discountBaseCurrency: 'KRW' } }, undefined, () => ({ ok: false, error: { errors, message: '확인하세요' } }));
 
         return s.local;
     };
@@ -146,7 +146,7 @@ describe('기획전 등급별 할인 표 오류', () => {
     // @effects exhibition_row_errors_cleared_on_save
     it('다시 저장하면 앞 오류를 지운다', () => {
         const s: RunState = { local: { form, discountRowErrors: { 'discount|3|value': '옛 오류' } }, global: {} };
-        run(actionsFor(byId(exhibitionForm as Json, 'footer_save_button'), 'click'), s, { route: { id: '1' }, _computed: { discountReadOnly: false } }, undefined, () => ({ ok: false, error: { errors: { slug: ['중복'] } } }));
+        run(discountFormSave(exhibitionForm), s, { route: { id: '1' }, _computed: { discountReadOnly: false } }, undefined, () => ({ ok: false, error: { errors: { slug: ['중복'] } } }));
         expect(s.local.discountRowErrors ?? {}).toEqual({});
         expect(s.local.errors).toEqual({ slug: ['중복'] });
     });
@@ -162,7 +162,8 @@ describe('등급 폼 배송비 기준 금액 오류', () => {
         const kids = parent.children as Json[];
         const err = kids.findIndex((c) => String(c.if ?? '').includes('errors?.shipping_benefit_threshold'));
         expect(JSON.stringify(kids[err - 1])).toContain('"shipping_benefit_threshold"');
-        expect(JSON.stringify(kids[err + 1])).toContain('"shipping_benefit_overseas"');
+        const overseas = kids.findIndex((c) => JSON.stringify(c).includes('"shipping_benefit_overseas"'));
+        expect(overseas).toBeGreaterThan(err);
         expect(String(kids[err].props.className)).toContain('ecommerce:block');
     });
 });
@@ -189,7 +190,7 @@ describe('최대 할인액 0 은 빈칸으로 보인다', () => {
         const ds = ((exhibitionForm as Json).data_sources as Json[]).find((d) => d.id === 'exhibition')!;
         const loaded = ev(ds.initLocal.form, ctx({ data }));
         const s: RunState = { local: { form: { sections: [] } }, global: {} };
-        run(actionsFor(byId(exhibitionForm as Json, 'footer_save_button'), 'click'), s, { route: { id: '1' }, _computed: { discountReadOnly: false } }, undefined, () => ({ ok: true, response: { data } }));
+        run(discountFormSave(exhibitionForm), s, { route: { id: '1' }, _computed: { discountReadOnly: false } }, undefined, () => ({ ok: true, response: { data } }));
         for (const form of [loaded, s.local.form]) {
             expect(form.discount.max_map).toEqual({ base: '', 3: '900' });
             expect(form.sections[0].discount.max_map).toEqual({ base: '', 3: '900' });

@@ -41,6 +41,7 @@ class MileageTransaction extends Model
         'memo',
         'expires_at',
         'expired_at',
+        'expiry_notified_at',
         'metadata',
     ];
 
@@ -62,6 +63,7 @@ class MileageTransaction extends Model
             'balance_after' => 'decimal:2',
             'expires_at' => 'datetime',
             'expired_at' => 'datetime',
+            'expiry_notified_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -169,6 +171,22 @@ class MileageTransaction extends Model
             ->whereNull('expired_at')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', $before);
+    }
+
+    /**
+     * 소멸 예정 알림을 아직 보내지 않은 적립건 스코프 (만료일이 구간 안, 잔여금액 > 0, 미소멸)
+     *
+     * @param  Builder  $query  쿼리 빌더
+     * @param  Carbon  $from  만료일 하한 (포함)
+     * @param  Carbon  $to  만료일 상한 (포함)
+     * @return Builder 적용된 쿼리 빌더
+     */
+    public function scopeUnnotifiedExpiringBetween(Builder $query, $from, $to): Builder
+    {
+        return $query->where('remaining_amount', '>', 0)
+            ->whereNull('expired_at')
+            ->whereNull('expiry_notified_at')
+            ->whereBetween('expires_at', [$from, $to]);
     }
 
     /**

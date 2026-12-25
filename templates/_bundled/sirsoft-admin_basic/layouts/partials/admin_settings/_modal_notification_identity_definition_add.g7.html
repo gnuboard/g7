@@ -60,7 +60,7 @@
               <span>$t:admin.settings.notification_definitions.identity_add.name</span>
               <span class="text-required">*</span>
             </label>
-            <input type="text" value="{{_global.identity_notification_add_modal?.form?.name?.[_global.identity_notification_add_modal?.editLang ?? $locale] ?? ''}}" class=" focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <input type="text" value="{{raw:_global.identity_notification_add_modal?.form?.name?.[_global.identity_notification_add_modal?.editLang ?? $locale] ?? ''}}" class=" focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
               <on type="input">
                 <!-- 문구 이름(언어별). 기존 객체를 복사해 **지금 탭의 로케일 키만** 갈아 끼운다. -->
                 <set-state target="global" identity_notification_add_modal.form.name="{{Object.assign({}, _global.identity_notification_add_modal?.form?.name, {[_global.identity_notification_add_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -74,7 +74,7 @@
               <span>$t:admin.settings.notification_definitions.identity_add.subject</span>
               <span class="text-required">*</span>
             </label>
-            <input type="text" value="{{_global.identity_notification_add_modal?.form?.subject?.[_global.identity_notification_add_modal?.editLang ?? $locale] ?? ''}}" class=" focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            <input type="text" value="{{raw:_global.identity_notification_add_modal?.form?.subject?.[_global.identity_notification_add_modal?.editLang ?? $locale] ?? ''}}" class=" focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
               <on type="input">
                 <!-- 메일 제목(언어별) — 이름 칸과 같은 방식이다. -->
                 <set-state target="global" identity_notification_add_modal.form.subject="{{Object.assign({}, _global.identity_notification_add_modal?.form?.subject, {[_global.identity_notification_add_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -106,7 +106,7 @@
         $t:common.cancel
       </button>
       <!-- 저장은 고를 수 있는 정책을 골랐을 때만 열린다. 연달아 누르면 마지막 한 번만 보낸다(debounce) — 잠금(isSaving)은 첫 클릭의 상태 반영보다 두 번째 클릭이 빠르면 못 막는다(실측: 더블클릭 POST 2회 → 201·422). -->
-      <button data-ref="identity_notification_add_save_button" type="button" class="flex-center gap-2 text-sm px-4 py-2 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_global.identity_notification_add_modal?.isSaving ?? false) || !(adminIdentityPolicies?.data?.data ?? []).filter(p =&gt; !(identityPolicyDefinitions?.data?.data ?? []).some(d =&gt; d.policy_key === p.key)).some(p =&gt; p.key === (_global.identity_notification_add_modal?.form?.policy_key ?? ''))}}">
+      <button :lockRepeatClick="true" data-ref="identity_notification_add_save_button" type="button" class="flex-center gap-2 text-sm px-4 py-2 rounded-md bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_global.identity_notification_add_modal?.isSaving ?? false) || !(adminIdentityPolicies?.data?.data ?? []).filter(p =&gt; !(identityPolicyDefinitions?.data?.data ?? []).some(d =&gt; d.policy_key === p.key)).some(p =&gt; p.key === (_global.identity_notification_add_modal?.form?.policy_key ?? ''))}}">
         <on type="click">
           <!-- 저장. 성공하면 목록·선택지를 다시 받고 창 상태를 통째로 비운다(다음에 열면 빈 폼이다).
                실패는 필드 오류를 상단 상자에 남기고 창을 닫지 않는다(예: 중복 422). -->

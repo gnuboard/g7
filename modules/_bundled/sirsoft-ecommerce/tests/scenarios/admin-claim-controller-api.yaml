@@ -71,6 +71,7 @@ effects:
   - status_approves_a_claim_without_outstanding_charge
   - status_approve_with_pay_on_approval_outstanding_routes_to_payment_request
   - status_approve_with_pay_on_request_outstanding_is_rejected
+  - status_change_on_closed_claim_never_creates_payment
   - status_payment_pending_without_charge_is_payment_not_required
   - status_write_gate_rejects_owned_path_statuses
   - status_transition_gate_rejects_an_impossible_jump

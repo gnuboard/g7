@@ -3,7 +3,7 @@
      알림은 코어 알림 정의·템플릿 API 로 저장한다.
      파일명이 계약이다 — `plugin_settings` 라야 코어 「플러그인 관리 → 설정」(/admin/plugins/sirsoft-social_login/settings)이 띄운다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-social_login.settings.title" description="$t:sirsoft-social_login.settings.description"/>
+  <meta leave_guard="{{_local.hasChanges === true || (!!_local.editingKey &amp;&amp; JSON.stringify(_local.providerForm) !== JSON.stringify(_local.providerFormOrigin)) || (_local.showAddForm === true &amp;&amp; [_local.newProvider?.key, _local.newProvider?.client_id, _local.newProvider?.client_secret, _local.newProvider?.discovery_url].some(v => !!v))}}" title="$t:sirsoft-social_login.settings.title" description="$t:sirsoft-social_login.settings.description"/>
   <!-- 정책 설정값 — 들어올 때마다 다시 받아 정책 폼 초기값으로 넣는다(저장 뒤 돌아왔을 때 낡은 값이 남지 않게) -->
   <data-source id="settings" label_key="$t:sirsoft-social_login.editor.data_source.settings" type="api" endpoint="/api/admin/plugins/{{route.identifier}}/settings" method="GET" :auto_fetch="true" :auth_required="true" initLocal="form" :refetchOnMount="true">
     <error-handling>

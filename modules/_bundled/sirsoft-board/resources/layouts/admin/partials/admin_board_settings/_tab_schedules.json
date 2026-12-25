@@ -154,7 +154,7 @@
                         "data_sources": "boardSchedules"
                     },
                     "props": {
-                        "data": "{{boardSchedules?.data?.data}}",
+                        "data": "{{raw:boardSchedules?.data?.data}}",
                         "pagination": false,
                         "idField": "id",
                         "selectable": false,

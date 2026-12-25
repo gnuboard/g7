@@ -604,7 +604,7 @@ describe('관리자 이커머스 목록 — 전수', () => {
       const json = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const grid of findAll(json, (n) => n.name === 'DataGrid')) {
         // 식 안에서 선언된 데이터소스 이름을 찾는다(실패 표시 같은 `_global` 조건이 앞에 와도 표가 읽는 목록을 고른다)
-        const expr = String(grid.props?.data ?? '');
+        const expr = String(grid.props?.data ?? '').replace('{{raw:', '{{');
         const identifiers = expr.match(/(?<![\w.$])[A-Za-z_$]\w*/g) ?? [];
         const source = identifiers.find((id) => strategies.has(id)) ?? expr.match(/^\{\{\s*([A-Za-z_$]\w*)/)?.[1] ?? '?';
         if (source.startsWith('_')) {

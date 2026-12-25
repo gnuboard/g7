@@ -421,13 +421,13 @@
                                                             "target": "_blank",
                                                             "className": "ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400"
                                                         },
-                                                        "text": "{{row.item_summary?.product_name}}"
+                                                        "text": "{{raw:row.item_summary?.product_name}}"
                                                     },
                                                     {
                                                         "type": "basic",
                                                         "name": "Span",
                                                         "if": "{{!row.item_summary?.product_code}}",
-                                                        "text": "{{row.item_summary?.product_name ?? '-'}}"
+                                                        "text": "{{raw:row.item_summary?.product_name ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",

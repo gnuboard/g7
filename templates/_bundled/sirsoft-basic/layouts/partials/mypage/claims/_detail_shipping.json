@@ -158,7 +158,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                            "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -177,7 +177,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-900 dark:text-white break-all"
                                     },
-                                    "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                    "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -218,7 +218,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },
@@ -249,7 +249,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },
@@ -358,7 +358,7 @@
                                     "props": {
                                         "className": "text-xs text-muted text-right break-words"
                                     },
-                                    "text": "{{(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
+                                    "text": "{{raw:(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
                                 }
                             ]
                         }
@@ -470,7 +470,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                            "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -489,7 +489,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-900 dark:text-white break-all"
                                     },
-                                    "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                    "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -530,7 +530,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },

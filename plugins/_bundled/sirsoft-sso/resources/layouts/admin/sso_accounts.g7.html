@@ -138,7 +138,7 @@
             <label class="sso-form-label">$t:sirsoft-sso.admin.accounts.fields.idp</label>
             <select name="idp_id" class="sso:w-full">
               <option value="">$t:sirsoft-sso.admin.accounts.select_idp</option>
-              <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
+              <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{raw:idp.label}}</option>
             </select>
           </div>
           <div>
@@ -278,7 +278,7 @@
             </on>
             <span>$t:sirsoft-sso.admin.accounts.csv.preview</span>
           </button>
-          <button data-ref="csv_execute_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}">
+          <button :lockRepeatClick="true" data-ref="csv_execute_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}">
             <on type="click">
               <!-- 가져오기 — 만들기, 연결 행만 처리한다. 나머지 행은 건너뛴다 -->
               <sequence confirm="$t:sirsoft-sso.admin.accounts.csv.execute_confirm">
@@ -338,7 +338,7 @@
       <div data-ref="accounts_filters" class="sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:mb-4">
         <select data-ref="filter_idp" class="sso:w-44" value="{{_local.filter?.idp_id ?? ''}}" aria-label="$t:sirsoft-sso.admin.accounts.fields.idp">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_idps</option>
-          <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
+          <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{raw:idp.label}}</option>
           <on type="change">
             <!-- IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
             <set-state target="local" filter.idp_id="{{$event.target.value}}"/>
@@ -401,7 +401,7 @@
           <blur-until-loaded sources="ssoAccounts"/>
           $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAccounts?.data?.pagination?.total ?? 0}}
         </span>
-        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="sso:w-32 sso:text-sm" value="{{query.per_page || '20'}}">
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="sso:w-36 sso:text-sm" value="{{query.per_page || '20'}}">
           <options>
             <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
             <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
@@ -451,7 +451,7 @@
         </column>
         <column field="idp" header="$t:sirsoft-sso.admin.accounts.col.idp" :sortable="false" width="140px">
           <cell>
-            <span class="sso:text-sm sso:text-gray-800 sso:dark:text-gray-200">{{row.idp?.label ?? '-'}}</span>
+            <span class="sso:text-sm sso:text-gray-800 sso:dark:text-gray-200">{{raw:row.idp?.label ?? '-'}}</span>
           </cell>
         </column>
         <column field="subject_masked" header="$t:sirsoft-sso.admin.accounts.col.subject" :sortable="false" width="140px">

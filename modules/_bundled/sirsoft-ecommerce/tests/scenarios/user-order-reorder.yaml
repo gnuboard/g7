@@ -18,6 +18,8 @@ axes:
     - out_of_stock_row           # 재고 0 행은 skip, 나머지만 담긴다
     - skip_reason_is_specific    # skip 사유가 일반 폴백 문구로 뭉개지지 않는다
     - skip_name_uses_site_locale # skip 행 상품명은 보는 언어 → 사이트 기본 언어(app.site_locale) → en 순(ko·en 고정 아님, 공개#148)
+    - split_and_exchanged        # 갈라진 줄은 산 수량을 합쳐 담고, 교환으로 받은 줄은 담지 않는다
+    - additional_options         # 추가옵션·직접 입력한 글이 함께 담기고, 없어진 추가옵션이면 skip
     - existing_cart_row          # 같은 옵션이 이미 장바구니에 있으면 수량 누적
     - other_users_order          # 남의 주문 → 422
     - nonexistent_order          # 없는 주문 id → 422
@@ -26,6 +28,8 @@ axes:
 effects:
   - order_options_added_to_cart_with_added_count   # 담긴 행 수가 added_count 로 온다
   - split_head_row_included_in_reorder             # 분할 머리 행도 담긴다
+  - reorder_restores_purchased_quantity_without_exchange_rows  # 나눠 취소해도 산 수량대로, 교환 전후를 겹쳐 담지 않는다
+  - additional_options_and_custom_text_carried_over  # 추가옵션과 직접 입력한 글을 함께 담는다
   - unavailable_rows_reported_in_skipped           # 담지 못한 행이 skipped 에 남는다
   - reorder_skip_reason_uses_user_message          # skip 사유가 구체 문구다
   - reorder_skip_name_follows_site_locale  # skip 행 상품명이 사이트 기본 언어를 따른다 (공개#148)

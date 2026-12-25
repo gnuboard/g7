@@ -1004,3 +1004,33 @@ describe('일괄 라벨 — [일괄 적용] 이 확인 창을 거쳐 보낸다',
         expect(mockGlobalState.bulkLabelCondition).toBe('x');
     });
 });
+
+describe('bulkUpdateHandler - 판매가 「으로 변경」', () => {
+    beforeEach(() => mockG7Core.api.patch.mockReset().mockResolvedValue({ success: true, data: {} }));
+
+    // @scenario endpoint=products_bulk_update, method=set_price, result=within_floor
+    // @effects set_price_makes_option_selling_price_equal_to_input
+    it('상품을 고르면 옵션 판매가를 정하는 set_price 를 보낸다', async () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockLocalState = { selectedItems: [99] };
+        mockGlobalState = { bulkSelectedItems: [99], bulkPriceMethod: 'fixed', bulkPriceValue: '7777', bulkPriceUnit: 'won' };
+
+        bulkUpdateHandler({ handler: 'sirsoft-ecommerce.bulkUpdate' }, mockContext);
+
+        await vi.waitFor(() => expect(mockG7Core.api.patch).toHaveBeenCalled());
+        expect(JSON.stringify(mockG7Core.api.patch.mock.calls[0])).toContain('"price_adjustment":{"method":"set_price","value":7777}');
+    });
+
+    // @scenario endpoint=options_bulk_update, method=set_price, result=within_floor
+    // @effects set_price_makes_option_selling_price_equal_to_input
+    it('옵션만 고르면 같은 방식으로 보낸다', async () => {
+        mockDataSources.products = { data: { data: createMockProducts() } };
+        mockLocalState = { selectedItems: [] };
+        mockGlobalState = { bulkSelectedItems: [], bulkSelectedOptionIds: ['99-506'], bulkPriceMethod: 'fixed', bulkPriceValue: '7777', bulkPriceUnit: 'won' };
+
+        bulkUpdateHandler({ handler: 'sirsoft-ecommerce.bulkUpdate' }, mockContext);
+
+        await vi.waitFor(() => expect(mockG7Core.api.patch).toHaveBeenCalled());
+        expect(JSON.stringify(mockG7Core.api.patch.mock.calls[0])).toContain('"price_adjustment":{"method":"set_price","value":7777}');
+    });
+});

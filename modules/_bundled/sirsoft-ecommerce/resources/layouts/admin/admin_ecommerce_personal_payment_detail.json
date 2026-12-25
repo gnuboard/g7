@@ -470,6 +470,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap",
                                             "disabled": "{{_local.isBusy === true}}"

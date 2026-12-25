@@ -1,0 +1,16 @@
+feature: 편집기 자리 글 번역
+
+description: |
+  편집기를 두는 화면은 빈 본문의 자리 글을 `$t:키` 로 넘긴다. 엔진이 액션 인자의 값을 번역하지 않게 된 뒤 모든 편집기에
+  키가 그대로 보였다. 편집기 초기화가 키 하나로 된 자리 글만 번역하고 보통 글자는 그대로 둔다.
+
+axes:
+  placeholder: [key, text, missing]
+
+effects:
+  - placeholder_key_is_translated
+  - plain_placeholder_is_kept
+  - init_editor_uses_translated_placeholder
+
+test_files:
+  - plugins/_bundled/sirsoft-ckeditor5/resources/js/__tests__/resolvePlaceholder.test.ts

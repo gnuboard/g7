@@ -85,7 +85,8 @@ _`getSettingsSchema()` 선언이 없습니다._
 가능 기간) · 청구(허용 청구 방식 · 추가 결제수단) · 자동 승인 3종 · **환불 자동 승인 결제수단** ·
 첨부 상한 · 완료 처리 기본값 2종을 담습니다. `complete_defaults.*` 는 **완료 처리 모달의 초기
 선택값**일 뿐 서비스가 읽지 않습니다 — 서비스가 읽으면 "요청에 없으면 설정대로" 라는 숨은 자동
-실행이 됩니다. 즉시취소 가능 상태는 업그레이드 시 기존 `order_settings.cancellable_statuses` 를
+실행이 됩니다. 즉시취소는 고른 상태의 상품만 되고, 입금 전 무통장 주문은 「주문대기」를 따릅니다.
+즉시취소 가능 상태는 업그레이드 시 기존 `order_settings.cancellable_statuses` 를
 승계합니다.
 
 `auto_approve_refund_payment_methods`(기본 `card · point · free`)는 **사람의 개입 없이 환불이
@@ -166,7 +167,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 목록에서 걸러 주문서에 내보내지 않고, 저장 검증 `validateDbankRequiresUsableAccount()` 는 무통장입금을
 켠 채 그런 계좌가 없으면 `order_settings.bank_accounts` 에 422 를 냅니다. 저장 검증은 이번 요청에
 실린 결제수단·계좌를 우선하고 빠진 쪽은 저장값으로 판정하며(결제수단만 또는 계좌만 보내는 저장도
-같은 결과), 주문설정을 싣지 않은 다른 탭 저장에는 관여하지 않습니다. 설치 기본값(무통장입금 활성 +
+같은 결과), 무통장입금이 꺼져 있으면 계좌를 모두 꺼도 저장됩니다. 주문설정을 싣지 않은 다른 탭 저장에는 관여하지 않습니다. 설치 기본값(무통장입금 활성 +
 비어 있는 비활성 계좌 1건)을 그대로 두면 주문서가 무통장입금을 기본 선택하고 결제하기가 「입금 은행을
 선택해주세요」로만 끝났기 때문에 둔 짝입니다.
 
@@ -373,7 +374,7 @@ inquiry: {mode, kind} }` 를 함께 싣습니다. 서버는 이 값을 설정 �
 | `member_grade.demotion_mode` | `direct` | 강등 방식 `direct`(조건에 맞는 등급으로 바로) / `step`(한 번에 한 단계) |
 | `member_grade.min_hold_months` | `0` | 승급 뒤 최소 유지 개월(그 안에는 강등하지 않음) |
 | `member_grade.demotion_requires_approval` | `false` | 켜면 강등은 승인 대기로 남고 관리자가 승인·반려한다 |
-| `member_grade.demotion_notice_days` | `7` | 정기 산정 며칠 전에 강등 예정 회원에게 알릴지(0 이면 안 알림) |
+| `member_grade.demotion_notice_days` | `7` | 정기 산정 며칠 전에 강등 예정 회원에게 알릴지(0 이면 안 알림). 산정일마다 한 번만 알린다(`demotion_notified_for`) |
 | `member_grade.earn_bonus_on_option_value` | `true` | 상품별 적립값이 정해진 줄에도 등급 추가 적립을 얹는지 |
 | `member_grade.show_grade_price` | `true` | 상품 화면에 회원 등급가를 보일지 |
 

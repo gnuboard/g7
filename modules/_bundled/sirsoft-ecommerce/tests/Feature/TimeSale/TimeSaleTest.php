@@ -534,4 +534,36 @@ class TimeSaleTest extends ModuleTestCase
         $this->assertSame(2500.0, (float) $caps[$products[1]->id]);
         $this->assertNull($sale->grade_rates[0]['max_discount_amount'] ?? null);
     }
+
+    /**
+     * 「목록에서 숨김」 세일의 상품이 모두 팔리면 진행 중 목록에서 세일 묶음째 빠지고, 남은 상품이 있으면 그대로 보인다.
+     *
+     * @scenario case=sold_out_hidden_sale_leaves_no_empty_group
+     *
+     * @effects sold_out_hidden_sale_leaves_no_empty_group
+     *
+     * @return void 반환값 없음
+     */
+    public function test_sold_out_hidden_sale_leaves_no_empty_group(): void
+    {
+        $products = [ProductFactory::new()->create(['selling_price' => 10000]), ProductFactory::new()->create(['selling_price' => 10000])];
+        $sale = TimeSale::create([
+            'name' => ['ko' => '한정 세일'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addHour(), 'discount_type' => 'price',
+            'is_visible' => true, 'notify_enabled' => false, 'quota_mode' => 'limited', 'sold_out_action' => 'end_sale', 'allow_guest' => true,
+        ]);
+        foreach ($products as $product) {
+            TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $product->id, 'sale_price' => 8000, 'quota' => 1]);
+        }
+        $sellOut = fn (int $productId) => DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $productId,
+            'order_id' => 0, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+        ]);
+        $listed = fn () => collect($this->getJson('/api/modules/sirsoft-ecommerce/time-sales?status=ongoing')->assertOk()->json('data.data'))->firstWhere('id', $sale->id);
+
+        $sellOut($products[0]->id);
+        $this->assertCount(1, $listed()['products'], '남은 상품이 있으면 세일은 그대로 보인다');
+
+        $sellOut($products[1]->id);
+        $this->assertNull($listed(), '보일 상품이 없는 세일이 빈 묶음으로 남는다');
+    }
 }

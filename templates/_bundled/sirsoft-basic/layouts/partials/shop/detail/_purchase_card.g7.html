@@ -29,7 +29,7 @@
       <!-- 총 금액 (옵션 없거나 기본 옵션 1개뿐인 상품) -->
       <div data-if="{{!product.data?.has_options || (product.data?.options?.length ?? 0) <= 1}}" class="flex justify-between items-center mb-4">
         <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.product.total_amount ({{_local.noOptionQuantity ?? 1}}$t:shop.product.count_unit)</span>
-        <span data-testid="purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}</span>
+        <span data-testid="purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''}}</span>
       </div>
       <!-- === 구매할 수 있는 옵션이 없는 상품 안내 — 판매 중인 옵션이 하나도 없으면(옵션 행 없음·전부 판매 중지)
            아래 두 버튼이 잠기므로 그 이유를 먼저 보여 준다. 서버도 같은 상품의 담기·바로 구매를 422 로 거절한다 === -->

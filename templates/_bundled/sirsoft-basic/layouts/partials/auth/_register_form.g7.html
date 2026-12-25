@@ -25,6 +25,8 @@
             <set-state if="{{(error.response?.error_code ?? error.error_code) !== 'fields_changed'}}" target="local" :isRegistering="false" errors="{{error.response?.errors ?? error.errors}}" registerError="{{Object.keys(error.response?.errors ?? error.errors ?? {}).length > 0 ? null : (error.response?.message ?? error.message)}}"/>
             <set-state if="{{(error.response?.error_code ?? error.error_code) === 'fields_changed'}}" target="local" :isRegistering="false" :errors="null" registerError="$t:member.fields.signup_fields_changed"/>
             <refetch-data-source if="{{(error.response?.error_code ?? error.error_code) === 'fields_changed'}}" dataSourceId="registerFields"/>
+            <!-- 폼이 길어 좁은 화면에서는 오류 칸이 단추 위 화면 밖에 있다 — 칸 오류가 있으면 첫 오류 문구로 옮긴다 -->
+            <scroll-into-view if="{{Object.keys(error.response?.errors ?? error.errors ?? {}).length > 0}}" selector="#registerForm .form-error, #registerForm .text-red-600.text-xs" block="center" :waitForElement="true"/>
           </fail>
         </api-call>
       </sequence>

@@ -4,6 +4,7 @@
     "layout_name": "plugin_settings",
     "extends": "_admin_base",
     "meta": {
+        "leave_guard": "{{_local.hasChanges === true}}",
         "title": "$t:sirsoft-hero_section.settings.title",
         "description": "$t:sirsoft-hero_section.settings.description"
     },
@@ -132,10 +133,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "settings_form",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "hs:mt-6 hs:bg-white hs:dark:bg-gray-800 hs:rounded-lg hs:shadow-sm hs:border hs:border-gray-200 hs:dark:border-gray-700"
                         },
                         "children": [
@@ -620,7 +623,10 @@
                                 "actions": [
                                     {
                                         "type": "click",
-                                        "handler": "navigate"
+                                        "handler": "navigate",
+                                        "params": {
+                                            "bypassLeaveGuard": true
+                                        }
                                     }
                                 ],
                                 "props": {
@@ -666,7 +672,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false,
                                                             "form.public_asset_disk_unavailable": "{{response.data?.public_asset_disk_unavailable ?? null}}"
                                                         }
@@ -682,6 +687,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     }
                                                 ],

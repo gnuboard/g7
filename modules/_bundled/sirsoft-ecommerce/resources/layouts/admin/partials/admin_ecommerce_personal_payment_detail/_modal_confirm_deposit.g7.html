@@ -44,7 +44,7 @@
         </on>
         $t:sirsoft-ecommerce.admin.personal_payment_detail.deposit.cancel
       </button>
-      <button data-ref="deposit_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ppDeposit?.busy === true || String(_global.ppDeposit?.amount ?? '') === ''}}">
+      <button :lockRepeatClick="true" data-ref="deposit_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ppDeposit?.busy === true || String(_global.ppDeposit?.amount ?? '') === ''}}">
         <on type="click">
           <!-- 입금 확인 실행 — 결제 완료로 넘기며 마일리지 적립·고객 알림이 함께 일어난다. 요청 중 잠근다 -->
           <sequence>

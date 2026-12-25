@@ -1064,6 +1064,7 @@ class PluginService
 
             // 해제 뒤·복사 전 manifest 대조 — 서명된 식별자·버전과 실제 manifest 가 같아야 한다
             $verification = $acquirer->confirmManifest($verification, $result['config'], $integrity);
+            ZipInstallHelper::assertEntryFile($result['sourcePath'], 'plugin.php', 'plugins');
 
             // _pending 이동부터 설치까지 같은 확장의 다른 작업과 겹치지 않게 잠근다 — 동시 업로드가 `_pending/{id}` 를 덮거나,
             // 409 를 받은 쪽 정리가 남의 pending 을 지우지 않게 한다. 안쪽 매니저 설치는 이 잠금에 합류한다(공개 #161).
@@ -1150,6 +1151,7 @@ class PluginService
 
             // 해제 뒤·복사 전 manifest 대조 — 서명된 식별자·버전과 실제 manifest 가 같아야 한다
             $verification = $acquirer->confirmManifest($acquired->verification, $result['config'], $integrity);
+            ZipInstallHelper::assertEntryFile($result['sourcePath'], 'plugin.php', 'plugins');
 
             // _pending 이동부터 설치까지 같은 확장의 다른 작업과 겹치지 않게 잠근다 — 동시 업로드가 `_pending/{id}` 를 덮거나,
             // 409 를 받은 쪽 정리가 남의 pending 을 지우지 않게 한다. 안쪽 매니저 설치는 이 잠금에 합류한다(공개 #161).

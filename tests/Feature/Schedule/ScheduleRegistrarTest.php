@@ -49,6 +49,30 @@ class ScheduleRegistrarTest extends TestCase
     }
 
     /**
+     * 이미 저장된 깨진 Cron 식 한 행이 그 분의 나머지 예약 작업을 멈추지 않는다 — 그 행만 등록하지 않는다.
+     *
+     * @scenario frequency=cron
+     *
+     * @effects broken_expression_row_is_skipped_and_others_still_run
+     *
+     * @return void 반환값 없음
+     */
+    public function test_broken_cron_expression_does_not_stop_other_rows(): void
+    {
+        $broken = $this->row(['expression' => 'abc']);
+        $good = $this->row(['expression' => '* * * * *']);
+
+        $schedule = new Schedule('UTC');
+        $events = $this->register($schedule);
+
+        $this->assertArrayNotHasKey("schedule:{$broken->id}", $events);
+        $this->assertArrayHasKey("schedule:{$good->id}", $events);
+        // 서버 크론이 하는 판정 — 깨진 식이 등록돼 있으면 여기서 예외가 나 아무것도 돌지 않는다
+        $due = $schedule->dueEvents($this->app)->map(static fn (Event $event): string => (string) $event->description);
+        $this->assertContains("schedule:{$good->id}", $due->all());
+    }
+
+    /**
      * 30초 주기 행은 everyThirtySeconds, 그 외는 행 expression 과 시간대로 등록된다.
      *
      * @scenario frequency=every_thirty_seconds, frequency=cron

@@ -335,7 +335,7 @@
                필수·오류 상태(aria-invalid)를 보조기술에 알린다 -->
           <div data-ref="export_reason_section" data-if="{{(((_global.ecommerceExportForm?.column_mode ?? 'current') === 'custom') ? (_global.ecommerceExportForm?.fields ?? []) : (_global.ecommerceExportForm?.screen_columns ?? []).flatMap(sc => _global.ecommerceExportCatalog?.screen_column_fields?.[_global.ecommerceExportForm?.row_unit ?? _global.ecommerceExportCatalog?.default_row_unit]?.[sc] ?? [])).some(k => (_global.ecommerceExportCatalog?.fields?.[_global.ecommerceExportForm?.row_unit ?? _global.ecommerceExportCatalog?.default_row_unit] ?? []).some(f => f.key === k &amp;&amp; f.personal))}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
             <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.export.modal.reason</span>
-            <textarea name="exportReason" rows="2" :maxLength="500" :required="true" aria-label="$t:sirsoft-ecommerce.admin.export.modal.reason" aria-invalid="{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}" value="{{_global.ecommerceExportForm?.reason ?? ''}}">
+            <textarea name="exportReason" rows="2" :maxLength="500" :required="true" aria-label="$t:sirsoft-ecommerce.admin.export.modal.reason" aria-invalid="{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}" value="{{raw:_global.ecommerceExportForm?.reason ?? ''}}">
               <on type="change">
                 <!-- 사유를 적으면 사유 칸 오류를 지운다 — 비었는지는 요청 때 서버가 다시 본다 -->
                 <sequence>
@@ -379,7 +379,7 @@
           </on>
           $t:sirsoft-ecommerce.admin.export.modal.close
         </button>
-        <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{!_global.ecommerceExportCatalog || _global.ecommerceExportIsRequesting || _global.ecommerceExportIsEstimating === true || _global.ecommerceExportEstimate === 0 || _global.ecommerceExportEstimateFailed === true}}">
+        <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{!_global.ecommerceExportCatalog || _global.ecommerceExportIsRequesting || _global.ecommerceExportIsEstimating === true || _global.ecommerceExportEstimate === 0 || _global.ecommerceExportEstimateFailed === true}}">
           <on type="click">
             <!-- 내보내기 요청 — 중복 방지 키는 창을 열 때 만든 것을 그대로 보낸다(연속 클릭·재시도가 같은 작업을 돌려받는다).
                  검증 오류는 창 위에 모아 보이고, 접수되면 안내를 띄우고 창을 닫는다. 진행 깃발은 성공·실패 양쪽에서 푼다. -->

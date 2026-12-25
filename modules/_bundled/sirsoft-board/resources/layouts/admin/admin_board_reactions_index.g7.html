@@ -169,7 +169,7 @@
         <column field="board" :sortable="false" header="$t:sirsoft-board.admin.reactions.columns.board_name">
           <cell>
             <div class="board-flex-center board:gap-2 board:flex-wrap">
-              <span data-if="{{!!row.board}}" class="board:text-sm">{{row.board?.name}}</span>
+              <span data-if="{{!!row.board}}" class="board:text-sm">{{raw:row.board?.name}}</span>
               <badge data-type="composite" data-if="{{!row.board}}" color="gray" size="sm">$t:sirsoft-board.admin.reactions.badges.board_deleted</badge>
               <badge data-type="composite" data-if="{{row.board &amp;&amp; (!row.board.use_reaction || !row.board.is_active)}}" color="yellow" size="sm">$t:sirsoft-board.admin.reactions.badges.reaction_off</badge>
             </div>
@@ -181,7 +181,7 @@
               <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
               <img data-if="{{!!row.reaction_type?.icon_url}}" src="{{row.reaction_type?.icon_url}}" loading="lazy" decoding="async" alt="" class="board:w-5 board:h-5 board:object-contain"/>
               <icon data-if="{{!row.reaction_type?.icon_url}}" name="{{row.reaction_type?.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-              <span class="board:text-sm">{{row.reaction_type?.name ?? ''}}</span>
+              <span class="board:text-sm">{{raw:row.reaction_type?.name ?? ''}}</span>
               <badge data-type="composite" data-if="{{row.reaction_type &amp;&amp; row.reaction_type.is_active === false}}" color="gray" size="sm">$t:sirsoft-board.admin.reactions.badges.type_inactive</badge>
             </div>
           </cell>

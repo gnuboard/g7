@@ -1,0 +1,19 @@
+feature: 입력칸 값은 번역하지 않는다
+
+description: |
+  사용자가 입력칸에 번역 키처럼 생긴 글자(`$t:common.save`)를 적으면 엔진이 번역 문구로 바꿔 보여, 저장하면 바뀐 글자가 남았다.
+  글자를 받는 부품의 값이 바인딩으로 들어올 때는 번역하지 않는다. 레이아웃에 직접 적은 번역 키는 지금처럼 번역한다.
+
+axes:
+  path: [single, row]
+  component: [text_entry, other]
+
+effects:
+  - text_entry_value_keeps_translation_key_text
+  - literal_translation_key_in_definition_still_translates
+
+test_files:
+  - resources/js/core/template-engine/__tests__/DynamicRenderer.userEnteredValue.test.tsx
+
+validation:
+  browser_check: 관리자 페이지 추가의 주소 칸에 $t:common.save 를 치면 친 글자 그대로 남는다

@@ -125,9 +125,13 @@ describe('그룹 메인 화면 구성', () => {
     const groupLatest = { data: [{ board: { slug: 'notice' }, posts: [{ id: 1 }, { id: 2 }] }] };
     expect(evaluate(latest.props.posts, { groupLatest, groupBoard: { slug: 'notice' } })).toEqual([{ id: 1 }, { id: 2 }]);
     expect(evaluate(latest.props.posts, { groupLatest, groupBoard: { slug: 'event' } })).toEqual([]);
-    expect(latest.props.emptyText).toBe('$t:board.group.no_posts');
     // 받는 중에는 빈 문구 대신 받는 중 표시
     expect(evaluate(latest.props.loading, { groupLatest: undefined })).toBe(true);
+    // 묶음 상한을 넘어 최근 글을 받지 못한 게시판은 「글 없음」이라고 하지 않는다. 값이 없는 옛 응답은 종전 문구다
+    const emptyText = (board: Node) => evaluate(latest.props.emptyText, { groupLatest, groupBoard: board, $t: (k: string) => k });
+    expect(emptyText({ slug: 'x', recent_included: false })).toBe('board.group.recent_not_included');
+    expect(emptyText({ slug: 'x', recent_included: true })).toBe('board.group.no_posts');
+    expect(emptyText({ slug: 'x' })).toBe('board.group.no_posts');
     expect(evaluate(latest.props.loading, { groupLatest })).toBe(false);
   });
 

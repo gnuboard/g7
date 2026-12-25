@@ -25,6 +25,7 @@ import { formatFileSize, extractErrorMessage, isFileAccepted, t, detectAnimatedI
 import { isDirectAssetUrl } from '../assetOrigin';
 import { attachmentThumbUrl } from '../../../support/thumbnail';
 import { routePath } from '../../../support/apiUrl';
+import { requestErrorMessage } from '../../../support/requestErrorMessage';
 
 /** 동봉한 browser-image-compression 버전 */
 const IMAGE_COMPRESSION_VERSION = '2.0.2';
@@ -634,7 +635,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
             );
           }
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : '업로드 실패';
+          const errorMessage = requestErrorMessage(error, t('attachment.upload_failed'));
           setPendingFiles((prev) =>
             prev.map((f) =>
               f.id === pendingFile.id ? { ...f, status: 'error', error: errorMessage } : f
@@ -875,7 +876,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
           const response = await G7Core.api.patch(endpoints.reorder, { order: orderData });
           G7Core.toast.success(response.message);
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : t('attachment.reorder_failed');
+          const message = requestErrorMessage(error, t('attachment.reorder_failed'));
           G7Core.toast.error(message);
         }
       }

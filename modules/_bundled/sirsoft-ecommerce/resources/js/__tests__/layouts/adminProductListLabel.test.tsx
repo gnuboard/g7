@@ -323,7 +323,7 @@ describe('일괄 라벨 단추와 창', () => {
         const walk = (n: unknown): void => {
             if (typeof n === 'string') {
                 const t = n.trim();
-                if (t.startsWith('{{') && t.endsWith('}}') && t.indexOf('{{', 2) === -1) expect(() => parseToAstCached(t.slice(2, -2)), t).not.toThrow();
+                if (t.startsWith('{{') && t.endsWith('}}') && t.indexOf('{{', 2) === -1) expect(() => parseToAstCached(t.slice(2, -2).replace(/^raw:/, '')), t).not.toThrow();
             } else if (n && typeof n === 'object') Object.values(n).forEach(walk);
         };
         walk(modal);

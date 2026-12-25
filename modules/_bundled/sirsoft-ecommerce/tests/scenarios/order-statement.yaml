@@ -12,6 +12,7 @@ axes:
     - guest_with_token_gets_statement
     - statement_sums_equal_stored_order_amounts
     - statement_sums_with_zero_rated_line
+    - statement_line_lists_additional_options
 
 effects:
   - member_gets_statement_of_remaining_lines
@@ -20,6 +21,7 @@ effects:
   - statement_zero_rated_line_and_pending_amount
   - guest_with_token_gets_statement
   - statement_sums_equal_stored_order_amounts
+  - statement_line_lists_additional_options
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Order/OrderStatementTest.php

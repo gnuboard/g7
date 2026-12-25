@@ -81,7 +81,7 @@
                                     "props": {
                                         "className": "text-sm font-medium text-gray-900 dark:text-white truncate"
                                     },
-                                    "text": "{{board.name}}"
+                                    "text": "{{raw:board.name}}"
                                 }
                             ]
                         },

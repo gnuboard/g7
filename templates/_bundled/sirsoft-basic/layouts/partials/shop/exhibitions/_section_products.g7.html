@@ -4,7 +4,7 @@
      이동 줄의 묶음 단추가 이 구역 요소(id `exhibition_section_{구역 id}` — 다른 종류의 구역은 id 끝에 종류가 붙어 겹치지 않는다)로 스크롤한다. 넣는 자리의 반복 변수 이름은 `section` 이다. -->
 <partial description="기획전 상세 - 상품 묶음 구역">
   <div data-if="{{section.type === 'products'}}" data-ref="exhibition_section_{{section.id}}" class="min-w-0">
-    <h2 data-if="{{!!section.title}}" data-ref="exhibition_products_title_{{section.id}}" class="mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words">{{section.title}}</h2>
+    <h2 data-if="{{!!section.title}}" data-ref="exhibition_products_title_{{section.id}}" class="mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words">{{raw:section.title}}</h2>
     <!-- 그 묶음 할인 안내 — 보는 사람 기준 이 묶음에 걸리는 기획전 할인율(구역 덮어쓰기, 없으면 기획전 기본). 할인 없으면 줄 없음 -->
     <p data-if="{{Number(section.discount_rate ?? 0) &gt; 0}}" data-ref="exhibition_products_discount_{{section.id}}" class="-mt-2 mb-4 text-sm font-semibold text-center text-red-600 dark:text-red-400">$t:shop.exhibitions.section_discount|rate={{section.discount_rate}}</p>
     <!-- 이 묶음 할인이 1개당 정액이면 금액으로 -->
@@ -13,7 +13,7 @@
       <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
       <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
       <div data-each="product in {{[...(section.products ?? []), ...((_local.sectionExtra ?? {})[section.id] ?? [])]}}">
-        <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+        <product-card data-type="composite" product="{{raw:product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
       </div>
     </div>
     <!-- 더보기 — 남은 상품이 있을 때만. 이어 받은 뒤 서버가 더 없다고 하면 단추가 사라진다 -->

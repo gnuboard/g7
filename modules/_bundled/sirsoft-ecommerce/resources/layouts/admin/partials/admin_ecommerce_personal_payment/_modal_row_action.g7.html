@@ -1,7 +1,7 @@
 <!-- 개인결제 목록 — 행 메뉴의 취소·삭제·기한 연장 확인 창. 대상 건(번호·내용)과 동작은 행 메뉴가 `_global.ppRowAction` 에 담아 둔다.
   기한 연장은 한 건짜리 일괄 연장(bulk/extend)으로 보낸다 — 연장 규칙(과거·90일 초과 거절, 만료 건 미부활)을 일괄과 한 곳에서 지킨다.
   서버가 그 건을 건너뛰면(이미 만료 등) 사유를 알리고 창을 닫지 않는다. -->
-<partial description="Personal Payment List - Row Action Confirm Modal">
+<partial description="Personal Payment List - Row Action Confirm Modal" editor_label="$t:sirsoft-ecommerce.admin.personal_payment.row_confirm.editor_label">
   <modal data-type="composite" data-ref="modal_pp_row_action" title="{{$t('sirsoft-ecommerce.admin.personal_payment.row_confirm.' + (_global.ppRowAction?.action ?? 'cancel') + '_title')}}" size="sm">
     <div class="ecommerce-stack-tight">
       <p data-ref="row_action_message" class="ecommerce-text-body">{{$t('sirsoft-ecommerce.admin.personal_payment.row_confirm.' + (_global.ppRowAction?.action ?? 'cancel') + '_message', { number: _global.ppRowAction?.payment_number ?? '', title: _global.ppRowAction?.title ?? '' })}}</p>
@@ -29,7 +29,7 @@
         <span>$t:common.cancel</span>
       </button>
       <!-- 취소 — 처리 중에는 눌리지 않게 잠근다 -->
-      <button data-ref="row_action_confirm_button" type="button" class="{{_global.ppRowAction?.action === 'extend' ? 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary' : 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}" disabled="{{_global.ppRowActionProcessing === true || (_global.ppRowAction?.action === 'extend' &amp;&amp; !_global.ppRowAction?.expires_date)}}">
+      <button :lockRepeatClick="true" data-ref="row_action_confirm_button" type="button" class="{{_global.ppRowAction?.action === 'extend' ? 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary' : 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}" disabled="{{_global.ppRowActionProcessing === true || (_global.ppRowAction?.action === 'extend' &amp;&amp; !_global.ppRowAction?.expires_date)}}">
         <on type="click">
           <sequence>
             <set-state target="global" :ppRowActionProcessing="true"/>

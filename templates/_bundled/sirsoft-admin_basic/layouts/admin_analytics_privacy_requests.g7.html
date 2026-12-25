@@ -11,6 +11,7 @@
   <data-source id="analytics_subjects" label_key="$t:editor.data_source.analytics_subjects" type="api" endpoint="/api/admin/analytics/privacy/subjects" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive" if="{{!!query.value}}">
     <params ip="{{(query.subject || 'ip') === 'ip' ? query.value : undefined}}" user_id="{{query.subject === 'user_id' ? query.value : undefined}}" visitor_key="{{query.subject === 'visitor_key' ? query.value : undefined}}" from="{{query.from}}" to="{{query.to}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="visits" :value="[]"/>
         <field name="notice" :value="null"/>
@@ -181,7 +182,7 @@
         <div class="flex-between flex-wrap gap-3 mb-3">
           <div>
             <h2 class="section-heading">$t:admin.analytics.privacy_requests.results_title</h2>
-            <p class="text-label-subtle">$t:admin.analytics.privacy_requests.results_summary|visits={{((analytics_subjects?.data?.visits ?? []).length) | number}}|actions={{((analytics_subjects?.data?.visits ?? []).reduce((s, v) => s + (Number(v.actions_count) || 0), 0)) | number}}</p>
+            <p data-ref="results_summary" data-if="{{analytics_subjects?.unavailable !== true}}" class="text-label-subtle">$t:admin.analytics.privacy_requests.results_summary|visits={{((analytics_subjects?.data?.visits ?? []).length) | number}}|actions={{((analytics_subjects?.data?.visits ?? []).reduce((s, v) => s + (Number(v.actions_count) || 0), 0)) | number}}</p>
           </div>
           <!-- 두 버튼은 검색 응답이 오면(서버만 싣는 export_filename) 방문이 0건이어도 켠다 — 코어 원장이 보존
             기간으로 비었어도 확장은 자기 표에 이 사람의 기록을 가질 수 있고, 서버는 그때도 확장의 정보주체
@@ -233,7 +234,20 @@
             <p class="text-info-soft">{{analytics_subjects?.data?.notice}}</p>
           </div>
         </div>
-        <empty-state data-type="composite" data-ref="subjects_empty" data-if="{{analytics_subjects !== undefined &amp;&amp; (analytics_subjects?.data?.visits ?? []).length === 0}}" iconName="user-shield" title="$t:admin.analytics.privacy_requests.no_results" class="py-8"/>
+        <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+        <div data-ref="subjects_load_failed" data-if="{{analytics_subjects?.unavailable === true}}" class="alert-danger mb-4">
+          <div class="flex-center gap-3">
+            <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+            <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+            <button data-ref="subjects_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+              <on type="click">
+                <refetch-data-source dataSourceId="analytics_subjects"/>
+              </on>
+              $t:admin.analytics.alerts.load_failed_retry
+            </button>
+          </div>
+        </div>
+        <empty-state data-type="composite" data-ref="subjects_empty" data-if="{{analytics_subjects !== undefined &amp;&amp; analytics_subjects?.unavailable !== true &amp;&amp; (analytics_subjects?.data?.visits ?? []).length === 0}}" iconName="user-shield" title="$t:admin.analytics.privacy_requests.no_results" class="py-8"/>
         <div class="overflow-x-auto" data-if="{{(analytics_subjects?.data?.visits ?? []).length > 0}}">
           <data-grid data-type="composite" data-ref="subjects_grid" data="{{raw:analytics_subjects?.data?.visits ?? []}}" :pagination="true" :pageSize="25" idField="visit_id" :selectable="false" :sortable="false">
             <column field="first_action_at" header="$t:admin.analytics.privacy_requests.columns.visit_at" width="170px">

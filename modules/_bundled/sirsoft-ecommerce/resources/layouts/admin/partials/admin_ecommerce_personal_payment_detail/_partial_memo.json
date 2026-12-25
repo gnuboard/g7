@@ -85,7 +85,7 @@
                     ],
                     "props": {
                         "name": "admin_memo",
-                        "value": "{{_local.memoDraft ?? ''}}",
+                        "value": "{{raw:_local.memoDraft ?? ''}}",
                         "aria-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title",
                         "placeholder": "$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.placeholder",
                         "className": "ecommerce-input ecommerce:w-full ecommerce-textarea-md"

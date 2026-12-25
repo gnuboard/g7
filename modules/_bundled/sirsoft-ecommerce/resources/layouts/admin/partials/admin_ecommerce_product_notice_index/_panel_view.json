@@ -1,5 +1,5 @@
 {
-    "comment": "공지 템플릿 보기 패널. 목록이 전역에 실어 둔 항목만 읽고 상세를 따로 부르지 않는다.\n  항목 이름·내용이 언어별 값이라 언어 탭이 있고, 고른 언어는 이 패널의 지역 상태에만 남는다\n  (편집으로 넘어가면 폼이 자기 탭을 따로 갖는다).\n  아래 두 버튼: 편집은 값을 폼으로 옮겨 담고, 삭제는 확인 창이 쓸 이름·id 를 `_global.modal_data`\n  에 채워 넘긴다. 둘 다 서버 권한으로 잠긴다.",
+    "comment": "공지 템플릿 보기 패널. 목록이 전역에 실어 둔 항목만 읽고 상세를 따로 부르지 않는다.\n  항목 이름·내용이 언어별 값이라 언어 탭이 있고, 고른 언어는 이 패널의 지역 상태에만 남는다\n  (편집으로 넘어가면 폼이 자기 탭을 따로 갖는다).\n  아래 세 버튼: 복사는 서버가 사본을 만들고, 편집은 값을 폼으로 옮겨 담고, 삭제는 확인 창이 쓸 이름·id 를 `_global.modal_data`\n  에 채워 넘긴다. 셋 다 서버 권한으로 잠긴다.",
     "meta": {
         "is_partial": true,
         "description": "Product Notice Template View Panel - Read-only Details with Language Tabs"
@@ -49,7 +49,7 @@
                             "props": {
                                 "className": "ecommerce-section-heading"
                             },
-                            "text": "{{$localized(_global.selectedTemplate?.name)}}"
+                            "text": "{{raw:$localized(_global.selectedTemplate?.name)}}"
                         },
                         {
                             "type": "basic",
@@ -245,6 +245,72 @@
                         "className": "ecommerce-flex-center ecommerce:gap-3"
                     },
                     "children": [
+                        {
+                            "id": "notice_template_copy_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "comment": "복사 — 서버가 이름 끝에 「(복사)」를 붙여 새 상품군을 만들고, 화면은 그 사본을 골라 보인다. 원본은 그대로다.",
+                                    "type": "click",
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/admin/product-notice-templates/{{_global.selectedTemplateId}}/copy",
+                                    "auth_required": true,
+                                    "params": {
+                                        "method": "POST"
+                                    },
+                                    "onSuccess": [
+                                        {
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "success",
+                                                "message": "{{response.message}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "refetchDataSource",
+                                            "params": {
+                                                "dataSourceId": "templates"
+                                            }
+                                        },
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "panelMode": "view",
+                                                "selectedTemplateId": "{{response.data.id}}",
+                                                "selectedTemplate": "{{response.data}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "replaceUrl",
+                                            "params": {
+                                                "mergeQuery": true,
+                                                "query": {
+                                                    "id": "{{response.data.id}}",
+                                                    "mode": "view"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "onError": {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}",
+                                            "icon": "triangle-exclamation"
+                                        }
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "lockRepeatClick": true,
+                                "type": "button",
+                                "disabled": "{{_global.selectedTemplate?.abilities?.can_create !== true}}",
+                                "className": "ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce-text-body ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_notice_template.view.copy"
+                        },
                         {
                             "type": "basic",
                             "name": "Button",

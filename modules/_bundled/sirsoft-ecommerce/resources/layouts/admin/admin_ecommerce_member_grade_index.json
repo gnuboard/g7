@@ -108,12 +108,12 @@
                     "handler": "setState",
                     "params": {
                         "target": "local",
-                        "policyForm": "{{response?.data?.policy ?? {}}}",
+                        "policyForm": "{{response?.data?.data?.policy ?? {}}}",
                         "policyErrors": null
                     }
                 }
             ],
-            "comment": "등급 정책(member_grade.*) — 정책 탭일 때만 받아 편집 작업본(_local.policyForm)에 옮겨 담는다"
+            "comment": "등급 정책(member_grade.*) — 정책 탭일 때만 받아 편집 작업본(_local.policyForm)에 옮겨 담는다. 성공 처리기의 response.data 는 응답 봉투라 본문은 response.data.data 다"
         },
         {
             "id": "memberGradePending",
@@ -182,19 +182,19 @@
                     "handler": "setState",
                     "params": {
                         "target": "global",
-                        "memberGradeEvaluate.run": "{{ { ...(_global.memberGradeEvaluate?.run ?? {}), ...(response?.data ?? {}) } }}"
+                        "memberGradeEvaluate.run": "{{ { ...(_global.memberGradeEvaluate?.run ?? {}), ...(response?.data?.data ?? {}) } }}"
                     }
                 },
                 {
                     "handler": "stopInterval",
-                    "if": "{{['completed', 'failed'].includes(response?.data?.status)}}",
+                    "if": "{{['completed', 'failed'].includes(response?.data?.data?.status)}}",
                     "params": {
                         "id": "member_grade_evaluate_poll"
                     }
                 },
                 {
                     "handler": "setState",
-                    "if": "{{response?.data?.status === 'failed'}}",
+                    "if": "{{response?.data?.data?.status === 'failed'}}",
                     "params": {
                         "target": "global",
                         "memberGradeEvaluate.phase": "error",
@@ -203,7 +203,7 @@
                 },
                 {
                     "handler": "setState",
-                    "if": "{{response?.data?.status === 'completed'}}",
+                    "if": "{{response?.data?.data?.status === 'completed'}}",
                     "params": {
                         "target": "global",
                         "memberGradeEvaluate.phase": "done"
@@ -211,7 +211,7 @@
                 },
                 {
                     "handler": "toast",
-                    "if": "{{response?.data?.status === 'completed'}}",
+                    "if": "{{response?.data?.data?.status === 'completed'}}",
                     "params": {
                         "type": "success",
                         "message": "$t:sirsoft-ecommerce.admin.member_grade.evaluate.completed_toast"
@@ -219,7 +219,7 @@
                 },
                 {
                     "handler": "refetchDataSource",
-                    "if": "{{response?.data?.status === 'completed'}}",
+                    "if": "{{response?.data?.data?.status === 'completed'}}",
                     "params": {
                         "dataSourceId": "memberGrades"
                     }
@@ -648,18 +648,10 @@
                         ]
                     },
                     {
-                        "comment": "탭 막대의 좌우 bleed 와 안쪽 여백은 콘텐츠 래퍼의 좌우 여백과 같다(쇼핑몰 설정 화면과 같은 값)",
+                        "comment": "탭 막대의 좌우 bleed 와 안쪽 여백은 콘텐츠 래퍼의 좌우 여백(모든 폭 24px)과 같다. 더 넓히면 본문이 가로로 밀린다",
                         "id": "member_grade_tabs",
                         "type": "composite",
                         "name": "TabNavigation",
-                        "responsive": {
-                            "640-1023": {
-                                "classMerge": "ecommerce:-mx-6 ecommerce:px-6"
-                            },
-                            "1024-": {
-                                "classMerge": "ecommerce:-mx-8 ecommerce:px-8"
-                            }
-                        },
                         "actions": [
                             {
                                 "comment": "audit:allow layout-list-context-navigate-merge-query 탭 전환 — 탭마다 다루는 대상이 달라 이전 탭의 목록 상태를 물려받으면 오히려 잘못된 화면이 된다.",
@@ -678,7 +670,7 @@
                         "props": {
                             "activeTabId": "{{query.tab || 'grades'}}",
                             "variant": "default",
-                            "className": "ecommerce:-mx-4 ecommerce:px-4 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700",
+                            "className": "ecommerce:-mx-6 ecommerce:px-6 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700",
                             "tabs": [
                                 {
                                     "id": "grades",

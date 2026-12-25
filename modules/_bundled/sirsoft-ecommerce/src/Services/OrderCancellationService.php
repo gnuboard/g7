@@ -349,7 +349,7 @@ class OrderCancellationService
 
         // ⓑ 결제 취소 전 본인인증(IDV) 정책 가드 지점 (payment.cancel purpose).
         // EnforceIdentityPolicyListener 가 정책이 활성이고 grace 만료 시 428 을 throw 한다.
-        HookManager::doAction('sirsoft-ecommerce.payment.before_cancel', $order, $cancelType->value, $cancelItems);
+        $this->firePaymentCancelGuard($order, $cancelType, $cancelItems, $buyerRequest);
         HookManager::doAction('sirsoft-ecommerce.order.before_cancel', $order, $cancelType->value, $cancelItems);
 
         $reasonCode = $this->resolveIntakeReasonCode($reason);
@@ -936,6 +936,66 @@ class OrderCancellationService
         return $this->shouldConvertToFullCancel($order, $cancelItems)
             ? CancelTypeEnum::FULL
             : CancelTypeEnum::PARTIAL;
+    }
+
+    /**
+     * 클레임 접수가 즉시 취소로 끝나기 전에 결제 취소 본인인증 정책을 지킵니다.
+     *
+     * 신청 화면과 관리자 [주문취소]는 {@see cancelThroughClaimIntake()} 를 거치지 않고 접수로 바로 들어간다 — 여기서
+     * 부르지 않으면 운영자가 「결제 취소」 정책을 켜도 화면의 취소에는 걸리지 않는다.
+     *
+     * @param  Order  $order  주문
+     * @param  array<int, array{order_option_id: int, quantity: int}>  $items  신청 대상
+     * @param  bool  $buyerRequest  구매자 본인이 낸 요청인지
+     * @return void 반환값 없음
+     */
+    public function guardInstantCancel(Order $order, array $items, bool $buyerRequest): void
+    {
+        $cancelItems = array_map(static fn (array $item): array => [
+            'order_option_id' => (int) $item['order_option_id'],
+            'cancel_quantity' => (int) $item['quantity'],
+        ], array_values($items));
+
+        $this->firePaymentCancelGuard($order, $this->resolveCancelType($order, $cancelItems), $cancelItems, $buyerRequest);
+    }
+
+    /**
+     * 접수돼 있던 환불신청서를 운영자가 실행하기 전에 결제 취소 본인인증 정책을 지킵니다.
+     *
+     * 심사로 접수된 환불은 돈이 이 단계에서 나간다 — 접수 때는 {@see guardInstantCancel()} 이 걸리지 않으므로
+     * 여기서 부르지 않으면 「결제 취소」 정책을 켜도 클레임 상세의 [환불하기]에는 걸리지 않는다.
+     *
+     * @param  OrderRefund  $refund  실행할 환불신청서
+     * @return void 반환값 없음
+     */
+    public function guardRefundExecution(OrderRefund $refund): void
+    {
+        $refund->loadMissing(['order.options', 'refundOptions']);
+
+        if ($refund->order === null) {
+            return;
+        }
+
+        $this->guardInstantCancel($refund->order, $refund->refundOptions->map(fn ($option): array => [
+            'order_option_id' => (int) $option->order_option_id,
+            'quantity' => (int) $option->quantity,
+        ])->all(), false);
+    }
+
+    /**
+     * 결제 취소 직전 훅을 냅니다 — 본인인증 정책이 켜져 있고 유예가 지났으면 구독자가 428 예외를 던진다.
+     *
+     * @param  Order  $order  주문
+     * @param  CancelTypeEnum  $cancelType  취소 유형
+     * @param  array  $cancelItems  취소 대상 [{order_option_id, cancel_quantity}]
+     * @param  bool  $buyerRequest  구매자 본인이 낸 요청인지 (비회원이면 인증을 주문자 이메일에 묶는다)
+     * @return void 반환값 없음
+     */
+    private function firePaymentCancelGuard(Order $order, CancelTypeEnum $cancelType, array $cancelItems, bool $buyerRequest): void
+    {
+        $context = $buyerRequest && $order->user_id === null ? ['target_email' => $order->getOrdererEmail()] : [];
+
+        HookManager::doAction('sirsoft-ecommerce.payment.before_cancel', $order, $cancelType->value, $cancelItems, $context);
     }
 
     /**

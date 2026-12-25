@@ -76,14 +76,14 @@
     <div data-ref="date_row" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3">
       <span class="ecommerce-text-label-subtle ecommerce:text-sm ecommerce:w-20 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.mileage_transactions.filter.label_date</span>
       <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2">
-        <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.mileage_transactions.filter.label_date')}}" type="date" value="{{_local.filter.startDate ?? ''}}" class="ecommerce-input ecommerce:w-36">
+        <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.mileage_transactions.filter.label_date')}}" type="date" value="{{_local.filter.startDate ?? ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
           <on type="change">
             <!-- 시작일을 손으로 고르면 빠른 선택 표시를 함께 푼다 — 두 방식이 같은 기간을 가리키므로, 지우지 않으면 '최근 1개월' 이 켜진 채 다른 날짜가 보인다. -->
             <set-state target="local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
           </on>
         </input>
         <span class="ecommerce-text-muted">~</span>
-        <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.mileage_transactions.filter.label_date')}}" type="date" value="{{_local.filter.endDate ?? ''}}" class="ecommerce-input ecommerce:w-36">
+        <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.mileage_transactions.filter.label_date')}}" type="date" value="{{_local.filter.endDate ?? ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
           <on type="change">
             <!-- 종료일. 시작일과 같은 이유로 빠른 선택 표시를 푼다. 두 날짜의 앞뒤 관계는 여기서 검사하지 않고 서버가 판단한다. -->
             <set-state target="local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>

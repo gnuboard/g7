@@ -23,7 +23,7 @@ import couponsSection from '../../../layouts/admin/partials/admin_ecommerce_exhi
 import tabDeleteModal from '../../../layouts/admin/partials/admin_ecommerce_exhibition_form/_modal_tab_delete_confirm.json';
 import tabsOffModal from '../../../layouts/admin/partials/admin_ecommerce_exhibition_form/_modal_tabs_off_confirm.json';
 import formLayout from '../../../layouts/admin/admin_ecommerce_exhibition_form.json';
-import { actionsFor, byId, ev, findAll, helpers, listenersFor, run, type Json, type RunState } from '../utils/layoutActionRunner';
+import { actionsFor, byId, discountFormSave, ev, findAll, helpers, listenersFor, run, type Json, type RunState } from '../utils/layoutActionRunner';
 
 const root = sections as Json;
 const layout = formLayout as Json;
@@ -484,9 +484,8 @@ describe('카드·탭·칩 가독성', () => {
 });
 
 describe('저장 본문의 탭·구역', () => {
-    const save = byId(layout, 'footer_save_button');
     const bodyOf = (form: Json, routeId?: string): Json => {
-        const apiCall = findAll(save.actions, (n) => n.handler === 'apiCall')[0];
+        const apiCall = findAll(discountFormSave(layout), (n) => n.handler === 'apiCall')[0];
         return ev(apiCall.params.body, { ...helpers(), route: routeId ? { id: routeId } : {}, _local: { form, ui: { imageTempKey: 'img-key', contentMediaTempKey: 'cm-key' } } });
     };
 

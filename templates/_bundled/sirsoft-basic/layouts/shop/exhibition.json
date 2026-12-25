@@ -27,7 +27,7 @@
             },
             "og": {
                 "type": "website",
-                "title": "{{_seo.exhibition.title ?? exhibition.data.title ?? ''}}",
+                "title": "{{raw:_seo.exhibition.title ?? exhibition.data.title ?? ''}}",
                 "description": "{{_seo.exhibition.description ?? exhibition.data.subtitle ?? ''}}"
             }
         }
@@ -189,7 +189,7 @@
                                         "props": {
                                             "className": "min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere"
                                         },
-                                        "text": "{{exhibition?.data?.title ?? ''}}"
+                                        "text": "{{raw:exhibition?.data?.title ?? ''}}"
                                     },
                                     {
                                         "id": "exhibition_status_badge",
@@ -197,7 +197,7 @@
                                         "name": "Span",
                                         "if": "{{!!exhibition?.data?.status_label}}",
                                         "props": {
-                                            "className": "shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}"
+                                            "className": "shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-600'}}"
                                         },
                                         "text": "{{exhibition?.data?.status_label}}"
                                     },
@@ -290,7 +290,7 @@
                                 },
                                 "props": {
                                     "src": "{{exhibition?.data?.banner_pc_url ?? exhibition?.data?.banner_mobile_url}}",
-                                    "alt": "{{exhibition?.data?.title ?? ''}}",
+                                    "alt": "{{raw:exhibition?.data?.title ?? ''}}",
                                     "className": "block w-full h-auto"
                                 }
                             }
@@ -349,7 +349,7 @@
                                         "name": "ExhibitionNav",
                                         "if": "{{(exhibition?.data?.tabs ?? []).length === 0 && exhibition?.data?.nav?.show === true && exhibition?.data?.nav?.before_index === sectionIdx}}",
                                         "props": {
-                                            "items": "{{exhibition?.data?.nav?.items ?? []}}",
+                                            "items": "{{raw:exhibition?.data?.nav?.items ?? []}}",
                                             "show": true,
                                             "ariaLabel": "$t:shop.exhibitions.nav_label"
                                         }
@@ -390,9 +390,9 @@
                                     }
                                 ],
                                 "props": {
-                                    "tabs": "{{exhibition?.data?.tabs ?? []}}",
+                                    "tabs": "{{raw:exhibition?.data?.tabs ?? []}}",
                                     "activeTabId": "{{exhibition?.data?.active_tab_id ?? null}}",
-                                    "items": "{{exhibition?.data?.nav?.items ?? []}}",
+                                    "items": "{{raw:exhibition?.data?.nav?.items ?? []}}",
                                     "show": "{{exhibition?.data?.nav?.show !== false}}",
                                     "ariaLabel": "$t:shop.exhibitions.nav_label"
                                 }

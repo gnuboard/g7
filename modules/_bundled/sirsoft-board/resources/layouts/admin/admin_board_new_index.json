@@ -544,7 +544,7 @@
                                                     "props": {
                                                         "className": "board:text-sm board-text-body board:min-w-0 board:wrap-anywhere"
                                                     },
-                                                    "text": "{{raw:row.author?.name ?? ''}}"
+                                                    "text": "{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                                 },
                                                 {
                                                     "type": "composite",

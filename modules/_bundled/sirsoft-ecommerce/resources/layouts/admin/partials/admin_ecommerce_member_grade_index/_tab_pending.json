@@ -522,7 +522,7 @@
                                                 "name": "GradeEmblem",
                                                 "if": "{{!!row.grade}}",
                                                 "props": {
-                                                    "name": "{{$localized(row.grade?.name)}}",
+                                                    "name": "{{raw:$localized(row.grade?.name)}}",
                                                     "color": "{{row.grade?.badge_color}}",
                                                     "iconSpec": "{{row.grade?.badge_icon}}",
                                                     "size": "sm",
@@ -551,7 +551,7 @@
                                                 "name": "GradeEmblem",
                                                 "if": "{{!!row.pending_grade}}",
                                                 "props": {
-                                                    "name": "{{$localized(row.pending_grade?.name)}}",
+                                                    "name": "{{raw:$localized(row.pending_grade?.name)}}",
                                                     "color": "{{row.pending_grade?.badge_color}}",
                                                     "iconSpec": "{{row.pending_grade?.badge_icon}}",
                                                     "size": "sm",
@@ -607,7 +607,7 @@
                                         "props": {
                                             "className": "ecommerce:text-sm ecommerce-text-muted"
                                         },
-                                        "text": "{{row.pending_since ? String(row.pending_since).slice(0, 10) : '-'}}"
+                                        "text": "{{row.pending_since_formatted ?? '-'}}"
                                     }
                                 ]
                             },

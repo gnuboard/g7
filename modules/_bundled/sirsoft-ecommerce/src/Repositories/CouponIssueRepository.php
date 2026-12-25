@@ -159,7 +159,21 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
                         ->where(function ($q) use ($now) {
                             $q->whereNull('expired_at')
                                 ->orWhere('expired_at', '>', $now);
-                        });
+                        })
+                        // 쿠폰의 유효기간 끝을 앞당기면 주문서에서 못 쓰므로 여기서도 만료로 센다
+                        ->whereDoesntHave('coupon', fn ($q) => $q->where('valid_to', '<', $now))
+                        // 사용 시작일이 오지 않은 쿠폰은 주문서에 나오지 않으므로 「사용 예정」으로 나눈다
+                        ->whereDoesntHave('coupon', fn ($q) => $q->where('valid_from', '>', $now));
+                    break;
+
+                case 'upcoming':
+                    $query->where('status', CouponIssueRecordStatus::AVAILABLE->value)
+                        ->where(function ($q) use ($now) {
+                            $q->whereNull('expired_at')
+                                ->orWhere('expired_at', '>', $now);
+                        })
+                        ->whereHas('coupon', fn ($q) => $q->where('valid_from', '>', $now)
+                            ->where(fn ($end) => $end->whereNull('valid_to')->orWhere('valid_to', '>=', $now)));
                     break;
 
                 case 'used':
@@ -171,8 +185,10 @@ class CouponIssueRepository implements CouponIssueRepositoryInterface
                         $q->where('status', CouponIssueRecordStatus::EXPIRED->value)
                             ->orWhere(function ($subQ) use ($now) {
                                 $subQ->where('status', CouponIssueRecordStatus::AVAILABLE->value)
-                                    ->whereNotNull('expired_at')
-                                    ->where('expired_at', '<=', $now);
+                                    ->where(function ($endQ) use ($now) {
+                                        $endQ->where('expired_at', '<=', $now)
+                                            ->orWhereHas('coupon', fn ($couponQ) => $couponQ->where('valid_to', '<', $now));
+                                    });
                             });
                     });
                     break;

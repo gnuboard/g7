@@ -569,7 +569,7 @@
                                                                 "href": "{{`/board/${item.board_slug}`}}",
                                                                 "className": "cursor-pointer hover:underline"
                                                             },
-                                                            "text": "{{item.board_name ?? ''}}"
+                                                            "text": "{{raw:item.board_name ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -729,7 +729,7 @@
                                                     "props": {
                                                         "className": "px-4 py-3 text-left text-gray-700 dark:text-gray-300 whitespace-nowrap truncate"
                                                     },
-                                                    "text": "{{item.board_name ?? ''}}"
+                                                    "text": "{{raw:item.board_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -887,7 +887,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "if": "{{!item.board_deleted}}",
-                                                            "text": "{{item.board_name ?? ''}}"
+                                                            "text": "{{raw:item.board_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -932,7 +932,7 @@
                                                     "props": {
                                                         "className": "px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate"
                                                     },
-                                                    "text": "{{raw:item.author_name ?? ''}}"
+                                                    "text": "{{raw:item.author_name || '—'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1099,7 +1099,7 @@
                                                             "props": {
                                                                 "className": "shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-900"
                                                             },
-                                                            "text": "{{item.board_name ?? ''}}"
+                                                            "text": "{{raw:item.board_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1177,7 +1177,7 @@
                                                             "props": {
                                                                 "className": "shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700"
                                                             },
-                                                            "text": "{{item.board_name ?? ''}}"
+                                                            "text": "{{raw:item.board_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1256,7 +1256,7 @@
                                                             "props": {
                                                                 "className": "shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700"
                                                             },
-                                                            "text": "{{item.board_name ?? ''}}"
+                                                            "text": "{{raw:item.board_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",

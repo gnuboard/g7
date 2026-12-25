@@ -439,7 +439,8 @@ class BoardNewService
     private function author(Post|Comment $target, ?Board $board): array
     {
         $isGuest = $target->user_id === null;
-        $name = (string) ($this->displayNames->authorOf($target, $this->displayNames->areaFor(), $board) ?? '');
+        // 이름이 없으면 글 목록과 같이 null — 빈 문자열로 바꾸면 화면의 「알 수 없음」 대체 문구가 걸리지 않는다
+        $name = $this->displayNames->authorOf($target, $this->displayNames->areaFor(), $board);
         $user = $target->relationLoaded('user') ? $target->getRelation('user') : null;
 
         // 비회원이거나 계정이 지워진 회원 — 비회원 여부는 글쓴이 자리가 아니라 `user_id` 로 가른다

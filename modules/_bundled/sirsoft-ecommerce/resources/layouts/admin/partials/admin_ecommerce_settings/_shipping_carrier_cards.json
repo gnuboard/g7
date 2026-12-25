@@ -216,7 +216,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "value": "{{$carrier.name ?? {}}}",
+                                        "value": "{{raw:$carrier.name ?? {}}}",
                                         "ariaLabel": "$t:common.row_cell|row={{$carrier.code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.settings.shipping.carriers.columns.name')}}",
                                         "layout": "compact",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.shipping.carriers.form.name_ko_placeholder",

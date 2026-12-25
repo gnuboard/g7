@@ -28,6 +28,8 @@ class ApiPathMatcherTest extends TestCase
             '이어 붙이기' => ["{{'/api/a/' + x + '/b'}}", ['/api/a/*/b']],
             '끝에 붙인 값' => ["{{'/api/a/' + (x ?? 'mail')}}", ['/api/a/*']],
             '삼항은 갈래마다' => ["{{route.id ? '/api/a/' + route.id : '/api/a'}}", ['/api/a/*', '/api/a']],
+            '주소 가운데 고정 글자 삼항은 갈래마다' => ["/api/{{g === 'x' ? 'guest' : 'user'}}/orders/{{route.id}}/statement", ['/api/guest/orders/*/statement', '/api/user/orders/*/statement']],
+            '한쪽만 고정 글자인 삼항은 동적 값' => ["/api/a/{{x ? 'mine' : route.id}}/b", ['/api/a/*/b']],
             '템플릿 리터럴' => ['{{`/api/a/${x.y}/b`}}', ['/api/a/*/b']],
             '질의 문자열을 덧붙이는 식' => ["/api/a{{q ? '?q=' + q : ''}}", ['/api/a']],
             '여러 세그먼트가 될 수 있는 값' => ["/api/a/{{x ?? 'b/c'}}", ['/api/a/**']],

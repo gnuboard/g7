@@ -28,7 +28,7 @@
       </div>
       <div data-ref="exhibition_field_category">
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.exhibition.form.field.category</label>
-        <select data-ref="exhibition_category_select" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.category" :autoBinding="false" class="ecommerce:w-full" value="{{_local.form?.exhibition_category_id != null ? String(_local.form.exhibition_category_id) : ''}}" disabled="{{_computed.isReadOnly}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.no_category') }, ...((exhibitionCategories?.data ?? []).map(c =&gt; ({ value: String(c.id), label: ($localized(c.name) || c.name_localized || String(c.id)) + (c.is_active === false ? ' (' + $t('sirsoft-ecommerce.admin.exhibition.form.option.inactive') + ')' : '') })))]}}">
+        <select data-ref="exhibition_category_select" aria-label="$t:sirsoft-ecommerce.admin.exhibition.form.field.category" :autoBinding="false" class="ecommerce:w-full" value="{{_local.form?.exhibition_category_id != null ? String(_local.form.exhibition_category_id) : ''}}" disabled="{{_computed.isReadOnly}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.no_category') }, ...((exhibitionCategories?.data ?? []).map(c =&gt; ({ value: String(c.id), label: ($localized(c.name) || c.name_localized || String(c.id)) + (c.is_active === false ? ' (' + $t('sirsoft-ecommerce.admin.exhibition.form.option.inactive') + ')' : '') })))]}}">
           <on type="change">
             <!-- 분류 — 글자 값을 숫자로 바꿔 담는다(비우면 분류 없음) -->
             <set-state target="local" form.exhibition_category_id="{{$event.target.value ? Number($event.target.value) : null}}" :hasChanges="true"/>

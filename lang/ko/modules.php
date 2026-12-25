@@ -265,6 +265,7 @@ return [
         'zip_open_failed' => 'ZIP 파일을 열 수 없습니다: :error',
         'module_json_not_found' => 'module.json 파일을 찾을 수 없습니다.',
         'module_json_invalid' => 'module.json 파일 형식이 올바르지 않습니다.',
+        'entry_file_missing' => '패키지에 :file 파일이 없습니다. 압축 파일의 구성을 확인해 주세요.',
         'identifier_missing' => '모듈 식별자가 누락되었습니다.',
         'already_installed' => '이미 설치된 모듈입니다.',
         'install_failed' => '모듈 설치에 실패했습니다: :error',

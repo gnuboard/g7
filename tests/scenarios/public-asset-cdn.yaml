@@ -54,6 +54,7 @@ effects:
   - seo_guard_passes_absolute_cdn_url_unmodified
   - cross_origin_asset_request_omits_session_token
   - s3_credentials_visible_when_public_asset_disk_is_s3
+  - s3_connection_test_gates_save_when_assets_move_to_s3   # 공개 자산만 s3 로 새로 바꿔도 연결 시험 전에는 저장이 잠기고, s3 에서 빠져나올 때는 잠기지 않는다
   - stale_disk_normalized_with_notice
   # 2026-09-11 issue609 ← develop 병합: 유입 테스트가 실제로 재는 효과를 선언 (메서드 단위 마킹 규율)
   - api_client_refuses_to_store_non_string_or_empty_tokens

@@ -225,7 +225,7 @@
                                                         "data-label": "$t:sirsoft-board.admin.board_types.name",
                                                         "className": "board:px-3 board:py-2 board:text-sm board:text-gray-900 board:dark:text-gray-100"
                                                     },
-                                                    "text": "{{$localized(btItem.name) || btItem.slug}}"
+                                                    "text": "{{raw:$localized(btItem.name) || btItem.slug}}"
                                                 },
                                                 {
                                                     "id": "bt_td_actions_{{btIdx}}",
@@ -577,7 +577,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_global.btFormName ?? {ko: '', en: ''} }}",
+                                                "value": "{{raw:_global.btFormName ?? {ko: '', en: ''} }}",
                                                 "layout": "tabs",
                                                 "name": "bt_form_name",
                                                 "placeholder": "$t:sirsoft-board.admin.board_types.name_placeholder",
@@ -701,6 +701,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "lockRepeatClick": true,
                                         "type": "button",
                                         "className": "board-flex-center board-btn board-btn-primary",
                                         "disabled": "{{$parent._computed.canManageBoardTypes !== true || _global.btSaving || !_global.btFormSlug || !_global.btFormName?.[_global.appConfig?.siteLocale ?? $locale ?? 'ko']}}"

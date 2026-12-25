@@ -115,6 +115,15 @@
                                     "text": "$t:sirsoft-ecommerce.admin.mileage_settings.notification.days_before_suffix|count={{_local.form?.mileage?.expiry_notification_days_before ?? 7}}"
                                 }
                             ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.expiry_notification_days_before']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.expiry_notification_days_before']?.[0] ?? ''}}"
                         }
                     ]
                 },

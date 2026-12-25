@@ -13,7 +13,7 @@ import checkoutItems from '../../layouts/partials/shop/_checkout_items.json';
 
 const engine = new DataBindingEngine();
 const evaluate = (expression: string, context: Record<string, any>): any =>
-  engine.evaluateExpression(expression.replace(/^\{\{|\}\}$/g, ''), context);
+  engine.evaluateExpression(expression.replace(/^\{\{(?:raw:)?|\}\}$/g, ''), context);
 /** 쿠폰을 반복해 그리는 노드 */
 const couponLoop = (node: any, itemVar: string): any => {
   if (node == null || typeof node !== 'object') return undefined;
@@ -51,7 +51,7 @@ describe('쿠폰 이름 옆 금액은 줄 몫이다', () => {
     const label = texts(loop).find((t) => t.includes('.name')) as string;
     const shown = (item: any): string[] =>
       evaluate(loop.iteration.source, { item, checkoutData }).map((coupon: any) =>
-        label.replace(/\{\{([\s\S]*?)\}\}/g, (__, expression) => String(evaluate(expression, { item, checkoutData, [itemVar as string]: coupon }))));
+        label.replace(/\{\{(?:raw:)?([\s\S]*?)\}\}/g, (__, expression) => String(evaluate(expression, { item, checkoutData, [itemVar as string]: coupon }))));
 
     expect(shown(line('1,666원'))).toEqual(['정액 2,000원 -1,666원']);
     expect(shown(line('2,334원'))).toEqual(['정액 2,000원 -2,334원']);

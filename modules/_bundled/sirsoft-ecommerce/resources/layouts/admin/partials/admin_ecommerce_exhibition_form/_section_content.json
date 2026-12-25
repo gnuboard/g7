@@ -52,7 +52,7 @@
                     "props": {
                         "name": "exhibition_section_content_{{sec.key}}",
                         "multilingual": true,
-                        "value": "{{(_local.form?.section_contents ?? {})[sec.key] ?? {}}}",
+                        "value": "{{raw:(_local.form?.section_contents ?? {})[sec.key] ?? {}}}",
                         "rows": 12,
                         "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.placeholder",
                         "label": "$t:sirsoft-ecommerce.admin.exhibition.sections.content.label",

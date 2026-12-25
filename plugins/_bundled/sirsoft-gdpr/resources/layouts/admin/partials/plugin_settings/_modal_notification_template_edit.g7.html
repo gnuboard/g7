@@ -283,7 +283,7 @@
           <div data-ref="gdpr_template_variables_own" data-if="{{(_global.gdpr_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="gdpr:flex gdpr:flex-wrap gdpr:gap-2">
             <span data-each="v in {{(_global.gdpr_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="gdpr:inline-flex gdpr:items-center gdpr:gap-1 gdpr:text-xs gdpr:px-2 gdpr:py-1 gdpr:bg-white gdpr:dark:bg-gray-800 gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-600 gdpr:rounded gdpr:text-gray-700 gdpr:dark:text-gray-300">
               <span class="gdpr:font-mono">{</span>
-              <span class="gdpr:font-mono">{{v.key}}</span>
+              <span class="gdpr:font-mono gdpr:wrap-anywhere">{{v.key}}</span>
               <span class="gdpr:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -303,7 +303,7 @@
             <div data-ref="gdpr_template_variables_member_list" data-if="{{_global.gdpr_notification_template_form_modal?.memberVariablesOpen === true}}" class="gdpr:flex gdpr:flex-wrap gdpr:gap-2">
               <span data-each="mv in {{(_global.gdpr_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="gdpr:inline-flex gdpr:items-center gdpr:gap-1 gdpr:text-xs gdpr:px-2 gdpr:py-1 gdpr:bg-white gdpr:dark:bg-gray-800 gdpr:border gdpr:border-gray-200 gdpr:dark:border-gray-600 gdpr:rounded gdpr:text-gray-700 gdpr:dark:text-gray-300">
                 <span class="gdpr:font-mono">{</span>
-                <span class="gdpr:font-mono">{{mv.key}}</span>
+                <span class="gdpr:font-mono gdpr:wrap-anywhere">{{mv.key}}</span>
                 <span class="gdpr:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

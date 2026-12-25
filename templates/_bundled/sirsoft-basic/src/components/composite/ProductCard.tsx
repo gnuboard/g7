@@ -611,14 +611,20 @@ const ProductCard: React.FC<ProductCardProps> = ({
       {/* 이미지 영역 */}
       <Div className="relative aspect-square overflow-hidden bg-gray-100 dark:bg-gray-700">
         {/* 상품 이미지 */}
-        <Img
-          src={product.thumbnail_url}
-          alt={displayName}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-          // 카드 표시 폭은 최대 약 315px — md(가로 640)에 2배 밀도는 srcset 의 lg
-          thumbPreset="md"
-          loading="lazy"
-        />
+        {product.thumbnail_url ? (
+          <Img
+            src={product.thumbnail_url}
+            alt={displayName}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+            // 카드 표시 폭은 최대 약 315px — md(가로 640)에 2배 밀도는 srcset 의 lg
+            thumbPreset="md"
+            loading="lazy"
+          />
+        ) : (
+          <Div className="w-full h-full flex items-center justify-center text-gray-600 dark:text-gray-300">
+            <Icon name="image" size="3x" className="opacity-50" />
+          </Div>
+        )}
 
         {/* 판매 상태 오버레이 */}
         {isNotOnSale && (

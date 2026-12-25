@@ -11,6 +11,8 @@ axes:
   case: [product_deleted, common_info_deleted, delete_rolled_back, temp_pruned]
 
 effects:
+  - common_info_temp_key_is_generated_on_entry  # 공통정보 화면이 임시 키를 실제 UUID 로 보낸다
+  - static_initial_state_has_no_expressions  # 식이 풀리지 않는 화면 첫 상태에 식을 두지 않는다
   - owner_delete_purges_rows
   - owner_delete_purges_files
   - other_owner_untouched
@@ -21,4 +23,5 @@ effects:
   - prune_scheduled_daily
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/common-info-content-media-temp-key.test.ts
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/ContentMediaLifecycleTest.php

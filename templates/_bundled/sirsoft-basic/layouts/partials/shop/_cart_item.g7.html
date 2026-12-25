@@ -16,7 +16,7 @@
     <!-- 상품 이미지 (새 창으로 열기) -->
     <a href="{{_global.shopBase}}/products/{{item.product?.product_code ?? item.product_id}}" target="_blank" rel="noopener" class="flex-shrink-0">
       <div class="w-20 h-20 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700">
-        <img data-if="{{item.product.thumbnail_url}}" src="{{item.product.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{item.product.name}}" class="w-full h-full object-cover"/>
+        <img data-if="{{item.product.thumbnail_url}}" src="{{item.product.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:item.product.name}}" class="w-full h-full object-cover"/>
         <div data-if="{{!item.product.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
           <icon name="image" size="lg" class="text-muted"/>
         </div>
@@ -26,18 +26,18 @@
     <div class="flex-1 min-w-0">
       <!-- 상품명 (새 창으로 열기) -->
       <a href="{{_global.shopBase}}/products/{{item.product?.product_code ?? item.product_id}}" target="_blank" rel="noopener" class="block w-full text-left no-underline">
-        <h3 class="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate">{{item.product.name}}</h3>
+        <h3 class="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate">{{raw:item.product.name}}</h3>
       </a>
       <!-- 상품 옵션 값 (옵션이 있을 때만 표시) -->
       <p data-if="{{item.product_option &amp;&amp; Object.keys(item.product_option.option_values_localized ?? {}).length > 0}}" class="text-sm text-muted mt-1">{{Object.entries(item.product_option?.option_values_localized ?? {}).map(([k, v]) => k + ': ' + v).join(', ')}}</p>
       <!-- 선택된 추가옵션 (그룹명: 선택지명 +추가금) — 옵션 라인 바로 아래 -->
       <div data-if="{{item.additional_options?.length > 0}}" data-each="addOpt in {{item.additional_options ?? []}}" class="mt-1 space-y-0.5">
-        <p data-testid="cart-item-additional-option" class="text-xs text-muted">{{addOpt.group_name}}: {{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
+        <p data-testid="cart-item-additional-option" class="text-xs text-muted wrap-anywhere">{{raw:addOpt.group_name}}: {{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
       </div>
       <!-- 배송정책 및 배송비 -->
       <div data-if="{{cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy}}" class="flex items-center gap-2 mt-1">
         <icon name="truck" size="xs" class="text-gray-500 dark:text-gray-500"/>
-        <span class="text-xs text-muted">{{cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.policy_name}}</span>
+        <span class="text-xs text-muted">{{raw:cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.policy_name}}</span>
         <span class="text-xs text-muted">/</span>
         <!-- 단독 구매 시 배송비 > 0 -->
         <span data-if="{{(cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.standalone_shipping_amount ?? 0) > 0}}" class="text-xs text-gray-600 dark:text-gray-300">{{cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.standalone_shipping_amount_formatted ?? ''}}</span>
@@ -69,7 +69,7 @@
           <span class="inline-flex h-5 shrink-0 items-center">
             <icon name="tag" size="xs"/>
           </span>
-          <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+          <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{raw:saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
           <span class="min-w-0 leading-5 break-keep wrap-anywhere">{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}</span>
         </p>
       </div>
@@ -105,7 +105,7 @@
         <span data-if="{{item.unavailable_reason !== 'phone_inquiry' &amp;&amp; (item.product.sales_status !== 'on_sale' || item.available === false)}}" class="text-sm font-medium text-red-600 dark:text-red-400">$t:shop.cart.not_on_sale</span>
         <!-- 등급이 바뀌어 살 수 없게 된 줄 (V7) -->
         <span data-if="{{item.grade_restriction?.purchasable === false}}" data-testid="cart-item-grade-locked" class="inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400">
-          <grade-emblem data-type="composite" data-if="{{!!item.grade_restriction?.min_grade_badge}}" name="{{item.grade_restriction?.min_grade_badge?.name}}" color="{{item.grade_restriction?.min_grade_badge?.badge_color}}" iconSpec="{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+          <grade-emblem data-type="composite" data-if="{{!!item.grade_restriction?.min_grade_badge}}" name="{{raw:item.grade_restriction?.min_grade_badge?.name}}" color="{{item.grade_restriction?.min_grade_badge?.badge_color}}" iconSpec="{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
           <span class="min-w-0 wrap-anywhere">$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}</span>
         </span>
         <!-- 담은 뒤 전화 문의로 바뀐 상품 — 온라인으로 살 수 없다 -->

@@ -4,6 +4,7 @@ return [
     // 메뉴 관련 메시지
     'fetch_success' => '메뉴를 성공적으로 가져왔습니다.',
     'fetch_failed' => '메뉴를 가져오는데 실패했습니다.',
+    'invalid_extension_type' => '확장 종류가 올바르지 않습니다.',
     'active_fetch_failed' => '활성화된 메뉴를 가져오는데 실패했습니다.',
     'create_success' => '메뉴가 성공적으로 생성되었습니다.',
     'create_failed' => '메뉴 생성에 실패했습니다.',

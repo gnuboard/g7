@@ -14,6 +14,8 @@ effects:
   - unchanged_values_not_recorded
   - changed_permission_identifiers_recorded
   - existing_override_not_duplicated
+  - large_permission_change_recorded   # 64KB 를 넘는 권한 변경도 기록
 
 test_files:
   - tests/Unit/Listeners/RoleUserOverridesListenerTest.php
+  - tests/Feature/Role/RoleUserOverridesCapacityTest.php

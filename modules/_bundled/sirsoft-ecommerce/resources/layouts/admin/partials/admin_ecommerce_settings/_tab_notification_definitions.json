@@ -542,6 +542,9 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
+                                                                                    "props": {
+                                                                                        "className": "ecommerce:wrap-anywhere"
+                                                                                    },
                                                                                     "text": "{{v.key}}"
                                                                                 },
                                                                                 {

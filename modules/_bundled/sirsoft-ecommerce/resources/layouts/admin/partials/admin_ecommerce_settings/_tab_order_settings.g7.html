@@ -332,7 +332,7 @@
         <!-- 동의 문구 오류는 언어별 키(…guest_privacy_consent.ko 등)로 온다 — 그 키들도 함께 읽어 칸 아래에 보인다 -->
         <div data-ref="guest_privacy_consent_field">
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_label</label>
-          <multilingual-input data-type="composite" name="order_settings.guest_privacy_consent" value="{{_local.form?.order_settings?.guest_privacy_consent ?? {} }}" inputType="textarea" :rows="6" layout="tabs" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_placeholder" error="{{_local.errors?.['order_settings.guest_privacy_consent']?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('order_settings.guest_privacy_consent.'))?.[1]?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
+          <multilingual-input data-type="composite" name="order_settings.guest_privacy_consent" value="{{raw:_local.form?.order_settings?.guest_privacy_consent ?? {} }}" inputType="textarea" :rows="6" layout="tabs" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_placeholder" error="{{_local.errors?.['order_settings.guest_privacy_consent']?.[0] ?? Object.entries(_local.errors ?? {}).find(([k]) => k.startsWith('order_settings.guest_privacy_consent.'))?.[1]?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
           <p class="ecommerce-form-hint ecommerce:mt-2">$t:sirsoft-ecommerce.admin.settings.order_settings.guest_order.consent_hint</p>
         </div>
       </div>

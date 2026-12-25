@@ -56,7 +56,7 @@
                                     "props": {
                                         "className": "block truncate"
                                     },
-                                    "text": "{{product.data?.category_name}}"
+                                    "text": "{{raw:product.data?.category_name}}"
                                 }
                             ]
                         },
@@ -73,7 +73,7 @@
                                     "props": {
                                         "className": "text-xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                                     },
-                                    "text": "{{product.data?.name_localized}}"
+                                    "text": "{{raw:product.data?.name_localized}}"
                                 },
                                 {
                                     "comment": "라벨 뱃지 — 주소 이름이 있으면 그 라벨의 상품 목록으로 잇는다",

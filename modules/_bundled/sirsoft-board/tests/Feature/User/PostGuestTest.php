@@ -28,6 +28,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 테스트 게시판 slug
+     *
+     * @return string 문자열
      */
     protected function getTestBoardSlug(): string
     {
@@ -36,6 +38,9 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 기본 게시판 속성 (비회원 글쓰기 허용)
+     *
+     * @param  string  $slug  게시판 주소 이름
+     * @return array 배열
      */
     protected function getDefaultBoardAttributes(string $slug): array
     {
@@ -49,6 +54,11 @@ class PostGuestTest extends BoardTestCase
         ];
     }
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -69,6 +79,8 @@ class PostGuestTest extends BoardTestCase
      *
      * User 페이지 라우트는 permission:user 타입 미들웨어를 사용하므로
      * admin 타입 권한만으로는 접근 불가. user 타입 권한도 함께 부여합니다.
+     *
+     * @return void 없음
      */
     private function createBoardAdminUser(): void
     {
@@ -108,6 +120,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 권한이 있을 때 게시글을 생성할 수 있다
+     *
+     * @return void 없음
      */
     public function test_guest_can_create_post_with_permission(): void
     {
@@ -135,6 +149,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원 게시글 생성 시 비밀번호 필수
+     *
+     * @return void 없음
      */
     public function test_guest_post_requires_password(): void
     {
@@ -153,6 +169,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 권한이 없을 때 게시글 생성 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_create_post_without_permission(): void
     {
@@ -174,6 +192,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 비밀글을 작성할 수 있다 (secret_mode=enabled)
+     *
+     * @return void 없음
      */
     public function test_guest_can_create_secret_post(): void
     {
@@ -200,6 +220,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 올바른 비밀번호로 본인 게시글을 수정할 수 있다
+     *
+     * @return void 없음
      */
     public function test_guest_can_update_own_post_with_correct_password(): void
     {
@@ -226,6 +248,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 잘못된 비밀번호로 게시글 수정 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_update_post_with_wrong_password(): void
     {
@@ -247,6 +271,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 비밀번호 없이 게시글 수정 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_update_post_without_password(): void
     {
@@ -272,6 +298,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 올바른 비밀번호로 본인 게시글을 삭제할 수 있다
+     *
+     * @return void 없음
      */
     public function test_guest_can_delete_own_post_with_correct_password(): void
     {
@@ -298,6 +326,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 잘못된 비밀번호로 게시글 삭제 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_delete_post_with_wrong_password(): void
     {
@@ -318,6 +348,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 비밀번호 없이 게시글 삭제 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_delete_post_without_password(): void
     {
@@ -340,6 +372,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 일반 게시글 목록을 조회할 수 있다
+     *
+     * @return void 없음
      */
     public function test_guest_can_view_post_list(): void
     {
@@ -365,6 +399,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 일반 게시글 상세를 조회할 수 있다
+     *
+     * @return void 없음
      */
     public function test_guest_can_view_normal_post_detail(): void
     {
@@ -387,6 +423,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 비밀글 상세 조회 시 content가 null로 반환 (비밀번호 없이)
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_view_secret_post_without_password(): void
     {
@@ -410,6 +448,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 비밀글 상세 조회 시 비밀번호로 검증 가능
+     *
+     * @return void 없음
      */
     public function test_guest_can_view_secret_post_with_password_verification(): void
     {
@@ -440,6 +480,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 게시판 관리자가 비회원 게시글을 삭제할 수 있다 (비밀번호 없이)
+     *
+     * @return void 없음
      */
     public function test_board_admin_can_delete_guest_post_without_password(): void
     {
@@ -460,6 +502,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 게시판 관리자가 비회원 게시글을 수정할 수 있다 (비밀번호 없이)
+     *
+     * @return void 없음
      */
     public function test_board_admin_can_update_guest_post_without_password(): void
     {
@@ -483,6 +527,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 게시판 관리자가 비회원 비밀글 내용을 조회할 수 있다
+     *
+     * @return void 없음
      */
     public function test_board_admin_can_view_guest_secret_post(): void
     {
@@ -510,6 +556,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 파일 업로드 권한 없을 때 파일 첨부 불가
+     *
+     * @return void 없음
      */
     public function test_guest_cannot_upload_file_without_permission(): void
     {
@@ -536,6 +584,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원이 파일 업로드 권한 있을 때 파일 첨부 가능
+     *
+     * @return void 없음
      */
     public function test_guest_can_upload_file_with_permission(): void
     {
@@ -564,6 +614,8 @@ class PostGuestTest extends BoardTestCase
 
     /**
      * 비회원 게시글 전체 흐름 테스트 (생성 → 조회 → 수정 → 삭제)
+     *
+     * @return void 없음
      */
     public function test_guest_post_full_lifecycle(): void
     {
@@ -621,6 +673,8 @@ class PostGuestTest extends BoardTestCase
      *
      * 같은 자리에서 댓글 수정 경로는 이미 password/verification_token 을 저장 데이터에서
      * 제거하고 있었다 — 게시글 경로만 빠져 있던 비대칭이다.
+     *
+     * @return void 없음
      */
     public function test_guest_post_password_stays_hashed_after_update(): void
     {
@@ -650,5 +704,25 @@ class PostGuestTest extends BoardTestCase
             '수정 후 저장값이 해시 형식이 아니다 — 이후 본인 확인이 예외로 끝난다'
         );
         $this->assertTrue(Hash::check($password, $stored), '수정 후 원래 비밀번호로 검증되지 않는다');
+    }
+
+    /**
+     * 비밀번호를 틀리면 「권한이 없습니다」가 아니라 비밀번호가 다르다고 알린다 — 글의 수정·삭제 모두 같다(댓글은 CommentCrudScenarioTest).
+     * 비밀번호를 보내지 않은 요청은 종전 권한 안내 그대로다.
+     *
+     * @return void 반환값 없음
+     */
+    public function test_wrong_guest_password_is_reported_as_wrong_password(): void
+    {
+        $this->withHeader('Accept-Language', 'ko');
+        $postId = $this->createTestPost(['password' => Hash::make('correct_password')]);
+        $base = "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}";
+        $postMessage = __('sirsoft-board::messages.posts.password_incorrect');
+
+        $this->deleteJson($base, ['password' => 'wrong_password'])->assertStatus(403)->assertJsonPath('message', $postMessage);
+        $this->putJson($base, ['title' => '고친 제목', 'content' => '고친 본문 내용입니다.', 'author_name' => '손님', 'password' => 'wrong_password'])
+            ->assertStatus(403)->assertJsonPath('message', $postMessage);
+
+        $this->deleteJson($base)->assertStatus(403)->assertJsonPath('message', __('sirsoft-board::messages.posts.delete_permission_denied'));
     }
 }

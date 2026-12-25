@@ -4036,6 +4036,7 @@
                                                             }
                                                         ],
                                                         "props": {
+                                                            "lockRepeatClick": true,
                                                             "type": "button",
                                                             "aria-describedby": "hero_save_reason",
                                                             "disabled": "{{_local.isSaving || !_computed.formReady || _computed.targetUnpicked || _local.pcUploadBlocked || _local.mobileUploadBlocked || _computed.videoUploading || !_local.form?.images?.pc || _computed.videoMissing}}",

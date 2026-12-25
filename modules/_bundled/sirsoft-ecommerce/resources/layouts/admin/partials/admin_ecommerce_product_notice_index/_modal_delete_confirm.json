@@ -157,7 +157,7 @@
                             "props": {
                                 "className": "ecommerce-text-primary ecommerce:text-base"
                             },
-                            "text": "{{$localized(_global.modal_data?.templateName)}}{{$t('sirsoft-ecommerce.admin.product_notice_template.modals.delete.message_suffix')}}"
+                            "text": "{{raw:$localized(_global.modal_data?.templateName)}}{{$t('sirsoft-ecommerce.admin.product_notice_template.modals.delete.message_suffix')}}"
                         },
                         {
                             "type": "basic",

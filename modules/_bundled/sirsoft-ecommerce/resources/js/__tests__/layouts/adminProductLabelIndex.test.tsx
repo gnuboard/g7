@@ -308,6 +308,6 @@ describe('상품 라벨 관리 — 문구와 식', () => {
         };
         walk([layout, formModal, deleteModal]);
         expect(exprs.length).toBeGreaterThan(40);
-        exprs.forEach((e) => expect(() => parseToAstCached(e), e).not.toThrow());
+        exprs.forEach((e) => expect(() => parseToAstCached(e.replace(/^raw:/, '')), e).not.toThrow());
     });
 });

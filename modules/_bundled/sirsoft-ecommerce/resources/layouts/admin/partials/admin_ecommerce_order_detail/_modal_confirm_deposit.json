@@ -52,6 +52,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_local.isConfirmingDeposit || order?.data?.abilities?.can_update !== true}}"

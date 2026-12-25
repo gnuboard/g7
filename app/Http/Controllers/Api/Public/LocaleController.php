@@ -15,6 +15,11 @@ use Illuminate\Http\JsonResponse;
  */
 class LocaleController extends PublicBaseController
 {
+    /**
+     * 활성 언어 목록을 돌려주는 컨트롤러를 만듭니다.
+     *
+     * @param  LanguagePackService  $languagePackService  언어팩 서비스
+     */
     public function __construct(
         private LanguagePackService $languagePackService
     ) {
@@ -28,7 +33,7 @@ class LocaleController extends PublicBaseController
      */
     public function active(): JsonResponse
     {
-        return $this->success('locales.fetched', [
+        return $this->success('language_packs.locales_fetched', [
             'locales' => $this->languagePackService->getActiveLocales(),
             'locale_names' => (array) config('app.locale_names', []),
         ]);

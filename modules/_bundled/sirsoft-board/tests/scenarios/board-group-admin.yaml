@@ -22,6 +22,7 @@ effects:
   - admin_board_form_group_field
   - group_admin_screens_wired
   - empty_access_list_warned
+  - group_admin_member_search_reason_shown
   - group_reorder_full_set_only
   - group_delete_release_or_move
   - restriction_block_reason_422

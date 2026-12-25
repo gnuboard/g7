@@ -267,7 +267,7 @@ _단건 응답: `data` 객체의 필드 (`CheckoutDataService::buildResponseData
 | by_currency | object | `{}` | 통화별 마일리지 내역 |
 | max_usable | integer | `0` | 이번 주문에서 사용 가능한 최대 마일리지 |
 | usable | boolean | `true` | 마일리지 "사용" 가능 여부 (기본 통화 사용 규칙 미설정 시 `false`) |
-| usage_policy | object | `{"min_use_amount":0,"use_unit":1,"max_use_amount":0,"min_product_total_for_use":0}` | 사용 정책 (`UserMileageService::getUsagePolicy()` — 최소 사용액·사용 단위·이번 주문 정책상 최대 사용액·사용 가능 최소 상품 합계) |
+| usage_policy | object | `{"min_use_amount":0,"use_unit":1,"max_use_amount":0,"min_product_total_for_use":0,"min_product_total_for_use_formatted":""}` | 사용 정책 (`UserMileageService::getUsagePolicy()` — 최소 사용액·사용 단위·이번 주문 정책상 최대 사용액·사용 가능 최소 상품 합계와 그 금액의 통화 표시 문구(조건이 없으면 빈 문자열)) |
 
 **응답 예시**
 

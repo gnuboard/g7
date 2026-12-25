@@ -952,7 +952,7 @@
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "props": {
-                                                    "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                                    "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:max-w-full"
                                                 },
                                                 "children": [
                                                     {
@@ -973,7 +973,7 @@
                                                         "props": {
                                                             "aria-label": "$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}",
                                                             "type": "date",
-                                                            "className": "ecommerce-input ecommerce:w-36",
+                                                            "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0",
                                                             "value": "{{_local.filter.startDate ?? ''}}"
                                                         }
                                                     },
@@ -1003,7 +1003,7 @@
                                                         "props": {
                                                             "aria-label": "$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product_review.filter.date_range')}}",
                                                             "type": "date",
-                                                            "className": "ecommerce-input ecommerce:w-36",
+                                                            "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0",
                                                             "value": "{{_local.filter.endDate ?? ''}}"
                                                         }
                                                     },
@@ -2530,7 +2530,7 @@
                                                                 "thumbPreset": "sm",
                                                                 "loading": "lazy",
                                                                 "decoding": "async",
-                                                                "alt": "{{row.product?.name ?? ''}}",
+                                                                "alt": "{{raw:row.product?.name ?? ''}}",
                                                                 "className": "ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:object-cover ecommerce:shrink-0 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
                                                             }
                                                         },
@@ -2566,7 +2566,7 @@
                                                                         "target": "_blank",
                                                                         "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400"
                                                                     },
-                                                                    "text": "{{row.product?.name}}"
+                                                                    "text": "{{raw:row.product?.name}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -2575,7 +2575,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-primary ecommerce:font-medium"
                                                                     },
-                                                                    "text": "{{row.product?.name ?? ''}}"
+                                                                    "text": "{{raw:row.product?.name ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -3073,7 +3073,7 @@
                                                                                         "thumbPreset": "sm",
                                                                                         "loading": "lazy",
                                                                                         "decoding": "async",
-                                                                                        "alt": "{{row.product?.name ?? ''}}",
+                                                                                        "alt": "{{raw:row.product?.name ?? ''}}",
                                                                                         "className": "ecommerce:w-16 ecommerce:h-16 ecommerce:shrink-0 ecommerce:rounded-md ecommerce:object-cover ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"
                                                                                     }
                                                                                 },
@@ -3109,7 +3109,7 @@
                                                                                                 "href": "{{`/admin/ecommerce/products/${row.product?.product_code ?? row.product?.id}/edit`}}",
                                                                                                 "className": "ecommerce:text-blue-600 ecommerce:hover:underline ecommerce:dark:text-blue-400 ecommerce:font-medium ecommerce:text-sm ecommerce:leading-snug"
                                                                                             },
-                                                                                            "text": "{{row.product?.name ?? ''}}"
+                                                                                            "text": "{{raw:row.product?.name ?? ''}}"
                                                                                         },
                                                                                         {
                                                                                             "type": "basic",
@@ -3939,7 +3939,7 @@
                                                                                         "aria-label": "$t:defer:common.row_cell|row={{row.product?.name ?? ''}}|column={{$t('sirsoft-ecommerce.admin.product_review.detail.reply_form.title')}}",
                                                                                         "placeholder": "$t:sirsoft-ecommerce.admin.product_review.detail.reply_form.placeholder",
                                                                                         "className": "ecommerce-textarea ecommerce:w-full ecommerce:h-24 ecommerce:resize-none ecommerce:p-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600",
-                                                                                        "value": "{{_local.editReplyContent ?? ''}}",
+                                                                                        "value": "{{raw:_local.editReplyContent ?? ''}}",
                                                                                         "disabled": "{{row.abilities?.can_update !== true}}"
                                                                                     }
                                                                                 }
@@ -4051,6 +4051,7 @@
                                                                                         }
                                                                                     ],
                                                                                     "props": {
+                                                                                        "lockRepeatClick": true,
                                                                                         "type": "button",
                                                                                         "className": "ecommerce-btn ecommerce-btn-sm ecommerce-btn-primary",
                                                                                         "disabled": "{{_local.isSubmitting || row.abilities?.can_update !== true}}"
@@ -4127,7 +4128,7 @@
                                                                                         "aria-label": "$t:defer:common.row_cell|row={{row.product?.name ?? ''}}|column={{$t('sirsoft-ecommerce.admin.product_review.detail.reply_form.title')}}",
                                                                                         "placeholder": "$t:sirsoft-ecommerce.admin.product_review.detail.reply_form.placeholder",
                                                                                         "className": "ecommerce-textarea ecommerce:w-full ecommerce:h-24 ecommerce:resize-none ecommerce:p-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600",
-                                                                                        "value": "{{_local.replyText ?? ''}}",
+                                                                                        "value": "{{raw:_local.replyText ?? ''}}",
                                                                                         "disabled": "{{row.abilities?.can_update !== true}}"
                                                                                     }
                                                                                 }
@@ -4213,6 +4214,7 @@
                                                                                         }
                                                                                     ],
                                                                                     "props": {
+                                                                                        "lockRepeatClick": true,
                                                                                         "type": "button",
                                                                                         "className": "ecommerce-btn ecommerce-btn-primary",
                                                                                         "disabled": "{{_local.isSubmittingReply || row.abilities?.can_update !== true}}"

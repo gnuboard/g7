@@ -329,7 +329,7 @@
                                     "pageHref": "/admin/boards/groups?page={page}",
                                     "pageHrefMergeQuery": true,
                                     "rowLabelField": "localized_name",
-                                    "data": "{{board_groups?.data?.data}}",
+                                    "data": "{{raw:board_groups?.data?.data}}",
                                     "pagination": true,
                                     "alwaysShowPagination": false,
                                     "pageSize": "{{Number(query.per_page || 50)}}",
@@ -377,7 +377,7 @@
                                                         "data-testid": "board-group-name-{{row.slug}}",
                                                         "className": "board:font-medium board:text-gray-900 board:dark:text-white board:hover:underline board:whitespace-nowrap"
                                                     },
-                                                    "text": "{{row.localized_name}}"
+                                                    "text": "{{raw:row.localized_name}}"
                                                 }
                                             ]
                                         },

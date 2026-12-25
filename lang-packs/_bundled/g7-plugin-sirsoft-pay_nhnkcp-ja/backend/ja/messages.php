@@ -168,4 +168,7 @@ Ubuntu/Debian: sudo apt install php8.x-curl && sudo systemctl restart php8.x-fpm
         'too_many_requests' => 'リクエストが多すぎます。しばらくしてから再度お試しください。',
         'vbank_session_failed' => '仮想口座決済を準備できませんでした。しばらくしてから再度お試しください。',
     ],
+    'settings_validation' => [
+        'live_site_cd_required' => '本番モードでは本番のサイトコードを入力してください。',
+    ],
 ];

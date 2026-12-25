@@ -130,12 +130,20 @@
       <div data-ref="content_area" class="board-admin-card">
         <div data-ref="search_area" class="board-flex-center board:flex-wrap board:gap-3 board:mb-6">
           <span data-ref="total_count" class="board-text-label board:mr-auto"><blur-until-loaded sources="boards"/>$t:sirsoft-board.admin.posts.total_count|count={{boards?.data?.pagination?.total ?? 0}}</span>
-          <search-bar data-type="composite" data-ref="search_bar" name="search" placeholder="$t:sirsoft-board.admin.board.index.search_placeholder" value="{{raw:query.search || ''}}" class="board:w-64" :showButton="true">
+          <search-bar data-type="composite" data-ref="search_bar" name="search" placeholder="$t:sirsoft-board.admin.board.index.search_placeholder" value="{{raw:_local.filter?.search ?? query.search ?? ''}}" class="board:w-64" :showButton="true">
+            <on type="change">
+              <!-- 친 글자를 상태에 담는다 — 주소에만 묶으면 아직 검색하지 않은 글자를 [초기화]가 비우지 못한다(주소 값이 그대로라 칸이 다시 그려지지 않음) -->
+              <set-state target="local" filter.search="{{$event.target.value}}"/>
+            </on>
             <on type="submit">
               <!-- 검색은 URL 로 남긴다 — 다른 query(per_page 등)는 두고 검색어만 갈아 끼우되 페이지는 1 로 되돌린다(3페이지에서 검색하면 결과가 없는 페이지에 떨어지므로) -->
               <navigate path="/admin/boards" :mergeQuery="true">
                 <query :page="1" search="{{$event.target.search.value}}" group="{{_local.filter?.group ?? query.group ?? ''}}"/>
               </navigate>
+            </on>
+            <on type="submit">
+              <!-- 보낸 뒤에는 칸이 다시 주소를 따른다 — 상태에 남기면 뒤로 가기 뒤에도 앞 검색어가 보인다 -->
+              <set-state target="local" :filter.group="null" :filter.search="null"/>
             </on>
           </search-bar>
           <!-- 그룹 필터(1.3.4) — 전체·그룹 없음·각 그룹. 그룹이 하나도 없는 사이트는 select·묶기 체크를 그리지 않는다(검색 줄이 지금과 같다) -->
@@ -145,6 +153,17 @@
               <set-state target="local" filter.group="{{$event.target.value}}"/>
             </on>
           </select>
+          <button type="button" data-ref="reset_button" data-testid="board-index-reset" class="board-btn board-btn-outline">
+            <on type="click">
+              <!-- 초기화 ①  아직 적용하지 않은 검색어와 그룹 선택을 비운다 — 주소만 비우면 친 글자와 고른 값이 칸에 남는다. null 이면 칸이 다시 주소를 따른다 -->
+              <set-state target="local" :filter.group="null" :filter.search="null"/>
+            </on>
+            <on type="click">
+              <!-- audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
+              <navigate path="/admin/boards" :mergeQuery="false" :replace="true"/>
+            </on>
+            <span>$t:sirsoft-board.admin.posts.reset</span>
+          </button>
           <label data-ref="group_grouped_toggle" data-if="{{(boards?.data?.available_groups ?? []).length &gt; 0}}" class="board-flex-center board:gap-2 board:text-sm board-text-body board:cursor-pointer">
             <input type="checkbox" data-testid="board-grouped-toggle" :autoBinding="false" class="board-checkbox" checked="{{query.grouped === '1'}}">
               <on type="change">
@@ -179,7 +198,7 @@
         <!-- 글 포함 복사 실패 띠(1.3.4 S17·D21 (b)) — 이름은 원본 게시판(와이어프레임 5-2). 실패 작업마다 한 줄. [닫기]는 그 작업의 띠만 닫는다(72시간이 지나면 저절로 빠진다) -->
         <div data-ref="copy_failed_band_{{failedJob.id}}" data-each="failedJob, failedIdx in {{(_global.boardCopyJobs ?? []).filter(j =&gt; j.status === 'failed')}}" data-testid="board-copy-failed-{{failedJob.id}}" role="alert" class="board-alert-error board:mb-4 board:text-sm board:items-start">
           <icon name="fa-solid fa-triangle-exclamation" class="board:mt-0.5 board:shrink-0"/>
-          <span class="board:leading-relaxed board:flex-1">{{$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}</span>
+          <span class="board:leading-relaxed board:flex-1">{{raw:$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}</span>
           <!-- [닫기]는 만들기 권한(닫기 API 와 같은 권한)이 있을 때만 — 조회 권한만 있는 관리자에게 누르면 403 인 단추를 보이지 않는다(띠는 72시간이 지나면 저절로 빠진다) -->
           <button data-if="{{boards?.data?.abilities?.can_create === true}}" type="button" data-testid="board-copy-failed-dismiss-{{failedJob.id}}" class="board-btn board-btn-secondary board:shrink-0 board:text-xs board:px-2 board:py-1" aria-label="$t:sirsoft-board.admin.board.index.copy_dismiss">
             <on type="click">
@@ -203,7 +222,7 @@
               <div class="board-flex-between board:gap-3 board:pb-2 board:border-b board:border-gray-200 board:dark:border-gray-700">
                 <div class="board-flex-center board:gap-2 board:min-w-0">
                   <icon name="folder" class="board:text-base board-text-muted"/>
-                  <span class="board-text-heading board:truncate">{{section.group ? section.group.name : $t('sirsoft-board.admin.board.index.no_group')}}</span>
+                  <span class="board-text-heading board:truncate">{{raw:section.group ? section.group.name : $t('sirsoft-board.admin.board.index.no_group')}}</span>
                   <span class="board-text-label-subtle">({{section.boards.length}})</span>
                   <span data-if="{{section.group?.use_access_restriction === true}}" class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900/40 board:dark:text-orange-200">
                     <icon name="lock" class="board:text-xs"/>
@@ -228,7 +247,7 @@
               </on>
             </pagination>
           </div>
-          <card-grid data-type="composite" data-ref="boards_card_grid" data-if="{{query.grouped !== '1'}}" pageHref="/admin/boards?page={page}" :pageHrefMergeQuery="true" data="{{boards.data.data}}" :gridColumns="1" :gap="4" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{boards?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{boards?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{boards?.data?.pagination?.has_more_pages ?? false}}" :alwaysShowPagination="true" emptyMessage="$t:sirsoft-board.admin.board.index.empty_description" cardClassName="board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4">
+          <card-grid data-type="composite" data-ref="boards_card_grid" data-if="{{query.grouped !== '1'}}" pageHref="/admin/boards?page={page}" :pageHrefMergeQuery="true" data="{{raw:boards?.data?.data}}" :gridColumns="1" :gap="4" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{boards?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{boards?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{boards?.data?.pagination?.has_more_pages ?? false}}" :alwaysShowPagination="true" emptyMessage="$t:sirsoft-board.admin.board.index.empty_description" cardClassName="board:rounded-lg board:bg-white board:dark:bg-gray-800 board:shadow-md board:hover:shadow-lg board:transition-shadow board:border board:border-gray-200 board:dark:border-gray-700 board:p-6 board:space-y-4">
             <card id="board_card">
               <include src="partials/admin_board_index/_board_card_body.g7.html"/>
             </card>
@@ -457,7 +476,7 @@
               <span data-testid="board-reorder-index-{{row.slug}}" class="board:w-6 board:text-right board:text-sm board:tabular-nums board-text-muted">{{row._idx + 1}}</span>
               <div class="board:flex board:flex-col board:gap-0.5 board:min-w-0 board:flex-1">
                 <responsive on="768-" class="board:flex board:flex-row board:items-center board:gap-2 board:min-w-0 board:flex-1"/>
-                <span class="board:truncate board:font-medium">{{row.name}}</span>
+                <span class="board:truncate board:font-medium">{{raw:row.name}}</span>
                 <div class="board:flex board:items-center board:gap-2">
                   <!-- 슬러그 배지 — 목록 카드의 슬러그 배지와 같은 모양 -->
                   <status-badge data-type="composite" data-testid="board-reorder-slug-{{row.slug}}" status="info" label="{{row.slug}}" :showIcon="false"/>

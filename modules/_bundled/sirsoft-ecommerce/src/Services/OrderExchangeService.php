@@ -65,6 +65,7 @@ use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemCollectionState;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPhysicalGate;
+use Modules\Sirsoft\Ecommerce\Support\ClaimRequestPeriod;
 use Modules\Sirsoft\Ecommerce\Support\ClaimTrackingGroups;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
@@ -2674,24 +2675,8 @@ class OrderExchangeService
     {
         $days = (int) $this->settingsService->getSetting('claim.request_period_days', 7);
 
-        if ($days <= 0) {
-            return;
-        }
-
         foreach ($resolved as $entry) {
-            $option = $entry['option'];
-
-            // 기산점은 배송완료 시각이 정본이지만, `배송중 → 구매확정` 직접 전이가 허용되므로
-            // `delivered_at` 이 영영 null 인 옵션이 실재한다. 그것을 "판정 불가" 로 넘기면 기한 게이트가
-            // 그 옵션에 한해 영구히 열린 채가 된다. 확정 시각으로, 그마저 없으면(두 컬럼이 생기기 전
-            // 주문) 마지막 변경 시각으로 내려간다 — 어느 경우에도 창이 닫히고, 정상 신청은 막지 않는다.
-            $baseline = $option->delivered_at ?? $option->confirmed_at ?? $option->updated_at;
-
-            if ($baseline === null) {
-                continue;
-            }
-
-            if ($baseline->copy()->addDays($days)->isPast()) {
+            if (ClaimRequestPeriod::expired($entry['option'], $days)) {
                 throw OrderClaimException::requestPeriodExpired($days);
             }
         }

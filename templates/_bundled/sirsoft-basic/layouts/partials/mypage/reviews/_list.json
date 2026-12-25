@@ -90,7 +90,7 @@
                                                 "href": "{{_global.shopBase + '/products/' + review.product?.product_code}}",
                                                 "className": "font-semibold text-gray-900 dark:text-white hover:underline break-all"
                                             },
-                                            "text": "{{review.product?.name ?? ''}}"
+                                            "text": "{{raw:review.product?.name ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -99,7 +99,7 @@
                                             "props": {
                                                 "className": "font-semibold text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{review.product?.name ?? '$t:mypage.reviews.deleted_product'}}"
+                                            "text": "{{raw:review.product?.name ?? $t('mypage.reviews.deleted_product')}}"
                                         },
                                         {
                                             "type": "basic",
@@ -203,7 +203,7 @@
                                     "props": {
                                         "type": "button",
                                         "className": "shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-sm text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20",
-                                        "aria-label": "{{$t('mypage.reviews.delete') + ' ' + (review.product?.name ?? '')}}"
+                                        "aria-label": "{{raw:$t('mypage.reviews.delete') + ' ' + (review.product?.name ?? '')}}"
                                     },
                                     "children": [
                                         {

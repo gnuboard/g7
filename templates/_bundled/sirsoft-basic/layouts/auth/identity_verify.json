@@ -42,7 +42,7 @@
                     "params": {
                         "target": "local",
                         "state": "failed",
-                        "error": "{{error.message ?? ''}}"
+                        "error": "{{error.errors?.failure_code ? (error.message ?? '') : ''}}"
                     }
                 },
                 {

@@ -4,6 +4,7 @@
     "layout_name": "plugin_settings",
     "extends": "_admin_base",
     "meta": {
+        "leave_guard": "{{_local.hasChanges === true || (!!_local.editingKey && JSON.stringify(_local.providerForm) !== JSON.stringify(_local.providerFormOrigin)) || (_local.showAddForm === true && [_local.newProvider?.key, _local.newProvider?.client_id, _local.newProvider?.client_secret, _local.newProvider?.discovery_url].some(v => !!v))}}",
         "title": "$t:sirsoft-social_login.settings.title",
         "description": "$t:sirsoft-social_login.settings.description"
     },

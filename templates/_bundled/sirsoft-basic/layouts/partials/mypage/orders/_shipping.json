@@ -163,7 +163,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.shipping_address?.recipient_name ?? ''}}"
                         }
@@ -201,7 +201,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "children": [
                                 {
@@ -252,7 +252,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.shipping_address?.recipient_phone ?? ''}}"
                         }
@@ -290,7 +290,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.shipping_address?.full_address ?? ''}}"
                         }
@@ -329,7 +329,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}"
                         }
@@ -369,7 +369,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{order.data.desired_delivery_date_label}}"
                         }
@@ -520,7 +520,7 @@
                                                     "props": {
                                                         "className": "text-xs text-muted"
                                                     },
-                                                    "text": "({{shipping.delivery_policy_snapshot?.policy_name ?? ''}})"
+                                                    "text": "({{raw:shipping.delivery_policy_snapshot?.policy_name ?? ''}})"
                                                 }
                                             ]
                                         },
@@ -582,7 +582,7 @@
                                             "props": {
                                                 "className": "text-muted"
                                             },
-                                            "text": "{{shipping.carrier_name ?? ''}}"
+                                            "text": "{{raw:shipping.carrier_name ?? ''}}"
                                         },
                                         {
                                             "comment": "운송장 번호 — tracking_url 있으면 택배사 배송조회 링크",

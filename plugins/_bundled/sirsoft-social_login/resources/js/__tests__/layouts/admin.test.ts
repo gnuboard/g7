@@ -943,4 +943,18 @@ describe('관리자 설정 화면 — 화면 폭에 따라 바뀌는 칸', () =>
       expect(wide).not.toContain('sl:hidden');
     }
   });
+
+  /**
+   * 칸에만 raw 를 붙이고 목록을 그대로 넘기면 표가 받은 행의 글자를 먼저 번역한다 — 목록째로 묶어야 한다.
+   *
+   * @scenario surface=diagnostics, surface=stats
+   * @effects admin_tables_pass_rows_untranslated
+   */
+  it('점검·통계 표는 목록을 번역하지 않고 넘긴다', () => {
+    for (const file of [DIAGNOSTICS, STATS]) {
+      const grids = flatten(read(file)).filter((n) => n?.name === 'DataGrid').map((n) => n.props?.data);
+      expect(grids.length, file).toBeGreaterThan(0);
+      expect(grids.filter((data) => !String(data).startsWith('{{raw:')), file).toEqual([]);
+    }
+  });
 });

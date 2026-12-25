@@ -76,7 +76,7 @@ describe('찜목록 — 상품 이미지 소비 (공개 #76)', () => {
     it('상품 카드에 상품 객체를 넘기고, 배열을 직접 읽지 않는다', () => {
         const raw = readRaw(WISHLIST_LIST);
 
-        expect(raw, '찜목록이 상품 카드로 렌더한다').toContain('"product": "{{item.product}}"');
+        expect(raw, '찜목록이 상품 카드로 렌더한다').toContain('"product": "{{raw:item.product}}"');
         expect(raw).not.toContain('item.product.images');
     });
 

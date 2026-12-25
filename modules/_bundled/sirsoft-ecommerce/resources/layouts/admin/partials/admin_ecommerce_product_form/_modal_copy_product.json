@@ -57,6 +57,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_global.isCopyingProduct}}"
@@ -116,7 +117,7 @@
                                                 "thumbPreset": "sm",
                                                 "loading": "lazy",
                                                 "decoding": "async",
-                                                "alt": "{{$localized($parent._local.form.name)}}",
+                                                "alt": "{{raw:$localized($parent._local.form.name)}}",
                                                 "className": "ecommerce:w-full ecommerce:h-full ecommerce:object-cover"
                                             }
                                         }
@@ -153,7 +154,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:truncate"
                                             },
-                                            "text": "{{$localized($parent._local.form.name) || '$t:sirsoft-ecommerce.admin.product.modal.copy.no_name'}}"
+                                            "text": "{{raw:$localized($parent._local.form.name) || $t('sirsoft-ecommerce.admin.product.modal.copy.no_name')}}"
                                         },
                                         {
                                             "type": "basic",

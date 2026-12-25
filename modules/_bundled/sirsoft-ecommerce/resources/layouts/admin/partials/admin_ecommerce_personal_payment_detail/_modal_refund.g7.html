@@ -90,7 +90,7 @@
         <div data-ref="refund_bank_block" data-if="{{_global.ppRefund?.method === 'manual_transfer' &amp;&amp; Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0}}" class="ecommerce:space-y-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:p-3">
           <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-3">
             <responsive on="640-" class-merge="ecommerce:grid-cols-3"/>
-            <input data-ref="refund_bank_name" type="text" name="refund_bank_name" value="{{_global.ppRefund?.refund_bank_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name">
+            <input data-ref="refund_bank_name" type="text" name="refund_bank_name" value="{{raw:_global.ppRefund?.refund_bank_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.bank_name">
               <on type="change">
                 <!-- 은행 -->
                 <set-state target="global" ppRefund.refund_bank_name="{{$event.target.value}}"/>
@@ -123,7 +123,7 @@
         <!-- 사유 -->
         <div>
           <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.reason</label>
-          <textarea data-ref="refund_reason" name="reason" value="{{_global.ppRefund?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.reason_placeholder" class="ecommerce-input ecommerce:w-full ecommerce-textarea-sm">
+          <textarea data-ref="refund_reason" name="reason" value="{{raw:_global.ppRefund?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.reason_placeholder" class="ecommerce-input ecommerce:w-full ecommerce-textarea-sm">
             <on type="change">
               <!-- 사유 — 활동 로그와 고객 환불 알림에 남는다 -->
               <set-state target="global" ppRefund.reason="{{$event.target.value}}"/>
@@ -139,7 +139,7 @@
         </on>
         $t:sirsoft-ecommerce.admin.personal_payment_detail.refund.cancel
       </button>
-      <button data-ref="refund_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-danger" disabled="{{_global.ppRefund?.busy === true || _global.ppRefund?.loading === true || !_global.ppRefund?.estimate?.refundable || !(Number(_global.ppRefund?.amount || 0) > 0) || (_global.ppRefund?.method === 'manual_transfer' &amp;&amp; Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0 &amp;&amp; _global.ppRefund?.confirm_transferred !== true)}}">
+      <button :lockRepeatClick="true" data-ref="refund_submit_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-danger" disabled="{{_global.ppRefund?.busy === true || _global.ppRefund?.loading === true || !_global.ppRefund?.estimate?.refundable || !(Number(_global.ppRefund?.amount || 0) > 0) || (_global.ppRefund?.method === 'manual_transfer' &amp;&amp; Number(_global.ppRefund?.estimate?.pg_remaining ?? 0) > 0 &amp;&amp; _global.ppRefund?.confirm_transferred !== true)}}">
         <on type="click">
           <!-- 환불 실행 — 요청 중 잠금(PG 취소가 두 번 나가지 않게). PG 거절이면 방식을 수동 송금으로 바꾸고 이유를 창에 남긴다 -->
           <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.refund.confirm">

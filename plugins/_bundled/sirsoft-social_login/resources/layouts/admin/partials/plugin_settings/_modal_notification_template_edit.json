@@ -1333,7 +1333,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "sl:font-mono"
+                                                        "className": "sl:font-mono sl:wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1442,7 +1442,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "sl:font-mono"
+                                                                "className": "sl:font-mono sl:wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

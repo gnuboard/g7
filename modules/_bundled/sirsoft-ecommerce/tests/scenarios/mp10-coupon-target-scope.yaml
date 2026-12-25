@@ -26,8 +26,14 @@ axes:
   request:
     - store
     - update
+  target_type:
+    - product_amount
+    - order_or_shipping # 주문금액·배송비 — 전체 상품만
 
 effects:
+  - order_level_coupon_rejects_item_scope               # 주문금액·배송비 + 특정 상품 → 422
+  - order_level_coupon_scope_is_forced_to_all           # 상품 쿠폰에서 바꾸면 전체로 고정되고 고른 상품이 비워진다
+  - legacy_order_level_scope_kept_until_saved           # 예전 저장값은 폼으로 저장할 때까지 그대로
   - products_required_when_scope_products_no_include   # scope=products + include 0 → 422
   - categories_required_when_scope_categories_no_include # scope=categories + include 0 → 422
   - scope_all_never_blocks                              # scope=all → 비어도 통과

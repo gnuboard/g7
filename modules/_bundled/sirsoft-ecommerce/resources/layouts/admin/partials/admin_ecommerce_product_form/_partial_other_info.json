@@ -169,7 +169,7 @@
                                             "props": {
                                                 "value": "{{String(label.id)}}",
                                                 "checked": "{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}",
-                                                "label": "{{$localized(label.name) + (((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date) ? ' (' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date?.substring(5) ?? '') + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date?.substring(5) ?? '') + ')' : '') + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'scheduled' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'ended' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_ended') : '')}}",
+                                                "label": "{{raw:$localized(label.name) + (((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date) ? ' (' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date?.substring(5) ?? '') + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date?.substring(5) ?? '') + ')' : '') + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'scheduled' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'ended' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_ended') : '')}}",
                                                 "customColor": "{{label.color ?? '#3B82F6'}}",
                                                 "disabled": "{{_computed.isReadOnly}}"
                                             }
@@ -252,7 +252,7 @@
                                                         "size": "md",
                                                         "customColor": "{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}"
                                                     },
-                                                    "text": "{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}"
+                                                    "text": "{{raw:$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}"
                                                 },
                                                 {
                                                     "id": "label_period_text",

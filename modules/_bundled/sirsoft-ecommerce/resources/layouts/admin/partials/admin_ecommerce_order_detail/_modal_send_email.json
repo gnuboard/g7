@@ -104,6 +104,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{$parent._local.isSending || !$parent._local.emailMessage}}"
@@ -287,7 +288,7 @@
                             "props": {
                                 "className": "{{$parent._local.emailErrors?.message ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-32 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-32'}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.message_placeholder",
-                                "value": "{{$parent._local.emailMessage}}"
+                                "value": "{{raw:$parent._local.emailMessage}}"
                             }
                         },
                         {

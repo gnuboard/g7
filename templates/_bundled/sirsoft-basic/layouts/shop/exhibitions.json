@@ -164,7 +164,7 @@
                                                 "props": {
                                                     "className": "min-w-0 truncate"
                                                 },
-                                                "text": "{{exhibitionCategory?.name_localized}}"
+                                                "text": "{{raw:exhibitionCategory?.name_localized}}"
                                             }
                                         ]
                                     }

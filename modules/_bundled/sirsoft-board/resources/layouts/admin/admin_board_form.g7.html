@@ -278,7 +278,7 @@
             </on>
             <span>$t:common.cancel</span>
           </a>
-          <button data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.slug &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.slug &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
             <on type="click">
               <!-- 저장 — 신규는 POST 후 발급된 slug 의 편집 화면으로 갈아타고(그래야 이어지는 저장이 PUT 이 된다), 편집은 PUT 하고 그 자리에 머문다. 성공하면 변경 표시를 지워 저장 버튼이 다시 잠긴다 -->
               <sequence>

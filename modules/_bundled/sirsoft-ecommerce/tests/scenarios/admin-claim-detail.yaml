@@ -256,6 +256,8 @@ effects:
   - claim_withdraw_on_behalf_failure_reports_once_and_unlocks
   - claim_request_edit_modal_seeds_current_reason
   - claim_request_edit_patches_reason
+  - claim_request_edit_sends_chosen_charge_method
+  - claim_request_edit_offers_charge_method_for_new_charge
   - claim_request_edit_requires_identity
   - claim_request_edit_failure_reports_once_and_unlocks
   - claim_restore_stock_posts_item_ids
@@ -269,6 +271,7 @@ effects:
   - claim_completion_blocks_empty_unreturned_reason
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimRequestEditChargeMethod.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimDetail.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminClaimDetailRender.test.tsx
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/claimDetailHandlers.test.ts

@@ -47,7 +47,7 @@ function byTestId(node: unknown, testId: string): Node {
 
 /** `{{ ... }}` 표현식을 주어진 이름들로 평가한다 */
 function evaluate(raw: unknown, scope: Record<string, unknown>): unknown {
-  const expr = String(raw).trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const expr = String(raw).trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), `return (${expr});`)(...Object.values(scope));
 }
@@ -187,6 +187,36 @@ describe('그룹 폼', () => {
     expect(toggle.props.disabled).toContain('_computed.accessLocked');
     expect(JSON.stringify(basicCard)).toContain('_computed.basicLocked');
     expect(JSON.stringify(adminsCard)).toContain('_computed.adminsLocked');
+  });
+
+  // @scenario surface=group_access_save
+  // @effects group_admin_member_search_reason_shown
+  it('회원 조회 권한이 없으면 까닭을 보이고 회원 목록을 부르지 않는다', () => {
+    const denied = (can?: boolean) => evaluate(computed.memberSearchDenied, { group_form_meta: { data: { abilities: can === undefined ? {} : { can_search_users: can } } } });
+    expect(denied(false)).toBe(true);
+    expect(denied(true)).toBe(false);
+    expect(denied()).toBe(false); // 받는 중에는 안내를 띄우지 않는다
+
+    const notice = byTestId(accessCard, 'board-group-access-search-denied');
+    expect(evaluate(notice.if, { _computed: { memberSearchDenied: true, accessLocked: false } })).toBe(true);
+    expect(evaluate(notice.if, { _computed: { memberSearchDenied: false, accessLocked: false } })).toBe(false);
+    expect(evaluate(notice.if, { _computed: { memberSearchDenied: true, accessLocked: true } })).toBe(false);
+
+    // 칸 아래에 두면 펼친 목록이 안내를 덮는다 — 칸보다 위에 놓는다
+    const users = collect(accessCard, (n) => n.id === 'group_access_users')[0];
+    const order = users.children.map((c: any) => c.props?.['data-testid']).filter(Boolean);
+    expect(order).toEqual(['board-group-access-search-denied', 'board-group-access-users']);
+
+    const search = collect(accessCard, (n) => n.handler === 'apiCall' && n.target === '/api/admin/users')[0];
+    const ctx = (memberSearchDenied: boolean) => ({ $event: { target: { value: '김' } }, _computed: { memberSearchDenied } });
+    expect(evaluate(search.if, ctx(false))).toBe(true);
+    expect(evaluate(search.if, ctx(true))).toBe(false);
+
+    // 요청을 보내지 않을 때도 검색어는 담는다 — 비워 두면 칸이 받는 중으로 보고 「로딩 중」이 끝나지 않는다
+    const settle = collect(accessCard, (n) => n.handler === 'setState' && String(n.if ?? '').includes('memberSearchDenied'))[0];
+    expect(evaluate(settle.if, ctx(true))).toBe(true);
+    expect(evaluate(settle.if, ctx(false))).toBe(false);
+    expect(evaluate(settle.params.accessSearchTerm, ctx(true))).toBe('김');
   });
 
   // @scenario surface=group_access_save

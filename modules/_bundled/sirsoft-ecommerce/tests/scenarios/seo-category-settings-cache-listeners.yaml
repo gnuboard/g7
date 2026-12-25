@@ -25,10 +25,14 @@ axes:
   listener:
     - category
     - settings
+    - exhibition
   area:
     - subscription
     - invalidation
     - failure
+
+exclusions:
+  - { listener: exhibition, area: failure, reason: "기획전 리스너의 실패 갈래(경고 로그만 남기고 예외를 내지 않음)를 재는 시험은 아직 없다 — 같은 모양의 catch 를 카테고리·설정 리스너 칸이 잰다" }
 
 effects:
   # 카테고리 리스너
@@ -39,6 +43,8 @@ effects:
   - category_change_logs_scalar_id
   - category_change_tolerates_null_category
   - category_cache_failure_logged_without_throwing
+  # 기획전 리스너
+  - exhibition_change_updates_sitemap_index
   # 설정 리스너
   - settings_listener_subscribes_module_settings_after_save
   - settings_listener_handle_is_callable
@@ -55,6 +61,7 @@ effects:
 # E2E axis 없음: 훅 리스너의 서버측 캐시 무효화이고 레이아웃 JSON, 컴포넌트 변경이 없다.
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SeoExhibitionCacheListenerTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SeoCategoryCacheListenerTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SeoSettingsCacheListenerTest.php
 

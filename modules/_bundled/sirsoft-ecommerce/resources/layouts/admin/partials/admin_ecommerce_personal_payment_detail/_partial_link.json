@@ -196,6 +196,7 @@
                         }
                     ],
                     "props": {
+                        "lockRepeatClick": true,
                         "type": "button",
                         "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
                         "disabled": "{{_local.isBusy === true}}"

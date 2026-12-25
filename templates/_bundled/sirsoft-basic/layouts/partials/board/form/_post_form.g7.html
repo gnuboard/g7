@@ -168,7 +168,7 @@
             </on>
             <span>$t:common.cancel</span>
           </button>
-          <button data-ref="post_template_replace_confirm" type="button" class="px-3 py-1.5 text-sm bg-blue-600 dark:bg-blue-500 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors cursor-pointer">
+          <button data-ref="post_template_replace_confirm" type="button" class="px-3 py-1.5 text-sm bg-blue-600 dark:bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors cursor-pointer">
             <on type="click">
               <!-- 바꾸기 — 들고 있던 양식의 본문·모드로 갈아 끼우고 편집기를 다시 세운다 -->
               <set-state target="local" form.content="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content ?? ''}}" form.content_mode="{{(form_data?.data?.post_templates ?? []).find(t => String(t.id) === String(_local.pendingTemplateId))?.content_mode ?? 'text'}}" contentMountSlot="{{(_local.contentMountSlot ?? 'a') === 'a' ? 'b' : 'a'}}" pendingTemplateId="{{''}}"/>

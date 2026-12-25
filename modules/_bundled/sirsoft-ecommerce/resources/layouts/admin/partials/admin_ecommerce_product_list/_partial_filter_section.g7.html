@@ -27,28 +27,28 @@
 $t:sirsoft-ecommerce.admin.product.filter.category</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
           <responsive on="portable" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:w-full"/>
-          <select name="category1" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=1" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category1}}" options="{{_computed.category1Options ?? []}}">
+          <select name="category1" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=1" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category1}}" options="{{raw:_computed.category1Options ?? []}}">
             <responsive on="portable" class="ecommerce:w-full"/>
             <on type="change">
               <!-- 분류는 4단계이고 위 단계를 바꾸면 아래 단계를 **전부 비운다** — 안 비우면 상위와 맞지 않는 하위 분류가 조건에 남는다. -->
               <set-state target="_local" filter.category1="{{$event.target.value}}" filter.category2="" filter.category3="" filter.category4=""/>
             </on>
           </select>
-          <select data-if="{{_local.filter.category1}}" name="category2" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=2" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category2}}" options="{{_computed.category2Options ?? []}}">
+          <select data-if="{{_local.filter.category1}}" name="category2" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=2" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category2}}" options="{{raw:_computed.category2Options ?? []}}">
             <responsive on="portable" class="ecommerce:w-full"/>
             <on type="change">
               <!-- 2단계를 바꾸면 3·4단계를 비운다(1단계는 그대로) — 아래 단계 선택지는 위 단계에서 파생되기 때문이다. -->
               <set-state target="_local" filter.category2="{{$event.target.value}}" filter.category3="" filter.category4=""/>
             </on>
           </select>
-          <select data-if="{{_local.filter.category2}}" name="category3" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=3" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category3}}" options="{{_computed.category3Options ?? []}}">
+          <select data-if="{{_local.filter.category2}}" name="category3" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=3" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category3}}" options="{{raw:_computed.category3Options ?? []}}">
             <responsive on="portable" class="ecommerce:w-full"/>
             <on type="change">
               <!-- 3단계를 바꾸면 4단계만 비운다. -->
               <set-state target="_local" filter.category3="{{$event.target.value}}" filter.category4=""/>
             </on>
           </select>
-          <select data-if="{{_local.filter.category3}}" name="category4" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=4" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category4}}" options="{{_computed.category4Options ?? []}}">
+          <select data-if="{{_local.filter.category3}}" name="category4" aria-label="$t:sirsoft-ecommerce.admin.product.filter.category_step|n=4" class="ecommerce:h-9 ecommerce:w-36" value="{{_local.filter.category4}}" options="{{raw:_computed.category4Options ?? []}}">
             <responsive on="portable" class="ecommerce:w-full"/>
             <on type="change">
               <!-- 마지막 단계라 비울 아래가 없다. 서버로는 가장 깊이 고른 단계 하나만 보낸다. -->
@@ -88,16 +88,16 @@ $t:sirsoft-ecommerce.admin.product.filter.date</span>
               <set-state target="_local" filter.dateType="{{$event.target.value}}"/>
             </on>
           </select>
-          <div class="ecommerce-flex-center ecommerce:gap-2">
+          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
             <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-            <input type="date" name="startDate" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.filter.date')}}" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.start_date" class="ecommerce-input ecommerce:w-36">
+            <input type="date" name="startDate" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.filter.date')}}" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.start_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 직접 고르면 빠른 기간 버튼의 선택 표시를 지운다 — 남겨 두면 버튼은 "1개월" 인데 실제 범위는 다른 상태가 된다. -->
                 <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
               </on>
             </input>
             <span class="ecommerce-text-muted">~</span>
-            <input type="date" name="endDate" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.filter.date')}}" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.end_date" class="ecommerce-input ecommerce:w-36">
+            <input type="date" name="endDate" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.filter.date')}}" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.filter.end_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 시작일과 같은 이유로 빠른 기간 표시를 지운다. 시작·종료 중 하나만 넣어도 서버는 열린 구간으로 받는다. -->
                 <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
@@ -280,7 +280,7 @@ $t:sirsoft-ecommerce.admin.product.filter.display_status</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.brand</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4">
-          <select name="brandId" aria-label="$t:sirsoft-ecommerce.admin.product.filter.brand" class="ecommerce:w-48 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" value="{{_local.filter.brandId || ''}}" options="{{_computed.brandOptions ?? []}}" placeholder="$t:common.select_placeholder">
+          <select name="brandId" aria-label="$t:sirsoft-ecommerce.admin.product.filter.brand" class="ecommerce:w-48 ecommerce:px-3 ecommerce:py-2 ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" value="{{_local.filter.brandId || ''}}" options="{{raw:_computed.brandOptions ?? []}}" placeholder="$t:common.select_placeholder">
             <on type="change">
               <!-- 브랜드는 목록이 설치마다 다르므로 선택지를 서버에서 받는다. 값으로 이름이 아니라 id 를 담는 이유는 브랜드명이 바뀌어도 저장한 프리셋이 같은 브랜드를 가리켜야 하기 때문이다. -->
               <set-state target="_local" filter.brandId="{{$event.target.value}}"/>
@@ -430,7 +430,7 @@ $t:sirsoft-ecommerce.admin.product.filter.stock</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.product.filter.shipping_policy</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <select name="shippingPolicy" aria-label="$t:sirsoft-ecommerce.admin.product.filter.shipping_policy" class="ecommerce:!w-48" value="{{_local.filter.shippingPolicy || ''}}" options="{{_computed.shippingPolicyOptions ?? [{ value: '', label: '$t:common.all' }]}}">
+          <select name="shippingPolicy" aria-label="$t:sirsoft-ecommerce.admin.product.filter.shipping_policy" class="ecommerce:!w-48" value="{{_local.filter.shippingPolicy || ''}}" options="{{raw:_computed.shippingPolicyOptions ?? [{ value: '', label: $t('common.all') }]}}">
             <on type="change">
               <!-- 배송정책 선택지는 쇼핑몰 설정에서 온다. 정책을 지정하지 않은 상품은 빈 값으로 잡힌다. -->
               <set-state target="_local" filter.shippingPolicy="{{$event.target.value}}"/>
@@ -467,7 +467,7 @@ $t:sirsoft-ecommerce.admin.product.filter.label</span>
                 <set-state target="_local" filter.labelIds="{{(_local.filter.labelIds || []).includes(String(label.id)) ? (_local.filter.labelIds || []).filter(id => id !== String(label.id)) : [...(_local.filter.labelIds || []), String(label.id)]}}"/>
               </on>
             </input>
-            <span>{{$localized(label.name) + (label.is_active ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}</span>
+            <span>{{raw:$localized(label.name) + (label.is_active ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}</span>
           </label>
           <span class="ecommerce-filter-hint">$t:sirsoft-ecommerce.admin.product.filter.label_all_hint</span>
         </div>

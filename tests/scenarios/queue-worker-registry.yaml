@@ -62,6 +62,7 @@ effects:
   - queue_status_failure_notice
   - long_worker_badge_states
   - queue_fallback_notice
+  - worker_heartbeat_time_follows_viewer_locale
 
 test_files:
   - tests/Unit/Services/Queue/QueueWorkerRegistryTest.php

@@ -12,7 +12,7 @@
       </div>
       <div>
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.rule.name</label>
-        <multilingual-input data-type="composite" name="member_grade_rule_name" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.rule.name" value="{{_global.memberGradeRule?.rule?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="100" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.member_grade.rule.name_placeholder">
+        <multilingual-input data-type="composite" name="member_grade_rule_name" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.rule.name" value="{{raw:_global.memberGradeRule?.rule?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="100" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.member_grade.rule.name_placeholder">
           <on type="change">
             <!-- 규칙 이름(다국어) — 작업본에만 쓰고 적용을 눌러야 폼에 들어간다 -->
             <set-state target="global" memberGradeRule.rule.name="{{$event.target.value}}"/>

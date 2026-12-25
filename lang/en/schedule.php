@@ -154,6 +154,7 @@ return [
         'command_max' => 'Command must not exceed 2000 characters.',
         'expression_required' => 'Cron expression is required.',
         'expression_max' => 'Cron expression must not exceed 100 characters.',
+        'expression_invalid' => 'The cron expression is not valid. Enter it as minute, hour, day, month, weekday. Example: 0 4 * * *',
         'frequency_required' => 'Frequency is required.',
         'timeout_integer' => 'Time limit must be an integer.',
         'timeout_min' => 'Time limit must be at least 1 second.',

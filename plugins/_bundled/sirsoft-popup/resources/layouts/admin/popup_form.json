@@ -2417,6 +2417,7 @@
                                                     }
                                                 ],
                                                 "props": {
+                                                    "lockRepeatClick": true,
                                                     "type": "button",
                                                     "disabled": "{{_local.isSaving || (_computed.isImage && (_local.pcUploadBlocked || _local.mobileUploadBlocked || !_local.form?.images?.pc))}}",
                                                     "aria-describedby": "{{_computed.saveBlockedReason !== '' ? 'popup_save_blocked_reason' : undefined}}",

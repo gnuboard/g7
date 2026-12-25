@@ -50,7 +50,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div class="verificationkginicis:p-6">
           <div class="verification-kginicis-flex-between">
             <div>
@@ -70,7 +71,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div class="verification-kginicis-panel-header-row">
           <h3 class="verification-kginicis-section-heading-md">$t:sirsoft-verification_kginicis.settings.section_live_keys</h3>
         </div>
@@ -105,7 +106,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="duplicate_section" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <div data-ref="duplicate_section" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div data-ref="section_duplicate_header" class="verification-kginicis-panel-header-row">
           <h3 class="verification-kginicis-section-heading-md">$t:sirsoft-verification_kginicis.settings.section.duplicate_field</h3>
         </div>
@@ -195,9 +196,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

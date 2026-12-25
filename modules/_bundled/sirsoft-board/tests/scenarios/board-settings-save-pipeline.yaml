@@ -35,6 +35,7 @@ effects:
   # 저장 훅과 구독자 (B-5)
   - module_settings_after_save_hook_fired
   - seo_cache_invalidated_on_module_settings_save
+  - sitemap_rebuilt_when_seo_toggle_changes          # 스위치가 바뀐 저장만 전체 재생성
   - seo_cache_invalidated_on_bulk_apply              # 일괄 적용은 대상 게시판 전부에 걸린다
   - seo_cache_untouched_for_other_module             # 다른 모듈 식별자의 저장에는 반응하지 않는다
   # 구독자(SeoBoardSettingsCacheListener) 단위 계약

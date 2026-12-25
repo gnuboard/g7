@@ -362,7 +362,7 @@
                             ],
                             "props": {
                                 "name": "label",
-                                "value": "{{_global.scheduleForm?.label ?? {} }}",
+                                "value": "{{raw:_global.scheduleForm?.label ?? {} }}",
                                 "layout": "tabs",
                                 "placeholder": "$t:admin.schedules.form.label_placeholder",
                                 "maxLength": 255,
@@ -402,7 +402,7 @@
                             ],
                             "props": {
                                 "name": "description",
-                                "value": "{{_global.scheduleForm?.description ?? {} }}",
+                                "value": "{{raw:_global.scheduleForm?.description ?? {} }}",
                                 "layout": "tabs",
                                 "placeholder": "$t:admin.schedules.form.description_placeholder",
                                 "maxLength": 1000,

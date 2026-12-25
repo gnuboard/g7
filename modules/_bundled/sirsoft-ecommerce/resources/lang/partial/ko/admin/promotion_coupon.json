@@ -161,10 +161,12 @@
       "subtitle": "총 {{count}}건의 발급 이력",
       "total": "총 {{count}}건",
       "empty": "발급 이력이 없습니다.",
+      "no_expiry": "무기한",
       "description": "해당 쿠폰이 발급된 사용자 목록입니다. (총 12건)",
       "total_count": "총 12건",
       "columns": {
         "issued_at": "발급일시",
+        "expired_at": "만료일",
         "user": "회원",
         "status": "상태",
         "member_info": "회원정보",
@@ -370,6 +372,9 @@
       "target_grades_all": "모든 등급"
     },
     "hint": {
+      "fixed_per_item": "상품 1개당 할인 금액입니다. 같은 상품을 여러 개 사면 수량만큼 할인됩니다. 총 할인액을 막으려면 최대할인금액을 정하세요.",
+      "order_level_scope": "주문금액·배송비 쿠폰은 주문 전체에 적용됩니다. 상품이나 카테고리를 골라 할인하려면 「적용대상」을 「상품금액」으로 고르세요.",
+      "legacy_item_scope": "이 쿠폰은 예전에 적용 상품이나 카테고리를 골라 저장했습니다. 지금은 고른 상품이 든 주문에서만 쓸 수 있고 할인은 주문 전체에 적용됩니다. 저장하면 전체 상품으로 바뀌어 모든 주문에서 쓸 수 있습니다.",
       "min_order_suffix": "원 이상 구매 시 사용 가능",
       "max_prefix": "최대",
       "currency_won_discount": "원 할인",

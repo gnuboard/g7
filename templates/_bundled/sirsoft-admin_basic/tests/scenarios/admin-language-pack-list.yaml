@@ -9,6 +9,8 @@ axes:
   component: [admin_language_pack_list]
 
 effects:
+  - protected_language_pack_controls_explain_lock  # 보호된 언어팩의 켬/끔·「제거」가 왜 잠겼는지 알린다
+  - language_pack_install_button_explains_block  # 설치할 수 없는 언어팩의 「설치」 단추가 잠긴 까닭을 보인다
   - language_pack_list_renders_rows   # 목록 행(Vendor 열 포함)과 카드형 UI 가 그려진다
   - language_pack_scope_filter_bound   # scope 필터 Select 가 _local.filterScope 에 바인딩된다
   - language_pack_install_modal_tabs   # 설치 모달이 installTab 에 따라 ZIP·GitHub·URL 패널을 보인다
@@ -18,4 +20,5 @@ effects:
   - language_pack_row_actions_follow_status   # 미설치·protected 상태에 맞춰 행 액션이 바뀐다
 
 test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-language-pack-install-blocked-title.test.ts
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-language-pack-list.test.tsx

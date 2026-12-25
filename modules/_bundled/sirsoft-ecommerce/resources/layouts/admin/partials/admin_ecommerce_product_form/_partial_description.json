@@ -123,7 +123,7 @@
                                     "props": {
                                         "name": "description",
                                         "multilingual": true,
-                                        "value": "{{_local.form?.description ?? ''}}",
+                                        "value": "{{raw:_local.form?.description ?? ''}}",
                                         "rows": 15,
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.description",
                                         "label": "$t:sirsoft-ecommerce.admin.product.fields.description",

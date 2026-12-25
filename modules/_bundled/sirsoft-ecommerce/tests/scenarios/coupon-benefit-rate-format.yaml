@@ -17,6 +17,7 @@ effects:
   - trailing_zero_and_dot_removed
   - rate_benefit_has_no_trailing_zero
   - multi_currency_rate_benefit_has_no_trailing_zero
+  - fixed_product_benefit_says_per_item
   - fixed_benefit_unchanged
   - zero_cap_is_shown_as_unlimited
 

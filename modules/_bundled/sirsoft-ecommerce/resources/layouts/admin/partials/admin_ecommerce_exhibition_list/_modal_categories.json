@@ -290,7 +290,7 @@
                                                 "props": {
                                                     "name": "exhibition_category_name_{{cat.key}}",
                                                     "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.name_row', { n: cat._idx + 1 })}}",
-                                                    "value": "{{cat.name ?? {}}}",
+                                                    "value": "{{raw:cat.name ?? {}}}",
                                                     "layout": "compact",
                                                     "inputType": "text",
                                                     "maxLength": 50,

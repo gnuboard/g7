@@ -9,7 +9,7 @@ use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use Modules\Sirsoft\Ecommerce\Upgrades\Upgrade_1_5_0;
 
 /**
- * 1.5.0 업그레이드 — 이미 만든 사이트맵에 타임세일·쿠폰존 주소 추가.
+ * 1.5.0 업그레이드 — 이미 만든 사이트맵에 기획전·타임세일·쿠폰존 주소 추가.
  *
  * 사이트맵 자동 생성은 저장된 주소 목록을 다시 쓸 뿐이라, 넣지 않으면 기존 사이트의 사이트맵에 새 화면이 실리지 않는다.
  *
@@ -62,7 +62,7 @@ class Upgrade150SitemapScreensTest extends ModuleTestCase
      */
     private function added(): array
     {
-        return DB::table(self::TABLE)->whereIn('resource_type', ['coupon_zone', 'time_sales'])->orderBy('resource_type')->pluck('loc', 'resource_type')->all();
+        return DB::table(self::TABLE)->whereIn('resource_type', ['coupon_zone', 'exhibitions', 'time_sales'])->orderBy('resource_type')->pluck('loc', 'resource_type')->all();
     }
 
     /**
@@ -83,9 +83,10 @@ class Upgrade150SitemapScreensTest extends ModuleTestCase
 
         $this->assertSame([
             'coupon_zone' => 'https://shop.test/store/coupons',
+            'exhibitions' => 'https://shop.test/store/exhibitions',
             'time_sales' => 'https://shop.test/store/time-sales',
         ], $this->added());
-        $this->assertSame(3, DB::table(self::TABLE)->count());
+        $this->assertSame(4, DB::table(self::TABLE)->count());
     }
 
     /**
@@ -102,14 +103,14 @@ class Upgrade150SitemapScreensTest extends ModuleTestCase
         app(EcommerceSettingsService::class)->setSetting('seo.seo_product_detail', false);
         $this->storeUrl('shop_index', 'https://shop.test/shop/products');
         $this->runUpgrade();
-        $this->assertSame(['coupon_zone'], array_keys($this->added()));
+        $this->assertSame(['coupon_zone', 'exhibitions'], array_keys($this->added()));
 
         DB::table(self::TABLE)->delete();
         app(EcommerceSettingsService::class)->setSetting('seo.seo_product_detail', true);
         app(EcommerceSettingsService::class)->setSetting('seo.seo_shop_index', false);
         $this->storeUrl('exhibitions', 'https://shop.test/shop/exhibitions');
         $this->runUpgrade();
-        $this->assertSame(['time_sales' => 'https://shop.test/shop/time-sales'], $this->added());
+        $this->assertSame(['exhibitions' => 'https://shop.test/shop/exhibitions', 'time_sales' => 'https://shop.test/shop/time-sales'], $this->added());
     }
 
     /**

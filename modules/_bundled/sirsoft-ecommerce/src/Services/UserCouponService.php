@@ -58,7 +58,7 @@ class UserCouponService
      * 사용자 쿠폰함 목록 조회
      *
      * @param  int  $userId  사용자 ID
-     * @param  string|null  $status  필터 상태 (available, used, expired)
+     * @param  string|null  $status  필터 상태 (available, upcoming, used, expired)
      * @param  int  $perPage  페이지당 항목 수
      * @return LengthAwarePaginator 쿠폰함 페이지네이터
      */
@@ -314,6 +314,19 @@ class UserCouponService
         HookManager::doAction('sirsoft-ecommerce.user_coupon.after_public_downloadable_list', $coupons);
 
         return $coupons;
+    }
+
+    /**
+     * 회원이 아직 받지 않은 쿠폰 수를 셉니다. 쿠폰존의 건수와 [모두 받기] 잠금이 씁니다.
+     *
+     * 목록은 쪽으로 나뉘어 지금 쪽만으로는 남은 쿠폰이 있는지 알 수 없다.
+     *
+     * @param  int  $userId  회원 ID
+     * @return int 아직 받지 않은 쿠폰 수
+     */
+    public function countReceivableCoupons(int $userId): int
+    {
+        return $this->couponRepository->countReceivableCoupons($userId, $this->viewerGradeId($userId));
     }
 
     /**

@@ -242,7 +242,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{$localized(policy.name)}}"
+                                    "text": "{{raw:$localized(policy.name)}}"
                                 }
                             ]
                         }
@@ -301,7 +301,7 @@
                                     "props": {
                                         "className": "ecommerce:truncate"
                                     },
-                                    "text": "{{$localized(policy.name)}}"
+                                    "text": "{{raw:$localized(policy.name)}}"
                                 }
                             ]
                         }
@@ -387,7 +387,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-primary ecommerce:font-medium"
                                             },
-                                            "text": "{{$localized((_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.name)}}"
+                                            "text": "{{raw:$localized((_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.name)}}"
                                         },
                                         {
                                             "type": "basic",
@@ -395,7 +395,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-label-subtle ecommerce:mt-0.5"
                                             },
-                                            "text": "{{(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? ''}}"
+                                            "text": "{{raw:(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? ''}}"
                                         }
                                     ]
                                 },
@@ -460,7 +460,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-heading"
                                             },
-                                            "text": "{{(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? '-'}}"
+                                            "text": "{{raw:(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? '-'}}"
                                         }
                                     ]
                                 },

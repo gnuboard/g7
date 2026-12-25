@@ -13,7 +13,7 @@
       </div>
       <div data-if="{{_global.reviewBatchAction === 'rejected'}}" data-ref="reject_reason_field" class="ecommerce:mt-4 ecommerce:space-y-2">
         <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label</span>
-        <textarea aria-label="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label" :rows="4" :maxLength="500" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_placeholder" value="{{_global.reviewRejectReason ?? ''}}" class="ecommerce-input ecommerce:w-full">
+        <textarea aria-label="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_label" :rows="4" :maxLength="500" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_placeholder" value="{{raw:_global.reviewRejectReason ?? ''}}" class="ecommerce-input ecommerce:w-full">
           <on type="change">
             <!-- 적은 사유를 창 상태에 담는다 — 확인을 누를 때 반려와 함께 보낸다 -->
             <set-state target="global" reviewRejectReason="{{$event.target.value}}"/>

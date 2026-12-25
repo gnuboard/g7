@@ -66,8 +66,8 @@
             <!-- 등급 배송비 혜택 — 「할인 합계」(summary.total_discount)에 들어 있으므로(4-H-3) 배송비 상세가 아니라 할인 상세에 둔다 -->
             <div data-if="{{(checkoutData.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" data-ref="checkout_grade_shipping_row" class="flex justify-between text-xs">
               <span class="flex min-w-0 items-center gap-1.5 text-muted">
-                <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
-                <span class="min-w-0 wrap-anywhere">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+                <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{raw:checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{raw:checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
               </span>
               <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? checkoutData.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}</span>
             </div>
@@ -87,8 +87,8 @@
               </div>
               <div data-if="{{(checkoutData.data.calculation?.summary?.grade_discount ?? 0) > 0}}" class="flex justify-between text-xs">
                 <span class="flex min-w-0 items-center gap-1.5 text-muted">
-                  <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
-                  <span class="min-w-0 wrap-anywhere">{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                  <grade-emblem data-type="composite" data-if="{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}" name="{{raw:checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                  <span class="min-w-0 wrap-anywhere">{{raw:checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
                 </span>
                 <span class="text-red-600 dark:text-red-400">-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? checkoutData.data.calculation?.summary?.grade_discount_formatted ?? '-'}}</span>
               </div>
@@ -105,7 +105,7 @@
               <div data-each="pCoupon in {{checkoutData.data.calculation?.promotions?.product_promotions?.coupons ?? []}}" class="flex justify-between text-xs">
                 <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
                   <icon name="{{pCoupon.target_type === 'shipping_fee' ? 'truck' : (pCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{pCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (pCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-                  <span class="min-w-0 wrap-anywhere">{{pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                  <span class="min-w-0 wrap-anywhere">{{raw:pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
                 </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{pCoupon.total_discount_formatted}}</span>
               </div>
@@ -126,7 +126,7 @@
               <div data-each="oCoupon in {{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}" class="flex justify-between text-xs">
                 <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
                   <icon name="{{oCoupon.target_type === 'shipping_fee' ? 'truck' : (oCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{oCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (oCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-                  <span class="min-w-0 wrap-anywhere">{{oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                  <span class="min-w-0 wrap-anywhere">{{raw:oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
                 </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{oCoupon.total_discount_formatted}}</span>
               </div>
@@ -159,7 +159,7 @@
               <div data-each="sCoupon in {{(checkoutData.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'shipping_fee')}}" class="flex justify-between text-xs">
                 <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
                   <icon name="{{sCoupon.target_type === 'shipping_fee' ? 'truck' : (sCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{sCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (sCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-                  <span class="min-w-0 wrap-anywhere">{{sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                  <span class="min-w-0 wrap-anywhere">{{raw:sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
                 </span>
                 <span class="text-red-600 dark:text-red-400 flex-shrink-0">-{{sCoupon.total_discount_formatted}}</span>
               </div>
@@ -304,12 +304,12 @@
                 <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
                 <!-- 비회원 구매를 방금 끈 상점이 거부한 요청 — 로그인 안내 창을 연다 -->
                 <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
-                <set-state target="local" :isSubmittingOrder="false" guestPrivacyAgreedText="{{(error.response?.errors ?? error.errors)?.guest_privacy_agreed ? null : (_local.guestPrivacyAgreedText ?? null)}}" errors="{{error.response?.errors ?? error.errors ?? null}}" orderError="{{error.error_code === 'required_fields_pending' || ['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code) ? null : (error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.response?.message ?? error.message ?? $t:shop.checkout.order_failed))}}"/>
-                <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.response?.message ?? error.message ?? $t:shop.checkout.order_failed)}}"/>
+                <set-state target="local" :isSubmittingOrder="false" guestPrivacyAgreedText="{{(error.response?.errors ?? error.errors)?.guest_privacy_agreed ? null : (_local.guestPrivacyAgreedText ?? null)}}" errors="{{error.response?.errors ?? error.errors ?? null}}" orderError="{{error.error_code === 'required_fields_pending' || ['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code) ? null : (error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.errors?.detail ?? error.response?.message ?? error.message ?? $t:shop.checkout.order_failed))}}"/>
+                <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.errors?.detail ?? error.response?.message ?? error.message ?? $t:shop.checkout.order_failed)}}"/>
                 <!-- 희망배송일이 고를 수 있는 범위를 벗어나 거절됐다(자정을 넘겼거나 운영자가 범위를 바꿈) — 주문서를 다시 받아 날짜 칸의 범위를 지금 기준으로 고친다.
                      개인정보 동의로 거절됐을 때도 다시 받는다 — 주문서를 연 뒤 운영자가 동의 글을 넣거나 고쳤으면 동의 칸과 새 글이 그때 나타난다 —
-                     금액이 바뀌었거나(amount_changed — 자동 적용 쿠폰 한도 소진 등) 타임세일 한정 수량·1인 한도를 넘었을 때도 다시 받아 바뀐 금액을 보인다 -->
-                <refetch-data-source if="{{!!(error.response?.errors ?? error.errors)?.desired_delivery_date || !!(error.response?.errors ?? error.errors)?.guest_privacy_agreed || ['amount_changed', 'time_sale_limit_exceeded'].includes(error.errors?.code)}}" dataSourceId="checkoutData"/>
+                     금액이 바뀌었거나(amount_changed — 자동 적용 쿠폰 한도 소진 등) 타임세일 한정 수량·1인 한도를 넘었거나 마일리지를 쓸 수 없게 됐을 때도 다시 받아 바뀐 금액을 보인다 -->
+                <refetch-data-source if="{{!!(error.response?.errors ?? error.errors)?.desired_delivery_date || !!(error.response?.errors ?? error.errors)?.guest_privacy_agreed || ['amount_changed', 'time_sale_limit_exceeded', 'mileage_usage_not_allowed'].includes(error.errors?.code)}}" dataSourceId="checkoutData"/>
                 <!-- 고른 입금 계좌가 운영자 목록에 없어 거절됐다(주문서를 연 뒤 운영자가 계좌를 바꾸거나 껐음) — 결제 설정을 다시 받아 지금 고를 수 있는 계좌를 보인다 -->
                 <refetch-data-source if="{{!!(error.response?.errors ?? error.errors)?.['dbank.bank_code']}}" dataSourceId="paymentSettings"/>
               </fail>

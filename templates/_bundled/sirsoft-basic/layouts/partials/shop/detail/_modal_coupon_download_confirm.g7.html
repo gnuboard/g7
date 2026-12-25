@@ -18,7 +18,7 @@
         <div class="text-center mb-2">
           <span class="text-2xl font-bold">{{$parent._local.selectedCouponForDownload?.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? $parent._local.selectedCouponForDownload?.benefit_formatted ?? ''}}</span>
         </div>
-        <p class="text-sm text-center text-gray-700 dark:text-gray-300 font-medium">{{$parent._local.selectedCouponForDownload?.localized_name ?? ''}}</p>
+        <p class="text-sm text-center text-gray-700 dark:text-gray-300 font-medium">{{raw:$parent._local.selectedCouponForDownload?.localized_name ?? ''}}</p>
       </div>
       <p class="text-sm text-gray-600 dark:text-gray-400 text-center mb-4">$t:shop.coupon_download.confirm_message</p>
       <!-- 버튼 그룹 -->

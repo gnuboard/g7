@@ -21,6 +21,7 @@ import { MoreLink } from '../../../support/MoreLink';
 import { usePreferredCurrency } from '../../../support/preferredCurrency';
 import { Div } from '../../basic/Div';
 import { H2 } from '../../basic/H2';
+import { Icon } from '../../basic/Icon';
 import { Img } from '../../basic/Img';
 import { P } from '../../basic/P';
 import { Span } from '../../basic/Span';
@@ -125,7 +126,13 @@ const ListRow: React.FC<{ item: LabelProductsItem; base: string; currency: strin
       className="w-full justify-start gap-3 py-3 text-left text-gray-900 dark:text-white"
     >
       <Span className="block size-16 shrink-0 overflow-hidden rounded-lg bg-gray-100 dark:bg-gray-700">
-        <Img src={item.thumbnail_url} alt="" thumbPreset="sm" loading="lazy" className="size-full object-cover" />
+        {item.thumbnail_url ? (
+          <Img src={item.thumbnail_url} alt="" thumbPreset="sm" loading="lazy" className="size-full object-cover" />
+        ) : (
+          <Span className="flex size-full items-center justify-center text-gray-600 dark:text-gray-300">
+            <Icon name="image" size="lg" className="opacity-50" />
+          </Span>
+        )}
       </Span>
       <Span className="block min-w-0 flex-1">
         <Span className="block truncate font-medium">{name}</Span>

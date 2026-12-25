@@ -83,6 +83,22 @@ describe('쿠폰존 화면', () => {
 
   // @scenario case=coupon_zone_empty_and_paging
   // @effects coupon_zone_empty_and_pagination
+  it('[모두 받기]와 건수는 지금 쪽이 아니라 아직 받지 않은 쿠폰 수를 따른다', () => {
+    const button = byRef(toolbar, 'coupon_zone_download_all');
+    const disabled = (data: any, uuid?: string) =>
+      evaluate(button.props.disabled, { _local: {}, _global: { currentUser: uuid ? { uuid } : null }, couponZone: { data } });
+    const received = [{ coupon_id: 1, is_downloaded: true }];
+
+    // 이 쪽은 모두 받았지만 다른 쪽에 남아 있으면 열려 있다
+    expect(disabled({ data: received, total: 13, receivable_count: 6 }, 'u1')).toBe(false);
+    expect(disabled({ data: received, total: 13, receivable_count: 0 }, 'u1')).toBe(true);
+    // 비회원은 로그인 안내 창을 열 수 있게 늘 열려 있다
+    expect(disabled({ data: [], total: 0, receivable_count: 0 })).toBe(false);
+
+    const count = byRef(toolbar, 'coupon_zone_count');
+    expect(JSON.stringify(count)).toContain('couponZone?.data?.receivable_count ?? couponZone?.data?.total');
+  });
+
   it('빈 목록은 안내를 보이고, 쪽이 하나뿐이면 쪽 나누기를 숨긴다', () => {
     const empty = byRef(grid, 'coupon_zone_empty');
     expect(evaluate(empty.if, { couponZone: { data: { data: [] } } })).toBe(true);

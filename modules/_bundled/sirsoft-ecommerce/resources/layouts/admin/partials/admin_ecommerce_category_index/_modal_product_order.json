@@ -448,7 +448,7 @@
                                                 "props": {
                                                     "className": "ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm"
                                                 },
-                                                "text": "{{ord.name}}"
+                                                "text": "{{raw:ord.name}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -486,7 +486,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.category.product_order.move_up', { name: ord.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.category.product_order.move_up', { name: ord.name })}}",
                                             "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                             "disabled": "{{_global.productOrderSaving || ord._idx === 0}}"
                                         },
@@ -518,7 +518,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.category.product_order.move_down', { name: ord.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.category.product_order.move_down', { name: ord.name })}}",
                                             "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                             "disabled": "{{_global.productOrderSaving || ord._idx === (_global.productOrderItems ?? []).length - 1}}"
                                         },
@@ -550,7 +550,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.category.product_order.remove', { name: ord.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.category.product_order.remove', { name: ord.name })}}",
                                             "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
                                             "disabled": "{{_global.productOrderSaving}}"
                                         },

@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Claims;
 
+use App\Contracts\Repositories\IdentityPolicyRepositoryInterface;
+use App\Extension\Helpers\IdentityPolicySyncHelper;
 use App\Extension\HookManager;
 use App\Models\Permission;
 use App\Models\Role;
@@ -12,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Modules\Sirsoft\Ecommerce\Module;
 use Modules\Sirsoft\Ecommerce\Services\GuestOrderAuthService;
 use Modules\Sirsoft\Ecommerce\Tests\Concerns\BuildsClaimFlowOrders;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
@@ -59,6 +62,22 @@ class InstantCancelPermissionTest extends ModuleTestCase
     {
         $this->clearTestCurrencySettings();
         parent::tearDown();
+    }
+
+    /**
+     * 모듈이 선언한 「결제 취소」 본인인증 정책을 등록하고 켭니다.
+     *
+     * @return void 반환값 없음
+     */
+    private function enablePaymentCancelPolicy(): void
+    {
+        $policy = collect((new Module('sirsoft-ecommerce', $this->getModuleBasePath()))->getIdentityPolicies())
+            ->firstWhere('key', 'sirsoft-ecommerce.payment.cancel');
+        app(IdentityPolicySyncHelper::class)->syncPolicy(array_merge($policy, [
+            'source_type' => 'module',
+            'source_identifier' => 'sirsoft-ecommerce',
+        ]));
+        app(IdentityPolicyRepositoryInterface::class)->updateByKey('sirsoft-ecommerce.payment.cancel', ['enabled' => true], ['enabled']);
     }
 
     /**
@@ -216,5 +235,103 @@ class InstantCancelPermissionTest extends ModuleTestCase
         $this->assertSame(403, $response->status(), (string) $response->getContent());
 
         $this->assertSame(0, OrderRefund::query()->where('order_id', $order->id)->count());
+    }
+
+    /**
+     * 「결제 취소」 본인인증 정책을 켜면 회원·비회원의 즉시 취소 신청도 인증 전에는 막힌다 (7.2.3 실측 X6-D5).
+     *
+     * 정책이 거는 훅이 종전 주문 취소 API 에서만 나가, 화면이 쓰는 이 경로는 인증 없이 취소됐다. 심사 분기는 이 자리에서
+     * 돈이 나가지 않으므로 그대로 접수된다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario surface=user, permission=granted
+     *
+     * @effects user_instant_cancel_enforces_payment_cancel_identity_policy
+     */
+    public function test_payment_cancel_identity_policy_guards_buyer_instant_cancel(): void
+    {
+        $this->enablePaymentCancelPolicy();
+        $received = [];
+        HookManager::addAction('sirsoft-ecommerce.payment.before_cancel', function (...$args) use (&$received): void {
+            $received[] = $args;
+        }, 1);
+
+        $order = $this->memberOrder();
+        $this->actingAs($this->member)
+            ->postJson("/api/modules/sirsoft-ecommerce/user/orders/{$order->id}/refund-requests", $this->body($order))
+            ->assertStatus(428)->assertJsonPath('error_code', 'identity_verification_required');
+        $this->assertSame(0, OrderRefund::query()->where('order_id', $order->id)->count());
+        $this->assertSame(OrderStatusEnum::PAYMENT_COMPLETE, $order->fresh()->order_status);
+        $this->assertCount(1, $received);
+        $this->assertSame($order->id, $received[0][0]->id);
+        $this->assertSame([['order_option_id' => $order->options->first()->id, 'cancel_quantity' => 1]], $received[0][2]);
+
+        $review = $this->memberOrder(OrderStatusEnum::PREPARING);
+        $this->actingAs($this->member)
+            ->postJson("/api/modules/sirsoft-ecommerce/user/orders/{$review->id}/refund-requests", $this->body($review))
+            ->assertStatus(201)->assertJsonPath('data.branch', 'request');
+    }
+
+    /**
+     * 비회원은 주문자 이메일에 묶어 인증을 요구한다 (7.2.3 실측 X6-D5).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario surface=user, permission=granted
+     *
+     * @effects user_instant_cancel_enforces_payment_cancel_identity_policy
+     */
+    public function test_payment_cancel_identity_policy_guards_guest_instant_cancel(): void
+    {
+        $this->enablePaymentCancelPolicy();
+        $order = $this->paidClaimOrder();
+        $order->forceFill(['user_id' => null, 'guest_lookup_password_hash' => Hash::make(self::GUEST_PASSWORD)])->save();
+        $orderer = ['orderer_phone' => '010-7777-9999', 'orderer_email' => 'guest-orderer@example.com'];
+        OrderAddress::query()->where('order_id', $order->id)->update($orderer);
+        if (! OrderAddress::query()->where('order_id', $order->id)->exists()) {
+            OrderAddress::factory()->shipping()->forOrder($order)->create($orderer);
+        }
+        $token = app(GuestOrderAuthService::class)
+            ->authenticate($order->order_number, $orderer['orderer_phone'], self::GUEST_PASSWORD, '10.0.0.9')['token'];
+        $target = null;
+        HookManager::addAction('sirsoft-ecommerce.payment.before_cancel', function (...$args) use (&$target): void {
+            $target = $args[3]['target_email'] ?? null;
+        }, 1);
+
+        $this->postJson(
+            "/api/modules/sirsoft-ecommerce/guest/orders/{$order->order_number}/refund-requests",
+            $this->body($order),
+            ['X-Guest-Order-Token' => $token],
+        )->assertStatus(428);
+
+        $this->assertSame('guest-orderer@example.com', $target);
+        $this->assertSame(0, OrderRefund::query()->where('order_id', $order->id)->count());
+    }
+
+    /**
+     * 관리자 [주문취소]의 「환불까지 한 번에」도 같은 정책을 지킨다 — 신청서만 만드는 접수는 막지 않는다 (7.2.3 실측 X6-D5).
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario surface=admin, permission=granted
+     *
+     * @effects admin_instant_cancel_enforces_payment_cancel_identity_policy
+     */
+    public function test_payment_cancel_identity_policy_guards_admin_instant_cancel(): void
+    {
+        $this->enablePaymentCancelPolicy();
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.orders.read', 'sirsoft-ecommerce.orders.update', 'sirsoft-ecommerce.claims.execute-refund']);
+        $order = $this->memberOrder();
+        $url = "/api/modules/sirsoft-ecommerce/admin/orders/{$order->order_number}/cancel";
+        $body = ['type' => 'full', 'reason' => 'changed_mind'];
+
+        $this->actingAs($admin)->postJson($url, $body + ['auto_advance_refund' => true])
+            ->assertStatus(428)->assertJsonPath('error_code', 'identity_verification_required');
+        $this->assertSame(0, OrderRefund::query()->where('order_id', $order->id)->count());
+
+        $response = $this->actingAs($admin)->postJson($url, $body + ['auto_advance_refund' => false]);
+        $this->assertSame(200, $response->status(), (string) $response->getContent());
+        $this->assertSame(1, OrderRefund::query()->where('order_id', $order->id)->count());
     }
 }

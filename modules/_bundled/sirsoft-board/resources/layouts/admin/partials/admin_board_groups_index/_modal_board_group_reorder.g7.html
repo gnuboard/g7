@@ -27,7 +27,7 @@
             <span data-testid="board-group-reorder-index-{{row.slug}}" class="board:w-6 board:text-right board:text-sm board:tabular-nums board-text-muted">{{row._idx + 1}}</span>
             <div class="board:flex board:flex-col board:gap-0.5 board:min-w-0 board:flex-1">
               <responsive on="768-" class="board:flex board:flex-row board:items-center board:gap-2 board:min-w-0 board:flex-1"/>
-              <span class="board:truncate board:font-medium">{{row.name}}</span>
+              <span class="board:truncate board:font-medium">{{raw:row.name}}</span>
               <div class="board:flex board:items-center board:gap-2">
                 <!-- 슬러그 배지 — 목록 카드의 슬러그 배지와 같은 모양 -->
                 <status-badge data-type="composite" data-testid="board-group-reorder-slug-{{row.slug}}" status="info" label="{{row.slug}}" :showIcon="false"/>

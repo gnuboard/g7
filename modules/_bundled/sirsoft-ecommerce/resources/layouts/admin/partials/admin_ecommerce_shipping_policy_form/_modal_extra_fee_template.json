@@ -863,6 +863,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "lockRepeatClick": true,
                                                                                 "type": "button",
                                                                                 "className": "ecommerce-btn-icon ecommerce:text-green-700 ecommerce:hover:text-green-700 ecommerce:dark:text-green-400 ecommerce:dark:hover:text-green-300",
                                                                                 "disabled": "{{_global.isTemplateSaving || !($parent._local.templateForm.zipcode ?? '') || $parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_create !== true}}",

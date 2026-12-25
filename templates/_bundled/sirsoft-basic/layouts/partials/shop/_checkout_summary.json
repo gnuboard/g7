@@ -320,7 +320,7 @@
                                                             "name": "GradeEmblem",
                                                             "if": "{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}",
                                                             "props": {
-                                                                "name": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                "name": "{{raw:checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}",
                                                                 "color": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                 "iconSpec": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                 "size": "xs",
@@ -333,7 +333,7 @@
                                                             "props": {
                                                                 "className": "min-w-0 wrap-anywhere"
                                                             },
-                                                            "text": "{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
+                                                            "text": "{{raw:checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
                                                         }
                                                     ]
                                                 },
@@ -455,7 +455,7 @@
                                                                     "name": "GradeEmblem",
                                                                     "if": "{{!!checkoutData.data.calculation?.metadata?.user_grade_badge}}",
                                                                     "props": {
-                                                                        "name": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                        "name": "{{raw:checkoutData.data.calculation?.metadata?.user_grade_badge?.name}}",
                                                                         "color": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                         "iconSpec": "{{checkoutData.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                         "size": "xs",
@@ -468,7 +468,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
+                                                                    "text": "{{raw:checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(checkoutData.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
                                                                 }
                                                             ]
                                                         },
@@ -565,7 +565,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                    "text": "{{raw:pCoupon.name}}{{pCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -688,7 +688,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                    "text": "{{raw:oCoupon.name}}{{oCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -867,7 +867,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                    "text": "{{raw:sCoupon.name}}{{sCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -1342,7 +1342,7 @@
                                                 "isSubmittingOrder": false,
                                                 "guestPrivacyAgreedText": "{{(error.response?.errors ?? error.errors)?.guest_privacy_agreed ? null : (_local.guestPrivacyAgreedText ?? null)}}",
                                                 "errors": "{{error.response?.errors ?? error.errors ?? null}}",
-                                                "orderError": "{{error.error_code === 'required_fields_pending' || ['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code) ? null : (error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.response?.message ?? error.message ?? $t:shop.checkout.order_failed))}}"
+                                                "orderError": "{{error.error_code === 'required_fields_pending' || ['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code) ? null : (error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.errors?.detail ?? error.response?.message ?? error.message ?? $t:shop.checkout.order_failed))}}"
                                             }
                                         },
                                         {
@@ -1350,13 +1350,13 @@
                                             "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "type": "error",
-                                                "message": "{{error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.response?.message ?? error.message ?? $t:shop.checkout.order_failed)}}"
+                                                "message": "{{error.errors?.code === 'time_sale_limit_exceeded' ? (error.errors?.limit_type === 'per_user' ? $t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' }) : $t('shop.sale.limit_quota')) : error.errors?.code === 'amount_changed' ? $t('shop.sale.amount_changed') : (error.errors?.detail ?? error.response?.message ?? error.message ?? $t:shop.checkout.order_failed)}}"
                                             }
                                         },
                                         {
-                                            "comment": "희망배송일이 고를 수 있는 범위를 벗어나 거절됐다(자정을 넘겼거나 운영자가 범위를 바꿈) — 주문서를 다시 받아 날짜 칸의 범위를 지금 기준으로 고친다.\n                     개인정보 동의로 거절됐을 때도 다시 받는다 — 주문서를 연 뒤 운영자가 동의 글을 넣거나 고쳤으면 동의 칸과 새 글이 그때 나타난다 —\n                     금액이 바뀌었거나(amount_changed — 자동 적용 쿠폰 한도 소진 등) 타임세일 한정 수량·1인 한도를 넘었을 때도 다시 받아 바뀐 금액을 보인다",
+                                            "comment": "희망배송일이 고를 수 있는 범위를 벗어나 거절됐다(자정을 넘겼거나 운영자가 범위를 바꿈) — 주문서를 다시 받아 날짜 칸의 범위를 지금 기준으로 고친다.\n                     개인정보 동의로 거절됐을 때도 다시 받는다 — 주문서를 연 뒤 운영자가 동의 글을 넣거나 고쳤으면 동의 칸과 새 글이 그때 나타난다 —\n                     금액이 바뀌었거나(amount_changed — 자동 적용 쿠폰 한도 소진 등) 타임세일 한정 수량·1인 한도를 넘었거나 마일리지를 쓸 수 없게 됐을 때도 다시 받아 바뀐 금액을 보인다",
                                             "handler": "refetchDataSource",
-                                            "if": "{{!!(error.response?.errors ?? error.errors)?.desired_delivery_date || !!(error.response?.errors ?? error.errors)?.guest_privacy_agreed || ['amount_changed', 'time_sale_limit_exceeded'].includes(error.errors?.code)}}",
+                                            "if": "{{!!(error.response?.errors ?? error.errors)?.desired_delivery_date || !!(error.response?.errors ?? error.errors)?.guest_privacy_agreed || ['amount_changed', 'time_sale_limit_exceeded', 'mileage_usage_not_allowed'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "dataSourceId": "checkoutData"
                                             }

@@ -403,7 +403,7 @@
                                                                             "type": "composite",
                                                                             "name": "GradeEmblem",
                                                                             "props": {
-                                                                                "name": "{{grade.localized_name ?? $localized(grade.name)}}",
+                                                                                "name": "{{raw:grade.localized_name ?? $localized(grade.name)}}",
                                                                                 "color": "{{grade.badge_color}}",
                                                                                 "iconSpec": "{{grade.badge_icon}}",
                                                                                 "size": "sm"
@@ -415,7 +415,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:min-w-0"
                                                                             },
-                                                                            "text": "{{grade.localized_name ?? $localized(grade.name)}}"
+                                                                            "text": "{{raw:grade.localized_name ?? $localized(grade.name)}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -457,7 +457,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "autoBinding": false,
-                                                                        "aria-label": "{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.type') })}}",
+                                                                        "aria-label": "{{raw:$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.type') })}}",
                                                                         "className": "ecommerce:w-32",
                                                                         "value": "{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] ?? 'rate'}}",
                                                                         "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}",
@@ -512,7 +512,7 @@
                                                                                 "max": "{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? undefined : 100}}",
                                                                                 "step": "{{(_local.form?.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? 1 : 0.1}}",
                                                                                 "autoBinding": false,
-                                                                                "aria-label": "{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.value') })}}",
+                                                                                "aria-label": "{{raw:$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.value') })}}",
                                                                                 "placeholder": "{{((_local.form?.discount?.type_map ?? {})[String(grade.id)] ?? 'rate') === ((_local.form?.discount?.type_map ?? {}).base ?? 'rate') ? ((_local.form?.discount?.rate_map ?? {}).base ?? '') : ''}}",
                                                                                 "className": "ecommerce-input ecommerce:w-28",
                                                                                 "value": "{{(_local.form?.discount?.rate_map ?? {})[String(grade.id)] ?? ''}}",
@@ -568,7 +568,7 @@
                                                                         "type": "number",
                                                                         "min": 0,
                                                                         "autoBinding": false,
-                                                                        "aria-label": "{{$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount') })}}",
+                                                                        "aria-label": "{{raw:$t('common.row_cell', { row: grade.localized_name ?? $localized(grade.name), column: $t('sirsoft-ecommerce.admin.exhibition.discount.max_discount_amount') })}}",
                                                                         "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited",
                                                                         "className": "ecommerce-input ecommerce:w-32",
                                                                         "value": "{{(_local.form?.discount?.max_map ?? {})[String(grade.id)] ?? ''}}",

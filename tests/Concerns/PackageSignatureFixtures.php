@@ -161,6 +161,11 @@ trait PackageSignatureFixtures
             'vendor' => strstr($identifier, '-', true) ?: $identifier,
             'name' => ['ko' => $identifier, 'en' => $identifier],
         ], $manifestExtra), JSON_PRETTY_PRINT));
+        // 실제 패키지처럼 진입 파일을 함께 넣는다 — 없으면 설치가 422 로 거절된다 (7.2.3)
+        $entryFile = ['module' => 'module.php', 'plugin' => 'plugin.php'][$type] ?? null;
+        if ($entryFile !== null && ! isset($files[$entryFile])) {
+            $zip->addFromString($root.'/'.$entryFile, "<?php\n");
+        }
         foreach ($files as $relative => $content) {
             $zip->addFromString($root.'/'.$relative, $content);
         }

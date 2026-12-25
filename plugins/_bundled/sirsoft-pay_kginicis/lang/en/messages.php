@@ -64,6 +64,7 @@ return [
         'retry_failed' => 'CBT refund retry failed.',
     ],
     'settings_validation' => [
+        'live_mid_required' => 'Enter the live merchant ID (MID) to use live mode.',
         'test_japan_sign_key_required' => 'The test Japan CBT hash key is required to use Japan payment (CBT).',
         'live_japan_mid_required' => 'The live Japan MID is required to use Japan payment (CBT) in live mode.',
         'live_japan_sign_key_required' => 'The live Japan CBT hash key is required to use Japan payment (CBT) in live mode.',

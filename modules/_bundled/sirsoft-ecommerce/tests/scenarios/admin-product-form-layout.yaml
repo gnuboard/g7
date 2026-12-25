@@ -10,6 +10,8 @@ description: >-
   않게 하는 묶음이다. 활동 로그 처리자의 「회원 보기」는 새 창 링크(href + target=_blank)다(결정 2026-10-15).
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/product-option-delete-both-widths.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/product-option-default-both-widths.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productFormLayouts.test.tsx
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminCardClassOnControls.test.ts
 
@@ -32,6 +34,8 @@ exclusions:
   - { section: label_modal, reason: "제외 없음 — 구획마다 독립 단언" }
 
 effects:
+  - option_delete_works_on_every_width  # 옵션 삭제가 표와 카드에서 모두 된다
+  - option_default_works_on_every_width  # 기본 옵션 라디오가 표와 카드에서 모두 된다
   - label_modal_has_name_color_preview_only   # 라벨 창은 이름·색상·미리보기만, 기간 편집 섹션 없음
   - notice_template_confirm_applies_template   # 확인 창 취소는 pending 만 비우고, 확인은 닫기 → 적용 → pending 초기화 순
   - product_form_modal_texts_use_lang_keys   # 창의 글자는 모두 다국어 키
@@ -41,6 +45,7 @@ effects:
   - purchase_restriction_resets_allowed_roles   # 구매 대상 라디오 전환은 allowed_roles 를 빈 배열로
   - purchase_quantity_inputs_autobind   # 최소·최대 구매 수량은 name 자동바인딩(값 setState 없음)
   - product_form_layout_semantics_intact   # sticky 서브탭·카드 머리·옵션 표 정렬·다통화 환산값 위치
+  - product_form_option_card_shows_currency_preview   # 좁은 화면 카드에도 판매가 아래 외화 환산값
   - product_form_requests_active_common_infos_only   # common_infos 데이터소스는 활성 항목만 요청
   - product_form_selectors_fetch_every_row   # 공통정보·배송정책·상품정보고시 선택지는 per_page=all 로 전부(100건에서 잘리지 않음)
   - master_detail_layouts_keep_grid_ratio   # 마스터-디테일 화면들의 목록·상세 비율

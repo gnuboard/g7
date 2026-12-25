@@ -143,6 +143,8 @@ return [
         'status_changed' => ':count個のクーポンの発行ステータスが変更されました。',
         'issues_retrieved' => 'クーポン発行履歴を閲覧しました。',
         'has_issues' => '（発行されたクーポン :count件）',
+        'benefit_fixed_per_item_format' => '商品1点につき:amount割引',
+        'benefit_fixed_per_item_with_max_format' => '商品1点につき:amount割引 (最大 :max)',
         'benefit_fixed_format' => ':amount割引',
         'benefit_rate_format' => ':rate%割引',
         'benefit_rate_with_max_format' => ':rate%割引（最大 :max）',
@@ -2138,6 +2140,8 @@ return [
         'subscribed' => '開始通知を申し込みました。',
         'unsubscribed' => '開始通知の申込を取り消しました。',
     ],
+    'zero_price_discount_found' => '割引を適用すると販売価格が0になる商品があります。',
+
     'member_grade' => [
         'fetched' => '会員ランク情報を読み込みました。',
         'created' => 'ランクを追加しました。',

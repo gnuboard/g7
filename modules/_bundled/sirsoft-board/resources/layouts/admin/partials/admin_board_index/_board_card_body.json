@@ -40,7 +40,7 @@
                             "props": {
                                 "className": "board-section-heading"
                             },
-                            "text": "{{row.name}}"
+                            "text": "{{raw:row.name}}"
                         },
                         {
                             "id": "board_type",
@@ -425,7 +425,7 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "{{row.group?.name ?? ''}}"
+                            "text": "{{raw:row.group?.name ?? ''}}"
                         }
                     ]
                 }

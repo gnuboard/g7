@@ -124,7 +124,7 @@ export interface NotificationCenterProps {
  */
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   notifications = [],
-  unreadCount = 0,
+  unreadCount,
   hasMore = false,
   loading = false,
   titleText: titleTextProp,
@@ -238,8 +238,10 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
   /**
    * 뱃지에 표시할 카운트 (handleClose 보다 먼저 선언 — deps 참조 순서)
+   *
+   * 받은 수가 0 이면 0 이다 — 읽음 처리 뒤에는 목록이 옛것일 수 있어, 목록에서 세는 것은 수를 받지 않은 화면뿐이다.
    */
-  const displayCount = unreadCount > 0 ? unreadCount : notifications.filter((n) => !n.read).length;
+  const displayCount = unreadCount ?? notifications.filter((n) => !n.read).length;
 
   /**
    * 드롭다운 닫기 — 뷰포트에 들어온 미읽음 알림 ID 전달

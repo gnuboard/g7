@@ -472,7 +472,7 @@
                                                     "thumbPreset": "sm",
                                                     "loading": "lazy",
                                                     "decoding": "async",
-                                                    "alt": "{{row.first_option?.product_name}}",
+                                                    "alt": "{{raw:row.first_option?.product_name}}",
                                                     "className": "ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:object-cover ecommerce:flex-shrink-0 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700"
                                                 }
                                             },
@@ -517,13 +517,13 @@
                                                                     "href": "{{'/admin/ecommerce/products/' + row.first_option?.product_code + '/edit'}}",
                                                                     "target": "_blank"
                                                                 },
-                                                                "text": "{{row.first_option?.product_name}}"
+                                                                "text": "{{raw:row.first_option?.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Span",
                                                                 "if": "{{!row.first_option?.product_code}}",
-                                                                "text": "{{row.first_option?.product_name}}"
+                                                                "text": "{{raw:row.first_option?.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -543,7 +543,7 @@
                                                         "props": {
                                                             "className": "ecommerce-text-tertiary"
                                                         },
-                                                        "text": "{{row.first_option?.product_option_name}}"
+                                                        "text": "{{raw:row.first_option?.product_option_name}}"
                                                     },
                                                     {
                                                         "comment": "추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2)",
@@ -904,7 +904,7 @@
                                         "name": "GradeEmblem",
                                         "if": "{{!!row.user_grade?.name}}",
                                         "props": {
-                                            "name": "{{row.user_grade?.name}}",
+                                            "name": "{{raw:row.user_grade?.name}}",
                                             "color": "{{row.user_grade?.color}}",
                                             "iconSpec": "{{row.user_grade?.icon_spec}}",
                                             "size": "sm",

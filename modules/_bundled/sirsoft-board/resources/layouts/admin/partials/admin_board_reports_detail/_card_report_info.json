@@ -357,7 +357,7 @@
                                             "props": {
                                                 "className": "board:border-b board:border-transparent board-link-underline board:transition-all"
                                             },
-                                            "text": "{{report_detail?.data?.board?.name}}"
+                                            "text": "{{raw:report_detail?.data?.board?.name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -380,7 +380,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{report_detail?.data?.board?.name}}"
+                                            "text": "{{raw:report_detail?.data?.board?.name}}"
                                         },
                                         {
                                             "type": "basic",

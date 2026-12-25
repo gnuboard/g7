@@ -303,12 +303,12 @@
           {
             "connection": "database",
             "queues": "default,notifications",
-            "command": "php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600"
+            "command": "php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600 --memory=512"
           },
           {
             "connection": "database-long",
             "queues": "long",
-            "command": "php artisan queue:work database-long --queue=long --sleep=3 --tries=3 --max-time=3600 --timeout=3600"
+            "command": "php artisan queue:work database-long --queue=long --sleep=3 --tries=3 --max-time=3600 --memory=512 --timeout=3600"
           }
         ],
         "placement": {

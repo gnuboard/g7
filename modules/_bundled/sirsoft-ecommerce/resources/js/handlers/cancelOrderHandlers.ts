@@ -8,6 +8,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:CancelOrder')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:CancelOrder]', ...args),
@@ -437,7 +438,7 @@ export async function executeCancelOrderHandler(
         const isValidationError = httpStatus === 422;
         const pgError = errorData?.errors?.detail;
         const validationErrors = errorData?.errors ?? null;
-        const detailMessage = pgError || errorData?.message || error?.message || '';
+        const detailMessage = pgError || errorData?.message || thrownMessage(error) || '';
         const fallbackMessage = G7Core.t?.('sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_failed')
             ?? '주문 취소에 실패했습니다.';
 

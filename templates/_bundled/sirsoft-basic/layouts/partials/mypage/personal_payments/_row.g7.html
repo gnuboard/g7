@@ -23,7 +23,7 @@
     </div>
     <!-- 내용 · 금액 -->
     <div class="flex items-start justify-between gap-3">
-      <p class="min-w-0 text-sm font-medium text-gray-900 dark:text-white wrap-anywhere">{{pp.title ?? ''}}</p>
+      <p class="min-w-0 text-sm font-medium text-gray-900 dark:text-white wrap-anywhere">{{raw:pp.title ?? ''}}</p>
       <span class="shrink-0 text-base font-bold text-gray-900 dark:text-white whitespace-nowrap">{{pp.amount_formatted ?? ''}}</span>
     </div>
     <!-- 기한(결제 대기·입금 대기) · 결제일(결제 완료 뒤) · 결제수단 -->

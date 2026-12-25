@@ -31,8 +31,8 @@
             },
             "og": {
                 "type": "product",
-                "title": "{{_seo.product.title || $localized(product.data.meta_title) || $localized(product.data.name) || ''}}",
-                "description": "{{_seo.product.description || $localized(product.data.meta_description) || $localized(product.data.description) || ''}}"
+                "title": "{{raw:_seo.product.title || $localized(product.data.meta_title) || $localized(product.data.name) || ''}}",
+                "description": "{{raw:_seo.product.description || $localized(product.data.meta_description) || $localized(product.data.description) || ''}}"
             }
         }
     },
@@ -1014,10 +1014,10 @@
                                         ]
                                     },
                                     {
-                                        "comment": "판매상태 안내 (품절/판매중지/출시예정)",
+                                        "comment": "판매상태 안내 (품절/판매중지/출시예정) — 상품을 받기 전에는 상태를 모르므로 그리지 않는다",
                                         "type": "basic",
                                         "name": "Div",
-                                        "if": "{{product.data?.sales_status !== 'on_sale' || $computed.purchaseSoldOut}}",
+                                        "if": "{{!!product.data?.id && (product.data?.sales_status !== 'on_sale' || $computed.purchaseSoldOut)}}",
                                         "props": {
                                             "className": "flex items-center gap-3 px-4 py-3 rounded-lg border {{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' && $computed.purchaseSoldOut) ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' : product.data?.sales_status === 'suspended' ? 'bg-gray-100 border-gray-300 dark:bg-gray-700/50 dark:border-gray-600' : 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800'}}"
                                         },
@@ -1224,7 +1224,7 @@
                                                     "data-testid": "sheet-purchase-total",
                                                     "className": "text-xl font-bold text-gray-900 dark:text-white"
                                                 },
-                                                "text": "{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}"
+                                                "text": "{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''}}"
                                             }
                                         ]
                                     },
@@ -1388,7 +1388,7 @@
                             "variant": "product",
                             "phoneInquiry": "{{_computed.isPhoneInquiry}}",
                             "phoneNumber": "{{product.data?.inquiry_phone ?? ''}}",
-                            "priceText": "{{_computed.isPhoneInquiry ? $t('shop.phone_inquiry.label') : (product.data?.has_options && (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? ((_computed.saleActive ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : _computed.regularPriceText)) : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : ((_computed.saleActive && _computed.buyBarShowsUnitSale) ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''))}}",
+                            "priceText": "{{_computed.isPhoneInquiry ? $t('shop.phone_inquiry.label') : (product.data?.has_options && (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? ((_computed.saleActive ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : _computed.regularPriceText)) : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : ((_computed.saleActive && _computed.buyBarShowsUnitSale) ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''))}}",
                             "captionText": "{{(_computed.saleActive && !_computed.buyBarShowsUnitSale) ? $t('shop.sale.total_before_sale_short') : ''}}",
                             "wished": "{{!!(_local.isWishlisted ?? product.data?.is_wishlisted)}}",
                             "soldOutLabel": "{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ($computed.purchaseSoldOut ? $t('shop.product.sold_out') : '')}}",

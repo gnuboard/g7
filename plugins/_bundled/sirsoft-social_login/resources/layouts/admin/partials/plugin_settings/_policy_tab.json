@@ -72,10 +72,12 @@
             ]
         },
         {
+            "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "policy_section",
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSaving === true}}",
                 "className": "sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700"
             },
             "children": [
@@ -640,6 +642,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSaving === true}}",
                 "className": "sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700"
             },
             "children": [
@@ -1396,7 +1399,8 @@
                             "type": "click",
                             "handler": "navigate",
                             "params": {
-                                "path": "/admin/plugins"
+                                "path": "/admin/plugins",
+                                "bypassLeaveGuard": true
                             }
                         }
                     ],
@@ -1443,7 +1447,6 @@
                                             "handler": "setState",
                                             "params": {
                                                 "target": "local",
-                                                "isSaving": false,
                                                 "hasChanges": false
                                             }
                                         },
@@ -1458,6 +1461,14 @@
                                             "handler": "refetchDataSource",
                                             "params": {
                                                 "dataSourceId": "settings"
+                                            }
+                                        },
+                                        {
+                                            "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "isSaving": false
                                             }
                                         }
                                     ],

@@ -26,6 +26,7 @@ exclusions:
 effects:
   - manager_sees_assigned_category_products
   - manager_sees_orders_with_assigned_products
+  - manager_sees_claims_of_assigned_orders
   - manager_scope_off_without_assignment
   - full_scope_unchanged
   - narrow_scope_admin_cannot_assign_managers

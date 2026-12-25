@@ -19,6 +19,7 @@ return [
         'coupon_unavailable_bulk' => 'No orders were changed because some orders cannot be revived due to coupon conflicts. (Orders: :count, order numbers: :order_numbers)',
     ],
     'mileage' => [
+        'disabled' => 'Mileage cannot be used right now. Please refresh the checkout page and check the payment amount again.',
         'insufficient_balance' => 'Insufficient mileage balance available.',
         'use_exceeds_balance' => 'Cannot use more than your available mileage (:amount point).|Cannot use more than your available mileage (:amount points).',
         'deduct_exceeds_balance' => 'The mileage to deduct exceeds the available balance.',

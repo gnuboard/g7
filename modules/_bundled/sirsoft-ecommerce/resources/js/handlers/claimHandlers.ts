@@ -23,6 +23,7 @@
 
 import type { ActionContext } from '../types';
 import { formatAmountInCurrency } from './calculateCurrencyPrices';
+import { thrownMessage } from '../utils/thrownMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Claim')) ?? {
@@ -282,10 +283,7 @@ function serverMessageOf(error: any): string | null {
     if (typeof detail === 'string' && detail !== '') return detail;
     if (typeof data?.message === 'string' && data.message !== '') return data.message;
 
-    const isTransportFailure = error?.isAxiosError === true && !error?.response;
-    if (isTransportFailure) return null;
-
-    return error?.message ?? null;
+    return thrownMessage(error) ?? null;
 }
 
 /**
@@ -2365,7 +2363,7 @@ export async function withdrawClaimOnBehalfHandler(
 /**
  * 신청 내용 수정 모달을 엽니다. (S15)
  *
- * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / reasonOptions)
+ * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / reasonOptions / chargeMethodOptions)
  * @param _context 액션 컨텍스트
  */
 export function openClaimRequestEditHandler(
@@ -2374,7 +2372,8 @@ export function openClaimRequestEditHandler(
         claimId?: number | string | null;
         reasonCode?: string | null;
         reasonDetail?: string | null;
-        reasonOptions?: Array<{ value: string; label: string }>;
+        reasonOptions?: Array<{ value: string; label: string; fault_type?: string | null }>;
+        chargeMethodOptions?: Array<{ value: string; label: string }>;
     }>,
     _context?: ActionContext,
 ): void {
@@ -2388,7 +2387,9 @@ export function openClaimRequestEditHandler(
             pathSegment: params.pathSegment ?? '',
             claimId: Number(params.claimId),
             reasonOptions: params.reasonOptions ?? [],
+            chargeMethodOptions: params.chargeMethodOptions,
         },
+        claimRequestEditChargeMethod: '',
         claimRequestEditReasonCode: params.reasonCode ?? '',
         claimRequestEditReasonDetail: params.reasonDetail ?? '',
     });
@@ -2398,7 +2399,7 @@ export function openClaimRequestEditHandler(
 /**
  * 신청 내용을 운영자가 고칩니다. (S15 — `PATCH admin/{세그먼트}/{id}`)
  *
- * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail)
+ * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / chargeMethod)
  * @param _context 액션 컨텍스트
  */
 export async function updateClaimRequestOnBehalfHandler(
@@ -2407,6 +2408,7 @@ export async function updateClaimRequestOnBehalfHandler(
         claimId?: number | string | null;
         reasonCode?: string | null;
         reasonDetail?: string | null;
+        chargeMethod?: string | null;
     }>,
     _context?: ActionContext,
 ): Promise<void> {
@@ -2429,6 +2431,8 @@ export async function updateClaimRequestOnBehalfHandler(
         const response = await G7Core.api.patch(base, {
             reason_code: params.reasonCode ?? null,
             reason_detail: params.reasonDetail ?? null,
+            // 청구가 새로 생길 때만 고른다 — 비었으면 보내지 않아 기록된 방식을 건드리지 않는다
+            ...(params.chargeMethod ? { charge_method: params.chargeMethod } : {}),
         });
 
         if (response?.success === false) {

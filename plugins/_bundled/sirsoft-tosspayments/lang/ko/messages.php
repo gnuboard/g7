@@ -29,6 +29,7 @@ return [
         'pg_failed' => '결제대행사와 통신하는 중 오류가 발생해 현금영수증을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     ],
     'settings_validation' => [
+        'live_client_key_required' => '실사용(운영) 모드에서는 라이브 클라이언트 키를 입력해 주세요.',
         'vbank_valid_hours_range' => '가상계좌 입금기한은 :min~:max시간(최대 90일) 사이여야 합니다.',
         'use_escrow_invalid' => '에스크로 사용 설정값이 올바르지 않습니다.',
     ],

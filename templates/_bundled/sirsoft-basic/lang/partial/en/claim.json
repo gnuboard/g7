@@ -130,6 +130,7 @@
       "points_first": "Points/Mileage First"
     },
     "no_request_permission": "You do not have permission to request a cancellation, return, or exchange. Please contact the seller.",
+    "period_expired": "Exchanges and returns are not available more than {{days}} days after delivery.",
     "no_cancel_permission": "You do not have permission to cancel orders, so items that would be cancelled right away cannot be requested. Please contact the seller."
   },
   "change_product": {
@@ -304,10 +305,10 @@
   "edit": {
     "title": "Edit request",
     "back": "Request",
-    "scope_notice": "Until the request is approved you can change the reason, details and attached photos. Items, quantities and the charge method cannot be changed.",
-    "scope_notice_exchange": "Until the request is approved you can change the reason, details, attached photos and the reshipment address. Items, exchange targets and the charge method cannot be changed.",
-    "charge_delta_more": "Changing the reshipment address recalculated the shipping fee. The following amount will be charged additionally.",
-    "charge_delta_less": "Changing the reshipment address recalculated the shipping fee. The following amount will be refunded.",
+    "scope_notice": "Until the request is approved you can change the reason, details and attached photos. Items, quantities and a charge method you already chose cannot be changed.",
+    "scope_notice_exchange": "Until the request is approved you can change the reason, details, attached photos and the reshipment address. Items, exchange targets and a charge method you already chose cannot be changed.",
+    "charge_delta_more": "Your changes recalculated the shipping fee. The following amount will be charged additionally.",
+    "charge_delta_less": "Your changes recalculated the shipping fee. The following amount will be refunded.",
     "refund_account_current": "Refund account on record",
     "refund_account_hint": "To change the account, enter it again below. Leave the fields blank to keep the account on record.",
     "save": "Save",

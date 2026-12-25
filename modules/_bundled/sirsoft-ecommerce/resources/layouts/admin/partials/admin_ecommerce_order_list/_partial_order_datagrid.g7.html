@@ -119,17 +119,17 @@
         <column field="product" header="$t:sirsoft-ecommerce.admin.order.column.product" width="auto" :sortable="false" :required="false">
           <cell>
             <div class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
-              <img data-if="{{row.first_option?.thumbnail_url}}" src="{{row.first_option?.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{row.first_option?.product_name}}" class="ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:object-cover ecommerce:flex-shrink-0 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700"/>
+              <img data-if="{{row.first_option?.thumbnail_url}}" src="{{row.first_option?.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:row.first_option?.product_name}}" class="ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:object-cover ecommerce:flex-shrink-0 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700"/>
               <div data-if="{{!row.first_option?.thumbnail_url}}" class="ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:flex-shrink-0 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex ecommerce:items-center ecommerce:justify-center">
                 <icon name="image" class="ecommerce-text-muted"/>
               </div>
               <div class="ecommerce:space-y-0.5 ecommerce:min-w-0">
                 <div class="ecommerce:font-medium">
-                  <a data-if="{{row.first_option?.product_code}}" class="ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:cursor-pointer" href="{{'/admin/ecommerce/products/' + row.first_option?.product_code + '/edit'}}" target="_blank">{{row.first_option?.product_name}}</a>
-                  <span data-if="{{!row.first_option?.product_code}}">{{row.first_option?.product_name}}</span>
+                  <a data-if="{{row.first_option?.product_code}}" class="ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:cursor-pointer" href="{{'/admin/ecommerce/products/' + row.first_option?.product_code + '/edit'}}" target="_blank">{{raw:row.first_option?.product_name}}</a>
+                  <span data-if="{{!row.first_option?.product_code}}">{{raw:row.first_option?.product_name}}</span>
                   <span data-if="{{row.options_count > 1}}" class="ecommerce-text-muted ecommerce:font-normal ecommerce:ml-1">$t:defer:sirsoft-ecommerce.admin.order.product.more|count={{row.options_count - 1}}</span>
                 </div>
-                <div data-if="{{row.first_option?.product_option_name}}" class="ecommerce-text-tertiary">{{row.first_option?.product_option_name}}</div>
+                <div data-if="{{row.first_option?.product_option_name}}" class="ecommerce-text-tertiary">{{raw:row.first_option?.product_option_name}}</div>
                 <!-- 추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2) -->
                 <div data-if="{{row.first_option?.additional_options_summary}}" class="ecommerce-text-tertiary ecommerce:text-xs">
                   <span>{{raw:row.first_option?.additional_options_summary?.label}}</span>
@@ -213,7 +213,7 @@
         <column comment="주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색(user_grade_snapshot). 지금 등급이 아니어서 등급 이름을 바꾸거나 지워도 주문 때 이름이 남는다. 비회원·등급 기능 전 주문은 null 이라 「-」" field="user_grade" header="$t:sirsoft-ecommerce.admin.order.column.user_grade" width="150px" :sortable="false" :required="false">
           <cell>
             <span data-if="{{!row.user_grade?.name}}" class="ecommerce-text-muted">-</span>
-            <grade-emblem data-type="composite" data-if="{{!!row.user_grade?.name}}" name="{{row.user_grade?.name}}" color="{{row.user_grade?.color}}" iconSpec="{{row.user_grade?.icon_spec}}" size="sm" namePlacement="right" nameClassName="ecommerce:text-xs"/>
+            <grade-emblem data-type="composite" data-if="{{!!row.user_grade?.name}}" name="{{raw:row.user_grade?.name}}" color="{{row.user_grade?.color}}" iconSpec="{{row.user_grade?.icon_spec}}" size="sm" namePlacement="right" nameClassName="ecommerce:text-xs"/>
           </cell>
         </column>
         <column comment="할인 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) 합을 음수로 표기한다(total_list_discount_amount). 할인이 없으면 「-」" field="discount" header="$t:sirsoft-ecommerce.admin.order.column.discount" width="110px" :sortable="false" :required="false">

@@ -22,7 +22,7 @@
       </on>
       <icon data-if="{{String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug)}}" name="check" class="text-xs"/>
       <span data-if="{{!String(query.label ?? '').split(',').filter((v) => v !== '').includes(labelChip.slug)}}" aria-hidden="true" class="inline-block size-2.5 rounded-full" style="background-color: {{(String(labelChip.color ?? '').length === 7 &amp;&amp; String(labelChip.color).startsWith('#') ? labelChip.color : '#6B7280')}}"/>
-      <span>{{labelChip.name}}</span>
+      <span>{{raw:labelChip.name}}</span>
     </button>
   </div>
 </partial>

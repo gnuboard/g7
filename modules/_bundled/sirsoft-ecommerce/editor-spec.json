@@ -17992,10 +17992,15 @@
                   "shippingFee": null,
                   "preview": {
                     "refund_total": 25000,
-                    "total_charge_amount": 3000
+                    "total_charge_amount": 3000,
+                    "adjustment": {
+                      "refund_points_amount": 5000
+                    }
                   },
                   "previewFormatted": {
                     "refund_total": "25,000원",
+                    "refund_amount": "20,000원",
+                    "refund_points_amount": "5,000원",
                     "total_charge_amount": "3,000원"
                   },
                   "previewLoading": false,
@@ -18609,6 +18614,80 @@
                   "status": "upcoming"
                 },
                 "timeSaleDeleting": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "타임세일 0원 판매 확인 창이 읽는 상품 이름(timeSaleZeroPriceNames) — 폼의 [저장] 이 담는 값이라 편집기에서는 이 상태로 채운다(다섯 개가 넘을 때의 나머지 개수까지 보이게 여섯 개).",
+        "scope": {
+          "kind": "modal",
+          "match": "time_sale_zero_price_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "timeSaleZeroPriceNames": [
+                  "면 양말",
+                  "울 양말",
+                  "발목 양말",
+                  "니삭스",
+                  "덧신",
+                  "수면 양말"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "기획전·회원등급의 0원 판매 확인 창이 읽는 상품 목록(zeroPriceDiscount) — 저장 응답(409)이 담는 값이라 편집기에서는 이 상태로 채운다(다섯 개가 넘을 때의 나머지 개수까지 보이게 여섯 개).",
+        "scope": {
+          "kind": "modal",
+          "match": "zero_price_discount_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "zeroPriceDiscount": {
+                  "products": [
+                    {
+                      "id": 1,
+                      "name": "면 양말"
+                    },
+                    {
+                      "id": 2,
+                      "name": "울 양말"
+                    },
+                    {
+                      "id": 3,
+                      "name": "발목 양말"
+                    },
+                    {
+                      "id": 4,
+                      "name": "니삭스"
+                    },
+                    {
+                      "id": 5,
+                      "name": "덧신"
+                    },
+                    {
+                      "id": 6,
+                      "name": "수면 양말"
+                    }
+                  ],
+                  "count": 6,
+                  "has_more": false
+                }
               }
             }
           }

@@ -368,6 +368,10 @@ return [
 
     // ChangeDetector 필드 라벨
     'fields' => [
+        'description' => '설명',
+        'channels' => '발송 채널',
+        'hooks' => '연결 훅',
+        'recipients' => '수신자',
         // User
         'name' => '이름',
         'nickname' => '닉네임',

@@ -538,7 +538,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-xl text-blue-600 dark:text-blue-400 flex-shrink-0"
+                                        "className": "text-base self-start text-blue-600 dark:text-blue-400 flex-shrink-0"
                                     }
                                 },
                                 {

@@ -43,6 +43,7 @@ effects:
   - personal_payment_list_filters_and_counts
   - personal_payment_permissions_enforced
   - personal_payment_bulk_actions
+  - settings_required_messages_are_plain  # 비운 칸의 거절 사유가 틀 문구가 아니라 고칠 내용을 말한다
   - personal_payment_setting_validation
   - personal_payment_notifications_declared_and_extracted
   - send_channels_lock_mail_without_email

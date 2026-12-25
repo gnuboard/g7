@@ -129,11 +129,13 @@
             }
         },
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "idp_edit_form",
             "type": "basic",
             "name": "Div",
             "dataKey": "idpForm",
             "props": {
+                "inert": "{{_local.isSavingIdp === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -3574,7 +3576,7 @@
                     "props": {
                         "type": "button",
                         "className": "sso-btn sso-btn-primary sso:text-sm",
-                        "disabled": "{{!_computed.canUpdate || _local.isSavingIdp}}"
+                        "disabled": "{{!_computed.canUpdate || !_computed.idpChanged || _local.isSavingIdp}}"
                     },
                     "children": [
                         {

@@ -166,4 +166,7 @@ return [
         'too_many_requests' => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
         'vbank_session_failed' => '가상계좌 결제를 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.',
     ],
+    'settings_validation' => [
+        'live_site_cd_required' => '실사용(운영) 모드에서는 라이브 사이트 코드를 입력해 주세요.',
+    ],
 ];

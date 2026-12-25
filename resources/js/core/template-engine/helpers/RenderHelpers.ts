@@ -29,6 +29,7 @@ import type { G7DevToolsInterface } from '../G7CoreGlobals';
 import { resolveRenderEnvironment } from './RenderEnvironment';
 import { applyResponsiveClassMerge } from './StyleHelpers';
 import { paramSourceOptions } from './translationParamSources';
+import { isUserEnteredValue } from './userEnteredValue';
 import { CellExtensionHost } from '../ExtensionIdScope';
 import type { RenderEnvironment } from './RenderEnvironment';
 import {
@@ -1070,9 +1071,27 @@ export function renderItemChildren(
   };
 
   /**
+   * 입력칸 값의 식을 번역 없이 해석합니다. 결과의 `raw:` 표식은 그리기 직전(`stripRawDeep(finalProps)`)에 걷힌다.
+   *
+   * @param value 해석 전 원문 (`{{…}}` 포함)
+   * @param context 항목 컨텍스트
+   * @returns 해석한 값
+   *
+   * @since engine-v1.103.2
+   */
+  const resolveUserEnteredValue = (value: string, context: Record<string, any>): any => {
+    const path = extractSingleBinding(value);
+    if (path === null) return stripRawDeep(bindingEngine.resolveBindings(value, context, { skipCache: true }));
+    return resolveValue(path.startsWith(RAW_PREFIX) ? value : `{{${RAW_PREFIX}${path}}}`, context);
+  };
+
+  /**
    * 컴포넌트 정의의 props를 해석
+   *
+   * 입력칸의 값(`isUserEnteredValue`)은 번역하지 않는다 — `raw:` 식과 같게 풀어, 그리기 직전에 표식만 걷는다 (engine-v1.103.2).
    */
   const resolveProps = (
+    componentName: string,
     props: Record<string, any> | undefined,
     context: Record<string, any>
   ): Record<string, any> => {
@@ -1080,7 +1099,9 @@ export function renderItemChildren(
 
     const resolved: Record<string, any> = {};
     for (const [key, value] of Object.entries(props)) {
-      resolved[key] = resolveValue(value, context);
+      resolved[key] = isUserEnteredValue(componentName, key, value)
+        ? resolveUserEnteredValue(value, context)
+        : resolveValue(value, context);
     }
     return resolved;
   };
@@ -1170,7 +1191,7 @@ export function renderItemChildren(
         : iterationFallbackKey;
 
       // props 해석 → classMap·구간 classMerge (DynamicRenderer 와 같은 순서, engine-v1.98.0)
-      const resolvedProps = applyCellClassOverlays(resolveProps(childDef.props, iterationContext), childDef, iterationContext, bindingEngine);
+      const resolvedProps = applyCellClassOverlays(resolveProps(childDef.name, childDef.props, iterationContext), childDef, iterationContext, bindingEngine);
 
       // actions 바인딩 (DynamicRenderer와 동일한 패턴)
       const finalProps = bindComponentActions(resolvedProps, actionsToBind(childDef.actions), iterationContext, {
@@ -1261,7 +1282,7 @@ export function renderItemChildren(
     // 확장점이 「컴포넌트를 찾을 수 없습니다」 로 통째로 버려진다(결제수단 배지).
     // @since engine-v1.73.0
     if ((childDef as { type?: string }).type === 'extension_point') {
-      const host = buildExtensionPointHostProps(resolveProps(childDef.props, effectiveContext));
+      const host = buildExtensionPointHostProps(resolveProps(childDef.name, childDef.props, effectiveContext));
       const injected = childDef.children && childDef.children.length > 0
         ? renderItemChildren(childDef.children as ComponentDefinition[], effectiveContext, componentMap, key, childOptions)
         : null;
@@ -1291,7 +1312,7 @@ export function renderItemChildren(
     }
 
     // props 해석 → classMap·구간 classMerge (DynamicRenderer 와 같은 순서, engine-v1.98.0)
-    const resolvedProps = applyCellClassOverlays(resolveProps(childDef.props, effectiveContext), childDef, effectiveContext, bindingEngine);
+    const resolvedProps = applyCellClassOverlays(resolveProps(childDef.name, childDef.props, effectiveContext), childDef, effectiveContext, bindingEngine);
 
     // actions 바인딩 (DynamicRenderer와 동일한 패턴)
     const finalProps = bindComponentActions(resolvedProps, actionsToBind(childDef.actions), effectiveContext, {

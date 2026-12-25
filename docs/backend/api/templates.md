@@ -1555,13 +1555,12 @@ HTTP/1.1 200
 
 **설명** 레이아웃 편집기 부팅용 자산 매니페스트(컴포넌트 IIFE JS / CSS URL)를 반환합니다. 비활성 템플릿도 편집할 수 있도록 활성 상태와 무관하게 빌드 산출물을 탐색하되 **설치본(`templates/{identifier}/dist/`)만** 봅니다. 설치본에 빌드가 없으면 배포 원본을 대신 쓰지 않고 `manifest_present=false`·빈 목록과 함께 재업데이트 안내 메시지를 돌려줍니다. `core.templates.layouts.edit` 권한이 필요합니다.
 
-> **7.2.2 — 꺼진 템플릿의 `js` 는 빈 목록입니다.** `js` 가 가리키는 공개 자산 라우트(`GET /api/templates/assets/{id}/js/components.iife.js`)는
-> 꺼진 템플릿에 규약 2파일(`templates/{identifier}/dist/settings/settings.css`·`settings.iife.js`)만 내주고 화면 부품 번들은 **반드시 404** 입니다.
-> 종전에는 그 404 날 주소를 내주어, 편집기가 받아 `<script src>` 로 주입하고 실패해 캔버스에 원인과 무관한 네트워크
-> 오류가 떴습니다. `<script src>` 는 Authorization 헤더를 실을 수 없어 이 번들만은 관리자 인증 경로로 옮길 수 없으므로,
-> 주소를 내지 않는 것으로 바꿨습니다. 빌드가 있으면 `manifest_present` 는 그대로 `true` 이고, `css`(관리자 전용
-> 엔드포인트)는 꺼진 템플릿도 그대로 내줍니다. 편집기는 정의 파일(아래 표의 `{kind}` 값 — components·editor-spec·lang)을
-> 관리자 인증 경로에서 받아 화면을 그립니다.
+> **꺼진 템플릿의 `js` (7.2.3)** — 켜진 템플릿과 같은 주소를 냅니다. 그 주소(`GET /api/templates/assets/{id}/…`)는 `<script src>` 로 받아
+> Authorization 헤더를 실을 수 없으므로, 이 응답이 **그 템플릿만의 편집기 자원 허가 쿠키** `g7_template_editor_{identifier}`(값 = 만료 시각 + 서명,
+> 경로 `/api/templates`, HttpOnly, 4시간)를 함께 굽습니다. 쿠키가 있으면 꺼진 템플릿의 부품 번들·글꼴·이미지를 `Cache-Control: private, no-store` 로
+> 내주고, 없거나 만료됐거나 다른 템플릿 것이면 종전처럼 404 입니다. 편집 권한이 없으면 이 응답 자체를 받지 못합니다. 쿠키는 코어 필수 저장 키로
+> 선언돼 있어 쿠키 동의 확장이 지우지 않습니다. 7.2.2 는 `js` 를 빈 목록으로 주어 꺼진 템플릿의 캔버스에 골격만 보였습니다.
+> 빌드가 없으면 켜짐 여부와 관계없이 `manifest_present=false` 와 빈 목록입니다.
 
 
 ### GET /api/admin/templates/{identifier}/editor/broadcast-catalog

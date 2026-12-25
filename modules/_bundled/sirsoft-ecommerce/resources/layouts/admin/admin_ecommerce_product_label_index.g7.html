@@ -99,7 +99,7 @@
             <div data-ref="product_labels_sortable" class="ecommerce:divide-y ecommerce:divide-gray-100 ecommerce:dark:divide-gray-700">
               <sortable source="{{_computed.labelRows ?? []}}" item-var="label" item-key="id" index-var="labelIdx" strategy="verticalList" handle="[data-drag-handle]"/>
               <item-template>
-                <div role="group" aria-label="{{$localized(label.name)}}" class="ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm">
+                <div role="group" aria-label="{{raw:$localized(label.name)}}" class="ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm">
                   <!-- 카드 — 첫 줄 손잡이·뱃지·사용 토글, 그 아래 주소 이름, 붙은 상품 수, 단추 줄 -->
                   <responsive on="portable" class="ecommerce:grid ecommerce:grid-cols-[1.5rem_minmax(0,1fr)_auto] ecommerce:items-center ecommerce:gap-x-3 ecommerce:gap-y-2 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-4 ecommerce:text-sm"/>
                   <div>
@@ -112,7 +112,7 @@
                   <div class="ecommerce:min-w-0">
                     <responsive on="portable" class-merge="ecommerce:col-start-2 ecommerce:row-start-1"/>
                     <!-- 라벨 칩 — 운영자 색은 바탕에만 쓰고 글자색은 Badge 가 바탕과 4.5 이상이 되도록 계산한다 -->
-                    <badge data-type="composite" size="md" customColor="{{label.color ?? '#6B7280'}}">{{$localized(label.name) ?? ''}}</badge>
+                    <badge data-type="composite" size="md" customColor="{{label.color ?? '#6B7280'}}">{{raw:$localized(label.name) ?? ''}}</badge>
                   </div>
                   <div class="ecommerce:min-w-0 ecommerce:break-all ecommerce:font-mono ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
                     <responsive on="portable" class="ecommerce:min-w-0 ecommerce:break-all ecommerce:col-start-2 ecommerce:col-span-2 ecommerce:row-start-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300"/>
@@ -125,7 +125,7 @@
                   </div>
                   <div class="ecommerce:flex ecommerce:items-center">
                     <responsive on="portable" class-merge="ecommerce:justify-end ecommerce:col-start-3 ecommerce:row-start-1"/>
-                    <toggle data-type="composite" size="sm" ariaLabel="{{$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}" checked="{{label.is_active === true}}" :awaitConfirmation="true" pending="{{_local.labelTogglingId === label.id}}" disabled="{{!_computed.canUpdateLabel || _local.labelTogglingId === label.id}}">
+                    <toggle data-type="composite" size="sm" ariaLabel="{{raw:$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}" checked="{{label.is_active === true}}" :awaitConfirmation="true" pending="{{_local.labelTogglingId === label.id}}" disabled="{{!_computed.canUpdateLabel || _local.labelTogglingId === label.id}}">
                     <on type="change">
                       <!-- 사용 켬/끔 — 끄면 사용자 화면의 뱃지와 그 라벨의 상품 목록이 사라진다(상품 연결은 남는다).
                            스위치는 누른다고 스스로 바뀌지 않고(`awaitConfirmation`) 다시 받은 서버 값으로만 바뀐다. 실패하면 원래 모양 그대로다. -->
@@ -154,15 +154,15 @@
                   </div>
                   <div class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1.5">
                     <responsive on="portable" class="ecommerce:col-span-3 ecommerce:row-start-4 ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700 ecommerce:pt-3"/>
-                    <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}" class="ecommerce-btn-group ecommerce:shrink-0">
-                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" title="{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === 0}}">
+                    <div role="group" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+                      <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" title="{{raw:$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === 0}}">
                         <on type="click">
                           <!-- 한 칸 위로 — 화면 순서만 바꾼다([순서 저장] 이 보낸다) -->
                           <set-state target="local" labelOrder="{{(_computed.labelRows ?? []).map((l, i, a) =&gt; (i === label._idx - 1 ? a[label._idx] : (i === label._idx ? a[label._idx - 1] : l)).id)}}"/>
                         </on>
                         <icon name="arrow-up" class="ecommerce:text-xs"/>
                       </button>
-                      <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" title="{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === (_computed.labelRows ?? []).length - 1}}">
+                      <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" title="{{raw:$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{!_computed.canUpdateLabel || label._idx === (_computed.labelRows ?? []).length - 1}}">
                         <on type="click">
                           <!-- 한 칸 아래로 -->
                           <set-state target="local" labelOrder="{{(_computed.labelRows ?? []).map((l, i, a) =&gt; (i === label._idx ? a[label._idx + 1] : (i === label._idx + 1 ? a[label._idx] : l)).id)}}"/>
@@ -170,7 +170,7 @@
                         <icon name="arrow-down" class="ecommerce:text-xs"/>
                       </button>
                     </div>
-                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!label.site_url}}">
+                    <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!label.site_url}}">
                       <on type="click">
                         <!-- 라벨 상품 목록 주소 복사 — 배너 링크·사이트 메뉴의 「주소 직접 입력」 칸에 붙여 넣는다 -->
                         <action handler="sirsoft-ecommerce.copyToClipboard" text="{{label.site_url ?? ''}}">
@@ -188,7 +188,7 @@
                       </on>
                       $t:sirsoft-ecommerce.admin.product_label.actions.copy_url
                     </button>
-                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!_computed.canUpdateLabel}}">
+                    <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap" disabled="{{!_computed.canUpdateLabel}}">
                       <on type="click">
                         <!-- 라벨 수정 창 — 지금 값을 작업본으로 옮겨 담는다(창은 별도 컨텍스트라 이 화면의 줄을 보지 못한다) -->
                         <sequence>
@@ -198,7 +198,7 @@
                       </on>
                       $t:sirsoft-ecommerce.admin.product_label.actions.edit
                     </button>
-                    <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{product_labels_admin?.data?.abilities?.can_delete !== true}}">
+                    <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{product_labels_admin?.data?.abilities?.can_delete !== true}}">
                       <on type="click">
                         <!-- 삭제 확인 창 — 상품에 붙어 있으면 서버가 거부하고 창이 그 사유를 보여 준다 -->
                         <sequence>

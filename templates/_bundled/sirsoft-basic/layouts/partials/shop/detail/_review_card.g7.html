@@ -4,14 +4,14 @@
 <partial description="후기 카드 (작성자·별점·옵션·본문·사진·판매자 답변)">
   <div class="p-4 mb-4 card-plain">
     <!-- 카드 헤더: 좌측(Avatar+이름+날짜) / 우측(별점) -->
-    <div class="flex items-start justify-between mb-3">
+    <div class="flex items-start justify-between gap-3 mb-3">
       <!-- 작성자 정보 -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 min-w-0">
         <!-- 작성자 표시 이름 — 회원 후기는 회원 이름, 회원 없이 등록된 후기(다른 쇼핑몰에서 이관)는 저장된 이름 그대로.
              author_name 이 없는 옛 응답(이커머스 1.4.0 미만)은 회원 이름으로 -->
         <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{raw:review.author_name ?? review.user?.name ?? '?'}}" avatar="{{review.user?.avatar ?? null}}" size="sm"/>
-        <div class="flex flex-col">
-          <span class="font-medium text-sm text-gray-900 dark:text-white">{{raw:review.author_name ?? review.user?.name}}</span>
+        <div class="flex flex-col min-w-0">
+          <span class="font-medium text-sm text-gray-900 dark:text-white wrap-anywhere">{{raw:review.author_name ?? review.user?.name}}</span>
           <span class="text-xs text-muted">{{review.created_at}}</span>
         </div>
       </div>
@@ -25,7 +25,7 @@
     <!-- 옵션 스냅샷 배지 (option_snapshot.option_values 배열에서 직접 표시) -->
     <div data-if="{{review.option_snapshot?.option_values?.length > 0}}" class="flex flex-wrap gap-1 mb-2">
       <span data-each="opt in {{review.option_snapshot?.option_values ?? []}}">
-        <span data-if="{{!(opt.key?.ko === '기본' &amp;&amp; opt.value?.ko === '기본')}}" class="inline-block text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">{{$localized(opt.key)}}: {{$localized(opt.value)}}</span>
+        <span data-if="{{!(opt.key?.ko === '기본' &amp;&amp; opt.value?.ko === '기본')}}" class="inline-block text-xs px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">{{raw:$localized(opt.key) + ': ' + $localized(opt.value)}}</span>
       </span>
     </div>
     <p data-if="{{review.content_mode !== 'html'}}" class="text-gray-700 dark:text-gray-300 mb-3 text-sm">{{raw:review.content}}</p>

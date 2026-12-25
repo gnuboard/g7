@@ -37,7 +37,7 @@
 | `HasDirectAssetUrl` | (규약) | - | - | - |
 | `MemberGrade` | `ecommerce_member_grades` | 17 | discountRules→GradeDiscountRule | - |
 | `MileageBalance` | `ecommerce_mileage_balances` | 9 | user→User | - |
-| `MileageTransaction` | `ecommerce_mileage_transactions` | 20 | user→User, order→Order, claimPayment→ClaimPayment, personalPayment→PersonalPayment, orderOption→OrderOption, grantedByUser→User, 외 1개 | - |
+| `MileageTransaction` | `ecommerce_mileage_transactions` | 21 | user→User, order→Order, claimPayment→ClaimPayment, personalPayment→PersonalPayment, orderOption→OrderOption, grantedByUser→User, 외 1개 | - |
 | `OptionStockAdjustment` | `ecommerce_option_stock_adjustments` | 5 | - | - |
 | `Order` | `ecommerce_orders` | 80 | user→User, options→OrderOption, firstOption→OrderOption, addresses→OrderAddress, shippingAddress→OrderAddress, billingAddress→OrderAddress, 외 11개 | SoftDeletes |
 | `OrderAddress` | `ecommerce_order_addresses` | 23 | order→Order | - |
@@ -86,7 +86,7 @@
 | `TimeSaleProduct` | `ecommerce_time_sale_products` | 9 | timeSale→TimeSale, product→Product | - |
 | `TimeSaleSubscription` | `ecommerce_time_sale_subscriptions` | 4 | timeSale→TimeSale, user→User | - |
 | `UserAddress` | `ecommerce_user_addresses` | 16 | user→User | - |
-| `UserGrade` | `ecommerce_user_grades` | 13 | user→User, grade→MemberGrade, pendingGrade→MemberGrade | - |
+| `UserGrade` | `ecommerce_user_grades` | 14 | user→User, grade→MemberGrade, pendingGrade→MemberGrade | - |
 | `UserGradeHistory` | `ecommerce_user_grade_histories` | 10 | - | - |
 | `UserGradeReward` | `ecommerce_user_grade_rewards` | 6 | - | - |
 <!-- @generated:models END -->
@@ -290,7 +290,7 @@
 
 ### 회원등급 · 판매가 할인 · 자동 적용 쿠폰 · 자동 구매확정 (1.5.0)
 
-**회원등급**: 등급 정의 `ecommerce_member_grades`(이름 다국어·순위 `rank`·배지 색·가입 등급 표시 `is_signup_default`·승급 조건·혜택 칸) + 회원별 현재 등급 `ecommerce_user_grades`(회원당 한 행, 고정 `locked`·`locked_until`, 승인 대기) + 변경 이력 `ecommerce_user_grade_histories`(이전·다음 등급 ID 와 동결한 이름, 사유 `reason_type` — Enum `GradeChangeReason`: promoted·demoted·manual·approved·approval_rejected·grade_deleted·lock_expired·initial, 변경자, 변경 때 실적) + 혜택 지급 기록 `ecommerce_user_grade_rewards`(정기 쿠폰·정기 적립금·승급 축하를 주기 키로 한 번만) + 등급 상시할인 규칙 `ecommerce_grade_discount_rules`(등급·대상·정액/정률·공통 조건).
+**회원등급**: 등급 정의 `ecommerce_member_grades`(이름 다국어·순위 `rank`·배지 색·가입 등급 표시 `is_signup_default`·승급 조건·혜택 칸) + 회원별 현재 등급 `ecommerce_user_grades`(회원당 한 행, 고정 `locked`·`locked_until`, 승인 대기, 강등을 예고한 산정일 `demotion_notified_for` — 같은 산정일은 한 번만 알림) + 변경 이력 `ecommerce_user_grade_histories`(이전·다음 등급 ID 와 동결한 이름, 사유 `reason_type` — Enum `GradeChangeReason`: promoted·demoted·manual·approved·approval_rejected·grade_deleted·lock_expired·initial, 변경자, 변경 때 실적) + 혜택 지급 기록 `ecommerce_user_grade_rewards`(정기 쿠폰·정기 적립금·승급 축하를 주기 키로 한 번만) + 등급 상시할인 규칙 `ecommerce_grade_discount_rules`(등급·대상·정액/정률·공통 조건).
 
 - **행이 없는 회원은 가입 등급이다.** 등급 행은 바뀔 때 생긴다 — 목록·필터·내보내기는 `COALESCE(ug.grade_id, 가입 등급 ID)` 로 읽는다.
 - 주문은 주문 당시 등급을 `ecommerce_orders.user_grade_id` 와 `user_grade_snapshot`(ID·이름·순위·배지 색·혜택 스냅숏)으로 남긴다. 등급 이름을 바꾸거나 지워도 과거 주문 표기는 그대로다.
@@ -442,7 +442,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 ## 마이그레이션
 
 <!-- @generated:migrations START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-마이그레이션 182개.
+마이그레이션 183개.
 
 | 파일 | 생성 테이블 | 변경 테이블 | down() |
 |---|---|---|---|
@@ -628,6 +628,7 @@ NULL 로 끊습니다(nullOnDelete 와 같은 결과를 명시적으로). 새 �
 | `2026_12_21_000001_change_price_adjustment_to_decimal_on_ecommerce_product_additional_option_values_table.php` | - | `ecommerce_product_additional_option_values` | ✅ |
 | `2026_12_22_000001_add_show_in_product_price_to_ecommerce_promotion_coupons_table.php` | - | `ecommerce_promotion_coupons` | ✅ |
 | `2026_12_22_000002_add_used_at_index_to_ecommerce_promotion_coupon_issues_table.php` | - | - | ✅ |
+| `2026_12_25_000001_add_expiry_notice_marks_to_ecommerce_tables.php` | - | `ecommerce_mileage_transactions`, `ecommerce_user_grades` | ✅ |
 <!-- @generated:migrations END -->
 
 <!-- @intent START -->

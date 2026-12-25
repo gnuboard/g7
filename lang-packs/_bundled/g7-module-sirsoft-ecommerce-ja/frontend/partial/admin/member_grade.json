@@ -324,6 +324,7 @@
     },
     "shipping_benefit_threshold": "送料無料の基準金額",
     "shipping_threshold_suffix": "以上で無料",
+    "shipping_threshold_hint": "条件付き送料無料の商品について、無料になる基準金額をこの金額に下げます。固定送料の商品には適用されません。",
     "shipping_benefit_overseas": "海外配送にも適用",
     "periodic_mileage": "定期ポイント",
     "periodic_cycle": "付与周期",

@@ -127,7 +127,7 @@
               <icon name="receipt" class="text-xl text-gray-700 dark:text-gray-300 flex-shrink-0"/>
               <h2 class="text-lg font-semibold text-gray-900 dark:text-white min-w-0 wrap-anywhere">
                 <responsive on="portable" class-merge="text-base"/>
-                {{personalPayment?.data?.title ?? ''}}
+                {{raw:personalPayment?.data?.title ?? ''}}
               </h2>
             </div>
             <p data-if="{{!!personalPayment?.data?.content}}" class="text-sm text-gray-700 dark:text-gray-300 mb-4 whitespace-pre-line break-words">
@@ -175,11 +175,11 @@
             <div data-ref="pp_mileage_login" data-if="{{personalPayment?.data?.mileage?.login_required === true}}" class="flex items-center justify-between gap-3">
               <responsive on="portable" class="flex flex-col items-start gap-3"/>
               <p class="text-sm text-gray-700 dark:text-gray-300">$t:shop.personal_payment.mileage.login_required</p>
-              <a href="/login?redirect={{location.pathname}}" class="btn btn-outline shrink-0 px-4 py-2 text-sm cursor-pointer">
+              <a href="/login?redirect={{route.path}}" class="btn btn-outline shrink-0 px-4 py-2 text-sm cursor-pointer">
                 <on type="click">
                   <!-- 로그인으로 — 지금 링크 주소를 `redirect` 로 실어 보내 로그인 뒤 이 화면으로 돌아오게 한다 -->
                   <navigate path="/login">
-                    <query redirect="{{location.pathname}}"/>
+                    <query redirect="{{route.path}}"/>
                   </navigate>
                 </on>
                 $t:shop.personal_payment.mileage.login
@@ -459,7 +459,7 @@
           <icon name="building-columns" class="text-xl text-blue-600 dark:text-blue-400"/>
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">$t:shop.personal_payment.deposit.title</h2>
         </div>
-        <p class="text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere">{{personalPayment?.data?.title ?? ''}}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere">{{raw:personalPayment?.data?.title ?? ''}}</p>
         <div class="space-y-2 text-sm">
           <div class="flex items-center justify-between gap-3">
             <span class="text-muted">$t:shop.personal_payment.deposit.bank</span>
@@ -508,7 +508,7 @@
             <icon name="circle-check" class="text-xl text-green-600 dark:text-green-400"/>
             <h2 data-ref="pp_paid_title" class="text-lg font-semibold text-gray-900 dark:text-white">{{personalPayment?.data?.status === 'refunded' ? $t('shop.personal_payment.paid.title_refunded') : (personalPayment?.data?.status === 'partial_refunded' ? $t('shop.personal_payment.paid.title_partial') : $t('shop.personal_payment.paid.title'))}}</h2>
           </div>
-          <p class="text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere">{{personalPayment?.data?.title ?? ''}}</p>
+          <p class="text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere">{{raw:personalPayment?.data?.title ?? ''}}</p>
           <div class="space-y-2 text-sm">
             <div class="flex items-center justify-between gap-3">
               <span class="text-muted">$t:shop.personal_payment.payment_number</span>
@@ -644,7 +644,7 @@
         <responsive on="portable" class="card-plain p-6 text-center"/>
         <icon name="clock" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">$t:shop.personal_payment.expired.title</h2>
-        <p class="text-sm text-muted mt-2 wrap-anywhere">{{personalPayment?.data?.title ?? ''}}</p>
+        <p class="text-sm text-muted mt-2 wrap-anywhere">{{raw:personalPayment?.data?.title ?? ''}}</p>
         <p class="text-sm text-gray-700 dark:text-gray-300 mt-2">$t:shop.personal_payment.expired.body</p>
       </div>
       <!-- 취소 — 운영자가 결제 전에 취소한 요청. 안내만. -->
@@ -652,7 +652,7 @@
         <responsive on="portable" class="card-plain p-6 text-center"/>
         <icon name="ban" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">$t:shop.personal_payment.cancelled.title</h2>
-        <p class="text-sm text-muted mt-2 wrap-anywhere">{{personalPayment?.data?.title ?? ''}}</p>
+        <p class="text-sm text-muted mt-2 wrap-anywhere">{{raw:personalPayment?.data?.title ?? ''}}</p>
         <p class="text-sm text-gray-700 dark:text-gray-300 mt-2">$t:shop.personal_payment.cancelled.body</p>
       </div>
     </container>

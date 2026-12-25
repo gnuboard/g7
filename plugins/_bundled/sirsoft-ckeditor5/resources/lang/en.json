@@ -110,7 +110,7 @@
             },
             "editor_height": {
                 "label": "Editor Height (px)",
-                "hint": "Set the minimum height of the editor in pixels. (200 ~ 2000 px)"
+                "hint": "Set the minimum height of the editor in pixels. (100 ~ 2000 px)"
             }
         },
         "guide": {

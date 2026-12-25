@@ -20,11 +20,21 @@
 - 같은 쿠폰을 겹쳐 적용했을 때의 안내(`coupon.duplicate_issue`)와 쿠폰 적용 점검 명령(`console.audit_coupon_applications`) 문구의 일본어 번역을 추가했습니다.
 - 등록되지 않은 입금 계좌로 주문했을 때의 안내(`order.dbank_account_not_registered`)의 일본어 번역을 추가했습니다.
 - 클레임 상세의 「복원될 쿠폰」 줄(`admin.claim.detail.settlement.restored_coupons_*`)과 주문 금액 점검 명령(`messages.console.audit_order_amounts`) 문구의 일본어 번역을 추가했습니다.
+- 회원등급·타임세일의 활동 로그 항목 이름, 쿠폰·할인·등급 폼의 입력 오류 문구, 클레임 추가 비용 결제 방법 안내, 구매확정 결과, 마일리지 기능이 꺼졌을 때의 안내 일본어 번역을 추가했습니다.
+- 개인결제 결제수단을 모두 비웠을 때의 안내(`validation.personal_payment.setting_methods_required`)의 일본어 번역을 추가했습니다.
+- 「반품 접수」 창의 결제수단·마일리지 환불 몫(`admin.order.claim_request.refund_split`)의 일본어 번역을 추가했습니다.
+- 환경설정의 자동 구매확정·쿠폰 만료 예고 일수, 본문 미디어 개수·크기 등 거절 사유에 쓰는 칸 이름 7개의 일본어 번역을 추가했습니다.
+- 판매 금액 0 확인 창, 쿠폰 발급 내역 만료일, 등급 무료배송 안내, 환불 실행 권한 안내, 판매가·정가 안내의 일본어 번역을 추가했습니다.
 
 ### Changed
 
+- 주문서 항목 삭제 창의 안내 문구를 실제 동작에 맞게 고쳤습니다.
+- 쿠폰 발급상태 「発行中止」를 화면마다 같은 말인 「発行中断」으로 바꿨습니다.
+- 활동 로그의 회원등급 항목 이름을 관리자 화면과 같은 「ランク」로 맞췄습니다.
 - 클레임 일괄 완료에서 제외되는 건수 안내(`admin.claim.complete.skipped_notice`)가 일본어에서도 제외 사유를 함께 보입니다.
 - 주문 알림의 결제 금액 옆에 판매가 할인 안내(`{sale_discount_note}`)가 일본어에서도 붙고, 구매확정 관리자 알림의 일본어 문구가 「注文が購入確定されました」와 확정 주체 표시로 바뀌었습니다.
+- 타임세일의 판매 금액 0 확인 창과 할인 없음 안내(`admin.time_sale.zero_price_modal`·`form.products.zero_price_notice`·`no_discount_notice`)의 일본어 번역을 추가했습니다.
+- 주문설정 「취소 가능 상태」 안내를 실제 동작에 맞게 고쳤습니다.
 
 ## [1.3.3] - 2026-12-16
 

@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Support\LocalizedValue;
+use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -50,7 +51,7 @@ class OrderStatementService
             $coupon = (float) $option->product_coupon_discount_amount + (float) $option->order_coupon_discount_amount;
             $lines[] = [
                 'product_name' => (string) (LocalizedValue::pick($option->product_name, $locale) ?? ''),
-                'option_name' => (string) (LocalizedValue::pick($option->option_value, $locale) ?? ''),
+                'option_name' => $this->optionLabel($option, $locale),
                 'quantity' => (int) $option->quantity,
                 'unit_price' => (float) $option->unit_price,
                 'sale_discount' => $sale,
@@ -109,6 +110,30 @@ class OrderStatementService
         ];
 
         return HookManager::applyFilters('sirsoft-ecommerce.order.filter_statement', $statement, $order);
+    }
+
+    /**
+     * 옵션 칸 글 — 옵션 값 뒤에 추가옵션 이름·직접 입력 글·1개당 추가금을 잇는다. 추가금은 단가에 들지 않고 금액에만 들어,
+     * 적지 않으면 단가 × 수량과 금액이 어긋나 보인다.
+     *
+     * @param  OrderOption  $option  주문상품
+     * @param  string  $locale  표시 언어
+     * @return string 「색상: 빨강, 각인: 축하 (+1,500)」 모양
+     */
+    private function optionLabel(OrderOption $option, string $locale): string
+    {
+        $labels = [(string) (LocalizedValue::pick($option->option_value, $locale) ?? '')];
+        foreach ((array) ($option->additional_options_snapshot ?? []) as $entry) {
+            $name = is_array($entry['name'] ?? null) ? (string) (LocalizedValue::pick($entry['name'], $locale) ?? '') : (string) ($entry['name'] ?? '');
+            // 구매자가 적은 글 — 한 칸에 이어 적으므로 태그와 줄바꿈을 걷는다
+            $text = Str::squish(strip_tags((string) ($entry['custom_text'] ?? '')));
+            $price = (float) ($entry['price_adjustment'] ?? 0);
+            $decimals = fmod($price, 1.0) === 0.0 ? 0 : 2;
+            $labels[] = implode(': ', array_filter([$name, $text], fn (string $part): bool => $part !== ''))
+                .($price > 0 ? ' (+'.number_format($price, $decimals).')' : '');
+        }
+
+        return implode(', ', array_filter($labels, fn (string $label): bool => trim($label) !== ''));
     }
 
     /**

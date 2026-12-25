@@ -97,7 +97,7 @@ class UserCouponControllerTest extends ModuleTestCase
                 'coupons',
             ],
         ]);
-        $this->assertIsArray($response->json('data.coupons'));
+        $this->assertIsArray($response->json('data.coupons.data'));
     }
 
     /**
@@ -683,5 +683,35 @@ class UserCouponControllerTest extends ModuleTestCase
 
         // Then: 401 Unauthorized
         $response->assertStatus(401);
+    }
+
+    /**
+     * 받은 뒤에 쿠폰의 유효기간 끝이 앞당겨지면 쿠폰함도 주문서처럼 만료로 본다.
+     *
+     * @scenario endpoint=index
+     *
+     * @effects coupon_box_follows_shortened_coupon_period
+     *
+     * @return void 반환값 없음
+     */
+    public function test_coupon_box_treats_shortened_coupon_period_as_expired(): void
+    {
+        $user = $this->createUser();
+        $shortened = $this->createCouponIssue($this->createCoupon(['valid_to' => Carbon::now()->subDay()]), $user->id);
+        $soon = $this->createCouponIssue($this->createCoupon(['valid_to' => Carbon::now()->addDays(3)]), $user->id);
+
+        $list = fn (string $status) => collect($this->actingAs($user)
+            ->getJson('/api/modules/sirsoft-ecommerce/user/coupons?status='.$status)
+            ->assertOk()
+            ->json('data.coupons.data'));
+
+        $available = $list('available');
+        $this->assertSame([$soon->id], $available->pluck('id')->all());
+        $this->assertSame(3, $available->first()['expires_in_days'], '남은 날은 앞당겨진 날짜로 센다');
+
+        $expired = $list('expired');
+        $this->assertSame([$shortened->id], $expired->pluck('id')->all());
+        $this->assertTrue($expired->first()['is_expired']);
+        $this->assertFalse($expired->first()['is_usable']);
     }
 }

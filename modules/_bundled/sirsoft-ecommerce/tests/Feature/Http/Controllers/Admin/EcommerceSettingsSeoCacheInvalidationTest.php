@@ -2,11 +2,14 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\Controllers\Admin;
 
+use App\Enums\SitemapGenerationMode;
 use App\Extension\HookListenerRegistrar;
 use App\Extension\HookManager;
+use App\Jobs\GenerateSitemapJob;
 use App\Listeners\CoreActivityLogListener;
 use App\Models\User;
 use App\Seo\Contracts\SeoCacheManagerInterface;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\EcommerceSettingsController;
@@ -116,6 +119,30 @@ class EcommerceSettingsSeoCacheInvalidationTest extends ModuleTestCase
 
         $this->assertSame('sirsoft-ecommerce', $identifier);
         $this->assertArrayHasKey('order_settings', $settings);
+    }
+
+    /**
+     * 검색엔진 제공 스위치를 바꾼 저장만 사이트맵 전체를 다시 만든다. (실패-먼저)
+     *
+     * 자동 생성은 저장된 주소 목록만 다시 쓰므로, 전체를 다시 만들지 않으면 끈 종류의 주소가 사이트맵에 남는다.
+     *
+     * @scenario actor=admin, save_path=bulk
+     *
+     * @effects sitemap_rebuilt_when_seo_toggle_changes
+     *
+     * @return void 반환값 없음
+     */
+    public function test_toggle_change_rebuilds_whole_sitemap(): void
+    {
+        Bus::fake([GenerateSitemapJob::class]);
+        $save = fn (array $seo) => $this->actingAs($this->adminUser)->putJson($this->apiBase, ['_tab' => 'seo', 'seo' => $seo])->assertOk();
+
+        $save(['seo_exhibition' => true]);
+        Bus::assertNotDispatched(GenerateSitemapJob::class);
+
+        $save(['seo_exhibition' => false]);
+        Bus::assertDispatched(GenerateSitemapJob::class, fn (GenerateSitemapJob $job): bool => $job->mode === SitemapGenerationMode::Full);
+        Bus::assertDispatchedTimes(GenerateSitemapJob::class, 1);
     }
 
     /**

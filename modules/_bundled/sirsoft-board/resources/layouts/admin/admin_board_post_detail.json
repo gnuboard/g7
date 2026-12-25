@@ -4,8 +4,8 @@
     "layout_name": "admin_board_post_detail",
     "extends": "_admin_base",
     "meta": {
-        "title": "{{post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
-        "description": "{{post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+        "title": "{{raw:post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
+        "description": "{{raw:post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
     },
     "data_sources": [
         {
@@ -99,8 +99,8 @@
                         "type": "composite",
                         "name": "PageHeader",
                         "props": {
-                            "title": "{{post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
-                            "description": "{{post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+                            "title": "{{raw:post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
+                            "description": "{{raw:post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
                         },
                         "children": [
                             {

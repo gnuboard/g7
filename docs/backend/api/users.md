@@ -567,7 +567,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | updated_count | integer | `1` | 역할 구성이 실제로 바뀐 회원 수 (이미 같은 상태인 회원은 제외) |
 | skipped_count | integer | `2` | 건너뛴 회원 수 |
-| skipped | array | `[{"uuid":"…","reason":"grade"},{"uuid":"…","reason":"scope"}]` | 건너뛴 회원과 사유 — `grade`(최고관리자 등 등급 상한), `scope`(권한 범위 밖), `last_admin`(마지막 관리자인 본인에게서 관리자 역할 제거), `last_role`(빼고 나면 역할이 하나도 남지 않는 회원) |
+| skipped | array | `[{"uuid":"…","reason":"grade"},{"uuid":"…","reason":"scope"}]` | 건너뛴 회원과 사유 — `grade`(최고관리자 등 등급 상한), `scope`(권한 범위 밖), `last_admin`(마지막 관리자인 본인에게서 관리자 역할 제거), `self_admin`(다른 관리자가 있어도 본인에게서 관리자 역할 제거), `last_role`(빼고 나면 역할이 하나도 남지 않는 회원) |
 | unchanged_count | integer | `1` | 이미 원하는 상태라 바뀌지 않은 회원 수 (변경·제외 어디에도 들지 않는다 — 고른 회원 수 = 변경 + 제외 + 변경 없음) |
 | unchanged | array | `[{"uuid":"…","reason":"already_assigned"}]` | 바뀌지 않은 회원과 사유 — `already_assigned`(추가할 역할을 이미 가짐), `not_assigned`(뺄 역할을 가지지 않음) |
 
@@ -607,7 +607,7 @@ HTTP/1.1 200
 
 **설명**
 
-회원 목록의 선택 일괄 작업 「역할 추가」「역할 제거」. 일괄 상태 변경과 같은 두 축으로 판정한다 — ① 권한 상승 상한: 고른 역할 중 하나라도 요청자가 부여할 수 없으면 아무것도 바꾸지 않고 403, ② 대상 필터: 등급 가드(최고관리자) → 권한 범위(scope) 순으로 걸러진 회원은 `skipped` 에 사유와 함께 돌려준다. 제거 모드에서 이번 요청으로 관리자가 한 명도 남지 않게 되면 요청자 본인은 `last_admin` 으로 건너뛰고, 빼고 나면 역할이 하나도 남지 않는 회원은 `last_role` 로 건너뛴다(회원 수정의 「역할을 하나 이상 선택」 규칙과 같다). 추가한 역할에는 `assigned_by`(요청자)·`assigned_at` 이 기록되고, 바뀐 회원마다 권한 캐시를 비우며 활동 로그 `user.bulk_roles` 를 남긴다. 요청 앞뒤로 `core.user.before_bulk_update_roles`·`core.user.after_bulk_update_roles` 가 발화한다. 같은 요청을 다시 보내도 행이 겹치지 않는다(`updated_count` 0). 제외가 있어도 응답은 200 이므로 `skipped_count` 를 함께 읽어야 한다.
+회원 목록의 선택 일괄 작업 「역할 추가」「역할 제거」. 일괄 상태 변경과 같은 두 축으로 판정한다 — ① 권한 상승 상한: 고른 역할 중 하나라도 요청자가 부여할 수 없으면 아무것도 바꾸지 않고 403, ② 대상 필터: 등급 가드(최고관리자) → 권한 범위(scope) 순으로 걸러진 회원은 `skipped` 에 사유와 함께 돌려준다. 제거 모드에서 이번 요청으로 관리자가 한 명도 남지 않게 되면 요청자 본인은 `last_admin` 으로, 다른 관리자가 남더라도 요청자 본인의 관리자 역할은 `self_admin` 으로 건너뛰고(스스로 관리자 화면에서 빠지지 않게), 빼고 나면 역할이 하나도 남지 않는 회원은 `last_role` 로 건너뛴다(회원 수정의 「역할을 하나 이상 선택」 규칙과 같다). 추가한 역할에는 `assigned_by`(요청자)·`assigned_at` 이 기록되고, 바뀐 회원마다 권한 캐시를 비우며 활동 로그 `user.bulk_roles` 를 남긴다. 요청 앞뒤로 `core.user.before_bulk_update_roles`·`core.user.after_bulk_update_roles` 가 발화한다. 같은 요청을 다시 보내도 행이 겹치지 않는다(`updated_count` 0). 제외가 있어도 응답은 200 이므로 `skipped_count` 를 함께 읽어야 한다.
 
 
 ### POST /api/admin/users/check-email

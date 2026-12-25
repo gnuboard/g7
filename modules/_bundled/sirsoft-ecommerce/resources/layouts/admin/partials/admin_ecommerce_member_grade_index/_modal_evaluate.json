@@ -339,7 +339,7 @@
                                                                 "scope": "row",
                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:font-normal ecommerce:text-left"
                                                             },
-                                                            "text": "{{g.localized_name}}"
+                                                            "text": "{{raw:g.localized_name}}"
                                                         },
                                                         {
                                                             "type": "basic",

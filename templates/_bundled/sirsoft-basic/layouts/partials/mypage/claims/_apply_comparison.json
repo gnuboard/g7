@@ -1111,7 +1111,7 @@
                                                     "props": {
                                                         "className": "min-w-0 break-keep"
                                                     },
-                                                    "text": "{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                                    "text": "{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -1149,7 +1149,7 @@
                                                     "props": {
                                                         "className": "min-w-0 break-keep"
                                                     },
-                                                    "text": "{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                                    "text": "{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -1598,7 +1598,7 @@
                                                     "props": {
                                                         "className": "min-w-0 break-keep"
                                                     },
-                                                    "text": "{{coupon.coupon_name ?? ''}}"
+                                                    "text": "{{raw:coupon.coupon_name ?? ''}}"
                                                 }
                                             ]
                                         },

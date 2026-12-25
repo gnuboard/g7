@@ -142,7 +142,8 @@
       "cancel": "Cancelled",
       "delete": "Deleted",
       "extend": "Due date extended"
-    }
+    },
+    "editor_label": "Personal payment row action"
   },
   "bulk": {
     "selected_count": "{{count}} selected",

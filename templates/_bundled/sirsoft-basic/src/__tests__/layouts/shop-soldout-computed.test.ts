@@ -131,7 +131,7 @@ describe('상품상세 옵션 품절 표시 — computed 인라인 방식', () =
       opt({ 색상: '빨강' }, false),
       opt({ 색상: '파랑' }, true),
     ]);
-    const result = engine.evaluateExpression(OPTIONS_EXPR, {
+    const result = engine.evaluateExpression(OPTIONS_EXPR.replace(/^raw:/, ''), {
       group: colorGroup,
       groupIndex: 0,
       product: { data: { option_groups: [colorGroup] } },
@@ -147,7 +147,7 @@ describe('상품상세 옵션 품절 표시 — computed 인라인 방식', () =
   // @scenario case=c05
   // @effects sold_out_option_choices_disabled
   it('_purchase_card.json select options: computed 부재 시 평문 폴백(품절 표시 없이 깨지지 않음)', () => {
-    const result = engine.evaluateExpression(OPTIONS_EXPR, {
+    const result = engine.evaluateExpression(OPTIONS_EXPR.replace(/^raw:/, ''), {
       group: colorGroup,
       groupIndex: 0,
       product: { data: { option_groups: [colorGroup] } },

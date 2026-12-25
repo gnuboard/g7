@@ -73,7 +73,7 @@
           <span>$t:admin.schedules.form.label</span>
           <span data-if="{{!_global.selectedSchedule?.is_owned}}" class="text-red-500 ml-1">*</span>
         </label>
-        <multilingual-input data-type="composite" data-ref="schedule_label_input" name="label" value="{{_global.scheduleForm?.label ?? {} }}" layout="tabs" placeholder="$t:admin.schedules.form.label_placeholder" :maxLength="255" required="{{!_global.selectedSchedule?.is_owned}}" error="{{(_global.scheduleFormErrors?.label ?? Object.entries(_global.scheduleFormErrors ?? {}).find(([k]) => k.startsWith('label.'))?.[1])?.[0] ?? ''}}">
+        <multilingual-input data-type="composite" data-ref="schedule_label_input" name="label" value="{{raw:_global.scheduleForm?.label ?? {} }}" layout="tabs" placeholder="$t:admin.schedules.form.label_placeholder" :maxLength="255" required="{{!_global.selectedSchedule?.is_owned}}" error="{{(_global.scheduleFormErrors?.label ?? Object.entries(_global.scheduleFormErrors ?? {}).find(([k]) => k.startsWith('label.'))?.[1])?.[0] ?? ''}}">
           <on type="change">
             <!-- 작업명(다국어). 언어 탭마다 값이 쌓인다 — 객체 통째로 전역에 담는다. 화면 표시는 지금 언어 → 기본 언어 → 식별자 순이다. -->
             <set-state target="global" scheduleForm.label="{{$event.target.value}}"/>
@@ -82,7 +82,7 @@
       </div>
       <div data-ref="schedule_form_description_field">
         <label class="form-label">$t:admin.schedules.form.description</label>
-        <multilingual-input data-type="composite" data-ref="schedule_description_input" name="description" value="{{_global.scheduleForm?.description ?? {} }}" layout="tabs" placeholder="$t:admin.schedules.form.description_placeholder" :maxLength="1000" inputType="textarea" :rows="2" error="{{(_global.scheduleFormErrors?.description ?? Object.entries(_global.scheduleFormErrors ?? {}).find(([k]) => k.startsWith('description.'))?.[1])?.[0] ?? ''}}">
+        <multilingual-input data-type="composite" data-ref="schedule_description_input" name="description" value="{{raw:_global.scheduleForm?.description ?? {} }}" layout="tabs" placeholder="$t:admin.schedules.form.description_placeholder" :maxLength="1000" inputType="textarea" :rows="2" error="{{(_global.scheduleFormErrors?.description ?? Object.entries(_global.scheduleFormErrors ?? {}).find(([k]) => k.startsWith('description.'))?.[1])?.[0] ?? ''}}">
           <on type="change">
             <!-- 설명(다국어). 작업명과 같이 객체 통째로 담는다. -->
             <set-state target="global" scheduleForm.description="{{$event.target.value}}"/>

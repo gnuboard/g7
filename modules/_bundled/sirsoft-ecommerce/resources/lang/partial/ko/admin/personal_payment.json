@@ -142,7 +142,8 @@
       "cancel": "취소했습니다",
       "delete": "삭제했습니다",
       "extend": "기한을 연장했습니다"
-    }
+    },
+    "editor_label": "개인결제 행 작업 확인"
   },
   "bulk": {
     "selected_count": "{{count}}건 선택",

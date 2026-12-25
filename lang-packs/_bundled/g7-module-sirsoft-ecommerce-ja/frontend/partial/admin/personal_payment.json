@@ -142,7 +142,8 @@
       "cancel": "取り消しました",
       "delete": "削除しました",
       "extend": "期限を延長しました"
-    }
+    },
+    "editor_label": "個人決済の行操作の確認"
   },
   "bulk": {
     "selected_count": "{{count}}件選択",

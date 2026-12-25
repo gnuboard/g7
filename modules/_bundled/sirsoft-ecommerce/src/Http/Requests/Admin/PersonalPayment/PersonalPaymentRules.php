@@ -81,6 +81,18 @@ trait PersonalPaymentRules
     }
 
     /**
+     * 조건부 필수 안내 — 기본 문구는 고른 값의 내부 이름(limited·member …)을 그대로 보인다.
+     *
+     * @return array<string, string> 문구
+     */
+    public function messages(): array
+    {
+        return [
+            'user_uuid.required_if' => __('sirsoft-ecommerce::validation.personal_payment.member_required'),
+        ];
+    }
+
+    /**
      * 사용자 정의 속성 이름을 반환합니다.
      *
      * @return array<string, string> 속성 이름

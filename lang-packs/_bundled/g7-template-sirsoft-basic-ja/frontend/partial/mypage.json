@@ -575,6 +575,7 @@
   "coupons": {
     "tabs": {
       "available": "使用可能",
+      "upcoming": "使用予定",
       "used": "使用済み",
       "expired": "期限切れ"
     },
@@ -587,12 +588,14 @@
     "scope_categories": "特定カテゴリ: {{names}}",
     "and_more": "ほか{{count}}件",
     "combinable": "併用可能",
+    "starts_from": "{{date}} から使用可能",
     "expires_until": "有効期限 {{date}} まで",
     "no_expiry": "期限なし",
     "used_info": "使用日 {{date}} · 注文番号 {{order}}",
     "dday_today": "本日まで",
     "empty": {
       "available": "使用できるクーポンはありません",
+      "upcoming": "使用予定のクーポンはありません",
       "used": "使用したクーポンはありません",
       "expired": "期限切れのクーポンはありません"
     },
@@ -677,6 +680,7 @@
     "earn_bonus_fixed": "追加積立 {{value}}",
     "shipping_free": "送料無料",
     "shipping_threshold": "{{amount}}以上で送料無料",
+    "shipping_threshold_note": "金額条件の送料無料は、条件付き送料無料の商品にのみ適用されます。固定送料の商品には送料がかかります。",
     "locked_notice": "管理者が指定したランクのため、実績に関係なく維持されます。",
     "top_grade": "現在獲得できる最高のランクです。",
     "until_next": "{{grade}} ランクまで",

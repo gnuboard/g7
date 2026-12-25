@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use App\Helpers\TimezoneHelper;
+use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -171,10 +172,20 @@ class MileageBalanceRepository implements MileageBalanceRepositoryInterface
     /**
      * {@inheritdoc}
      */
-    public function getExpiringTargets(?int $limit = null): Collection
+    public function getExpiringTargets(Carbon $from, Carbon $to, ?int $limit = null): Collection
     {
+        $balances = (new MileageBalance)->getTable();
+        $lots = (new MileageTransaction)->getTable();
+
         $query = MileageBalance::query()
             ->with('user')
+            // 아직 알리지 않은 적립 묶음이 하나라도 있는 회원만 — 같은 묶음을 날마다 알리지 않는다
+            ->whereExists(MileageTransaction::query()
+                ->selectRaw('1')
+                ->whereColumn($lots.'.user_id', $balances.'.user_id')
+                ->whereColumn($lots.'.currency', $balances.'.currency')
+                ->unnotifiedExpiringBetween($from, $to)
+                ->toBase())
             ->where('expiring_soon', '>', 0)
             ->whereNotNull('expiring_date')
             ->orderBy('expiring_date', 'asc');

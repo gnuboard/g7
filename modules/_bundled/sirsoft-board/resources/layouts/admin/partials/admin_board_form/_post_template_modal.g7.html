@@ -8,7 +8,7 @@
           <span>$t:sirsoft-board.admin.form.post_templates.fields.name</span>
           <span class="board-text-required">*</span>
         </label>
-        <multilingual-input data-type="composite" data-ref="post_template_name_input" data-testid="board-form-post-template-name" layout="tabs" value="{{_global.postTemplateEdit?.name ?? {} }}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.name" :maxLength="100" :required="true" error="{{_global.postTemplateEdit?.errors?.name?.[0] ?? ''}}">
+        <multilingual-input data-type="composite" data-ref="post_template_name_input" data-testid="board-form-post-template-name" layout="tabs" value="{{raw:_global.postTemplateEdit?.name ?? {} }}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.name" :maxLength="100" :required="true" error="{{_global.postTemplateEdit?.errors?.name?.[0] ?? ''}}">
           <on event="onChange">
             <!-- 다국어 상자는 바뀐 전체 값을 돌려준다 — 그대로 담고 그 칸의 오류만 지운다 -->
             <set-state target="global" postTemplateEdit.name="{{$args[0]?.target?.value ?? _global.postTemplateEdit?.name}}" postTemplateEdit.errors="{{Object.fromEntries(Object.entries(_global.postTemplateEdit?.errors ?? {}).filter(([k]) => k !== 'name' &amp;&amp; !k.startsWith('name.')))}}"/>
@@ -113,7 +113,7 @@
           </on>
           <span>$t:sirsoft-board.common.cancel</span>
         </button>
-        <button data-ref="post_template_save" data-testid="board-form-post-template-save" type="button" disabled="{{_global.postTemplateEdit?.isSaving === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
+        <button :lockRepeatClick="true" data-ref="post_template_save" data-testid="board-form-post-template-save" type="button" disabled="{{_global.postTemplateEdit?.isSaving === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
           <on type="click">
             <!-- 저장 — id 가 있으면 수정(PUT), 없으면 추가(POST). 성공하면 창을 닫고 표를 다시 읽는다.
               실패하면 창을 열어 둔 채 칸 아래 오류를 보인다(입력을 다시 받게). -->

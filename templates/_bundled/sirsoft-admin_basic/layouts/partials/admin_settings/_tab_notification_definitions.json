@@ -662,6 +662,9 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
+                                                                                    "props": {
+                                                                                        "className": "wrap-anywhere"
+                                                                                    },
                                                                                     "text": "{{v.key}}"
                                                                                 },
                                                                                 {

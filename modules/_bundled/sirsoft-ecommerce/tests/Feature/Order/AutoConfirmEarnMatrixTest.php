@@ -167,7 +167,8 @@ class AutoConfirmEarnMatrixTest extends ModuleTestCase
         $this->assertEarnMatchesRecalc($order, $recalc, $case);
         $expectedEarn = [];
         foreach ($recalc->items as $item) {
-            $base = (int) floor($item->finalAmount * self::BASE_RATE / 100);
+            // 비회원 주문은 적립 대상이 아니라 예정액도 0 이다
+            $base = $isGuest ? 0 : (int) floor($item->finalAmount * self::BASE_RATE / 100);
             $extra = $bonus ? (int) floor($item->finalAmount * self::GRADE_BONUS_RATE / 100) : 0;
             $this->assertSame($base + $extra, (int) $item->pointsEarning, "[{$case}] 줄 {$item->productOptionId} 적립 = 기본 {$base} + 등급 {$extra}");
             $this->assertSame($extra === 0 ? null : $extra, $item->metadata['grade_earn_bonus']['amount'] ?? null, "[{$case}] 줄 {$item->productOptionId} 등급 적립 메타");
@@ -177,7 +178,11 @@ class AutoConfirmEarnMatrixTest extends ModuleTestCase
         }
         foreach ($live as $o) {
             $expectedEarn[$o->id] = (float) $order->options->firstWhere('id', $o->id)->subtotal_earned_points_amount;
-            $this->assertGreaterThan(0, $expectedEarn[$o->id], "[{$case}] 주문상품 {$o->id} 적립 예정 > 0");
+            if ($isGuest) {
+                $this->assertSame(0.0, $expectedEarn[$o->id], "[{$case}] 비회원 주문상품 {$o->id} 적립 예정 0");
+            } else {
+                $this->assertGreaterThan(0, $expectedEarn[$o->id], "[{$case}] 주문상품 {$o->id} 적립 예정 > 0");
+            }
         }
 
         $confirms = [];

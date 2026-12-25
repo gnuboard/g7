@@ -38,7 +38,7 @@
                     </on>
                     <span>$t:sirsoft-board.admin.posts.detail.cancel</span>
                   </button>
-                  <button type="button" class="board-btn board-btn-primary board-btn-sm" disabled="{{post?.data?.abilities?.can_write_comments !== true || _local.replySubmitting === true}}">
+                  <button :lockRepeatClick="true" type="button" class="board-btn board-btn-primary board-btn-sm" disabled="{{post?.data?.abilities?.can_write_comments !== true || _local.replySubmitting === true}}">
                     <on type="click">
                       <!-- 답글 등록 — 부모 댓글의 id 와 그보다 한 단 깊은 깊이를 함께 보낸다. 성공하면 글 전체를 다시 읽어 새 답글이 제자리(부모 아래)에 끼워지게 한다 -->
                       <sequence if="{{_local.replySubmitting !== true}}">
@@ -84,7 +84,7 @@
               </on>
             </textarea>
             <div class="board:flex board:justify-end board:mt-2">
-              <button type="button" class="board:px-4 board:py-2 board:text-sm board:bg-gray-800 board:dark:bg-gray-700 board:text-white board:rounded-lg board:hover:bg-gray-900 board:dark:hover:bg-gray-600 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{post?.data?.abilities?.can_write_comments !== true || _local.commentSubmitting === true}}">
+              <button :lockRepeatClick="true" type="button" class="board:px-4 board:py-2 board:text-sm board:bg-gray-800 board:dark:bg-gray-700 board:text-white board:rounded-lg board:hover:bg-gray-900 board:dark:hover:bg-gray-600 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{post?.data?.abilities?.can_write_comments !== true || _local.commentSubmitting === true}}">
                 <on type="click">
                   <!-- 새 댓글 등록 — 부모가 없으므로 답글과 달리 `parent_id`·`depth` 를 보내지 않는다. 성공하면 입력칸을 비운다(답글 쪽은 칸 자체가 닫히므로 비우는 자리가 다르다) -->
                   <sequence if="{{_local.commentSubmitting !== true}}">

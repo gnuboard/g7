@@ -1,0 +1,13 @@
+feature: 거래명세서의 긴 공급자·공급받는 자 값
+
+description: |
+  띄어쓰기 없이 긴 상호·주소·주문자 이름도 값 칸 안에서 줄이 바뀌어, 휴대폰 화면이 옆으로 밀리지 않는다.
+
+axes:
+  block: [supplier, receiver]
+
+effects:
+  - long_party_value_wraps
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-order-statement-long-values.test.ts

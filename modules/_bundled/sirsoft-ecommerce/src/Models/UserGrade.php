@@ -34,6 +34,7 @@ class UserGrade extends Model
         'pending_metrics',
         'metrics',
         'evaluated_at',
+        'demotion_notified_for',
     ];
 
     protected $casts = [
@@ -49,6 +50,7 @@ class UserGrade extends Model
         'pending_metrics' => 'array',
         'metrics' => 'array',
         'evaluated_at' => 'datetime',
+        'demotion_notified_for' => 'date',
     ];
 
     /**

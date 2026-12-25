@@ -1,0 +1,15 @@
+feature: 회원 고르기 칸의 이름표
+
+description: |
+  회원 이메일을 볼 권한이 없는 관리자의 화면에서, 게시판 관리자·담당자·그룹·일괄 지정 칸의 회원 이름표에
+  「(null)」이 붙지 않고 이름만 보인다. 볼 권한이 있으면 종전처럼 이메일이 함께 보인다.
+
+axes:
+  viewer: [without_email_permission, with_email_permission]
+
+effects:
+  - member_label_omits_missing_email
+  - every_member_label_field_is_checked   # 이름표 식 5곳을 빠짐없이 찾아 잰다
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-member-label-without-email.test.ts

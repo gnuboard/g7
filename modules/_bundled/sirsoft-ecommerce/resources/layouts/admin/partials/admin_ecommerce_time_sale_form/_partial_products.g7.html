@@ -110,7 +110,7 @@
               <div data-if="{{!_computed.isReadOnly}}" :data-drag-handle="true" aria-hidden="true" data-testid="time-sale-product-drag-handle-{{tsp.product_id}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:justify-center ecommerce:w-5 ecommerce:h-8 ecommerce:shrink-0 ecommerce:cursor-grab ecommerce:touch-none ecommerce:text-gray-400 ecommerce:hover:text-gray-600 ecommerce:dark:text-gray-500 ecommerce:dark:hover:text-gray-300">
                 <icon name="grip-vertical" class="ecommerce:text-sm"/>
               </div>
-              <input type="checkbox" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.check_row', { name: tsp.name })}}" class="ecommerce-checkbox" checked="{{(_local.ui?.productChecks ?? []).includes(tsp.product_id)}}" disabled="{{_computed.isReadOnly}}">
+              <input type="checkbox" :autoBinding="false" aria-label="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.check_row', { name: tsp.name })}}" class="ecommerce-checkbox" checked="{{(_local.ui?.productChecks ?? []).includes(tsp.product_id)}}" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 줄 체크 — 일괄 적용·선택 빼기의 대상이다 -->
                   <set-state target="local" ui.productChecks="{{$event.target.checked ? [...(_local.ui?.productChecks ?? []), tsp.product_id] : (_local.ui?.productChecks ?? []).filter(id =&gt; id !== tsp.product_id)}}"/>
@@ -121,13 +121,16 @@
                 <icon name="image" class="ecommerce-text-muted"/>
               </div>
               <div class="ecommerce:flex-1 ecommerce:min-w-0">
-                <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{tsp.name}}</span>
+                <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{raw:tsp.name}}</span>
                 <!-- 판매가와 할인 뒤 예상 금액(→ 약 …)은 같은 줄에 둔다 — 값 칸 아래에 두면 그 칸만 높아져 옆 최대 할인액·수량 칸과 세로 정렬이 어긋난다 -->
                 <div data-ref="time_sale_product_price_line_{{tsp._pi}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-x-1 ecommerce:text-xs ecommerce-text-muted">
                   <span>{{tsp.product_code}} · $t:sirsoft-ecommerce.admin.time_sale.form.products.selling_price|amount={{tsp.selling_price != null ? Number(tsp.selling_price).toLocaleString() : '-'}}</span>
-                  <span data-if="{{tsp._lt === 'rate' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_rate != null}}" data-ref="time_sale_rate_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.floor(Number(tsp.selling_price) * (1 - Number(tsp.discount_rate) / 100)).toLocaleString()}}</span>
-                  <span data-if="{{tsp._lt === 'fixed' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_amount != null}}" data-ref="time_sale_fixed_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.max(0, Math.floor(Number(tsp.selling_price) - Number(tsp.discount_amount))).toLocaleString()}}</span>
+                  <span data-if="{{tsp._lt === 'rate' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_rate != null}}" data-ref="time_sale_rate_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.floor(Number(tsp.selling_price) - Math.min(Number(tsp.selling_price) * Number(tsp.discount_rate) / 100, Number(tsp.max_discount_amount) &gt; 0 ? Number(tsp.max_discount_amount) : Number(tsp.selling_price))).toLocaleString()}}</span>
+                  <span data-if="{{tsp._lt === 'fixed' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.discount_amount != null}}" data-ref="time_sale_fixed_preview_{{tsp._pi}}" class="ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.max(0, Math.floor(Number(tsp.selling_price) - Math.min(Number(tsp.discount_amount), Number(tsp.max_discount_amount) &gt; 0 ? Number(tsp.max_discount_amount) : Number(tsp.selling_price)))).toLocaleString()}}</span>
                 </div>
+                <!-- 0원 판매·할인 없음 안내 — 저장은 막지 않는다(0원은 저장 때 확인 창이 한 번 더 묻는다) -->
+                <span data-if="{{(_computed.zeroPriceProducts ?? []).some(p =&gt; p.product_id === tsp.product_id)}}" data-ref="time_sale_zero_price_notice_{{tsp._pi}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.zero_price_notice</span>
+                <span data-if="{{tsp._lt === 'price' &amp;&amp; tsp.selling_price != null &amp;&amp; tsp.sale_price != null &amp;&amp; Number(tsp.sale_price) &gt;= Number(tsp.selling_price) &amp;&amp; Number(tsp.selling_price) &gt; 0}}" data-ref="time_sale_no_discount_notice_{{tsp._pi}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.time_sale.form.products.no_discount_notice</span>
                 <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.product_id']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.product_id']?.[0] ?? ''}}</span>
               </div>
               <!-- 값 칸 묶음 — 저장 오류는 왼쪽 상품 정보가 아니라 틀린 칸 바로 아래에 둔다. 오류가 있는 줄만 위로 맞춰(줄 class) 입력칸끼리 높이가 어긋나지 않게 한다 -->
@@ -183,15 +186,15 @@
                 </input>
                 <span data-if="{{!!_local.errors?.['products.' + tsp._pi + '.quota']}}" class="ecommerce-form-error-xs ecommerce:block">{{_local.errors?.['products.' + tsp._pi + '.quota']?.[0] ?? ''}}</span>
               </div>
-              <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.order_group', { name: tsp.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
-                <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === 0}}">
+              <div role="group" aria-label="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.order_group', { name: tsp.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+                <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" title="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === 0}}">
                   <on type="click">
                     <!-- 한 칸 위로 — 진열 순서를 맞바꾼다 -->
                     <set-state target="local" form.products="{{(_local.form?.products ?? []).map((p, i, a) =&gt; i === tsp._pi - 1 ? a[tsp._pi] : (i === tsp._pi ? a[tsp._pi - 1] : p))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
                   </on>
                   <icon name="arrow-up" class="ecommerce:text-xs"/>
                 </button>
-                <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === (_local.form?.products ?? []).length - 1}}">
+                <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" title="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || tsp._pi === (_local.form?.products ?? []).length - 1}}">
                   <on type="click">
                     <!-- 한 칸 아래로 -->
                     <set-state target="local" form.products="{{(_local.form?.products ?? []).map((p, i, a) =&gt; i === tsp._pi ? a[tsp._pi + 1] : (i === tsp._pi + 1 ? a[tsp._pi] : p))}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>
@@ -199,7 +202,7 @@
                   <icon name="arrow-down" class="ecommerce:text-xs"/>
                 </button>
               </div>
-              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" title="{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" class="ecommerce-btn ecommerce-btn-icon" disabled="{{_computed.isReadOnly}}">
+              <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" title="{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}" class="ecommerce-btn ecommerce-btn-icon" disabled="{{_computed.isReadOnly}}">
                 <on type="click">
                   <!-- 빼기 — 이 줄만 뺀다(체크도 함께 지운다. 저장해야 반영) -->
                   <set-state target="local" form.products="{{(_local.form?.products ?? []).filter(p =&gt; p.product_id !== tsp.product_id)}}" ui.productChecks="{{(_local.ui?.productChecks ?? []).filter(id =&gt; id !== tsp.product_id)}}" errors="{{Object.keys(_local.errors ?? []).some(k => !k.startsWith('products.') &amp;&amp; _local.errors[k]) ? Object.fromEntries(Object.keys(_local.errors).map(k => [k, k.startsWith('products.') ? null : _local.errors[k]])) : null}}" :hasChanges="true"/>

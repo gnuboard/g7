@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Models\MileageBalance;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
 /**
@@ -96,5 +97,57 @@ class NotifyExpiringMileageCommandTest extends ModuleTestCase
         Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
 
         $this->assertSame(['2026-12-31'], $captured);
+    }
+
+    /**
+     * 같은 적립 묶음은 한 번만 알리고, 새 묶음과 만료일을 옮긴 묶음은 다시 알린다.
+     *
+     * @scenario surface=mileage_expiry_notice_once
+     *
+     * @effects mileage_expiry_notice_is_sent_once_per_lot
+     *
+     * @return void 반환값 없음
+     */
+    public function test_each_lot_is_announced_once(): void
+    {
+        config(['app.default_user_timezone' => 'Asia/Seoul']);
+        Carbon::setTestNow(Carbon::parse('2026-12-20 00:00:00', 'UTC'));
+
+        $user = User::factory()->create();
+        $lot = fn (int $amount, string $expires): MileageTransaction => MileageTransaction::create([
+            'user_id' => $user->id, 'currency' => 'KRW', 'type' => MileageTransactionTypeEnum::PURCHASE_EARN->value,
+            'amount' => $amount, 'remaining_amount' => $amount, 'balance_after' => $amount,
+            'expires_at' => Carbon::parse($expires, 'UTC'),
+        ]);
+        $first = $lot(300, '2026-12-23 00:00:00');
+        MileageBalance::create(['user_id' => $user->id, 'currency' => 'KRW', 'available' => 300]);
+
+        $captured = [];
+        HookManager::addAction('sirsoft-ecommerce.mileage.notify_expiring', function ($u, $amount, $currency, $expiresDate) use (&$captured) {
+            $captured[] = [$amount, $expiresDate];
+        }, 1);
+
+        // 미리 보기는 보낸 표시를 남기지 않는다
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage', ['--dry-run' => true]);
+        $this->assertNull($first->fresh()->expiry_notified_at);
+
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
+        Carbon::setTestNow(Carbon::parse('2026-12-21 00:00:00', 'UTC'));
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
+        $this->assertSame([[300.0, '2026-12-23']], $captured, '이튿날 다시 돌려도 같은 묶음을 또 알리지 않는다');
+
+        // 새 묶음은 그 묶음의 금액·만료일로만 알린다
+        $lot(50, '2026-12-27 00:00:00');
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
+        $this->assertSame([50.0, '2026-12-27'], $captured[1] ?? null);
+
+        // 만료일을 옮기면 새 만료일 앞에서 다시 한 번
+        app(MileageTransactionRepositoryInterface::class)->updateExpiry($first->fresh(), Carbon::parse('2027-01-10 00:00:00', 'UTC'));
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
+        $this->assertCount(2, $captured);
+        Carbon::setTestNow(Carbon::parse('2027-01-05 00:00:00', 'UTC'));
+        Artisan::call('sirsoft-ecommerce:notify-expiring-mileage');
+        $this->assertSame([300.0, '2027-01-10'], $captured[2] ?? null);
+        $this->assertCount(3, $captured);
     }
 }

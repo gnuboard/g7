@@ -2324,6 +2324,8 @@ class ProductService
                     'price_adjustment' => $val->price_adjustment,
                     'is_default' => $val->is_default,
                     'is_active' => $val->is_active,
+                    // 직접입력 허용 — 빠지면 복사한 상품의 선택지가 구매자의 글을 받지 못한다
+                    'allow_custom_text' => (bool) $val->allow_custom_text,
                     'sort_order' => $val->sort_order,
                 ])->values()->toArray() ?? [],
             ])->toArray() ?? [],
@@ -2383,6 +2385,8 @@ class ProductService
 
             'meta_title' => $product->meta_title,
             'meta_description' => $product->meta_description,
+            // 폼의 검색 키워드 칸은 meta_keywords 를 읽는다 (seo_tags 는 종전 응답 키로 함께 남긴다)
+            'meta_keywords' => $product->meta_keywords ?? [],
             'seo_tags' => $product->meta_keywords ?? [],
             // SEO 동기화 의도 복원 (재로드 시 토글 상태 유지)
             'seo_sync_title' => (bool) $product->seo_sync_title,
@@ -2508,6 +2512,7 @@ class ProductService
         if (! ($copyOptions['seo'] ?? false)) {
             $data['meta_title'] = null;
             $data['meta_description'] = null;
+            $data['meta_keywords'] = [];
             $data['seo_tags'] = [];
             // SEO 미복사 시 동기화 의도는 기본 ON 으로 리셋 (복사 상품이 상품명 기준 자동 채움)
             $data['seo_sync_title'] = true;

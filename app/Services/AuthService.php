@@ -1569,8 +1569,9 @@ class AuthService
             'status' => $status,
         ];
         $userData = array_merge($fields['columns'], ['country' => $this->detectCountryFromAcceptLanguage()], $fixedData);
-        // 언어를 받지 않았으면 종전 기본값을 쓴다(컬럼이 NOT NULL).
-        $userData['language'] = $userData['language'] ?? 'ko';
+        // 언어를 받지 않았으면 지금 보는 언어를 쓴다(컬럼이 NOT NULL). 가입 화면은 이 값을 골라 보이기만 하고
+        // 회원이 바꾸기 전에는 보내지 않는다(FieldFormSchema::defaultValue()) — 다른 값을 넣으면 화면과 어긋난다.
+        $userData['language'] = $userData['language'] ?? app()->getLocale();
 
         // 표시 이름 종류 — 고를 권한이 있고 운영자가 허용한 종류일 때만 저장한다. 요청 규칙을 거친 가입은 이미 통과했고,
         // 요청을 거치지 않는 경로가 실어 보낸 값도 같은 판정으로 거른다(맞지 않으면 버리고 회원 기본 종류로 보인다).

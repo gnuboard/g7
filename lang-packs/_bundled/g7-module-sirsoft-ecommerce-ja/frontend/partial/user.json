@@ -23,6 +23,10 @@
     "description": "注文および決済情報を入力します",
     "placeholder": "注文·決済フォームがここに表示されます"
   },
+  "confirm_purchase": {
+    "success": "購入確定が完了しました。",
+    "failed": "購入確定に失敗しました。"
+  },
   "review": {
     "validation": {
       "rating_required": "評価を選択してください",

@@ -85,7 +85,7 @@
           <!-- 대상 게시판에 없는 분류 -->
           <div data-if="{{(target.missing_categories ?? []).length &gt; 0}}" data-testid="admin-relocate-category">
             <label class="board-form-label board:wrap-anywhere">{{raw:$t('sirsoft-board.admin.posts.relocate.missing_category', { names: target.missing_categories.join(', ') })}}</label>
-            <select aria-label="{{target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}" value="{{(_global.relocateCategories ?? []).find(c =&gt; c.board_id === target.board.id)?.name ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-board.admin.posts.relocate.no_category') }].concat((target.target_categories ?? []).map(c =&gt; ({ value: c, label: c })))}}" disabled="{{_global.relocateSubmitting === true}}" class="board:w-full">
+            <select aria-label="{{raw:target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}" value="{{(_global.relocateCategories ?? []).find(c =&gt; c.board_id === target.board.id)?.name ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-board.admin.posts.relocate.no_category') }].concat((target.target_categories ?? []).map(c =&gt; ({ value: c, label: c })))}}" disabled="{{_global.relocateSubmitting === true}}" class="board:w-full">
               <on type="change">
                 <!-- 없는 분류 대신 쓸 분류 — 게시판마다 따로 담는다(비우면 분류 없음) -->
                 <set-state target="global" relocateCategories="{{(_global.relocateCategories ?? []).filter(c =&gt; c.board_id !== target.board.id).concat([{ board_id: target.board.id, name: $event.target.value }])}}"/>

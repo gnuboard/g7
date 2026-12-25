@@ -185,8 +185,8 @@
         "hidden": "Hide from list"
       },
       "descriptions": {
-        "title": "The new posts list shows a lock icon and the title only; the content preview is hidden.",
-        "hidden": "The row is removed from the new posts list entirely, including for its own author — so the list count is the same for everyone. The post still appears in the board list and in My Page."
+        "title": "New posts and the home recent posts show only the lock icon and title; the body preview is hidden.",
+        "hidden": "The row is left out of new posts and the home recent posts, even for the author, so that everyone sees the same number of items. The post still appears in the board list and on My Page."
       }
     },
     "use_rss": {

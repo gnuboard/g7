@@ -50,4 +50,18 @@ describe('UserInfo — 계정이 지워진 회원 작성자', () => {
         expect(screen.getByText('손님')).toBeTruthy();
         expect(screen.getByText('비회원')).toBeTruthy();
     });
+
+    /**
+     * 이름이 저장되지 않은 비회원 글 — 빈 이름 칸을 그리면 배지가 여백만큼 밀린다.
+     *
+     * @scenario author=guest_without_name
+     * @effects nameless_guest_shows_badge_only
+     * @return void 배지만 있고 빈 요소가 없으면 통과
+     */
+    it.each([null, ''])('비회원 이름이 비어 있으면(%j) 빈 칸 없이 배지만', (name) => {
+        const { container } = render(<UserInfo author={{ uuid: null as any, name: name as any, is_guest: true } as any} />);
+
+        expect(screen.getByText('비회원')).toBeTruthy();
+        expect([...container.querySelectorAll('span')].filter((el) => el.textContent === '')).toHaveLength(0);
+    });
 });

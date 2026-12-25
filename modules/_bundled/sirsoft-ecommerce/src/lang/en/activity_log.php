@@ -394,6 +394,16 @@ return [
     ],
 
     'fields' => [
+        // Member grades · time sales
+        'grade_name' => 'Grade Name',
+        'grade_rank' => 'Grade Rank',
+        'is_signup_default' => 'Default Grade on Sign-up',
+        'is_invite_only' => 'Invite-only Grade',
+        'transition_mode' => 'Transition Mode',
+        'grade_conditions' => 'Promotion Conditions',
+        'time_sale_name' => 'Time Sale Name',
+        'starts_at' => 'Start Date',
+        'ends_at' => 'End Date',
         'first_purchase_trigger_status' => 'First purchase issue timing',
         'notify_enabled' => 'Issue notification',
         'notify_marketing_only' => 'Promotional notice',

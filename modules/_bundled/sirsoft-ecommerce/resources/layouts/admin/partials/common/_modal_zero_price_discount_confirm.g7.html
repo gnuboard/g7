@@ -1,0 +1,37 @@
+<!-- 0원 판매 확인 창 — 기획전·회원등급 폼이 함께 쓴다. 두 폼은 상품 판매가를 모르므로 서버가 저장 전에 찾은 상품
+  (`_global.zeroPriceDiscount` = {products: [{id, name}], count, has_more})을 보인다. 이름은 다섯 개까지 적고 나머지는 개수로 알린다.
+  [0으로 저장] 은 폼이 듣는 저장 사건을 확인 없이 다시 보낸다. 판매가를 아는 타임세일은 자기 창을 쓴다. -->
+<partial description="Zero Price Discount Confirm Modal">
+  <modal data-type="composite" data-ref="zero_price_discount_modal" title="$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p class="ecommerce-text-primary ecommerce:text-base">{{_global.zeroPriceDiscount?.has_more === true ? $t('sirsoft-ecommerce.admin.time_sale.zero_price_modal.message_more', { count: _global.zeroPriceDiscount?.count ?? 0 }) : $t('sirsoft-ecommerce.admin.time_sale.zero_price_modal.message', { count: _global.zeroPriceDiscount?.count ?? 0 })}}</p>
+      <ul class="ecommerce:list-disc ecommerce:list-inside ecommerce:text-sm ecommerce-text-body">
+        <li data-each="zeroProduct in {{(_global.zeroPriceDiscount?.products ?? []).slice(0, 5)}}" class="ecommerce:break-words">{{raw:zeroProduct.name}}</li>
+      </ul>
+      <p data-if="{{Number(_global.zeroPriceDiscount?.count ?? 0) &gt; 5}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.more|count={{Number(_global.zeroPriceDiscount?.count ?? 0) - 5}}</p>
+      <p class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.warning_discount</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="zero_price_discount_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <!-- 창을 닫고 저장 사건을 확인 없이 다시 보낸다 — 저장은 폼이 한다 -->
+          <sequence>
+            <close-modal/>
+            <emit-event event="sirsoft-ecommerce:discount-form-save">
+              <field name="data">
+                <field name="zeroPriceCheck" :value="false"/>
+              </field>
+            </emit-event>
+          </sequence>
+        </on>
+        <span>$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.confirm</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

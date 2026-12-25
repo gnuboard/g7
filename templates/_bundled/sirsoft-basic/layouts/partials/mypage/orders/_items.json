@@ -216,7 +216,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{$localized(item.product_name)}}",
+                                                        "alt": "{{raw:$localized(item.product_name)}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -277,7 +277,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{$localized(item.product_name)}}",
+                                                        "alt": "{{raw:$localized(item.product_name)}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -332,7 +332,7 @@
                                                         "href": "{{_global.shopBase}}/products/{{item.product_snapshot?.product_code ?? item.product_id}}",
                                                         "className": "justify-start text-left text-base font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1 cursor-pointer"
                                                     },
-                                                    "text": "{{$localized(item.product_name)}}"
+                                                    "text": "{{raw:$localized(item.product_name)}}"
                                                 },
                                                 {
                                                     "comment": "비회원 갈래는 단추로 둔다 — 비회원 조회 토큰은 탭에 묶여 새 탭에 실리지 않는다",
@@ -360,16 +360,16 @@
                                                         "type": "button",
                                                         "className": "justify-start text-left text-base font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1 cursor-pointer"
                                                     },
-                                                    "text": "{{$localized(item.product_name)}}"
+                                                    "text": "{{raw:$localized(item.product_name)}}"
                                                 },
                                                 {
                                                     "type": "basic",
                                                     "name": "P",
                                                     "if": "{{item.option_snapshot?.option_name}}",
                                                     "props": {
-                                                        "className": "text-sm text-muted mt-1"
+                                                        "className": "wrap-anywhere text-sm text-muted mt-1"
                                                     },
-                                                    "text": "{{$localized(item.option_snapshot?.option_name)}}"
+                                                    "text": "{{raw:$localized(item.option_snapshot?.option_name)}}"
                                                 },
                                                 {
                                                     "comment": "품목 과세 종류 — 면세·영세만 표시하고 과세는 표시하지 않는다(주문 시점 확정값)",
@@ -398,9 +398,9 @@
                                                                 "item_var": "addOpt"
                                                             },
                                                             "props": {
-                                                                "className": "text-xs text-muted"
+                                                                "className": "text-xs text-muted wrap-anywhere"
                                                             },
-                                                            "text": "{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                                                            "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                                                         }
                                                     ]
                                                 },
@@ -471,7 +471,7 @@
                                                                 "rel": "noopener noreferrer",
                                                                 "className": "text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all"
                                                             },
-                                                            "text": "{{item.carrier_name}} {{item.tracking_number ?? ''}}"
+                                                            "text": "{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -480,7 +480,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{item.carrier_name}} {{item.tracking_number ?? ''}}"
+                                                            "text": "{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -711,7 +711,7 @@
                                                                             "name": "GradeEmblem",
                                                                             "if": "{{!!saleLine.grade_badge}}",
                                                                             "props": {
-                                                                                "name": "{{saleLine.grade_badge?.name}}",
+                                                                                "name": "{{raw:saleLine.grade_badge?.name}}",
                                                                                 "color": "{{saleLine.grade_badge?.badge_color}}",
                                                                                 "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
                                                                                 "size": "xs",
@@ -724,7 +724,7 @@
                                                                             "props": {
                                                                                 "className": "min-w-0 leading-5 wrap-anywhere"
                                                                             },
-                                                                            "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                            "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{raw:saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -768,7 +768,7 @@
                                                                     "props": {
                                                                         "className": "text-xs text-red-600 dark:text-red-400"
                                                                     },
-                                                                    "text": "{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
+                                                                    "text": "{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -862,7 +862,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}"
+                                                            "text": "{{raw:(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1052,7 +1052,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{item.carrier_name}}"
+                                                            "text": "{{raw:item.carrier_name}}"
                                                         },
                                                         {
                                                             "type": "basic",

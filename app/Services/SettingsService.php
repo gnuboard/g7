@@ -990,7 +990,7 @@ class SettingsService
             $tabSettings = $settings[$tab] ?? $settings;
 
             // frontend_key를 원본 키로 역변환
-            $tabSettings = $this->reverseFrontendKeys($tabSettings);
+            $tabSettings = $this->reverseFrontendKeys($tab, $tabSettings);
 
             // 응답에 실려 나간 화면용 계산 값이 되돌아와도 저장하지 않는다
             $tabSettings = $this->rejectComputedForSave($tab, $tabSettings);
@@ -1244,12 +1244,19 @@ class SettingsService
     /**
      * frontend_key를 원본 저장소 키로 역변환합니다.
      *
+     * 여러 카테고리를 한 화면에 모은 고급 탭만 전체 변환표를 쓴다. 다른 탭은 자기 카테고리의 변환만 쓴다 —
+     * 전체를 쓰면 SEO 탭의 `cache_enabled` 가 고급 탭 규칙(`cache_enabled` → `enabled`)에 걸려 다른 칸에 저장된다.
+     *
+     * @param  string  $tab  저장하는 탭(카테고리)
      * @param  array  $settings  프론트엔드 키 기반 설정
      * @return array 원본 키 기반 설정
      */
-    private function reverseFrontendKeys(array $settings): array
+    private function reverseFrontendKeys(string $tab, array $settings): array
     {
         $schema = $this->configRepository->getFrontendSchema();
+        if ($tab !== 'advanced') {
+            $schema = array_intersect_key($schema, [$tab => true]);
+        }
         $reverseMap = $this->buildReverseKeyMap($schema);
 
         $result = [];

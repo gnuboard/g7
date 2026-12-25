@@ -77,7 +77,7 @@ describe('라벨별 상품 목록 화면', () => {
     expect(resolve(badge.props.style, { label: { data: { color: '#1447E6' } } })).toContain('color: #ffffff');
     expect(resolve(badge.props.style, { label: { data: { color: 'x' } } })).toContain('background-color: #6B7280');
     expect(ev(badge.if, { label: null })).toBe(false);
-    expect(resolve(byId(layout, 'shop_label_name').text, { label })).toBe('신상');
+    expect(resolve(byId(layout, 'shop_label_name').text, { label }).replace(/[\uFDD0\uFDD1]/g, '')).toBe('신상');
     expect(JSON.stringify(sortBar)).toContain('$t:shop.total_count|count={{products?.data?.pagination?.total ?? 0}}');
   });
 

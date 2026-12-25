@@ -35,7 +35,7 @@
                     },
                     "props": {
                         "src": "{{section.image_pc_url}}",
-                        "alt": "{{exhibition?.data?.title ?? ''}}",
+                        "alt": "{{raw:exhibition?.data?.title ?? ''}}",
                         "loading": "lazy",
                         "className": "block w-full h-auto"
                     }

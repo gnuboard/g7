@@ -191,7 +191,16 @@ class IpAddress
         $ip = IpAccessMatcher::normalizeIp($ip);
 
         foreach ($cidrs as $cidr) {
-            if (is_string($cidr) && self::inCidr($ip, $cidr)) {
+            if (! is_string($cidr)) {
+                continue;
+            }
+
+            // 설정 저장이 받는 IPv4 와일드카드(`10.1.2.*`)도 대역으로 바꿔 맞춘다 — 받아 놓고 걸리지 않는 항목을 남기지 않는다
+            if (str_contains($cidr, '*')) {
+                $cidr = IpAccessMatcher::canonicalEntry($cidr) ?? $cidr;
+            }
+
+            if (self::inCidr($ip, $cidr)) {
                 return true;
             }
         }

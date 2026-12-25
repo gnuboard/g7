@@ -65,6 +65,13 @@ describe('쿠폰 받기 창 — 모두 받기', () => {
     expect(visible(coupons.map((c) => ({ ...c, is_downloaded: true })))).toBe(false);
     expect(visible([])).toBe(false);
 
+    // 불러온 쪽은 모두 받았어도 다음 쪽에 남은 쿠폰이 있으면 보인다(주문서 목록의 receivable_count)
+    const received = coupons.map((c) => ({ ...c, is_downloaded: true }));
+    const visibleWith = (receivable_count: number) =>
+      evaluate(row.if, { _global: { couponDownloadModal: { coupons: { data: received, receivable_count } } } });
+    expect(visibleWith(56)).toBe(true);
+    expect(visibleWith(0)).toBe(false);
+
     expect(evaluate(button.props.disabled, { _global: { couponDownloadModal: { downloadingAll: true } } })).toBe(true);
     expect(evaluate(button.props.disabled, { _global: { couponDownloadModal: {} } })).toBe(false);
     expect(JSON.stringify(button)).toContain('$t:shop.coupon_download.download_all');
@@ -106,6 +113,14 @@ describe('쿠폰 받기 창 — 모두 받기', () => {
       },
     });
     expect(next.current_page).toBe(1);
+    // 남은 수는 새로 받은 장수만큼 줄고, 그 수가 없는 상품 상세 목록에서는 0 이다
+    const left = (receivable_count: number | undefined, issued_count: number) =>
+      evaluate(success[0].params['couponDownloadModal.coupons'], {
+        _global: { couponDownloadModal: { coupons: { data: coupons, receivable_count } } },
+        response: { data: { results: [], issued_count } },
+      }).receivable_count;
+    expect(left(56, 50)).toBe(6);
+    expect(left(undefined, 2)).toBe(0);
     expect(next.data.map((c: any) => c.is_downloaded)).toEqual([true, true, false]);
 
     // 이미 받았다고 답한 쿠폰도 받음으로 맞춘다

@@ -221,7 +221,7 @@
                     "props": {
                         "itemHref": "/admin/ecommerce/categories?id={{row.id}}&mode=view",
                         "itemHrefMergeQuery": true,
-                        "items": "{{categories?.data?.data ?? []}}",
+                        "items": "{{raw:categories?.data?.data ?? []}}",
                         "selectedId": "{{_global.selectedCategoryId}}",
                         "enableDrag": "{{categories?.data?.abilities?.can_update === true}}",
                         "toggleDisabled": "{{categories?.data?.abilities?.can_update !== true}}",

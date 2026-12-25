@@ -265,6 +265,7 @@ return [
         'zip_open_failed' => 'Failed to open ZIP file: :error',
         'module_json_not_found' => 'module.json file not found.',
         'module_json_invalid' => 'Invalid module.json file format.',
+        'entry_file_missing' => 'The package does not contain :file. Please check the contents of the archive.',
         'identifier_missing' => 'Module identifier is missing.',
         'already_installed' => 'Module is already installed.',
         'install_failed' => 'Failed to install module: :error',

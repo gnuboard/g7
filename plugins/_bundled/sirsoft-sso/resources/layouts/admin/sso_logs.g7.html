@@ -130,7 +130,7 @@
       <div data-ref="logs_filters" class="sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:my-4">
         <select data-ref="logs_filter_idp" class="sso:w-44" value="{{_local.filter?.idp_id ?? ''}}" aria-label="$t:sirsoft-sso.admin.logs.filters.idp">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_idps</option>
-          <option data-each="idp in ssoLogIdps?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
+          <option data-each="idp in ssoLogIdps?.data?.idps ?? []" value="{{idp.id}}">{{raw:idp.label}}</option>
           <on type="change">
             <!-- IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
             <set-state target="local" filter.idp_id="{{$event.target.value}}"/>
@@ -183,7 +183,7 @@
           <blur-until-loaded sources="ssoAttempts"/>
           $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAttempts?.data?.pagination?.total ?? 0}}
         </span>
-        <select data-ref="ssoAttempts_per_page_select" aria-label="$t:common.per_page" class="sso:w-32 sso:text-sm" value="{{query.per_page || '20'}}">
+        <select data-ref="ssoAttempts_per_page_select" aria-label="$t:common.per_page" class="sso:w-36 sso:text-sm" value="{{query.per_page || '20'}}">
           <options>
             <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
             <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
@@ -212,7 +212,7 @@
         </column>
         <column field="idp_id" header="$t:sirsoft-sso.admin.logs.col.idp" :sortable="false" width="140px">
           <cell>
-            <span class="sso-text-body">{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}</span>
+            <span class="sso-text-body">{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}</span>
           </cell>
         </column>
         <column field="intent" header="$t:sirsoft-sso.admin.logs.col.intent" :sortable="false" width="100px">
@@ -246,7 +246,7 @@
           <blur-until-loaded sources="ssoScimEvents"/>
           $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoScimEvents?.data?.pagination?.total ?? 0}}
         </span>
-        <select data-ref="ssoScimEvents_per_page_select" aria-label="$t:common.per_page" class="sso:w-32 sso:text-sm" value="{{query.per_page || '20'}}">
+        <select data-ref="ssoScimEvents_per_page_select" aria-label="$t:common.per_page" class="sso:w-36 sso:text-sm" value="{{query.per_page || '20'}}">
           <options>
             <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
             <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
@@ -261,7 +261,7 @@
           </on>
         </select>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/logs?page={page}" data-type="composite" data-ref="scim_datagrid" data-if="{{query.tab === 'scim'}}" data="{{ssoScimEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoScimEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/logs?page={page}" data-type="composite" data-ref="scim_datagrid" data-if="{{query.tab === 'scim'}}" data="{{raw:ssoScimEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoScimEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.logs.empty">
         <on type="change" event="onPageChange">
           <!-- 쪽 이동 — 다른 필터는 주소에 그대로 둔다 -->
           <navigate path="/admin/plugins/sirsoft-sso/logs" :mergeQuery="true" :replace="true" transition_overlay_target="scim_datagrid__body">
@@ -275,7 +275,7 @@
         </column>
         <column field="idp_id" header="$t:sirsoft-sso.admin.logs.col.idp" :sortable="false" width="140px">
           <cell>
-            <span class="sso-text-body">{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}</span>
+            <span class="sso-text-body">{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}</span>
           </cell>
         </column>
         <column field="method" header="$t:sirsoft-sso.admin.logs.col.request" :sortable="false" width="160px">

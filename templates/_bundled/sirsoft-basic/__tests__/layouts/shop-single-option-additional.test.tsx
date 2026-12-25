@@ -184,3 +184,32 @@ describe('옵션 하나 상품 — 상태 비우기', () => {
     }
   });
 });
+
+describe('옵션 하나 상품 — 총 금액 단가', () => {
+  // @scenario case=c11
+  // @effects single_option_total_uses_option_price
+  it('추가금이 붙은 옵션 하나 상품은 총 금액·수량 변경·하단 구매바가 옵션 판매가를 쓴다', () => {
+    const price = (n: number) => ({ KRW: { price: n, formatted: `${n}원` } });
+    const product = single({
+      multi_currency_selling_price: price(10000),
+      options: [{ id: 1, multi_currency_selling_price: price(10500) }],
+    });
+    const scope = { product, _local: {}, _global: { defaultCurrency: 'KRW' }, _computed: {}, $t: (k: string) => k };
+    const card = loadJson('partials/shop/detail/_purchase_card.json');
+    const textOf = (node: any) => node.text ?? node.children?.[0]?.text;
+
+    const totals = [
+      ...collect(card, (n) => n.props?.['data-testid'] === 'purchase-total'),
+      ...collect(show, (n) => n.props?.['data-testid'] === 'sheet-purchase-total'),
+    ].filter((n) => textOf(n).includes('noOptionTotalMultiCurrency'));
+    expect(totals).toHaveLength(2);
+    totals.forEach((n) => expect(evaluate(textOf(n), scope)).toBe('10500원'));
+
+    const bar = collect(show, (n) => n.name === 'MobileBuyBar')[0];
+    expect(evaluate(bar.props.priceText, scope)).toBe('10500원');
+
+    const units = collect(options, (n) => typeof n.params?.multiCurrencyUnitPrice === 'string');
+    expect(units).toHaveLength(3);
+    units.forEach((n) => expect(evaluate(n.params.multiCurrencyUnitPrice, scope)).toEqual(price(10500)));
+  });
+});

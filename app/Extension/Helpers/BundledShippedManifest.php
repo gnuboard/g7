@@ -77,6 +77,20 @@ final class BundledShippedManifest
     }
 
     /**
+     * 사이트의 출하 목록에 적힌 코어 판을 읽습니다.
+     *
+     * @param  string|null  $directory  목록 디렉토리
+     * @return string|null 판 (목록이 없거나 판이 적혀 있지 않으면 null)
+     */
+    public static function readVersion(?string $directory = null): ?string
+    {
+        $path = self::path($directory);
+        $decoded = is_file($path) ? json_decode((string) @file_get_contents($path), true) : null;
+
+        return is_string($decoded['version'] ?? null) ? $decoded['version'] : null;
+    }
+
+    /**
      * 출하 목록을 씁니다.
      *
      * 업데이트의 파일 적용이 쓸 때(`$keepPrevious`)는 되돌리기에 대비해 쓰기 전 목록(없었으면 「없음」 표지)을 사본으로 남긴다.

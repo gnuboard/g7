@@ -101,6 +101,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_global.ecommerceExportIsRetrying}}"
@@ -221,10 +222,10 @@
                             "props": {
                                 "name": "retryReason",
                                 "rows": "2",
-                                "maxlength": "500",
+                                "maxLength": 500,
                                 "placeholder": "$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder",
                                 "className": "ecommerce-input ecommerce:w-full",
-                                "value": "{{_global.ecommerceExportRetryReason ?? ''}}"
+                                "value": "{{raw:_global.ecommerceExportRetryReason ?? ''}}"
                             }
                         },
                         {

@@ -38,6 +38,7 @@ exclusions:
     reason: 요청이 없었으므로 재펼침에서 확인할 캐시도 없다 (위와 같은 이유).
 
 effects:
+  - bulk_sales_status_offers_every_status  # 일괄 변경의 판매 상태가 줄별 선택과 같다
   - list_response_omits_options          # 기본 목록 응답에 옵션 배열 부재
   - with_options_opt_in_restores         # ?with_options=1 이면 종전대로 포함
   - options_total_count_matches_all      # 전체 옵션 수는 비활성 포함
@@ -61,6 +62,7 @@ effects:
   - expanded_state_reset_on_list_change  # 정렬·페이지·검색·프리셋 이동 시 펼침 상태 초기화
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/product-list-bulk-sales-status-options.test.ts
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductListOptionsLazyTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductOptionsBatchFetchTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductControllerBulkUpdateTest.php

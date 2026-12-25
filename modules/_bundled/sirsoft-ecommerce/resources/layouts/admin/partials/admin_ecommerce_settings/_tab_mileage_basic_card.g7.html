@@ -42,6 +42,7 @@
         <input type="number" name="mileage.earn_delay_days" aria-label="$t:sirsoft-ecommerce.admin.mileage_settings.basic.earn_delay_days" value="{{_local.form?.mileage?.earn_delay_days ?? 0}}" min="{{_local?.form?._meta?.limits?.earn_delay_days_min ?? 0}}" class="ecommerce-input ecommerce:w-20 ecommerce:text-center" disabled="{{_computed.isReadOnly}}"/>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400"><blur-until-loaded sources="settings"/>$t:sirsoft-ecommerce.admin.mileage_settings.basic.earn_delay_suffix|count={{_local.form?.mileage?.earn_delay_days ?? 0}}</span>
       </div>
+      <span data-if="{{_local.errors?.['mileage.earn_delay_days']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.earn_delay_days']?.[0] ?? ''}}</span>
       <p class="ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1">$t:sirsoft-ecommerce.admin.mileage_settings.basic.earn_trigger_hint</p>
     </div>
     <!-- 가입 적립금 -->

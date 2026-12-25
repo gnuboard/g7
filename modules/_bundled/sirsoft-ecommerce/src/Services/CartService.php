@@ -14,18 +14,22 @@ use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
 use Modules\Sirsoft\Ecommerce\DTO\CartWithCalculationResult;
+use Modules\Sirsoft\Ecommerce\DTO\ItemCalculation;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
+use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartOperationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartQuantityLimitException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
+use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
@@ -217,7 +221,7 @@ class CartService
             usePoints: $usePoints,
             shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
             userId: $userId,
-            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            device: DiscountContext::requestDevice(),
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
@@ -318,7 +322,7 @@ class CartService
     /**
      * 판매가 할인 뒤 단가 = (소계 − 판매가 할인) ÷ 수량.
      *
-     * @param  \Modules\Sirsoft\Ecommerce\DTO\ItemCalculation  $item  계산 줄
+     * @param  ItemCalculation  $item  계산 줄
      * @return int|float 단가 (기준 통화 최소 단위 아래는 버린다)
      */
     private function saleUnitPriceOf($item): int|float
@@ -350,7 +354,7 @@ class CartService
                 ))->all(),
                 shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
                 userId: $userId,
-                device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+                device: DiscountContext::requestDevice(),
             ));
         } catch (\Throwable $e) {
             Log::warning('장바구니 담을 때 단가 기록 실패', ['error' => $e->getMessage()]);
@@ -911,10 +915,13 @@ class CartService
         // `null` 만 최상위로 보면 분할을 겪은 상품이 통째로 빠진다. 루프 이전에 걸러져
         // `skipped` 에도 안 잡혀 **조용히 사라졌다**(S1-D5 — 실측: 3상품 주문 재주문이
         // `added_count=1 · skipped=[]`, 분할된 2상품 소실).
+        //
+        // 교환으로 새로 생긴 줄은 뺀다 — 원래 산 줄이 「교환완료」로 남아 있어 함께 담으면 한 건이 둘이 된다.
         $topLevelOptions = $order->options->filter(
-            fn ($opt) => $opt->parent_option_id === null
-                || (int) $opt->parent_option_id === (int) $opt->id
+            fn ($opt) => ($opt->parent_option_id === null || (int) $opt->parent_option_id === (int) $opt->id)
+                && $opt->source_type !== OrderOptionSourceTypeEnum::EXCHANGE
         );
+        $purchasedQuantities = $this->purchasedQuantities($order->options);
 
         $locale = app()->getLocale();
         foreach ($topLevelOptions as $orderOption) {
@@ -925,7 +932,7 @@ class CartService
             } else {
                 $productName = (string) ($rawName ?? __('sirsoft-ecommerce::messages.cart.unknown_product'));
             }
-            $quantity = max(1, (int) $orderOption->quantity);
+            $quantity = max(1, $purchasedQuantities[(int) $orderOption->id] ?? (int) $orderOption->quantity);
 
             $productOption = $this->productOptionRepository->findById((int) $orderOption->product_option_id);
             if (! $productOption) {
@@ -944,6 +951,9 @@ class CartService
                     'quantity' => $quantity,
                     'user_id' => $userId,
                     'cart_key' => null,
+                    // 주문 때 고른 추가옵션과 직접 입력한 글도 함께 담는다 — 빼고 담으면 더 싼 다른 주문이 된다.
+                    // 지금은 없는 추가옵션이면 담기 검증이 거절해 사유와 함께 skipped 로 간다.
+                    'additional_option_selections' => $this->reorderSelections($orderOption->additional_options_snapshot),
                 ]);
                 $addedCount++;
             } catch (\Exception $e) {
@@ -969,6 +979,59 @@ class CartService
             'skipped' => $skipped,
             'cart_count' => $cartCount,
         ];
+    }
+
+    /**
+     * 최상위 줄마다 산 수량을 셉니다 — 나눠 취소·반품해 갈라져 나간 줄의 수량을 머리 줄에 되돌려 더합니다.
+     *
+     * 교환으로 생긴 줄이 갈라진 것은 그 교환 줄(최상위)로 모이므로 원래 산 줄의 수량에 섞이지 않는다.
+     *
+     * @param  Collection<int, OrderOption>  $options  주문의 모든 옵션 줄
+     * @return array<int, int> 최상위 줄 ID → 산 수량
+     */
+    private function purchasedQuantities(Collection $options): array
+    {
+        $parents = $options->mapWithKeys(fn ($option) => [(int) $option->id => $option->parent_option_id === null ? null : (int) $option->parent_option_id])->all();
+        $totals = [];
+
+        foreach ($options as $option) {
+            $rootId = (int) $option->id;
+            $seen = [];
+            while (($parent = $parents[$rootId] ?? null) !== null && $parent !== $rootId && array_key_exists($parent, $parents) && ! isset($seen[$parent])) {
+                $seen[$rootId] = true;
+                $rootId = $parent;
+            }
+            $totals[$rootId] = ($totals[$rootId] ?? 0) + (int) $option->quantity;
+        }
+
+        return $totals;
+    }
+
+    /**
+     * 주문에 남은 추가옵션 스냅샷을 장바구니 담기의 선택 모양으로 바꿉니다.
+     *
+     * @param  array<int, array<string, mixed>>|null  $snapshot  주문 옵션의 추가옵션 스냅샷
+     * @return array<int, array{additional_option_id: int, value_id: int, custom_text?: string}> 추가옵션 선택
+     */
+    private function reorderSelections(?array $snapshot): array
+    {
+        $selections = [];
+        foreach ($snapshot ?? [] as $entry) {
+            if (! is_array($entry) || empty($entry['value_id'])) {
+                continue;
+            }
+
+            $selection = [
+                'additional_option_id' => (int) ($entry['additional_option_id'] ?? 0),
+                'value_id' => (int) $entry['value_id'],
+            ];
+            if (($entry['custom_text'] ?? '') !== '') {
+                $selection['custom_text'] = (string) $entry['custom_text'];
+            }
+            $selections[] = $selection;
+        }
+
+        return $selections;
     }
 
     /**

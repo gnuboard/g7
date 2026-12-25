@@ -1,0 +1,14 @@
+feature: 다크 모드 파란 단추의 글자 대비
+
+description: |
+  쿠폰존·기획전의 「다운로드」 단추가 다크 모드에서 흰 글자 / blue-500(명암비 3.76)이었다. 기준 4.5 를 지키도록 blue-600 을 쓴다.
+
+axes:
+  mode: [dark]
+
+effects:
+  - white_text_never_on_dark_blue_500
+  - contrast_check_detects_bad_class_pair   # 검사식이 어긋난 클래스 조각을 잡고 반투명 배경은 넘긴다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/dark-blue-button-contrast.test.ts

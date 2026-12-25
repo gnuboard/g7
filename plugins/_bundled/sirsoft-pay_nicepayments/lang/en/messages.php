@@ -62,4 +62,7 @@ return [
         'ownership_verification_failed' => 'Order ownership verification failed.',
         'too_many_requests' => 'Too many requests. Please try again later.',
     ],
+    'settings_validation' => [
+        'live_mid_required' => 'Enter the live merchant ID (MID) to use live mode.',
+    ],
 ];

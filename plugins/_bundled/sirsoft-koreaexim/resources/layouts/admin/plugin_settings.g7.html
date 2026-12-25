@@ -133,7 +133,8 @@
 </div>
 <div data-ref="koreaexim_read_only_banner" data-if="{{_computed.isReadOnly &amp;&amp; !!koreaeximStatus?.data}}" role="status" class="koreaexim-alert-info koreaexim:mb-4">$t:sirsoft-koreaexim.read_only</div>
 <div data-ref="koreaexim_settings_forbidden" data-if="{{_local.koreaeximSettingsForbidden === true}}" role="status" class="koreaexim-alert-warning koreaexim:mb-4">$t:sirsoft-koreaexim.settings_forbidden</div>
-<div data-ref="koreaexim_tab_content" class="koreaexim-tab-content">
+<!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+<div data-ref="koreaexim_tab_content" inert="{{_local.isSaving === true}}" class="koreaexim-tab-content">
 <include src="partials/plugin_settings/_tab_settings.g7.html"/>
 <include src="partials/plugin_settings/_tab_history.g7.html"/>
 </div>
@@ -151,8 +152,10 @@
 <set-state target="local" :isSaving="true" :errors="null"/>
 <api-call target="/api/admin/plugins/sirsoft-koreaexim/settings" method="PUT" body="{{_local.form}}" :auth_required="true">
 <success>
-<set-state target="local" :isSaving="false" :hasChanges="false"/>
+<set-state target="local" :hasChanges="false"/>
 <refetch-data-source dataSourceId="settings"/>
+<!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+<set-state target="local" :isSaving="false"/>
 <refetch-data-source dataSourceId="koreaeximStatus"/>
 <toast type="success" message="$t:sirsoft-koreaexim.saved"/>
 </success>

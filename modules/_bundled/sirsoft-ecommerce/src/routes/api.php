@@ -588,12 +588,13 @@ Route::get('payments/client-config/{provider}', [PaymentConfigController::class,
     ->name('payments.client-config');
 
 // 개인결제 결제 링크 공개 API (로그인 불필요 — 링크 토큰이 권한, 토큰 추측 방지 throttle 30/분)
+// throttle 의 세 번째 인자(접두사)는 필수 — 없으면 다른 화면 요청과 횟수를 함께 세어 둘러본 뒤 결제 링크를 열면 막힌다
 // GET  /api/modules/sirsoft-ecommerce/personal-payments/{token} - 결제 화면 데이터
 // POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/pay - 결제 시작
 // POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/cash-receipt - 결제 완료 뒤 현금영수증 신청
 // POST /api/modules/sirsoft-ecommerce/personal-payments/{token}/window-closed - 결제창 닫힘 보고 (시도만 닫음)
 Route::prefix('personal-payments/{token}')
-    ->middleware(['optional.sanctum', 'throttle:30,1'])
+    ->middleware(['optional.sanctum', 'throttle:30,1,sirsoft-ecommerce.personal-payment-link'])
     ->where(['token' => '[A-Za-z0-9_\-]{16,128}'])
     ->group(function () {
         Route::get('/', [PublicPersonalPaymentController::class, 'show'])
@@ -971,7 +972,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
         ->middleware('permission:admin,sirsoft-ecommerce.products.create|sirsoft-ecommerce.products.update|sirsoft-ecommerce.product-common-infos.create|sirsoft-ecommerce.product-common-infos.update,false')
         ->name('admin.content-media.target');
     Route::post('content-media', [AdminContentMediaController::class, 'upload'])
-        ->middleware(['throttle:60,1', 'permission:admin,sirsoft-ecommerce.products.create|sirsoft-ecommerce.products.update|sirsoft-ecommerce.product-common-infos.create|sirsoft-ecommerce.product-common-infos.update,false'])
+        ->middleware(['throttle:60,1,sirsoft-ecommerce.content-media-upload', 'permission:admin,sirsoft-ecommerce.products.create|sirsoft-ecommerce.products.update|sirsoft-ecommerce.product-common-infos.create|sirsoft-ecommerce.product-common-infos.update,false'])
         ->name('admin.content-media.upload');
 
     // 대시보드 API (관리자 대시보드 이커머스 영역)
@@ -1194,7 +1195,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'admin'])->group(function ()
 
         // 계산 API 테스트 호출 - 와일드카드보다 먼저 정의 (분당 20회 throttle)
         Route::post('/test-api-call', [ShippingPolicyController::class, 'testApiCall'])
-            ->middleware(['permission:admin,sirsoft-ecommerce.shipping-policies.update', 'throttle:20,1'])
+            ->middleware(['permission:admin,sirsoft-ecommerce.shipping-policies.update', 'throttle:20,1,sirsoft-ecommerce.shipping-api-test'])
             ->name('admin.shipping-policies.test-api-call');
 
         Route::get('/{id}', [ShippingPolicyController::class, 'show'])

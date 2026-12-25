@@ -33,7 +33,7 @@
         </on>
         $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.issue
       </button>
-      <button data-ref="cash_receipt_reissue_button" data-if="{{personalPayment?.data?.abilities?.can_reissue_cash_receipt === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.isPpCashReceiptBusy === true}}">
+      <button :lockRepeatClick="true" data-ref="cash_receipt_reissue_button" data-if="{{personalPayment?.data?.abilities?.can_reissue_cash_receipt === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.isPpCashReceiptBusy === true}}">
         <on type="click">
           <!-- 재발급 — 지금 영수증을 취소하고 남은 금액으로 다시 발급한다. PG 를 두 번 부르는 쓰기라 확인을 받는다 -->
           <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.reissue_confirm">

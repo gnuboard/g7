@@ -145,7 +145,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -169,7 +169,7 @@
                                         "type": "date",
                                         "name": "startDate",
                                         "value": "{{_local.filter.startDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -201,7 +201,7 @@
                                         "type": "date",
                                         "name": "endDate",
                                         "value": "{{_local.filter.endDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]

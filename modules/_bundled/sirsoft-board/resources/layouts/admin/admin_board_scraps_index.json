@@ -644,7 +644,7 @@
                                                     "props": {
                                                         "className": "board:text-sm"
                                                     },
-                                                    "text": "{{row.board?.name}}"
+                                                    "text": "{{raw:row.board?.name}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -772,7 +772,7 @@
                                                     "props": {
                                                         "className": "board-text-heading"
                                                     },
-                                                    "text": "{{raw:row.author_name ?? ''}}"
+                                                    "text": "{{raw:row.author_name || '—'}}"
                                                 },
                                                 {
                                                     "comment": "실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다",

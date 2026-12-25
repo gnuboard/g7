@@ -147,7 +147,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -173,7 +173,7 @@
                                         "name": "startDate",
                                         "value": "{{_local.filter.startDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.start_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -207,7 +207,7 @@
                                         "name": "endDate",
                                         "value": "{{_local.filter.endDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.end_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -880,7 +880,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{option.label}}"
+                                            "text": "{{raw:option.label}}"
                                         }
                                     ]
                                 }
@@ -1072,7 +1072,7 @@
                                         "value": "{{_local.filter.category1}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category1Options ?? []}}"
+                                        "options": "{{raw:_computed.category1Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1099,7 +1099,7 @@
                                         "value": "{{_local.filter.category2}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category2Options ?? []}}"
+                                        "options": "{{raw:_computed.category2Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1125,7 +1125,7 @@
                                         "value": "{{_local.filter.category3}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category3Options ?? []}}"
+                                        "options": "{{raw:_computed.category3Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1150,7 +1150,7 @@
                                         "value": "{{_local.filter.category4}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category4Options ?? []}}"
+                                        "options": "{{raw:_computed.category4Options ?? []}}"
                                     }
                                 }
                             ]
@@ -1628,7 +1628,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.shipping_policy",
                                 "className": "ecommerce:!w-48",
                                 "value": "{{_local.filter.shippingPolicy || ''}}",
-                                "options": "{{_computed.shippingPolicyOptions ?? [{ value: '', label: '$t:common.all' }]}}"
+                                "options": "{{raw:_computed.shippingPolicyOptions ?? [{ value: '', label: $t('common.all') }]}}"
                             }
                         }
                     ]
@@ -2112,7 +2112,7 @@
                                             "type": "composite",
                                             "name": "GradeEmblem",
                                             "props": {
-                                                "name": "{{grade.name}}",
+                                                "name": "{{raw:grade.name}}",
                                                 "color": "{{grade.color}}",
                                                 "iconSpec": "{{grade.icon}}",
                                                 "size": "xs"
@@ -2121,7 +2121,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{grade.name}}"
+                                            "text": "{{raw:grade.name}}"
                                         }
                                     ]
                                 },

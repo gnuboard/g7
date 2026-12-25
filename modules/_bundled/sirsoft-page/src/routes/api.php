@@ -186,7 +186,7 @@ Route::prefix('admin/attachments')->middleware(['auth:sanctum', 'throttle:600,1'
 });
 
 // 본문 미디어 업로드 — 관리자 페이지 편집기 본문 이미지·동영상·오디오. 등록·수정 화면이 같이 쓰므로 어느 권한으로도(OR)
-Route::prefix('admin/content-media')->middleware(['auth:sanctum', 'throttle:60,1'])->name('admin.content-media.')->group(function () {
+Route::prefix('admin/content-media')->middleware(['auth:sanctum', 'throttle:60,1,sirsoft-page.content-media-upload'])->name('admin.content-media.')->group(function () {
     Route::post('/', [PageContentMediaController::class, 'upload'])
         ->middleware('permission:admin,sirsoft-page.pages.create|sirsoft-page.pages.update,false')
         ->name('upload');

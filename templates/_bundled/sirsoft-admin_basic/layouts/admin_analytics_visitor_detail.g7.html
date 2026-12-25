@@ -9,6 +9,7 @@
   <data-source id="analytics_visitor" label_key="$t:editor.data_source.analytics_visitor" type="api" endpoint="/api/admin/analytics/visitors/{{route?.key}}" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params from="{{query.from}}" to="{{query.to}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="visitor" :value="null"/>
         <field name="visits" :value="[]"/>
@@ -116,7 +117,20 @@
           <p class="text-info-soft">{{analytics_visitor?.data?.mode_notice ?? $t('admin.analytics.alerts.anonymous_mode')}}</p>
         </div>
       </div>
-      <div data-ref="detail_grid" class="grid grid-cols-1 gap-4">
+      <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+      <div data-ref="visitor_load_failed" data-if="{{analytics_visitor?.unavailable === true}}" class="alert-danger mb-4">
+        <div class="flex-center gap-3">
+          <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+          <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+          <button data-ref="visitor_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+            <on type="click">
+              <refetch-data-source dataSourceId="analytics_visitor"/>
+            </on>
+            $t:admin.analytics.alerts.load_failed_retry
+          </button>
+        </div>
+      </div>
+      <div data-ref="detail_grid" data-if="{{analytics_visitor?.unavailable !== true}}" class="grid grid-cols-1 gap-4">
         <responsive on="desktop" class="grid grid-cols-3 gap-4"/>
         <blur-until-loaded sources="analytics_visitor"/>
         <div data-ref="visitor_card" class="admin-card">

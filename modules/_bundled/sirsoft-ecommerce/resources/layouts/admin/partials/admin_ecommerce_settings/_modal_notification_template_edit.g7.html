@@ -222,7 +222,7 @@
               <span>$t:sirsoft-ecommerce.admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="ecommerce-text-required">*</span>
             </label>
-            <input type="text" value="{{_global.ecommerce_notification_template_form_modal?.template?.subject?.[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.ecommerce_notification_template_form_modal?.template?.subject?.[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목(현재 언어). 언어 묶음을 새 객체로 만들어 담는다 — 제자리에서 고치면 변경이 감지되지 않는다. -->
                 <set-state target="global" ecommerce_notification_template_form_modal.template.subject="{{Object.assign({}, _global.ecommerce_notification_template_form_modal?.template?.subject, {[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -279,7 +279,7 @@
           <div data-ref="ecommerce_template_variables_own" data-if="{{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
             <span data-each="v in {{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:px-2 ecommerce:py-1 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
               <span class="ecommerce:font-mono">{</span>
-              <span class="ecommerce:font-mono">{{v.key}}</span>
+              <span class="ecommerce:font-mono ecommerce:wrap-anywhere">{{v.key}}</span>
               <span class="ecommerce:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -299,7 +299,7 @@
             <div data-ref="ecommerce_template_variables_member_list" data-if="{{_global.ecommerce_notification_template_form_modal?.memberVariablesOpen === true}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
               <span data-each="mv in {{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:px-2 ecommerce:py-1 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
                 <span class="ecommerce:font-mono">{</span>
-                <span class="ecommerce:font-mono">{{mv.key}}</span>
+                <span class="ecommerce:font-mono ecommerce:wrap-anywhere">{{mv.key}}</span>
                 <span class="ecommerce:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

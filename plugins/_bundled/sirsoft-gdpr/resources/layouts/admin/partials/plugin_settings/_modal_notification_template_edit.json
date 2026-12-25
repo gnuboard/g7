@@ -1333,7 +1333,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "gdpr:font-mono"
+                                                        "className": "gdpr:font-mono gdpr:wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1442,7 +1442,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "gdpr:font-mono"
+                                                                "className": "gdpr:font-mono gdpr:wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

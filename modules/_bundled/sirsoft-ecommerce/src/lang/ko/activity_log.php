@@ -394,6 +394,16 @@ return [
     ],
 
     'fields' => [
+        // 회원등급 · 타임세일
+        'grade_name' => '등급 이름',
+        'grade_rank' => '등급 순위',
+        'is_signup_default' => '가입 기본 등급',
+        'is_invite_only' => '초대 전용 등급',
+        'transition_mode' => '전환 방식',
+        'grade_conditions' => '승급 조건',
+        'time_sale_name' => '타임세일 이름',
+        'starts_at' => '시작 일시',
+        'ends_at' => '종료 일시',
         'first_purchase_trigger_status' => '첫구매 발급 시점',
         'notify_enabled' => '발급 알림 사용',
         'notify_marketing_only' => '광고성 안내',

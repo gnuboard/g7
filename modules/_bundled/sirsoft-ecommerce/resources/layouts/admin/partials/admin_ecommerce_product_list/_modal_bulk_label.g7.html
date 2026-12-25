@@ -19,7 +19,7 @@
         <span class="ecommerce-form-label"><span>{{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.labels', { count: (_global.bulkLabel?.label_ids ?? []).length, max: 10 })}}</span><span aria-hidden="true" class="ecommerce:ml-1 ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span></span>
         <div role="group" aria-label="$t:sirsoft-ecommerce.admin.product.labels.title" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
           <div data-each="label, labelIdx in {{product_labels?.data?.data ?? []}}" class="ecommerce:contents">
-            <chip-checkbox data-type="composite" data-ref="bulk_label_chip_{{label.id}}" value="{{String(label.id)}}" icon="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id) ? 'check' : ''}}" checked="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id)}}" label="{{$localized(label.name) + (label.is_active === true ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}" customColor="{{label.color ?? '#6B7280'}}" disabled="{{!(_global.bulkLabel?.label_ids ?? []).includes(label.id) &amp;&amp; (_global.bulkLabel?.label_ids ?? []).length &gt;= 10}}">
+            <chip-checkbox data-type="composite" data-ref="bulk_label_chip_{{label.id}}" value="{{String(label.id)}}" icon="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id) ? 'check' : ''}}" checked="{{(_global.bulkLabel?.label_ids ?? []).includes(label.id)}}" label="{{raw:$localized(label.name) + (label.is_active === true ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}" customColor="{{label.color ?? '#6B7280'}}" disabled="{{!(_global.bulkLabel?.label_ids ?? []).includes(label.id) &amp;&amp; (_global.bulkLabel?.label_ids ?? []).length &gt;= 10}}">
               <on type="change">
                 <!-- 라벨 고르기/빼기 — 10개를 고르면 나머지가 잠긴다 -->
                 <set-state target="global" merge="shallow" bulkLabel="{{ { ...(_global.bulkLabel ?? {}), label_ids: (_global.bulkLabel?.label_ids ?? []).includes(label.id) ? (_global.bulkLabel?.label_ids ?? []).filter(id =&gt; id !== label.id) : [...(_global.bulkLabel?.label_ids ?? []), label.id] } }}"/>
@@ -41,7 +41,7 @@
             {{preset === 'permanent' ? $t('sirsoft-ecommerce.admin.product.modal.bulk_label.always') : $t('sirsoft-ecommerce.admin.product.labels.preset_' + preset)}}
           </button>
         </div>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:max-w-full">
           <input type="date" data-ref="bulk_label_start" :autoBinding="false" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.modal.bulk_label.period')}}" class="ecommerce-input ecommerce:min-w-0 ecommerce:flex-1" value="{{_global.bulkLabel?.start_date ?? ''}}">
             <on type="change">
               <!-- 시작일 직접 지정 — 빠른 기간 표시는 푼다 -->

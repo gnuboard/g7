@@ -807,6 +807,7 @@
     "shipping_fee": "배송비",
     "total_charge": "청구액 {{amount}}",
     "refund_estimate": "환불 예정 {{amount}}",
+    "refund_split": "결제수단 {{amount}} · 마일리지 {{points}}",
     "preview_needs_reason": "사유를 고르면 배송비와 청구액을 계산합니다.",
     "preview_error": "청구액을 계산하지 못했습니다.",
     "approve": "접수와 함께 승인",

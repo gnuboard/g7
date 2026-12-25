@@ -51,7 +51,7 @@
               <span data-if="{{Number(refund.mileage_earn_reclaim_amount ?? 0) > 0}}" class="ecommerce-text-tertiary ecommerce:block">$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.mileage_reclaimed|amount={{Number(refund.mileage_earn_reclaim_amount ?? 0).toLocaleString()}}</span>
             </td>
             <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.method" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2">{{refund.method_label ?? refund.method}}</td>
-            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{refund.reason || '-'}}</td>
+            <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason" class="ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words">{{raw:refund.reason || '-'}}</td>
             <td data-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.status" class="ecommerce:py-2 ecommerce:pr-2">
               <span class="ecommerce-text-primary ecommerce:block">{{refund.status_label ?? refund.status}}</span>
               <span data-if="{{!!refund.pg_error_message || !!refund.pg_error_code}}" class="ecommerce-text-danger-soft ecommerce:text-xs ecommerce:block">{{raw:refund.pg_error_message || refund.pg_error_code}}</span>

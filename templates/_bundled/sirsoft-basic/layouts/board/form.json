@@ -5,7 +5,7 @@
     "extends": "_user_base",
     "meta": {
         "leave_guard": "{{_local.hasChanges === true}}",
-        "title": "{{route.id ? '$t:board.edit_post' : '$t:board.new_post'}} - {{form_meta?.data?.board?.name || ''}}",
+        "title": "{{route.id ? '$t:board.edit_post' : '$t:board.new_post'}} - {{raw:form_meta?.data?.board?.name || ''}}",
         "description": "{{route.id ? '$t:board.edit_post_description' : '$t:board.new_post_description'}}"
     },
     "data_sources": [

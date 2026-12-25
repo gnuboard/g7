@@ -2361,7 +2361,8 @@ class PostService
      */
     public function recordPostCooldown(string $slug, string|int $identifier, int $seconds): void
     {
-        $this->cache->put("post_cooldown_{$slug}_{$identifier}", true, $seconds);
+        // 값은 풀리는 시각(유닉스 초) — CooldownRule 이 남은 시간을 안내할 때 읽는다
+        $this->cache->put("post_cooldown_{$slug}_{$identifier}", now()->getTimestamp() + $seconds, $seconds);
     }
 
     /**

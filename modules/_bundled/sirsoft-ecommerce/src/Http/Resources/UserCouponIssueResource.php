@@ -30,9 +30,14 @@ class UserCouponIssueResource extends CouponIssueResource
     public function toArray($request): array
     {
         $base = parent::toArray($request);
+        $upcoming = $this->resource->isUpcoming();
 
         return [
             ...$base,
+            // 사용 시작일이 오지 않은 쿠폰은 「사용 예정」이다 — 주문서에서 아직 고를 수 없다
+            'is_upcoming' => $upcoming,
+            'is_usable' => $base['is_usable'] && ! $upcoming,
+            'starts_at' => $upcoming ? $this->formatDateTimeStringForUser($this->resource->coupon?->valid_from) : null,
             'expires_in_days' => $this->expiresInDays(),
             'coupon' => $this->couponBlock(),
         ];
@@ -45,13 +50,14 @@ class UserCouponIssueResource extends CouponIssueResource
      */
     private function expiresInDays(): ?int
     {
-        if ($this->expired_at === null) {
+        $expiresAt = $this->effectiveExpiresAt();
+        if ($expiresAt === null) {
             return null;
         }
 
         $timezone = TimezoneHelper::getSiteTimezone();
         $today = CarbonImmutable::now($timezone)->startOfDay();
-        $expiresDay = CarbonImmutable::parse($this->expired_at)->setTimezone($timezone)->startOfDay();
+        $expiresDay = CarbonImmutable::parse($expiresAt)->setTimezone($timezone)->startOfDay();
 
         return (int) $today->diffInDays($expiresDay, false);
     }

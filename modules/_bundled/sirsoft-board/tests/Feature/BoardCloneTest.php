@@ -22,7 +22,9 @@ use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardType;
 use Modules\Sirsoft\Board\Models\PostTemplate;
+use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
+use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaStore;
 use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 
@@ -562,7 +564,7 @@ class BoardCloneTest extends ModuleTestCase
      *
      * @scenario mode=settings, ability=allowed, outcome=completed
      *
-     * @effects clone_post_template_content_media_rewritten
+     * @effects clone_post_template_content_media_rewritten, clone_post_template_media_visible_to_writers
      *
      * @return void 반환값 없음
      */
@@ -600,6 +602,23 @@ class BoardCloneTest extends ModuleTestCase
         $copiedRow = Attachment::where('hash', $m[1])->firstOrFail();
         $this->assertStringStartsWith('clone-dst-tpl/content-media/', (string) $copiedRow->path);
         $this->assertNotSame($sourcePath, $copiedRow->path, '새 파일');
+
+        // 글을 쓰려고 양식을 불러온 회원에게 복사본 양식 그림이 보이고, 글을 올리면 자기 글로 복제할 수 있다
+        $copyUrl = '/api/modules/sirsoft-board/boards/clone-dst-tpl/content-media/'.$m[1];
+        $member = $this->createUser();
+        $this->actingAs($member)->get($copyUrl)->assertOk();
+        $store = app(BoardContentMediaStore::class);
+        $this->assertTrue($store->mayClone($store->context('clone-dst-tpl', $copy), $copiedRow), '글을 올릴 때 양식 그림을 복제하지 못한다');
+
+        // 편집 중인 남의 임시 그림(임시 키 있음)은 주소를 알아도 보이지 않는다
+        $temp = app(AttachmentRepositoryInterface::class)->duplicate($copiedRow, ['temp_key' => 'someone-else']);
+        $this->actingAs($member)->get('/api/modules/sirsoft-board/boards/clone-dst-tpl/content-media/'.$temp->hash)->assertForbidden();
+
+        // 게시판을 읽지도 쓰지도 못하는 사람에게는 양식 그림도 보이지 않는다
+        $permissionIds = Permission::whereIn('identifier', ['sirsoft-board.clone-dst-tpl.posts.read', 'sirsoft-board.clone-dst-tpl.posts.write'])->pluck('id');
+        Role::query()->get()->each(fn (Role $role) => $role->permissions()->detach($permissionIds));
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(User::findOrFail($member->id))->get($copyUrl)->assertForbidden();
 
         // 원본 게시판을 지우면 원본 폴더(그림 포함)가 사라지지만 복사본 양식 그림은 남는다
         $this->boardService->deleteBoard($source->id);

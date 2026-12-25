@@ -18,6 +18,7 @@ axes:
     - member_grade_index_screen_07
     - member_grade_index_screen_08
     - member_grade_index_screen_09
+    - member_grade_index_screen_policy_loaded
     - member_grade_index_screen_10
     - member_grade_wording_matches_behavior
     - member_grade_index_screen_evaluate_failed
@@ -74,6 +75,7 @@ axes:
     - time_sale_admin_screen_13
     - time_sale_admin_screen_14
     - time_sale_admin_screen_15
+    - time_sale_zero_price
     - time_sale_admin_screen_16
     - time_sale_admin_screen_17
     - time_sale_admin_screen_18
@@ -82,6 +84,8 @@ axes:
     # couponAutoApplyForm.test.ts
     - coupon_auto_apply_form_screen_01
     - coupon_auto_apply_form_screen_02
+    - coupon_order_level_scope_hidden
+    - coupon_fixed_per_item_hint
     - coupon_auto_apply_form_screen_03
     - coupon_auto_apply_form_screen_04
     - coupon_auto_apply_form_screen_05
@@ -131,6 +135,7 @@ axes:
     - member_grade_pending_page_href_keeps_query
 
 effects:
+  - member_grade_tabs_do_not_overflow_content  # 회원등급 탭 줄이 본문 여백보다 넓지 않아 가로로 밀리지 않는다
   - coupon_show_in_product_price_form
   - promotion_preselect_coupons_screen
   # adminMemberGradeIndex.test.ts
@@ -153,8 +158,10 @@ effects:
   # @scenario 회원이 있는 등급은 옮길 등급을 골라야 삭제된다 @effects DELETE move_to_grade_id
   - member_grade_index_screen_09
   # @scenario [실행] 이 queued 면 진행 조회를 시작하고, 진행 소스가 completed 를 받으면 멈춘다
+  - member_grade_index_screen_policy_loaded  # 저장한 정책·산정 진행값이 기본값이 아니라 응답 값으로 보인다
   - member_grade_index_screen_evaluate_failed  # 큐 산정이 실패하면 창이 오류 단계로 바뀐다
   - member_grade_index_screen_evaluate_same_population  # 미리보기 표 지금·산정 후가 같은 모집단 — 승급·강등 0 이면 변화 0, 산정 제외 안내(#1008 PO 검수)
+  - grade_dates_formatted_in_user_timezone  # 대기 시작·배정일·가입일이 UTC 날짜가 아니라 보는 관리자의 날짜다
   - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 서버가 보는 관리자 시간대로 만든 표기 (#1008 B7)
   - member_grade_wording_matches_behavior  # 등급 화면 문구·API 문서가 실제 선택지·계산·응답과 같다
   - member_grade_index_screen_10
@@ -256,6 +263,9 @@ effects:
   - time_sale_admin_screen_14
   # 한정 수량·할인율 방식이면 수량과 할인율만 싣고, 수정은 PUT 뒤 다시 받는다
   - time_sale_admin_screen_15
+  - time_sale_zero_price_asks_before_saving
+  - time_sale_zero_price_can_be_saved
+  - time_sale_no_discount_notice
   # 기간이 겹치는 422 는 오류 상자에 서버 문구를 남긴다
   - time_sale_admin_screen_16
   # 등급 추가는 고른 등급을 할인율 0 줄로 더하고, 표에 있는 등급은 선택지에서 빠진다
@@ -271,6 +281,10 @@ effects:
   - coupon_auto_apply_form_screen_01
   # 권한이 없으면 자동 적용 선택지가 잠기고 안내가 보인다
   - coupon_auto_apply_form_screen_02
+  - order_level_coupon_form_hides_scope
+  - legacy_order_level_scope_is_noticed
+  - order_level_coupon_body_sends_all
+  - fixed_product_coupon_form_says_per_item
   # 발급 조건은 수동, 발급 알림은 꺼지고 정기 주기는 비워진다
   - coupon_auto_apply_form_screen_03
   # 발급 조건·유효기간·발급 알림 칸이 숨고 대상 등급·안내가 보인다
@@ -356,6 +370,7 @@ effects:
   - member_grade_pending_page_href_merges_query
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-member-grade-tab-bleed.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminSettingsPromotionStackPolicy.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productFormGradeFields.test.ts
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminMemberGradeIndex.test.ts

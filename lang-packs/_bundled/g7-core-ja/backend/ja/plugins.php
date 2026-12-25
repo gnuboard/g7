@@ -102,6 +102,7 @@ return [
         'zip_open_failed' => 'ZIP ファイルを開くことができません: :error',
         'plugin_json_not_found' => 'plugin.json ファイルが見つかりません。',
         'plugin_json_invalid' => 'plugin.json ファイル形式が正しくありません。',
+        'entry_file_missing' => 'パッケージに :file ファイルがありません。圧縮ファイルの構成をご確認ください。',
         'identifier_missing' => 'プラグイン識別子が不足しています。',
         'already_installed' => 'プラグイン ":plugin" は既にインストールされています。',
         'install_failed' => 'プラグイン インストールに失敗しました: :error',

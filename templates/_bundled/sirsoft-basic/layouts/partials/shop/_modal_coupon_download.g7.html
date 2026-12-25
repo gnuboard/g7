@@ -19,8 +19,9 @@
     <!-- 쿠폰 카드 그리드 -->
     <div data-if="{{(_global.couponDownloadModal?.coupons?.data ?? []).length > 0}}" class="flex flex-col">
       <!-- 모두 받기 — 받지 않은 쿠폰이 하나라도 있을 때만. 상품 상세에서 연 창은 그 상품의 쿠폰 번호만 보내고,
-           주문서에서 연 창은 목록을 쪽 단위로 받아 오므로 번호 없이 보내 서버가 받을 수 있는 전부를 발급한다 -->
-      <div data-if="{{(_global.couponDownloadModal?.coupons?.data ?? []).some(c => !c.is_downloaded)}}" class="flex justify-end mb-3">
+           주문서에서 연 창은 목록을 쪽 단위로 받아 오므로 번호 없이 보내 서버가 받을 수 있는 전부를 발급한다.
+           아직 부르지 않은 쪽에 남은 쿠폰은 서버가 센 receivable_count(주문서 목록에만 있음)로 안다 -->
+      <div data-if="{{(_global.couponDownloadModal?.coupons?.data ?? []).some(c => !c.is_downloaded) || (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) > 0}}" class="flex justify-end mb-3">
         <button type="button" data-ref="coupon_download_all" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{!!_global.couponDownloadModal?.downloadingAll}}">
           <on type="click">
             <!-- 진행 중 표시 → 일괄 받기 요청 → 결과를 목록에 반영하고 안내한다(실패해도 진행 중 표시는 푼다) -->
@@ -29,7 +30,7 @@
               <api-call target="/api/modules/sirsoft-ecommerce/user/coupons/bulk-download" auth_mode="required" method="POST" body="{{_global.couponDownloadModal?.scope === 'product' ? { coupon_ids: (_global.couponDownloadModal?.coupons?.data ?? []).filter(c => !c.is_downloaded &amp;&amp; c.coupon_id != null).map(c => c.coupon_id) } : {}}}">
                 <success>
                   <!-- 받은 쿠폰과 이미 받았다고 답한 쿠폰을 받음으로 표시한다(발급 한도 등으로 건너뛴 쿠폰은 그대로) -->
-                  <set-state target="global" :couponDownloadModal.downloadingAll="false" couponDownloadModal.coupons="{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => (response.data?.results ?? []).some(r => r.coupon_id === c.coupon_id &amp;&amp; (r.status === 'issued' || r.reason_code === 'already_downloaded')) ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"/>
+                  <set-state target="global" :couponDownloadModal.downloadingAll="false" couponDownloadModal.coupons="{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => (response.data?.results ?? []).some(r => r.coupon_id === c.coupon_id &amp;&amp; (r.status === 'issued' || r.reason_code === 'already_downloaded')) ? Object.assign({}, c, { is_downloaded: true }) : c), receivable_count: Math.max(0, (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) - (response.data?.issued_count ?? 0)) })}}"/>
                   <refetch-data-source dataSourceId="productDownloadableCoupons"/>
                   <toast type="success" message="{{response.message}}"/>
                   <!-- 주문서 갱신 — 단건 받기와 같은 조건 -->
@@ -37,6 +38,8 @@
                   <when if="{{!!(_local.checkout ?? $parent._local.checkout)}}">
                     <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="required" method="PUT" body="{{_local.checkout ?? $parent._local.checkout}}">
                       <success>
+                        <!-- 주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다 -->
+                        <toast if="{{((before, after) =&gt; !!before &amp;&amp; !!after &amp;&amp; Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) &gt; Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}" type="warning" message="$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"/>
                         <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
                       </success>
                       <fail>
@@ -93,11 +96,11 @@
           <div class="px-4 pt-3 pb-4">
             <!-- 등급 전용 쿠폰 — 그 등급 회원에게만 보이므로 어느 등급이라서 받는지 엠블럼과 함께 알린다 -->
             <p data-if="{{(coupon.target_grade_names ?? []).length > 0}}" data-testid="coupon-grade-only" class="flex flex-wrap items-center gap-1.5 mb-2 px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20 text-xs font-semibold text-amber-800 dark:text-amber-300">
-              <grade-emblem data-type="composite" data-each="gradeBadge in {{coupon.target_grade_badges ?? []}}" name="{{gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs"/>
+              <grade-emblem data-type="composite" data-each="gradeBadge in {{coupon.target_grade_badges ?? []}}" name="{{raw:gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs"/>
               <span class="min-w-0 wrap-anywhere">$t:shop.coupon_download.grade_only|grades={{(coupon.target_grade_names ?? []).join(', ')}}</span>
             </p>
             <!-- 쿠폰명 -->
-            <p class="text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1">{{coupon.localized_name ?? coupon.name}}</p>
+            <p class="text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1">{{raw:coupon.localized_name ?? coupon.name}}</p>
             <!-- 최소 주문 금액 — 선택 통화 환산 (A1-④, formatted 가 기호 포함) -->
             <p data-if="{{coupon.min_order_amount > 0 &amp;&amp; coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-xs text-muted mb-1">$t:shop.coupon_download.min_order_amount {{coupon.multi_currency_min_order_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}</p>
             <!-- 최소 주문 금액 — 폴백(환산 부재 시) -->
@@ -116,7 +119,7 @@
                 <api-call target="/api/modules/sirsoft-ecommerce/user/coupons/{{coupon.coupon_id}}/download" auth_mode="required" method="POST">
                   <success>
                     <!-- 창 목록에서 받은 쿠폰만 받음으로 표시 -->
-                    <set-state target="global" :couponDownloadModal.downloadingCouponId="null" couponDownloadModal.coupons="{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"/>
+                    <set-state target="global" :couponDownloadModal.downloadingCouponId="null" couponDownloadModal.coupons="{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c), receivable_count: Math.max(0, (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) - 1) })}}"/>
                     <!-- 상품 상세 쿠폰 목록 갱신 - 다운로드 상태 반영 -->
                     <refetch-data-source dataSourceId="productDownloadableCoupons"/>
                     <toast type="success" message="$t:shop.coupon_download.download_success"/>
@@ -125,6 +128,8 @@
                       <when if="{{!!(_local.checkout ?? $parent._local.checkout)}}">
                         <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="required" method="PUT" body="{{_local.checkout ?? $parent._local.checkout}}">
                           <success>
+                            <!-- 주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다 -->
+                            <toast if="{{((before, after) =&gt; !!before &amp;&amp; !!after &amp;&amp; Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) &gt; Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}" type="warning" message="$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"/>
                             <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
                           </success>
                           <fail>

@@ -301,8 +301,8 @@
           <cell>
             <div class="ecommerce:flex ecommerce:flex-col">
               <!-- 상품 이름을 누르면 상품 수정 화면이 새 창으로 열린다(주문 목록과 같다). 지워진 상품은 글자만 -->
-              <a data-if="{{!!row.product?.product_code}}" href="{{'/admin/ecommerce/products/' + row.product?.product_code + '/edit'}}" target="_blank" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400">{{row.product?.name}}</a>
-              <span data-if="{{!row.product?.product_code}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{row.product?.name ?? '-'}}</span>
+              <a data-if="{{!!row.product?.product_code}}" href="{{'/admin/ecommerce/products/' + row.product?.product_code + '/edit'}}" target="_blank" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400">{{raw:row.product?.name}}</a>
+              <span data-if="{{!row.product?.product_code}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{raw:row.product?.name ?? '-'}}</span>
               <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:flex-wrap">
                 <badge data-type="composite" data-if="{{row.product?.display_status === 'hidden'}}" color="gray" size="sm">{{row.product?.display_status_label}}</badge>
                 <badge data-type="composite" data-if="{{row.product?.sales_status &amp;&amp; row.product?.sales_status !== 'on_sale'}}" color="yellow" size="sm">{{row.product?.sales_status_label}}</badge>
@@ -412,12 +412,12 @@
       <div class="ecommerce:py-2">
         <!-- 누구의 어떤 문의에 답하는지 — 목록에서 행을 고른 뒤 모달만 보고도 확인되어야 한다 -->
         <div class="ecommerce:mb-3 ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
-          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">{{raw:_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{_global.replyTarget_inquiries?.product?.name ?? '-'}}</span>
+          <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mb-1">{{raw:_global.replyTarget_inquiries?.member?.name ?? '-'}} · {{raw:_global.replyTarget_inquiries?.product?.name ?? '-'}}</span>
           <span class="ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:_global.replyTarget_inquiries?.content_excerpt ?? ''}}</span>
         </div>
         <p data-if="{{_global.replyTarget_inquiries?.is_answered}}" class="ecommerce:mb-2 ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400">$t:sirsoft-ecommerce.admin.inquiries.modal.reply.already_answered</p>
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.inquiries.modal.reply.content_label</label>
-        <textarea class="ecommerce-text-primary ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800" :rows="6" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.inquiries.modal.reply.content_placeholder" value="{{_global.replyContent_inquiries || ''}}">
+        <textarea class="ecommerce-text-primary ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800" :rows="6" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.inquiries.modal.reply.content_placeholder" value="{{raw:_global.replyContent_inquiries || ''}}">
           <on type="change">
             <!-- 답변 본문은 전역 replyContent 에 모아 두었다가 등록 시 싣는다 -->
             <set-state target="global" replyContent_inquiries="{{$event.target.value}}"/>
@@ -431,7 +431,7 @@
           </on>
           <span>$t:common.cancel</span>
         </button>
-        <button type="button" data-testid="admin-inquiries-reply-submit" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.replying_inquiries || !(_global.replyContent_inquiries || '').trim() || inquiries?.data?.abilities?.can_reply !== true}}">
+        <button :lockRepeatClick="true" type="button" data-testid="admin-inquiries-reply-submit" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.replying_inquiries || !(_global.replyContent_inquiries || '').trim() || inquiries?.data?.abilities?.can_reply !== true}}">
           <on type="click">
             <!-- 등록 버튼을 먼저 잠근다 — 응답이 늦는 사이 두 번 눌리면 답변이 두 번 달린다 -->
             <set-state target="global" :replying_inquiries="true"/>

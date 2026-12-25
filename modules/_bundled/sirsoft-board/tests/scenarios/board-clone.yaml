@@ -62,6 +62,7 @@ effects:
   # 결함 ⑦ — 항목 정의 순서·잠금·운영자 수정 기록, 양식 본문 미디어 복제·주소 재작성
   - clone_post_field_definitions_keep_sort_order_locks_overrides
   - clone_post_template_content_media_rewritten
+  - clone_post_template_media_visible_to_writers
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/BoardCloneTest.php

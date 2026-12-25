@@ -10,7 +10,7 @@
   다른 쪽도 함께 고쳐야 한다(한쪽만 고치면 화면 폭에 따라 동작이 갈린다). -->
 <partial>
   <div data-ref="table_card" class="ecommerce:p-0">
-    <data-grid data-type="composite" pageHref="/admin/ecommerce/products?page={page}" :pageHrefMergeQuery="true" data-ref="product_datagrid" rowLabelField="name_localized" data="{{products?.data?.data}}" idField="id" :sortable="true" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :expandable="true" expandedRowIds="{{_local.expandedRows || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{products?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{products?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{products?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true" :showColumnSelector="false" visibleColumns="{{_local.visibleColumns}}" emptyMessage="{{products === undefined ? '' : $t('sirsoft-ecommerce.admin.product.table.no_data')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.product.table.column.actions" columnSelectorText="$t:common.column_selector" selectedCountText="" :responsiveBreakpoint="768">
+    <data-grid data-type="composite" pageHref="/admin/ecommerce/products?page={page}" :pageHrefMergeQuery="true" data-ref="product_datagrid" rowLabelField="name_localized" data="{{raw:products?.data?.data}}" idField="id" :sortable="true" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" :expandable="true" expandedRowIds="{{_local.expandedRows || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{products?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{products?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{products?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true" :showColumnSelector="false" visibleColumns="{{_local.visibleColumns}}" emptyMessage="{{products === undefined ? '' : $t('sirsoft-ecommerce.admin.product.table.no_data')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.product.table.column.actions" columnSelectorText="$t:common.column_selector" selectedCountText="" :responsiveBreakpoint="768">
       <blur-until-loaded sources="products"/>
       <column field="thumbnail" header="$t:sirsoft-ecommerce.admin.product.table.column.image" width="140px" :sortable="false" :required="true">
         <cell>
@@ -20,7 +20,7 @@
                  aspect-square 로 카드 폭(휴대폰 300px 대)을 채워 sm 이 흐려지므로 가로 640 맞춤 md 를 받고 정사각 자르기는 object-cover 가 한다.
                  이미지 분기는 바깥 칸의 크기 분기(768px 부터 80px)와 같은 경계 0-767 을 쓴다 — 칸이 80px 인 768px 이상은 sm 을 받는다.
                  프리셋 mobile 대신 숫자 키인 것은 이 문서의 다른 노드가 portable 을 쓰고 한 문서에 portable 과 mobile 을 섞지 않는 규칙 때문이다. -->
-            <img data-if="{{row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{row.name_localized ?? ''}}" class="ecommerce:w-full ecommerce:h-full ecommerce:aspect-square ecommerce:object-cover ecommerce:rounded">
+            <img data-if="{{row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:row.name_localized ?? ''}}" class="ecommerce:w-full ecommerce:h-full ecommerce:aspect-square ecommerce:object-cover ecommerce:rounded">
               <responsive on="0-767" thumbPreset="md"/>
             </img>
             <icon data-if="{{!row.thumbnail_url}}" name="image" class="ecommerce:text-2xl ecommerce-text-muted"/>
@@ -31,7 +31,7 @@
         <cell>
           <div class="ecommerce-row-stack">
             <div>
-              <multilingual-input data-type="composite" id="product_{{row.id}}_name" ariaLabel="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.product_name')}}" value="{{row.name}}" availableLocales="{{(_global.appConfig?.supportedLocales ?? ['ko', 'en']).map(l => ({ code: l, name: _global.appConfig?.localeNames?.[l] ?? l, nativeName: _global.appConfig?.localeNames?.[l] ?? l }))}}" layout="tabs" inputType="text" :compact="true" class="ecommerce:w-full" :showCodeOnMobile="true" disabled="{{row.abilities?.can_update !== true}}">
+              <multilingual-input data-type="composite" id="product_{{row.id}}_name" ariaLabel="$t:defer:common.row_cell|row={{$rowLabel}}|column={{$t('sirsoft-ecommerce.admin.product.table.column.product_name')}}" value="{{raw:row.name}}" availableLocales="{{(_global.appConfig?.supportedLocales ?? ['ko', 'en']).map(l => ({ code: l, name: _global.appConfig?.localeNames?.[l] ?? l, nativeName: _global.appConfig?.localeNames?.[l] ?? l }))}}" layout="tabs" inputType="text" :compact="true" class="ecommerce:w-full" :showCodeOnMobile="true" disabled="{{row.abilities?.can_update !== true}}">
                 <on type="change">
                   <!-- 상품명은 언어별로 들어가므로 전용 입력기를 쓴다 — 값 하나가 아니라 언어 묶음이 통째로 서버에 간다. -->
                   <action handler="sirsoft-ecommerce.updateProductField" :debounce="300" productId="{{row.id}}" field="name" value="{{$event.target.value}}"/>
@@ -47,16 +47,16 @@
               <!-- 등급 배지 — 구매 가능 등급이 있으면 「○○ 이상」, 그 등급 미만에게 숨기는 방식이면 「숨김(등급)」, 등급 상시할인에서 빠지면 「등급할인 제외」.
                    값은 관리자 목록 응답(min_grade_name·grade_restriction_mode·exclude_grade_discount)이 준다 -->
               <div data-if="{{!!row.min_grade_name || row.exclude_grade_discount === true}}" data-ref="row_grade_badges_{{row.id}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1">
-                <grade-emblem data-type="composite" data-if="{{!!row.min_grade_name}}" name="{{row.min_grade_name}}" color="{{row.min_grade_badge?.badge_color}}" iconSpec="{{row.min_grade_badge?.badge_icon_spec}}" size="xs"/>
-                <badge data-if="{{!!row.min_grade_name}}" data-type="composite" size="sm" color="purple" text="{{$t('sirsoft-ecommerce.admin.product.table.grade_badge.min_grade', { name: row.min_grade_name })}}"/>
+                <grade-emblem data-type="composite" data-if="{{!!row.min_grade_name}}" name="{{raw:row.min_grade_name}}" color="{{row.min_grade_badge?.badge_color}}" iconSpec="{{row.min_grade_badge?.badge_icon_spec}}" size="xs"/>
+                <badge data-if="{{!!row.min_grade_name}}" data-type="composite" size="sm" color="purple" text="{{raw:$t('sirsoft-ecommerce.admin.product.table.grade_badge.min_grade', { name: row.min_grade_name })}}"/>
                 <badge data-if="{{!!row.min_grade_name &amp;&amp; row.grade_restriction_mode === 'hidden'}}" data-type="composite" size="sm" color="gray" text="$t:sirsoft-ecommerce.admin.product.table.grade_badge.hidden"/>
                 <badge data-if="{{row.exclude_grade_discount === true}}" data-type="composite" size="sm" color="orange" text="$t:sirsoft-ecommerce.admin.product.table.grade_badge.exclude_discount"/>
               </div>
               <!-- 붙은 라벨 — 기간·사용 여부와 무관하게 전부 보이고(라벨 조건과 같은 기준), 지금 사용자 화면에 나오지 않는 것은 상태를 붙인다.
                    누르면 그 라벨이 라벨 조건에 더해진다 — 여럿이면 모두 붙은 상품만 남는다(최대 10개) -->
               <div data-if="{{(row.label_assignments ?? []).length > 0}}" data-ref="row_labels_{{row.id}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-1">
-                <button data-each="la in {{row.label_assignments ?? []}}" type="button" data-ref="row_label_{{row.id}}_{{la.label_id}}" aria-label="{{$t('sirsoft-ecommerce.admin.product.table.label_filter', { name: la.name })}}" aria-pressed="{{([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id))}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer ecommerce:rounded ecommerce:focus-visible:outline-none ecommerce:focus-visible:ring-2 ecommerce:focus-visible:ring-blue-500">
-                  <badge data-type="composite" size="sm" customColor="{{la.color ?? '#6B7280'}}">{{la.name}}</badge>
+                <button data-each="la in {{row.label_assignments ?? []}}" type="button" data-ref="row_label_{{row.id}}_{{la.label_id}}" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product.table.label_filter', { name: la.name })}}" aria-pressed="{{([].concat(query['label_ids[]'] ?? (query.label_id ? [query.label_id] : [])).map(String)).includes(String(la.label_id))}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:cursor-pointer ecommerce:rounded ecommerce:focus-visible:outline-none ecommerce:focus-visible:ring-2 ecommerce:focus-visible:ring-blue-500">
+                  <badge data-type="composite" size="sm" customColor="{{la.color ?? '#6B7280'}}">{{raw:la.name}}</badge>
                   <span data-if="{{!la.is_active || la.period_status !== 'active'}}" class="ecommerce:text-xs ecommerce-text-muted">{{!la.is_active ? $t('sirsoft-ecommerce.admin.product.labels.inactive') : (la.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended'))}}</span>
                   <on type="click">
                     <!-- 라벨 뱃지 — 라벨 조건에 이 라벨을 더하거나(이미 있으면 뺀다) 검색 필터 칸도 같은 값으로 맞춘 뒤 첫 쪽부터 다시 조회한다 -->
@@ -159,7 +159,7 @@
       </column>
       <column field="brand_name" header="$t:sirsoft-ecommerce.admin.product.table.column.brand" width="100px" :sortable="false">
         <cell>
-          <span class="ecommerce-text-body">{{row.brand_name || '-'}}</span>
+          <span class="ecommerce-text-body">{{raw:row.brand_name || '-'}}</span>
         </cell>
       </column>
       <column field="min_purchase_qty" header="$t:sirsoft-ecommerce.admin.product.table.column.min_purchase_qty" width="80px" :sortable="false">
@@ -184,7 +184,7 @@
                 </navigate>
               </sequence>
             </on>
-            {{row.shipping_policy_name}}
+            {{raw:row.shipping_policy_name}}
           </a>
           <span data-if="{{!row.shipping_policy_id}}" class="ecommerce:text-sm ecommerce-text-muted">-</span>
         </cell>
@@ -251,11 +251,11 @@
                     </input>
                     <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.product.table.options.column.is_default</span>
                   </div>
-                  <span class="ecommerce:flex-1 ecommerce-text-body ecommerce:font-medium">{{option.option_name_localized ?? $localized(option.option_name)}}</span>
+                  <span class="ecommerce:flex-1 ecommerce-text-body ecommerce:font-medium">{{raw:option.option_name_localized ?? $localized(option.option_name)}}</span>
                 </div>
                 <div class="ecommerce:mb-2">
                   <label class="ecommerce:block ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.product.table.options.column.name</label>
-                  <multilingual-input data-type="composite" id="option_card_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
+                  <multilingual-input data-type="composite" id="option_card_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{raw:option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
                     <on type="change">
                       <!-- 좁은 화면 카드 — 옵션명. 상품명과 같이 언어별 입력이다. -->
                       <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="option_name" value="{{$event.target.value}}"/>
@@ -363,7 +363,7 @@
                     </input>
                   </td>
                   <td class="ecommerce:px-3 ecommerce:py-2">
-                    <multilingual-input data-type="composite" id="option_row_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
+                    <multilingual-input data-type="composite" id="option_row_{{option.id}}_option_name" ariaLabel="$t:defer:common.row_cell|row={{option.option_name_localized || $t('common.row_n', {n: optIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.product.table.options.column.name')}}" value="{{raw:option.option_name ?? {} }}" layout="compact" inputType="text" disabled="{{row.abilities?.can_update !== true}}">
                       <on type="change">
                         <!-- 넓은 화면 표 — 옵션명(언어별). -->
                         <action handler="sirsoft-ecommerce.updateOptionField" :debounce="300" productId="{{row.id}}" optionId="{{option.id}}" field="option_name" value="{{$event.target.value}}"/>

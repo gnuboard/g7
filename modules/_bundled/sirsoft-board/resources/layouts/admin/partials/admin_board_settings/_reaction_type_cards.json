@@ -231,7 +231,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{row.name ?? {}}}",
+                                                "value": "{{raw:row.name ?? {}}}",
                                                 "ariaLabel": "$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}",
                                                 "layout": "compact",
                                                 "placeholder": "$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder",
@@ -710,7 +710,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_local.reactionTypeForm?.name ?? {}}}",
+                                                "value": "{{raw:_local.reactionTypeForm?.name ?? {}}}",
                                                 "ariaLabel": "$t:sirsoft-board.admin.settings.reaction_types.columns.name",
                                                 "layout": "compact",
                                                 "placeholder": "$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder",

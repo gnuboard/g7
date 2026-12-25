@@ -736,9 +736,9 @@ class TemplateController extends AdminBaseController
                 $validated['to_version'] ?? null,
             );
 
-            return $this->success('template.fetch_success', ['changelog' => $changelog]);
+            return $this->success('templates.fetch_success', ['changelog' => $changelog]);
         } catch (\Exception $e) {
-            return $this->error('template.fetch_failed', 500, $e->getMessage(), ['error' => SafeExceptionMessage::for($e)]);
+            return $this->error('templates.fetch_failed', 500, $e->getMessage(), ['error' => SafeExceptionMessage::for($e)]);
         }
     }
 

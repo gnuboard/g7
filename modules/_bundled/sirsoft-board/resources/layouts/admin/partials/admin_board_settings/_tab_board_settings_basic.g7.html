@@ -7,7 +7,7 @@
       <div class="board-card-description">$t:sirsoft-board.admin.settings.sections.basic_description</div>
       <!-- ========== 페이지 안내 배너 ========== -->
       <div data-ref="page_info_banner" class="board-alert-info board:items-start">
-        <icon name="circle-info" class="board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0 board:mt-0.5" size="sm"/>
+        <icon name="circle-info" class="board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0 board:self-start board:text-xs board:mt-0.5"/>
         <p class="board:text-xs board-tone-info">$t:sirsoft-board.admin.settings.page_info</p>
       </div>
       <div class="board-row-stack">
@@ -163,7 +163,7 @@
                   <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                   <img data-if="{{!!reactionType.icon_url}}" src="{{reactionType.icon_url}}" loading="lazy" decoding="async" alt="" class="board:w-5 board:h-5 board:object-contain"/>
                   <icon data-if="{{!reactionType.icon_url}}" name="{{reactionType.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                  <span>{{$localized(reactionType.name) || reactionType.code}}</span>
+                  <span>{{raw:$localized(reactionType.name) || reactionType.code}}</span>
                   <badge data-type="composite" data-if="{{reactionType.is_active === false}}" color="gray" size="sm">$t:sirsoft-board.admin.settings.reaction_types.badges.inactive</badge>
                 </label>
               </div>

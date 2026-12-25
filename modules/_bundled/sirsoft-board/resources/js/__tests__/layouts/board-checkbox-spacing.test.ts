@@ -94,4 +94,20 @@ describe('게시판 관리 화면 — 체크박스 배치 계약', () => {
             .map(() => file));
         expect(wrong).toEqual([]);
     });
+
+    // `size` 를 준 아이콘은 줄 높이가 무너져 첫 줄에서 어긋난다(7.2.3 실측 P6-14 — 위로 7px, 가운데 맞춤이면 아래로 7~22px)
+    // @scenario case=notice_icon
+    // @effects notice_icon_on_first_line
+    it.each([
+        ['admin_board_settings/_tab_board_settings_basic.json', 'page_info'],
+        ['admin_board_settings/_tab_board_settings_bulk_apply.json', 'bulk_apply.checked_fields_notice'],
+        ['admin_board_settings/_tab_spam_security.json', 'spam_security_identifier_info'],
+        ['admin_board_settings/_tab_board_settings_permissions.json', 'permissions_table.bulk_apply_notice'],
+    ])('%s: 「%s」 안내의 아이콘이 첫 줄에 선다', (file, key) => {
+        const parent = walk(read(file)).find(([node]) => String(node.text ?? '').endsWith(key))?.[1];
+        const icon = parent.children.find((child: any) => child.name === 'Icon');
+        expect(icon.props?.size).toBeUndefined();
+        expect(cls(icon)).toMatch(/(^|\s)board:self-start(\s|$)/);
+        expect(cls(icon)).toMatch(/(^|\s)board:text-xs board:mt-0\.5(\s|$)/);
+    });
 });

@@ -1,7 +1,7 @@
 <!-- 히어로섹션 환경설정 화면 — 코어의 플러그인 설정 규약(경로·엔드포인트·저장 흐름)을 따른다. 배너 자체와 위치별 슬라이더 설정은
   배너 관리 화면이 맡고, 여기에는 운영자가 서버 사정에 맞춰 바꾸는 두 값(이미지 최대 용량·사용자 화면 배너 캐시 시간)만 둔다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-hero_section.settings.title" description="$t:sirsoft-hero_section.settings.description"/>
+  <meta leave_guard="{{_local.hasChanges === true}}" title="$t:sirsoft-hero_section.settings.title" description="$t:sirsoft-hero_section.settings.description"/>
   <!-- 현재 설정값. 화면에 들어올 때마다 다시 받아 폼 초기값으로 넣는다(initLocal=form) — 저장 후 되돌아왔을 때 낡은 값이 남지 않게 -->
   <data-source id="settings" label_key="$t:sirsoft-hero_section.editor.data_source.settings" type="api" endpoint="/api/admin/plugins/{{route.identifier}}/settings" method="GET" :auto_fetch="true" :auth_required="true" initLocal="form" :refetchOnMount="true">
     <error-handling>
@@ -35,7 +35,8 @@
         <icon name="lock" class="hs:text-xl hs:text-amber-600 hs:dark:text-amber-400 hs:flex-shrink-0"/>
         <span class="hs:text-xs hs:text-yellow-700 hs:dark:text-yellow-300">$t:sirsoft-hero_section.plugin_read_only</span>
       </div>
-      <div data-ref="settings_form" class="hs:mt-6 hs:bg-white hs:dark:bg-gray-800 hs:rounded-lg hs:shadow-sm hs:border hs:border-gray-200 hs:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="settings_form" inert="{{_local.isSaving === true}}" class="hs:mt-6 hs:bg-white hs:dark:bg-gray-800 hs:rounded-lg hs:shadow-sm hs:border hs:border-gray-200 hs:dark:border-gray-700">
         <div data-ref="settings_fields" class="hs:p-6 hs:space-y-6">
           <div data-ref="field_max_upload_mb" class="hs:grid hs:grid-cols-1 hs:gap-4 hs:items-start">
             <responsive on="1024-" class="hs:grid hs:grid-cols-3 hs:gap-4 hs:items-start"/>
@@ -114,7 +115,7 @@
       <div data-ref="footer_buttons" class="hs-sticky-footer-buttons">
         <a href="/admin/plugins" data-ref="cancel_button" class="hs-button hs-btn hs-btn-secondary">
           <on type="click">
-            <navigate/>
+            <navigate :bypassLeaveGuard="true"/>
           </on>
           <span>$t:common.cancel</span>
         </a>
@@ -125,9 +126,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
+                  <set-state target="local" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

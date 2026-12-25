@@ -261,3 +261,67 @@ describe('쿠폰 목록 필터', () => {
         expect(values('issueCondition')).toEqual(['all', 'manual', 'signup', 'first_purchase', 'birthday', 'grade_periodic', 'grade_promotion']);
     });
 });
+
+describe('주문금액·배송비 쿠폰의 적용 범위', () => {
+    /**
+     * @scenario case=coupon_order_level_scope_hidden
+     *
+     * @effects order_level_coupon_form_hides_scope
+     */
+    it('상품금액 쿠폰에서만 적용 대상을 고르고, 나머지 종류는 안내를 보인다', () => {
+        const scoped = { form: { target_type: 'product_amount', target_scope: 'products' } };
+        expect(visible(byId(usageConditions, 'field_target_scope'), scoped)).toBe(true);
+        expect(visible(byId(usageConditions, 'target_products_section'), scoped)).toBe(true);
+        expect(visible(byId(usageConditions, 'order_level_scope_hint'), scoped)).toBe(false);
+        for (const target_type of ['order_amount', 'shipping_fee']) {
+            for (const target_scope of ['products', 'categories']) {
+                const local = { form: { target_type, target_scope } };
+                for (const id of ['field_target_scope', 'target_products_section', 'target_categories_section']) {
+                    expect(visible(byId(usageConditions, id), local)).toBe(false);
+                }
+                expect(visible(byId(usageConditions, 'order_level_scope_hint'), local)).toBe(true);
+            }
+        }
+    });
+
+    /**
+     * @scenario case=coupon_order_level_scope_hidden
+     *
+     * @effects legacy_order_level_scope_is_noticed
+     */
+    it('예전에 상품을 골라 저장한 주문금액 쿠폰이면 저장할 때 바뀐다고 알린다', () => {
+        const notice = byId(usageConditions, 'legacy_scope_notice');
+        const at = (type: string, saved: Json) => !!ev(notice.if, ctx({ _local: { form: { target_type: type } }, coupon: { data: saved } }));
+        expect(at('order_amount', { target_type: 'order_amount', target_scope: 'products' })).toBe(true);
+        expect(at('shipping_fee', { target_type: 'shipping_fee', target_scope: 'categories' })).toBe(true);
+        expect(at('order_amount', { target_type: 'order_amount', target_scope: 'all' })).toBe(false);
+        expect(at('order_amount', { target_type: 'product_amount', target_scope: 'products' })).toBe(false);
+        expect(!!ev(notice.if, ctx({ _local: { form: { target_type: 'order_amount' } } }))).toBe(false);
+    });
+
+    /**
+     * @scenario case=coupon_order_level_scope_hidden
+     *
+     * @effects order_level_coupon_body_sends_all
+     */
+    it('저장 본문은 전체 상품으로 보내고 골라 둔 상품을 비운다', () => {
+        const save = findAll(formLayout, (n) => n.handler === 'apiCall' && String(n.params?.body ?? '').includes('target_grade_ids'))[0];
+        const picked = { target_scope: 'products', products: [{ id: 1, type: 'include' }], categories: [{ id: 2, type: 'include' }] };
+        const body = (target_type: string) => ev(save.params.body, ctx({ _local: { form: { target_type, ...picked } } }));
+        expect(body('order_amount')).toMatchObject({ target_scope: 'all', products: [], categories: [] });
+        expect(body('shipping_fee')).toMatchObject({ target_scope: 'all', products: [], categories: [] });
+        expect(body('product_amount')).toMatchObject(picked);
+    });
+
+    /**
+     * @scenario case=coupon_fixed_per_item_hint
+     *
+     * @effects fixed_product_coupon_form_says_per_item
+     */
+    it('상품금액 정액 쿠폰에만 「상품 1개당」 안내가 보인다', () => {
+        const hint = byId(benefitSettings, 'fixed_per_item_hint');
+        expect(visible(hint, { form: { target_type: 'product_amount', discount_type: 'fixed' } })).toBe(true);
+        expect(visible(hint, { form: { target_type: 'product_amount', discount_type: 'rate' } })).toBe(false);
+        expect(visible(hint, { form: { target_type: 'order_amount', discount_type: 'fixed' } })).toBe(false);
+    });
+});

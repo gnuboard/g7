@@ -46,8 +46,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0",
-                                        "size": "sm"
+                                        "className": "board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0 board:self-start board:text-xs board:mt-0.5"
                                     }
                                 },
                                 {
@@ -405,7 +404,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-board.admin.settings.bulk_apply.target_boards",
                                         "value": "{{_local._bulkApplyBoardIds ?? []}}",
-                                        "options": "{{$computed.boardOptions ?? []}}",
+                                        "options": "{{raw:$computed.boardOptions ?? []}}",
                                         "placeholder": "$t:sirsoft-board.admin.settings.bulk_apply.select_boards_placeholder",
                                         "className": "board:w-full",
                                         "disabled": "{{!_computed.canBulkApply}}"

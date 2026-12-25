@@ -396,7 +396,7 @@
                                                 "props": {
                                                     "name": "exhibition_tab_name_{{tab.key}}",
                                                     "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.tabs.name_row', { n: tab._ti + 1 })}}",
-                                                    "value": "{{tab.name ?? {}}}",
+                                                    "value": "{{raw:tab.name ?? {}}}",
                                                     "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.sections.tabs.name_placeholder",
                                                     "layout": "compact",
                                                     "inputType": "text",
@@ -909,7 +909,7 @@
                                                     "className": "ecommerce:w-48",
                                                     "value": "{{sec.tab_key ?? ''}}",
                                                     "disabled": "{{_computed.isReadOnly}}",
-                                                    "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.sections.position_common') }, ...(_local.form?.tabs ?? []).map((t, i) => ({ value: t.key, label: $localized(t.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: i + 1 }) }))]}}"
+                                                    "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.sections.position_common') }, ...(_local.form?.tabs ?? []).map((t, i) => ({ value: t.key, label: $localized(t.name) || $t('sirsoft-ecommerce.admin.exhibition.sections.tabs.unnamed', { n: i + 1 }) }))]}}"
                                                 }
                                             }
                                         ]

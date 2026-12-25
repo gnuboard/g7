@@ -138,8 +138,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "circle-info",
-                                            "size": "lg",
-                                            "className": "ckeditor:text-blue-600 ckeditor:dark:text-blue-400 ckeditor:flex-shrink-0"
+                                            "className": "ckeditor:text-base ckeditor:self-start ckeditor:text-blue-600 ckeditor:dark:text-blue-400 ckeditor:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -219,10 +218,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "section_toolbar_card",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "ckeditor:mt-6 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700"
                         },
                         "children": [
@@ -396,6 +397,8 @@
                                                         "props": {
                                                             "type": "number",
                                                             "name": "editorHeight",
+                                                            "min": 100,
+                                                            "max": 2000,
                                                             "className": "ckeditor:focus:border-transparent",
                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                         }
@@ -413,6 +416,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700"
                         },
                         "children": [
@@ -667,6 +671,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700"
                         },
                         "children": [
@@ -949,6 +954,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700"
                         },
                         "children": [
@@ -1124,7 +1130,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false,
                                                             "form.public_asset_disk_unavailable": "{{response.data?.public_asset_disk_unavailable ?? null}}"
                                                         }
@@ -1148,6 +1153,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     },
                                                     {

@@ -806,6 +806,7 @@
     "shipping_fee": "配送料",
     "total_charge": "請求額 {{amount}}",
     "refund_estimate": "返金予定 {{amount}}",
+    "refund_split": "決済手段 {{amount}} · マイレージ {{points}}",
     "preview_needs_reason": "理由を選択すると配送料と請求額が計算されます。",
     "approve": "受け取りと共に承認",
     "approve_no_permission": "クレームステータス変更の権限がないため、受付のみ行います。承認は権限のある管理者がクレーム詳細で処理します。",

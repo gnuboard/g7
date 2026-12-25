@@ -9,7 +9,7 @@ description: |
   2026-12-21 — 컨트롤러의 표시용 덧붙임이 복사 선택을 따르는지 시험을 보탰다.
 
 axes:
-  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18]
+  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20]
   # c01: test_show_for_copy_returns_product_data
   # c02: test_show_for_copy_filters_seo_when_disabled
   # c03: test_show_for_copy_includes_seo_when_enabled
@@ -28,9 +28,13 @@ axes:
   # c16: test_show_for_copy_keeps_tax_rate_when_sales_info_copied
   # c17: test_show_for_copy_resets_tax_fields_when_sales_info_disabled
   # c18: test_show_for_copy_controller_honors_disabled_categories_and_options
+  # c19: test_show_for_copy_keeps_custom_text_setting
+  # c20: test_show_for_copy_carries_keywords_with_seo
 
 effects:
   - product_copy_data_filtered_by_options
+  - copy_seo_carries_keywords_for_the_form  # SEO 를 복사하면 검색 키워드가 폼에 실린다
+  - copy_keeps_custom_text_setting  # 추가옵션의 「직접입력」 설정이 복사 화면에 실린다
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductControllerCopyTest.php

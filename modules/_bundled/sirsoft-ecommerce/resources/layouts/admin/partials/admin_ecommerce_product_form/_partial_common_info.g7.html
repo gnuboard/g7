@@ -63,7 +63,7 @@
             </sequence>
           </on>
           <span class="{{_local.form.common_info_id === (common_infos?.data?.data ?? []).find(c => c.is_default)?.id ? 'ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:text-gray-600 ecommerce:dark:text-gray-300'}} ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:rounded ecommerce:text-xs">$t:sirsoft-ecommerce.admin.product.common_info.badge_default</span>
-          <span>{{$localized((common_infos?.data?.data ?? []).find(c => c.is_default)?.name)}}</span>
+          <span>{{raw:$localized((common_infos?.data?.data ?? []).find(c => c.is_default)?.name)}}</span>
         </button>
         <div data-ref="common_info_other_buttons_wrapper_{{idx}}" data-each="commonInfo, idx in {{(common_infos?.data?.data ?? []).filter(c => !c.is_default)}}" class="ecommerce:contents">
           <button data-ref="common_info_btn_{{commonInfo.id}}" type="button" class="{{_local.form.common_info_id === commonInfo.id ? 'ecommerce:bg-blue-600 ecommerce:text-white ecommerce:border-blue-600' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700'}} ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:rounded-lg ecommerce:text-sm ecommerce:font-medium ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_local.form.use_default_common_info || _computed.isReadOnly}}">
@@ -74,7 +74,7 @@
                 <set-state target="local" :hasChanges="true"/>
               </sequence>
             </on>
-            {{$localized(commonInfo.name)}}
+            {{raw:$localized(commonInfo.name)}}
           </button>
         </div>
       </div>
@@ -85,7 +85,7 @@
             <!-- 고른 안내문의 본문을 접고 편다 -->
             <set-state target="local" ui.commonInfoDetailExpanded="{{!_local.ui.commonInfoDetailExpanded}}"/>
           </on>
-          <span class="ecommerce-text-primary ecommerce:font-medium">{{$localized((common_infos?.data?.data ?? []).find(c => c.id === _local.form.common_info_id)?.name)}}</span>
+          <span class="ecommerce-text-primary ecommerce:font-medium">{{raw:$localized((common_infos?.data?.data ?? []).find(c => c.id === _local.form.common_info_id)?.name)}}</span>
           <icon name="chevron-down" class="ecommerce:text-xl ecommerce-text-muted ecommerce:transition-transform ecommerce:duration-200 {{_local.ui.commonInfoDetailExpanded ? 'ecommerce:rotate-180' : ''}}"/>
         </button>
         <div data-ref="common_info_detail_body" data-if="{{_local.ui.commonInfoDetailExpanded}}" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">

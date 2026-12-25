@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\Controllers\Admin;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Enums\ExhibitionSectionType;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\StoreExhibitionRequest;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
@@ -739,5 +740,51 @@ class ExhibitionControllerTest extends ModuleTestCase
         $this->assertNull($discount->rates[0]['max_discount_amount'] ?? null);
         $this->assertNull($discount->conditions['max_discount_per_order'] ?? null);
         $this->assertSame(5000.0, (float) ($discount->conditions['max_discount_per_member_month'] ?? 0));
+    }
+
+    /**
+     * 할인으로 0원이 되는 상품이 있으면 확인을 켠 저장은 409 로 상품을 알리고 저장하지 않는다. 확인을 끄거나 보내지 않으면 저장한다.
+     *
+     * @scenario case=zero_price_check
+     *
+     * @effects exhibition_zero_price_discount_asks_before_saving
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_price_discount_asks_before_saving(): void
+    {
+        $cheap = ProductFactory::new()->create(['name' => ['ko' => '싼 상품', 'en' => 'Cheap'], 'list_price' => 3000, 'selling_price' => 3000]);
+        $dear = ProductFactory::new()->create(['name' => ['ko' => '비싼 상품', 'en' => 'Dear'], 'list_price' => 9000, 'selling_price' => 9000]);
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.exhibitions.read', 'sirsoft-ecommerce.exhibitions.create', 'sirsoft-ecommerce.exhibitions.update', 'sirsoft-ecommerce.exhibitions.discount']);
+        $body = fn (array $rate, array $discount = [], ?array $own = null) => $this->payload([
+            'zero_price_check' => true,
+            'discount' => $discount + ['is_active' => true, 'period_mode' => 'follow', 'rates' => [['grade_id' => null] + $rate]],
+            'sections' => [['key' => 'new-1', 'type' => 'products', 'title' => ['ko' => '묶음'], 'product_ids' => [$cheap->id, $dear->id], 'discount' => $own]],
+        ]);
+        $fixed = ['discount_type' => 'fixed', 'amount' => 3000];
+        $before = Exhibition::query()->count();
+
+        $response = $this->actingAs($admin)->postJson(self::BASE, $body($fixed))->assertStatus(409);
+        $this->assertSame([$cheap->id], array_column($response->json('errors.zero_price.products'), 'id'));
+        $this->assertSame(1, $response->json('errors.zero_price.count'));
+        $this->actingAs($admin)->postJson(self::BASE, $body(['discount_type' => 'rate', 'rate' => 100]))->assertStatus(409)->assertJsonPath('errors.zero_price.count', 2);
+        // 묶음 덮어쓰기가 기본 할인보다 먼저다
+        $own = ['override' => true, 'is_active' => true, 'rates' => [['grade_id' => null, 'discount_type' => 'fixed', 'amount' => 9000]]];
+        $this->actingAs($admin)->postJson(self::BASE, $body(['discount_type' => 'rate', 'rate' => 10], [], $own))->assertStatus(409)->assertJsonPath('errors.zero_price.count', 2);
+        $this->assertSame($before, Exhibition::query()->count(), '확인을 받기 전에는 저장하지 않는다');
+
+        // 0원이 되지 않는 할인은 묻지 않는다: 판매가보다 작은 정액 · 최대 할인액에 걸림 · 꺼진 할인 · 제외 상품
+        $this->actingAs($admin)->postJson(self::BASE, $body(['discount_type' => 'fixed', 'amount' => 2999]))->assertCreated();
+        $this->actingAs($admin)->postJson(self::BASE, $body($fixed + ['max_discount_amount' => 1000]))->assertCreated();
+        $this->actingAs($admin)->postJson(self::BASE, $body($fixed, ['is_active' => false]))->assertCreated();
+        $this->actingAs($admin)->postJson(self::BASE, $body($fixed, ['conditions' => ['excludes' => ['product_ids' => [$cheap->id]]]]))->assertCreated();
+
+        // 확인한 저장(끔)과 확인을 모르는 기존 호출은 저장한다
+        $id = $this->actingAs($admin)->postJson(self::BASE, array_replace($body($fixed), ['zero_price_check' => false]))->assertCreated()->json('data.id');
+        $legacy = $body($fixed);
+        unset($legacy['zero_price_check']);
+        $this->actingAs($admin)->postJson(self::BASE, $legacy)->assertCreated();
+        $this->actingAs($admin)->putJson(self::BASE.'/'.$id, array_replace($body($fixed), ['slug' => 'zero-put']))->assertStatus(409);
+        $this->assertDatabaseMissing((new Exhibition)->getTable(), ['slug' => 'zero-put']);
     }
 }

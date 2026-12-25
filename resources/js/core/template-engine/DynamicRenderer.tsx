@@ -273,6 +273,7 @@ import { SortableContainer, SortableItemWrapper, useSortableContext, type Sortab
 import { useParentContext } from './ParentContextProvider';
 import { deepMergeState, mergeChildRenderLocal, mergeForcedRenderLocal } from './helpers/StateMerge';
 import { isUrlOnlyPathAlias } from './helpers/urlOnlyPathChange';
+import { isUserEnteredValue } from './helpers/userEnteredValue';
 
 // deepMergeState 는 helpers/StateMerge 로 옮겼다 (engine-v1.81.2) — ActionDispatcher(withFlushedLocal)가 렌더러와 같은 병합을 쓰려면
 // 순환 import 없이 가져와야 한다(이 파일이 ActionDispatcher 를 값으로 import 한다). 공개 이름·동작은 그대로다.
@@ -3237,7 +3238,11 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
       // 2. 다국어 번역 (재귀적 처리)
       for (const [key, value] of Object.entries(props)) {
-        props[key] = resolveTranslationsDeep(value, effectiveComponentDef.props?.[key]);
+        const definition = effectiveComponentDef.props?.[key];
+        // 입력칸의 값은 사용자가 쓴 글자다 — 번역하지 않고 내부 표식만 걷는다 (engine-v1.103.2)
+        props[key] = isUserEnteredValue(effectiveComponentDef.name, key, definition)
+          ? stripRawDeep(value)
+          : resolveTranslationsDeep(value, definition);
       }
 
       // 2.5. style prop이 문자열인 경우 React style 객체로 변환

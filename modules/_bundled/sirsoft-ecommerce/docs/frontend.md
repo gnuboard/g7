@@ -11,11 +11,11 @@
 `gap` 을 쓰는 flex 줄 안에서 자식이 모두 `if` 로 숨을 수 있는 묶음 칸은 자식 조건의 합(OR)을 자기 `if` 로도 건다. 묶음 칸만 남으면 0×0 이어도 `gap` 은 한 번 더 붙는다 — 클레임 상세 일괄 바(`claim_item_bulk_bar`)의 상태 셀렉트·안내 묶음이 처음 화면에서 「선택 0건」 뒤 간격을 12→24px 로 벌렸고, 세로 배치 줄에서는 빈 칸 아래로 같은 만큼 늘어난다. 축 전체가 없는 유형이면(취소 탭의 「추가 조건」 필터 줄처럼) 묶음이 아니라 줄째로 뺀다. 렌더 회귀는 바의 직계 자식 중 내용 없는 칸이 없는지로 잰다(`flex-1` 여백 칸은 의도된 빈 칸이라 뺀다).
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 324개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 326개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 324개 |
+| `admin` | 326개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -326,6 +326,7 @@
 | `_partial_bulk_actions` | `admin` | partial | - |
 | `_partial_datagrid` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
+| `_modal_zero_price_confirm` | `admin` | partial | - |
 | `_partial_basic_info` | `admin` | partial | - |
 | `_partial_grade_rates` | `admin` | partial | - |
 | `_partial_limits` | `admin` | partial | - |
@@ -343,6 +344,7 @@
 | `_partial_filter_section` | `admin` | partial | - |
 | `_discount_conditions` | `admin` | partial | - |
 | `_modal_product_picker` | `admin` | partial | - |
+| `_modal_zero_price_discount_confirm` | `admin` | partial | - |
 <!-- @generated:layouts END -->
 
 정책 창의 범위가 「사용자 지정」이면 대상 칸은 확장 지점 선택 목록입니다. 저장된 대상이 지금 선언되지 않은 지점이면 목록 끝에 「연결된 확장 지점 없음 (키)」(관리자 템플릿 키 `admin.identity.policies.checkpoint_missing`)로 남겨 창에서 현재 대상이 보이게 합니다(7.2.1).

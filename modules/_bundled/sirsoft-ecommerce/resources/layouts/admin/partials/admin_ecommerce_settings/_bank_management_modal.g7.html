@@ -62,7 +62,7 @@
               <!-- 은행명 (다국어) -->
               <td data-label="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name" class="ecommerce:align-top">
                 <div class="{{Object.keys($parent._local.bankModalErrors ?? {}).some(k => k.startsWith('banks.' + bank._idx + '.name')) ? 'ecommerce:rounded ecommerce:border ecommerce:border-red-500 ecommerce:p-px' : ''}}">
-                  <multilingual-input data-type="composite" value="{{typeof bank.name === 'object' ? bank.name : {ko: bank.name ?? '', en: ''}}}" ariaLabel="$t:common.row_cell|row={{bank.code || $t('common.row_n', {n: bank._idx + 1})}}|column={{$t('sirsoft-ecommerce.admin.settings.order_settings.bank_management.name')}}" layout="tabs" name="{{'bank_name_' + bank._idx}}" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name_placeholder" disabled="{{$parent._computed.isReadOnly}}">
+                  <multilingual-input data-type="composite" value="{{raw:typeof bank.name === 'object' ? bank.name : {ko: bank.name ?? '', en: ''}}}" ariaLabel="$t:common.row_cell|row={{bank.code || $t('common.row_n', {n: bank._idx + 1})}}|column={{$t('sirsoft-ecommerce.admin.settings.order_settings.bank_management.name')}}" layout="tabs" name="{{'bank_name_' + bank._idx}}" placeholder="$t:sirsoft-ecommerce.admin.settings.order_settings.bank_management.name_placeholder" disabled="{{$parent._computed.isReadOnly}}">
                     <on event="onChange">
                       <!-- 은행명은 언어별로 들어간다. 배열을 통째로 다시 만들면서 이 줄만 바꾸는 이유는 반복 항목을 제자리에서 고칠 수 없기 때문이다. -->
                       <set-state target="$parent._local" form.order_settings.banks="{{($parent._local.form?.order_settings?.banks ?? []).map((b, i) => i === bank._idx ? {...b, name: $args[0]?.target?.value ?? b.name} : b)}}"/>
@@ -102,7 +102,6 @@
             <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/settings/banks" method="PUT" body="{{ { banks: $parent._local.form?.order_settings?.banks ?? [] } }}">
               <success>
                 <set-state target="$parent._local" :bankModalSaving="false" form.order_settings.banks="{{response.data?.order_settings?.banks ?? $parent._local.form?.order_settings?.banks}}"/>
-                <refetch-data-source dataSourceId="settings"/>
                 <toast type="success" message="$t:sirsoft-ecommerce.admin.settings.save_success"/>
                 <close-modal target="bank_management_modal"/>
               </success>

@@ -45,11 +45,22 @@ class SecretPostCommentAccessTest extends BoardTestCase
 
     private User $managerUser;
 
+    /**
+     * 시험 게시판의 주소 이름을 돌려준다.
+     *
+     * @return string 게시판 주소 이름
+     */
     protected function getTestBoardSlug(): string
     {
         return 'secret-comment';
     }
 
+    /**
+     * 시험 게시판의 기본 값을 돌려준다.
+     *
+     * @param  string  $slug  게시판 주소 이름
+     * @return array 게시판 기본 값
+     */
     protected function getDefaultBoardAttributes(string $slug): array
     {
         return [
@@ -62,6 +73,11 @@ class SecretPostCommentAccessTest extends BoardTestCase
         ];
     }
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -98,11 +114,22 @@ class SecretPostCommentAccessTest extends BoardTestCase
         $this->managerUser->roles()->attach($managerRole->id);
     }
 
+    /**
+     * 댓글 목록 주소를 만든다.
+     *
+     * @param  int  $postId  글 번호
+     * @return string 댓글 목록 주소
+     */
     private function commentsUrl(int $postId): string
     {
         return "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}/comments";
     }
 
+    /**
+     * 댓글이 달린 비밀글을 만든다.
+     *
+     * @return int 글 번호
+     */
     private function secretPostWithComment(): int
     {
         $postId = $this->createTestPost([
@@ -122,9 +149,13 @@ class SecretPostCommentAccessTest extends BoardTestCase
     }
 
     /**
+     * 일반 회원에게는 비밀글의 댓글이 빈 목록으로 온다.
+     *
      * @scenario viewer=regular
      *
      * @effects regular_user_gets_empty_comment_list_on_secret_post
+     *
+     * @return void 없음
      */
     public function test_regular_user_gets_empty_comment_list_on_secret_post(): void
     {
@@ -138,9 +169,13 @@ class SecretPostCommentAccessTest extends BoardTestCase
     }
 
     /**
+     * 글쓴이는 비밀글의 댓글을 본다.
+     *
      * @scenario viewer=owner
      *
      * @effects owner_sees_secret_post_comments
+     *
+     * @return void 없음
      */
     public function test_owner_sees_secret_post_comments(): void
     {
@@ -154,9 +189,13 @@ class SecretPostCommentAccessTest extends BoardTestCase
     }
 
     /**
+     * 게시판 관리자는 비밀글의 댓글을 본다.
+     *
      * @scenario viewer=manager
      *
      * @effects manager_sees_secret_post_comments
+     *
+     * @return void 없음
      */
     public function test_manager_sees_secret_post_comments(): void
     {
@@ -179,6 +218,8 @@ class SecretPostCommentAccessTest extends BoardTestCase
      * @scenario viewer=guest
      *
      * @effects guest_blocked_from_secret_post_comments
+     *
+     * @return void 없음
      */
     public function test_guest_blocked_from_secret_post_comments(): void
     {
@@ -191,9 +232,39 @@ class SecretPostCommentAccessTest extends BoardTestCase
     }
 
     /**
+     * 글 상세 응답도 댓글 목록 API 와 같은 규칙이다 — 못 보는 비밀글이면 댓글 작성자·작성 시각까지 싣지 않는다.
+     * 전량·comment_page 두 경로 모두 확인하고, 작성자·관리자에게는 그대로 싣는다.
+     *
+     * @scenario viewer=regular
+     *
+     * @effects secret_post_detail_omits_comments_for_blocked_viewer
+     *
+     * @return void 반환값 없음
+     */
+    public function test_secret_post_detail_omits_comments_for_blocked_viewer(): void
+    {
+        $postId = $this->secretPostWithComment();
+        $url = "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}";
+
+        foreach ([$url, $url.'?comment_page=1'] as $target) {
+            $blocked = $this->actingAs($this->regularUser, 'sanctum')->getJson($target)->assertOk();
+            $this->assertNull($blocked->json('data.content'));
+            $this->assertSame([], $blocked->json('data.comments'));
+
+            foreach ([$this->ownerUser, $this->managerUser] as $viewer) {
+                $this->assertCount(1, $this->actingAs($viewer, 'sanctum')->getJson($target)->assertOk()->json('data.comments'));
+            }
+        }
+    }
+
+    /**
+     * 보통 글의 댓글은 그대로 보인다.
+     *
      * @scenario viewer=regular
      *
      * @effects normal_post_comments_still_visible
+     *
+     * @return void 없음
      */
     public function test_normal_post_comments_still_visible(): void
     {
@@ -222,6 +293,8 @@ class SecretPostCommentAccessTest extends BoardTestCase
      * @scenario viewer=guest
      *
      * @effects second_defense_masks_secret_comment_content
+     *
+     * @return void 없음
      */
     public function test_second_defense_masks_secret_comment_content_via_request_attribute(): void
     {
@@ -250,6 +323,8 @@ class SecretPostCommentAccessTest extends BoardTestCase
      * @scenario viewer=regular
      *
      * @effects comment_list_no_per_comment_post_query
+     *
+     * @return void 없음
      */
     public function test_comment_list_does_not_lazy_load_post_per_comment(): void
     {
@@ -294,6 +369,8 @@ class SecretPostCommentAccessTest extends BoardTestCase
      * @scenario viewer=owner
      *
      * @effects owner_second_defense_not_masked
+     *
+     * @return void 없음
      */
     public function test_second_defense_does_not_mask_for_owner(): void
     {

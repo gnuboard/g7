@@ -87,7 +87,7 @@
                     "props": {
                         "className": "min-w-0 text-sm font-medium text-gray-900 dark:text-white wrap-anywhere"
                     },
-                    "text": "{{pp.title ?? ''}}"
+                    "text": "{{raw:pp.title ?? ''}}"
                 },
                 {
                     "type": "basic",

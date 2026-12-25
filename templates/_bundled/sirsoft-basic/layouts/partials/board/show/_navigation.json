@@ -66,7 +66,7 @@
             "props": {
                 "className": "text-lg font-semibold text-gray-900 dark:text-white min-w-0 truncate"
             },
-            "text": "{{post?.data?.board?.name ?? ''}}"
+            "text": "{{raw:post?.data?.board?.name ?? ''}}"
         },
         {
             "comment": "이전글/다음글 그룹. shrink-0: 게시판명이 길어도 눌리지 않는다.",

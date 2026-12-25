@@ -104,7 +104,18 @@
                     "props": {
                         "className": "text-xs text-amber-700 dark:text-amber-400 mb-2"
                     },
-                    "text": "$t:shop.checkout.mileage_min_product_total|amount={{(checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0).toLocaleString()}}"
+                    "text": "$t:shop.checkout.mileage_min_product_total|amount={{checkoutData.data.mileage?.usage_policy?.min_product_total_for_use_formatted || (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0).toLocaleString()}}"
+                },
+                {
+                    "comment": "최소 사용액에 못 미쳐 칸이 잠겼을 때 — 까닭을 적지 않으면 고장처럼 보인다. 상품 합계 기준 안내가 나오면 그쪽만 보인다",
+                    "id": "mileage_min_use_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(checkoutData.data.mileage?.max_usable ?? 0) === 0 && (checkoutData.data.mileage?.available ?? 0) > 0 && (checkoutData.data.mileage?.usage_policy?.min_use_amount ?? 0) > 0 && !((checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0) > 0 && checkoutData.data.calculation?.summary?.subtotal != null && checkoutData.data.calculation.summary.subtotal < (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0))}}",
+                    "props": {
+                        "className": "text-xs text-amber-700 dark:text-amber-400 mb-2"
+                    },
+                    "text": "$t:shop.checkout.mileage_min_use|amount={{(checkoutData.data.mileage?.usage_policy?.min_use_amount ?? 0).toLocaleString()}}"
                 },
                 {
                     "comment": "최대 사용 가능 안내",
@@ -117,7 +128,7 @@
                     "text": "$t:shop.checkout.mileage_max_usable|amount={{(checkoutData.data.mileage?.max_usable ?? 0).toLocaleString()}}"
                 },
                 {
-                    "comment": "입력 필드 + 전액사용 + 적용 버튼",
+                    "comment": "입력 필드 + 전액사용 + 적용 버튼. 쓸 수 있는 금액이 0 이면 칸을 잠근다 — 이미 적용한 금액이 있으면 0 으로 되돌릴 수 있게 열어 둔다",
                     "type": "basic",
                     "name": "Div",
                     "props": {
@@ -150,8 +161,8 @@
                                 "placeholder": "$t:shop.checkout.mileage_input_placeholder",
                                 "min": "0",
                                 "max": "{{checkoutData.data.mileage?.max_usable ?? 0}}",
-                                "className": "flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500",
-                                "disabled": "{{(checkoutData.data.mileage?.available ?? 0) === 0}}"
+                                "className": "flex-1 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500",
+                                "disabled": "{{(checkoutData.data.mileage?.available ?? 0) === 0 || ((checkoutData.data.mileage?.max_usable ?? 0) === 0 && !_local.checkout?.use_points && !checkoutData.data.calculation?.summary?.points_used)}}"
                             }
                         },
                         {
@@ -195,6 +206,15 @@
                                         "body": "{{Object.assign({}, _local.checkout, { use_points: (_local.mileageInput ?? _local.checkout?.use_points ?? 0) })}}"
                                     },
                                     "onSuccess": [
+                                        {
+                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                            "handler": "toast",
+                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                            }
+                                        },
                                         {
                                             "handler": "updateDataSource",
                                             "params": {

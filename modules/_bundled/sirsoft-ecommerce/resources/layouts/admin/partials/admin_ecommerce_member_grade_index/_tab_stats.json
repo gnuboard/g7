@@ -171,7 +171,7 @@
                             "type": "composite",
                             "name": "GradeEmblem",
                             "props": {
-                                "name": "{{$localized(g.name)}}",
+                                "name": "{{raw:$localized(g.name)}}",
                                 "color": "{{g.color}}",
                                 "iconSpec": "{{g.icon_spec}}",
                                 "size": "md",

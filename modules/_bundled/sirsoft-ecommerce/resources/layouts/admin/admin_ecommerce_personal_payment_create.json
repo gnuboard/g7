@@ -2146,6 +2146,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5",
                                             "disabled": "{{_local.isSaving === true || Number(_computed.meta?.creatable_method_count ?? 0) === 0 || (!!route.id && !Object.values(_computed.changed ?? {}).some(Boolean))}}"

@@ -176,7 +176,7 @@
                                                 "value": "{{String(label.id)}}",
                                                 "icon": "{{(_global.bulkLabel?.label_ids ?? []).includes(label.id) ? 'check' : ''}}",
                                                 "checked": "{{(_global.bulkLabel?.label_ids ?? []).includes(label.id)}}",
-                                                "label": "{{$localized(label.name) + (label.is_active === true ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}",
+                                                "label": "{{raw:$localized(label.name) + (label.is_active === true ? '' : ' (' + $t('sirsoft-ecommerce.admin.product.labels.inactive') + ')')}}",
                                                 "customColor": "{{label.color ?? '#6B7280'}}",
                                                 "disabled": "{{!(_global.bulkLabel?.label_ids ?? []).includes(label.id) && (_global.bulkLabel?.label_ids ?? []).length >= 10}}"
                                             }
@@ -265,7 +265,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:max-w-full"
                             },
                             "children": [
                                 {

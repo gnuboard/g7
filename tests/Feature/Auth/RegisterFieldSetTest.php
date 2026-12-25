@@ -128,9 +128,42 @@ class RegisterFieldSetTest extends TestCase
         $this->assertSame(['홍길동', '길동이', '010-1234-5678', '02-123-4567', 'en'], [$user->name, $user->nickname, $user->mobile, $user->phone, $user->language]);
         $this->assertNull($user->required_fields_deferred_at, '화면에서 한 가입에 필수 항목 나중 입력 표시가 붙었다');
 
-        // 언어를 보내지 않으면 종전 기본값(ko)이 들어간다.
-        $this->register(['email' => 'issue490+nolang@example.com'])->assertStatus(201);
+        // 언어를 보내지 않으면 가입한 화면의 언어가 들어간다.
+        $this->flushSession();
+        auth()->forgetGuards(); // 앞서 가입한 회원이 남아 있으면 그 회원의 언어가 우선한다
+        $this->withHeader('Accept-Language', 'ko')->register(['email' => 'issue490+nolang@example.com'])->assertStatus(201);
         $this->assertSame('ko', User::where('email', 'issue490+nolang@example.com')->value('language'));
+    }
+
+    /**
+     * 언어 칸을 건드리지 않고 가입하면 화면에 골라져 보이던 언어(지금 보는 언어)가 저장된다.
+     *
+     * 화면은 기본값을 보여 주기만 하고 보내지 않는데 서버가 늘 한국어로 저장해, 영어 화면에서 가입한 회원이
+     * 로그인하면 화면이 한국어로 바뀌었다.
+     *
+     * @scenario setting=defaults
+     *
+     * @effects signup_without_language_stores_screen_language
+     *
+     * @return void 반환값 없음
+     */
+    public function test_untouched_language_follows_the_screen_language(): void
+    {
+        // 지원하지 않는 언어(fr)면 사이트 기본 언어다. 요청이 app.locale 을 바꾸므로 먼저 읽어 둔다.
+        $site = (string) config('app.locale');
+        foreach (['fr' => $site, 'en' => 'en', 'ko' => 'ko'] as $accept => $stored) {
+            $email = "lang-{$accept}@example.com";
+            $this->flushSession();
+            auth()->forgetGuards(); // 앞서 가입한 회원이 남아 있으면 그 회원의 언어가 우선한다
+            $this->withHeader('Accept-Language', $accept)->register(['email' => $email])->assertStatus(201);
+            $this->assertSame($stored, User::where('email', $email)->value('language'), "화면 언어 {$accept}");
+        }
+
+        // 고른 언어가 있으면 그 값이 우선한다.
+        $this->flushSession();
+        auth()->forgetGuards(); // 앞서 가입한 회원이 남아 있으면 그 회원의 언어가 우선한다
+        $this->withHeader('Accept-Language', 'en')->register(['email' => 'lang-chosen@example.com', 'language' => 'ko'])->assertStatus(201);
+        $this->assertSame('ko', User::where('email', 'lang-chosen@example.com')->value('language'));
     }
 
     /**

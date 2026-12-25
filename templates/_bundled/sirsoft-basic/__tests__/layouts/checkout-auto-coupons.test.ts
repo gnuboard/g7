@@ -121,7 +121,7 @@ describe('주문서 자동 적용 쿠폰 묶음', () => {
     expect(apiCall.handler).toBe('apiCall');
     expect(apiCall.target).toBe('/api/modules/sirsoft-ecommerce/checkout');
     expect(apiCall.params).toEqual({ method: 'PUT', body: '{{_local.checkout}}' });
-    expect(callbacksOf(apiCall, 'onSuccess').map((a: Node) => a.handler)).toEqual(['updateDataSource', 'setState']);
+    expect(callbacksOf(apiCall, 'onSuccess').map((a: Node) => a.handler)).toEqual(['toast', 'updateDataSource', 'setState']);
     expect(callbacksOf(apiCall, 'onError')[0].params.checkoutRecalculating).toBe(false);
   });
 
@@ -190,9 +190,9 @@ describe('주문서 요약 — 할인 줄 분리와 재계산 잠금', () => {
    * @effects checkout_auto_coupons_screen_08
    */
   it('쿠폰 상세 줄은 자동 적용 쿠폰에 「자동」 표시를 붙인다', () => {
-    const pCouponName = findOne(root, (n) => typeof n.text === 'string' && n.text.startsWith('{{pCoupon.name}}'));
-    expect(evaluate(pCouponName.text.slice('{{pCoupon.name}}'.length), { pCoupon: { auto_applied: true }, $t })).toBe(' · shop.sale.auto_coupon_mark');
-    expect(evaluate(pCouponName.text.slice('{{pCoupon.name}}'.length), { pCoupon: { auto_applied: false }, $t })).toBe('');
+    const pCouponName = findOne(root, (n) => typeof n.text === 'string' && n.text.startsWith('{{raw:pCoupon.name}}'));
+    expect(evaluate(pCouponName.text.slice('{{raw:pCoupon.name}}'.length), { pCoupon: { auto_applied: true }, $t })).toBe(' · shop.sale.auto_coupon_mark');
+    expect(evaluate(pCouponName.text.slice('{{raw:pCoupon.name}}'.length), { pCoupon: { auto_applied: false }, $t })).toBe('');
   });
 
   /**
@@ -224,6 +224,12 @@ describe('주문서 요약 — 할인 줄 분리와 재계산 잠금', () => {
     expect(toast.params.message).toContain("$t('shop.sale.limit_per_user', { limit: error.errors?.limit ?? '' })");
     expect(evaluate(toast.params.message, err({ code: 'amount_changed', stored_amount: 10000, recalculated_amount: 11000 }))).toBe('shop.sale.amount_changed');
     expect(evaluate(toast.params.message, err({}))).toBe('서버 문구');
+    // 까닭이 따로 온 거절(마일리지 사용 불가·재고 부족)은 「주문 생성에 실패했습니다」가 아니라 그 까닭을 보인다 (7.2.3 실측 X2-D7)
+    const why = err({ code: 'mileage_usage_not_allowed', detail: '최소 사용 금액은 20,000점입니다.' });
+    expect(evaluate(toast.params.message, why)).toBe('최소 사용 금액은 20,000점입니다.');
+    const inline = callbacksOf(create, 'onError').find((a: Node) => a.handler === 'setState' && 'orderError' in (a.params ?? {}));
+    expect(evaluate(inline.params.orderError, why)).toBe('최소 사용 금액은 20,000점입니다.');
+    expect(evaluate(refetch.if, why)).toBe(true);
     expect(evaluate(refetch.if, err({ code: 'amount_changed' }))).toBe(true);
     expect(evaluate(refetch.if, err({ code: 'time_sale_limit_exceeded' }))).toBe(true);
     expect(evaluate(refetch.if, err({ code: 'other' }))).toBe(false);

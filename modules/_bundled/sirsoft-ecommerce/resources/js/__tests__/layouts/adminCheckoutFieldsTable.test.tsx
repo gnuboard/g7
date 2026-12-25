@@ -686,7 +686,7 @@ describe('주문서 항목 — 운영자 추가 항목의 추가, 수정, 삭제
     expect(requests).toEqual([]);
     expect(textOf(container.querySelector('#checkout_field_delete_target'))).toBe('현관 비밀번호');
     expect(textOf(container.querySelector('#checkout_field_delete_message'))).toContain('이 항목을 삭제할까요?');
-    expect(textOf(container.querySelector('#checkout_field_delete_warning'))).toBe('이 항목에 입력된 값도 함께 지워지며 되돌릴 수 없습니다.');
+    expect(textOf(container.querySelector('#checkout_field_delete_warning'))).toBe('삭제하면 앞으로의 주문서에 이 항목이 나오지 않으며 되돌릴 수 없습니다. 지난 주문에 입력된 값은 주문 상세에 계속 보입니다.');
 
     fireEvent.click(container.querySelector('#checkout_field_delete_submit')!);
     await settle();

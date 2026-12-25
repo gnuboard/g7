@@ -1,0 +1,16 @@
+feature: 에디터 높이는 100~2000 사이만 저장된다
+
+description: |
+  높이를 0 이나 아주 큰 값으로 저장하면 글쓰기 화면의 편집 칸이 보이지 않거나 화면을 다 덮는다. 설정 저장이 범위를 지킨다.
+
+axes:
+  setting: [editor_height]
+
+effects:
+  - editor_height_out_of_range_rejected_with_422
+
+test_files:
+  - plugins/_bundled/sirsoft-ckeditor5/tests/Unit/PluginSettingsEditorHeightValidationTest.php
+
+validation:
+  browser_check: 에디터 설정에서 높이 99·2001 을 저장하면 칸 아래 오류가 나오고 100·2000 은 저장된다

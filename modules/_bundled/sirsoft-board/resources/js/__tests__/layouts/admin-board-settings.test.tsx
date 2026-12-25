@@ -379,6 +379,8 @@ describe('admin_board_settings.json - 메인 레이아웃', () => {
         expect(subTabNav.if).toContain('basic_defaults');
         expect(subTabNav.props.enableScrollSpy).toBe(true);
         expect(subTabNav.props.sectionIdPrefix).toBe('');
+        // 하위 탭이 10개라 768 에서 넘친다 — 위쪽 탭 줄처럼 줄을 바꾼다 (7.2.3 실측)
+        expect(subTabNav.props.className).toContain('board:flex-wrap');
 
         const subTabs = subTabNav.props.tabs;
         const subTabIds = subTabs.map((t: any) => t.id);
@@ -439,22 +441,19 @@ describe('admin_board_settings.json - 메인 레이아웃', () => {
         expect(apiCallAction.params.method).toBe('PUT');
         expect(apiCallAction.auth_required).toBe(true);
 
-        // onSuccess: isSaving=false, hasChanges=false, refetchDataSource x5, toast
-        // (5번째 재조회는 개인정보 보유기간 대상 건수 — 저장된 설정 기준이라 저장 뒤 다시 읽는다)
-        expect(apiCallAction.onSuccess).toHaveLength(7);
-        expect(asArray(apiCallAction?.onSuccess)[0].params.isSaving).toBe(false);
-        expect(asArray(apiCallAction?.onSuccess)[0].params.hasChanges).toBe(false);
-        expect(asArray(apiCallAction?.onSuccess)[1].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[1].params.dataSourceId).toBe('settings');
-        expect(asArray(apiCallAction?.onSuccess)[2].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[2].params.dataSourceId).toBe('boards_list');
-        expect(asArray(apiCallAction?.onSuccess)[3].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[3].params.dataSourceId).toBe('roles');
-        expect(asArray(apiCallAction?.onSuccess)[4].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[4].params.dataSourceId).toBe('board_types');
-        expect(asArray(apiCallAction?.onSuccess)[5].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[5].params.dataSourceId).toBe('boardPrivacyRetentionPreview');
-        expect(asArray(apiCallAction?.onSuccess)[6].handler).toBe('toast');
+        // onSuccess: isSaving=false, hasChanges=false, refetchDataSource x4, toast
+        // (4번째 재조회는 개인정보 보유기간 대상 건수 — 저장된 설정 기준이라 저장 뒤 다시 읽는다)
+        const onSuccess = asArray(apiCallAction?.onSuccess);
+        expect(onSuccess).toHaveLength(6);
+        expect(onSuccess[0].params.isSaving).toBe(false);
+        expect(onSuccess[0].params.hasChanges).toBe(false);
+        expect(onSuccess.slice(1, 5).map((a: any) => [a.handler, a.params.dataSourceId])).toEqual([
+            ['refetchDataSource', 'boards_list'],
+            ['refetchDataSource', 'roles'],
+            ['refetchDataSource', 'board_types'],
+            ['refetchDataSource', 'boardPrivacyRetentionPreview'],
+        ]);
+        expect(onSuccess[5].handler).toBe('toast');
 
         // onError: isSaving=false, errors set, toast
         expect(apiCallAction.onError).toHaveLength(2);

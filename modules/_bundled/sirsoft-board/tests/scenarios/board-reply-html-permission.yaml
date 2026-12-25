@@ -8,7 +8,7 @@ description: |
   글자 편집기를 그리고, 권한 탭의 설명은 역할 입력칸 아래에 둔다(D17).
 
 axes:
-  surface: [store, update, modify, form_data, post_ability, admin_post_form, board_form_permissions, board_settings_permissions]
+  surface: [store, update, modify, form_data, post_ability, admin_post_form, board_form_permissions, board_settings_permissions, admin_post_list]
   access: [allowed, denied]
 
 exclusions:
@@ -16,8 +16,12 @@ exclusions:
     reason: "권한 탭은 판정이 아니라 배치(설명 위치·안내 줄)만 본다 — access 축이 성립하지 않는다"
   - surface: board_settings_permissions
     reason: "기본 권한 탭은 배치만 본다"
+  - surface: admin_post_list
+    reason: "글 목록의 검색 줄은 배치만 본다"
 
 effects:
+  - group_admin_role_tags_stay_hidden
+  - narrow_search_input_stays_readable
   - write_without_write_reply_cannot_reply
   - write_reply_without_write_can_reply_only
   - root_author_can_reply_without_write_reply

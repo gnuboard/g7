@@ -283,7 +283,7 @@
           <div data-ref="sl_template_variables_own" data-if="{{(_global.sl_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="sl:flex sl:flex-wrap sl:gap-2">
             <span data-each="v in {{(_global.sl_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="sl:inline-flex sl:items-center sl:gap-1 sl:text-xs sl:px-2 sl:py-1 sl:bg-white sl:dark:bg-gray-800 sl:border sl:border-gray-200 sl:dark:border-gray-600 sl:rounded sl:text-gray-700 sl:dark:text-gray-300">
               <span class="sl:font-mono">{</span>
-              <span class="sl:font-mono">{{v.key}}</span>
+              <span class="sl:font-mono sl:wrap-anywhere">{{v.key}}</span>
               <span class="sl:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -303,7 +303,7 @@
             <div data-ref="sl_template_variables_member_list" data-if="{{_global.sl_notification_template_form_modal?.memberVariablesOpen === true}}" class="sl:flex sl:flex-wrap sl:gap-2">
               <span data-each="mv in {{(_global.sl_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="sl:inline-flex sl:items-center sl:gap-1 sl:text-xs sl:px-2 sl:py-1 sl:bg-white sl:dark:bg-gray-800 sl:border sl:border-gray-200 sl:dark:border-gray-600 sl:rounded sl:text-gray-700 sl:dark:text-gray-300">
                 <span class="sl:font-mono">{</span>
-                <span class="sl:font-mono">{{mv.key}}</span>
+                <span class="sl:font-mono sl:wrap-anywhere">{{mv.key}}</span>
                 <span class="sl:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

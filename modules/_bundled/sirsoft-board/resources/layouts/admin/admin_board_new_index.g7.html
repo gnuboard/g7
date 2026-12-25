@@ -130,7 +130,7 @@
                 </on>
                 <span title="{{raw:row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}" class="board:text-sm board-text-heading board:min-w-0 board:wrap-anywhere board:cursor-pointer board:hover:underline">{{raw:row.author?.name ?? ''}}</span>
               </action-menu>
-              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{raw:row.author?.name ?? ''}}</span>
+              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board:text-sm board-text-body board:min-w-0 board:wrap-anywhere">{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
               <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="gray" size="sm">$t:sirsoft-board.admin.new.badges.guest</badge>
               <!-- 실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다. 눈으로는 이름 곁 풍선(title)이 맡고, 이 줄은 화면 낭독기에만 읽힌다(게시글 관리 목록과 같은 꼴). -->
               <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author.real_name })}}">{{raw:row.author.real_name}}</span>

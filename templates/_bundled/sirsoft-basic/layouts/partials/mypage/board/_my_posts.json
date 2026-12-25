@@ -52,7 +52,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myPostsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -402,7 +402,7 @@
                                                     "props": {
                                                         "className": "inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded flex-shrink-0 truncate max-w-32"
                                                     },
-                                                    "text": "{{post.board_name}}"
+                                                    "text": "{{raw:post.board_name}}"
                                                 },
                                                 {
                                                     "comment": "제목",

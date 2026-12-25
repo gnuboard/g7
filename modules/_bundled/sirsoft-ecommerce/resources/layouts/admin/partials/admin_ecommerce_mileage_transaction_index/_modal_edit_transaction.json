@@ -332,7 +332,7 @@
                             ],
                             "props": {
                                 "type": "text",
-                                "value": "{{_global.mileageEdit?.memo ?? ''}}",
+                                "value": "{{raw:_global.mileageEdit?.memo ?? ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.mileage_transactions.modal_edit.reason_placeholder",
                                 "className": "{{_global.mileageEdit?.errors?.errors?.memo ? 'ecommerce-input ecommerce:w-full ecommerce-input-error ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:border-red-500' : 'ecommerce-input ecommerce:w-full'}}"
                             }

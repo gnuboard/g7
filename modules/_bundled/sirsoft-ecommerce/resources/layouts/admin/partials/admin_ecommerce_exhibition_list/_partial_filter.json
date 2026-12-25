@@ -101,7 +101,7 @@
                                 "autoBinding": false,
                                 "className": "ecommerce:w-full",
                                 "value": "{{String(_local.filter?.categoryId ?? '')}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.category_all') }, ...((exhibitionCategories?.data ?? []).map(c => ({ value: String(c.id), label: $localized(c.name) || c.name_localized || String(c.id) })))]}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.category_all') }, ...((exhibitionCategories?.data ?? []).map(c => ({ value: String(c.id), label: $localized(c.name) || c.name_localized || String(c.id) })))]}}"
                             }
                         }
                     ]
@@ -522,7 +522,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                                     },
                                     "children": [
                                         {
@@ -555,7 +555,7 @@
                                                 "name": "exhibitionStartDate",
                                                 "autoBinding": false,
                                                 "value": "{{_local.filter?.startDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         },
                                         {
@@ -588,7 +588,7 @@
                                                 "name": "exhibitionEndDate",
                                                 "autoBinding": false,
                                                 "value": "{{_local.filter?.endDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         }
                                     ]

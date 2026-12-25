@@ -2081,6 +2081,29 @@ describe('신청 내용 수정 (S15)', () => {
     });
 
     /**
+     * 청구 방식이 없는 신청을 열 때만 선택지를 싣고, 고른 값이 있을 때만 보낸다.
+     *
+     * @effects claim_request_edit_sends_chosen_charge_method
+     */
+    it('고른 청구 방식을 함께 보내고, 다시 열면 비운다', async () => {
+        const chargeMethodOptions = [{ value: 'deduct_from_refund', label: '환불금에서 차감' }];
+        mockGlobalState.claimRequestEditChargeMethod = 'pay_on_request';
+        openClaimRequestEditHandler(
+            { handler: 'sirsoft-ecommerce.openClaimRequestEdit', params: { pathSegment: 'returns', claimId: 12, reasonCode: 'defective', chargeMethodOptions } },
+            mockContext,
+        );
+        expect(mockGlobalState.claimRequestEditContext.chargeMethodOptions).toEqual(chargeMethodOptions);
+        expect(mockGlobalState.claimRequestEditChargeMethod).toBe('');
+
+        mockG7Core.api.patch.mockResolvedValueOnce({ success: true, data: {} });
+        await updateClaimRequestOnBehalfHandler(
+            { handler: 'sirsoft-ecommerce.updateClaimRequestOnBehalf', params: { pathSegment: 'returns', claimId: 12, reasonCode: 'changed_mind', reasonDetail: '', chargeMethod: 'deduct_from_refund' } },
+            mockContext,
+        );
+        expect(lastCall('patch')[1]).toEqual({ reason_code: 'changed_mind', reason_detail: '', charge_method: 'deduct_from_refund' });
+    });
+
+    /**
      * 식별 축이 없으면 `admin//31` 로 나가지 않는다. 진행 중 재호출도 막는다.
      *
      * @effects claim_request_edit_requires_identity

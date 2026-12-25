@@ -162,7 +162,7 @@ describe('개인결제 결제 링크 — 마일리지 세 갈래', () => {
     expect(visible('pp_mileage_owner', ctx)).toBe(false);
     const nav = collect(byRef('pp_mileage_login'), (n) => n.handler === 'navigate')[0];
     expect(nav.params.path).toBe('/login');
-    expect(nav.params.query.redirect).toBe('{{location.pathname}}');
+    expect(nav.params.query.redirect).toBe('{{route.path}}');
   });
 
   // @scenario surface=personal_payment_page

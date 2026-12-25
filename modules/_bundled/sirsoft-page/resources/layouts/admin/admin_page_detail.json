@@ -974,7 +974,7 @@
                                                 "props": {
                                                     "className": "page-text-primary page:mt-1 page:text-sm"
                                                 },
-                                                "text": "{{page?.data?.seo_meta?.title ?? '-'}}"
+                                                "text": "{{raw:page?.data?.seo_meta?.title ?? '-'}}"
                                             }
                                         ]
                                     },
@@ -997,7 +997,7 @@
                                                 "props": {
                                                     "className": "page-text-primary page:mt-1 page:text-sm"
                                                 },
-                                                "text": "{{page?.data?.seo_meta?.description ?? '-'}}"
+                                                "text": "{{raw:page?.data?.seo_meta?.description ?? '-'}}"
                                             }
                                         ]
                                     },
@@ -1754,7 +1754,7 @@
                                             "props": {
                                                 "className": "page:mt-0.5 page-text-body"
                                             },
-                                            "text": "{{_global.previewVersion?.seo_meta?.title ?? '-'}}"
+                                            "text": "{{raw:_global.previewVersion?.seo_meta?.title ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1777,7 +1777,7 @@
                                             "props": {
                                                 "className": "page:mt-0.5 page-text-body"
                                             },
-                                            "text": "{{_global.previewVersion?.seo_meta?.description ?? '-'}}"
+                                            "text": "{{raw:_global.previewVersion?.seo_meta?.description ?? '-'}}"
                                         }
                                     ]
                                 },

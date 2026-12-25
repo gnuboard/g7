@@ -50,7 +50,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
         <div class="verificationnhnkcp:p-6">
           <div class="verification-nhnkcp-flex-between">
             <div>
@@ -70,7 +71,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
         <div class="verification-nhnkcp-panel-header-row">
           <h3 class="verification-nhnkcp-section-heading-md">$t:sirsoft-verification_nhnkcp.settings.section_live_keys</h3>
         </div>
@@ -119,7 +120,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="duplicate_section" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
+      <div data-ref="duplicate_section" inert="{{_local.isSaving === true}}" class="verificationnhnkcp:mt-6 verificationnhnkcp:bg-white verificationnhnkcp:dark:bg-gray-800 verificationnhnkcp:rounded-lg verificationnhnkcp:shadow-sm verificationnhnkcp:border verificationnhnkcp:border-gray-200 verificationnhnkcp:dark:border-gray-700">
         <div data-ref="section_duplicate_header" class="verification-nhnkcp-panel-header-row">
           <h3 class="verification-nhnkcp-section-heading-md">$t:sirsoft-verification_nhnkcp.settings.section.duplicate_field</h3>
         </div>
@@ -211,9 +212,11 @@
                 <success>
                   <!-- 서버가 저장 과정에서 값을 정규화하므로(사이트코드 SM 프리픽스 분리, 암호화 키 마스킹) 응답을 폼에 되돌려 화면과 저장 상태를 일치시킨다. 뒤따르는 refetchDataSource 만으로는 부족하다 — 실측 결과 refetch 는 발생하고 initLocal 도 적용되어 _local.form 은 정규화된 값을 갖지만, 사용자가 직접 입력한 입력칸은 그 값을 다시 받아 쓰지 않아 화면에만 입력값이 남는다. 이 setState 로 폼을 응답으로 명시 재바인딩해야 입력칸이 갱신된다. -->
                   <set-state target="local" form="{{response.data}}"/>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

@@ -443,7 +443,7 @@
                                 "props": {
                                     "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                 },
-                                "text": "{{row.localized_name}}"
+                                "text": "{{raw:row.localized_name}}"
                             },
                             {
                                 "comment": "쿠폰 이름을 눌러 수정 화면으로. 보던 목록 상태를 이고 가므로 수정을 마치고 돌아오면 같은 자리가 열린다",
@@ -466,7 +466,7 @@
                                     "mergeQuery": true,
                                     "className": "ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:font-medium"
                                 },
-                                "text": "{{row.localized_name}}"
+                                "text": "{{raw:row.localized_name}}"
                             },
                             {
                                 "comment": "등급 전용 쿠폰",
@@ -486,7 +486,7 @@
                                             "item_var": "gradeBadge"
                                         },
                                         "props": {
-                                            "name": "{{gradeBadge.name}}",
+                                            "name": "{{raw:gradeBadge.name}}",
                                             "color": "{{gradeBadge.badge_color}}",
                                             "iconSpec": "{{gradeBadge.badge_icon_spec}}",
                                             "size": "xs",

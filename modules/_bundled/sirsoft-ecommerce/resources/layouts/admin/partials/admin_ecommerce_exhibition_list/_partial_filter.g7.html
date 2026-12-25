@@ -22,7 +22,7 @@
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.exhibition.filter.category</span>
-        <select data-ref="exhibition_filter_category" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.category" :autoBinding="false" class="ecommerce:w-full" value="{{String(_local.filter?.categoryId ?? '')}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.category_all') }, ...((exhibitionCategories?.data ?? []).map(c =&gt; ({ value: String(c.id), label: $localized(c.name) || c.name_localized || String(c.id) })))]}}">
+        <select data-ref="exhibition_filter_category" aria-label="$t:sirsoft-ecommerce.admin.exhibition.filter.category" :autoBinding="false" class="ecommerce:w-full" value="{{String(_local.filter?.categoryId ?? '')}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.filter.category_all') }, ...((exhibitionCategories?.data ?? []).map(c =&gt; ({ value: String(c.id), label: $localized(c.name) || c.name_localized || String(c.id) })))]}}">
           <responsive on="768-" class="ecommerce:w-56"/>
           <on type="change">
             <!-- 분류 — 담아 두기만 하고 조회는 [검색] 이 한다 -->
@@ -117,16 +117,16 @@ $t:sirsoft-ecommerce.admin.exhibition.filter.period</span>
               <set-state target="local" filter.dateType="{{$event.target.value}}"/>
             </on>
           </select>
-          <div class="ecommerce-flex-center ecommerce:gap-2">
+          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
             <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-            <input data-ref="exhibition_filter_start_date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}" type="date" name="exhibitionStartDate" :autoBinding="false" value="{{_local.filter?.startDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input data-ref="exhibition_filter_start_date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}" type="date" name="exhibitionStartDate" :autoBinding="false" value="{{_local.filter?.startDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 시작일. 직접 고르면 빠른 기간 단추의 선택 표시를 지운다 — 남겨 두면 단추와 실제 범위가 갈린다 -->
                 <set-state target="local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
               </on>
             </input>
             <span class="ecommerce-text-muted">~</span>
-            <input data-ref="exhibition_filter_end_date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}" type="date" name="exhibitionEndDate" :autoBinding="false" value="{{_local.filter?.endDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input data-ref="exhibition_filter_end_date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.exhibition.filter.period')}}" type="date" name="exhibitionEndDate" :autoBinding="false" value="{{_local.filter?.endDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 종료일. 시작일과 같은 이유로 빠른 기간 표시를 지운다 -->
                 <set-state target="local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>

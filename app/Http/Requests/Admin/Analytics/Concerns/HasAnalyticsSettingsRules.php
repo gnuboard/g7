@@ -6,6 +6,7 @@ use App\Enums\Analytics\CountryFilterMode;
 use App\Enums\Analytics\PrivacyMode;
 use App\Enums\Analytics\ReferrerAnonymization;
 use App\Rules\Analytics\AscendingBounds;
+use App\Rules\IpOrCidr;
 use Illuminate\Validation\Rule;
 
 /**
@@ -77,11 +78,11 @@ trait HasAnalyticsSettingsRules
             $key('excluded_url_patterns') => ['sometimes', 'array'],
             $key('excluded_url_patterns.*') => ['string', 'max:255'],
             $key('excluded_ips') => ['sometimes', 'array'],
-            $key('excluded_ips.*') => ['string', 'max:64'],
+            $key('excluded_ips.*') => ['string', 'max:64', new IpOrCidr],
             $key('excluded_user_agents') => ['sometimes', 'array'],
             $key('excluded_user_agents.*') => ['string', 'max:255'],
             $key('ip_allowlist') => ['sometimes', 'array'],
-            $key('ip_allowlist.*') => ['string', 'max:64'],
+            $key('ip_allowlist.*') => ['string', 'max:64', new IpOrCidr],
             $key('block_headless') => ['sometimes', 'boolean'],
             $key('block_cloud_ip_ranges') => ['sometimes', 'boolean'],
             $key('cloud_ip_ranges_updated_at') => ['sometimes', 'nullable', 'string', 'max:64'],

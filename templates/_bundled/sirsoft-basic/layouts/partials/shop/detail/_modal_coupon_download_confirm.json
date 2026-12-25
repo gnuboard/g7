@@ -83,7 +83,7 @@
                             "props": {
                                 "className": "text-sm text-center text-gray-700 dark:text-gray-300 font-medium"
                             },
-                            "text": "{{$parent._local.selectedCouponForDownload?.localized_name ?? ''}}"
+                            "text": "{{raw:$parent._local.selectedCouponForDownload?.localized_name ?? ''}}"
                         }
                     ]
                 },

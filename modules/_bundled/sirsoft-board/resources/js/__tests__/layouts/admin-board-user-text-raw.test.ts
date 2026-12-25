@@ -53,4 +53,18 @@ describe('관리자 게시판 화면 — 사용자 입력 바인딩의 raw', () 
     // 표시 자리에 raw 없는 본문 바인딩이 남아 있지 않다
     expect(raw).not.toMatch(/"content": "\{\{(?!raw:)[^"]*content[^"]*\}\}"/);
   });
+
+  // @scenario surface=admin_screen
+  // @effects board_admin_user_text_bindings_are_raw
+  it.each([
+    ['partials/admin_board_post_detail/_post_card_content.json', "slice(-1)[0]?.reason ?? '-'}}"],
+    ['partials/admin_board_post_detail/_comment.json', "slice(-1)[0]?.reason ?? '-'}}"],
+    ['partials/admin_board_reports_detail/_card_history.json', '{{raw:row.reason}}'],
+  ])('%s 의 처리 사유가 raw 다', (file, tail) => {
+    const raw = read(file as string);
+    const bindings = (raw.match(/\{\{[^{}]*\.reason\b[^{}]*\}\}/g) ?? []).filter((b) => b.endsWith((tail as string).slice(-12)));
+
+    expect(bindings.length).toBeGreaterThan(0);
+    expect(bindings.filter((b) => !b.startsWith('{{raw:'))).toEqual([]);
+  });
 });

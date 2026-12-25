@@ -137,6 +137,7 @@
                             }
                         ],
                         "props": {
+                            "lockRepeatClick": true,
                             "data-testid": "board-form-post-template-save",
                             "type": "button",
                             "disabled": "{{_global.postTemplateEdit?.isSaving === true}}",
@@ -220,7 +221,7 @@
                             "props": {
                                 "data-testid": "board-form-post-template-name",
                                 "layout": "tabs",
-                                "value": "{{_global.postTemplateEdit?.name ?? {} }}",
+                                "value": "{{raw:_global.postTemplateEdit?.name ?? {} }}",
                                 "placeholder": "$t:sirsoft-board.admin.form.post_templates.placeholders.name",
                                 "maxLength": 100,
                                 "required": true,

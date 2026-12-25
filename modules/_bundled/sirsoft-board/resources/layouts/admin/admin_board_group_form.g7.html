@@ -43,6 +43,7 @@
   <computed name="accessLocked">{{!!route?.id &amp;&amp; board_group?.data?.abilities?.can_manage_access !== true}}</computed>
   <computed name="boardsLocked">{{(route?.id ? board_group?.data?.abilities?.can_change_boards : group_form_meta?.data?.abilities?.can_change_boards) !== true}}</computed>
   <computed name="adminsLocked">{{(route?.id ? board_group?.data?.abilities?.can_manage_admins : group_form_meta?.data?.abilities?.can_manage_admins) !== true}}</computed>
+  <computed name="memberSearchDenied">{{group_form_meta?.data?.abilities?.can_search_users === false}}</computed>
   <permissions>
     <permission>sirsoft-board.board_groups.read</permission>
   </permissions>

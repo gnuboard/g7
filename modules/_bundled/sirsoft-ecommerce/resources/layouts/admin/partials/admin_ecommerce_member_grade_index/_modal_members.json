@@ -9,7 +9,7 @@
     "type": "composite",
     "name": "Modal",
     "props": {
-        "title": "{{$t('sirsoft-ecommerce.admin.member_grade.members.title', { name: _global.memberGradeMembersQuery?.grade_name ?? '', count: Number(memberGradeMembers?.data?.total ?? _global.memberGradeMembersQuery?.member_count ?? 0).toLocaleString() })}}",
+        "title": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.members.title', { name: _global.memberGradeMembersQuery?.grade_name ?? '', count: Number(memberGradeMembers?.data?.total ?? _global.memberGradeMembersQuery?.member_count ?? 0).toLocaleString() })}}",
         "width": "1080px",
         "footer": [
             {
@@ -585,7 +585,7 @@
                                                 "props": {
                                                     "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                 },
-                                                "text": "{{row.assigned_at ? String(row.assigned_at).slice(0, 10) : '-'}}"
+                                                "text": "{{row.assigned_at_formatted ?? '-'}}"
                                             }
                                         ]
                                     },
@@ -601,7 +601,7 @@
                                                 "props": {
                                                     "className": "ecommerce:text-sm ecommerce-text-muted"
                                                 },
-                                                "text": "{{row.created_at ? String(row.created_at).slice(0, 10) : '-'}}"
+                                                "text": "{{row.created_at_formatted ?? '-'}}"
                                             }
                                         ]
                                     }

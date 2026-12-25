@@ -62,6 +62,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                     "disabled": "{{_local.isCancelling || _local.refundLoading || _local.refundEstimate?.cancel_blocked}}"
@@ -435,7 +436,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
                                                     },
-                                                    "text": "{{cancelItem.product_name ?? ''}}"
+                                                    "text": "{{raw:cancelItem.product_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -444,7 +445,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-tertiary ecommerce:truncate"
                                                     },
-                                                    "text": "{{cancelItem.product_option_name}}"
+                                                    "text": "{{raw:cancelItem.product_option_name}}"
                                                 }
                                             ]
                                         }
@@ -592,7 +593,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_type_label",
                                 "className": "{{_local.cancelValidationErrors?.reason ? 'ecommerce:w-full ecommerce:px-4 ecommerce:py-2.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-xl ecommerce:text-sm ecommerce:font-medium ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:outline-none' : 'ecommerce:w-full ecommerce:text-sm'}}",
                                 "value": "{{_local.cancelReason ?? ''}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}"
                             }
                         },
                         {
@@ -626,7 +627,7 @@
                             "props": {
                                 "className": "{{_local.cancelValidationErrors?.reason_detail ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2'}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_detail_placeholder",
-                                "value": "{{_local.cancelReasonDetail ?? ''}}"
+                                "value": "{{raw:_local.cancelReasonDetail ?? ''}}"
                             }
                         },
                         {
@@ -1412,7 +1413,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{pc.name}} -{{pc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:pc.name}} -{{pc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1434,7 +1435,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1528,7 +1529,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{oc.name}} -{{oc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:oc.name}} -{{oc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1550,7 +1551,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{roc.name}} -{{roc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:roc.name}} -{{roc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1680,7 +1681,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{sc.name}} -{{sc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:sc.name}} -{{sc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1702,7 +1703,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -2235,7 +2236,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:min-w-0"
                                                             },
-                                                            "text": "{{coupon.coupon_name ?? ''}}"
+                                                            "text": "{{raw:coupon.coupon_name ?? ''}}"
                                                         }
                                                     ]
                                                 },

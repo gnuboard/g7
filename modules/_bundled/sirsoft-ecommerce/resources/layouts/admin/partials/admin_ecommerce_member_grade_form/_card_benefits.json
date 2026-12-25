@@ -164,6 +164,15 @@
                 },
                 {
                     "type": "basic",
+                    "name": "P",
+                    "if": "{{_local.form?.shipping_benefit_type === 'threshold'}}",
+                    "props": {
+                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.member_grade.form.shipping_threshold_hint"
+                },
+                {
+                    "type": "basic",
                     "name": "Label",
                     "if": "{{(_local.form?.shipping_benefit_type ?? 'none') !== 'none'}}",
                     "props": {

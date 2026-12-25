@@ -57,4 +57,14 @@ describe('본인인증 확인 링크 착지 화면', () => {
     expect(JSON.stringify(calls[0].onSuccess)).toContain('verified');
     expect(JSON.stringify(calls[0].onError)).toContain('failed');
   });
+
+  /**
+   * @effects verify_link_landing_hides_message_without_failure_code
+   */
+  it('확인 실패 사유가 없는 응답(없는 인증 건)의 문구는 싣지 않는다', () => {
+    // @scenario surface=verify_link_landing
+    const fail = collect(layout, (o) => o.handler === 'setState' && o.params?.state === 'failed')[0];
+
+    expect(fail.params.error).toBe("{{error.errors?.failure_code ? (error.message ?? '') : ''}}");
+  });
 });

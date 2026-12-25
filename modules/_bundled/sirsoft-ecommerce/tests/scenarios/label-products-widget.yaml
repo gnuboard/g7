@@ -25,6 +25,7 @@ axes:
     - override_wiring  # 템플릿 대체 판본의 등재
     - override_views   # 대체 판본의 세 형태
     - override_states  # 대체 판본의 상태
+    - override_no_image  # 대체 판본에서 이미지가 없는 상품
     - palette_insert   # 편집기에서 놓고 저장
     - view_switch      # 속성 패널에서 형태 전환
 
@@ -51,6 +52,7 @@ effects:
   - override_rail                         # 가로 줄
   - override_head_off_when_unset          # 편집기에서 끄면 세 형태 모두 머리 줄이 빈다
   - override_list_rows                    # 목록 줄
+  - override_list_row_shows_placeholder_without_image  # 이미지가 없으면 목록 줄도 자리 그림
   - override_states                       # 0개·받는 중·라벨 없음
   - widget_insert_creates_source          # 놓으면 데이터소스가 생김
   - widget_saved_screen_shows_products    # 저장한 화면에 실제 상품

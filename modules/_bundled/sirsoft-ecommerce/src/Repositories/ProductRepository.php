@@ -1657,4 +1657,16 @@ class ProductRepository implements ProductRepositoryInterface
         // increment 는 updated_at 을 함께 바꾼다 — 조회는 상품 수정이 아니므로 칸 하나만 올린다(활동 로그·검색 색인도 건드리지 않는다)
         $this->model->newQuery()->whereKey($id)->toBase()->increment('view_count');
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function clearShippingPolicies(array $ids): int
+    {
+        if (empty($ids)) {
+            return 0;
+        }
+
+        return $this->model->newQuery()->withTrashed()->whereIn('shipping_policy_id', $ids)->update(['shipping_policy_id' => null]);
+    }
 }

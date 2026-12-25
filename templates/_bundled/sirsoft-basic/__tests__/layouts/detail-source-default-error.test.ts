@@ -19,6 +19,7 @@ const CASES: Array<[string, string]> = [
   ['board/form.json', 'form_meta'],
   ['users/show.json', 'profile'],
   ['users/posts.json', 'userProfile'],
+  ['page/show.json', 'page'],
 ];
 
 describe('상세·폼 주 데이터 소스 — 예상 밖 실패 처리', () => {

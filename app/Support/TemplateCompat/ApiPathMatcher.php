@@ -52,10 +52,13 @@ final class ApiPathMatcher
             return [];
         }
 
-        $outside = (string) preg_replace_callback('/\{\{(.*?)\}\}/s', static fn (array $m): string => self::wildcardFor($m[1]), $value);
-        $position = strpos($outside, '/api/');
+        $outside = array_map(
+            static fn (string $branch): string => (string) preg_replace_callback('/\{\{(.*?)\}\}/s', static fn (array $m): string => self::wildcardFor($m[1]), $branch),
+            self::literalBranches($value),
+        );
+        $position = strpos($outside[0], '/api/');
         if ($position !== false) {
-            return [substr($outside, $position)];
+            return array_map(static fn (string $branch): string => substr($branch, (int) strpos($branch, '/api/')), $outside);
         }
 
         $paths = [];
@@ -65,6 +68,31 @@ final class ApiPathMatcher
         }
 
         return $paths;
+    }
+
+    /**
+     * 주소 가운데서 고정 글자 둘 중 하나를 고르는 삼항(`{{회원 ? 'user' : 'guest'}}`)을 갈래별 주소로 폅니다.
+     *
+     * 동적 값(`*`)으로 두면 라우트의 고정 글자와 맞지 않아 멀쩡한 주소를 없다고 알린다. 한쪽이라도 고정 글자가 아니면 동적 값이다.
+     *
+     * @param  string  $value  레이아웃 값
+     * @return array<int, string> 갈래별 값 (없으면 원래 값 하나)
+     */
+    private static function literalBranches(string $value): array
+    {
+        $pattern = '/\{\{(?:(?!\}\}).)*?[^?]\?(?![.?])\s*([\'"])([\w.-]+)\1\s*:\s*([\'"])([\w.-]+)\3\s*\}\}/s';
+        $branches = [$value];
+        while (preg_match($pattern, $branches[0]) === 1) {
+            $next = [];
+            foreach ($branches as $branch) {
+                foreach ([2, 4] as $group) {
+                    $next[] = (string) preg_replace_callback($pattern, static fn (array $m): string => $m[$group], $branch, 1);
+                }
+            }
+            $branches = $next;
+        }
+
+        return array_values(array_unique($branches));
     }
 
     /**

@@ -183,7 +183,7 @@
           <blur-until-loaded sources="ckeditor5Uploads"/>
           $t:sirsoft-ckeditor5.admin.list_tools.total_count|count={{ckeditor5Uploads?.data?.pagination?.total ?? 0}}
         </span>
-        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="ckeditor:w-32 ckeditor:text-sm" value="{{query.per_page || '20'}}">
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="ckeditor:w-40 ckeditor:text-sm" value="{{query.per_page || '20'}}">
           <options>
             <option value="10">$t:sirsoft-ckeditor5.admin.list_tools.per_page|count=10</option>
             <option value="20">$t:sirsoft-ckeditor5.admin.list_tools.per_page|count=20</option>

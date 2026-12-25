@@ -228,8 +228,8 @@ describe('신청 상품 표 — 송장 열 (행 송장)', () => {
     expect(collectionLink.props.href).toBe('{{row.collection_tracking_url}}');
     expect(redeliveryLink.props.href).toBe('{{row.redelivery_tracking_url}}');
 
-    expect(cellStrings).toContain("{{(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}");
-    expect(cellStrings).toContain("{{(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}");
+    expect(cellStrings).toContain("{{raw:(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}");
+    expect(cellStrings).toContain("{{raw:(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}");
     // 헤더 송장 필드를 읽지 않는다.
     expect(cellStrings.some((v) => /claim\.data\.claim\??\.?(collection|redelivery)_tracking/.test(v))).toBe(false);
     expect(cellStrings.some((v) => v.includes('claim?.data?.claim?.collection_tracking'))).toBe(false);
@@ -291,7 +291,7 @@ describe('배송 정보 탭 — 운송장 묶음 (R9)', () => {
       expect(itemLines).toHaveLength(1);
       expect(itemLines[0].iteration.source).toBe('{{group.items ?? []}}');
       expect(strings(itemLines[0])).toContain(
-        "{{(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}",
+        "{{raw:(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}",
       );
       // 송장 없이 도착한 묶음은 뱃지로 구분하고 [도착 처리] 를 두지 않는다.
       expect(collect(group, (n) => n.if === '{{group.no_tracking === true}}')).toHaveLength(1);

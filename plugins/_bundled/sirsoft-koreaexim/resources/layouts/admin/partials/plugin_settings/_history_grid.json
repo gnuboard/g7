@@ -63,7 +63,7 @@
                             ],
                             "props": {
                                 "aria-label": "$t:common.per_page",
-                                "className": "koreaexim:w-32 koreaexim:text-sm",
+                                "className": "koreaexim:w-36 koreaexim:text-sm",
                                 "value": "{{query.per_page || '20'}}",
                                 "options": [
                                     {

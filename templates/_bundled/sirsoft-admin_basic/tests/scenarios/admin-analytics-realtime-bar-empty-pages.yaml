@@ -1,0 +1,14 @@
+feature: 방문자 통계 개요 — 실시간 한 줄의 페이지 칸
+
+description: |
+  접속자는 있는데 보고 있는 페이지 값이 없으면 빈 칸이 그려져 간격만 벌어졌다. 페이지를 아는 접속자가 한 명이라도
+  있을 때만 그린다.
+
+axes:
+  visitors: [none, without_page, with_page]
+
+effects:
+  - realtime_pages_hidden_without_page
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-analytics-realtime-bar-empty-pages.test.ts

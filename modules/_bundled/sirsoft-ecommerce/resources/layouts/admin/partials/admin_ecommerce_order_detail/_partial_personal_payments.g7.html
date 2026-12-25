@@ -16,7 +16,7 @@
             <navigate path="{{'/admin/ecommerce/personal-payment/' + ppRow.payment_number}}"/>
           </on>
           <span class="ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:whitespace-nowrap">{{ppRow.payment_number}}</span>
-          <span class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{ppRow.title}}</span>
+          <span class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{raw:ppRow.title}}</span>
           <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:whitespace-nowrap">{{ppRow.amount_formatted}}</span>
           <!-- 서버 변이(status_variant) 중 배지가 모르는 neutral 은 기본 회색으로(개인결제 목록과 같은 정규화) -->
           <status-badge data-type="composite" status="{{ppRow.status_variant === 'neutral' ? 'default' : (ppRow.status_variant || 'default')}}" label="{{ppRow.status_label || ppRow.status || ''}}" :showIcon="false"/>

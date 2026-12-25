@@ -324,6 +324,7 @@
         },
         "shipping_benefit_threshold": "무료 배송 기준 금액",
         "shipping_threshold_suffix": "이상 무료",
+        "shipping_threshold_hint": "조건부 무료배송 상품의 무료 기준 금액을 이 금액으로 낮춥니다. 고정 배송비 상품에는 적용되지 않습니다.",
         "shipping_benefit_overseas": "해외 배송에도 적용",
         "periodic_mileage": "정기 적립금",
         "periodic_cycle": "지급 주기",

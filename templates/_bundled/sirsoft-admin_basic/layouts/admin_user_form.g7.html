@@ -673,7 +673,7 @@
           <span>$t:common.cancel</span>
         </button>
         <!-- 수정 모드에서는 회원 정보가 폼에 채워지기 전까지 저장을 막는다 — 시드 전에 누르면 빈 본문이 나가 화면에는 값이 보이는데 "이름은 필수입니다" 로 거절된다. -->
-        <button type="button" data-ref="footer_save_button" disabled="{{_global.isSaving || (route?.id &amp;&amp; !_local.form?.email)}}" class="flex-center btn btn-primary">
+        <button :lockRepeatClick="true" type="button" data-ref="footer_save_button" disabled="{{_global.isSaving || (route?.id &amp;&amp; !_local.form?.email)}}" class="flex-center btn btn-primary">
           <on type="click">
             <conditions>
               <!-- 상태를 탈퇴로 바꾸는 저장은 비가역 파기라 확인을 먼저 받는다 (공개이슈 #112). -->
@@ -713,7 +713,7 @@
                       <on-code code="500">
                         <sequence>
                           <set-state target="global" :isSaving="false"/>
-                          <toast type="error" message="$t:errors.server_error"/>
+                          <toast type="error" message="{{error.message ?? '$t:errors.server_error'}}"/>
                         </sequence>
                       </on-code>
                     </error-handling>
@@ -747,7 +747,7 @@
           </on>
           <span>$t:common.cancel</span>
         </button>
-        <button data-ref="withdraw_confirm_submit_button" type="button" disabled="{{_global.isSaving}}" class="flex-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-600 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-700 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        <button :lockRepeatClick="true" data-ref="withdraw_confirm_submit_button" type="button" disabled="{{_global.isSaving}}" class="flex-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-600 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-700 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           <on type="click">
             <!-- 탈퇴 실행. 확인 문구를 먼저 접는 것은 요청이 끝난 뒤 화면이 바뀌어도 확인 창이 남지 않게 하기 위해서다 -->
             <sequence>
@@ -777,7 +777,7 @@
                   <on-code code="500">
                     <sequence>
                       <set-state target="global" :isSaving="false"/>
-                      <toast type="error" message="$t:errors.server_error"/>
+                      <toast type="error" message="{{error.message ?? '$t:errors.server_error'}}"/>
                     </sequence>
                   </on-code>
                 </error-handling>

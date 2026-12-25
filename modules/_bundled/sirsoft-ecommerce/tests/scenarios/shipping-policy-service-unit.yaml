@@ -36,11 +36,14 @@ effects:
   - shipping_policy_delete_delegates_to_repository
   - toggle_active_returns_flipped_policy
   - bulk_delete_removes_country_settings_then_policies
+  - deleting_policy_clears_it_from_products
+  - upgrade_clears_dangling_policy_from_products
   - bulk_toggle_active_returns_changed_count
   - active_list_returns_repository_collection
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/ShippingPolicyServiceTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/ClearDeletedShippingPolicyFromProductsTest.php
 
 validation:
   audit_rule: test-scenario-coverage

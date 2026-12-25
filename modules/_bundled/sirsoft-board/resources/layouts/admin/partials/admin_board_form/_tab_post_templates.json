@@ -229,7 +229,7 @@
                                                                 "data-label": "$t:sirsoft-board.admin.form.post_templates.columns.name",
                                                                 "className": "board:py-2 board:px-2 board-text-heading"
                                                             },
-                                                            "text": "{{tpl.localized_name}}"
+                                                            "text": "{{raw:tpl.localized_name}}"
                                                         },
                                                         {
                                                             "type": "basic",

@@ -793,7 +793,7 @@
                                                                     "thumbPreset": "sm",
                                                                     "loading": "lazy",
                                                                     "decoding": "async",
-                                                                    "alt": "{{$localized(item.product_name)}}",
+                                                                    "alt": "{{raw:$localized(item.product_name)}}",
                                                                     "className": "w-16 h-16 object-cover rounded"
                                                                 }
                                                             },
@@ -828,7 +828,7 @@
                                                                         "props": {
                                                                             "className": "font-medium text-gray-900 dark:text-white truncate"
                                                                         },
-                                                                        "text": "{{$localized(item.product_name)}}"
+                                                                        "text": "{{raw:$localized(item.product_name)}}"
                                                                     },
                                                                     {
                                                                         "comment": "옵션명 (product_option_name 또는 option_snapshot fallback)",
@@ -836,9 +836,9 @@
                                                                         "name": "P",
                                                                         "if": "{{item.product_option_name || item.option_snapshot?.option_name}}",
                                                                         "props": {
-                                                                            "className": "text-sm text-muted"
+                                                                            "className": "wrap-anywhere text-sm text-muted"
                                                                         },
-                                                                        "text": "{{$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}"
+                                                                        "text": "{{raw:$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}"
                                                                     },
                                                                     {
                                                                         "comment": "선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래)",
@@ -857,9 +857,9 @@
                                                                                 "type": "basic",
                                                                                 "name": "P",
                                                                                 "props": {
-                                                                                    "className": "text-xs text-muted"
+                                                                                    "className": "text-xs text-muted wrap-anywhere"
                                                                                 },
-                                                                                "text": "{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                                                                                "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                                                                             }
                                                                         ]
                                                                     },

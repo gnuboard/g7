@@ -62,25 +62,25 @@
                 <icon name="image" class="ecommerce-text-muted"/>
               </div>
               <div class="ecommerce:flex-1 ecommerce:min-w-0">
-                <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{ord.name}}</span>
+                <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{raw:ord.name}}</span>
                 <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{ord.product_code}} · {{ord.sales_status_label}}</span>
                 <span data-if="{{ord.is_listable === false}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.category.product_order.hidden_from_users</span>
               </div>
-              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.move_up', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === 0}}">
+              <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.category.product_order.move_up', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === 0}}">
                 <on type="click">
                   <!-- 한 칸 위로 — 위 줄과 자리를 맞바꾸고 앞선 저장 오류 안내를 지운다(저장은 [저장]에서) -->
                   <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).map((r, i, a) =&gt; i === ord._idx - 1 ? a[ord._idx] : (i === ord._idx ? a[ord._idx - 1] : r))}}" :productOrderError="null"/>
                 </on>
                 <icon name="chevron-up" class="ecommerce:text-xs"/>
               </button>
-              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.move_down', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === (_global.productOrderItems ?? []).length - 1}}">
+              <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.category.product_order.move_down', { name: ord.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderSaving || ord._idx === (_global.productOrderItems ?? []).length - 1}}">
                 <on type="click">
                   <!-- 한 칸 아래로 — 아래 줄과 자리를 맞바꾼다 -->
                   <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).map((r, i, a) =&gt; i === ord._idx ? a[ord._idx + 1] : (i === ord._idx + 1 ? a[ord._idx] : r))}}" :productOrderError="null"/>
                 </on>
                 <icon name="chevron-down" class="ecommerce:text-xs"/>
               </button>
-              <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.category.product_order.remove', { name: ord.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.productOrderSaving}}">
+              <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.category.product_order.remove', { name: ord.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_global.productOrderSaving}}">
                 <on type="click">
                   <!-- 빼기 — 작업본에서만 뺀다(저장해야 반영) -->
                   <set-state target="global" productOrderItems="{{(_global.productOrderItems ?? []).filter(r =&gt; r.product_id !== ord.product_id)}}" :productOrderError="null"/>

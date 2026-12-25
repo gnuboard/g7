@@ -31,7 +31,7 @@
       </div>
       <div data-ref="trust_key_label_field">
         <label class="form-label">$t:admin.settings.extension_trust_key_modal.label</label>
-        <input type="text" value="{{_global.trustKeyForm?.label ?? ''}}" maxLength="32" placeholder="$t:admin.settings.extension_trust_key_modal.label_placeholder" class="{{_global.trustKeyErrors?.label ? 'input font-mono input-error' : 'input font-mono'}}">
+        <input type="text" value="{{raw:_global.trustKeyForm?.label ?? ''}}" maxLength="32" placeholder="$t:admin.settings.extension_trust_key_modal.label_placeholder" class="{{_global.trustKeyErrors?.label ? 'input font-mono input-error' : 'input font-mono'}}">
           <on type="change">
             <!-- 서명자 이름 — 키 ID 의 앞부분이 된다 -->
             <set-state target="global" trustKeyForm.label="{{$event.target.value}}" :trustKeyError="null"/>
@@ -77,7 +77,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button data-ref="trust_key_add_submit" type="button" class="btn btn-primary" disabled="{{_global.isSavingTrustKey || !(_global.trustKeyForm?.public_key ?? '').trim() || !(_global.trustKeyForm?.label ?? '').trim() || !(_global.trustKeyForm?.vendor_scope ?? '').trim() || (current_user?.data?.has_password !== false &amp;&amp; !_global.trustKeyPassword)}}">
+      <button :lockRepeatClick="true" data-ref="trust_key_add_submit" type="button" class="btn btn-primary" disabled="{{_global.isSavingTrustKey || !(_global.trustKeyForm?.public_key ?? '').trim() || !(_global.trustKeyForm?.label ?? '').trim() || !(_global.trustKeyForm?.vendor_scope ?? '').trim() || (current_user?.data?.has_password !== false &amp;&amp; !_global.trustKeyPassword)}}">
         <on type="click">
           <!-- 키 추가 — 전용 API 로 곧바로 저장한다. 성공하면 비밀번호를 지우고 목록 소스만 다시 받는다.
                실패는 칸별 오류(422 errors.public_key·label·vendor_scope(.N)·password)로 창 안에 남기고 비밀번호는 지우지 않는다. -->

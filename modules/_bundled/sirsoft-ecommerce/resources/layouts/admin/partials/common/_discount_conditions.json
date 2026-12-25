@@ -81,7 +81,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_categories",
                                         "value": "{{_local.form?.conditions?.targets?.category_ids ?? []}}",
-                                        "options": "{{(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
+                                        "options": "{{raw:(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
                                         "isMulti": true,
                                         "isSearchable": true,
@@ -121,7 +121,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_brands",
                                         "value": "{{_local.form?.conditions?.targets?.brand_ids ?? []}}",
-                                        "options": "{{(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
+                                        "options": "{{raw:(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
                                         "isMulti": true,
                                         "isSearchable": true,
@@ -161,7 +161,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.target_labels",
                                         "value": "{{_local.form?.conditions?.targets?.label_ids ?? []}}",
-                                        "options": "{{(discountConditionLabels?.data?.data ?? []).map(l => ({ value: l.id, label: l.name_localized || l.localized_name || $localized(l.name) || String(l.id) }))}}",
+                                        "options": "{{raw:(discountConditionLabels?.data?.data ?? []).map(l => ({ value: l.id, label: l.name_localized || l.localized_name || $localized(l.name) || String(l.id) }))}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.all",
                                         "isMulti": true,
                                         "isSearchable": true,
@@ -201,7 +201,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_categories",
                                         "value": "{{_local.form?.conditions?.excludes?.category_ids ?? []}}",
-                                        "options": "{{(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
+                                        "options": "{{raw:(() => { const out = []; const walk = (nodes, path) => { for (const n of (nodes ?? [])) { if (!n || !n.id) continue; const label = [...path, n.localized_name || $localized(n.name) || String(n.id)]; out.push({ value: n.id, label: label.join(' > ') }); walk(n.children, label); } }; walk(discountConditionCategories?.data?.data ?? discountConditionCategories?.data ?? [], []); return out; })()}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none",
                                         "isMulti": true,
                                         "isSearchable": true,
@@ -241,7 +241,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.discount_conditions.field.exclude_brands",
                                         "value": "{{_local.form?.conditions?.excludes?.brand_ids ?? []}}",
-                                        "options": "{{(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
+                                        "options": "{{raw:(discountConditionBrands?.data?.data ?? []).map(b => ({ value: b.id, label: b.localized_name || $localized(b.name) || String(b.id) }))}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.discount_conditions.placeholder.none",
                                         "isMulti": true,
                                         "isSearchable": true,

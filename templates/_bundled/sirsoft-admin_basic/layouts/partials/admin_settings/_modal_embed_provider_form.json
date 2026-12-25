@@ -102,7 +102,7 @@
                                     ],
                                     "props": {
                                         "type": "text",
-                                        "value": "{{_global.embed_provider_form_modal?.form?.name ?? ''}}",
+                                        "value": "{{raw:_global.embed_provider_form_modal?.form?.name ?? ''}}",
                                         "placeholder": "$t:admin.settings.content.embed.modal.name_placeholder",
                                         "maxLength": 40
                                     }

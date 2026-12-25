@@ -181,7 +181,7 @@
                 <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                 <img data-if="{{!!reactionType.icon_url}}" src="{{reactionType.icon_url}}" loading="lazy" decoding="async" alt="" class="board:w-5 board:h-5 board:object-contain"/>
                 <icon data-if="{{!reactionType.icon_url}}" name="{{reactionType.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                <span>{{reactionType.name ?? reactionType.code}}</span>
+                <span>{{raw:reactionType.name ?? reactionType.code}}</span>
               </label>
             </div>
           </div>

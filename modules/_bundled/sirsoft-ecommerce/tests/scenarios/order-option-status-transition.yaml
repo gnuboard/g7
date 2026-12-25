@@ -62,6 +62,7 @@ exclusions:
 effects:
   # 백엔드 동기화 (PHPUnit Unit/Feature 커버)
   - complete_payment_syncs_option_status_to_payment_complete
+  - repeated_confirm_does_not_fire_after_confirm_again
   - fail_payment_syncs_option_status_to_cancelled                    # B1
   - fail_payment_preserves_already_cancelled_options                 # B1 syncExcludedValues
   - manual_deposit_confirm_syncs_option_status_via_complete_payment  # B2 위임
@@ -94,6 +95,7 @@ effects:
   - confirm_option_earns_mileage_via_order_option_after_confirm
   # 관리자 옵션 상태변경 → 구매확정 대칭 (이슈 공개#61: changeStatusWithQuantity 경로가 유저 셀프 확정과 대칭)
   - admin_full_quantity_confirm_stamps_confirmed_at                  # 전체수량 CONFIRMED → 옵션 confirmed_at 기록
+  - admin_split_confirm_fires_after_confirm_hook_with_split           # 부분수량 CONFIRMED 분할 → after_confirm 훅에 분할 레코드 전달
   - admin_split_confirm_stamps_confirmed_at                          # 부분수량 CONFIRMED 분할 → 분할 레코드 confirmed_at 기록
   - admin_confirm_fires_after_confirm_hook                           # CONFIRMED 전이 → order-option.after_confirm 발화(생존 레코드 인자)
   - admin_confirm_earns_mileage_immediately_when_delay_zero          # delay=0 즉시 적립 + 스케줄러 멱등

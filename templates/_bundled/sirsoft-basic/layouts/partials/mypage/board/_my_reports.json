@@ -52,7 +52,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myReportsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -413,7 +413,7 @@
                                                     "props": {
                                                         "className": "inline-block truncate max-w-32 px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded"
                                                     },
-                                                    "text": "{{report.board_name ?? ''}}"
+                                                    "text": "{{raw:report.board_name || $t('mypage.board_activities.reactions.board_deleted')}}"
                                                 },
                                                 {
                                                     "comment": "대상 구분",

@@ -153,7 +153,7 @@
                                     "props": {
                                         "type": "text",
                                         "className": "{{_local.errors?.['addresses.exchange.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}",
-                                        "value": "{{_local.claimAddresses?.addresses?.exchange?.recipient_name ?? ''}}",
+                                        "value": "{{raw:_local.claimAddresses?.addresses?.exchange?.recipient_name ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder",
                                         "disabled": "{{_computed.isReadOnly || (!!route.id && _local.claimAddresses?._loaded !== true)}}"
                                     }
@@ -435,7 +435,7 @@
                                     "props": {
                                         "type": "text",
                                         "className": "{{_local.errors?.['addresses.return.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}",
-                                        "value": "{{_local.claimAddresses?.addresses?.return?.recipient_name ?? ''}}",
+                                        "value": "{{raw:_local.claimAddresses?.addresses?.return?.recipient_name ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder",
                                         "disabled": "{{_computed.isReadOnly || (!!route.id && _local.claimAddresses?._loaded !== true)}}"
                                     }

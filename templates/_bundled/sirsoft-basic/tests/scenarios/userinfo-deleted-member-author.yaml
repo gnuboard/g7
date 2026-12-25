@@ -15,10 +15,12 @@ axes:
   author:
     - deleted_member   # is_guest false + uuid 없음
     - guest            # is_guest true (대조군)
+    - guest_without_name   # is_guest true + 이름 없음(문의 답변의 작성자가 저장되지 않던 옛 자료)
 
 effects:
   - deleted_member_author_shown_without_guest_badge   # 「탈퇴한 사용자」 로 보이고 비회원 배지가 없다
   - guest_author_keeps_badge                          # 비회원 글은 이름과 「비회원」 배지 그대로
+  - nameless_guest_shows_badge_only                   # 이름이 없으면 빈 칸 없이 「비회원」 배지만
 
 validation:
   audit_rule: frontend-change-requires-e2e

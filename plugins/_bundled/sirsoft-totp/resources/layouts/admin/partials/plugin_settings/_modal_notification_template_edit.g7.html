@@ -264,7 +264,7 @@
           <div class="totp:flex totp:flex-wrap totp:gap-2">
             <span data-each="v in {{_global.totp_notification_template_form_modal?.definition?.variables ?? []}}" class="totp:inline-flex totp:items-center totp:gap-1 totp:text-xs totp:px-2 totp:py-1 totp:bg-white totp:dark:bg-gray-800 totp:border totp:border-gray-200 totp:dark:border-gray-600 totp:rounded totp:text-gray-700 totp:dark:text-gray-300">
               <span class="totp:font-mono">{</span>
-              <span class="totp:font-mono">{{v.key}}</span>
+              <span class="totp:font-mono" style="overflow-wrap: anywhere">{{v.key}}</span>
               <span class="totp:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>

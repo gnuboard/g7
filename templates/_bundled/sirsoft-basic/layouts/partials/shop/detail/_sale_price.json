@@ -135,7 +135,7 @@
                             "name": "GradeEmblem",
                             "if": "{{!!saleBadge.grade_badge}}",
                             "props": {
-                                "name": "{{saleBadge.grade_badge?.name}}",
+                                "name": "{{raw:saleBadge.grade_badge?.name}}",
                                 "color": "{{saleBadge.grade_badge?.badge_color}}",
                                 "iconSpec": "{{saleBadge.grade_badge?.badge_icon_spec}}",
                                 "size": "xs"
@@ -232,7 +232,7 @@
                     "name": "GradeEmblem",
                     "if": "{{!!(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge}}",
                     "props": {
-                        "name": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}",
+                        "name": "{{raw:(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}",
                         "color": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}",
                         "iconSpec": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}",
                         "size": "sm"
@@ -283,7 +283,7 @@
                                     "name": "GradeEmblem",
                                     "if": "{{!!saleLine.grade_badge}}",
                                     "props": {
-                                        "name": "{{saleLine.grade_badge?.name}}",
+                                        "name": "{{raw:saleLine.grade_badge?.name}}",
                                         "color": "{{saleLine.grade_badge?.badge_color}}",
                                         "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
                                         "size": "xs"
@@ -461,7 +461,7 @@
                     "name": "GradeEmblem",
                     "if": "{{!!product.data?.grade_restriction?.min_grade_badge}}",
                     "props": {
-                        "name": "{{product.data?.grade_restriction?.min_grade_badge?.name}}",
+                        "name": "{{raw:product.data?.grade_restriction?.min_grade_badge?.name}}",
                         "color": "{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}",
                         "iconSpec": "{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
                         "size": "md",
@@ -481,7 +481,7 @@
                             "props": {
                                 "className": "text-sm font-semibold text-gray-900 dark:text-white wrap-anywhere"
                             },
-                            "text": "{{_computed.gradeHidden ? $t('shop.sale.grade_hidden', { grade: product.data?.grade_restriction?.min_grade_name ?? '' }) : $t('shop.sale.grade_locked', { grade: product.data?.grade_restriction?.min_grade_name ?? '' })}}"
+                            "text": "{{raw:_computed.gradeHidden ? $t('shop.sale.grade_hidden', { grade: product.data?.grade_restriction?.min_grade_name ?? '' }) : $t('shop.sale.grade_locked', { grade: product.data?.grade_restriction?.min_grade_name ?? '' })}}"
                         },
                         {
                             "type": "basic",

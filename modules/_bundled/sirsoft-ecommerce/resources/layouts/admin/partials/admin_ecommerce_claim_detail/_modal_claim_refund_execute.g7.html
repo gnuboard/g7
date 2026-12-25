@@ -107,7 +107,7 @@
         $t:common.cancel
       </button>
       <!-- 이 창에서 실제로 환불을 일으키는 유일한 버튼이다 — 진행 표식을 실행보다 먼저 세워 응답 전 두 번째 클릭을 버튼 비활성으로 막는다(서버의 409 는 그다음 방어선이다). -->
-      <button data-ref="crm_008_confirm" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!_global.claimRefundExecuteContext || _global.isProcessing || (_global.claimRefundExecuteContext?.refundAccountRequired === true &amp;&amp; _global.claimRefundExecuteForce !== true &amp;&amp; !((_global.claimRefundExecuteBankCode ?? '').trim() &amp;&amp; (_global.claimRefundExecuteBankAccount ?? '').trim() &amp;&amp; (_global.claimRefundExecuteBankHolder ?? '').trim()))}}">
+      <button :lockRepeatClick="true" data-ref="crm_008_confirm" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!_global.claimRefundExecuteContext || _global.isProcessing || (_global.claimRefundExecuteContext?.refundAccountRequired === true &amp;&amp; _global.claimRefundExecuteForce !== true &amp;&amp; !((_global.claimRefundExecuteBankCode ?? '').trim() &amp;&amp; (_global.claimRefundExecuteBankAccount ?? '').trim() &amp;&amp; (_global.claimRefundExecuteBankHolder ?? '').trim()))}}">
         <on type="click">
           <set-state target="global" :isProcessing="true"/>
           <!-- onError 는 진행 상태만 되돌린다 — 사유 토스트는 핸들러가 이미 띄운다(서버 사유 우선 + 다국어 폴백). 여기서 한 번 더 띄우면 같은 문구가 두 번 뜬다. 모달은 닫지 않는다: 409(더블클릭)·422(상한 초과)는 운영자가 그 자리에서 확인해야 할 사유다. -->

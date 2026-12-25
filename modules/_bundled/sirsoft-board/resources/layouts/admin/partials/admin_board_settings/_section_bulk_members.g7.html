@@ -38,7 +38,7 @@
               <set-state target="global" boardBulkMembers.all="{{$event.target.value !== 'selected'}}"/>
             </on>
           </radio-group>
-          <tag-input data-type="composite" data-ref="bulk_members_boards" data-if="{{_global.boardBulkMembers?.all === false}}" value="{{_global.boardBulkMembers?.boardIds ?? []}}" options="{{_computed.boardOptions ?? []}}" placeholder="$t:sirsoft-board.admin.settings.bulk_apply.select_boards_placeholder" class="board:w-full board:mt-2" defaultVariant="blue" disabled="{{_computed.bulkMembersLocked}}">
+          <tag-input data-type="composite" data-ref="bulk_members_boards" data-if="{{_global.boardBulkMembers?.all === false}}" value="{{_global.boardBulkMembers?.boardIds ?? []}}" options="{{raw:_computed.boardOptions ?? []}}" placeholder="$t:sirsoft-board.admin.settings.bulk_apply.select_boards_placeholder" class="board:w-full board:mt-2" defaultVariant="blue" disabled="{{_computed.bulkMembersLocked}}">
             <on type="change">
               <!-- 고른 게시판 — 태그 입력이 준 배열을 통째로 담는다 -->
               <set-state target="global" boardBulkMembers.boardIds="{{$event.target.value ?? []}}"/>
@@ -60,7 +60,7 @@
         </div>
         <div data-ref="bulk_members_users">
           <label class="board-form-label">$t:sirsoft-board.admin.settings.bulk_members.users_label</label>
-          <tag-input data-type="composite" data-ref="bulk_members_users_input" searchResultsFor="{{_global.boardBulkMembers?.searchTerm ?? ''}}" value="{{_global.boardBulkMembers?.userUuids ?? []}}" options="{{raw:[...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.search_placeholder" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="blue" :isSearchable="true" disabled="{{_computed.bulkMembersLocked}}">
+          <tag-input data-type="composite" data-ref="bulk_members_users_input" searchResultsFor="{{_global.boardBulkMembers?.searchTerm ?? ''}}" value="{{_global.boardBulkMembers?.userUuids ?? []}}" options="{{raw:[...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) })) }}" placeholder="$t:sirsoft-board.admin.form.permissions.search_placeholder" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="blue" :isSearchable="true" disabled="{{_computed.bulkMembersLocked}}">
             <on event="onInputChange">
               <!-- 회원 찾기 — 게시판 폼의 관리자 칸과 같이 300ms 쉬었다 보내고, 결과는 이미 고른 사람과 합쳐 선택지를 만든다.
                    검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 목록 API 는 빈 필터 값을 지우고 전체 회원을 돌려주므로(게시판 폼 권한 칸·알림 템플릿 특정 회원 칸과 같은 기준).
@@ -105,7 +105,7 @@
           <!-- 다섯 줄만 보인다. 「모든 게시판」 이면 범위 밖(scope) 줄이 수십 개라 그 밖의 사유(역할을 줄 수 없음·관리자 0명·역할 행 없음)를 앞에 세운다 -->
           <li data-each="skip in {{[...(_global.boardBulkMembers?.result?.skipped ?? [])].sort((a, b) => (a.reason === 'scope' ? 1 : 0) - (b.reason === 'scope' ? 1 : 0)).slice(0, 5)}}" class="board:flex board:justify-between board:gap-3 board:text-gray-600 board:dark:text-gray-400">
             <!-- 이름은 서버가 함께 싣는 board_name 을 먼저 쓴다 — 관리 범위 밖 게시판은 이 화면 선택지(boardOptions)에 없어 번호만 보였다 -->
-            <span class="board:truncate">{{skip.board_name || (_computed.boardOptions ?? []).find(o => o.value == skip.board_id)?.label || skip.board_id}}</span>
+            <span class="board:truncate">{{raw:skip.board_name || (_computed.boardOptions ?? []).find(o => o.value == skip.board_id)?.label || skip.board_id}}</span>
             <span class="board:flex-shrink-0">{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : (skip.reason === 'copying' ? $t:sirsoft-board.admin.settings.bulk_members.reason_copying : $t:sirsoft-board.admin.settings.bulk_members.reason_scope)))}}</span>
           </li>
         </ul>

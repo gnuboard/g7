@@ -22,12 +22,13 @@ const engine = new DataBindingEngine();
 /** 식({{ }}) 하나를 식 엔진으로 계산한다 */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /** 글 안의 바인딩을 모두 치환한다(앱이 text 를 그리는 방식과 같다) */
 function render(template: string, context: Record<string, unknown>): string {
-  return engine.resolveBindings(template, context, { skipCache: true } as any);
+  // 번역 면제 표시(U+FDD0·FDD1)는 화면에 그릴 때 벗겨진다
+  return engine.resolveBindings(template, context, { skipCache: true } as any).replace(/[\uFDD0\uFDD1]/g, '');
 }
 
 /** 객체 나무 전체(액션 포함)에서 조건에 맞는 노드를 모두 찾는다 */
@@ -145,6 +146,9 @@ describe('마이페이지 내 등급 — 다음 등급까지', () => {
     expect(evaluate(countRow.if, ctx(gold()))).toBe(true);
     expect(render(amountText.text, ctx(gold()))).toBe('$t:mypage.grade.amount_progress|current=80,000원|target=200,000원|remaining=120,000원');
     expect(render(countText.text, ctx(gold()))).toBe('$t:mypage.grade.count_progress|current=2|target=3|remaining=1');
+    // 조건을 이미 넘었으면 목표는 실적이 아니라 조건 값이다 (7.2.3 실측 X2-D13)
+    const over = gold({ progress: { ...gold().progress, remaining_count: 0, target_count: 1 } });
+    expect(render(countText.text, ctx(over))).toBe('$t:mypage.grade.count_progress|current=2|target=1|remaining=0');
 
     // 진행 막대 2개 — 금액 80,000/200,000 = 40%, 횟수 2/3 = 67%
     expect(bars).toHaveLength(2);
@@ -422,5 +426,22 @@ describe('마이페이지 내 등급 — 등급 이력', () => {
     expect(evaluate(done.params.gradeHistoryNextUrl, { ...ctx(gold(), {}, firstPage), response })).toBeNull();
     // 붙인 줄이 첫 쪽 뒤에 이어진다
     expect(evaluate(item.iteration.source, ctx(gold(), { gradeHistoryExtra: extra }, firstPage))).toHaveLength(3);
+  });
+
+  /**
+   * @scenario case=mypage_grade_shipping_threshold_note
+   *
+   * @effects threshold_shipping_benefit_scope_is_explained
+   */
+  it('금액 기준 무료배송은 조건부 무료배송 상품에만 듣는다는 안내를, 그런 등급이 있을 때만 적는다', () => {
+    const note = findOne(gradeLayout, (n) => n.props?.['data-testid'] === 'my-grade-shipping-note');
+    expect(note.text).toBe('$t:mypage.grade.shipping_threshold_note');
+    const shown = (grade: Node | null, grades: Node[]) => evaluate(note.if, { memberGrade: { data: { grade, grades } } });
+    expect(shown({ shipping_benefit_type: 'threshold' }, [])).toBe(true);
+    // 내 등급에는 없어도 아래 등급표에 있으면 읽는 사람에게 필요하다
+    expect(shown({ shipping_benefit_type: 'none' }, [{ shipping_benefit_type: 'threshold' }])).toBe(true);
+    // 언제나 무료이거나 배송 혜택이 없으면 적지 않는다
+    expect(shown({ shipping_benefit_type: 'free' }, [{ shipping_benefit_type: 'none' }])).toBe(false);
+    expect(shown(null, [])).toBe(false);
   });
 });

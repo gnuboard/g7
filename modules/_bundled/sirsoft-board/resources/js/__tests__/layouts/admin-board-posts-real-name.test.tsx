@@ -237,7 +237,7 @@ describe('관리자 화면 전반 — 실명 보조 줄', () => {
     // @effects name_expression_unchanged
     it('이름을 그리는 기존 식은 화면마다 그대로다', () => {
         expect(JSON.stringify(cellOf(scrapsIndex, 'member'))).toContain('"text":"{{raw:row.member?.name}}"');
-        expect(JSON.stringify(cellOf(scrapsIndex, 'author_name'))).toContain("\"text\":\"{{raw:row.author_name ?? ''}}\"");
+        expect(JSON.stringify(cellOf(scrapsIndex, 'author_name'))).toContain("\"text\":\"{{raw:row.author_name || '—'}}\"");
         expect(JSON.stringify(cellOf(reactionsIndex, 'member'))).toContain('"text":"{{raw:row.member?.name}}"');
         expect(JSON.stringify(cellOf(reportsIndex, 'snapshot_author_name'))).toContain("{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}");
         expect(JSON.stringify(cellOf(reportsIndex, 'reporter_id'))).toContain('"text":"{{raw:row.reporter?.name}}"');

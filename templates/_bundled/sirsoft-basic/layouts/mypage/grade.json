@@ -167,7 +167,7 @@
                                                                         "type": "composite",
                                                                         "name": "GradeEmblem",
                                                                         "props": {
-                                                                            "name": "{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}",
+                                                                            "name": "{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}",
                                                                             "color": "{{memberGrade?.data?.grade?.badge_color}}",
                                                                             "iconSpec": "{{memberGrade?.data?.grade?.badge_icon_spec}}",
                                                                             "size": "xl"
@@ -189,7 +189,7 @@
                                                                             "data-testid": "my-grade-name",
                                                                             "className": "text-2xl font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere"
                                                                         },
-                                                                        "text": "{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}"
+                                                                        "text": "{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
@@ -319,6 +319,17 @@
                                                 ]
                                             },
                                             {
+                                                "comment": "금액 기준 무료배송은 조건부 무료배송 상품에만 듣는다 — 내 등급이나 아래 표의 어느 등급에 있으면 한 줄로 알린다",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold' || (memberGrade?.data?.grades ?? []).some(g => g.shipping_benefit_type === 'threshold')}}",
+                                                "props": {
+                                                    "data-testid": "my-grade-shipping-note",
+                                                    "className": "mt-2 text-xs text-muted"
+                                                },
+                                                "text": "$t:mypage.grade.shipping_threshold_note"
+                                            },
+                                            {
                                                 "comment": "등급 단계 줄 — 낮은 등급부터 순서대로, 지나온 구간은 진한 선. 배지는 등급마다 같은 크기의 원이고 내 등급은 테두리로 가른다.\n                 넓은 화면은 가로로 같은 폭, 좁은 화면은 세로로 늘어놓아 등급이 몇 개든 옆으로 밀지 않고 내 등급이 보인다",
                                                 "id": "my_grade_steps",
                                                 "type": "basic",
@@ -387,7 +398,7 @@
                                                                                 "type": "composite",
                                                                                 "name": "GradeEmblem",
                                                                                 "props": {
-                                                                                    "name": "{{stepGrade.name}}",
+                                                                                    "name": "{{raw:stepGrade.name}}",
                                                                                     "color": "{{stepGrade.badge_color}}",
                                                                                     "iconSpec": "{{stepGrade.badge_icon_spec}}",
                                                                                     "size": "md",
@@ -422,7 +433,7 @@
                                                                                 "props": {
                                                                                     "className": "{{stepGrade.id === memberGrade?.data?.grade?.id ? 'max-w-full text-sm font-bold text-gray-900 dark:text-white break-keep wrap-anywhere' : 'max-w-full text-sm text-gray-600 dark:text-gray-400 break-keep wrap-anywhere'}}"
                                                                                 },
-                                                                                "text": "{{stepGrade.name}}"
+                                                                                "text": "{{raw:stepGrade.name}}"
                                                                             }
                                                                         ]
                                                                     },
@@ -497,7 +508,7 @@
                                                                 "type": "composite",
                                                                 "name": "GradeEmblem",
                                                                 "props": {
-                                                                    "name": "{{memberGrade?.data?.progress?.next_grade?.name}}",
+                                                                    "name": "{{raw:memberGrade?.data?.progress?.next_grade?.name}}",
                                                                     "color": "{{memberGrade?.data?.progress?.next_grade?.badge_color}}",
                                                                     "iconSpec": "{{memberGrade?.data?.progress?.next_grade?.badge_icon_spec}}",
                                                                     "size": "md",
@@ -596,7 +607,7 @@
                                                                         "props": {
                                                                             "className": "text-gray-900 dark:text-white tabular-nums"
                                                                         },
-                                                                        "text": "$t:mypage.grade.count_progress|current={{Number(memberGrade?.data?.metrics?.order_count ?? 0)}}|target={{Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}|remaining={{Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}"
+                                                                        "text": "$t:mypage.grade.count_progress|current={{Number(memberGrade?.data?.metrics?.order_count ?? 0)}}|target={{memberGrade?.data?.progress?.target_count ?? (Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0))}}|remaining={{Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}"
                                                                     }
                                                                 ]
                                                             },
@@ -879,7 +890,7 @@
                                                                                                 "type": "composite",
                                                                                                 "name": "GradeEmblem",
                                                                                                 "props": {
-                                                                                                    "name": "{{gradeRow.name}}",
+                                                                                                    "name": "{{raw:gradeRow.name}}",
                                                                                                     "color": "{{gradeRow.badge_color}}",
                                                                                                     "iconSpec": "{{gradeRow.badge_icon_spec}}",
                                                                                                     "size": "md",
@@ -900,7 +911,7 @@
                                                                                                             "data-testid": "grade-row-name",
                                                                                                             "className": "max-w-full text-sm font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere"
                                                                                                         },
-                                                                                                        "text": "{{gradeRow.name}}"
+                                                                                                        "text": "{{raw:gradeRow.name}}"
                                                                                                     },
                                                                                                     {
                                                                                                         "type": "basic",
@@ -994,7 +1005,7 @@
                                                                 "props": {
                                                                     "className": "min-w-0 wrap-anywhere text-gray-900 dark:text-white"
                                                                 },
-                                                                "text": "{{historyRow.from_grade_name ? $localized(historyRow.from_grade_name) + ' → ' + $localized(historyRow.to_grade_name) : $localized(historyRow.to_grade_name)}}"
+                                                                "text": "{{raw:historyRow.from_grade_name ? $localized(historyRow.from_grade_name) + ' → ' + $localized(historyRow.to_grade_name) : $localized(historyRow.to_grade_name)}}"
                                                             },
                                                             {
                                                                 "type": "basic",

@@ -10,9 +10,16 @@ axes:
   check: [excluded, applied, cleared]
 
 effects:
+  - unusable_stored_coupon_is_shown_and_removable
   - checkout_coupon_excluded_shows_warning_not_applied
   - checkout_coupon_applied_shows_success
   - checkout_coupon_cleared_shows_removed
+  - checkout_preselected_notice_hidden_while_excluded
+  - checkout_payment_change_warns_excluded_coupon     # 결제수단을 바꿔 쿠폰이 빠질 때
+  - checkout_excluded_coupon_notice_stays_in_section  # 빠져 있는 동안 할인 칸에 남는 안내
+  - coupon_blocked_line_hides_coupon_select       # 쿠폰을 막은 할인이 붙은 줄에는 쿠폰 칸이 없다
+  - coupon_blocked_line_explains_reason           # 그 줄에는 쓸 수 없는 이유를 보인다
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-coupon-excluded-feedback.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-coupon-blocked-line.test.ts

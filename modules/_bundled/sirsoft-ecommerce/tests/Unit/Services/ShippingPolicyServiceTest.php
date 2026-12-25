@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyClaimAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyService;
@@ -40,9 +41,12 @@ class ShippingPolicyServiceTest extends ModuleTestCase
         $this->mockRepository->shouldReceive('deleteCountrySettingsByPolicyIds')->andReturn(0)->byDefault();
         $claimAddressRepository = Mockery::mock(ShippingPolicyClaimAddressRepositoryInterface::class);
         $claimAddressRepository->shouldReceive('deleteByPolicyIds')->andReturn(0)->byDefault();
+        $productRepository = Mockery::mock(ProductRepositoryInterface::class);
+        $productRepository->shouldReceive('clearShippingPolicies')->andReturn(0)->byDefault();
         $this->service = new ShippingPolicyService(
             $this->mockRepository,
             $claimAddressRepository,
+            $productRepository,
         );
     }
 

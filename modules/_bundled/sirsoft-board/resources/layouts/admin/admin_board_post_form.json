@@ -5,8 +5,8 @@
     "extends": "_admin_base",
     "meta": {
         "leave_guard": "{{_local.hasChanges === true}}",
-        "title": "{{form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}",
-        "description": "{{form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+        "title": "{{raw:form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}",
+        "description": "{{raw:form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
     },
     "data_sources": [
         {
@@ -206,8 +206,8 @@
                         "type": "composite",
                         "name": "PageHeader",
                         "props": {
-                            "title": "{{form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}",
-                            "description": "{{form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+                            "title": "{{raw:form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}",
+                            "description": "{{raw:form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
                         },
                         "children": [
                             {
@@ -346,6 +346,7 @@
                                     }
                                 ],
                                 "props": {
+                                    "lockRepeatClick": true,
                                     "type": "button",
                                     "disabled": "{{_computed.isReadOnly || _local.isSaving || (!!route?.id && !_local.hasChanges)}}",
                                     "className": "board-flex-center board-btn board-btn-primary"
@@ -668,6 +669,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "disabled": "{{_computed.isReadOnly || _local.isSaving || (!!route?.id && !_local.hasChanges)}}",
                                             "className": "board-btn board-btn-primary board-flex-center board:gap-1.5"

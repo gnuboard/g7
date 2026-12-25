@@ -291,7 +291,7 @@
           <div data-if="{{post?.data?.abilities?.can_manage &amp;&amp; (post?.data?.action_logs ?? []).filter(log => log.action === 'blind').length > 0}}" class="board-flex-center board:gap-2 board-text-label-subtle board:mb-4">
             <icon name="exclamation-triangle" class="board:text-base board:text-amber-600 board:dark:text-amber-400"/>
             <span class="board:font-medium">$t:sirsoft-board.admin.posts.detail.blind_reason_label</span>
-            <span>{{(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}</span>
+            <span>{{raw:(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}</span>
           </div>
           <button type="button" class="board:px-4 board:py-2 board-text-body board:font-medium board:bg-white board:dark:bg-gray-700 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{post?.data?.abilities?.can_manage !== true}}">
             <on type="click">

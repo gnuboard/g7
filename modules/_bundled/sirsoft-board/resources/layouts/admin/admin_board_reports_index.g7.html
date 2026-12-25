@@ -574,7 +574,7 @@
         </column>
         <column field="snapshot_board_name" header="$t:sirsoft-board.admin.reports.columns.board_name" :sortable="false" :required="true">
           <cell>
-            <span class="board:text-sm">{{row.board?.name}}</span>
+            <span class="board:text-sm">{{raw:row.board?.name}}</span>
           </cell>
         </column>
         <column field="snapshot_target_title" header="$t:sirsoft-board.admin.reports.columns.post_title" :sortable="false" :required="true" cellClassName="board:max-w-xs">
@@ -716,7 +716,7 @@
           </div>
         </div>
         <label class="board-form-label">$t:sirsoft-board.admin.reports.modals.reason_label</label>
-        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="3" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{_global.bulkActionReason || ''}}">
+        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="3" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{raw:_global.bulkActionReason || ''}}">
           <on type="change">
             <!-- 처리 사유를 담는다 — 고른 건 «전부»에 같은 문장이 처리 이력으로 남는다 -->
             <set-state target="global" bulkActionReason="{{$event.target.value}}"/>

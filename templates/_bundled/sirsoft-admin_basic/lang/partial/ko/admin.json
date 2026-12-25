@@ -348,6 +348,7 @@
       "reason_grade": "최고관리자",
       "reason_scope": "관리 권한 범위 밖",
       "reason_last_admin": "마지막 관리자(본인)",
+      "reason_self_admin": "본인의 관리자 역할은 뗄 수 없음",
       "reason_last_role": "역할이 하나도 남지 않음",
       "remove_hint": "역할을 빼고 나면 역할이 하나도 남지 않는 회원과, 마지막 관리자인 나 자신의 관리자 역할은 건너뜁니다(회원은 역할을 하나 이상 가져야 합니다).",
       "result_unchanged": "{{unchanged}}명은 이미 반영되어 변경 없음",
@@ -839,6 +840,7 @@
       "cascade_warning": "코어 언어팩 제거 시 관련 하위 언어팩이 비활성화됩니다.",
       "empty": "설치된 언어팩이 없습니다.",
       "protected_badge": "🔒 보호됨",
+      "protected_hint": "보호된 언어팩은 끄거나 제거할 수 없습니다.",
       "check_updates_done": "업데이트 확인을 완료했습니다 ({{count}}건 가능).",
       "check_updates_none": "모든 언어팩이 최신 상태입니다.",
       "check_updates_github_failed": "GitHub 최신 판을 확인하지 못한 언어팩 {{count}}개({{names}}) — 최신으로 판정하지 않았고 최신 버전 정보도 그대로 두었습니다. 사유: {{reason}}",
@@ -3136,7 +3138,7 @@
           },
           "supervisor": {
             "title": "Supervisor 실행 명령",
-            "desc": "등록한 연결마다 아래 명령으로 워커를 띄우세요. 긴 작업 연결은 반드시 그 연결 이름으로 띄워야 합니다."
+            "desc": "등록한 연결마다 아래 명령으로 워커를 띄우세요. 긴 작업 연결은 반드시 그 연결 이름으로 띄워야 합니다. --memory 는 워커가 쓸 메모리 상한(MB)이며, 서버 PHP CLI의 memory_limit 이 이보다 커야 합니다."
           }
         },
         "records": {

@@ -233,8 +233,9 @@
         </tab-navigation>
       </div>
       <!-- 탭 본문. 첫 응답 전에는 흐리게 막아 입력을 받지 않는다 — 폼 초기값(initLocal)이 응답 도착 시
-           덮어쓰므로, 그 전에 누른 선택은 저장 버튼만 켠 채 사라진다(보내는 값은 서버 값). -->
-      <div data-ref="analytics_settings_tab_content" class="tab-content">
+           덮어쓰므로, 그 전에 누른 선택은 저장 버튼만 켠 채 사라진다(보내는 값은 서버 값).
+           저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="analytics_settings_tab_content" inert="{{_local.isSaving === true}}" class="tab-content">
         <blur-until-loaded sources="analytics_settings"/>
         <div data-ref="validation_error" data-if="{{!!_local.errors}}" class="alert-danger">
           <div class="flex gap-3">
@@ -803,10 +804,12 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/analytics/settings" method="PUT" body="{{(function() { const groups = { collection: ['enabled', 'visit_timeout_minutes', 'max_actions_per_visit', 'excluded_url_patterns', 'site_search_enabled', 'track_downloads', 'track_outlinks', 'download_extensions', 'public_summary_enabled', 'public_online_enabled', 'search_blocked_words', 'public_popular_search_enabled'], privacy: ['privacy_mode', 'respect_dnt', 'ip_mask_octets', 'geo_before_mask', 'anonymize_referrer', 'pseudonymize_user_id', 'visitor_cookie_days'], bots: ['bot_detector_enabled', 'bot_tracking_enabled', 'block_headless', 'exclude_prefetch', 'excluded_ips', 'ip_allowlist', 'excluded_user_agents', 'block_cloud_ip_ranges', 'country_filter_mode', 'country_filter_codes'], retention: ['retention_days', 'hourly_retention_days', 'search_retention_days', 'bot_hits_retention_days', 'failure_log_retention_days', 'ledger_warning_actions', 'ledger_warning_visits', 'archive_chunk_size', 'archive_on_view_enabled', 'archive_on_view_max_visits', 'duration_bucket_bounds', 'pages_bucket_bounds', 'realtime_poll_seconds', 'realtime_window_minutes', 'top_n_overview', 'top_n_dashboard', 'top_n_detail'], reports: ['report_weekly_enabled', 'report_monthly_enabled'] }; const tab = query.tab || 'collection'; const s = _local.form?.settings || {}; const base = analytics_settings?.data?.settings || {}; const all = groups.collection.concat(groups.privacy, groups.bots, groups.retention, groups.reports); const changed = all.filter(k => s[k] !== undefined &amp;&amp; JSON.stringify(s[k] ?? null) !== JSON.stringify(base[k] ?? null)); const keys = changed.length > 0 ? changed : (groups[tab] || []).filter(k => s[k] !== undefined); return Object.fromEntries(keys.map(k => [k, s[k]])); })()}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <set-state target="global" analyticsRetro="{{{ visits: (response?.data?.meta?.ledger_rows?.visits ?? 0), actions: (response?.data?.meta?.ledger_rows?.actions ?? 0), maskOctets: Number(_local.form?.settings?.ip_mask_octets ?? 0), hash: (_local.form?.settings?.privacy_mode === 'anonymous') }}}" :analyticsRetroConfirm="false"/>
                   <toast type="success" message="$t:admin.analytics.settings.saved"/>
                   <refetch-data-source dataSourceId="analytics_settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                   <open-modal if="{{response?.data?.meta?.retro_anonymize_available === true}}" target="analytics_retro_anonymize_modal"/>
                 </success>
                 <fail>

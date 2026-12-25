@@ -35,6 +35,7 @@ return [
     'super_admin_required' => 'Only a super administrator can perform this action.',
     'admin_required_dormancy_restored' => 'Administrator privileges required. Your dormant account has been reactivated — please use the regular sign-in page.',
     'unauthenticated' => 'Authentication required.',
+    'unauthorized' => 'You are not authorized to perform this action.',
     'permission_denied' => 'Permission denied.',
     'layout_permission_denied' => 'You do not have permission to access this layout. (Required: :required_permissions)',
     'layout_guest_permission_denied' => 'Authentication required to access this layout. (Required: :required_permissions)',

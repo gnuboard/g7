@@ -9,6 +9,7 @@
 
 import type { ActionContext } from '../types';
 import { guestOrderAuthRequiredMessage, isGuestOrderAuthFailure } from '../utils/guestOrderAuth';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:ConfirmOrder')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:ConfirmOrder]', ...args),
@@ -80,7 +81,7 @@ export async function confirmOrderOptionHandler(
             G7Core.dispatch?.({ handler: 'refetchDataSource', params: { dataSourceId: 'order' } });
             G7Core.toast?.success?.(
                 response.message
-                ?? G7Core.t?.('sirsoft-ecommerce::messages.order.confirmed')
+                ?? G7Core.t?.('sirsoft-ecommerce.user.confirm_purchase.success')
                 ?? '구매확정이 완료되었습니다.'
             );
         } else {
@@ -93,8 +94,8 @@ export async function confirmOrderOptionHandler(
         const errorMessage = (isGuestOrderAuthFailure(error) ? guestOrderAuthRequiredMessage() : null)
             || error?.response?.data?.message
             || error?.data?.message
-            || error?.message
-            || G7Core.t?.('sirsoft-ecommerce::messages.order.cannot_confirm')
+            || thrownMessage(error)
+            || G7Core.t?.('sirsoft-ecommerce.user.confirm_purchase.failed')
             || '구매확정에 실패했습니다.';
 
         G7Core.state.setLocal({ isConfirming: false });

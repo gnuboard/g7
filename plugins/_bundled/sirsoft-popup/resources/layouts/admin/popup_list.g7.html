@@ -357,7 +357,7 @@
               </sequence>
             </on>
           </select>
-          <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gpp:w-32 gpp:text-sm" value="{{query.per_page || '20'}}">
+          <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gpp:w-36 gpp:text-sm" value="{{query.per_page || '20'}}">
             <options>
               <option value="10">$t:sirsoft-popup.admin.list_tools.per_page|count=10</option>
               <option value="20">$t:sirsoft-popup.admin.list_tools.per_page|count=20</option>
@@ -599,7 +599,7 @@
           </on>
           $t:common.cancel
         </button>
-        <button type="button" data-ref="bulk_copy_confirm" class="g7pp-btn g7pp-btn-primary g7pp-flex-center gpp:gap-2" disabled="{{_global.isBulkWorking}}">
+        <button :lockRepeatClick="true" type="button" data-ref="bulk_copy_confirm" class="g7pp-btn g7pp-btn-primary g7pp-flex-center gpp:gap-2" disabled="{{_global.isBulkWorking}}">
           <on type="click">
             <!-- 선택한 팝업 복사 — 일부만 실패하면 경고로 알리고, 끝나면 선택을 풀고 창을 닫아 목록·요약을 다시 받는다 -->
             <sequence>

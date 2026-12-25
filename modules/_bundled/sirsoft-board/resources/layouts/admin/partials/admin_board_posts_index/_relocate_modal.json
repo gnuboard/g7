@@ -579,7 +579,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "aria-label": "{{target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}",
+                                                "aria-label": "{{raw:target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}",
                                                 "value": "{{(_global.relocateCategories ?? []).find(c => c.board_id === target.board.id)?.name ?? ''}}",
                                                 "options": "{{[{ value: '', label: $t('sirsoft-board.admin.posts.relocate.no_category') }].concat((target.target_categories ?? []).map(c => ({ value: c, label: c })))}}",
                                                 "disabled": "{{_global.relocateSubmitting === true}}",

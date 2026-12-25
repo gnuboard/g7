@@ -79,7 +79,7 @@
               <tr data-each="row in {{_computed.categoryFields}}" id="{{'category_field_row_' + row.key}}" class="ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
                 <td class="ecommerce:px-3 ecommerce:py-2">
                   <div class="ecommerce-text-primary ecommerce:font-medium ecommerce-break-all">{{row.label ?? row.key}}</div>
-                  <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{$localized(row.description ?? {})}}</p>
+                  <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{raw:$localized(row.description ?? {})}}</p>
                 </td>
                 <td class="ecommerce:px-3 ecommerce:py-2">
                   <span data-if="{{row.is_custom === true}}" class="ecommerce:inline-block ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft">$t:sirsoft-ecommerce.admin.settings.category_fields.source.custom</span>

@@ -1,0 +1,14 @@
+feature: 주문 이력이 있는 옵션을 지우는 상품 수정
+
+description: |
+  주문 이력이 있는 옵션은 지울 수 없다. 상품 수정의 두 경로(번호·상품코드) 모두 서버 오류(500)가 아니라
+  이유가 담긴 422 로 답해, 운영자가 무엇을 되돌려야 하는지 알 수 있어야 한다.
+
+axes:
+  operation: [update_delete_ordered_option]
+
+effects:
+  - ordered_option_delete_rejected_422_with_reason
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductOptionOrderHistoryResponseTest.php

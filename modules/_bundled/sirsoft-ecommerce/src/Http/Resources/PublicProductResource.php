@@ -36,11 +36,11 @@ class PublicProductResource extends BaseApiResource
      * 리소스를 배열로 변환
      *
      * @param  Request  $request  요청
-     * @return array 공개 상품 리소스 배열 (배송 가능 여부 포함. 전화 문의 상품은 가격이 null)
+     * @return array 공개 상품 리소스 배열 (배송 가능 여부 포함. 전화 문의 상품과 보는 사람에게 숨긴 등급 전용 상품은 가격이 null, 숨긴 상품은 재고 수량도 null)
      */
     public function toArray(Request $request): array
     {
-        return $this->maskPhoneInquiryPrice([
+        $data = $this->maskPhoneInquiryPrice([
             'id' => $this->id,
             'name' => $this->name,
             'name_localized' => $this->getLocalizedName(),
@@ -213,6 +213,8 @@ class PublicProductResource extends BaseApiResource
                 'can_order' => PermissionHelper::check('sirsoft-ecommerce.user-orders.create'),
             ],
         ], $this->resource);
+
+        return $this->shouldMaskGradeHiddenPrice($this->resource) ? $this->withoutGradeHiddenValues($data) : $data;
     }
 
     /**

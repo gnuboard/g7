@@ -13,6 +13,7 @@ axes:
 effects:
   - host_page_globals_untouched
   - page_globals_registered
+  - saved_theme_applied_when_bundle_loads
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/__tests__/guestBundleBootstrap.test.ts

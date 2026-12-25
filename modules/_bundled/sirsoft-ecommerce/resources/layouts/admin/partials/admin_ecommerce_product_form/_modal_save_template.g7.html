@@ -17,7 +17,7 @@
               <span>$t:sirsoft-ecommerce.admin.product.modal.save_template.template_name</span>
               <span class="ecommerce-text-required">*</span>
             </label>
-            <input name="template_name" value="{{_global.ui.saveTemplateData?.name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.modal.save_template.template_name_placeholder">
+            <input name="template_name" value="{{raw:_global.ui.saveTemplateData?.name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.modal.save_template.template_name_placeholder">
               <on type="change">
                 <!-- 템플릿 이름 — 비어 있으면 저장 버튼이 잠긴다 -->
                 <set-state target="global" ui.saveTemplateData.name="{{$event.target.value}}"/>
@@ -28,7 +28,7 @@
         <div data-ref="template_category_field">
           <div>
             <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.modal.save_template.category</label>
-            <select name="template_category" value="{{_global.ui.saveTemplateData?.category_id}}" placeholder="$t:sirsoft-ecommerce.admin.product.modal.save_template.category_placeholder" options="{{(notice_template_categories?.data?.data ?? []).map(c => ({ value: c.id, label: $localized(c.name) }))}}" :clearable="true">
+            <select name="template_category" value="{{_global.ui.saveTemplateData?.category_id}}" placeholder="$t:sirsoft-ecommerce.admin.product.modal.save_template.category_placeholder" options="{{raw:(notice_template_categories?.data?.data ?? []).map(c => ({ value: c.id, label: $localized(c.name) }))}}" :clearable="true">
               <on type="change">
                 <!-- 어느 분류의 템플릿으로 묶을지 — 비워 두어도 저장된다 -->
                 <set-state target="global" ui.saveTemplateData.category_id="{{$event.target.value}}"/>

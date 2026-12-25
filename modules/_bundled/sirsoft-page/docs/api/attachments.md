@@ -196,7 +196,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-page.admin.content-media.upload -->
 - **라우트명**: `api.modules.sirsoft-page.admin.content-media.upload`
 - **컨트롤러**: `Modules\Sirsoft\Page\Http\Controllers\Admin\PageContentMediaController@upload`
-- **인증/권한**: `auth:sanctum` + `permission:admin,sirsoft-page.pages.create|sirsoft-page.pages.update,false` · `throttle:60,1`
+- **인증/권한**: `auth:sanctum` + `permission:admin,sirsoft-page.pages.create|sirsoft-page.pages.update,false` · `throttle:60,1,sirsoft-page.content-media-upload`
 
 **요청 파라미터**
 

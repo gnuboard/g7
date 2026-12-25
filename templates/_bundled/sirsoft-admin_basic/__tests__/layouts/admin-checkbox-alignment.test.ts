@@ -69,4 +69,19 @@ describe('관리자 화면 — 체크박스 세로 맞춤 계약', () => {
             .map(() => file));
         expect(wrong).toEqual([]);
     });
+
+    // 여러 줄로 접히는 안내 세 곳은 아이콘이 상자 가운데로 내려가 있었다(7.2.3 실측 P6-14 — 1280 7px, 390 23~31px)
+    // @scenario case=notice_icon
+    // @effects notice_icon_on_first_line
+    it.each([
+        ['admin_settings.json', 'env_priority_banner'],
+        ['partials/admin_settings/_tab_member_fields.json', 'member_fields_instant_notice'],
+        ['partials/admin_settings/_tab_member_nickname.json', 'member_nickname_display_note'],
+    ])('%s %s: 아이콘이 첫 줄에 선다', (file, ref) => {
+        const box = walk(read(file)).find(([node]) => node.id === ref || node.props?.['data-ref'] === ref)?.[0];
+        const icon = walk(box).find(([node]) => node.name === 'Icon')?.[0];
+        expect(cls(icon)).toMatch(/(^|\s)self-start(\s|$)/);
+        expect(cls(icon)).toMatch(/(^|\s)text-base(\s|$)/);
+        expect(icon.props?.size).toBeUndefined();
+    });
 });

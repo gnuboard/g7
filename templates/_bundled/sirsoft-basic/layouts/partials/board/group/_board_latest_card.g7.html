@@ -2,7 +2,7 @@
   <!-- 그룹 메인의 게시판 카드 한 장 — 머리는 게시판 이름과 「더보기 ›」(그 게시판 목록으로), 몸통은 최근 글 다섯 건이다. 글 줄은 게시판 모듈의 최신글 위젯이 그린다(홈 최근 글과 같은 부품). 최근 글은 그룹 묶음 응답에서 이 게시판 몫을 slug 로 찾아 넘긴다 — 글이 없는 게시판은 묶음에 없으므로 빈 목록이 되어 「아직 글이 없습니다」가 보인다. 받는 중에는 빈 문구를 늦춘다 -->
   <div data-testid="board-group-card-{{groupBoard.slug}}" class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700 h-full flex flex-col">
     <div class="flex items-center justify-between mb-4 gap-2">
-      <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{groupBoard.name}}</h2>
+      <h2 class="text-lg font-semibold text-gray-900 dark:text-white truncate">{{raw:groupBoard.name}}</h2>
       <a href="/board/{{groupBoard.slug}}" data-testid="board-group-more-{{groupBoard.slug}}" class="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer flex-shrink-0">
         <on type="click">
           <navigate/>
@@ -11,7 +11,7 @@
         <icon name="chevron-right" class="text-xs"/>
       </a>
     </div>
-    <sirsoft-board.latest-posts data-type="composite" posts="{{raw:((groupLatest?.data ?? []).find(g =&gt; g?.board?.slug === groupBoard.slug)?.posts ?? [])}}" loading="{{groupLatest === undefined}}" view="list" :grouped="false" :titleLength="0" :showBoardName="false" :showDate="true" :showCommentCount="true" emptyText="$t:board.group.no_posts" class="flex-grow">
+    <sirsoft-board.latest-posts data-type="composite" posts="{{raw:((groupLatest?.data ?? []).find(g =&gt; g?.board?.slug === groupBoard.slug)?.posts ?? [])}}" loading="{{groupLatest === undefined}}" view="list" :grouped="false" :titleLength="0" :showBoardName="false" :showDate="true" :showCommentCount="true" emptyText="{{groupBoard.recent_included === false ? $t('board.group.recent_not_included') : $t('board.group.no_posts')}}" class="flex-grow">
       <prop name="labels">
         <field name="new" value="$t:sirsoft-board.latest_posts.badge_new"/>
         <field name="secret" value="$t:sirsoft-board.latest_posts.secret"/>

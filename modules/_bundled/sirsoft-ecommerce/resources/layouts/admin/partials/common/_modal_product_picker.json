@@ -297,7 +297,7 @@
                                 "className": "ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                                 "value": "{{_global.productPicker?.lockedCategoryId != null ? String(_global.productPicker.lockedCategoryId) : String(_global.productPicker?.draft?.category_id ?? '')}}",
                                 "disabled": "{{_global.productPicker?.lockedCategoryId != null}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.category_all') }, ...(() => { const out = []; const walk = (nodes, path) => (nodes ?? []).forEach(n => { const label = path ? path + ' › ' + ($localized(n.name) || n.localized_name || '') : ($localized(n.name) || n.localized_name || ''); out.push({ value: String(n.id), label }); walk(n.children, label); }); walk(_global.productPickerCategoryTree?.data ?? _global.productPickerCategoryTree ?? [], ''); return out; })()]}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.category_all') }, ...(() => { const out = []; const walk = (nodes, path) => (nodes ?? []).forEach(n => { const label = path ? path + ' › ' + ($localized(n.name) || n.localized_name || '') : ($localized(n.name) || n.localized_name || ''); out.push({ value: String(n.id), label }); walk(n.children, label); }); walk(_global.productPickerCategoryTree?.data ?? _global.productPickerCategoryTree ?? [], ''); return out; })()]}}"
                             }
                         },
                         {
@@ -327,7 +327,7 @@
                                 "autoBinding": false,
                                 "className": "ecommerce:w-full",
                                 "value": "{{String(_global.productPicker?.draft?.brand_id ?? '')}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.brand_all') }, ...((_global.productPickerBrandList?.data ?? []).map(b => ({ value: String(b.id), label: $localized(b.name) || b.name_localized || String(b.id) })))]}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.brand_all') }, ...((_global.productPickerBrandList?.data ?? []).map(b => ({ value: String(b.id), label: $localized(b.name) || b.name_localized || String(b.id) })))]}}"
                             }
                         },
                         {
@@ -450,10 +450,11 @@
                                     }
                                 },
                                 {
-                                    "comment": "엔터로 바로 검색 — 방금 친 글자를 먼저 담고 1쪽부터 다시 받는다",
+                                    "comment": "엔터로 바로 검색 — 방금 친 글자를 먼저 담고 1쪽부터 다시 받는다. 첫 목록을 받는 동안은 [검색]·[초기화] 와 함께 잠근다: 늦게 온 첫 목록이 검색 결과를 덮는다",
                                     "type": "keydown",
                                     "key": "Enter",
                                     "handler": "sequence",
+                                    "if": "{{_global.productPickerResult != null || !!_global.productPickerError}}",
                                     "actions": [
                                         {
                                             "handler": "setState",
@@ -517,7 +518,8 @@
                             ],
                             "props": {
                                 "type": "button",
-                                "className": "ecommerce-btn ecommerce-btn-primary"
+                                "className": "ecommerce-btn ecommerce-btn-primary",
+                                "disabled": "{{_global.productPickerResult == null && !_global.productPickerError}}"
                             },
                             "text": "$t:common.search"
                         },
@@ -565,7 +567,8 @@
                             ],
                             "props": {
                                 "type": "button",
-                                "className": "ecommerce-btn ecommerce-btn-outline"
+                                "className": "ecommerce-btn ecommerce-btn-outline",
+                                "disabled": "{{_global.productPickerResult == null && !_global.productPickerError}}"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.product_picker.search.reset"
                         }
@@ -849,7 +852,7 @@
                                                                         "type": "checkbox",
                                                                         "autoBinding": false,
                                                                         "className": "ecommerce-checkbox ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}",
                                                                         "checked": "{{(_global.productPicker?.selected ?? []).some(s => s.product_id === row.id)}}",
                                                                         "disabled": "{{!(_global.productPicker?.selected ?? []).some(s => s.product_id === row.id) && (_global.productPicker?.selected ?? []).length >= (_global.productPicker?.remaining ?? 0)}}"
                                                                     }
@@ -908,7 +911,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce-text-primary ecommerce:truncate"
                                                                             },
-                                                                            "text": "{{row.name_localized}}"
+                                                                            "text": "{{raw:row.name_localized}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -963,7 +966,7 @@
                                                                     "name": "Span",
                                                                     "if": "{{(_global.productPicker?.overlaps ?? []).some(o => o.product_id === row.id)}}",
                                                                     "props": {
-                                                                        "title": "{{((_global.productPicker?.overlaps ?? []).find(o => o.product_id === row.id) ?? {}).time_sale_name ?? ''}}",
+                                                                        "title": "{{raw:((_global.productPicker?.overlaps ?? []).find(o => o.product_id === row.id) ?? {}).time_sale_name ?? ''}}",
                                                                         "className": "ecommerce:mt-1 ecommerce:inline-flex ecommerce:items-center ecommerce:rounded ecommerce:bg-amber-100 ecommerce:dark:bg-amber-900/30 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300"
                                                                     },
                                                                     "text": "$t:sirsoft-ecommerce.admin.product_picker.overlap_badge"

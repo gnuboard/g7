@@ -287,7 +287,7 @@
                                 "props": {
                                     "className": "text-gray-700 dark:text-gray-300"
                                 },
-                                "text": "{{boardGroup?.data?.name ?? ''}}"
+                                "text": "{{raw:boardGroup?.data?.name ?? ''}}"
                             }
                         ]
                     },
@@ -345,7 +345,7 @@
                                             "data-testid": "board-group-title",
                                             "className": "text-2xl font-bold text-gray-900 dark:text-white"
                                         },
-                                        "text": "{{boardGroup?.data?.name ?? ''}}"
+                                        "text": "{{raw:boardGroup?.data?.name ?? ''}}"
                                     }
                                 ]
                             },
@@ -356,7 +356,7 @@
                                 "props": {
                                     "className": "text-gray-600 dark:text-gray-400 whitespace-pre-line"
                                 },
-                                "text": "{{boardGroup?.data?.description}}"
+                                "text": "{{raw:boardGroup?.data?.description}}"
                             }
                         ]
                     },

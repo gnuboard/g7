@@ -6,7 +6,10 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Services\PurchaseEligibilityService;
 
 /**
  * 전화 문의 상품의 가격을 사용자용 응답에서 뺍니다.
@@ -88,14 +91,48 @@ trait MasksPhoneInquiryPrice
     }
 
     /**
+     * 「숨기기」로 둔 등급 전용 상품이고 보는 사람의 등급이 모자란지 반환합니다.
+     *
+     * 목록은 {@see Product::scopeVisibleToViewer()} 가 상품째 빼지만 상세 주소 직접 진입은 열린다. 그 화면은 「가격 대신
+     * 안내만」 보이므로 응답에서도 가격을 뺀다. 장바구니·주문서 줄은 담을 때 이미 본 값이라 여기에 넣지 않는다.
+     *
+     * @param  mixed  $product  상품 (모델이 아니면 false)
+     * @return bool 가격을 빼야 하면 true
+     */
+    protected function shouldMaskGradeHiddenPrice(mixed $product): bool
+    {
+        return $product instanceof Product
+            && $product->min_grade_id !== null
+            && $product->grade_restriction_mode === GradeRestrictionMode::HIDDEN->value
+            && ! request()->route()?->getController() instanceof AdminBaseController
+            && ! app(PurchaseEligibilityService::class)->gradeAllows($product, Auth::id() !== null ? (int) Auth::id() : null);
+    }
+
+    /**
+     * 보는 사람에게 숨긴 등급 전용 상품의 응답에서 가격과 재고 수량을 뺍니다.
+     *
+     * @param  array<string|int, mixed>  $data  응답 배열
+     * @return array<string|int, mixed> 가격과 재고를 뺀 배열
+     */
+    protected function withoutGradeHiddenValues(array $data): array
+    {
+        return $this->withoutPriceValues($data, [
+            ...self::phoneInquiryPriceKeys(),
+            // 재고 수량과 한정 수량 — 화면이 보이지 않는 값이라 응답에도 싣지 않는다 (품절 여부 `is_sold_out` 은 남긴다)
+            'stock_quantity', 'safe_stock_quantity', 'time_sale_quota',
+        ]);
+    }
+
+    /**
      * 배열을 끝까지 훑어 가격 계열 키의 값을 null 로 바꿉니다.
      *
      * @param  array<string|int, mixed>  $data  응답 배열
+     * @param  array<int, string>|null  $keys  뺄 키 목록 (null 이면 가격 계열)
      * @return array<string|int, mixed> 가격을 뺀 배열
      */
-    private function withoutPriceValues(array $data): array
+    private function withoutPriceValues(array $data, ?array $keys = null): array
     {
-        $keys = self::phoneInquiryPriceKeys();
+        $keys ??= self::phoneInquiryPriceKeys();
 
         foreach ($data as $key => $value) {
             if (is_string($key) && in_array($key, $keys, true)) {
@@ -111,7 +148,7 @@ trait MasksPhoneInquiryPrice
                 $value = $value->all();
             }
 
-            $data[$key] = is_array($value) ? $this->withoutPriceValues($value) : $value;
+            $data[$key] = is_array($value) ? $this->withoutPriceValues($value, $keys) : $value;
         }
 
         return $data;

@@ -7,7 +7,7 @@
     <div data-ref="basic_summary" class="ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800/50 ecommerce:p-4 ecommerce:mb-6">
       <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-1">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-start ecommerce:justify-between ecommerce:gap-4"/>
-        <div data-ref="basic_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading ecommerce:min-w-0 ecommerce:break-words">{{personalPayment?.data?.title ?? ''}}</div>
+        <div data-ref="basic_title" class="ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading ecommerce:min-w-0 ecommerce:break-words">{{raw:personalPayment?.data?.title ?? ''}}</div>
         <div data-ref="basic_amount" class="ecommerce:text-2xl ecommerce:font-bold ecommerce-text-heading ecommerce:whitespace-nowrap">{{personalPayment?.data?.amount_formatted ?? ''}}</div>
       </div>
       <p data-ref="basic_content" data-if="{{!!personalPayment?.data?.content}}" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mt-3 ecommerce:pt-3 ecommerce:border-t ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:whitespace-pre-wrap">{{personalPayment?.data?.content ?? ''}}</p>

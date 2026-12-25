@@ -10,6 +10,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { requireSiteAbsoluteUrl, assertTrustedPgFormAction, requestPaymentHandler } from '../handlers/requestPayment';
 import { openExternalReceiptWindow } from '../index';
 
+// 진입 파일은 코어가 없으면 0.1초마다 등록을 다시 해 본다. 시험이 먼저 끝나면 그 타이머가 사라진 window 를 읽어 실행 전체를
+// 실패로 만든다 — 불러오는 동안만 가짜 타이머를 쓰고 곧바로 버린다.
+vi.hoisted(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }));
+vi.useRealTimers();
+
 /** 서버(client-config)가 사이트 주소로 만들어 내려주는 결과 수신 주소 — 브라우저(jsdom) 주소와 다른 출처 */
 const SITE_CALLBACK_URL = 'https://shop.example.test/plugins/sirsoft-pay_nhnkcp/payment/callback';
 const APPROVAL_KEY_PATH = '/plugins/sirsoft-pay_nhnkcp/mobile/approval-key';

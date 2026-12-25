@@ -249,9 +249,10 @@ class NotificationDefinition extends Model
      *
      * @param  string  $key  변수 키
      * @param  mixed  $fallback  언어 파일에 없을 때 돌려줄 선언 설명
+     * @param  string|null  $locale  찾을 언어(생략하면 지금 언어)
      * @return mixed 번역된 설명 문자열, 없으면 $fallback
      */
-    public function variableDescription(string $key, mixed $fallback): mixed
+    public function variableDescription(string $key, mixed $fallback, ?string $locale = null): mixed
     {
         if ($key === '' || str_contains($key, '.')) {
             return $fallback;
@@ -274,7 +275,7 @@ class NotificationDefinition extends Model
         }
 
         foreach ($candidates as $candidate) {
-            $text = __($candidate);
+            $text = __($candidate, [], $locale);
             if (is_string($text) && $text !== $candidate) {
                 return $text;
             }

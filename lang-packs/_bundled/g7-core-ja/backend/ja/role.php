@@ -10,6 +10,7 @@ return [
     'delete_success' => 'ロールが正常に削除されました。',
     'delete_failed' => 'ロール削除に失敗しました。',
     'system_role_delete_error' => 'システムロールは削除できません。',
+    'extension_owned_role_delete_error' => '拡張(モジュール/プラグイン)が所有するロールは削除できません。該当する拡張を削除すると自動的にクリーンアップされます。',
     'validation' => [
         'name_required' => 'ロール名は必須です。',
         'identifier_required' => '識別子は必須です。',

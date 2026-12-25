@@ -104,7 +104,7 @@
                   <div data-if="{{(def.variables ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-2">
                     <span data-each="v in {{def.variables ?? []}}" class="ecommerce-text-tertiary ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded ecommerce:font-mono">
                       <span>{</span>
-                      <span>{{v.key}}</span>
+                      <span class="ecommerce:wrap-anywhere">{{v.key}}</span>
                       <span>}</span>
                     </span>
                   </div>

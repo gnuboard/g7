@@ -53,7 +53,8 @@
         <responsive on="641-" class="flex items-center justify-between mb-6 -mx-6 px-6 bg-gray-50 dark:bg-gray-900"/>
         <div>
           <h1 class="text-xl font-semibold text-gray-900 dark:text-white"><responsive on="640-" class="text-2xl font-semibold text-gray-900 dark:text-white"/>$t:admin.users.detail.page_title</h1>
-          <p class="page-description">$t:admin.users.detail.page_description_with_info|name={{user?.data?.name ?? ''}}|email={{user?.data?.email ?? ''}}</p>
+          <p data-if="{{!!user?.data?.name &amp;&amp; !!user?.data?.email}}" class="page-description">$t:admin.users.detail.page_description_with_info|name={{user?.data?.name}}|email={{user?.data?.email}}</p>
+          <p data-if="{{!!user?.data &amp;&amp; !(user?.data?.name &amp;&amp; user?.data?.email)}}" class="page-description">$t:admin.users.detail.page_description</p>
         </div>
         <div class="flex-center gap-2">
           <button type="button" data-ref="header_back_button" class="flex-center gap-2 btn btn-secondary">

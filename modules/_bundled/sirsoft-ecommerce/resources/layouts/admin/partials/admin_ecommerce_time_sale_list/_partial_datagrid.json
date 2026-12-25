@@ -238,7 +238,7 @@
                 "selectionScope": "page",
                 "selectedIds": "{{_global.timeSaleBulkIds || []}}",
                 "selectedCountText": "",
-                "data": "{{(timeSales?.data?.data || []).map(r => ({ ...r, can_update: timeSales?.data?.abilities?.can_update === true, can_create: timeSales?.data?.abilities?.can_create === true, can_delete: timeSales?.data?.abilities?.can_delete === true }))}}",
+                "data": "{{raw:(timeSales?.data?.data || []).map(r => ({ ...r, can_update: timeSales?.data?.abilities?.can_update === true, can_create: timeSales?.data?.abilities?.can_create === true, can_delete: timeSales?.data?.abilities?.can_delete === true }))}}",
                 "pagination": true,
                 "serverSidePagination": true,
                 "serverCurrentPage": "{{timeSales?.data?.pagination?.current_page ?? 1}}",
@@ -312,7 +312,7 @@
                                             "mergeQuery": true,
                                             "className": "ecommerce:block ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline"
                                         },
-                                        "text": "{{row.name_localized}}"
+                                        "text": "{{raw:row.name_localized}}"
                                     },
                                     {
                                         "type": "basic",
@@ -321,7 +321,7 @@
                                         "props": {
                                             "className": "ecommerce:block ecommerce:font-medium ecommerce-text-primary"
                                         },
-                                        "text": "{{row.name_localized}}"
+                                        "text": "{{raw:row.name_localized}}"
                                     }
                                 ]
                             }

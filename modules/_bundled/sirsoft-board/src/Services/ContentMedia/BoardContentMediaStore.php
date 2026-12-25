@@ -352,10 +352,27 @@ class BoardContentMediaStore implements ContentMediaStore
         $this->repository->forceDelete($row);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * 글이 없어도 임시 키가 없으면 임시 행이 아니라 글쓰기 양식의 그림이다({@see isTemplateMedia()}).
+     */
     public function isTemp(Model $row): bool
     {
-        return $row->getAttribute('post_id') === null;
+        return $row->getAttribute('post_id') === null && ! $this->isTemplateMedia($row);
+    }
+
+    /**
+     * 글쓰기 양식의 그림인지 — 게시판을 복사할 때 양식 본문용으로 복제한 행(글 없음·임시 키 없음).
+     *
+     * 올린 사람 것이 아니라 게시판 것이라, 그 게시판의 양식을 불러오는 사람이 모두 봐야 한다.
+     *
+     * @param  Model  $row  행
+     * @return bool 양식 그림이면 true
+     */
+    private function isTemplateMedia(Model $row): bool
+    {
+        return $row->getAttribute('post_id') === null && $row->getAttribute('temp_key') === null;
     }
 
     /**
@@ -372,6 +389,12 @@ class BoardContentMediaStore implements ContentMediaStore
         $slug = $this->slugOfRow($context, $row);
         if ($slug === null) {
             return false;
+        }
+
+        // 양식 그림은 딸린 글이 없다 — 글을 쓰거나 읽을 수 있는 게시판이면 보인다
+        if ($this->isTemplateMedia($row)) {
+            return $this->hasBoardManagePermission($slug)
+                || $this->checkBoardPermissions($slug, ['posts.write', 'posts.read'], PermissionType::User);
         }
 
         if (! $this->hasBoardManagePermission($slug)) {

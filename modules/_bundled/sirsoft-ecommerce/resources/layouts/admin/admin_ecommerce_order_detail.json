@@ -471,7 +471,7 @@
                                                         "name": "GradeEmblem",
                                                         "if": "{{!!order.data?.user_grade?.name}}",
                                                         "props": {
-                                                            "name": "{{order.data?.user_grade?.name}}",
+                                                            "name": "{{raw:order.data?.user_grade?.name}}",
                                                             "color": "{{order.data?.user_grade?.color}}",
                                                             "iconSpec": "{{order.data?.user_grade?.icon_spec}}",
                                                             "size": "sm",

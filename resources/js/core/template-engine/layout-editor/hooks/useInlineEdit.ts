@@ -231,6 +231,11 @@ export interface InlineEditCommitResult {
   id?: number;
   /** error 시 메시지 */
   message?: string;
+  /**
+   * 화면 트리를 바꿨을 때 바뀐 뒤의 트리 — 되돌리기 이력에 이 값을 넣는다.
+   * 부른 쪽이 가진 문서는 확정을 기다리는 동안 낡아서, 그것을 넣으면 고치기 전 화면이 이력에 남는다.
+   */
+  nextComponents?: EditorNode[];
 }
 
 export interface UseInlineEditResult {
@@ -262,7 +267,7 @@ export interface UseInlineEditResult {
   keyifyChipValue: (
     path: ComponentPath,
     editedKeyValue: string,
-  ) => Promise<{ kind: 'created' | 'updated' | 'error'; translationKey?: string; message?: string }>;
+  ) => Promise<{ kind: 'created' | 'updated' | 'error'; translationKey?: string; message?: string; nextComponents?: EditorNode[] }>;
 }
 
 /**
@@ -394,18 +399,20 @@ export function useInlineEdit(): UseInlineEditResult {
       // 먼저 노드 text 를 입력한 평문(보간 제거)으로 즉시 교체한다. 이어 키 생성이 끝나면
       // param 정규화 형태로 다시 교체하되, 키 값을 자리표시 문장으로 seed + 보간을 param 으로
       // 평가하므로 캔버스 텍스트는 원본과 동일하게 유지된다(키화 전후 캔버스 불변 — 명세 4).
+      let nextComponents: EditorNode[] | undefined;
       docCtx.patchLayout((current) => {
         const r: EditorNode = { children: current };
         // 선반영 단계는 보간 없는 단순 평문(newValue) — 키 생성 직후 param 형태로 재치환된다.
         const next = patchNode(r, path, (n) => ({ ...n, text: newValue }));
-        return (next.children as EditorNode[]) ?? [];
+        nextComponents = (next.children as EditorNode[]) ?? [];
+        return nextComponents;
       });
 
       // 키 값으로 자리표시 문장(혼합) 또는 입력 평문(순수)을 POST → 백엔드가 그대로 ko 값 저장.
       const created = await createCustomKey(templateIdentifier, layoutName, locale, keyValue);
       if (created.kind === 'error' || !created.resource) {
         // 키 생성 실패 — 선반영한 평문은 그대로 둔다(사용자 입력 보존). 다음 편집/저장에서 재시도.
-        return { kind: 'error', message: created.message };
+        return { kind: 'error', message: created.message, nextComponents };
       }
       const key = created.resource.translation_key;
       // 낙관적 즉시 반영 — 노드 text 를 param 형태로 치환하기 전에 그 키의 현재 로케일
@@ -425,7 +432,8 @@ export function useInlineEdit(): UseInlineEditResult {
       docCtx.patchLayout((current) => {
         const r: EditorNode = { children: current };
         const next = patchNode(r, path, (n) => ({ ...n, text: withParams(`$t:${key}`) }));
-        return (next.children as EditorNode[]) ?? [];
+        nextComponents = (next.children as EditorNode[]) ?? [];
+        return nextComponents;
       });
       await bustTranslationCache(templateIdentifier, locale);
       trackEditorI18n({
@@ -438,7 +446,7 @@ export function useInlineEdit(): UseInlineEditResult {
         valueHash: hashInlineText(newValue),
         timestamp: Date.now(),
       });
-      return { kind: 'created', translationKey: key, id: created.resource.id };
+      return { kind: 'created', translationKey: key, id: created.resource.id, nextComponents };
     },
     [docCtx, templateIdentifier, locale, layoutName, translateKey],
   );
@@ -458,7 +466,7 @@ export function useInlineEdit(): UseInlineEditResult {
     async (
       path: ComponentPath,
       editedKeyValue: string,
-    ): Promise<{ kind: 'created' | 'updated' | 'error'; translationKey?: string; message?: string }> => {
+    ): Promise<{ kind: 'created' | 'updated' | 'error'; translationKey?: string; message?: string; nextComponents?: EditorNode[] }> => {
       if (!docCtx) return { kind: 'error', message: 'no document context' };
       const components = (docCtx.document?.raw?.components as EditorNode[] | undefined) ?? [];
       const root: EditorNode = { children: components };
@@ -523,10 +531,12 @@ export function useInlineEdit(): UseInlineEditResult {
       setPendingValues(templateIdentifier, key, seeded);
       // 캔버스 즉시 반영 — 키 값 seed(placeholder 문장) 후 노드 text 를 param 형태로 치환(칩 순서 보존).
       seedTranslationOptimistically(templateIdentifier, locale, key, editedKeyValue);
+      let nextComponents: EditorNode[] | undefined;
       docCtx.patchLayout((current) => {
         const r: EditorNode = { children: current };
         const next = patchNode(r, path, (n) => ({ ...n, text: buildKeyTextFromChipModel(`$t:${key}`, chip) }));
-        return (next.children as EditorNode[]) ?? [];
+        nextComponents = (next.children as EditorNode[]) ?? [];
+        return nextComponents;
       });
       docCtx.markDirty?.();
       await bustTranslationCache(templateIdentifier, locale);
@@ -547,7 +557,7 @@ export function useInlineEdit(): UseInlineEditResult {
         valueHash: hashInlineText(editedKeyValue),
         timestamp: Date.now(),
       });
-      return { kind: 'created', translationKey: key };
+      return { kind: 'created', translationKey: key, nextComponents };
     },
     [docCtx, templateIdentifier, locale, layoutName],
   );

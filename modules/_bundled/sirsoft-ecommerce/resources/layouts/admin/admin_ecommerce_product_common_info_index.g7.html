@@ -29,7 +29,6 @@
     </error-handling>
   </data-source>
   <init-local>
-    <field name="contentMediaTempKey" value="{{$uuid()}}"/>
     <field name="form">
       <field name="name">
         <field name="ko" value=""/>
@@ -86,6 +85,10 @@
   <transition-overlay>
     <wait-for>commonInfos</wait-for>
   </transition-overlay>
+  <init>
+    <!-- 본문 미디어 임시 키 — 화면 첫 상태(init-local)에 두면 식이 풀리지 않아 글자 그대로 저장 요청에 실린다 -->
+    <set-state target="local" contentMediaTempKey="{{$uuid()}}"/>
+  </init>
   <slot name="content">
     <div data-ref="common_info_page_content" class="ecommerce-admin-page-content">
       <responsive on="portable" class="ecommerce-admin-page-content-compact"/>

@@ -207,6 +207,7 @@ effects:
   # 실시간·진단
   - realtime_hides_addresses_without_the_privacy_permission
   - realtime_broadcast_carries_no_address_or_identity
+  - realtime_broadcast_fits_request_limit
   - collect_failures_hide_addresses_without_the_privacy_permission
   - realtime_shows_addresses_with_the_privacy_permission
   - diagnostics_report_queue_archive_and_proxy_state

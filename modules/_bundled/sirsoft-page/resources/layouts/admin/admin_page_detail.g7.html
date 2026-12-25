@@ -210,11 +210,11 @@
         <div data-ref="seo_body" class="page:p-6 page:space-y-4">
           <div data-if="{{page?.data?.seo_meta?.title}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_title</span>
-            <p class="page-text-primary page:mt-1 page:text-sm">{{page?.data?.seo_meta?.title ?? '-'}}</p>
+            <p class="page-text-primary page:mt-1 page:text-sm">{{raw:page?.data?.seo_meta?.title ?? '-'}}</p>
           </div>
           <div data-if="{{page?.data?.seo_meta?.description}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_description</span>
-            <p class="page-text-primary page:mt-1 page:text-sm">{{page?.data?.seo_meta?.description ?? '-'}}</p>
+            <p class="page-text-primary page:mt-1 page:text-sm">{{raw:page?.data?.seo_meta?.description ?? '-'}}</p>
           </div>
           <div data-if="{{page?.data?.seo_meta?.keywords}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_keywords</span>
@@ -380,11 +380,11 @@
           <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.title</span>
           <div data-if="{{_global.previewVersion?.seo_meta?.title}}" class="page:mt-2">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_title</span>
-            <p class="page:mt-0.5 page-text-body">{{_global.previewVersion?.seo_meta?.title ?? '-'}}</p>
+            <p class="page:mt-0.5 page-text-body">{{raw:_global.previewVersion?.seo_meta?.title ?? '-'}}</p>
           </div>
           <div data-if="{{_global.previewVersion?.seo_meta?.description}}">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_description</span>
-            <p class="page:mt-0.5 page-text-body">{{_global.previewVersion?.seo_meta?.description ?? '-'}}</p>
+            <p class="page:mt-0.5 page-text-body">{{raw:_global.previewVersion?.seo_meta?.description ?? '-'}}</p>
           </div>
           <div data-if="{{_global.previewVersion?.seo_meta?.keywords}}">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_keywords</span>

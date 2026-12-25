@@ -17,7 +17,7 @@
     <span class="text-lg font-semibold text-gray-900 dark:text-white min-w-0 truncate">
       <!-- order-first + w-full 로 첫 줄 전체를 차지. 이 노드가 형제를 압착하던 원인이므로 폭 경쟁에서 아예 빼낸다. -->
       <responsive on="mobile" class-merge="order-first w-full text-center"/>
-      {{post?.data?.board?.name ?? ''}}
+      {{raw:post?.data?.board?.name ?? ''}}
     </span>
     <!-- 이전글/다음글 그룹. shrink-0: 게시판명이 길어도 눌리지 않는다. -->
     <div class="shrink-0 flex items-center gap-2">

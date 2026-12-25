@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 
@@ -113,11 +114,45 @@ class CouponIssue extends Model
             return true;
         }
 
-        if ($this->expired_at && now()->gt($this->expired_at)) {
-            return true;
+        $expiresAt = $this->effectiveExpiresAt();
+
+        return $expiresAt !== null && now()->gt($expiresAt);
+    }
+
+    /**
+     * 사용 시작일이 아직 오지 않은 쿠폰인지 확인합니다.
+     *
+     * 쿠폰 관계를 읽어 두지 않았으면 시작일을 알 수 없어 false 다.
+     *
+     * @return bool 아직 쓸 수 없으면 true
+     */
+    public function isUpcoming(): bool
+    {
+        $startsAt = $this->relationLoaded('coupon') ? $this->coupon?->valid_from : null;
+
+        return $startsAt !== null
+            && $this->status === CouponIssueRecordStatus::AVAILABLE
+            && ! $this->isExpired()
+            && now()->lt($startsAt);
+    }
+
+    /**
+     * 실제로 쓸 수 있는 마지막 시각을 반환합니다.
+     *
+     * 발급 뒤에 운영자가 쿠폰의 유효기간 끝을 앞당기면 주문서는 그 날짜로 막으므로, 발급분의 만료 시각과
+     * 쿠폰의 유효기간 끝 가운데 이른 쪽을 쓴다. 쿠폰 관계를 읽어 두지 않았으면 발급분의 만료 시각만 본다.
+     *
+     * @return Carbon|null 마지막 시각 (기한 없음이면 null)
+     */
+    public function effectiveExpiresAt(): ?Carbon
+    {
+        $couponEnd = $this->relationLoaded('coupon') ? $this->coupon?->valid_to : null;
+
+        if ($this->expired_at === null || $couponEnd === null) {
+            return $this->expired_at ?? $couponEnd;
         }
 
-        return false;
+        return $couponEnd->lt($this->expired_at) ? $couponEnd : $this->expired_at;
     }
 
     /**

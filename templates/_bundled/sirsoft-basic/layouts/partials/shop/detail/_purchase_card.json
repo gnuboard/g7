@@ -119,7 +119,7 @@
                                         "data-testid": "purchase-total",
                                         "className": "text-xl font-bold text-gray-900 dark:text-white"
                                     },
-                                    "text": "{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}"
+                                    "text": "{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''}}"
                                 }
                             ]
                         },

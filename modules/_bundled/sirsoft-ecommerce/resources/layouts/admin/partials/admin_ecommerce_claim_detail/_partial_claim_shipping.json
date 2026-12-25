@@ -112,7 +112,7 @@
                                             "props": {
                                                 "className": "ecommerce:ml-2 ecommerce:text-xs ecommerce-text-muted"
                                             },
-                                            "text": "{{(claim?.data?.claim?.items ?? []).filter(i => (addr.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
+                                            "text": "{{raw:(claim?.data?.claim?.items ?? []).filter(i => (addr.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
                                         }
                                     ]
                                 }
@@ -180,7 +180,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{group.carrier_name ?? '-'}}"
+                                                            "text": "{{raw:group.carrier_name ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -255,6 +255,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "lockRepeatClick": true,
                                                                 "type": "button",
                                                                 "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
                                                                 "disabled": "{{claim?.data?.abilities?.can_update_status !== true || group.can_deliver !== true || _local.isDeliveringTracking === true}}"
@@ -306,7 +307,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}"
+                                                            "text": "{{raw:(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -508,7 +509,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{group.carrier_name ?? '-'}}"
+                                                            "text": "{{raw:group.carrier_name ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -581,6 +582,7 @@
                                                                 }
                                                             ],
                                                             "props": {
+                                                                "lockRepeatClick": true,
                                                                 "type": "button",
                                                                 "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
                                                                 "disabled": "{{claim?.data?.abilities?.can_update_status !== true || group.can_deliver !== true || _local.isDeliveringTracking === true}}"
@@ -631,7 +633,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}"
+                                                            "text": "{{raw:(gItem.product_name ?? '') + (gItem.option_name ? ' (' + gItem.option_name + ')' : '') + ' × ' + (gItem.quantity ?? 0)}}"
                                                         },
                                                         {
                                                             "type": "basic",

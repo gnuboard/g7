@@ -68,7 +68,8 @@ class StoreMemberGradeRequest extends FormRequest
         $amountMax = (float) config('sirsoft-ecommerce.limits.amount_max', 999999999);
 
         $rules = [
-            'name' => ['required', 'array'],
+            // 빈 이름은 name.ko 한 줄로만 알린다 — 여기도 required 면 같은 칸 오류가 두 줄 나온다
+            'name' => ['array'],
             'name.ko' => ['required', 'string', 'max:50'],
             'name.*' => ['nullable', 'string', 'max:50'],
             'rank' => ['required', 'integer', 'min:1', 'max:1000', Rule::unique($table, 'rank')->ignore($this->gradeId())],
@@ -93,6 +94,8 @@ class StoreMemberGradeRequest extends FormRequest
             'periodic_mileage.cycle_day' => ['nullable', 'integer', 'min:1', 'max:28'],
             'periodic_mileage.expiry_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'promotion_mileage' => ['nullable', 'numeric', 'min:0', 'max:'.$amountMax],
+            // 0원 확인 — 켜서 보내면 할인으로 0원이 되는 상품이 있을 때 저장하지 않고 409 로 상품을 알린다
+            'zero_price_check' => ['sometimes', 'boolean'],
             'discount_rules' => ['nullable', 'array', 'max:20'],
             'discount_rules.*.name' => ['required', 'array'],
             'discount_rules.*.name.ko' => ['required', 'string', 'max:100'],
@@ -154,6 +157,18 @@ class StoreMemberGradeRequest extends FormRequest
     }
 
     /**
+     * 조건부 필수 안내 — 기본 문구는 고른 값의 내부 이름(limited·member …)을 그대로 보인다.
+     *
+     * @return array<string, string> 문구
+     */
+    public function messages(): array
+    {
+        return [
+            'shipping_benefit_threshold.required_if' => __('sirsoft-ecommerce::validation.member_grade.shipping_threshold_required'),
+        ];
+    }
+
+    /**
      * 속성 이름.
      *
      * @return array<string, string> 이름
@@ -161,6 +176,8 @@ class StoreMemberGradeRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'zero_price_check' => __('sirsoft-ecommerce::validation.attributes.zero_price_check'),
+            'name' => __('sirsoft-ecommerce::validation.attributes.member_grade.name'),
             'name.ko' => __('sirsoft-ecommerce::validation.attributes.member_grade.name'),
             'rank' => __('sirsoft-ecommerce::validation.attributes.member_grade.rank'),
             'badge_color' => __('sirsoft-ecommerce::validation.attributes.member_grade.badge_color'),

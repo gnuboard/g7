@@ -79,6 +79,7 @@ return [
         'coupon_unavailable_bulk' => 'クーポンの問題で復活できない注文が:count件あるため、一括変更を行いませんでした。（注文番号：:order_numbers）',
     ],
     'mileage' => [
+        'disabled' => 'マイレージは現在ご利用いただけません。注文書を再読み込みして、お支払い金額をもう一度ご確認ください。',
         'insufficient_balance' => '利用可能なマイレージ残高が不足しています。',
         'deduct_exceeds_balance' => '差し引くマイレージが残高を超えています。',
         'below_min_use_amount' => '最小使用金額は:amountポイントです。',

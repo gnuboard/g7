@@ -344,7 +344,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{$parent._local.editingTemplate?.subject?.ko ?? ''}}",
+                                                "value": "{{raw:$parent._local.editingTemplate?.subject?.ko ?? ''}}",
                                                 "className": "{{$parent._local.templateErrors?.['subject.ko'] ? 'board-input-error' : ''}}",
                                                 "disabled": "{{$parent._computed.isReadOnly}}"
                                             }
@@ -396,7 +396,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{$parent._local.editingTemplate?.subject?.en ?? ''}}",
+                                                "value": "{{raw:$parent._local.editingTemplate?.subject?.en ?? ''}}",
                                                 "className": "{{$parent._local.templateErrors?.['subject.en'] ? 'board-input-error' : ''}}",
                                                 "disabled": "{{$parent._computed.isReadOnly}}"
                                             }
@@ -616,6 +616,9 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "props": {
+                                                        "className": "board:wrap-anywhere"
+                                                    },
                                                     "text": "{{v.key}}"
                                                 },
                                                 {

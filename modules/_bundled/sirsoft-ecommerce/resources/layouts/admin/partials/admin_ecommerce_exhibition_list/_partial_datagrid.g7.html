@@ -81,7 +81,7 @@
         </select>
       </div>
     </div>
-    <data-grid data-type="composite" data-ref="exhibition_data_table" pageHref="/admin/ecommerce/exhibitions?page={page}" :pageHrefMergeQuery="true" rowLabelField="title_localized" data="{{exhibitions?.data?.data || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{exhibitions?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{exhibitions?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{exhibitions?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" :selectable="true" selectionScope="page" selectedIds="{{_global.exhibitionSelectedIds ?? []}}" visibleColumns="{{_local.visibleColumns}}" selectedCountText="" emptyMessage="{{exhibitions === undefined ? '' : $t('sirsoft-ecommerce.admin.exhibition.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.exhibition.table.columns.actions">
+    <data-grid data-type="composite" data-ref="exhibition_data_table" pageHref="/admin/ecommerce/exhibitions?page={page}" :pageHrefMergeQuery="true" rowLabelField="title_localized" data="{{raw:exhibitions?.data?.data || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{exhibitions?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{exhibitions?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{exhibitions?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" :selectable="true" selectionScope="page" selectedIds="{{_global.exhibitionSelectedIds ?? []}}" visibleColumns="{{_local.visibleColumns}}" selectedCountText="" emptyMessage="{{exhibitions === undefined ? '' : $t('sirsoft-ecommerce.admin.exhibition.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.exhibition.table.columns.actions">
       <blur-until-loaded sources="exhibitions"/>
       <prop name="rowActions">
         <item id="copy_url" label="$t:sirsoft-ecommerce.admin.exhibition.actions.copy_url" iconName="fa-regular fa-copy" disabledField="site_url"/>
@@ -109,9 +109,9 @@
                   <query/>
                 </navigate>
               </on>
-              {{row.title_localized}}
+              {{raw:row.title_localized}}
             </a>
-            <span data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:block ecommerce:font-medium ecommerce-text-primary">{{row.title_localized}}</span>
+            <span data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:block ecommerce:font-medium ecommerce-text-primary">{{raw:row.title_localized}}</span>
             <span data-if="{{!!row.subtitle_localized}}" class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:line-clamp-1">{{row.subtitle_localized}}</span>
             <span class="ecommerce:block ecommerce:text-xs ecommerce:font-mono ecommerce-text-tertiary ecommerce:break-all">/{{row.slug}}</span>
           </div>
@@ -120,7 +120,7 @@
       <column field="category_name" header="$t:sirsoft-ecommerce.admin.exhibition.table.columns.category" width="92px">
         <cell>
           <!-- 낱말 단위로 줄을 바꾸되(break-keep), 칸보다 긴 한 낱말만 필요한 곳에서 끊는다(wrap-anywhere) — 긴 분류 이름이 열 폭(92px)을 밀어 1280 폭에서 표가 넘치지 않게 -->
-          <span class="ecommerce-text-body ecommerce:whitespace-normal ecommerce:break-keep ecommerce:wrap-anywhere">{{row.category_name || '-'}}</span>
+          <span class="ecommerce-text-body ecommerce:whitespace-normal ecommerce:break-keep ecommerce:wrap-anywhere">{{raw:row.category_name || '-'}}</span>
         </cell>
       </column>
       <column field="period" header="$t:sirsoft-ecommerce.admin.exhibition.table.columns.period" width="164px">

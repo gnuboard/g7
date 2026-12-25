@@ -35,7 +35,7 @@
                                 "item_var": "gradeBadge"
                             },
                             "props": {
-                                "name": "{{gradeBadge.name}}",
+                                "name": "{{raw:gradeBadge.name}}",
                                 "color": "{{gradeBadge.badge_color}}",
                                 "iconSpec": "{{gradeBadge.badge_icon_spec}}",
                                 "size": "xs"
@@ -58,7 +58,7 @@
                     "props": {
                         "className": "text-base font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2"
                     },
-                    "text": "{{coupon.localized_name ?? ''}}"
+                    "text": "{{raw:coupon.localized_name ?? ''}}"
                 },
                 {
                     "comment": "적용 대상·최소 주문",
@@ -89,7 +89,7 @@
                         "data-testid": "coupon-scope",
                         "className": "text-xs text-muted mb-1 wrap-anywhere"
                     },
-                    "text": "{{coupon.target_scope === 'products' ? $t('mypage.coupons.scope_products', {names: (coupon.included_product_names ?? []).join(', ')}) + ((coupon.included_product_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_product_count ?? 0) - 3}) : '') : (coupon.target_scope === 'categories' ? $t('mypage.coupons.scope_categories', {names: (coupon.included_category_names ?? []).join(', ')}) + ((coupon.included_category_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_category_count ?? 0) - 3}) : '') : $t('mypage.coupons.scope_all'))}}"
+                    "text": "{{raw:coupon.target_scope === 'products' ? $t('mypage.coupons.scope_products', {names: (coupon.included_product_names ?? []).join(', ')}) + ((coupon.included_product_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_product_count ?? 0) - 3}) : '') : (coupon.target_scope === 'categories' ? $t('mypage.coupons.scope_categories', {names: (coupon.included_category_names ?? []).join(', ')}) + ((coupon.included_category_count ?? 0) > 3 ? ' ' + $t('mypage.coupons.and_more', {count: (coupon.included_category_count ?? 0) - 3}) : '') : $t('mypage.coupons.scope_all'))}}"
                 },
                 {
                     "comment": "유효기간",

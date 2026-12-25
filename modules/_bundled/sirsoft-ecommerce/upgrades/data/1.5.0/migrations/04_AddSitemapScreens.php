@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 이미 만든 사이트맵에 타임세일 목록·쿠폰존 주소를 넣습니다.
+ * 이미 만든 사이트맵에 기획전 목록·타임세일 목록·쿠폰존 주소를 넣습니다.
  *
  * 사이트맵 자동 생성은 저장된 주소 목록을 다시 쓸 뿐이라 새 화면은 전체 재생성 전까지 실리지 않는다.
  * 상점 주소는 저장된 이웃 주소(쇼핑몰 메인 → 기획전 목록)에서 얻는다 — 운영자가 바꾼 상점 주소를 그대로 따른다.
@@ -28,6 +28,7 @@ class AddSitemapScreens implements DataMigration
 
     /** 넣을 화면: 리소스 유형 => [주소 끝, 우선순위, 따르는 검색봇 제공 설정] */
     private const SCREENS = [
+        'exhibitions' => ['/exhibitions', 0.6, 'seo.seo_exhibition'],
         'time_sales' => ['/time-sales', 0.6, 'seo.seo_product_detail'],
         'coupon_zone' => ['/coupons', 0.5, 'seo.seo_shop_index'],
     ];
@@ -43,7 +44,7 @@ class AddSitemapScreens implements DataMigration
     }
 
     /**
-     * 사이트맵 저장소에 두 화면 주소를 넣습니다.
+     * 사이트맵 저장소에 새 화면 주소를 넣습니다.
      *
      * @param  UpgradeContext  $context  업그레이드 컨텍스트
      * @return void 반환값 없음

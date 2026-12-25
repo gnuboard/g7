@@ -307,7 +307,7 @@
                                                 "props": {
                                                     "className": "font-medium truncate"
                                                 },
-                                                "text": "{{review.product?.name}}"
+                                                "text": "{{raw:review.product?.name}}"
                                             }
                                         ]
                                     },

@@ -79,7 +79,7 @@
         </table>
       </div>
       <div data-ref="time_sale_grade_add_row" data-if="{{!_computed.isReadOnly}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
-        <select :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade" class="ecommerce:w-48" value="{{_local.ui?.gradeToAdd ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade') }, ...((memberGrades?.data?.data ?? []).filter(g =&gt; !(_local.form?.grade_rates ?? []).some(r =&gt; Number(r.grade_id) === Number(g.id))).map(g =&gt; ({ value: String(g.id), label: g.localized_name || String(g.id) })))]}}">
+        <select :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade" class="ecommerce:w-48" value="{{_local.ui?.gradeToAdd ?? ''}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade') }, ...((memberGrades?.data?.data ?? []).filter(g =&gt; !(_local.form?.grade_rates ?? []).some(r =&gt; Number(r.grade_id) === Number(g.id))).map(g =&gt; ({ value: String(g.id), label: g.localized_name || String(g.id) })))]}}">
           <on type="change">
             <!-- 더할 등급 — 고르기만 하고 [등급 추가] 가 줄을 만든다 -->
             <set-state target="local" ui.gradeToAdd="{{$event.target.value}}"/>

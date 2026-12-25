@@ -164,10 +164,12 @@
       "subtitle_one": "Total {{count}} issue record",
       "total": "Total {{count}}",
       "empty": "No issue history.",
+      "no_expiry": "No expiry",
       "description": "List of users who received this coupon. (Total: 12)",
       "total_count": "Total 12",
       "columns": {
         "issued_at": "Issued At",
+        "expired_at": "Expires At",
         "user": "Member",
         "status": "Status",
         "member_info": "Member Info",
@@ -374,6 +376,9 @@
       "target_grades_all": "All grades"
     },
     "hint": {
+      "fixed_per_item": "This is the discount per item. Buying several of the same product multiplies it by the quantity. Set a maximum discount to limit the total.",
+      "order_level_scope": "Order amount and shipping fee coupons apply to the whole order. To discount selected products or categories, set Target Type to Product Amount.",
+      "legacy_item_scope": "This coupon was saved earlier with selected products or categories. For now it can be used only on orders containing them, and the discount applies to the whole order. Saving changes it to all products, so it can be used on every order.",
       "min_order_suffix": "or more to use",
       "max_prefix": "Max",
       "currency_won_discount": "KRW discount",

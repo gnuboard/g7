@@ -1008,7 +1008,8 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "totp:font-mono"
+                                                        "className": "totp:font-mono",
+                                                        "style": "overflow-wrap: anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },

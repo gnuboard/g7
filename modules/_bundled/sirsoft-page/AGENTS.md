@@ -220,9 +220,9 @@
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 80개 | `modules/_bundled/sirsoft-page/tests` |
-| Vitest | 29개 | `vitest.config.ts` |
+| Vitest | 30개 | `vitest.config.ts` |
 | Playwright | 9개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 84개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 85개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

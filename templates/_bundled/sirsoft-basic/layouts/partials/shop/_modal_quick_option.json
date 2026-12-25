@@ -28,7 +28,7 @@
                     "props": {
                         "className": "font-medium text-gray-900 dark:text-white break-words"
                     },
-                    "text": "{{_global.quickOptionModal?.product?.name_localized ?? _global.quickOptionModal?.detail?.name_localized ?? ''}}"
+                    "text": "{{raw:_global.quickOptionModal?.product?.name_localized ?? _global.quickOptionModal?.detail?.name_localized ?? ''}}"
                 },
                 {
                     "type": "basic",
@@ -110,7 +110,7 @@
                                     "props": {
                                         "className": "block text-sm text-gray-700 dark:text-gray-300 mb-1 break-words"
                                     },
-                                    "text": "{{group.name_localized}}"
+                                    "text": "{{raw:group.name_localized}}"
                                 },
                                 {
                                     "type": "basic",
@@ -151,13 +151,13 @@
                                     ],
                                     "props": {
                                         "name": "quick_option_{{groupIndex}}",
-                                        "aria-label": "{{group.name_localized}}",
+                                        "aria-label": "{{raw:group.name_localized}}",
                                         "data-testid": "quick-option-group-{{groupIndex}}",
                                         "className": "w-full",
                                         "value": "{{_global.quickOptionModal?.currentSelection?.[group.name_localized] ?? ''}}",
-                                        "placeholder": "{{groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + '$t:shop.product.select_option_suffix' : '$t:shop.product.select_upper_option_first'}}",
+                                        "placeholder": "{{raw:groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first')}}",
                                         "disabled": "{{groupIndex > 0 && !_global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized]}}",
-                                        "options": "{{[{ value: '', label: groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...(group.values_localized ?? []).map(v => { const combos = (_global.quickOptionModal?.detail?.options ?? []).filter(o => o.option_values_localized?.[group.name_localized] === v && (_global.quickOptionModal?.detail?.option_groups ?? []).slice(0, groupIndex).every(ug => !_global.quickOptionModal?.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _global.quickOptionModal?.currentSelection?.[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; })] ?? []}}"
+                                        "options": "{{raw:[{ value: '', label: groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...(group.values_localized ?? []).map(v => { const combos = (_global.quickOptionModal?.detail?.options ?? []).filter(o => o.option_values_localized?.[group.name_localized] === v && (_global.quickOptionModal?.detail?.option_groups ?? []).slice(0, groupIndex).every(ug => !_global.quickOptionModal?.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _global.quickOptionModal?.currentSelection?.[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; })] ?? []}}"
                                     }
                                 }
                             ]
@@ -330,7 +330,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{addGroup.name}}"
+                                                            "text": "{{raw:addGroup.name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -365,7 +365,7 @@
                                                     ],
                                                     "props": {
                                                         "name": "quick_add_option_{{itemIndex}}_{{addGroup.id}}",
-                                                        "aria-label": "{{addGroup.name}}",
+                                                        "aria-label": "{{raw:addGroup.name}}",
                                                         "data-testid": "quick-add-option-{{itemIndex}}-{{addGroup.id}}",
                                                         "className": "w-full",
                                                         "value": "{{item.additionalOptionSelections?.[addGroup.id] ?? ''}}",

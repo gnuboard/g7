@@ -786,7 +786,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "if": "{{!commentReactionType.icon_url}}",
-                                            "text": "{{commentReactionType.name ?? ''}}"
+                                            "text": "{{raw:commentReactionType.name ?? ''}}"
                                         },
                                         {
                                             "type": "basic",

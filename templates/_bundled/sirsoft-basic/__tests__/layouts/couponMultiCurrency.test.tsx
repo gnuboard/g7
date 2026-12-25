@@ -109,7 +109,7 @@ function findText(node: unknown, pred: (text: string) => boolean): string | unde
  * @returns 평가 결과
  */
 function evaluate(text: string, scope: Record<string, unknown>): unknown {
-  const m = text.match(/^\{\{([\s\S]*)\}\}$/);
+  const m = text.match(/^\{\{(?:raw:)?([\s\S]*)\}\}$/);
   expect(m, `식 하나로 된 text 가 아니다: ${text}`).not.toBeNull();
   const names = Object.keys(scope);
 
@@ -253,6 +253,7 @@ describe('7.1.1 — 주문서 상품 줄의 상품 쿠폰 선택칸 1·2', () =>
       item: { product_option_id: 1, available_coupons: [coupon], disabled_coupon_ids: [] },
       _local: { checkout: { item_coupons: {} } },
       _global: USD_GLOBAL,
+      $t: (key: string) => key,
     }) as Array<{ value: string; label: string }>;
     return out.find((o) => o.value === String(coupon.id))?.label;
   };

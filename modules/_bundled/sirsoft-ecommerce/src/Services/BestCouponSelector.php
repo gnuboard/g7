@@ -424,6 +424,9 @@ class BestCouponSelector
     /**
      * 쿠폰의 대상 등급·공통 조건·회원 사용 한도가 이 주문에 맞는지 판정합니다.
      *
+     * 주문·배송비 쿠폰은 적용 대상 상품이 하나도 없으면 고르지 않는다 — 주문서 쿠폰 목록이 숨기는 쿠폰을 저절로 쓰지 않는다.
+     * 상품 쿠폰의 적용 대상은 줄마다 `setsForLine` 이 본다.
+     *
      * @param  CouponIssue  $issue  발급
      * @param  array<int, array<string, mixed>>  $lines  줄
      * @param  DiscountContext  $context  맥락
@@ -432,6 +435,10 @@ class BestCouponSelector
     private function fitsOrder(CouponIssue $issue, array $lines, DiscountContext $context): bool
     {
         if (! $this->rules->contextMatches($issue->coupon, $context) || ! $this->withinUserLimit([$issue], $context)) {
+            return false;
+        }
+        if ($issue->coupon->target_type !== CouponTargetType::PRODUCT_AMOUNT
+            && array_filter($lines, fn (array $line) => $this->rules->coversProduct($issue->coupon, $line['product_id'], $line['category_ids'])) === []) {
             return false;
         }
         $targets = array_filter($lines, fn (array $line) => $this->rules->lineMatches($issue->coupon, $line, $line['product_id'], $context->reads));

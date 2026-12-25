@@ -27,7 +27,7 @@ return [
     ],
     'cleanup' => [
         'retention_disabled' => 'The retention period is less than 1 day, so no cleanup was performed.',
-        'sources_incomplete' => 'Unreferenced-image cleanup was skipped because an inactive module may hide content references. Activate or remove the module, then run again.',
+        'sources_incomplete' => 'Unreferenced-image cleanup was skipped because an inactive extension may hide content references. Activate or remove the extension, then run again.',
     ],
     // Console command output
     'console' => [

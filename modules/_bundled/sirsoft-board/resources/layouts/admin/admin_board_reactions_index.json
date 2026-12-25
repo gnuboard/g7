@@ -721,7 +721,7 @@
                                                     "props": {
                                                         "className": "board:text-sm"
                                                     },
-                                                    "text": "{{row.board?.name}}"
+                                                    "text": "{{raw:row.board?.name}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -787,7 +787,7 @@
                                                     "props": {
                                                         "className": "board:text-sm"
                                                     },
-                                                    "text": "{{row.reaction_type?.name ?? ''}}"
+                                                    "text": "{{raw:row.reaction_type?.name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "composite",

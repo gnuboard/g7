@@ -550,6 +550,7 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
         }
         if (array_key_exists('expires_at', $fields)) {
             $transaction->expires_at = $fields['expires_at'];
+            $this->resetExpiryNoticeWhenMoved($transaction);
         }
         $transaction->save();
 
@@ -735,7 +736,49 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
     public function updateExpiry(MileageTransaction $lot, Carbon $expiresAt): void
     {
         $lot->expires_at = $expiresAt;
+        $this->resetExpiryNoticeWhenMoved($lot);
         $lot->save();
+    }
+
+    /**
+     * 만료일이 바뀌면 소멸 예정 알림을 보낸 표시를 비웁니다. (새 만료일 앞에서 다시 한 번 알린다)
+     *
+     * @param  MileageTransaction  $lot  만료일을 고쳐 담은 적립건 (저장 전)
+     * @return void 반환값 없음
+     */
+    private function resetExpiryNoticeWhenMoved(MileageTransaction $lot): void
+    {
+        if ($lot->isDirty('expires_at')) {
+            $lot->expiry_notified_at = null;
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getUnnotifiedExpiringLots(int $userId, string $currency, Carbon $from, Carbon $to): Collection
+    {
+        // audit:allow query-unbounded-get reason: 회원 한 명의 한 통화에서 알릴 기간에 소멸할 묶음뿐이다 — 데이터 전체에 비례하지 않는다
+        return MileageTransaction::query()
+            ->forUserCurrency($userId, $currency)
+            ->unnotifiedExpiringBetween($from, $to)
+            ->orderBy('expires_at')
+            ->get(['id', 'remaining_amount', 'expires_at']);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function markExpiryNotified(array $lotIds): int
+    {
+        if ($lotIds === []) {
+            return 0;
+        }
+
+        return MileageTransaction::query()
+            ->whereIn('id', array_map('intval', $lotIds))
+            ->whereNull('expiry_notified_at')
+            ->update(['expiry_notified_at' => now()]);
     }
 
     /**

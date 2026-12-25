@@ -170,6 +170,7 @@ return [
         'password_expiry_policy_invalid' => 'Password expiry must be inherit, apply, or exempt.',
         'password_confirmation_required' => 'Password confirmation is required.',
         'language_required' => 'Please select a language.',
+        'language_string' => 'The language value format is invalid.',
         'language_invalid' => 'Unsupported language.',
         'country_required' => 'Please select a country.',
         'country_size' => 'Country code must be exactly 2 characters.',

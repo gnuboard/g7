@@ -64,7 +64,7 @@ class PublicProductReviewResource extends ProductReviewResource
     }
 
     /**
-     * 공개 후기에 실을 옵션 스냅샷을 만듭니다 — 전화 문의 상품이면 가격 값을 뺍니다.
+     * 공개 후기에 실을 옵션 스냅샷을 만듭니다 — 전화 문의 상품이거나 보는 사람에게 숨긴 등급 전용 상품이면 가격 값을 뺍니다.
      *
      * 상품별 목록은 주소의 상품을, 전체 후기 모음은 함께 읽은 상품을 본다. 어느 상품인지 모르면 가격을 뺀다.
      *
@@ -79,7 +79,7 @@ class PublicProductReviewResource extends ProductReviewResource
         }
 
         $product = $this->resource->relationLoaded('product') ? $this->resource->product : $request->route('product');
-        if ($product instanceof Product && ! $this->shouldMaskPhoneInquiryPrice($product)) {
+        if ($product instanceof Product && ! $this->shouldMaskPhoneInquiryPrice($product) && ! $this->shouldMaskGradeHiddenPrice($product)) {
             return $snapshot;
         }
 

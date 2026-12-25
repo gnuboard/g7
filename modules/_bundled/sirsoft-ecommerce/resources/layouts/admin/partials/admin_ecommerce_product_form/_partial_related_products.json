@@ -208,7 +208,7 @@
                                         "props": {
                                             "className": "ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm"
                                         },
-                                        "text": "{{rel.name}}"
+                                        "text": "{{raw:rel.name}}"
                                     },
                                     {
                                         "type": "basic",
@@ -254,7 +254,7 @@
                                         "props": {
                                             "type": "checkbox",
                                             "autoBinding": false,
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}",
                                             "className": "ecommerce-checkbox",
                                             "checked": "{{rel.is_mutual === true}}",
                                             "disabled": "{{_computed.isReadOnly}}"
@@ -287,7 +287,7 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}",
                                     "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                     "disabled": "{{_computed.isReadOnly || rel._idx === 0}}"
                                 },
@@ -319,7 +319,7 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}",
                                     "className": "ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                     "disabled": "{{_computed.isReadOnly || rel._idx === (_local.form?.related_products ?? []).length - 1}}"
                                 },
@@ -351,7 +351,7 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}",
                                     "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm",
                                     "disabled": "{{_computed.isReadOnly}}"
                                 },

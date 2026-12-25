@@ -88,6 +88,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{(_global.claimCompleteRows ?? []).length === 0 || _global.isProcessing || _global.claimCompletePreviewLoading === true}}"
@@ -494,7 +495,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                             },
-                                            "text": "{{unretItem.label}}"
+                                            "text": "{{raw:unretItem.label}}"
                                         }
                                     ]
                                 },

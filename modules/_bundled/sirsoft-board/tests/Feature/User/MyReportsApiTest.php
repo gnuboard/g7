@@ -112,6 +112,37 @@ class MyReportsApiTest extends BoardTestCase
     }
 
     /**
+     * 신고한 글·댓글(댓글은 부모 글 포함)이 지워졌으면 삭제된 대상으로 알린다 — 화면이 갈 수 없는 링크를 막는다.
+     *
+     * @scenario case=list_own_logs_only
+     *
+     * @effects my_reports_mark_deleted_targets
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_marks_reports_whose_target_was_deleted(): void
+    {
+        $alive = $this->createTestPost();
+        $deletedPost = $this->createTestPost();
+        $deletedComment = $this->createTestComment($alive);
+        $aliveComment = $this->createTestComment($alive);
+        $orphanComment = $this->createTestComment($deletedPost);
+        $logs = [];
+        foreach ([[$alive, 'post', false], [$deletedPost, 'post', true], [99999999, 'post', true], [$aliveComment, 'comment', false], [$deletedComment, 'comment', true], [$orphanComment, 'comment', true]] as [$id, $type, $expected]) {
+            $logs[$this->seedReport($id, $type)[1]->id] = $expected;
+        }
+        DB::table('board_posts')->where('id', $deletedPost)->update(['deleted_at' => now()]);
+        DB::table('board_comments')->where('id', $deletedComment)->update(['deleted_at' => now()]);
+
+        $rows = $this->actingAs($this->reporter, 'sanctum')->getJson(self::ENDPOINT)->assertOk()->json('data.data');
+
+        $actual = array_column($rows, 'target_deleted', 'id');
+        ksort($actual);
+        ksort($logs);
+        $this->assertSame($logs, $actual);
+    }
+
+    /**
      * 처리자 정보·다른 신고자·신고자 메타는 응답에 없다.
      *
      * @scenario case=list_excludes_processor_and_other_reporters

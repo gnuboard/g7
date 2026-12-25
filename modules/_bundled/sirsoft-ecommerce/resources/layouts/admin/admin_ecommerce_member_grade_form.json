@@ -189,6 +189,112 @@
                 "id": "member_grade_form_container",
                 "type": "basic",
                 "name": "Div",
+                "onComponentEvent": [
+                    {
+                        "comment": "저장 사건 — [저장] 은 0원 확인을 켜서, 확인 창의 [0으로 저장] 은 끄고 보낸다. 켜져 있으면 서버가 0원이 되는 상품을 찾았을 때 저장하지 않고 409 로 돌려준다",
+                        "event": "sirsoft-ecommerce:discount-form-save",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "local",
+                                    "isSaving": true,
+                                    "errors": null
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "{{route.id ? 'PUT' : 'POST'}}",
+                                    "body": "{{(() => { const f = _local.form ?? {}; return Object.assign({}, f, { zero_price_check: _eventData?.zeroPriceCheck === true, discount_rules: (f.discount_rules ?? []).map((r, i) => Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "local",
+                                            "isSaving": false,
+                                            "hasChanges": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "navigate",
+                                        "params": {
+                                            "bypassLeaveGuard": true,
+                                            "path": "/admin/ecommerce/member-grades",
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "conditions",
+                                    "conditions": [
+                                        {
+                                            "if": "{{!!error.errors?.zero_price}}",
+                                            "then": {
+                                                "comment": "0원이 되는 상품이 있어 저장하지 않았다 — 상품을 보이고 확인을 받는다",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "global",
+                                                            "zeroPriceDiscount": "{{error.errors.zero_price}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "openModal",
+                                                        "target": "zero_price_discount_modal"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        {
+                                            "then": {
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false,
+                                                            "errors": "{{error.errors ?? { _general: [error.message] } }}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "error",
+                                                            "message": "{{error.message || '$t:common.validation_error'}}"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                ],
                 "props": {
                     "className": "ecommerce-admin-page-content"
                 },
@@ -366,64 +472,14 @@
                                                 "handler": "sequence",
                                                 "actions": [
                                                     {
-                                                        "handler": "setState",
+                                                        "comment": "저장 요청은 저장 사건을 받는 곳 한 군데서 보낸다. 처음에는 서버가 0원이 되는 상품을 확인하게 한다",
+                                                        "handler": "emitEvent",
                                                         "params": {
-                                                            "target": "local",
-                                                            "isSaving": true,
-                                                            "errors": null
+                                                            "event": "sirsoft-ecommerce:discount-form-save",
+                                                            "data": {
+                                                                "zeroPriceCheck": true
+                                                            }
                                                         }
-                                                    },
-                                                    {
-                                                        "handler": "apiCall",
-                                                        "target": "{{route.id ? '/api/modules/sirsoft-ecommerce/admin/member-grades/' + route.id : '/api/modules/sirsoft-ecommerce/admin/member-grades'}}",
-                                                        "auth_required": true,
-                                                        "params": {
-                                                            "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{(() => { const f = _local.form ?? {}; return Object.assign({}, f, { discount_rules: (f.discount_rules ?? []).map((r, i) => Object.assign({}, r, { _key: undefined, sort_order: i })) }); })()}}"
-                                                        },
-                                                        "onSuccess": [
-                                                            {
-                                                                "handler": "setState",
-                                                                "params": {
-                                                                    "target": "local",
-                                                                    "isSaving": false,
-                                                                    "hasChanges": false
-                                                                }
-                                                            },
-                                                            {
-                                                                "handler": "toast",
-                                                                "params": {
-                                                                    "type": "success",
-                                                                    "message": "{{response?.message}}"
-                                                                }
-                                                            },
-                                                            {
-                                                                "handler": "navigate",
-                                                                "params": {
-                                                                    "bypassLeaveGuard": true,
-                                                                    "path": "/admin/ecommerce/member-grades",
-                                                                    "mergeQuery": true,
-                                                                    "query": {}
-                                                                }
-                                                            }
-                                                        ],
-                                                        "onError": [
-                                                            {
-                                                                "handler": "setState",
-                                                                "params": {
-                                                                    "target": "local",
-                                                                    "isSaving": false,
-                                                                    "errors": "{{error.errors ?? { _general: [error.message] } }}"
-                                                                }
-                                                            },
-                                                            {
-                                                                "handler": "toast",
-                                                                "params": {
-                                                                    "type": "error",
-                                                                    "message": "{{error.message || '$t:common.validation_error'}}"
-                                                                }
-                                                            }
-                                                        ]
                                                     }
                                                 ]
                                             }
@@ -463,6 +519,10 @@
         {
             "comment": "상시할인 규칙 추가·수정 창",
             "partial": "partials/admin_ecommerce_member_grade_form/_modal_discount_rule.json"
+        },
+        {
+            "comment": "0원 판매 확인 — 할인으로 판매가가 0이 되는 상품이 있을 때 저장 응답(409)이 연다",
+            "partial": "partials/common/_modal_zero_price_discount_confirm.json"
         }
     ]
 }

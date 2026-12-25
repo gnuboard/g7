@@ -115,4 +115,29 @@ describe('SSO 운영 화면', () => {
     expect(s).toContain('/api/plugins/sirsoft-sso/admin/logs/scim');
     expect(logs.permissions).toEqual(['sirsoft-sso.logs.view']);
   });
+
+  /**
+   * 관리자가 지은 IdP 이름에 `$t:` 모양 글자가 있어도 번역 문구로 풀지 않는다 — 글로 보이는 자리는 모두 raw 로 낸다.
+   *
+   * @scenario screen=accounts|logs
+   * @effects idp_name_shown_as_written
+   */
+  it('IdP 이름은 적은 그대로 보인다', () => {
+    const files = [
+      'resources/layouts/admin/sso_accounts',
+      'resources/layouts/admin/sso_logs',
+      'resources/extensions/admin-user-detail-sso-tab',
+      'resources/extensions/mypage-sso-accounts-card',
+    ];
+    for (const file of files) {
+      const names = flatten(load(file))
+        .map((n) => n?.text)
+        .filter((value) => typeof value === 'string' && /^\{\{.*(idp\??\.|idp_|\)\?\.)label/.test(value));
+      expect(names.length, file).toBeGreaterThan(0);
+      expect(names.filter((value) => !value.startsWith('{{raw:')), file).toEqual([]);
+      // 표에는 목록째로 raw 를 붙인다 — 칸에만 붙이면 표가 받은 행을 먼저 번역한다
+      const grids = flatten(load(file)).filter((n) => n?.name === 'DataGrid').map((n) => String(n.props?.data));
+      expect(grids.filter((data) => !data.startsWith('{{raw:')), file).toEqual([]);
+    }
+  });
 });

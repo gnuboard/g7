@@ -25,6 +25,7 @@
 import type { ActionContext } from '../types';
 import { claimText } from './claimImageHandlers';
 import { claimPgDispatchAction, claimPgDispatchFailureMessage } from '../utils/claimPgDispatch';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:PersonalPayment')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:PersonalPayment]', ...args),
@@ -39,7 +40,7 @@ const PAY_API_BASE = '/api/modules/sirsoft-ecommerce/personal-payments';
 const CASH_RECEIPT_METHODS = ['bank', 'vbank', 'dbank'];
 
 /** 다시 읽어 지금 상태를 그려야 하는 거절 코드 — 서버 쪽 상태가 화면과 달라졌다 */
-const REFETCH_CODES = ['amount_changed', 'expired', 'already_paid', 'not_payable'];
+const REFETCH_CODES = ['amount_changed', 'expired', 'already_paid', 'not_payable', 'bank_account_not_available'];
 
 interface PayPersonalPaymentParams {
     /** 링크 토큰 (`route.token`) */
@@ -265,7 +266,7 @@ export async function payPersonalPaymentHandler(
         const code = errorCode(error);
         const message = error?.response?.data?.message
             ?? error?.data?.message
-            ?? error?.message
+            ?? thrownMessage(error)
             ?? failedText;
         const userFixable = status >= 400 && status < 500;
         // 동의 오류는 비회원 주문서처럼 체크 아래 칸에 남긴다(단추 위 문구 칸에 겹쳐 적지 않는다)
@@ -280,6 +281,8 @@ export async function payPersonalPaymentHandler(
             ppGuestPrivacyError: privacyError,
             // 동의가 거절되면 체크를 푼다 — 문구가 바뀐 경우 바뀐 글을 보고 다시 동의해야 한다
             ...(privacyError !== null ? { ppGuestPrivacyAgreedText: null } : {}),
+            // 고른 계좌가 사라졌으면 고른 값을 비운다 — 남겨 두면 목록에 없는 계좌를 계속 보낸다
+            ...(code === 'bank_account_not_available' ? { ppBankAccount: null } : {}),
         });
 
         if (!userFixable) {
@@ -292,7 +295,7 @@ export async function payPersonalPaymentHandler(
             return;
         }
 
-        // 서버 상태가 화면과 달라졌다(금액 바뀜·기한 지남·이미 결제됨) — 다시 읽어 지금 상태를 그린다.
+        // 서버 상태가 화면과 달라졌다(금액 바뀜·기한 지남·이미 결제됨·입금 계좌 사라짐) — 다시 읽어 지금 상태를 그린다.
         if (REFETCH_CODES.includes(code) || privacyError !== null) {
             await refreshView(G7Core, params.refreshDataSourceId);
         }

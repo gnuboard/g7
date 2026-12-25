@@ -91,7 +91,7 @@
                 {
                     "type": "basic",
                     "name": "Span",
-                    "text": "{{labelChip.name}}"
+                    "text": "{{raw:labelChip.name}}"
                 }
             ]
         }

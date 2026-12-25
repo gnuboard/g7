@@ -121,16 +121,16 @@ $t:sirsoft-ecommerce.admin.user_addresses.filter.member</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.user_addresses.filter.created_at</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <div class="ecommerce-flex-center ecommerce:gap-2">
+          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
             <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-            <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.user_addresses.filter.created_at')}}" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.user_addresses.filter.created_at')}}" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 등록일 시작. 직접 고르면 빠른 기간 버튼의 선택 표시를 지운다 — 남겨 두면 버튼과 실제 범위가 갈린다. -->
                 <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
               </on>
             </input>
             <span class="ecommerce-text-muted">~</span>
-            <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.user_addresses.filter.created_at')}}" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.user_addresses.filter.created_at')}}" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 등록일 종료. 시작일과 같은 이유로 빠른 기간 표시를 지운다. -->
                 <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>

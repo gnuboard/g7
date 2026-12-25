@@ -16,6 +16,7 @@ axes:
     - grade_price_only_for_logged_in_member
     - admin_style_resource_without_quote_has_no_new_keys
     - hidden_exclusive_product_is_excluded_for_lower_grades_and_guests
+    - hidden_exclusive_detail_has_no_price
     - price_changed_after_rule_ends
     - condition_product
     - condition_time
@@ -81,6 +82,7 @@ effects:
   - grade_price_only_for_logged_in_member
   - admin_style_resource_without_quote_has_no_new_keys
   - hidden_exclusive_product_is_excluded_for_lower_grades_and_guests
+  - hidden_exclusive_detail_has_no_price  # 상세 주소로 바로 들어와도 응답에 가격이 없다
   - condition_boundaries
   - policy_snapshot_keys_complete
   - grade_restricted_cart_add_422
@@ -128,6 +130,7 @@ effects:
   - grade_hidden_related_cache_per_viewer_grade
   - grade_category_count_reads_bearer_token
   - grade_delete_refreshes_category_count
+  - grade_hidden_product_detail_omits_stock
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/SaleDiscountLayerTest.php

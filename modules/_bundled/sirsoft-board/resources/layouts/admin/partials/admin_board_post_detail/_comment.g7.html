@@ -127,7 +127,7 @@
           <div class="board-flex-center board:flex-wrap board:gap-2">
             <icon name="eye-slash" class="board:text-sm board-text-muted"/>
             <span>$t:sirsoft-board.admin.posts.detail.blinded_comment_notice</span>
-            <span data-if="{{comment?.abilities?.can_manage &amp;&amp; (comment?.action_logs ?? []).filter(log => log.action === 'blind').length > 0}}" class="board:text-amber-700 board:dark:text-amber-400">($t:sirsoft-board.admin.posts.detail.blind_reason_label {{(comment?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}})</span>
+            <span data-if="{{comment?.abilities?.can_manage &amp;&amp; (comment?.action_logs ?? []).filter(log => log.action === 'blind').length > 0}}" class="board:text-amber-700 board:dark:text-amber-400">($t:sirsoft-board.admin.posts.detail.blind_reason_label {{raw:(comment?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}})</span>
           </div>
           <button type="button" class="board-text-body board:px-2 board:py-0.5 board:text-xs board:font-medium board:bg-gray-100 board:dark:bg-gray-700 board:hover:bg-gray-200 board:dark:hover:bg-gray-600 board:rounded board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{comment?.abilities?.can_manage !== true}}">
             <on type="click">
@@ -151,7 +151,7 @@
           <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
           <img data-if="{{!!rt.icon_url}}" src="{{rt.icon_url}}" loading="lazy" decoding="async" alt="" class="board:w-4 board:h-4 board:object-contain"/>
           <icon data-if="{{!rt.icon_url}}" name="{{rt.icon_name ?? 'fa-thumbs-up'}}" size="xs"/>
-          <span>{{rt.name}}</span>
+          <span>{{raw:rt.name}}</span>
           <span class="board:font-medium">{{comment?.reaction_counts?.[rt.id] ?? 0}}</span>
         </span>
       </div>

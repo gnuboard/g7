@@ -755,6 +755,35 @@ class OrderActivityLogListenerTest extends ModuleTestCase
     }
 
     /**
+     * 같은 상태로 다시 저장한 상품은 바뀐 것이 없다 — 「상태 변경」 줄을 남기지 않는다. 함께 저장한 다른 상품의 줄은 남는다.
+     *
+     * @scenario log_handler=no_op
+     *
+     * @effects handler_stays_silent_when_there_is_nothing_to_log
+     *
+     * @return void 반환값 없음
+     */
+    public function test_handle_order_option_status_change_skips_when_status_is_the_same(): void
+    {
+        $order = Order::factory()->create();
+        $same = OrderOption::factory()->create(['order_id' => $order->id, 'option_status' => OrderStatusEnum::SHIPPING]);
+        $moved = OrderOption::factory()->create(['order_id' => $order->id, 'option_status' => OrderStatusEnum::PREPARING]);
+        $snapshots = [$same->id => $same->attributesToArray(), $moved->id => $moved->attributesToArray()];
+        OrderOption::where('id', $moved->id)->update(['option_status' => OrderStatusEnum::SHIPPING->value]);
+
+        $this->listener->handleOrderOptionAfterStatusChange($same, OrderStatusEnum::SHIPPING, null, $snapshots[$same->id]);
+        $this->assertSame(0, ActivityLog::where('action', 'order_option.status_change')->where('loggable_id', $same->id)->count());
+
+        $this->listener->handleOrderOptionAfterBulkStatusChange(
+            [['order_option_id' => $same->id, 'success' => true], ['order_option_id' => $moved->id, 'success' => true]],
+            OrderStatusEnum::SHIPPING,
+            $snapshots
+        );
+        $this->assertSame([$moved->id], ActivityLog::where('action', 'order_option.bulk_status_change')
+            ->whereIn('loggable_id', [$same->id, $moved->id])->pluck('loggable_id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /**
      * 일괄 옵션 상태 변경 시 per-item 로그 생성 확인
      *
      * @scenario log_handler=order_bulk

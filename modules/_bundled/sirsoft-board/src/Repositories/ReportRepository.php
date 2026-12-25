@@ -904,7 +904,7 @@ class ReportRepository implements ReportRepositoryInterface
         $comments = Comment::query()
             ->withTrashed()
             ->whereIn('id', $commentIds)
-            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'is_secret'])
+            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'is_secret', 'deleted_at'])
             ->keyBy('id');
         $comments->where('is_secret', true)->load([
             'post' => fn ($post) => $post->withTrashed()->select(['id', 'board_id', 'parent_id', 'user_id', 'is_secret', 'status', 'deleted_at']),
@@ -948,7 +948,11 @@ class ReportRepository implements ReportRepositoryInterface
         $postIds = $logs->map($postIdOf)->filter()->unique()->values()->all();
         $posts = $postIds === []
             ? collect()
-            : Post::query()->withTrashed()->whereIn('id', $postIds)->get(['id', 'board_id', 'user_id'])->keyBy('id');
+            : Post::query()->withTrashed()->whereIn('id', $postIds)->get(['id', 'board_id', 'parent_id', 'user_id', 'is_secret', 'status', 'deleted_at'])->keyBy('id');
+        // 비밀글이 된 글은 지금 열람할 수 있는지 판정해야 하고, 그 판정에 게시판 슬러그가 필요하다
+        if ($posts->isNotEmpty()) {
+            $posts->where('is_secret', true)->load('board');
+        }
 
         foreach ($logs as $log) {
             $postId = $postIdOf($log);
@@ -996,6 +1000,8 @@ class ReportRepository implements ReportRepositoryInterface
                             $bodyScope->whereHiddenSecretComment($comment, $commentsTable, (new Post)->getTable());
                         });
                     })
+                    // 신고 뒤 비밀글이 된 글과 그 글의 댓글도 지금 볼 수 없으면 본문으로 걸리지 않는다 — 발췌와 같은 규칙
+                    ->whereDoesntHave('report', fn (Builder $report) => $this->whereReportTargetPostHiddenSecret($report->withTrashed(), $bodyScope))
                     // 본문 검색은 지금 그 글을 읽을 수 있을 때만 — 읽기 권한(범위 포함)을 잃은 게시판의 사본은 제목으로만 걸린다.
                     // 발췌(UserReportResource::canReadTargetBody)와 같은 규칙: 댓글 신고는 부모 글 기준이고 댓글 조회 권한도 본다(1.3.4 B-3)
                     ->whereHas('report', fn (Builder $report) => $this->whereReportTargetBodyReadable($report->withTrashed(), $bodyScope, $commentBodyBoardIds)));
@@ -1005,6 +1011,34 @@ class ReportRepository implements ReportRepositoryInterface
                 $outer->orWhere('reason_detail', 'like', $like);
             }
         });
+    }
+
+    /**
+     * 신고 대상 글(댓글 신고는 부모 글)이 지금 볼 수 없는 비밀글인 신고만 남깁니다.
+     *
+     * @param  Builder  $report  신고 케이스 쿼리
+     * @param  PostBodySearchScope  $bodyScope  비밀글 본문까지 걸려도 되는 범위
+     * @return void 반환값 없음
+     */
+    private function whereReportTargetPostHiddenSecret(Builder $report, PostBodySearchScope $bodyScope): void
+    {
+        $reportsTable = (new Report)->getTable();
+        $postsTable = (new Post)->getTable();
+        $commentsTable = (new Comment)->getTable();
+
+        $report->where(fn (Builder $target) => $target
+            ->where(fn (Builder $post) => $post->where("{$reportsTable}.target_type", 'post')
+                ->whereExists(function ($q) use ($reportsTable, $postsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($postsTable)->whereColumn("{$postsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereHiddenSecretPost($q, $postsTable);
+                }))
+            ->orWhere(fn (Builder $comment) => $comment->where("{$reportsTable}.target_type", 'comment')
+                ->whereExists(function ($q) use ($reportsTable, $postsTable, $commentsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($commentsTable)
+                        ->join($postsTable, "{$postsTable}.id", '=', "{$commentsTable}.post_id")
+                        ->whereColumn("{$commentsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereHiddenSecretPost($q, $postsTable);
+                })));
     }
 
     /**

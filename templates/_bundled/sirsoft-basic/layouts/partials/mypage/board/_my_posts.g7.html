@@ -7,7 +7,7 @@
     <div class="flex flex-col gap-3 mb-4">
       <responsive on="640-" class="flex flex-row gap-3 mb-4"/>
       <!-- 게시판 필터 -->
-      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myPostsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
+      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myPostsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
         <on type="change">
           <set-state target="global" myPostsBoard="{{$event.target.value}}" :myPostsPage="1"/>
           <refetch-data-source dataSourceId="myPosts"/>
@@ -104,7 +104,7 @@
           <div class="flex items-center justify-between gap-3">
             <div class="flex-1 min-w-0 flex items-center gap-2">
               <!-- 게시판 이름 -->
-              <span class="inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded flex-shrink-0 truncate max-w-32">{{post.board_name}}</span>
+              <span class="inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded flex-shrink-0 truncate max-w-32">{{raw:post.board_name}}</span>
               <!-- 제목 -->
               <span class="text-base font-medium text-gray-900 dark:text-white truncate">{{raw:post.title}}</span>
               <!-- 확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다 -->

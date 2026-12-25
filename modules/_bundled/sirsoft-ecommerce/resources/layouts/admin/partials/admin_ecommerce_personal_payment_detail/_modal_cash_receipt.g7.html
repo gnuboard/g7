@@ -62,7 +62,7 @@
           </on>
           $t:sirsoft-ecommerce.admin.personal_payment_detail.cash_receipt.modal_cancel
         </button>
-        <button data-ref="cash_receipt_modal_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!(_global.ppCashReceipt?.identifier ?? '') || _global.isPpCashReceiptBusy === true}}">
+        <button :lockRepeatClick="true" data-ref="cash_receipt_modal_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!(_global.ppCashReceipt?.identifier ?? '') || _global.isPpCashReceiptBusy === true}}">
           <on type="click">
             <!-- 발급 — 요청 중에는 잠근다(두 번 누르면 PG 발급이 두 번 나간다) -->
             <sequence>

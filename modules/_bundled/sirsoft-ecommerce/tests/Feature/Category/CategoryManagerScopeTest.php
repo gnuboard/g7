@@ -7,14 +7,20 @@ use App\Helpers\PermissionHelper;
 use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Ecommerce\Enums\RefundMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\CategoryService;
+use Modules\Sirsoft\Ecommerce\Services\ClaimScopeGuard;
 use Modules\Sirsoft\Ecommerce\Services\UserDataPurgeService;
 use Modules\Sirsoft\Ecommerce\Support\CategoryManagerScope;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * 분류 담당 회원 — 상품·주문 권한을 「본인만」 범위로 받은 관리자가 담당 분류(와 하위)의 상품과 그 상품이 든 주문까지 보고,
@@ -31,6 +37,8 @@ class CategoryManagerScopeTest extends ModuleTestCase
         'sirsoft-ecommerce.products.read' => ['product', 'created_by'],
         'sirsoft-ecommerce.products.update' => ['product', 'created_by'],
         'sirsoft-ecommerce.orders.read' => ['order', 'user_id'],
+        'sirsoft-ecommerce.claims.read' => ['order', 'user_id'],
+        'sirsoft-ecommerce.claims.create' => ['order', 'user_id'],
     ];
 
     /**
@@ -147,6 +155,25 @@ class CategoryManagerScopeTest extends ModuleTestCase
     }
 
     /**
+     * 그 주문의 환불 신청서.
+     *
+     * @param  Order  $order  주문
+     * @return OrderRefund 환불 신청서
+     */
+    private function refundOf(Order $order): OrderRefund
+    {
+        return OrderRefund::create([
+            'order_id' => $order->id,
+            'refund_number' => 'RF-D11-'.uniqid(),
+            'refund_status' => RefundStatusEnum::REQUESTED,
+            'refund_method' => RefundMethodEnum::PG,
+            'refund_amount' => 0,
+            'refund_points_amount' => 0,
+            'refund_shipping_amount' => 0,
+        ]);
+    }
+
+    /**
      * 담당 분류와 그 하위 분류의 남의 상품·그 상품이 든 주문은 보이고, 담당 밖의 것은 목록에서 빠지고 열리지 않는다.
      * 담당이 없으면 종전과 같이 자기 것만 보인다.
      *
@@ -191,6 +218,41 @@ class CategoryManagerScopeTest extends ModuleTestCase
         $this->assertNotContains($orderOut->id, $orderIds);
         $this->actingAs($manager, 'sanctum')->getJson(self::API.'/orders/'.$orderIn->order_number)->assertOk();
         $this->assertContains($this->actingAs($manager, 'sanctum')->getJson(self::API.'/orders/'.$orderOut->order_number)->status(), [403, 404]);
+    }
+
+    /**
+     * 클레임 권한을 「본인만」으로 받은 담당 회원도 담당 상품이 든 주문의 신청서를 목록과 상세에서 본다.
+     * 접수(등록)와 환불 실행은 넓어지지 않는다.
+     *
+     * @scenario case=self_scope_manager
+     *
+     * @effects manager_sees_claims_of_assigned_orders
+     *
+     * @return void 반환값 없음
+     */
+    public function test_self_scoped_manager_sees_claims_of_assigned_orders(): void
+    {
+        $other = User::factory()->create();
+        $category = $this->category('d11-managed');
+        $claimIn = $this->refundOf($this->orderOf($this->productIn($category, $other), $other));
+        $claimOut = $this->refundOf($this->orderOf($this->productIn($this->category('d11-outside'), $other), $other));
+        $manager = $this->scopedAdmin(array_keys(self::SCOPED));
+        $category->managers()->attach($manager->id);
+        CategoryManagerScope::flush();
+        $this->actingAs($manager, 'sanctum');
+
+        $repository = app(OrderRefundRepositoryInterface::class);
+        $this->assertSame(1, $repository->countWithinAdminScope([$claimIn->id, $claimOut->id], 'sirsoft-ecommerce.claims.read'));
+        app(ClaimScopeGuard::class)->assertAccessible($claimIn, 'sirsoft-ecommerce.claims.read');
+
+        foreach ([[$claimOut, 'sirsoft-ecommerce.claims.read'], [$claimIn, 'sirsoft-ecommerce.claims.create']] as [$claim, $permission]) {
+            try {
+                app(ClaimScopeGuard::class)->assertAccessible($claim, $permission);
+                $this->fail($permission.' 가 막히지 않았다');
+            } catch (AccessDeniedHttpException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     /**

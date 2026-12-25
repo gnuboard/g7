@@ -12,6 +12,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
+use Modules\Sirsoft\Ecommerce\Services\ClaimScopeGuard;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
@@ -391,8 +392,8 @@ class OrderResource extends BaseApiResource
 
         // 관리자 주문 상세의 환불 실행 축 — 취소 창 「환불까지 한 번에 처리」·결제 플러그인 [환불 재시도] 를 잠그는 키다.
         // 주문(orders) 리소스의 권한이 아니라 클레임 환불 실행 권한이라 abilityMap 에 섞지 않고 여기서 계산한다.
-        // 서버는 같은 권한으로 403 을 낸다(`OrderClaimController::canAutoAdvanceRefund()`). 회원 응답에서는 늘 false 다.
-        $abilities['can_execute_refund'] = PermissionHelper::check('sirsoft-ecommerce.claims.execute-refund', $request->user());
+        // 서버는 같은 권한과 권한 범위(「본인만」 등)로 403 을 낸다(`OrderClaimController::canAutoAdvanceRefund()`). 회원 응답에서는 늘 false 다.
+        $abilities['can_execute_refund'] = app(ClaimScopeGuard::class)->canAccessOrder($this->resource, 'sirsoft-ecommerce.claims.execute-refund');
 
         return $abilities;
     }

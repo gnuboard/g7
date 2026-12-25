@@ -145,7 +145,7 @@
   },
   "coupon_issue_status": {
     "issuing": "발급중",
-    "stopped": "발급중지"
+    "stopped": "발급중단"
   },
   "coupon_issue_method": {
     "direct": "직접발급",

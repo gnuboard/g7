@@ -38,6 +38,8 @@ effects:
   - admin_request_without_approval_is_filed
   - admin_estimate_refund_follows_claims_create
   - user_instant_cancel_requires_user_orders_cancel
+  - admin_instant_cancel_enforces_payment_cancel_identity_policy  # 관리자 [주문취소]의 「환불까지 한 번에」도 같은 정책을 지킨다
+  - user_instant_cancel_enforces_payment_cancel_identity_policy  # 「결제 취소」 본인인증 정책이 회원·비회원 신청 화면의 즉시 취소에도 걸린다
   - user_review_branch_needs_only_request_permission
   - user_claimable_options_expose_abilities
   - user_claim_flags_follow_permissions

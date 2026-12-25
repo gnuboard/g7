@@ -1788,6 +1788,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "lockRepeatClick": true,
                                                 "type": "button",
                                                 "className": "ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:rounded-lg ecommerce:bg-amber-700 ecommerce:hover:bg-amber-800 ecommerce:dark:bg-amber-700 ecommerce:dark:hover:bg-amber-800 ecommerce:text-white ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                                                 "disabled": "{{_global.isCashReceiptBusy === true || order?.data?.abilities?.can_update !== true}}"

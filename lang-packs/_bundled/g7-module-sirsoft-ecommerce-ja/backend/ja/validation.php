@@ -291,7 +291,7 @@ return [
         'selling_price' => [
             'required' => '販売価格を入力してください。',
             'min' => '販売価格は1以上である必要があります。',
-            'lte' => '販売価格は定価以下である必要があります。',
+            'lte' => '販売価格は定価以下である必要があります。基本オプションの変更で販売価格が定価を超えた場合は、定価も一緒に上げてください。',
         ],
         'stock_quantity' => [
             'required' => '在庫数量は必須です。',
@@ -653,6 +653,7 @@ return [
         'id_integer' => 'クーポンIDは整数である必要があります。',
         'id_not_found' => '存在しないクーポンです。',
         'discount_value_fixed_min' => '割引額は1円以上である必要があります。',
+        'target_scope_all_only' => '注文金額・送料クーポンは注文全体に適用されるため、商品やカテゴリは選択できません。',
         'target_products_required' => '適用商品を1つ以上選択してください。',
         'target_categories_required' => '適用カテゴリを1つ以上選択してください。',
         'user_ids_required' => '発行する会員を選択してください。',
@@ -1340,6 +1341,7 @@ return [
     ],
     'public_asset_disk_invalid' => '有効な公開アセットディスクを選択してください。',
     'attributes' => [
+        'zero_price_check' => '販売金額0の確認',
         'content_media' => [
             'owner_type' => '本文メディアの所有種別',
             'file' => '本文メディアファイル',
@@ -1501,6 +1503,12 @@ return [
         'category_name' => 'カテゴリ名',
         'brand_name' => 'ブランド名',
         'coupon_name' => 'クーポン名',
+        'coupon_total_quantity' => '発行数量',
+        'coupon_per_user_limit' => '会員あたりの発行上限',
+        'coupon_valid_days' => '有効日数',
+        'coupon_min_order_amount' => '最小注文金額',
+        'coupon_discount_max_amount' => '最大割引金額',
+        'coupon_discount_value' => '割引値',
         'common_info_name' => '共通情報名',
         'notice_template_name' => '商品グループ名',
         'notice_template_field_name' => '項目名',
@@ -2329,6 +2337,7 @@ return [
         'currency_not_registered' => '登録されていない通貨(:currency)です。言語/通貨設定に先に追加してください。',
         'earn_rate_required_when_enabled' => 'マイレージを使用するには、基本積立率は0より大きい必要があります。',
         'expires_at_invalid' => '有効期限は正しい日付である必要があります。',
+        'expires_at_past' => '有効期限がすでに過ぎた日付です。今日以降の日付を選択してください。',
     ],
     'options_list' => [
         'product_ids' => [
@@ -2545,6 +2554,13 @@ return [
         'ids' => '削除する作業',
     ],
     'settings_attributes' => [
+        'auto_confirm_days' => '自動購入確定日数',
+        'auto_confirm_notice_days' => '自動購入確定の予告日数',
+        'coupon_expiry_notification_days_before' => 'クーポン有効期限の予告日数',
+        'birthday_field_key' => '誕生日として使う会員項目',
+        'content_media_max_per_document' => '本文メディアの最大数',
+        'content_media_max_size_mb' => ':kindの最大サイズ',
+        'content_media_extensions' => ':kindの許可拡張子',
         'hosting_provider' => 'ホスティングサービス提供者',
         'personal_payment' => '個人決済設定',
         'personal_payment_methods' => '個人決済の決済手段',
@@ -2587,6 +2603,8 @@ return [
         'limit' => '取得件数',
     ],
     'exhibition' => [
+        'discount_starts_required' => '割引の開始日時を入力してください。',
+        'discount_ends_required' => '割引の終了日時を入力してください。',
         'slug_format' => 'URL名には英小文字·数字·ハイフン(-)のみ使用でき、ハイフンで始めたり終えたりすることはできません。',
         'slug_taken' => 'すでに使用されているURL名です。',
         'ends_after_starts' => '終了日時は開始日時より後である必要があります。',
@@ -2685,6 +2703,8 @@ return [
         'end_date' => '終了日',
     ],
     'personal_payment' => [
+        'setting_methods_required' => '個人決済で使用する決済手段を一つ以上選択してください。',
+        'member_required' => '会員を選択してください。',
         'expires_at_invalid' => '決済期限の形式が正しくありません。',
         'expires_at_past' => '決済期限は現在以降にしてください。',
         'expires_at_too_far' => '決済期限は1年以内に設定してください。',
@@ -2745,9 +2765,13 @@ return [
         ],
     ],
     'time_sale' => [
+        'quota_required' => '限定数量を入力してください。',
+        'grade_amount_required' => '割引額を入力してください。',
+        'grade_rate_required' => '割引率を入力してください。',
         'product_value_required' => 'この商品の割引方式(セール価格・定率・定額)に合う値を入力してください。',
     ],
     'member_grade' => [
+        'shipping_threshold_required' => '送料無料の基準金額を入力してください。',
         'invite_only_signup' => '招待限定ランクは登録時ランクにできません。',
         'condition_required' => '招待限定ではないランクは、条件を1つ以上有効にする必要があります。',
         'discount_rule_rate_max' => '常時割引の割引率は100%以下である必要があります。',

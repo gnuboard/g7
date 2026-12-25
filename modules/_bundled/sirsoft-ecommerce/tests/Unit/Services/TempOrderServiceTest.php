@@ -75,6 +75,7 @@ class TempOrderServiceTest extends ModuleTestCase
 
         // 마일리지 검증은 advisory — 기본적으로 사용 가능으로 통과
         $mockUserMileageService = Mockery::mock(UserMileageService::class);
+        $mockUserMileageService->shouldReceive('isMileageEnabled')->andReturn(true)->byDefault();
         $mockUserMileageService->shouldReceive('canUse')->andReturn(true)->byDefault();
         $mockUserMileageService->shouldReceive('getBalance')->andReturn(['available' => 0])->byDefault();
         // 사용 한도 정책 강제: 임시주문 계산 직후 정책 위반 여부를 검증한다.

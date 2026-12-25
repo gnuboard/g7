@@ -30,6 +30,11 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
 {
     private OrderOptionService $service;
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,6 +42,11 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
         $this->writeMileageSettings();
     }
 
+    /**
+     * 시험 뒤 정리를 한다.
+     *
+     * @return void 없음
+     */
     protected function tearDown(): void
     {
         $file = storage_path('framework/testing/modules/sirsoft-ecommerce/settings/mileage.json');
@@ -50,6 +60,7 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * 마일리지 설정 파일을 작성합니다. (trigger=confirmed, delay 기본 0)
      *
      * @param  array  $overrides  덮어쓸 값
+     * @return void 없음
      */
     private function writeMileageSettings(array $overrides = []): void
     {
@@ -78,6 +89,7 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      *
      * @param  int  $quantity  옵션 수량
      * @param  int|null  $userId  주문자 (마일리지 적립 대상, null 이면 게스트)
+     * @return Order 만든 값
      */
     private function makeDeliveredOrder(int $quantity = 1, ?int $userId = null): Order
     {
@@ -102,6 +114,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=change_with_quantity, target_status=confirmed, quantity=full
      *
      * @effects admin_full_quantity_confirm_stamps_confirmed_at
+     *
+     * @return void 없음
      */
     public function test_full_quantity_confirmed_stamps_confirmed_at(): void
     {
@@ -123,6 +137,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=change_with_quantity, target_status=confirmed, quantity=partial
      *
      * @effects admin_split_confirm_stamps_confirmed_at
+     *
+     * @return void 없음
      */
     public function test_partial_quantity_confirmed_stamps_confirmed_at_on_split(): void
     {
@@ -147,6 +163,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=change_with_quantity, target_status=confirmed, quantity=full
      *
      * @effects admin_confirm_fires_after_confirm_hook
+     *
+     * @return void 없음
      */
     public function test_confirmed_transition_fires_after_confirm_hook(): void
     {
@@ -174,6 +192,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=change_with_quantity, target_status=confirmed, quantity=partial
      *
      * @effects admin_split_confirm_fires_after_confirm_hook_with_split
+     *
+     * @return void 없음
      */
     public function test_partial_confirmed_transition_fires_after_confirm_hook_with_split(): void
     {
@@ -200,6 +220,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=bulk_change_with_quantity, target_status=confirmed, earn_delay_days=0
      *
      * @effects admin_confirm_earns_mileage_immediately_when_delay_zero
+     *
+     * @return void 없음
      */
     public function test_confirmed_transition_earns_mileage_immediately_when_delay_zero(): void
     {
@@ -230,6 +252,8 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
      * @scenario transition_path=bulk_change_with_quantity, target_status=confirmed, order_fully_confirmed=true
      *
      * @effects admin_full_confirm_stamps_order_header_confirmed_at
+     *
+     * @return void 없음
      */
     public function test_full_confirm_stamps_order_header_confirmed_at(): void
     {
@@ -248,11 +272,43 @@ class OrderOptionServiceConfirmTest extends ModuleTestCase
     }
 
     /**
+     * 이미 구매확정인 상품을 구매확정으로 다시 저장하면 확정 훅이 다시 나가지 않는다 — 활동 기록·적립·등급 승급이 되풀이되지 않게.
+     *
+     * @scenario transition_path=change_with_quantity, target_status=confirmed, quantity=full
+     *
+     * @effects repeated_confirm_does_not_fire_after_confirm_again
+     *
+     * @return void 반환값 없음
+     */
+    public function test_repeated_confirm_does_not_fire_hook_again(): void
+    {
+        $order = $this->makeDeliveredOrder(1);
+        $option = $order->options->first();
+        $fired = 0;
+        $cb = function () use (&$fired) {
+            $fired++;
+        };
+        HookManager::addAction('sirsoft-ecommerce.order-option.after_confirm', $cb);
+
+        try {
+            $this->service->changeStatusWithQuantity($option, OrderStatusEnum::CONFIRMED, 1);
+            $this->assertSame(1, $fired, '처음 확정에서는 한 번 나간다');
+
+            $this->service->changeStatusWithQuantity($option->fresh(), OrderStatusEnum::CONFIRMED, 1);
+            $this->assertSame(1, $fired, '같은 상태로 다시 저장했는데 확정 훅이 또 나갔다');
+        } finally {
+            HookManager::removeAction('sirsoft-ecommerce.order-option.after_confirm', $cb);
+        }
+    }
+
+    /**
      * delivered_at 회귀 가드: 전체수량 DELIVERED 전이 시 delivered_at 이 기록된다.
      *
      * @scenario transition_path=change_with_quantity, target_status=delivered, quantity=full
      *
      * @effects admin_full_quantity_delivered_stamps_delivered_at
+     *
+     * @return void 없음
      */
     public function test_full_quantity_delivered_stamps_delivered_at(): void
     {

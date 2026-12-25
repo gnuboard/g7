@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Notifications;
 
+use App\Http\Resources\NotificationLogResource;
 use App\Models\NotificationLog;
 use App\Models\User;
 use App\Notifications\GenericNotification;
@@ -117,18 +118,78 @@ class IdentityNotificationLogMaskingTest extends TestCase
      */
     public function test_general_notification_is_not_masked(): void
     {
-        $user = User::factory()->create(['email' => 'plain@example.test']);
+        $this->notifyByMail('welcome', 'https://example.test/login?from=welcome');
 
-        $user->notifyNow(new GenericNotification(
-            type: 'reset_password',
+        $log = $this->latestLog('welcome');
+        $this->assertStringContainsString('https://example.test/login?from=welcome', (string) $log->body);
+        $this->assertStringNotContainsString('******', (string) $log->body);
+    }
+
+    /**
+     * 비밀번호 재설정 링크는 그 자체가 계정을 여는 수단이다 — 주소에 토큰을 어떻게 싣든 발송 로그에 남지 않고, 메일에는 있다.
+     *
+     * @scenario surface=log_masking
+     *
+     * @effects log_masks_password_reset_link
+     *
+     * @return void 반환값 없음
+     */
+    public function test_password_reset_link_is_masked_in_log_but_not_in_mail(): void
+    {
+        $urls = [
+            'https://example.test/reset-password?token=RESETTOKEN42&email=plain%40example.test',
+            'https://example.test/reset/RESETTOKEN42',
+        ];
+
+        foreach ($urls as $index => $url) {
+            $this->notifyByMail('reset_password', $url);
+
+            $log = $this->latestLog('reset_password');
+            $this->assertStringNotContainsString('RESETTOKEN42', (string) $log->body);
+            $this->assertStringContainsString('******', (string) $log->body);
+            $this->assertStringContainsString('RESETTOKEN42', $this->sentMails()[$index]['html']);
+        }
+    }
+
+    /**
+     * 이미 원문으로 저장된 이력도 조회 응답에서는 토큰을 가린다.
+     *
+     * @scenario surface=log_masking
+     *
+     * @effects stored_log_token_masked_on_read
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stored_log_token_is_masked_on_read(): void
+    {
+        $log = (new NotificationLog)->forceFill([
+            'subject' => '재설정',
+            'body' => '<a href="https://example.test/reset-password?email=a%40b.test&amp;token=STORED42">열기</a> https://example.test/x?page=2 https://example.test/unsubscribe?u=1&sig=SIG42',
+        ]);
+
+        $row = (new NotificationLogResource($log))->toArray(request());
+
+        $this->assertStringNotContainsString('STORED42', $row['body']);
+        $this->assertStringContainsString('token=******"', $row['body']);
+        $this->assertStringNotContainsString('SIG42', $row['body']);
+        $this->assertStringContainsString('https://example.test/x?page=2', $row['body']);
+    }
+
+    /**
+     * 회원에게 메일 채널 알림을 바로 보냅니다.
+     *
+     * @param  string  $type  알림 type
+     * @param  string  $url  action_url 값
+     * @return void 반환값 없음
+     */
+    private function notifyByMail(string $type, string $url): void
+    {
+        User::factory()->create()->notifyNow(new GenericNotification(
+            type: $type,
             hookPrefix: 'core.auth',
-            data: ['name' => '홍길동', 'action_url' => 'https://example.test/reset/PLAINTOKEN42', 'expire_minutes' => 60],
+            data: ['name' => '홍길동', 'app_name' => 'G7', 'site_url' => 'https://example.test', 'action_url' => $url, 'expire_minutes' => 60],
             channel: 'mail',
         ));
-
-        $log = $this->latestLog('reset_password');
-        $this->assertStringContainsString('PLAINTOKEN42', (string) $log->body);
-        $this->assertStringNotContainsString('******', (string) $log->body);
     }
 
     /**

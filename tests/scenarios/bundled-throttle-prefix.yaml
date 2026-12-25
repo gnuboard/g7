@@ -1,0 +1,11 @@
+feature: bundled_throttle_prefix
+description: |
+  좁은 횟수 제한이 다른 화면 요청과 횟수를 나눠 쓰지 않는다 (7.2.3 실측 R132).
+axes:
+  route: [narrow_throttle]
+effects:
+  - narrow_throttle_has_own_counter
+test_files:
+  - tests/Unit/Routing/BundledThrottlePrefixTest.php
+validation:
+  browser_check: 게시판 화면을 1분 안에 여덟 번쯤 연 뒤 글쓰기에서 본문 미디어를 넣는다 → 막히지 않는다

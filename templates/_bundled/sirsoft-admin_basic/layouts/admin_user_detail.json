@@ -123,10 +123,20 @@
                                     {
                                         "type": "basic",
                                         "name": "P",
+                                        "if": "{{!!user?.data?.name && !!user?.data?.email}}",
                                         "props": {
                                             "className": "page-description"
                                         },
-                                        "text": "$t:admin.users.detail.page_description_with_info|name={{user?.data?.name ?? ''}}|email={{user?.data?.email ?? ''}}"
+                                        "text": "$t:admin.users.detail.page_description_with_info|name={{user?.data?.name}}|email={{user?.data?.email}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "if": "{{!!user?.data && !(user?.data?.name && user?.data?.email)}}",
+                                        "props": {
+                                            "className": "page-description"
+                                        },
+                                        "text": "$t:admin.users.detail.page_description"
                                     }
                                 ]
                             },

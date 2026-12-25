@@ -94,6 +94,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_global.ppSend?.sending === true || _global.ppSend?.loading === true || (_global.ppSend?.selected ?? []).length === 0}}"

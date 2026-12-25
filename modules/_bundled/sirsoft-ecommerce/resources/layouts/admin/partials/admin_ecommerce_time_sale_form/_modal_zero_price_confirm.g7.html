@@ -1,0 +1,32 @@
+<!-- 타임세일 0원 판매 확인 창. 할인 뒤 판매 금액이 0원인 상품이 있으면 [저장] 이 상품 이름(`_global.timeSaleZeroPriceNames`)을 담고 연다.
+  이름은 다섯 개까지만 적고 나머지는 개수로 알린다. [0원으로 저장] 은 폼이 듣는 저장 사건을 보낸다. -->
+<partial description="Time Sale Zero Price Confirm Modal">
+  <modal data-type="composite" data-ref="time_sale_zero_price_modal" title="$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.message|count={{(_global.timeSaleZeroPriceNames ?? []).length}}</p>
+      <ul class="ecommerce:list-disc ecommerce:list-inside ecommerce:text-sm ecommerce-text-body">
+        <li data-each="zeroName in {{(_global.timeSaleZeroPriceNames ?? []).slice(0, 5)}}" class="ecommerce:break-words">{{raw:zeroName}}</li>
+      </ul>
+      <p data-if="{{(_global.timeSaleZeroPriceNames ?? []).length &gt; 5}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.more|count={{(_global.timeSaleZeroPriceNames ?? []).length - 5}}</p>
+      <p class="ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.warning</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="time_sale_zero_price_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <on type="click">
+          <!-- 창을 닫고 저장 사건을 보낸다 — 저장은 폼이 한다 -->
+          <sequence>
+            <close-modal/>
+            <emit-event event="sirsoft-ecommerce:time-sale-save"/>
+          </sequence>
+        </on>
+        <span>$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.confirm</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

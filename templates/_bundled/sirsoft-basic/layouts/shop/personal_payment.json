@@ -379,7 +379,7 @@
                                                         "props": {
                                                             "className": "text-lg font-semibold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                                                         },
-                                                        "text": "{{personalPayment?.data?.title ?? ''}}"
+                                                        "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                                                     }
                                                 ]
                                             },
@@ -639,13 +639,13 @@
                                                                 "params": {
                                                                     "path": "/login",
                                                                     "query": {
-                                                                        "redirect": "{{location.pathname}}"
+                                                                        "redirect": "{{route.path}}"
                                                                     }
                                                                 }
                                                             }
                                                         ],
                                                         "props": {
-                                                            "href": "/login?redirect={{location.pathname}}",
+                                                            "href": "/login?redirect={{route.path}}",
                                                             "className": "btn btn-outline shrink-0 px-4 py-2 text-sm cursor-pointer"
                                                         },
                                                         "text": "$t:shop.personal_payment.mileage.login"
@@ -1923,7 +1923,7 @@
                                 "props": {
                                     "className": "text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere"
                                 },
-                                "text": "{{personalPayment?.data?.title ?? ''}}"
+                                "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                             },
                             {
                                 "type": "basic",
@@ -2193,7 +2193,7 @@
                                         "props": {
                                             "className": "text-sm text-gray-700 dark:text-gray-300 mb-4 wrap-anywhere"
                                         },
-                                        "text": "{{personalPayment?.data?.title ?? ''}}"
+                                        "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                                     },
                                     {
                                         "type": "basic",
@@ -2914,7 +2914,7 @@
                                 "props": {
                                     "className": "text-sm text-muted mt-2 wrap-anywhere"
                                 },
-                                "text": "{{personalPayment?.data?.title ?? ''}}"
+                                "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                             },
                             {
                                 "type": "basic",
@@ -2966,7 +2966,7 @@
                                 "props": {
                                     "className": "text-sm text-muted mt-2 wrap-anywhere"
                                 },
-                                "text": "{{personalPayment?.data?.title ?? ''}}"
+                                "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                             },
                             {
                                 "type": "basic",

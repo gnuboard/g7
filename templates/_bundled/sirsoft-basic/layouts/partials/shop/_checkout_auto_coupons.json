@@ -131,7 +131,7 @@
                                     "props": {
                                         "className": "min-w-0 wrap-anywhere"
                                     },
-                                    "text": "{{autoCoupon.name}}"
+                                    "text": "{{raw:autoCoupon.name}}"
                                 }
                             ]
                         },
@@ -170,6 +170,15 @@
                                                 "body": "{{_local.checkout}}"
                                             },
                                             "onSuccess": [
+                                                {
+                                                    "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                    "handler": "toast",
+                                                    "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                    "params": {
+                                                        "type": "warning",
+                                                        "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                    }
+                                                },
                                                 {
                                                     "handler": "updateDataSource",
                                                     "params": {
@@ -272,7 +281,7 @@
                                     "props": {
                                         "className": "min-w-0 wrap-anywhere"
                                     },
-                                    "text": "{{offCoupon.name}}"
+                                    "text": "{{raw:offCoupon.name}}"
                                 }
                             ]
                         },
@@ -311,6 +320,15 @@
                                                 "body": "{{_local.checkout}}"
                                             },
                                             "onSuccess": [
+                                                {
+                                                    "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                    "handler": "toast",
+                                                    "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                    "params": {
+                                                        "type": "warning",
+                                                        "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                    }
+                                                },
                                                 {
                                                     "handler": "updateDataSource",
                                                     "params": {

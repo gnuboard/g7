@@ -131,6 +131,7 @@ effects:
   - claim_edit_refund_account_is_editable_and_explained # 수정 화면의 환불 계좌는 편집할 수 있고, 빈 칸으로 여는 이유(기록된 계좌·비우면 유지)를 화면이 말한다
   - claim_edit_locks_items_and_quantity
   - claim_edit_hides_charge_axes_and_shows_the_recorded_method
+  - claim_edit_asks_charge_method_when_a_new_charge_appears  # 고른 방식이 없는 신청서에 청구가 새로 생기면 청구 방식을 고르고 보낸다
   - claim_edit_replaces_submit_with_save
   - claim_edit_save_sends_only_editable_fields
   - claim_edit_attached_image_removal_defers_to_save
@@ -172,6 +173,7 @@ effects:
   # 화면 effects 와 달리 이쪽은 UserClaimApiTest 가 HTTP 로 직접 재는 서버 면이다.
   - user_claim_index_returns_type_counts                      # 목록이 네 유형 서브탭 건수를 함께 낸다
   - user_claim_index_counts_apply_status_to_current_tab_only  # 상태 필터는 현재 탭 뱃지에만 걸린다
+  - claimable_options_close_expired_claims                    # 신청 기한이 지난 상품은 교환·반품을 열지 않음
   - claimable_options_lists_types_reasons_and_settings        # 신청 가능 옵션·사유·설정 한 묶음
   - claim_endpoints_scope_to_the_requesting_member            # 남의 주문·신청서·첨부·결제는 404
   - claim_preview_returns_the_estimate_and_rejects_ineligible_items # 미리보기 추정액과 422 거절

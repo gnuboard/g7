@@ -99,6 +99,8 @@ class BoardGroupController extends AdminBaseController
             'abilities' => [
                 'can_manage_admins' => $this->groupService->canManageAdmins(),
                 'can_change_boards' => $canChangeBoards,
+                // 명단·관리자 칸의 회원 찾기는 회원 목록 API 를 쓴다 — 권한이 없으면 화면이 까닭을 보인다
+                'can_search_users' => $request->user()?->hasPermission('core.users.read') ?? false,
             ],
         ]);
     }

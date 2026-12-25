@@ -3774,7 +3774,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.content-media.upload -->
 - **라우트명**: `api.modules.sirsoft-board.boards.content-media.upload`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController@upload`
-- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1`
+- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1,sirsoft-board.content-media`
 
 **요청 파라미터**
 
@@ -3852,7 +3852,7 @@ HTTP/1.1 201
 <!-- @generated:start:api.modules.sirsoft-board.boards.content-media.target -->
 - **라우트명**: `api.modules.sirsoft-board.boards.content-media.target`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController@target`
-- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1`
+- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1,sirsoft-board.content-media`
 
 **요청 파라미터**
 
@@ -6405,7 +6405,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | id / slug / name / description | — | 그룹 정보 (현재 로케일) |
 | main_url | string | 그룹 메인 주소 `/boards/group/{slug}` |
-| boards | array | 그 그룹에서 요청자가 목록을 볼 수 있는 게시판 (`id`·`slug`·`name`·`description`), 게시판 순서대로 |
+| boards | array | 그 그룹에서 요청자가 목록을 볼 수 있는 게시판 (`id`·`slug`·`name`·`description`·`recent_included`), 게시판 순서대로. `recent_included` 가 false 면 최근 글 묶음 상한(`limits.group_main_boards_max`)을 넘어 최근 글 응답에 들지 않는다 |
 
 **에러 응답**
 

@@ -100,7 +100,7 @@
                                                 "size": "lg",
                                                 "customColor": "{{_global.labelFormData?.color ?? '#6B7280'}}"
                                             },
-                                            "text": "{{$localized(_global.labelFormData?.name) || $t('sirsoft-ecommerce.admin.product.labels.preview')}}"
+                                            "text": "{{raw:$localized(_global.labelFormData?.name) || $t('sirsoft-ecommerce.admin.product.labels.preview')}}"
                                         }
                                     ]
                                 }
@@ -141,7 +141,7 @@
                                     ],
                                     "props": {
                                         "name": "label_name",
-                                        "value": "{{_global.labelFormData?.name ?? { ko: '', en: '' }}}",
+                                        "value": "{{raw:_global.labelFormData?.name ?? { ko: '', en: '' }}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.labels.name",
                                         "layout": "tabs"
                                     }

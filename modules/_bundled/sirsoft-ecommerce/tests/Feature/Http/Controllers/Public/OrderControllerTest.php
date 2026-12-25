@@ -1037,6 +1037,7 @@ class OrderControllerTest extends ModuleTestCase
                 'expiry_days' => 365,
             ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
         );
+        app(EcommerceSettingsService::class)->clearCache();
     }
 
     /**

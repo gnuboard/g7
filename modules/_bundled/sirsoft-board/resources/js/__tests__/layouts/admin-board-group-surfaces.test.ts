@@ -42,7 +42,7 @@ function byId(node: unknown, id: string): Node {
 
 /** `{{ ... }}` 표현식을 주어진 이름들로 평가한다 */
 function evaluate(raw: unknown, scope: Record<string, unknown>): unknown {
-  const expr = String(raw).trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const expr = String(raw).trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), `return (${expr});`)(...Object.values(scope));
 }

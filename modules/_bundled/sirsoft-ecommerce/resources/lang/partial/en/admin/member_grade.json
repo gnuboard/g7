@@ -336,6 +336,7 @@
         },
         "shipping_benefit_threshold": "Free shipping threshold",
         "shipping_threshold_suffix": "or more is free",
+        "shipping_threshold_hint": "Lowers the free-shipping amount of products with conditional free shipping. Products with a fixed shipping fee are not affected.",
         "shipping_benefit_overseas": "Also apply to international shipping",
         "periodic_mileage": "Periodic mileage",
         "periodic_cycle": "Payout cycle",

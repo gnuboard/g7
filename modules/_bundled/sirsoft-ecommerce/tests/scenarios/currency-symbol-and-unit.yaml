@@ -31,6 +31,7 @@ effects:
   - missing_currency_symbol_is_backfilled_from_defaults  # 비워 저장하면 표준 기호로 보충된다
   - cny_symbol_stays_distinct_from_jpy             # 위안 元 ↔ 엔 ¥ 가 갈린다
   - krw_amount_never_formats_as_yen                # 원화에 엔화 글자(円)가 붙지 않는다
+  - blank_locale_names_are_dropped_on_save         # 이름은 한 언어만 채워도 저장되고 빈 언어 칸은 남지 않는다
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/EcommerceSettingsCurrencySymbolTest.php

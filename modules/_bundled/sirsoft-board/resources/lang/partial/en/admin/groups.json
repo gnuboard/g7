@@ -97,6 +97,7 @@
         "boards_move_notice": "Saving moves these boards from their current group into this group: {{boards}}. The previous group's access restriction and group admin delegation will no longer apply to them.",
         "boards_release_notice": "Saving removes these boards from this group and leaves them with no group: {{boards}}. If this group restricts access, they may become visible to more people.",
         "boards_rules_notice": "Boards in this group follow its access restriction and group admin delegation. Only admins holding every permission of a board can add it, and if any board is blocked nothing is saved, including the group details.",
+        "access_search_denied": "You do not have permission to view users, so you cannot search for new members to add. You can still remove listed members or choose roles. Ask an administrator who can view users to add members.",
         "access_empty_warning": "The list is empty. If you save now, only super admins, group admins, board managers and staff can see these boards.",
         "access_and_notice": "Viewers must satisfy both the list and the board permissions. Listed members still need the board's View List permission to see the list and Read Posts permission to open posts. Members with permission but not on the list can do neither. Super admins, group admins, board managers and staff can always see them.",
         "admins_delegate_notice": "Delegates every permission of the group's boards. Group admins see only their own group and its boards in the admin screens.",

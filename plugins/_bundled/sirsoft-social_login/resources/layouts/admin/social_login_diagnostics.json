@@ -695,7 +695,7 @@
                                                                     "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.provider",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white"
                                                                 },
-                                                                "text": "{{row.label}}"
+                                                                "text": "{{raw:row.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -821,7 +821,7 @@
                                                         "props": {
                                                             "value": "{{row.key}}"
                                                         },
-                                                        "text": "{{row.label}}"
+                                                        "text": "{{raw:row.label}}"
                                                     }
                                                 ]
                                             },
@@ -996,7 +996,7 @@
                                         ],
                                         "props": {
                                             "aria-label": "$t:common.per_page",
-                                            "className": "sl:w-32 sl:text-sm",
+                                            "className": "sl:w-40 sl:text-sm",
                                             "value": "{{query.attempt_per_page || '20'}}",
                                             "options": [
                                                 {
@@ -1378,7 +1378,7 @@
                                         ],
                                         "props": {
                                             "aria-label": "$t:common.per_page",
-                                            "className": "sl:w-32 sl:text-sm",
+                                            "className": "sl:w-40 sl:text-sm",
                                             "value": "{{query.webhook_per_page || '20'}}",
                                             "options": [
                                                 {
@@ -1426,7 +1426,7 @@
                                 "props": {
                                     "pageHrefMergeQuery": true,
                                     "pageHref": "/admin/plugins/sirsoft-social_login/diagnostics?webhook_page={page}",
-                                    "data": "{{webhookEvents?.data?.data}}",
+                                    "data": "{{raw:webhookEvents?.data?.data}}",
                                     "pagination": true,
                                     "serverSidePagination": true,
                                     "serverCurrentPage": "{{webhookEvents?.data?.pagination?.current_page ?? 1}}",

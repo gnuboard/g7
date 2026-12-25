@@ -476,6 +476,16 @@ class NotificationTemplateControllerTest extends TestCase
         $data = $response->json('data');
         $this->assertStringContainsString('[사이트명]', $data['subject']);
         $this->assertStringContainsString('[수신자 이름]', $data['body']);
+
+        // 변수 설명은 선언에 한국어로만 있다 — 다른 언어의 미리보기는 그 언어 설명을 쓴다
+        $english = $this->authRequest()->postJson('/api/admin/notification-templates/preview', [
+            'definition_id' => $this->definition->id,
+            'subject' => ['ko' => '제목', 'en' => '[{app_name}] Welcome'],
+            'body' => ['ko' => '본문', 'en' => '<p>Welcome {name}</p>'],
+            'locale' => 'en',
+        ])->assertStatus(200)->json('data');
+        $this->assertStringContainsString('[Site name]', $english['subject']);
+        $this->assertStringContainsString('[Recipient name]', $english['body']);
     }
 
     /**

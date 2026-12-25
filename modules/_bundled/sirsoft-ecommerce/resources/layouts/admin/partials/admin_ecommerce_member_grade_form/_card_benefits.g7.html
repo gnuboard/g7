@@ -24,6 +24,7 @@
         <span data-if="{{_local.form?.shipping_benefit_type === 'threshold'}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.shipping_threshold_suffix</span>
       </div>
       <span data-if="{{!!_local.errors?.shipping_benefit_threshold}}" class="ecommerce-form-error-xs ecommerce:block ecommerce:mt-1">{{_local.errors?.shipping_benefit_threshold?.[0] ?? ''}}</span>
+      <p data-if="{{_local.form?.shipping_benefit_type === 'threshold'}}" class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.shipping_threshold_hint</p>
       <label data-if="{{(_local.form?.shipping_benefit_type ?? 'none') !== 'none'}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:mt-2 ecommerce:cursor-pointer">
         <input type="checkbox" name="shipping_benefit_overseas" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_overseas" checked="{{_local.form?.shipping_benefit_overseas === true}}" disabled="{{_computed.isReadOnly}}"/>
         <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.form.shipping_benefit_overseas</span>

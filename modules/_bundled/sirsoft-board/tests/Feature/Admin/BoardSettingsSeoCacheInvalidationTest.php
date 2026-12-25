@@ -2,9 +2,13 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\Admin;
 
+use App\Enums\SitemapGenerationMode;
+use App\Extension\HookListenerRegistrar;
 use App\Extension\HookManager;
+use App\Jobs\GenerateSitemapJob;
 use App\Models\User;
 use App\Seo\Contracts\SeoCacheManagerInterface;
+use Illuminate\Support\Facades\Bus;
 use Mockery;
 use Modules\Sirsoft\Board\Listeners\SeoBoardSettingsCacheListener;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
@@ -32,6 +36,11 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      */
     private array $received = [];
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,6 +49,9 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
             'sirsoft-board.settings.read',
             'sirsoft-board.settings.update',
         ]);
+
+        // 부팅 때 모듈이 비활성으로 보이면 리스너가 등록되지 않는다 — 실제 등록 경로로 보장한다(중복 등록은 건너뛴다)
+        HookListenerRegistrar::register(SeoBoardSettingsCacheListener::class, 'sirsoft-board');
 
         $this->received = [];
         HookManager::addAction('core.module_settings.after_save', function (...$args) {
@@ -53,6 +65,8 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      * @scenario save_path=bulk
      *
      * @effects module_settings_after_save_hook_fired
+     *
+     * @return void 없음
      */
     public function test_settings_save_fires_module_settings_after_save_hook(): void
     {
@@ -70,11 +84,39 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
     }
 
     /**
+     * 검색엔진 제공 스위치를 바꾼 저장만 사이트맵 전체를 다시 만든다. (실패-먼저)
+     *
+     * 자동 생성은 저장된 주소 목록만 다시 쓰므로, 전체를 다시 만들지 않으면 끈 종류의 주소가 사이트맵에 남는다.
+     *
+     * @scenario save_path=bulk
+     *
+     * @effects sitemap_rebuilt_when_seo_toggle_changes
+     *
+     * @return void 반환값 없음
+     */
+    public function test_toggle_change_rebuilds_whole_sitemap(): void
+    {
+        Bus::fake([GenerateSitemapJob::class]);
+        $save = fn (array $seo) => $this->actingAs($this->adminUser)->putJson($this->apiBase, ['_tab' => 'seo', 'seo' => $seo])->assertOk();
+
+        // 이 요청은 빠진 스위치를 끈 것으로 저장하므로 세 스위치를 모두 보낸다
+        $all = ['seo_boards' => true, 'seo_board' => true, 'seo_post_detail' => true];
+        $save($all);
+        Bus::assertNotDispatched(GenerateSitemapJob::class);
+
+        $save(['seo_boards' => false] + $all);
+        Bus::assertDispatched(GenerateSitemapJob::class, fn (GenerateSitemapJob $job): bool => $job->mode === SitemapGenerationMode::Full);
+        Bus::assertDispatchedTimes(GenerateSitemapJob::class, 1);
+    }
+
+    /**
      * 게시판 SEO 캐시 리스너가 일괄 적용 훅도 구독한다. (실패-먼저)
      *
      * @scenario save_path=bulk_apply
      *
      * @effects seo_cache_invalidated_on_bulk_apply
+     *
+     * @return void 없음
      */
     public function test_seo_listener_subscribes_bulk_apply_hook(): void
     {
@@ -97,6 +139,8 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      * @scenario save_path=bulk_apply
      *
      * @effects seo_cache_invalidated_on_bulk_apply
+     *
+     * @return void 없음
      */
     public function test_bulk_apply_handler_invalidates_without_identifier_arg(): void
     {
@@ -123,6 +167,8 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      * @scenario save_path=bulk_apply
      *
      * @effects seo_cache_invalidated_on_bulk_apply
+     *
+     * @return void 없음
      */
     public function test_bulk_apply_actually_invalidates_board_layouts(): void
     {
@@ -144,6 +190,8 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      * @scenario save_path=bulk
      *
      * @effects seo_cache_invalidated_on_module_settings_save
+     *
+     * @return void 없음
      */
     public function test_settings_save_actually_invalidates_board_layouts(): void
     {
@@ -166,6 +214,8 @@ class BoardSettingsSeoCacheInvalidationTest extends ModuleTestCase
      * @scenario save_path=bulk
      *
      * @effects seo_cache_untouched_for_other_module
+     *
+     * @return void 없음
      */
     public function test_other_module_save_does_not_invalidate_board_layouts(): void
     {

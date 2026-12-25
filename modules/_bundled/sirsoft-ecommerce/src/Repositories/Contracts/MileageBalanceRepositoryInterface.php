@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
+use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Models\MileageBalance;
@@ -60,12 +61,14 @@ interface MileageBalanceRepositoryInterface
     public function recalculateAll(): void;
 
     /**
-     * 소멸 예정 잔액 보유 회원 캐시 행을 조회합니다 (알림 대상).
+     * 소멸 예정 알림을 아직 보내지 않은 적립 묶음이 있는 회원 캐시 행을 조회합니다 (알림 대상).
      *
+     * @param  Carbon  $from  만료일 하한 (포함)
+     * @param  Carbon  $to  만료일 상한 (포함)
      * @param  int|null  $limit  최대 건수
      * @return Collection<int, MileageBalance> 캐시 행
      */
-    public function getExpiringTargets(?int $limit = null): Collection;
+    public function getExpiringTargets(Carbon $from, Carbon $to, ?int $limit = null): Collection;
 
     /**
      * 회원의 모든 잔액 캐시 행을 삭제합니다 (탈퇴/삭제 정리 — CASCADE 의존 금지).

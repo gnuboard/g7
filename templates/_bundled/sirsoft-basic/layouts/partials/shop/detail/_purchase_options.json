@@ -50,7 +50,7 @@
                                     "props": {
                                         "className": "block text-sm text-gray-700 dark:text-gray-300 mb-1 break-words"
                                     },
-                                    "text": "{{group.name_localized}}"
+                                    "text": "{{raw:group.name_localized}}"
                                 },
                                 {
                                     "type": "basic",
@@ -89,13 +89,13 @@
                                     ],
                                     "props": {
                                         "name": "option_{{groupIndex}}",
-                                        "aria-label": "{{group.name_localized}}",
+                                        "aria-label": "{{raw:group.name_localized}}",
                                         "data-testid": "option-group-{{groupIndex}}",
                                         "className": "w-full",
                                         "value": "{{_local.currentSelection?.[group.name_localized] ?? ''}}",
-                                        "placeholder": "{{groupIndex === 0 || _local.currentSelection?.[product.data?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + '$t:shop.product.select_option_suffix' : '$t:shop.product.select_upper_option_first'}}",
+                                        "placeholder": "{{raw:groupIndex === 0 || _local.currentSelection?.[product.data?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first')}}",
                                         "disabled": "{{groupIndex > 0 && !_local.currentSelection?.[product.data?.option_groups[groupIndex - 1]?.name_localized]}}",
-                                        "options": "{{[{ value: '', label: groupIndex === 0 || _local.currentSelection?.[product.data?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...($computed.optionChoices?.[groupIndex] ?? (group.values_localized ?? []).map(v => ({ value: v, label: v })))] ?? []}}"
+                                        "options": "{{raw:[{ value: '', label: groupIndex === 0 || _local.currentSelection?.[product.data?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...($computed.optionChoices?.[groupIndex] ?? (group.values_localized ?? []).map(v => ({ value: v, label: v })))] ?? []}}"
                                     }
                                 }
                             ]
@@ -138,7 +138,7 @@
                                     "handler": "sirsoft-basic.updateNoOptionQuantity",
                                     "params": {
                                         "newQuantity": "{{$args[0]}}",
-                                        "multiCurrencyUnitPrice": "{{product.data?.multi_currency_selling_price}}",
+                                        "multiCurrencyUnitPrice": "{{(product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price}}",
                                         "additionalOptionSelections": "{{_local.noOptionAdditionalSelections ?? {}}}",
                                         "additionalOptionGroups": "{{product.data?.additional_options ?? []}}"
                                     }
@@ -182,7 +182,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{addGroup.name}}"
+                                            "text": "{{raw:addGroup.name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -210,13 +210,13 @@
                                                 "customTexts": "{{_local.noOptionAdditionalCustomTexts ?? {}}}",
                                                 "additionalOptionGroups": "{{product.data?.additional_options ?? []}}",
                                                 "quantity": "{{_local.noOptionQuantity ?? 1}}",
-                                                "multiCurrencyUnitPrice": "{{product.data?.multi_currency_selling_price}}"
+                                                "multiCurrencyUnitPrice": "{{(product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price}}"
                                             }
                                         }
                                     ],
                                     "props": {
                                         "name": "add_option_single_{{addGroup.id}}",
-                                        "aria-label": "{{addGroup.name}}",
+                                        "aria-label": "{{raw:addGroup.name}}",
                                         "data-testid": "add-option-single-{{addGroup.id}}",
                                         "className": "w-full",
                                         "value": "{{_local.noOptionAdditionalSelections?.[addGroup.id] ?? ''}}",
@@ -267,7 +267,7 @@
                                                         "customTexts": "{{_local.noOptionAdditionalCustomTexts ?? {}}}",
                                                         "additionalOptionGroups": "{{product.data?.additional_options ?? []}}",
                                                         "quantity": "{{_local.noOptionQuantity ?? 1}}",
-                                                        "multiCurrencyUnitPrice": "{{product.data?.multi_currency_selling_price}}"
+                                                        "multiCurrencyUnitPrice": "{{(product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price}}"
                                                     }
                                                 }
                                             ],
@@ -483,7 +483,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{addGroup.name}}"
+                                                            "text": "{{raw:addGroup.name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -516,7 +516,7 @@
                                                     ],
                                                     "props": {
                                                         "name": "add_option_{{itemIndex}}_{{addGroup.id}}",
-                                                        "aria-label": "{{addGroup.name}}",
+                                                        "aria-label": "{{raw:addGroup.name}}",
                                                         "data-testid": "add-option-{{itemIndex}}-{{addGroup.id}}",
                                                         "className": "w-full",
                                                         "value": "{{item.additionalOptionSelections?.[addGroup.id] ?? ''}}",

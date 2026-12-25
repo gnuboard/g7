@@ -39,18 +39,18 @@
           <!-- 혜택 종류 — 쿠폰 목록과 같은 색·아이콘 -->
           <icon name="{{cpn.target_type === 'shipping_fee' ? 'truck' : (cpn.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cpn.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (cpn.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-sm ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
           <div class="ecommerce:flex-1 ecommerce:min-w-0">
-            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{cpn.name}}</span>
+            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{raw:cpn.name}}</span>
             <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{[cpn.benefit_formatted, cpn.issue_status].filter(Boolean).join(' · ')}}</span>
           </div>
-          <div role="group" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.order_group', { name: cpn.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === 0}}">
+          <div role="group" aria-label="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.order_group', { name: cpn.name })}}" class="ecommerce-btn-group ecommerce:shrink-0">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" title="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_up', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === 0}}">
             <on type="click">
               <!-- 한 칸 위로 -->
               <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).map((c, i, a) =&gt; i === cpn._ci - 1 ? a[cpn._ci] : (i === cpn._ci ? a[cpn._ci - 1] : c)) } : s)}}" :hasChanges="true"/>
             </on>
             <icon name="arrow-up" class="ecommerce:text-xs"/>
           </button>
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" title="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === (sec.coupons ?? []).length - 1}}">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" title="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.move_down', { name: cpn.name })}}" class="ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || cpn._ci === (sec.coupons ?? []).length - 1}}">
             <on type="click">
               <!-- 한 칸 아래로 -->
               <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).map((c, i, a) =&gt; i === cpn._ci ? a[cpn._ci + 1] : (i === cpn._ci + 1 ? a[cpn._ci] : c)) } : s)}}" :hasChanges="true"/>
@@ -58,7 +58,7 @@
             <icon name="arrow-down" class="ecommerce:text-xs"/>
           </button>
           </div>
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.remove', { name: cpn.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.coupons.remove', { name: cpn.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30" disabled="{{_computed.isReadOnly}}">
             <on type="click">
               <!-- 빼기 — 이 구역에서만 뺀다(저장해야 반영) -->
               <set-state target="local" form.sections="{{(_local.form?.sections ?? []).map(s =&gt; s.key === sec.key ? { ...s, coupons: (s.coupons ?? []).filter(c =&gt; c.coupon_id !== cpn.coupon_id) } : s)}}" :hasChanges="true"/>

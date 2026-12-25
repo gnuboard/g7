@@ -11,6 +11,7 @@ axes:
 
 effects:
   - signup_unchanged_with_default_settings
+  - signup_without_language_stores_screen_language  # 언어 칸을 건드리지 않으면 지금 보는 언어로 저장한다
   - signup_ignores_fields_not_shown_on_signup
   - signup_name_can_be_optional_or_disabled
   - signup_follows_required_and_signup_visibility

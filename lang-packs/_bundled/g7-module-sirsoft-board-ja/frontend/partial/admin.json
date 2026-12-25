@@ -981,7 +981,7 @@
       "date_display_format": "日付表示方式",
       "date_display_format_hint": "投稿·コメントリストに日付を表示する方式を選択します。ユーザーページの掲示板全体にすぐに適用されます。",
       "clear_cache": "キャッシュ初期化",
-      "clear_cache_description": "掲示板関連のキャッシュをすべて初期化します",
+      "clear_cache_description": "掲示板の一覧と集計(投稿数・最近の投稿・人気の投稿など)のキャッシュを空にします。閲覧数の重複防止記録は残るため、閲覧数が再び加算されることはありません。",
       "clear_cache_success": "キャッシュが初期化されました。",
       "clear_cache_error": "キャッシュ初期化に失敗しました。",
       "descriptions": {

@@ -245,7 +245,7 @@
                                                         "props": {
                                                             "className": "text-lg font-bold text-gray-900 dark:text-white wrap-anywhere"
                                                         },
-                                                        "text": "{{sale.name}}"
+                                                        "text": "{{raw:sale.name}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -262,7 +262,7 @@
                                                         "props": {
                                                             "className": "mt-1 text-sm text-muted break-words"
                                                         },
-                                                        "text": "{{sale.description}}"
+                                                        "text": "{{raw:sale.description}}"
                                                     }
                                                 ]
                                             },
@@ -416,7 +416,7 @@
                                                         "type": "composite",
                                                         "name": "ProductCard",
                                                         "props": {
-                                                            "product": "{{product}}",
+                                                            "product": "{{raw:product}}",
                                                             "shopBase": "{{_global.shopBase ?? '/shop'}}"
                                                         }
                                                     }
@@ -510,7 +510,7 @@
                                                         "props": {
                                                             "className": "text-lg font-bold text-gray-900 dark:text-white wrap-anywhere"
                                                         },
-                                                        "text": "{{sale.name}}"
+                                                        "text": "{{raw:sale.name}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -693,7 +693,7 @@
                                                         "type": "composite",
                                                         "name": "ProductCard",
                                                         "props": {
-                                                            "product": "{{product}}",
+                                                            "product": "{{raw:product}}",
                                                             "shopBase": "{{_global.shopBase ?? '/shop'}}"
                                                         }
                                                     }

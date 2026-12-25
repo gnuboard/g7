@@ -126,6 +126,7 @@ return [
         'zip_open_failed' => 'ZIP 파일을 열 수 없습니다: :error',
         'plugin_json_not_found' => 'plugin.json 파일을 찾을 수 없습니다.',
         'plugin_json_invalid' => 'plugin.json 파일 형식이 올바르지 않습니다.',
+        'entry_file_missing' => '패키지에 :file 파일이 없습니다. 압축 파일의 구성을 확인해 주세요.',
         'identifier_missing' => '플러그인 식별자가 누락되었습니다.',
         'already_installed' => '":plugin" 플러그인이 이미 설치되어 있습니다.',
         'install_failed' => '플러그인 설치에 실패했습니다: :error',

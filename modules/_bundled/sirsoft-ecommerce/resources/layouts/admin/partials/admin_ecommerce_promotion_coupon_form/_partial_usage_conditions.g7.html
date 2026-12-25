@@ -10,6 +10,7 @@
   경로 문자열을 만든다. 이름만으로는 같은 이름의 하위 분류를 구분할 수 없기 때문이다.
   상품 검색은 서버를 부르지만 **분류는 이미 받아 둔 트리를 화면에서 거른다** — 검색 버튼이 하는 일도
   조회가 아니라 데이터소스 재조회뿐이다.
+  주문금액·배송비 쿠폰은 주문 전체에 걸리므로 고르는 자리를 통째로 숨기고, 저장 본문도 전체 상품으로 보낸다.
   「판매가 할인 상품에도 사용」도 이 구역이 맡는다. 공통 조건(대상·제외·시기·주문)은 폼 레이아웃이
   이 구역 바로 뒤에 공용 조각으로 붙인다. -->
 <partial>
@@ -55,8 +56,15 @@
           <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.show_in_product_price</span>
         </label>
       </form-field>
+      <!-- 주문금액·배송비 쿠폰은 주문 전체에 걸려 상품·분류를 고를 수 없다 — 고르는 칸 대신 그 사실을 알린다 -->
+      <p data-ref="order_level_scope_hint" data-if="{{['order_amount', 'shipping_fee'].includes(_local.form?.target_type)}}" class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.order_level_scope</p>
+      <!-- 예전에 특정 상품·분류로 저장된 주문금액·배송비 쿠폰 — 저장하면 전체 상품이 되어 쓸 수 있는 주문이 늘어난다 -->
+      <div data-ref="legacy_scope_notice" data-if="{{['order_amount', 'shipping_fee'].includes(_local.form?.target_type) &amp;&amp; ['order_amount', 'shipping_fee'].includes(coupon?.data?.target_type) &amp;&amp; ['products', 'categories'].includes(coupon?.data?.target_scope)}}" class="ecommerce-alert-warning ecommerce:items-start">
+        <icon name="triangle-exclamation" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <span class="ecommerce:text-sm">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.legacy_item_scope</span>
+      </div>
       <!-- 적용 대상 -->
-      <form-field data-type="composite" data-ref="field_target_scope" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.apply_target" error="{{_local.errors?.target_scope?.[0] ?? ''}}">
+      <form-field data-type="composite" data-ref="field_target_scope" data-if="{{!['order_amount', 'shipping_fee'].includes(_local.form?.target_type)}}" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.apply_target" error="{{_local.errors?.target_scope?.[0] ?? ''}}">
         <radio-group data-type="composite" name="target_scope" :inline="true">
           <responsive on="mobile" :inline="false"/>
           <prop name="options">
@@ -67,7 +75,7 @@
         </radio-group>
       </form-field>
       <!-- ========== 특정 상품 선택 UI ========== -->
-      <div data-ref="target_products_section" data-if="{{_local.form?.target_scope === 'products'}}">
+      <div data-ref="target_products_section" data-if="{{_local.form?.target_scope === 'products' &amp;&amp; !['order_amount', 'shipping_fee'].includes(_local.form?.target_type)}}">
         <!-- 상품 검색 토글 버튼 + 선택삭제 -->
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
           <button data-ref="toggle_product_search" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center">
@@ -160,7 +168,7 @@
               </sequence>
             </on>
             <!-- 검색 결과 DataGrid -->
-            <data-grid data-type="composite" rowLabelField="name_localized" data="{{_local.productSearchResults ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.productSearchSelected ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_results">
+            <data-grid data-type="composite" rowLabelField="name_localized" data="{{raw:_local.productSearchResults ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.productSearchSelected ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_results">
               <column field="product_code" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.product_code" width="120px"/>
               <column field="name_localized" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.product_name"/>
               <column field="selling_price_formatted" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.price" width="100px" align="right"/>
@@ -177,7 +185,7 @@
           <div class="ecommerce-text-body ecommerce:font-medium ecommerce:mb-2">
             <span>$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.selected_products ({{(_local.form?.products ?? []).length}})</span>
           </div>
-          <data-grid data-type="composite" rowLabelField="name_localized" data="{{_local.form?.products ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.selectedProductIds ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_selected">
+          <data-grid data-type="composite" rowLabelField="name_localized" data="{{raw:_local.form?.products ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.selectedProductIds ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_selected">
             <column field="product_code" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.product_code" width="150px"/>
             <column field="name_localized" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.product_name"/>
             <column field="selling_price_formatted" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.price" width="120px" align="right"/>
@@ -189,7 +197,7 @@
         </div>
       </div>
       <!-- ========== 특정 카테고리 선택 UI ========== -->
-      <div data-ref="target_categories_section" data-if="{{_local.form?.target_scope === 'categories'}}">
+      <div data-ref="target_categories_section" data-if="{{_local.form?.target_scope === 'categories' &amp;&amp; !['order_amount', 'shipping_fee'].includes(_local.form?.target_type)}}">
         <!-- 카테고리 검색 토글 버튼 + 선택삭제 -->
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
           <button data-ref="toggle_category_search" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center">
@@ -239,7 +247,7 @@
             </button>
           </div>
           <!-- 카테고리 트리 -->
-          <category-tree data-type="composite" data="{{categories?.data?.data ?? categories?.data ?? []}}" expandedIds="{{_local.categoryExpandedIds ?? []}}" selectedIds="{{_local.categorySearchSelected ?? []}}" searchKeyword="{{_local.categorySearchKeyword ?? ''}}" :showProductCount="true" :selectable="true">
+          <category-tree data-type="composite" data="{{raw:categories?.data?.data ?? categories?.data ?? []}}" expandedIds="{{_local.categoryExpandedIds ?? []}}" selectedIds="{{_local.categorySearchSelected ?? []}}" searchKeyword="{{_local.categorySearchKeyword ?? ''}}" :showProductCount="true" :selectable="true">
             <on event="onToggle">
               <!-- 트리 펼침 상태 — 고른 것과는 별개 값이다. 펼쳐 놓은 가지가 검색어를 바꿔도 유지된다. -->
               <set-state target="_local" categoryExpandedIds="{{$args[0] ?? []}}"/>
@@ -255,7 +263,7 @@
           <div class="ecommerce-text-body ecommerce:font-medium ecommerce:mb-2">
             <span>$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.selected_categories ({{(_local.form?.categories ?? []).length}})</span>
           </div>
-          <data-grid data-type="composite" rowLabelField="path" data="{{_local.form?.categories ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.selectedCategoryIds ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_selected">
+          <data-grid data-type="composite" rowLabelField="path" data="{{raw:_local.form?.categories ?? []}}" :selectable="true" selectionScope="free" selectedIds="{{_local.selectedCategoryIds ?? []}}" emptyMessage="$t:sirsoft-ecommerce.admin.promotion_coupon.form.search.no_selected">
             <column field="path" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.category_name"/>
             <column field="products_count" header="$t:sirsoft-ecommerce.admin.promotion_coupon.form.table.product_count" width="120px" align="right"/>
             <on event="onSelectionChange">

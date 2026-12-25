@@ -1,12 +1,12 @@
 <!-- 페이지 문서 보기 — 관리자가 만든 정적 문서(이용약관·소개·FAQ 등)를 슬러그로 찾아 보여 준다. 푸터와 드로어의 정보·정책 링크가 모두 이 한 화면으로 온다. -->
 <layout name="page/show" version="1.0.0" extends="_user_base">
-  <meta title="{{page?.data?.seo_meta?.title ?? page?.data?.title ?? '$t:user.page.page_title'}}" description="{{page?.data?.seo_meta?.description ?? ''}}" keywords="{{page?.data?.seo_meta?.keywords ?? ''}}">
+  <meta title="{{raw:page?.data?.seo_meta?.title ?? page?.data?.title ?? $t('user.page.page_title')}}" description="{{page?.data?.seo_meta?.description ?? ''}}" keywords="{{page?.data?.seo_meta?.keywords ?? ''}}">
     <seo :enabled="true" :priority="0.5" changefreq="monthly">
       <data-sources>
         <item>page</item>
       </data-sources>
-      <og type="website" title="{{page.data.title ?? ''}}" description="{{page.data.seo_meta?.description ?? ''}}" image="{{page.data.content_thumbnail_url ?? ''}}"/>
-      <structured-data @type="WebPage" name="{{page.data.title ?? ''}}" description="{{page.data.seo_meta?.description ?? ''}}" image="{{page.data.content_thumbnail_url ?? ''}}" datePublished="{{page.data.created_at ?? ''}}" dateModified="{{page.data.updated_at ?? ''}}"/>
+      <og type="website" title="{{raw:page.data.title ?? ''}}" description="{{page.data.seo_meta?.description ?? ''}}" image="{{page.data.content_thumbnail_url ?? ''}}"/>
+      <structured-data @type="WebPage" name="{{raw:page.data.title ?? ''}}" description="{{page.data.seo_meta?.description ?? ''}}" image="{{page.data.content_thumbnail_url ?? ''}}" datePublished="{{page.data.created_at ?? ''}}" dateModified="{{page.data.updated_at ?? ''}}"/>
     </seo>
   </meta>
   <!-- 문서 본문 — blocking 이라 이 응답 전에는 아무것도 그리지 않는다(문서 자체가 화면의 전부라 부분 노출이 뜻이 없다). 비로그인도 읽히지만 문서마다 공개 범위가 다를 수 있어 인증은 선택으로 보낸다. -->
@@ -24,6 +24,17 @@
           </else>
         </conditions>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(403·500·네트워크 끊김) — 없는 페이지로 읽히지 않게 까닭에 맞는 오류 화면을 연다. 다시 받기 실패는 받아 둔 화면을 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <permissions/>
@@ -43,7 +54,7 @@
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <h1 class="text-2xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere">
                 <responsive on="portable" class-merge="text-xl"/>
-                {{page?.data?.title ?? ''}}
+                {{raw:page?.data?.title ?? ''}}
               </h1>
               <span data-if="{{page?.data?.abilities?.can_update === true}}" class="px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">v{{page?.data?.current_version ?? 1}}</span>
             </div>

@@ -214,7 +214,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{$localized(cat1.name)}}"
+                                                                    "text": "{{raw:$localized(cat1.name)}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -286,7 +286,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{$localized(cat2.name)}}"
+                                                                    "text": "{{raw:$localized(cat2.name)}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -376,7 +376,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{$localized(cat3.name)}}"
+                                                                    "text": "{{raw:$localized(cat3.name)}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -466,7 +466,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{$localized(cat4.name)}}"
+                                                                    "text": "{{raw:$localized(cat4.name)}}"
                                                                 }
                                                             ]
                                                         }
@@ -691,7 +691,7 @@
                                                         "data-selected": "{{_isolated.selectedCategories[0]?.id === cat.id}}",
                                                         "aria-pressed": "{{_isolated.selectedCategories[0]?.id === cat.id}}"
                                                     },
-                                                    "text": "{{$localized(cat.name)}}"
+                                                    "text": "{{raw:$localized(cat.name)}}"
                                                 }
                                             ]
                                         },
@@ -724,7 +724,7 @@
                                                         "data-selected": "{{_isolated.selectedCategories[1]?.id === cat.id}}",
                                                         "aria-pressed": "{{_isolated.selectedCategories[1]?.id === cat.id}}"
                                                     },
-                                                    "text": "{{$localized(cat.name)}}"
+                                                    "text": "{{raw:$localized(cat.name)}}"
                                                 }
                                             ]
                                         },
@@ -775,7 +775,7 @@
                                                         "data-selected": "{{_isolated.selectedCategories[2]?.id === cat.id}}",
                                                         "aria-pressed": "{{_isolated.selectedCategories[2]?.id === cat.id}}"
                                                     },
-                                                    "text": "{{$localized(cat.name)}}"
+                                                    "text": "{{raw:$localized(cat.name)}}"
                                                 }
                                             ]
                                         },
@@ -826,7 +826,7 @@
                                                         "data-selected": "{{_isolated.selectedCategories[3]?.id === cat.id}}",
                                                         "aria-pressed": "{{_isolated.selectedCategories[3]?.id === cat.id}}"
                                                     },
-                                                    "text": "{{$localized(cat.name)}}"
+                                                    "text": "{{raw:$localized(cat.name)}}"
                                                 }
                                             ]
                                         },
@@ -1073,7 +1073,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:font-semibold"
                                                     },
-                                                    "text": "{{$localized((brands?.data?.data ?? brands?.data ?? []).find(b => b.id === _local.form.brand_id)?.name)}}"
+                                                    "text": "{{raw:$localized((brands?.data?.data ?? brands?.data ?? []).find(b => b.id === _local.form.brand_id)?.name)}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1082,7 +1082,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-tertiary"
                                                     },
-                                                    "text": "{{$localized((brands?.data?.data ?? brands?.data ?? []).find(b => b.id === _local.form.brand_id)?.description)}}"
+                                                    "text": "{{raw:$localized((brands?.data?.data ?? brands?.data ?? []).find(b => b.id === _local.form.brand_id)?.description)}}"
                                                 }
                                             ]
                                         }
@@ -1151,7 +1151,7 @@
                                         "name": "brand_id",
                                         "aria-label": "$t:sirsoft-ecommerce.admin.product.fields.brand",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.product.placeholders.brand",
-                                        "options": "{{(brands?.data?.data ?? brands?.data ?? []).map(b => ({ value: b.id, label: $localized(b.name) }))}}",
+                                        "options": "{{raw:(brands?.data?.data ?? brands?.data ?? []).map(b => ({ value: b.id, label: $localized(b.name) }))}}",
                                         "disabled": "{{_computed.isReadOnly}}"
                                     }
                                 }

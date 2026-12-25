@@ -715,6 +715,11 @@ class ProductInquiryService
             throw new ProductInquiryOperationException('sirsoft-ecommerce::messages.inquiries.reply_already_exists');
         }
 
+        // 답변한 회원을 글쓴이로 남긴다 — 비우면 게시판이 답변을 이름 없는 비회원 글로 보인다
+        if (Auth::check() && empty($data['user_id'])) {
+            $data['user_id'] = Auth::id();
+        }
+
         // 클라이언트 IP 를 요청 경계(Service)에서 캡처해 게시판 훅 payload 로 전달한다.
         if (empty($data['ip_address'])) {
             $data['ip_address'] = request()->ip();

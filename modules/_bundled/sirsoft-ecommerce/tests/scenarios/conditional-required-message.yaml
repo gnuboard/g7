@@ -1,0 +1,14 @@
+feature: 조건부 필수 안내 — 내부 값 대신 화면 말
+
+description: |
+  「받는 사람 구분 값이 member일 때 회원 필드는 필수입니다」 처럼 프레임워크 기본 문구가 내부 값을 그대로 보였다.
+  개인결제·타임세일·기획전·회원 등급 저장의 조건부 필수 규칙은 무엇을 할지 화면 말로 알린다(7.2.3 출시 실측 W5-D1).
+
+axes:
+  form: [all_admin_forms]
+
+effects:
+  - conditional_required_message_uses_screen_words
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Validation/ConditionalRequiredMessageTest.php

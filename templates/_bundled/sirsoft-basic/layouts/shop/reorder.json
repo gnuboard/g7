@@ -9,7 +9,8 @@
     "initLocal": {
         "status": "pending",
         "message": "",
-        "skipped": []
+        "skipped": [],
+        "addedCount": 0
     },
     "permissions": [],
     "init_actions": [
@@ -29,7 +30,8 @@
                         "target": "local",
                         "status": "success",
                         "message": "{{response.message}}",
-                        "skipped": "{{response.data?.skipped ?? []}}"
+                        "skipped": "{{response.data?.skipped ?? []}}",
+                        "addedCount": "{{response.data?.added_count ?? 0}}"
                     }
                 },
                 {
@@ -104,7 +106,7 @@
                         ]
                     },
                     {
-                        "comment": "성공 + skipped 항목 존재 — 사용자에게 알린 후 장바구니로 이동",
+                        "comment": "성공 + skipped 항목 존재 — 사용자에게 알린 후 장바구니로 이동. 하나도 담지 못했으면(addedCount 0) 「일부 추가」가 아니라\n           담지 못했다고 알리고 장바구니 단추를 두지 않는다.",
                         "type": "basic",
                         "name": "Div",
                         "if": "{{_local.status === 'success' && (_local.skipped?.length ?? 0) > 0}}",
@@ -130,7 +132,7 @@
                                     {
                                         "type": "basic",
                                         "name": "Span",
-                                        "text": "$t:shop.reorder.partial_title"
+                                        "text": "{{(_local.addedCount ?? 0) > 0 ? '$t:shop.reorder.partial_title' : '$t:shop.reorder.none_title'}}"
                                     }
                                 ]
                             },
@@ -140,7 +142,7 @@
                                 "props": {
                                     "className": "text-gray-600 dark:text-gray-300 mb-6"
                                 },
-                                "text": "$t:shop.reorder.partial_message"
+                                "text": "{{(_local.addedCount ?? 0) > 0 ? '$t:shop.reorder.partial_message' : '$t:shop.reorder.none_message'}}"
                             },
                             {
                                 "comment": "skipped 항목 목록",
@@ -168,7 +170,7 @@
                                                 "props": {
                                                     "className": "font-medium"
                                                 },
-                                                "text": "{{item.product_name ?? ''}}"
+                                                "text": "{{raw:item.product_name ?? ''}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -192,6 +194,7 @@
                                     {
                                         "type": "basic",
                                         "name": "A",
+                                        "if": "{{(_local.addedCount ?? 0) > 0}}",
                                         "actions": [
                                             {
                                                 "type": "click",

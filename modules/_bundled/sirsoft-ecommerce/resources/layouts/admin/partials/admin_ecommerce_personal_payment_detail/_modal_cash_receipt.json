@@ -330,6 +330,7 @@
                                 }
                             ],
                             "props": {
+                                "lockRepeatClick": true,
                                 "type": "button",
                                 "className": "ecommerce-btn ecommerce-btn-primary",
                                 "disabled": "{{!(_global.ppCashReceipt?.identifier ?? '') || _global.isPpCashReceiptBusy === true}}"

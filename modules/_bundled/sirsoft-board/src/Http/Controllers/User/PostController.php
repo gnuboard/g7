@@ -437,7 +437,12 @@ class PostController extends PublicBaseController
             // 수정 권한 확인
             if (! $this->canModifyPost($post, $request, PostModifyGate::ACTION_MODIFY)) {
                 // 만료 토큰 회원이면 세션 만료(401)
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.modify_permission_denied');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $post->user_id && $post->password,
+                    'sirsoft-board::messages.posts.password_incorrect',
+                    'sirsoft-board::messages.posts.modify_permission_denied'
+                ));
             }
 
             // 게시글 수정
@@ -559,7 +564,12 @@ class PostController extends PublicBaseController
 
             // 삭제 권한 확인
             if (! $this->canModifyPost($post, $request, PostModifyGate::ACTION_DELETE)) {
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.posts.delete_permission_denied');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $post->user_id && $post->password,
+                    'sirsoft-board::messages.posts.password_incorrect',
+                    'sirsoft-board::messages.posts.delete_permission_denied'
+                ));
             }
 
             // 게시글 삭제 (소프트 삭제)
@@ -1373,6 +1383,14 @@ class PostController extends PublicBaseController
         // 댓글 열람 권한(comments.read)이 없으면 댓글을 싣지 않는다 — 화면은 can_read_comments 로 가렸지만 응답에는
         // 원문이 그대로 실렸다. 전량·comment_page 두 경로 모두 여기서 막는다.
         if (! $this->checkBoardPermission($slug, 'comments.read', PermissionType::User)) {
+            $post->setRelation('comments', new Collection);
+
+            return;
+        }
+
+        // 못 보는 비밀글이면 댓글도 싣지 않는다 — 본문만 가리면 누가 언제 댓글을 달았는지가 응답에 남는다.
+        // 댓글 목록 API 와 같은 규칙이고, 비밀번호로 연 요청은 이 자리 전에 열람 허가가 걸려 통과한다.
+        if ($post->is_secret && ! PostResource::canViewSecretForPost($post, $request)) {
             $post->setRelation('comments', new Collection);
 
             return;

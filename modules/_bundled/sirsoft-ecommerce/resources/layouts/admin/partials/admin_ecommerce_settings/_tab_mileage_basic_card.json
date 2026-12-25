@@ -251,6 +251,15 @@
                 },
                 {
                     "type": "basic",
+                    "name": "Span",
+                    "if": "{{_local.errors?.['mileage.earn_delay_days']}}",
+                    "props": {
+                        "className": "ecommerce-form-error"
+                    },
+                    "text": "{{_local.errors?.['mileage.earn_delay_days']?.[0] ?? ''}}"
+                },
+                {
+                    "type": "basic",
                     "name": "P",
                     "props": {
                         "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1"
