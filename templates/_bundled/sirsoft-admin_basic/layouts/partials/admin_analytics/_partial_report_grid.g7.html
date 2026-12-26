@@ -60,9 +60,11 @@
           초기화가 따로 맡는다. 이미 기본이면 잠근다. -->
         <button data-ref="report_filter_reset" type="button" class="btn btn-secondary flex-center gap-1.5" disabled="{{!query.q &amp;&amp; !query.sort &amp;&amp; !_local.reportSearch}}">
           <on type="click">
+            <!-- 아직 보내지 않은 글자도 비운다 — 주소만 걷으면 칸에 친 글자가 남는다 -->
             <set-state target="local" :reportSearch="null"/>
           </on>
           <on type="click">
+            <!-- 주소에서 검색어·정렬을 걷고 1쪽으로 돌린다 -->
             <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
               <query q="{{undefined}}" sort="{{undefined}}" :page="1"/>
             </navigate>

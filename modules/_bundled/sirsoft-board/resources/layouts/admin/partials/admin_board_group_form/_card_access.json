@@ -152,11 +152,12 @@
                             "name": "TagInput",
                             "actions": [
                                 {
+                                    "comment": "명단 회원 찾기 — 게시판 관리자 칸과 같은 규칙: 300ms 쉬었다 부르고, 빈 검색어는 부르지 않으며(회원 목록 API 는 빈 필터면 전체를 준다), 결과와 함께 그 결과를 부른 검색어를 담아 칸이 같은 검색어의 결과만 보이게 한다",
                                     "event": "onInputChange",
                                     "handler": "sequence",
                                     "actions": [
                                         {
-                                            "comment": "명단 회원 찾기 — 게시판 관리자 칸과 같은 규칙: 300ms 쉬었다 부르고, 빈 검색어는 부르지 않으며(회원 목록 API 는 빈 필터면 전체를 준다), 결과와 함께 그 결과를 부른 검색어를 담아 칸이 같은 검색어의 결과만 보이게 한다",
+                                            "comment": "회원 조회 권한이 없으면 부르지 않고 결과만 비운다 — 검색어는 담아 칸이 앞 검색어의 결과를 보이지 않게 한다",
                                             "handler": "setState",
                                             "if": "{{!!_computed.memberSearchDenied}}",
                                             "params": {

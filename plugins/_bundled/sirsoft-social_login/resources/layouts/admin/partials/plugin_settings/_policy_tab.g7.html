@@ -233,6 +233,7 @@
     <div data-ref="footer_buttons" class="sl-sticky-footer-buttons">
       <button data-ref="cancel_button" type="button" class="sl-btn sl-btn-secondary">
         <on type="click">
+          <!-- 취소는 고친 것을 버리겠다는 뜻이라 나가기 확인을 다시 묻지 않는다 -->
           <navigate path="/admin/plugins" :bypassLeaveGuard="true"/>
         </on>
         <span>$t:common.cancel</span>

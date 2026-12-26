@@ -165,6 +165,7 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "아직 보내지 않은 글자도 비운다 — 주소만 걷으면 칸에 친 글자가 남는다",
                                     "type": "click",
                                     "handler": "setState",
                                     "params": {
@@ -173,6 +174,7 @@
                                     }
                                 },
                                 {
+                                    "comment": "주소에서 검색어·정렬을 걷고 1쪽으로 돌린다",
                                     "type": "click",
                                     "handler": "navigate",
                                     "params": {

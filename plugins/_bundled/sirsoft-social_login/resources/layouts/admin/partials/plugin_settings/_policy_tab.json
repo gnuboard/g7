@@ -1396,6 +1396,7 @@
                     "name": "Button",
                     "actions": [
                         {
+                            "comment": "취소는 고친 것을 버리겠다는 뜻이라 나가기 확인을 다시 묻지 않는다",
                             "type": "click",
                             "handler": "navigate",
                             "params": {
