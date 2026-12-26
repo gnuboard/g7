@@ -98928,7 +98928,7 @@ _단건 응답: `data` 객체의 필드._
 | description | object | `{"ko":"그누보드7 기본 관리자 템플릿","en":"Gnuboard7 default admin te…` | 템플릿 설명 (다국어 JSON) |
 | type | string | `admin` | 템플릿 타입 (admin: 관리자용, user: 사용자용) |
 | locales | array | `["ko","en"]` | 활성 로케일 코드 배열 |
-| author | object | `{"name":"sirsoft","email":"contact@sirsoft.com","url":"ht…` | 작성자 사용자 객체 (uuid/name — author 관계 파생) |
+| author | object | `{"name":"sirsoft","email":"jjh621@sir.kr","url":"ht…` | 작성자 사용자 객체 (uuid/name — author 관계 파생) |
 | release_date | string | `2026-10-10` | 배포일 |
 | g7_version | string | `>=7.0.0` | 요구하는 코어 최소 버전 (manifest requires.g7_version) |
 | dependencies | object | `{"modules":[],"plugins":[]}` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}). 각 항목은 `{identifier, name, type, is_met, status, required_version, installed_version}` 이고 `name` 은 항상 문자열이다 — 미설치이거나 이름이 비어 있으면 식별자. `status` 는 `met`·`not_installed`·`inactive`·`version_mismatch` 중 하나(7.1.4), `required_version` 은 제약이 없으면(빈 값·목록형) `*`, `installed_version` 은 미설치면 null. 목록 카드가 미충족 의존을 사유와 함께 표시할 때 쓴다 |
@@ -98975,7 +98975,7 @@ HTTP/1.1 200
         ],
         "author": {
             "name": "sirsoft",
-            "email": "contact@sirsoft.com",
+            "email": "jjh621@sir.kr",
             "url": "https://sirsoft.com"
         },
         "release_date": "2026-10-10",
@@ -99153,7 +99153,7 @@ _`data` 는 템플릿의 `template.json` 매니페스트 내용이다 (고정 �
 | description | object | `{"ko":"그누보드7 기본 관리자 템플릿","en":"Gnuboard7 default admin te…` | 설명 (다국어 필드는 로케일별 값 객체) |
 | type | string | `user` | 템플릿 유형 (`admin`/`user`) |
 | locales | array | `["ko","en"]` | 활성 로케일 코드 배열 |
-| author | object | `{"name":"sirsoft","email":"contact@sirsoft.com","url":"ht…` | 작성자 사용자 객체 (uuid/name — author 관계 파생) |
+| author | object | `{"name":"sirsoft","email":"jjh621@sir.kr","url":"ht…` | 작성자 사용자 객체 (uuid/name — author 관계 파생) |
 | release_date | string | `2026-05-15` | 배포일 |
 | g7_version | string | `>=7.0.7` | 요구하는 코어 최소 버전 (manifest requires.g7_version) |
 | dependencies | object | `{"modules":[],"plugins":[]}` | 의존하는 확장 맵 (manifest 파생 — {modules, plugins}) |

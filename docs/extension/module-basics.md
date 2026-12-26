@@ -548,7 +548,7 @@ class Module implements ModuleInterface
     "authors": [
         {
             "name": "sirsoft",
-            "email": "contact@sirsoft.com"
+            "email": "jjh621@sir.kr"
         }
     ],
     "require": {
