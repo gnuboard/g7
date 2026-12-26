@@ -69,7 +69,7 @@ class ScheduleDeclarationTest extends ModuleTestCase
             'aggregate-stats' => ['sirsoft-ecommerce:aggregate-stats', '0 * * * *', null, []],
             'prune-pending-claim-images' => ['sirsoft-ecommerce:prune-pending-claim-images', '0 0 * * *', null, []],
             'cancel-orphan-claim-payments' => ['sirsoft-ecommerce:cancel-orphan-claim-payments', '0 0 * * *', null, []],
-            // 개인결제(#930)가 더한 기한 만료 스케줄
+            // 개인결제가 더한 기한 만료 스케줄
             'expire-personal-payments' => ['sirsoft-ecommerce:expire-personal-payments', '*/10 * * * *', null, []],
             'notify-overdue-collections' => ['sirsoft-ecommerce:claims:notify-overdue-collections', '0 0 * * *', null, []],
             'prune-exports' => ['sirsoft-ecommerce:prune-exports', '0 * * * *', null, []],

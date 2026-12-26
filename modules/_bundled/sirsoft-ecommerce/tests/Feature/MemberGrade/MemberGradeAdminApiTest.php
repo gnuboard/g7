@@ -195,7 +195,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
     /**
      * 미리보기 표의 「지금」(등급 목록 회원 수 — 탈퇴만 뺀 전체)과 「산정 후」가 같은 모집단이다 — 활성이 아닌 회원(비활성·차단 등)은
      * 산정하지 않고 지금 등급을 유지하므로 `excluded_distribution` 으로 따로 실려, 산정 후(= distribution + excluded_distribution)가
-     * 실행 뒤 등급 목록 회원 수와 같다. 승급·강등이 0 이면 표의 변화도 0 이다(#1008 PO 검수: 지금 106 → 산정 후 35, 변화 -71).
+     * 실행 뒤 등급 목록 회원 수와 같다. 승급·강등이 0 이면 표의 변화도 0 이다(실측: 지금 106 → 산정 후 35, 변화 -71).
      *
      * @scenario case=grade_evaluate_preview_same_population
      *
@@ -233,7 +233,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
     }
 
     /**
-     * 현황 탭의 등급별 회원 수는 등급을 옮긴 직후에도 등급 목록과 같다 (#1008 B4).
+     * 현황 탭의 등급별 회원 수는 등급을 옮긴 직후에도 등급 목록과 같다.
      *
      * 현황은 월별 매출 집계 때문에 1시간 캐시하는데, 회원 수까지 그 캐시에 넣어 산정·직접 지정 뒤 한 시간 동안
      * 현황 탭과 등급 목록 탭의 회원 수가 달랐다. 매출은 주문 시점 등급으로 집계해 등급 이동에 바뀌지 않으므로 캐시에 두고,
@@ -265,7 +265,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
     }
 
     /**
-     * 현황 탭의 집계 시각은 보는 관리자의 시간대로 서버가 만든 표기(`generated_at_formatted`)를 낸다 (#1008 B7).
+     * 현황 탭의 집계 시각은 보는 관리자의 시간대로 서버가 만든 표기(`generated_at_formatted`)를 낸다.
      *
      * 화면이 ISO 문자열(UTC)을 잘라 보여 「집계 09:32 기준」처럼 한국 시각보다 9시간 이르게 떴다(실측 18:32 KST).
      *
@@ -679,7 +679,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
 
     /**
      * 진행 조회가 멈춤 실패를 알리면 그 실행의 잠금도 회수한다 — 운영자가 실패 문구대로 바로 다시 실행하면 409 「이미 진행 중」이 아니라
-     * 새 실행이 시작된다(PO 최종 결정 4). 아직 움직이는 실행의 잠금은 건드리지 않는다.
+     * 새 실행이 시작된다. 아직 움직이는 실행의 잠금은 건드리지 않는다.
      *
      * @scenario case=member_grade_stalled_run_failure_releases_lock
      *
@@ -713,7 +713,7 @@ class MemberGradeAdminApiTest extends ModuleTestCase
 
     /**
      * 큐 산정을 받을 워커가 없으면 실행 응답과 진행 조회가 `worker_missing` 을 알린다 — [지금 산정] 창이 「0/N」에서 말없이 멈추지 않고
-     * 워커가 없다고 안내한다(PO 최종 결정 5). 워커 생존 신호가 들어오면 안내는 사라지고, null 드라이버는 늘 없음이다.
+     * 워커가 없다고 안내한다. 워커 생존 신호가 들어오면 안내는 사라지고, null 드라이버는 늘 없음이다.
      *
      * @scenario case=member_grade_queued_run_reports_missing_worker
      *

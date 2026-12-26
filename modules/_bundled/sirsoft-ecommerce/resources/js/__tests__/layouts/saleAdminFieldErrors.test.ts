@@ -227,7 +227,7 @@ describe('타임세일 줄을 빼거나 옮긴 뒤의 오류', () => {
     const errors = { 'products.1.sale_price': ['틀림'], 'grade_rates.0.rate': ['등급 틀림'], starts_at: ['시작 틀림'] };
     const actionsWith = (root: Json, key: string): Json[] => findAll(root, (n) => n.handler === 'setState' && key in (n.params ?? {}) && 'errors' in n.params);
     const state = (errs: Json | null): RunState => ({ local: { errors: errs, ui: { productChecks: [5] }, form: { products: [{ product_id: 5 }, { product_id: 6 }], grade_rates: [{ grade_id: 3 }] } }, global: {} });
-    // $sortedItems — 끌어 놓기(onSortEnd)로 두 줄을 맞바꾼 결과(#1008 순서 끌기도 ↑↓ 와 같이 줄 오류를 지운다)
+    // $sortedItems — 끌어 놓기(onSortEnd)로 두 줄을 맞바꾼 결과(순서 끌기도 ↑↓ 와 같이 줄 오류를 지운다)
     const row = { tsp: { _pi: 0, product_id: 5 }, gr: { _gi: 0, grade_id: 3 }, $sortedItems: [{ _pi: 1, product_id: 6 }, { _pi: 0, product_id: 5 }] };
 
     // @scenario case=time_sale_errors_cleared_on_row_move

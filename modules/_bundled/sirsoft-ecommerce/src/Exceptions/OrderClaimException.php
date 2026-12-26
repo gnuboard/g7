@@ -665,7 +665,7 @@ class OrderClaimException extends Exception
      * 받아야 할 청구액이 남아 완료할 수 없을 때 (S3 — 완료 실행·완료 미리보기 공용)
      *
      * 승인 게이트(`paymentOutstanding`)와 같은 판정이지만 문구는 「완료」다 — 완료 창에 「승인할 수 없습니다」가
-     * 뜨면 운영자가 무엇이 막혔는지 헷갈린다(#1008 B2).
+     * 뜨면 운영자가 무엇이 막혔는지 헷갈린다.
      *
      * @return self 예외
      */

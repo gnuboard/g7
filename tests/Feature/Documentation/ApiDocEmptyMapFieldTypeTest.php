@@ -15,7 +15,7 @@ use Tests\TestCase;
  * `SeoCandidateService::collectVars()`(변수 후보 목록), 이커머스 `BrandResource`·`ShippingCarrierResource`·`ClaimReasonResource`(등록자·수정자),
  * `HasMultiCurrencyPrices::formatStoredMultiCurrency()`(다통화 맵), `TimeSaleResource`(다국어 값), 팝업 `PopupResource`(다국어 값),
  * 소셜 로그인 `AccountLinkService`(해제 가능 여부 맵)·`ProviderAdminService::webhookUrls()`(웹훅 종류별 주소 맵), 플러그인 `getMetadata()`(부가 메타데이터 맵).
- * 이커머스 주문 상세의 `mc_*` 다중 통화 금액도 `formatStoredMultiCurrency()` 맵이다(24차에서 같은 문서의 object 실측 행과 대조해 모집단을 넓힘).
+ * 이커머스 주문 상세의 `mc_*` 다중 통화 금액도 `formatStoredMultiCurrency()` 맵이다(같은 문서의 object 실측 행과 대조해 모집단을 넓혔다).
  */
 class ApiDocEmptyMapFieldTypeTest extends TestCase
 {

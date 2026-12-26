@@ -260,7 +260,7 @@ class DecimalBaseCurrencyOrderTest extends ModuleTestCase
     }
 
     /**
-     * 추가옵션 선택지 추가금이 기준 통화 자릿수(센트)까지 저장·계산된다 — 정수 칸이라 1.25 가 1 로 잘리던 것을 고쳤다(N1, PO 최종 결정 7).
+     * 추가옵션 선택지 추가금이 기준 통화 자릿수(센트)까지 저장·계산된다 — 정수 칸이라 1.25 가 1 로 잘리던 것을 고쳤다.
      *
      * @scenario case=dollar_base_additional_option_price_keeps_cents
      *
@@ -302,7 +302,7 @@ class DecimalBaseCurrencyOrderTest extends ModuleTestCase
     }
 
     /**
-     * 주문에 동결된 추가옵션 추가금이 주문 화면(OrderOptionResource)과 교환 신청 스냅샷에서도 센트를 지킨다(18차 R18-C3·C4).
+     * 주문에 동결된 추가옵션 추가금이 주문 화면(OrderOptionResource)과 교환 신청 스냅샷에서도 센트를 지킨다.
      * 정수로 잘라 $1.25 가 +$1.00, $0.50 이 0(줄 숨김)으로 보이거나 교환 새 옵션 합계가 2 로 굳던 것을 막는다.
      *
      * @scenario case=dollar_base_frozen_additional_option_cents

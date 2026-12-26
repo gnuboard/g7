@@ -121,7 +121,7 @@ effects:
   - range_policy_selects_tier_by_measured_value        # 구간 정책이 측정값(금액/수량/무게/부피)으로 구간 선택
   - volumetric_weight_derived_from_divisor             # 부피무게 = 부피 ÷ divisor
   - per_unit_policy_charges_ceil_units_times_base_fee  # 단위당 정책 = ceil(측정값÷단위) × 기본요금
-  - per_unit_policy_units_ignore_binary_residue  # 무게·부피 단위 수는 나눗셈 잔차를 지우고 올림 — 2.1kg÷0.3kg = 7단위(PO 최종 결정 6)
+  - per_unit_policy_units_ignore_binary_residue  # 무게·부피 단위 수는 나눗셈 잔차를 지우고 올림 — 2.1kg÷0.3kg = 7단위
   - api_policy_uses_base_fee_without_endpoint          # API 정책에 엔드포인트가 없으면 기본 배송비
   - api_policy_uses_remote_fee_on_success              # API 성공 응답의 배송비를 사용
   - api_policy_falls_back_to_base_fee_on_failure       # API 실패·타임아웃이면 기본 배송비로 폴백

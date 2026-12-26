@@ -37,8 +37,8 @@ effects:
   - dollar_base_shipping_test_call  # 배송정책 테스트 호출이 센트까지 읽는다
   - dollar_base_min_amount_boundary
   - integer_base_extra_fee_is_floored
-  - dollar_base_additional_option_price_keeps_cents  # 추가옵션 선택지 추가금이 센트까지 저장·계산(N1, PO 최종 결정 7)
-  - dollar_base_frozen_additional_option_cents  # 주문 화면 추가옵션 줄·교환 신청 새 추가옵션 합계도 센트를 지킨다(18차 R18-C3·C4)
+  - dollar_base_additional_option_price_keeps_cents  # 추가옵션 선택지 추가금이 센트까지 저장·계산
+  - dollar_base_frozen_additional_option_cents  # 주문 화면 추가옵션 줄·교환 신청 새 추가옵션 합계도 센트를 지킨다
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Support/BaseMoneyTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/DecimalBaseCurrencyOrderTest.php

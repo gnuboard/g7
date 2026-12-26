@@ -109,7 +109,7 @@ class MemberGradeAdminService
      * 현황 탭 — 등급별 회원 수(지금)와 최근 12개월 등급별 확정 매출·판매가 할인액(1시간 캐시).
      *
      * 회원 수는 캐시하지 않고 등급 목록과 같은 출처로 매번 센다 — 캐시에 넣으면 산정·직접 지정 뒤 한 시간 동안
-     * 현황 탭과 등급 목록 탭의 회원 수가 달랐다(#1008 B4). 매출은 주문 시점 등급(`o.user_grade_id`)으로 집계해
+     * 현황 탭과 등급 목록 탭의 회원 수가 달랐다. 매출은 주문 시점 등급(`o.user_grade_id`)으로 집계해
      * 등급 이동에 바뀌지 않으므로 캐시에 두고, `generated_at` 은 그 매출 집계 시각이다.
      *
      * @return array{grades: array<int, array<string, mixed>>, months: array<int, string>, series: array<int, array<string, mixed>>, generated_at: string, generated_at_formatted: string|null} 현황
@@ -136,7 +136,7 @@ class MemberGradeAdminService
 
         return [
             ...$sales,
-            // 집계 시각은 보는 관리자의 시간대로 서버가 표기를 만든다 — 화면이 ISO(UTC)를 잘라 보이면 9시간 어긋난다 (#1008 B7)
+            // 집계 시각은 보는 관리자의 시간대로 서버가 표기를 만든다 — 화면이 ISO(UTC)를 잘라 보이면 9시간 어긋난다
             'generated_at_formatted' => $generatedAt ? substr((string) TimezoneHelper::toUserDateTimeString($generatedAt), 0, 16) : null,
             'grades' => array_map(fn (array $g) => [
                 'id' => $g['id'], 'name' => $g['localized_name'], 'color' => $g['badge_color'] ?? null, 'icon_spec' => $g['badge_icon'] ?? null, 'member_count' => $g['member_count'],

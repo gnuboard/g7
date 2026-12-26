@@ -97,7 +97,7 @@ class PrivacyManualRunService
             'skip_waiting' => $skipWaiting,
         ];
 
-        // 상한이 있는 대상은 전체 수·상한을 같은 응답에서 센다 — 창이 다른 시점의 건수와 섞지 않게 한다 (#1008 B3)
+        // 상한이 있는 대상은 전체 수·상한을 같은 응답에서 센다 — 창이 다른 시점의 건수와 섞지 않게 한다
         if ($runner instanceof PrivacyManualRunBatchedInterface) {
             $preview['total'] = $runner->total($skipWaiting);
             $preview['batch_size'] = $runner->batchSize();

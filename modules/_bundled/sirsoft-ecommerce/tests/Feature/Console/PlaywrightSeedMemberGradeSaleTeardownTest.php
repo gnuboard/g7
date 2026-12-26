@@ -12,7 +12,7 @@ use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
  * 회원등급·판매가 할인 실측 시드의 정리(--teardown)가 시드 등급을 운영 삭제와 같은 경로로 지우는지 확인한다.
  *
  * 종전 정리는 등급 모델을 바로 지워, 시드 밖의 기획전 할인율 표에 그 등급 줄이 끊긴 채 남았다 — 그 기획전은 화면에
- * 보이지 않는 줄 때문에 저장이 늘 422 였다(#1008 관문 실측, 개발 서버 기획전 12).
+ * 보이지 않는 줄 때문에 저장이 늘 422 였다(실측).
  */
 class PlaywrightSeedMemberGradeSaleTeardownTest extends ModuleTestCase
 {

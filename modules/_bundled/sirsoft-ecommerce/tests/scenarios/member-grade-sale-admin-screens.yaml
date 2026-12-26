@@ -120,7 +120,7 @@ axes:
     - product_form_grade_fields_04
     - product_form_grade_fields_05
     - member_grade_discount_rule_modal
-    # adminListAlignBadgeOrder.test.ts (#1008 표 세로 정렬·뱃지·순서 끌기)
+    # adminListAlignBadgeOrder.test.ts (표 세로 정렬·뱃지·순서 끌기)
     - list_order_drag_grade_index
     - list_order_drag_grade_rules
     - list_order_drag_time_sale_products
@@ -130,7 +130,7 @@ axes:
     - badge_time_sale_status_no_stretch
     - badge_grade_chip_md
     - badge_flex_col_chip_guard
-    # #1008 관문 실측 — 추가 화면 init 이 받은 등급 목록의 순위를 덮지 않음, 변경 대기 쪽 링크가 지금 조건을 합침
+    # 실측 회귀 — 추가 화면 init 이 받은 등급 목록의 순위를 덮지 않음, 변경 대기 쪽 링크가 지금 조건을 합침
     - member_grade_form_rank_init_order
     - member_grade_pending_page_href_keeps_query
 
@@ -160,9 +160,9 @@ effects:
   # @scenario [실행] 이 queued 면 진행 조회를 시작하고, 진행 소스가 completed 를 받으면 멈춘다
   - member_grade_index_screen_policy_loaded  # 저장한 정책·산정 진행값이 기본값이 아니라 응답 값으로 보인다
   - member_grade_index_screen_evaluate_failed  # 큐 산정이 실패하면 창이 오류 단계로 바뀐다
-  - member_grade_index_screen_evaluate_same_population  # 미리보기 표 지금·산정 후가 같은 모집단 — 승급·강등 0 이면 변화 0, 산정 제외 안내(#1008 PO 검수)
+  - member_grade_index_screen_evaluate_same_population  # 미리보기 표 지금·산정 후가 같은 모집단 — 승급·강등 0 이면 변화 0, 산정 제외 안내
   - grade_dates_formatted_in_user_timezone  # 대기 시작·배정일·가입일이 UTC 날짜가 아니라 보는 관리자의 날짜다
-  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 서버가 보는 관리자 시간대로 만든 표기 (#1008 B7)
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 서버가 보는 관리자 시간대로 만든 표기
   - member_grade_wording_matches_behavior  # 등급 화면 문구·API 문서가 실제 선택지·계산·응답과 같다
   - member_grade_index_screen_10
   # @scenario 방향 칩은 주소 direction 을 바꾸고 1 쪽으로 돌아간다
@@ -189,9 +189,9 @@ effects:
   - member_grade_index_screen_21
   # @scenario 삭제 창은 이 등급만 대상으로 하는 발급 중 쿠폰이 있으면 발급 중단 경고를 보인다(N3)
   - member_grade_index_screen_coupon_stop_warning
-  # @scenario 큐 실행에 워커가 없으면 산정 창 진행 칸에 워커 없음 경고를 보인다(PO 최종 결정 5)
+  # @scenario 큐 실행에 워커가 없으면 산정 창 진행 칸에 워커 없음 경고를 보인다
   - member_grade_index_screen_worker_missing
-  - member_grade_index_screen_worker_missing_clears  # 작업이 집혀 queued 를 벗어나면 남은 worker_missing 과 상관없이 경고를 숨긴다(18차 R18-C2)
+  - member_grade_index_screen_worker_missing_clears  # 작업이 집혀 queued 를 벗어나면 남은 worker_missing 과 상관없이 경고를 숨긴다
   # @scenario 등급 상시할인 정액은 1개당 금액이라 방식 선택과 규칙 표 문구가 「1개당」을 보인다
   - member_grade_index_screen_22
   # 등급 적립 정액은 주문상품마다(S26) — ko·en·ja 방식 선택 문구(15차)
@@ -321,7 +321,7 @@ effects:
   - exhibition_discount_card_wired
   - exhibition_discount_saved
   - exhibition_discount_drop_confirm  # 저장하면 빠지는 등급 줄·빈 할인은 저장 전 확인 창(N5)
-  - exhibition_discount_drop_confirm_after_save  # 같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다(18차 R18-C1)
+  - exhibition_discount_drop_confirm_after_save  # 같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다
   - admin_statement_print_opens_dialog
   # adminSettingsPromotionStackPolicy.test.ts
   # 판매가 할인 중복 정책 라디오(stack·best_one)·읽기 전용 잠금

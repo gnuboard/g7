@@ -16,7 +16,7 @@ axes:
 effects:
   - charge_increase_after_payment_creates_pending_difference
   - claim_completion_blocked_while_outstanding
-  - claim_completion_preview_skips_outstanding   # 미수납 건은 완료 미리보기에서도 건너뛴 건으로 (#1008 B2)
+  - claim_completion_preview_skips_outstanding   # 미수납 건은 완료 미리보기에서도 건너뛴 건으로
   - charge_decrease_after_payment_closes_the_pending_difference   # 받은 뒤 이하로 내리면 차액 대기 건을 닫는다(환급은 안 함) (S1-D13)
 
 test_files:

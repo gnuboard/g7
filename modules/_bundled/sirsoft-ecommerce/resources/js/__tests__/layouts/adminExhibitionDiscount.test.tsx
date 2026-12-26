@@ -322,7 +322,7 @@ describe('기획전 할인 — 저장하면 빠지는 줄 확인 (N5)', () => {
 
     // @scenario case=admin_exhibition_discount
     // @effects exhibition_discount_drop_confirm_after_save
-    it('같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다 — 수정 성공이 응답을 savedExhibition 에 두고 계산값이 그것을 먼저 읽는다(18차 R18-C1)', () => {
+    it('같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다 — 수정 성공이 응답을 savedExhibition 에 두고 계산값이 그것을 먼저 읽는다', () => {
         const call = findAll(discountFormSave(layout), (n) => n.handler === 'apiCall')[0];
         const keep = (call.onSuccess as Json[]).find((a) => a.handler === 'setState' && a.params?.savedExhibition !== undefined);
         expect(keep?.if).toBe('{{!!route.id}}');

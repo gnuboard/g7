@@ -143,7 +143,7 @@ describe('비밀번호 만료 직권 실행 확인 창', () => {
    */
   it('전체 대상과 이번 실행 수를 함께 보이고, 남은 인원은 차이가 있을 때만 보인다', () => {
     // 전체·상한은 창을 열 때 받은 확인 창 응답(preview)의 값을 먼저 쓴다 — 이번 실행 수(count)와 같은 시점의 수다.
-    // 페이지를 열 때 받은 배지 값(total·batchSize)은 응답이 오기 전 자리 채움일 뿐이다 (#1008 B3)
+    // 페이지를 열 때 받은 배지 값(total·batchSize)은 응답이 오기 전 자리 채움일 뿐이다
     const T = '(_global.passwordExpiryRun?.preview?.total ?? _global.passwordExpiryRun?.total ?? 0)';
     const B = '(_global.passwordExpiryRun?.preview?.batch_size ?? _global.passwordExpiryRun?.batchSize ?? 0)';
     const count = find(modalNodes, 'password_expiry_run_count');

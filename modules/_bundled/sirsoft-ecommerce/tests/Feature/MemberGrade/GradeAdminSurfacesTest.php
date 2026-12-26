@@ -138,7 +138,7 @@ class GradeAdminSurfacesTest extends ModuleTestCase
 
     /**
      * 상품 폼에서 최소 등급을 「제한 없음」으로 되돌리면 화면이 등급 제한 방식을 null 로 보낸다 — 열은 NOT NULL(기본 visible_locked)이라
-     * 종전에는 500(상품 수정 실패)이었다(#1008 관문 실측). 제한을 풀 때 방식은 열 기본값으로 저장한다.
+     * 종전에는 500(상품 수정 실패)이었다. 제한을 풀 때 방식은 열 기본값으로 저장한다.
      *
      * @scenario case=product_grade_restriction_cleared_keeps_default_mode
      *

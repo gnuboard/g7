@@ -269,7 +269,7 @@ class PlaywrightSeedMemberGradeSale extends Command
             UserGrade::query()->where('user_id', $member->id)->delete();
         }
         // 등급은 운영 삭제와 같은 경로(MemberGradeAdminService::delete)로 지운다 — 모델을 바로 지우면 다른 기획전·타임세일 할인율 표의
-        // 그 등급 줄과 상품 최소 등급이 끊긴 채 남아, 그 기획전은 화면에 보이지 않는 줄 때문에 저장이 늘 422 였다(#1008 관문 실측).
+        // 그 등급 줄과 상품 최소 등급이 끊긴 채 남아, 그 기획전은 화면에 보이지 않는 줄 때문에 저장이 늘 422 였다.
         $grades = app(MemberGradeAdminService::class);
         MemberGrade::query()->where('name->ko', 'like', $like)->get()->each(function (MemberGrade $grade) use ($grades) {
             UserGrade::query()->where('grade_id', $grade->id)->exists() ? null : $grades->delete($grade, null, null);

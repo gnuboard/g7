@@ -52,7 +52,7 @@ effects:
   - cancellable_amount_splits_remaining_by_method
   - method_guard_rejects_cash_beyond_cash_remaining
   - method_guard_rejects_mileage_beyond_mileage_remaining
-  - refund_limit_compares_exactly_without_cent_slack  # 소수 통화 한도 비교에 1센트 여유 없음(PO 최종 결정 3)
+  - refund_limit_compares_exactly_without_cent_slack  # 소수 통화 한도 비교에 1센트 여유 없음
   # 과잉 차단 방지 — 같은 총액이라도 수단을 나누면 통과해야 한다(고객은 전액을 받는다).
   - method_guard_allows_split_across_methods
 

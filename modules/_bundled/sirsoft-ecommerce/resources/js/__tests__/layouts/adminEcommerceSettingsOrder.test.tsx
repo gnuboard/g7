@@ -428,11 +428,11 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
         describe('[case:components-form-change-action-drops-form-write] change 동작을 단 입력이 폼 값을 쓴다', () => {
             /**
              * 콜백(`change`)을 단 입력은 기본 바인딩이 사라진다 — 켜기 토글·일수 칸이 미리보기 API 만 부르고 폼 값을 쓰지 않아
-             * 화면에서 켜지지 않고(누르면 미리보기만 나가고 꺼진 채) 일수도 저장되지 않았다 (#1008 B6 실측: 클레임 탭 토글은 켜짐).
+             * 화면에서 켜지지 않고(누르면 미리보기만 나가고 꺼진 채) 일수도 저장되지 않았다 (클레임 탭 토글은 켜짐).
              * @scenario partial=tab
              * @effects auto_confirm_inputs_write_the_form
              */
-            it('자동 구매확정 켜기 토글·일수 칸의 change 가 폼 값과 hasChanges 를 쓴다 (#1008 B6)', () => {
+            it('자동 구매확정 켜기 토글·일수 칸의 change 가 폼 값과 hasChanges 를 쓴다', () => {
                 const toggleActs = JSON.stringify(toggle.actions ?? []);
                 expect(toggleActs).toContain('form.order_settings.auto_confirm_enabled');
                 expect(toggleActs).toContain('$event.target.checked');
@@ -447,7 +447,7 @@ describe('주문설정 탭 구조 검증 (_tab_order_settings.json)', () => {
          * @scenario partial=tab
          * @effects auto_confirm_preview_reports_per_run_limit
          */
-        it('대상이 한 번 실행 한도를 넘으면 「다음 실행에 N건」 대신 한도·필요 실행 횟수 안내로 바뀐다 (#1008 B1)', () => {
+        it('대상이 한 번 실행 한도를 넘으면 「다음 실행에 N건」 대신 한도·필요 실행 횟수 안내로 바뀐다', () => {
             const row = findById(card, 'auto_confirm_preview_row');
             const texts = JSON.stringify(row);
             const spans = (row.children ?? []).filter((n: any) => n?.name === 'Span' || n?.type === 'basic' && /preview/.test(JSON.stringify(n.text ?? '')));

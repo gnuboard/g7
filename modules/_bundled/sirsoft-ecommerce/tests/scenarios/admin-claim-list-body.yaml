@@ -51,7 +51,7 @@ exclusions:
 
 effects:
   - claim_list_refund_progress_badge_navigates_to_refund
-  - completion_preview_skipped_notice_shows_server_reasons  # 완료 창 제외 안내는 서버가 준 사유를 그대로 (#1008 B2)
+  - completion_preview_skipped_notice_shows_server_reasons  # 완료 창 제외 안내는 서버가 준 사유를 그대로
   # 기존 핸들러 검증의 목적도 개별 테스트에 역매핑한다.
   - bulk_confirmation_requires_selection_and_status
   - noncomplete_transition_uses_confirmation

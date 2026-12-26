@@ -76,7 +76,7 @@ axes:
     - grade_invite_only_signup_conflict_uses_stored_value
     - grade_periodic_evaluation_shares_run_lock
     - grade_immediate_promotion_via_real_hook_arguments
-    # #1008 관문 실측 — 최소 등급 해제 저장 500, 실측 시드 정리의 끊긴 등급 줄
+    # 실측 회귀 — 최소 등급 해제 저장 500, 실측 시드 정리의 끊긴 등급 줄
     - product_grade_restriction_cleared_keeps_default_mode
     - seed_member_grade_sale_teardown_removes_grade_rates
     - grade_zero_price_check
@@ -123,15 +123,15 @@ effects:
   - evaluator_skips_dormant
   - grade_assign_bulk_limit_500
   - grade_evaluate_preview_equals_run
-  - grade_evaluate_preview_same_population  # 미리보기 지금·산정 후가 같은 모집단 — 활성 아닌 회원은 등급 유지로 산정 후에 포함(#1008 PO 검수)
-  - grade_stats_member_counts_match_list  # 현황 탭 회원 수는 캐시와 무관하게 등급 목록과 같음 (#1008 B4)
-  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 보는 관리자 시간대로 서버가 만든 표기 (#1008 B7)
+  - grade_evaluate_preview_same_population  # 미리보기 지금·산정 후가 같은 모집단 — 활성 아닌 회원은 등급 유지로 산정 후에 포함
+  - grade_stats_member_counts_match_list  # 현황 탭 회원 수는 캐시와 무관하게 등급 목록과 같음
+  - grade_stats_generated_at_formatted_in_user_timezone  # 현황 집계 시각은 보는 관리자 시간대로 서버가 만든 표기
   - grade_evaluate_run_lock
   - grade_permissions_split_403
   - grade_evaluate_queued_run_fails  # 큐 산정이 죽으면 진행 조회가 실패를 준다
   - member_grade_stalled_running_run_reported_failed  # 워커가 죽어 진행 기록이 10분 멈추면 진행 조회가 failed 를 알린다(15차)
-  - member_grade_stalled_run_failure_releases_lock  # 멈춤 실패를 알리면 잠금도 회수 — 바로 다시 실행해도 409 아님(PO 최종 결정 4)
-  - member_grade_queued_run_reports_missing_worker  # 큐 산정을 받을 워커가 없으면 실행·진행 응답이 worker_missing 으로 알린다(PO 최종 결정 5)
+  - member_grade_stalled_run_failure_releases_lock  # 멈춤 실패를 알리면 잠금도 회수 — 바로 다시 실행해도 409 아님
+  - member_grade_queued_run_reports_missing_worker  # 큐 산정을 받을 워커가 없으면 실행·진행 응답이 worker_missing 으로 알린다
   - grade_evaluate_queued_run_completes
   - user_member_grade_guest_401
   - grade_assign_same_grade_lock_only

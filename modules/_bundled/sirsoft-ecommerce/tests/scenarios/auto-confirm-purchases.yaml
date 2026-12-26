@@ -37,7 +37,7 @@ axes:
     - auto_confirm_limit_counts_after_open_claims
 effects:
   - auto_confirm_due_and_not_due
-  - auto_confirm_preview_reports_per_run_limit   # 미리보기 = 대상 건수 + 한 번 실행 한도·필요 실행 횟수 (#1008 B1)
+  - auto_confirm_preview_reports_per_run_limit   # 미리보기 = 대상 건수 + 한 번 실행 한도·필요 실행 횟수
   - auto_confirm_no_basis
   - auto_confirm_open_claim
   - auto_confirm_disabled

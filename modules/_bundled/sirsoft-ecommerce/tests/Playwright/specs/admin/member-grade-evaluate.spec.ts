@@ -64,7 +64,7 @@ test.describe('회원등급 지금 산정', () => {
       await page.getByRole('button', { name: '지금 산정' }).first().click();
       const dialog = page.getByRole('dialog');
       await expect(dialog.getByText(/승급 0 · 강등 0/)).toBeVisible({ timeout: 30_000 });
-      // 요약과 표가 같은 모집단이다 — 승급·강등이 0 이면 등급마다 지금 = 산정 후, 변화 0(#1008 PO 검수: 지금 106 → 35, -71).
+      // 요약과 표가 같은 모집단이다 — 승급·강등이 0 이면 등급마다 지금 = 산정 후, 변화 0(실측: 지금 106 → 35, -71).
       // 요약 문구만 보면 활성 아닌 회원을 빼먹은 「산정 후」 열을 놓친다 — 표의 숫자를 요약과 맞대어 본다
       const rows = dialog.getByRole('table').locator('tbody tr');
       await expect(rows.first()).toBeVisible();

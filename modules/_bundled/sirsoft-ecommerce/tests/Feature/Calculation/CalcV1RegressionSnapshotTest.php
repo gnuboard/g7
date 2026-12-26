@@ -32,7 +32,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  *
  * 예외 4값(손으로 고침, 다시 동결하지 않음): `mc_final_usd` 가 반올림 모드의 정확한 .5 경계인 4케이스
  * (TFZ|all|last_only 7.395 · TF|sc_pts|full 24.225 · TO|pc_oc_pts|two_step 1.275 · TO|sc_pts|two_step 5.525)는
- * 1.4.3 이 이진 잔차(7.3949999…)를 내림해 굳힌 값이었다. 부채 F1(환산 이진 잔차 수정, PO 결정)로 서버·화면 모두
+ * 1.4.3 이 이진 잔차(7.3949999…)를 내림해 굳힌 값이었다. 환산 이진 잔차 수정으로 서버·화면 모두
  * 경계를 올림하므로 기대값을 7.40·24.23·1.28·5.53 으로 바로잡았다 — 과세·금액 칸은 그대로다.
  */
 class CalcV1RegressionSnapshotTest extends ModuleTestCase
