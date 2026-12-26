@@ -26,19 +26,14 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
-use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\TaxInvoiceStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
-use Modules\Sirsoft\Ecommerce\Models\OrderCancelOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
-use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
-use Modules\Sirsoft\Ecommerce\Models\OrderRefundOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
-use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\OrderTaxInvoice;
 use Modules\Sirsoft\Ecommerce\Repositories\Concerns\BuildsOptionStatusSyncColumns;
@@ -384,59 +379,6 @@ class OrderRepository implements OrderRepositoryInterface
 
     /**
      * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderService::bulkUpdate()(송장 값이 있으면 order.before/after_bulk_shipping_update 발행)를 쓴다. 1.5.0 에서 제거
-     */
-    public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int
-    {
-        $updatedCount = 0;
-
-        DB::transaction(function () use ($ids, $courierId, $trackingNumber, &$updatedCount) {
-            $orders = $this->model->with(['shippings', 'options'])->whereIn('id', $ids)->get();
-
-            foreach ($orders as $order) {
-                $updateData = [];
-
-                if ($courierId !== null) {
-                    $updateData['carrier_id'] = $courierId;
-                }
-                if ($trackingNumber !== null) {
-                    $updateData['tracking_number'] = $trackingNumber;
-                    $updateData['shipping_status'] = ShippingStatusEnum::SHIPPED->value;
-                    $updateData['shipped_at'] = now();
-                }
-
-                if (empty($updateData)) {
-                    continue;
-                }
-
-                if ($order->shippings->isNotEmpty()) {
-                    // 기존 shipping 레코드 업데이트
-                    foreach ($order->shippings as $shipping) {
-                        $shipping->update($updateData);
-                    }
-                } else {
-                    // shipping 레코드 미존재 시 옵션별로 생성
-                    foreach ($order->options as $option) {
-                        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-                        OrderShipping::create(array_merge([
-                            'order_id' => $order->id,
-                            'order_option_id' => $option->id,
-                            'shipping_status' => ShippingStatusEnum::PENDING->value,
-                            'shipping_type' => 'parcel',
-                        ], $updateData));
-                    }
-                }
-
-                $updatedCount++;
-            }
-        });
-
-        return $updatedCount;
-    }
-
-    /**
-     * {@inheritDoc}
      */
     public function bulkUpdateOptionStatus(array $ids, string $status): int
     {
@@ -482,35 +424,6 @@ class OrderRepository implements OrderRepositoryInterface
     {
         return OrderOption::whereIn('order_id', $ids)
             ->whereNotIn('option_status', OrderStatusEnum::syncExcludedValues());
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — 각 상품 행 저장소의 deleteByClaimsOfOrder() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function deleteClaimItemRows(int $orderId): int
-    {
-        $deleted = 0;
-
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderExchangeOption::query()
-            ->whereIn('order_exchange_id', OrderExchange::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderReturnOption::query()
-            ->whereIn('order_return_id', OrderReturn::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderCancelOption::query()
-            ->whereIn('order_cancel_id', OrderCancel::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderRefundOption::query()
-            ->whereIn('order_refund_id', OrderRefund::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-
-        return $deleted;
     }
 
     /**

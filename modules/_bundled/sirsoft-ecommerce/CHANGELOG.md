@@ -228,6 +228,9 @@
 
 - 예시 값만 있고 동작하지 않던 관리자 화면(무통장 입금 관리, 결제 실패 내역, 엑셀 다운로드 관리, 옛 주문 목록 시안)과 숨겨져 있던 미완성 창(주문·상품 목록의 엑셀 다운로드 창, 상품 등록의 언어 추가 창, 주문 상세의 문자 보내기 창, 쓰이지 않던 공통 정보 조각)을 지웠습니다.
 - 쓰이지 않던 배송 설정 `shipping.free_shipping_enabled`·`free_shipping_threshold` 와 주문서 응답의 `free_shipping` 을 없앴습니다. 실제 배송비는 전부터 배송정책이 정하며 이 값은 반영된 적이 없습니다. 저장돼 있던 값은 업데이트 때 지웁니다.
+- 1.4.2 에서 예고한 대로 결제사 계약 저장소(`PaymentGatewayRepositoryInterface`)의 쓰기 메서드 8개를 지웠습니다. 직접 부르던 확장은 결제 저장소(`OrderPaymentRepositoryInterface`)와 주문 저장소(`OrderRepositoryInterface`)를 쓰면 됩니다.
+- 1.4.2 에서 예고한 대로 보유기간 저장소의 `anonymizeOrder()`·`purgeOrder()` 를 지웠습니다. 직접 부르던 확장은 `OrderPrivacyRetentionService` 의 `anonymize()`·`purge()` 를 쓰면 됩니다.
+- 1.4.2 에서 예고한 대로 주문 저장소의 `bulkUpdateShipping()`·`deleteClaimItemRows()` 를 지웠습니다. 각각 `OrderService::bulkUpdate()` 와 취소·환불·교환·반품 상품 줄 저장소의 `deleteByClaimsOfOrder()` 를 쓰면 됩니다.
 
 ### Fixed
 

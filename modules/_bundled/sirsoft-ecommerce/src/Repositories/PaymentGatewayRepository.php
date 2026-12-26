@@ -3,13 +3,11 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use App\Helpers\PermissionHelper;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
-use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
@@ -18,9 +16,8 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PaymentGatewayRepositoryInt
 /**
  * 결제사 플러그인 공개 계약 구현 전용 저장소
  *
- * 번들 코드는 조회만 이 저장소로 한다. 결제 행·주문·배송지 쓰기는 각 전용 저장소(`OrderPaymentRepositoryInterface` ·
- * `OrderRepositoryInterface`)가 맡고, 이 저장소의 쓰기 메서드는 1.4.x 에 출시된 계약이라 외부 확장 호환을 위해
- * 1.5.0 까지 deprecated 로 남긴다.
+ * 조회와 잠금만 맡는다. 결제 행·주문·배송지 쓰기는 각 전용 저장소(`OrderPaymentRepositoryInterface` ·
+ * `OrderRepositoryInterface`)가 맡는다.
  */
 class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 {
@@ -158,53 +155,6 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
 
     /**
      * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePayment() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function updatePayment(OrderPayment $payment, array $attributes): void
-    {
-        $payment->update($attributes);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::forceSavePayment() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function forceSavePayment(OrderPayment $payment, array $attributes): void
-    {
-        $payment->forceFill($attributes)->save();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::updatePaymentColumns() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function updatePaymentColumns(int $paymentId, array $attributes): void
-    {
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        OrderPayment::query()->whereKey($paymentId)->update($attributes);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::writeUnescapedPaymentMeta() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function writeUnescapedPaymentMeta(int $paymentId, array $meta, bool $touch): void
-    {
-        $values = ['payment_meta' => json_encode($meta, JSON_UNESCAPED_UNICODE)];
-        if ($touch) {
-            $values['updated_at'] = now();
-        }
-
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        OrderPayment::query()->whereKey($paymentId)->toBase()->update($values);
-    }
-
-    /**
-     * {@inheritDoc}
      */
     public function lockPaymentsForProvider(int $orderId, string $provider): Collection
     {
@@ -221,53 +171,6 @@ class PaymentGatewayRepository implements PaymentGatewayRepositoryInterface
     public function lockOrderMetaByNumber(string $orderNumber): ?Order
     {
         return Order::query()->where('order_number', $orderNumber)->lockForUpdate()->first(['id', 'order_meta']);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderRepositoryInterface::saveOrderMeta() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function saveOrderMeta(Order $order, array $meta): void
-    {
-        $order->forceFill(['order_meta' => $meta, 'updated_at' => now()])->save();
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderRepositoryInterface::firstOrCreateSampleOrder() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function firstOrCreateSampleOrder(string $orderNumber, User $owner): Order
-    {
-        return Order::query()->where('order_number', $orderNumber)->first()
-            ?? Order::factory()->forUser($owner)->create(['order_number' => $orderNumber]);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderPaymentRepositoryInterface::ensureSamplePayment() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function ensureSamplePayment(Order $order, string $provider, array $attributes): void
-    {
-        $exists = OrderPayment::query()->where('order_id', $order->id)->where('pg_provider', $provider)->exists();
-        if (! $exists) {
-            OrderPayment::factory()->forOrder($order)->create(['pg_provider' => $provider] + $attributes);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderRepositoryInterface::ensureSampleShippingAddress() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function ensureSampleShippingAddress(Order $order, array $attributes): void
-    {
-        $exists = OrderAddress::query()->where('order_id', $order->id)->where('address_type', 'shipping')->exists();
-        if (! $exists) {
-            OrderAddress::factory()->forOrder($order)->shipping()->create($attributes);
-        }
     }
 
     /**

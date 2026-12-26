@@ -689,8 +689,7 @@ class OrderOptionService
      *
      * 배송 레코드(`ecommerce_order_shippings`)는 회원·비회원 주문상세의 「배송 현황」 카드가
      * 읽는 값이다. 송장만 기록하고 상태를 두면 배송완료된 주문이 고객에게 계속
-     * 「배송대기」로 보인다. 같은 사실을 넣는 다른 경로(주문 목록 일괄 운송장 입력 ·
-     * `OrderRepository::bulkUpdateShipping`)는 처음부터 `shipped` + `shipped_at` 을 함께
+     * 「배송대기」로 보인다. 같은 사실을 넣는 다른 경로(주문 목록 일괄 운송장 입력)는 처음부터 `shipped` + `shipped_at` 을 함께
      * 기록하고 있었다 — 두 경로를 같은 결과로 맞춘다.
      *
      * `shipping_ready` 는 아직 발송이 아니므로 `pending` 을 유지한다(송장만 미리 끊는 운영).

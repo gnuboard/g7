@@ -1898,7 +1898,7 @@ class OrderOptionBulkStatusTest extends ModuleTestCase
      * 레코드를 읽으므로, 운영자가 송장을 넣고 배송중으로 옮겨도 고객 화면에는
      * 「배송대기」가 계속 보였다.
      *
-     * 같은 사실을 넣는 다른 경로(주문 목록 일괄 운송장 입력 · `bulkUpdateShipping`)는
+     * 같은 사실을 넣는 다른 경로(주문 목록 일괄 운송장 입력)는
      * 처음부터 `shipped` + `shipped_at` 을 함께 기록하고 있었다 — 두 경로가 갈라져 있었다.
      *
      * @scenario from_status=preparing,to_status=shipping,transition_path=option_bulk,classification=forward_jump,verify_stage=db_status
