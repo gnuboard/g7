@@ -253,7 +253,7 @@ https://your-domain.com/api/plugins/sirsoft-message_bizppurio/webhook
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
 | `sirsoft-board` | 모듈 | `*` | ✅ |
-| `sirsoft-ecommerce` | 모듈 | `>=1.4.3` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.5.0` | ✅ |
 <!-- @generated:integrations END -->
 
 ## 문서

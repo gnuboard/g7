@@ -3,8 +3,8 @@
 namespace Modules\Sirsoft\Board\Tests\Feature\Upgrade;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
-require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/02_BackfillSplitPermissionDefaults.php';
-require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/03_SeedSplitBoardPermissions.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/03_BackfillSplitPermissionDefaults.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/04_SeedSplitBoardPermissions.php';
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\HookManager;
@@ -13,8 +13,8 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\ExtensionStoragePath;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\BackfillSplitPermissionDefaults;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\SeedSplitBoardPermissions;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\BackfillSplitPermissionDefaults;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\SeedSplitBoardPermissions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -26,7 +26,7 @@ use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 
 /**
- * 1.3.4 업그레이드 — 권한 분리 시드와 저장 기본값 백필
+ * 1.3.3 업그레이드 — 권한 분리 시드와 저장 기본값 백필
  *
  * - 03: 게시판마다 posts.list·write-reply·use-html 행을 만들고 원본 키(read·write·write)의 역할·범위를 그대로 옮긴다.
  *   행 없음·빈 행·이미 채워진 행 3상태를 다르게 다룬다(채워진 행은 건드리지 않는다). 두 번째 실행은 0건.
@@ -34,7 +34,7 @@ use Modules\Sirsoft\Board\Tests\ModuleTestCase;
  *
  * @scenario board-list-read-split
  */
-class Upgrade134SplitPermissionTest extends ModuleTestCase
+class Upgrade133SplitPermissionTest extends ModuleTestCase
 {
     /** 업그레이드 자체를 시험한다 — 시험 기반 클래스의 업그레이드 비추기를 끈다 */
     protected static bool $mirrorListWithRead = false;
@@ -44,7 +44,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     private string $settingsBackup = '';
 
     /**
-     * 권한 체계(카테고리·posts.read·posts.write)만 있는 1.3.3 게시판을 만든다.
+     * 권한 체계(카테고리·posts.read·posts.write)만 있는 1.3.2 게시판을 만든다.
      *
      * @return void 반환값 없음
      */
@@ -52,7 +52,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     {
         parent::setUp();
 
-        $this->board = Board::factory()->create(['slug' => 'upg134-'.uniqid()]);
+        $this->board = Board::factory()->create(['slug' => 'upg133-'.uniqid()]);
         $slug = $this->board->slug;
 
         $category = Permission::create(['identifier' => "sirsoft-board.{$slug}", 'name' => ['ko' => '게시판', 'en' => 'Board'], 'type' => 'admin']);
@@ -61,7 +61,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
 
         $user = Role::where('identifier', 'user')->firstOrFail();
         $guest = Role::where('identifier', 'guest')->firstOrFail();
-        $self = Role::create(['identifier' => 'upg134-self-'.uniqid(), 'name' => ['ko' => '본인만', 'en' => 'Self']]);
+        $self = Role::create(['identifier' => 'upg133-self-'.uniqid(), 'name' => ['ko' => '본인만', 'en' => 'Self']]);
 
         $read->roles()->attach($user->id, ['scope_type' => null, 'granted_at' => now()]);
         $read->roles()->attach($guest->id, ['scope_type' => null, 'granted_at' => now()]);
@@ -101,13 +101,13 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     }
 
     /**
-     * 1.3.3 → 1.3.4 업그레이드 컨텍스트를 만듭니다.
+     * 1.3.2 → 1.3.3 업그레이드 컨텍스트를 만듭니다.
      *
      * @return UpgradeContext 업그레이드 컨텍스트
      */
     private function context(): UpgradeContext
     {
-        return new UpgradeContext('1.3.3', '1.3.4', 'test', 'single');
+        return new UpgradeContext('1.3.2', '1.3.3', 'test', 'single');
     }
 
     /**
@@ -235,15 +235,15 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     }
 
     /**
-     * 1.3.3 상태의 게시판을 만듭니다 — 카테고리·posts.read·posts.write 만 있고, 회원·비회원·본인 범위 역할과
+     * 1.3.2 상태의 게시판을 만듭니다 — 카테고리·posts.read·posts.write 만 있고, 회원·비회원·본인 범위 역할과
      * 게시판 관리자(manager)·스텝(step)·그룹 관리자 역할이 붙어 있다.
      *
      * @param  string  $groupSlug  그룹 관리자 역할을 만들 그룹 slug
      * @return Board 만든 게시판
      */
-    private function make133Board(string $groupSlug): Board
+    private function make132Board(string $groupSlug): Board
     {
-        $board = Board::factory()->create(['slug' => 'upg134o-'.uniqid()]);
+        $board = Board::factory()->create(['slug' => 'upg133o-'.uniqid()]);
         $slug = $board->slug;
 
         $category = Permission::create(['identifier' => "sirsoft-board.{$slug}", 'name' => ['ko' => '게시판', 'en' => 'Board'], 'type' => 'admin']);
@@ -277,7 +277,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
      */
     public function test_board_manager_step_and_group_roles_are_copied(): void
     {
-        $board = $this->make133Board('upg134grp');
+        $board = $this->make132Board('upg133grp');
         $slug = $board->slug;
 
         (new SeedSplitBoardPermissions)->run($this->context());
@@ -286,7 +286,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
         $this->assertSame($this->rolesOfBoard($slug, 'posts.write'), $this->rolesOfBoard($slug, 'posts.write-reply'));
         $this->assertSame($this->rolesOfBoard($slug, 'posts.write'), $this->rolesOfBoard($slug, 'posts.use-html'));
 
-        $groupRole = BoardGroup::roleIdentifierFor('upg134grp');
+        $groupRole = BoardGroup::roleIdentifierFor('upg133grp');
         foreach (['posts.list', 'posts.write-reply', 'posts.use-html'] as $key) {
             $roles = array_column($this->rolesOfBoard($slug, $key), 'role');
             $this->assertContains("sirsoft-board.{$slug}.manager", $roles, $key);
@@ -296,7 +296,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     }
 
     /**
-     * 그룹에 넣은 게시판(attachBoard 직후)은 그룹 관리자 역할이 게시판 권한 21키 전부에 붙는다. 1.3.3 상태(새 3키 없음)로
+     * 그룹에 넣은 게시판(attachBoard 직후)은 그룹 관리자 역할이 게시판 권한 21키 전부에 붙는다. 1.3.2 상태(새 3키 없음)로
      * 되돌린 뒤 스텝을 돌리면 다시 21키다.
      *
      * @scenario actor=member, list=granted, read=granted, access=allowed
@@ -308,14 +308,14 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     public function test_group_admin_role_covers_all_21_keys_after_attach_and_after_step(): void
     {
         $this->useShippedDefaultPermissions();
-        $board = Board::factory()->create(['slug' => 'upg134g-'.uniqid()]);
+        $board = Board::factory()->create(['slug' => 'upg133g-'.uniqid()]);
         app(BoardPermissionService::class)->ensureBoardPermissions($board);
         $group = BoardGroup::factory()->create();
 
         app(BoardGroupRoleService::class)->attachBoard($board, $group);
         $this->assertSame(21, $this->groupRoleBoardKeyCount($board, $group));
 
-        // 1.3.3 상태 — 새 3키 행(과 연결)을 걷는다
+        // 1.3.2 상태 — 새 3키 행(과 연결)을 걷는다
         $newIds = Permission::whereIn('identifier', array_map(fn ($k) => "sirsoft-board.{$board->slug}.{$k}", ['posts.list', 'posts.write-reply', 'posts.use-html']))->pluck('id');
         DB::table('role_permissions')->whereIn('permission_id', $newIds)->delete();
         Permission::whereIn('id', $newIds)->delete();
@@ -338,8 +338,8 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     public function test_sync_before_step_gives_same_result(): void
     {
         $this->useShippedDefaultPermissions();
-        $direct = $this->make133Board('upg134ord');
-        $synced = $this->make133Board('upg134ord');
+        $direct = $this->make132Board('upg133ord');
+        $synced = $this->make132Board('upg133ord');
 
         app(BoardPermissionService::class)->ensureBoardPermissions($synced, [], []);
         foreach (['posts.list', 'posts.write-reply', 'posts.use-html'] as $key) {
@@ -372,8 +372,8 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     {
         $this->useShippedDefaultPermissions();
         $group = BoardGroup::factory()->create();
-        $direct = $this->make133Board($group->slug);
-        $synced = $this->make133Board($group->slug);
+        $direct = $this->make132Board($group->slug);
+        $synced = $this->make132Board($group->slug);
         foreach ([$direct, $synced] as $board) {
             $board->forceFill(['board_group_id' => $group->id])->save();
         }
@@ -407,7 +407,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
         $this->actingAs(User::factory()->create());
 
         $board = app(BoardService::class)->createBoard([
-            'slug' => 'upg134n-'.substr(uniqid(), -6),
+            'slug' => 'upg133n-'.substr(uniqid(), -6),
             'name' => ['ko' => '새 게시판', 'en' => 'New board'],
             'type' => 'default',
         ]);
@@ -505,8 +505,8 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
     {
         $tags = (new \ReflectionClassConstant(SeedSplitBoardPermissions::class, 'CACHE_TAGS'))->getValue();
         $cache = CacheDriverFactory::extension('module', 'sirsoft-board');
-        $cache->remember('upg134-probe', fn () => 'old', 600, $tags);
-        $this->assertSame('old', $cache->get('upg134-probe'), '전제 — 캐시가 저장된다');
+        $cache->remember('upg133-probe', fn () => 'old', 600, $tags);
+        $this->assertSame('old', $cache->get('upg133-probe'), '전제 — 캐시가 저장된다');
         $fired = [];
         foreach (['sirsoft-board.permissions.after_create', 'sirsoft-board.permissions.after_update', 'sirsoft-board.permissions.read_roles_changed', 'sirsoft-board.board.after_update'] as $hook) {
             HookManager::addAction($hook, function () use (&$fired, $hook): void {
@@ -516,7 +516,7 @@ class Upgrade134SplitPermissionTest extends ModuleTestCase
 
         (new SeedSplitBoardPermissions)->run($this->context());
 
-        $this->assertNull($cache->get('upg134-probe'), '옛 권한으로 만든 응답이 남으면 업그레이드 뒤에도 옛 화면이 나간다');
+        $this->assertNull($cache->get('upg133-probe'), '옛 권한으로 만든 응답이 남으면 업그레이드 뒤에도 옛 화면이 나간다');
         $this->assertSame([], $fired);
         $this->assertSame(0, DB::table('role_permissions as rp')->join('permissions as p', 'p.id', '=', 'rp.permission_id')
             ->where('p.identifier', 'like', "sirsoft-board.{$this->board->slug}.posts.%")->whereNull('rp.granted_at')->count(), '부여 시각이 빈 연결이 남았다');

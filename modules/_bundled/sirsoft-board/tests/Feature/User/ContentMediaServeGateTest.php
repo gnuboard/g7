@@ -160,8 +160,8 @@ class ContentMediaServeGateTest extends BoardTestCase
 
         $this->setGuestPermissions(['posts.write', 'attachments.upload']);
         $this->get($this->serveUrl($hash))->assertStatus(403);
-        // 1.3.4 — 목록 보기만 있는 비회원도 본문 미디어는 열 수 없다(「분리 뒤 = 읽기」).
-        // 기반 클래스의 1.3.3 호환 비추기가 읽기 없는 목록을 지우지 않게 이 단계에서만 멈춘다
+        // 1.3.3 — 목록 보기만 있는 비회원도 본문 미디어는 열 수 없다(「분리 뒤 = 읽기」).
+        // 기반 클래스의 1.3.2 호환 비추기가 읽기 없는 목록을 지우지 않게 이 단계에서만 멈춘다
         $this->splitMirrorPaused = true;
         $this->setGuestPermissions(['posts.list', 'posts.write', 'attachments.upload']);
         $this->assertTrue(Role::where('identifier', 'guest')->firstOrFail()->permissions()

@@ -42,7 +42,7 @@ final class BoardSitemapVisibility
     }
 
     /**
-     * 비회원이 그 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.4, posts.list).
+     * 비회원이 그 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.3, posts.list).
      *
      * 사이트맵의 **게시판 주소**가 쓴다. 글 주소는 {@see readableByGuest}(글 읽기)로 따로 판정한다 — 목록만 공개한
      * 게시판은 게시판 주소만 싣고 글 주소는 싣지 않는다.

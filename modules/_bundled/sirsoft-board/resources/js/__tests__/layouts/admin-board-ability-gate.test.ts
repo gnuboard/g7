@@ -203,7 +203,7 @@ describe('게시판 환경설정 일괄 적용 (제품 결정: 환경설정 수�
       expect(evaluate(click.if, locked), id).toBe(false);
     }
     const radios = collect(bulkApplyTab, (n) => n.props?.type === 'radio');
-    // 전체·선택·그룹(1.3.4) 세 대상
+    // 전체·선택·그룹(1.3.3) 세 대상
     expect(radios.length).toBe(3);
     radios.forEach((r) => expect(evaluate(r.props.disabled, locked)).toBe(true));
     const tagInput = collect(bulkApplyTab, (n) => n.name === 'TagInput')[0];

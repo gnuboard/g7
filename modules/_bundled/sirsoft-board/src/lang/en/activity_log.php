@@ -114,7 +114,7 @@ return [
 
     // ChangeDetector field labels
     'fields' => [
-        // BoardGroup (1.3.4)
+        // BoardGroup (1.3.3)
         'use_access_restriction' => 'Access restriction',
         'display_order' => 'Order',
         'board_group_id' => 'Group',

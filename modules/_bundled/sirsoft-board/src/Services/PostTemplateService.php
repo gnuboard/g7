@@ -191,7 +191,7 @@ class PostTemplateService
                     'board_id' => $to->id,
                     'name' => $template->name,
                     // 원본은 이미 저장 단계에서 걸러진 값이라 다시 거르지 않는다. 본문 그림은 새 게시판 폴더로 복제하고
-                    // 주소를 바꾼다 — 원 게시판을 지워도 복사본 양식의 그림이 남는다(1.3.4 결함 ⑦)
+                    // 주소를 바꾼다 — 원 게시판을 지워도 복사본 양식의 그림이 남는다(1.3.3 결함 ⑦)
                     'content' => $relocation->copyTemplateMedia($template->content, $from, $to),
                     'content_mode' => $this->modeValue($template->content_mode),
                     'is_default' => (bool) $template->is_default,

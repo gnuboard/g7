@@ -74,7 +74,7 @@ class BoardController extends PublicBaseController
             $data
         );
 
-        // 사용 중 그룹(순서대로)을 응답 메타로 싣는다(1.3.4, D-4) — 화면이 그룹 구획 순서를 이것으로 정한다.
+        // 사용 중 그룹(순서대로)을 응답 메타로 싣는다(1.3.3, D-4) — 화면이 그룹 구획 순서를 이것으로 정한다.
         // 그룹이 하나도 없는 사이트는 메타를 싣지 않아 응답 모양이 그룹 도입 전과 같다(수용 기준 1)
         $groups = $this->boardGroupService->activeOrderedVisibleTo($request->user());
         if ($groups->isNotEmpty()) {

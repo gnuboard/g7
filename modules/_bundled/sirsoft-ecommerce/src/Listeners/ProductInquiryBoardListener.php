@@ -75,7 +75,7 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'priority' => 10,
                 'type' => 'filter',
             ],
-            // 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음 (Filter 훅, board 1.3.4+) —
+            // 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음 (Filter 훅, board 1.3.3+) —
             // 상품 화면의 문의 목록은 게시판 읽기 판정을 거치지 않아 제한 그룹에 들어가면 그대로 노출된다
             'sirsoft-board.group.filter_restriction_block_reason' => [
                 'method' => 'blockInquiryBoardRestriction',
@@ -285,7 +285,7 @@ class ProductInquiryBoardListener implements HookListenerInterface
     }
 
     /**
-     * 상품 문의 게시판을 접근 제한 그룹에 넣거나, 문의 게시판이 든 그룹의 제한을 켜지 못하게 막습니다 (board 1.3.4+).
+     * 상품 문의 게시판을 접근 제한 그룹에 넣거나, 문의 게시판이 든 그룹의 제한을 켜지 못하게 막습니다 (board 1.3.3+).
      *
      * 상품 화면의 문의 목록(`EcommerceInquiryHookListener::getByIds`)은 게시판 읽기 판정을 거치지 않는다 — 문의
      * 게시판이 접근 제한 그룹에 들어가면 명단 밖 회원에게 상품 화면으로 보인다. 그래서 들어가는 것 자체를 막는다.

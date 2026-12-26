@@ -474,7 +474,7 @@ class EcommerceInquiryHookListenerTest extends BoardTestCase
     public function test_get_by_ids_masks_secret_reply_of_public_inquiry_for_outsider(): void
     {
         [$questionId] = $this->createPublicInquiryWithSecretReply();
-        // 1.3.4 — 문의도 게시판의 목록 보기·글 읽기가 있어야 열린다(D14). 외부인은 두 권한을 가진 남이다
+        // 1.3.3 — 문의도 게시판의 목록 보기·글 읽기가 있어야 열린다(D14). 외부인은 두 권한을 가진 남이다
         $this->grantUserRolePermissions(['posts.read']);
         $this->actingAs($this->createUser(), 'sanctum');
 

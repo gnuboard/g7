@@ -16,7 +16,7 @@
 
 ---
 
-## 게시판 권한 분리·글 포함 복사 (1.3.4)
+## 게시판 권한 분리·글 포함 복사 (1.3.3)
 
 - **권한 키**: 「게시글 조회」가 목록 보기(`sirsoft-board.{slug}.posts.list`)와 글 읽기(`…posts.read`)로 나뉘고,
   답변글 작성(`…posts.write-reply`)·HTML 사용(`…posts.use-html`)이 더해졌다. 업그레이드는 기존 역할·범위를
@@ -132,7 +132,7 @@ HTTP/1.1 200
 
 글 링크 클릭을 셉니다. 이동은 화면의 `<a href>` 가 하고 이 요청은 세기만 합니다 — 서버 리다이렉트 주소는 없습니다.
 
-- 권한: 글 읽기(`sirsoft-board.{slug}.posts.read`, 비회원 가능 — 1.3.4 부터 목록 보기와 나뉜 「글 읽기」). 비밀번호로 연 비회원 비밀글은 비밀글 열람 토큰 헤더를 함께 보냅니다.
+- 권한: 글 읽기(`sirsoft-board.{slug}.posts.read`, 비회원 가능 — 1.3.3 부터 목록 보기와 나뉜 「글 읽기」). 비밀번호로 연 비회원 비밀글은 비밀글 열람 토큰 헤더를 함께 보냅니다.
 - 제한: 분당 120회. 같은 사람·같은 링크는 중복 방지 시간(`spam_security.link_download_dedupe_minutes`, 기본 30분) 안에서 한 번만 셉니다.
 - 응답 `200`: `{ data: { counted: bool, click_count: int } }` — 중복이거나 봇·검색엔진 렌더 요청이면 `counted: false` 와 지금 수.
 - `404`: 게시판이 없거나 꺼졌거나 링크 사용이 꺼졌을 때, 링크가 그 글 소속이 아닐 때. `403`: 읽기 범위 밖이거나 본문을 볼 수 없는 글(잠긴 비밀글·블라인드·삭제 글).
@@ -1163,7 +1163,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시판 생성/수정 폼을 렌더링하는 데 필요한 초기 데이터를 반환합니다. `auth:sanctum` + `sirsoft-board.boards.read` 권한이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `board_id` 가 있으면 기존 게시판 값(수정 모드), `copy_id` 가 있으면 복사 원본 값(복사 모드), 둘 다 없으면 모듈 기본 설정 기반 기본값(생성 모드)을 채웁니다. 생성 모드에서는 로그인한 관리자가 게시판 관리자 기본값으로 지정되며, 응답에는 선택 가능한 게시판 타입 목록(`board_types`)과 입력 한계값(`_meta.limits`)이 함께 포함됩니다. 새 게시판의 기본 ACL(복사 모드는 원본 ACL)로 게시판 권한을 모두 받지 못하는 위임 관리자도 새 게시판에는 본인 한 명을 관리자로 둘 수 있어, 생성 모드는 본인을 채우고 복사 모드는 원본의 관리자·스텝 명단 대신 본인 한 명을 관리자로 채우며 스텝을 비운다. 다른 담당자는 지정할 수 없으므로 `_meta.can_assign_board_members` 를 `false` 로 준다(화면은 두 명단 칸을 잠그고 이유를 안내). 슈퍼관리자와 기본 ACL 에 역할이 있는 관리자는 `true`, 수정 모드는 `null` 이다. 생성·복사 모드 응답에도 `abilities.can_create`(게시판 생성 권한 — 저장 POST 와 같은 판정)를 싣고, 모든 모드의 `_meta.can_manage_reaction_types`(게시판 환경설정 수정 권한)를 함께 싣습니다 — 화면이 폼을 읽기 전용으로 잠그거나 「사용 반응 유형」 [관리] 를 잠그는 근거입니다(7.1.0). 수정 모드 응답의 `copy_in_progress`(1.3.4)는 그 게시판이 글 포함 복사의 복사본으로 채워지는 중이면 `true` 다 — 화면은 복사가 끝날 때까지 폼을 읽기 전용으로 잠그고, 저장(PUT)은 409 로 거부된다. 복사 모드는 쿼리 `copy_mode`(`settings` | `with_posts`, 1.3.4)를 함께 받아 응답 `copy_mode` 로 돌려주고(글까지 복사할 수 없거나 다른 값이면 `settings`), 원본 정보를 `copy_source`(`id`·`name`·`can_copy_with_posts`)로 싣는다 — 화면은 `can_copy_with_posts` 가 `false` 면 「설정과 글 데이터」를 잠근다.
+**설명** 게시판 생성/수정 폼을 렌더링하는 데 필요한 초기 데이터를 반환합니다. `auth:sanctum` + `sirsoft-board.boards.read` 권한이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `board_id` 가 있으면 기존 게시판 값(수정 모드), `copy_id` 가 있으면 복사 원본 값(복사 모드), 둘 다 없으면 모듈 기본 설정 기반 기본값(생성 모드)을 채웁니다. 생성 모드에서는 로그인한 관리자가 게시판 관리자 기본값으로 지정되며, 응답에는 선택 가능한 게시판 타입 목록(`board_types`)과 입력 한계값(`_meta.limits`)이 함께 포함됩니다. 새 게시판의 기본 ACL(복사 모드는 원본 ACL)로 게시판 권한을 모두 받지 못하는 위임 관리자도 새 게시판에는 본인 한 명을 관리자로 둘 수 있어, 생성 모드는 본인을 채우고 복사 모드는 원본의 관리자·스텝 명단 대신 본인 한 명을 관리자로 채우며 스텝을 비운다. 다른 담당자는 지정할 수 없으므로 `_meta.can_assign_board_members` 를 `false` 로 준다(화면은 두 명단 칸을 잠그고 이유를 안내). 슈퍼관리자와 기본 ACL 에 역할이 있는 관리자는 `true`, 수정 모드는 `null` 이다. 생성·복사 모드 응답에도 `abilities.can_create`(게시판 생성 권한 — 저장 POST 와 같은 판정)를 싣고, 모든 모드의 `_meta.can_manage_reaction_types`(게시판 환경설정 수정 권한)를 함께 싣습니다 — 화면이 폼을 읽기 전용으로 잠그거나 「사용 반응 유형」 [관리] 를 잠그는 근거입니다(7.1.0). 수정 모드 응답의 `copy_in_progress`(1.3.3)는 그 게시판이 글 포함 복사의 복사본으로 채워지는 중이면 `true` 다 — 화면은 복사가 끝날 때까지 폼을 읽기 전용으로 잠그고, 저장(PUT)은 409 로 거부된다. 복사 모드는 쿼리 `copy_mode`(`settings` | `with_posts`, 1.3.3)를 함께 받아 응답 `copy_mode` 로 돌려주고(글까지 복사할 수 없거나 다른 값이면 `settings`), 원본 정보를 `copy_source`(`id`·`name`·`can_copy_with_posts`)로 싣는다 — 화면은 `can_copy_with_posts` 가 `false` 면 「설정과 글 데이터」를 잠근다.
 
 
 ### GET /api/modules/sirsoft-board/admin/boards/slug/{slug}
@@ -2046,7 +2046,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시판 설정을 수정합니다. `auth:sanctum` + `sirsoft-board.boards.update` 권한이 필요하며, `UpdateBoardRequest` 로 검증된 값으로 이름/설명/제한값/권한 매트릭스 등을 갱신합니다. 슬러그와 타입은 생성 시 고정되므로 이 요청으로는 변경 대상이 아니며, 성공 시 갱신된 게시판 리소스를 반환합니다. 글 포함 복사로 채워지는 중인 복사본 게시판(1.3.4)은 복사가 끝날 때까지 수정할 수 없어 409 `sirsoft-board::messages.boards.copy_in_progress`(「글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 수정할 수 없습니다.」)로 응답합니다 — 반쯤 복사된 게시판이 `is_active` 로 공개되지 않게 하는 잠금이며, 수정 화면은 폼 데이터의 `copy_in_progress: true` 로 읽기 전용이 됩니다.
+**설명** 게시판 설정을 수정합니다. `auth:sanctum` + `sirsoft-board.boards.update` 권한이 필요하며, `UpdateBoardRequest` 로 검증된 값으로 이름/설명/제한값/권한 매트릭스 등을 갱신합니다. 슬러그와 타입은 생성 시 고정되므로 이 요청으로는 변경 대상이 아니며, 성공 시 갱신된 게시판 리소스를 반환합니다. 글 포함 복사로 채워지는 중인 복사본 게시판(1.3.3)은 복사가 끝날 때까지 수정할 수 없어 409 `sirsoft-board::messages.boards.copy_in_progress`(「글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 수정할 수 없습니다.」)로 응답합니다 — 반쯤 복사된 게시판이 `is_active` 로 공개되지 않게 하는 잠금이며, 수정 화면은 폼 데이터의 `copy_in_progress: true` 로 읽기 전용이 됩니다.
 
 
 ### POST /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/purge
@@ -2443,9 +2443,9 @@ _에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그
 
 <!-- @generated:end -->
 
-**1.3.4 게시판 그룹** 응답 `data.boards[]` 마다 `group`(`id`·`slug`·`name`, 그룹 없으면 `null`)이 붙고, 요청자가 볼 수 있는 그룹이 하나라도 있으면 `meta.groups`(그룹 순서대로 `id`·`slug`·`name`·`description`·`main_url`)가 붙습니다. 그룹이 없거나 볼 그룹이 없으면 `meta` 는 전과 같습니다. 접근 제한 그룹의 게시판은 명단과 목록 보기 권한을 모두 만족하는 사람에게만 나옵니다.
+**1.3.3 게시판 그룹** 응답 `data.boards[]` 마다 `group`(`id`·`slug`·`name`, 그룹 없으면 `null`)이 붙고, 요청자가 볼 수 있는 그룹이 하나라도 있으면 `meta.groups`(그룹 순서대로 `id`·`slug`·`name`·`description`·`main_url`)가 붙습니다. 그룹이 없거나 볼 그룹이 없으면 `meta` 는 전과 같습니다. 접근 제한 그룹의 게시판은 명단과 목록 보기 권한을 모두 만족하는 사람에게만 나옵니다.
 
-**설명** 사용자 화면용 활성 게시판 목록을 경량으로 조회합니다. 전체 게시판 목록 페이지에서 사용하며, `id`/`name`/`slug`/`description`/`posts_count` 만 반환합니다. 호출자가 목록을 볼 수 있는(`sirsoft-board.{slug}.posts.list`, 1.3.4 전에는 `posts.read`) 게시판만 관리자가 정한 표시 순서(같은 순서는 만든 순서)로 돌려준다. 확장은 `sirsoft-board.board.filter_public_list_result` 로 결과를 바꿀 수 있다. `limit` 파라미터(0~10, 기본 0)를 주면 게시판별 최신글도 함께 담아주며(답변글·삭제·블라인드 제외), 활성화된 게시판만 노출됩니다.
+**설명** 사용자 화면용 활성 게시판 목록을 경량으로 조회합니다. 전체 게시판 목록 페이지에서 사용하며, `id`/`name`/`slug`/`description`/`posts_count` 만 반환합니다. 호출자가 목록을 볼 수 있는(`sirsoft-board.{slug}.posts.list`, 1.3.3 전에는 `posts.read`) 게시판만 관리자가 정한 표시 순서(같은 순서는 만든 순서)로 돌려준다. 확장은 `sirsoft-board.board.filter_public_list_result` 로 결과를 바꿀 수 있다. `limit` 파라미터(0~10, 기본 0)를 주면 게시판별 최신글도 함께 담아주며(답변글·삭제·블라인드 제외), 활성화된 게시판만 노출됩니다.
 
 
 ### GET /api/modules/sirsoft-board/boards/board-menu
@@ -5365,7 +5365,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시글 상세 화면의 이전/다음 글 정보를 조회합니다(상세 API에서 분리한 비동기 로딩용). `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며, 게시판 정렬 설정과 현재 글의 카테고리를 기준으로 인접 글을 계산합니다. 목록 보기(`sirsoft-board.{slug}.posts.list`)가 없거나(1.3.4) 공지글·답글·존재하지 않는 글이거나 내부 조회 실패 시에도 403·500 대신 `{prev: null, next: null}` 로 안전하게 응답하며, manager 가 `del=1` 을 주면 삭제된 글까지 후보에 포함합니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
+**설명** 게시글 상세 화면의 이전/다음 글 정보를 조회합니다(상세 API에서 분리한 비동기 로딩용). `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며, 게시판 정렬 설정과 현재 글의 카테고리를 기준으로 인접 글을 계산합니다. 목록 보기(`sirsoft-board.{slug}.posts.list`)가 없거나(1.3.3) 공지글·답글·존재하지 않는 글이거나 내부 조회 실패 시에도 403·500 대신 `{prev: null, next: null}` 로 안전하게 응답하며, manager 가 `del=1` 을 주면 삭제된 글까지 후보에 포함합니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
 
 
 ### POST /api/modules/sirsoft-board/boards/{slug}/posts/{id}/verify-password
@@ -6417,4 +6417,4 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 1.3.4 에서 더한 그룹 메인 화면(`/boards/group/{slug}`)의 자료입니다. 각 게시판의 최근 글은 `GET /boards/posts/recent?board_group={slug}` 로 한 번에 받습니다(그 요청에 `boards` 를 함께 주면 422). 그룹 메인이 한 번에 묶는 게시판 수는 `config/board.php` 의 `limits.group_main_boards_max`(기본 30)까지입니다.
+**설명** 1.3.3 에서 더한 그룹 메인 화면(`/boards/group/{slug}`)의 자료입니다. 각 게시판의 최근 글은 `GET /boards/posts/recent?board_group={slug}` 로 한 번에 받습니다(그 요청에 `boards` 를 함께 주면 422). 그룹 메인이 한 번에 묶는 게시판 수는 `config/board.php` 의 `limits.group_main_boards_max`(기본 30)까지입니다.

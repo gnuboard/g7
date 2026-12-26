@@ -6,14 +6,14 @@ require_once __DIR__.'/../../ModuleTestCase.php';
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\UpgradeContext;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\AlignSecretInquiryReplies;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\AlignSecretInquiryReplies;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 
 /**
- * 1.3.4 보정 스텝 — 비밀 상품문의의 공개 답변을 비밀로, 자동 제목이 샌 답변 제목을 기본 제목으로 맞춘다(결함 D3·D4, U11).
+ * 1.3.3 보정 스텝 — 비밀 상품문의의 공개 답변을 비밀로, 자동 제목이 샌 답변 제목을 기본 제목으로 맞춘다(결함 D3·D4, U11).
  *
  * 대상: 상품문의로 이어진 비밀 원글. 공개 하위 글(휴지통 포함)을 비밀로, 자동 생성 제목이면 원글·답변 제목을 기본값으로.
  * 제외: 상품문의가 아닌 글, 사용자가 직접 쓴 제목. 두 번 돌려도 같다(멱등).
@@ -27,8 +27,8 @@ class AlignSecretInquiryRepliesTest extends BoardTestCase
      */
     private function runStep(): void
     {
-        require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/05_AlignSecretInquiryReplies.php';
-        (new AlignSecretInquiryReplies)->run(new UpgradeContext('1.3.3', '1.3.4', '1.3.4', 'extension-upgrade'));
+        require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/06_AlignSecretInquiryReplies.php';
+        (new AlignSecretInquiryReplies)->run(new UpgradeContext('1.3.2', '1.3.3', '1.3.3', 'extension-upgrade'));
     }
 
     /**

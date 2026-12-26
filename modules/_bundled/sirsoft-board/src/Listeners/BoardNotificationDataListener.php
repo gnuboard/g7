@@ -186,7 +186,7 @@ class BoardNotificationDataListener implements HookListenerInterface
             return $this->emptyResult();
         }
 
-        // 받는 사람이 그 글·댓글을 읽을 수 없으면 댓글 본문 대신 안내 문구를 싣는다(1.3.4 S19, 결함 ⑩).
+        // 받는 사람이 그 글·댓글을 읽을 수 없으면 댓글 본문 대신 안내 문구를 싣는다(1.3.3 S19, 결함 ⑩).
         // 기본 메일 양식이 내용 자리를 인용 상자로 그려 빈 값이면 빈 상자가 남는다 — 운영자가 고친 양식을 건드리지 않으려고 값으로 푼다
         $commentContent = $this->recipientCanReadComment($board, $post, $comment, $post->user)
             ? $this->truncateContent($comment->content)
@@ -251,7 +251,7 @@ class BoardNotificationDataListener implements HookListenerInterface
             return $this->emptyResult();
         }
 
-        // 받는 사람이 그 글·댓글을 읽을 수 없으면 댓글 본문 대신 안내 문구를 싣는다(1.3.4 S19, 결함 ⑩).
+        // 받는 사람이 그 글·댓글을 읽을 수 없으면 댓글 본문 대신 안내 문구를 싣는다(1.3.3 S19, 결함 ⑩).
         // 기본 메일 양식이 내용 자리를 인용 상자로 그려 빈 값이면 빈 상자가 남는다 — 운영자가 고친 양식을 건드리지 않으려고 값으로 푼다
         $commentContent = $this->recipientCanReadComment($board, $post, $comment, $parentComment->user, (int) $parentComment->user_id)
             ? $this->truncateContent($comment->content)
@@ -282,7 +282,7 @@ class BoardNotificationDataListener implements HookListenerInterface
     }
 
     /**
-     * 알림을 받는 회원이 그 게시판의 글과 댓글을 읽을 수 있는지 판정합니다 (1.3.4 S19).
+     * 알림을 받는 회원이 그 게시판의 글과 댓글을 읽을 수 있는지 판정합니다 (1.3.3 S19).
      *
      * 글 읽기와 댓글 조회 권한(그룹 접근 제한 포함), 각각의 읽기 범위, 비밀글·비밀 댓글 열람(SecretContentGate 회원 규칙)을
      * 받는 사람 기준으로 함께 본다. 받는 사람을 모르면 싣지 않는다(fail-closed).
@@ -326,7 +326,7 @@ class BoardNotificationDataListener implements HookListenerInterface
     }
 
     /**
-     * 수신자별 재판정에 쓸 값을 만듭니다 — 큐를 건너므로 모델을 싣지 않는다 (1.3.4 S19).
+     * 수신자별 재판정에 쓸 값을 만듭니다 — 큐를 건너므로 모델을 싣지 않는다 (1.3.3 S19).
      *
      * 알림 데이터는 기본 수신자(글·부모 댓글 작성자) 기준으로 이미 가려져 있다. 운영자가 받는 사람에 역할·회원을 더하면
      * 그 사람마다 다시 판정해야 하므로 가리기 전 제목과 본문을 함께 둔다.
@@ -352,7 +352,7 @@ class BoardNotificationDataListener implements HookListenerInterface
     }
 
     /**
-     * 받는 사람마다 글 제목과 댓글 본문을 다시 판정합니다 (1.3.4 D15·S19).
+     * 받는 사람마다 글 제목과 댓글 본문을 다시 판정합니다 (1.3.3 D15·S19).
      *
      * @param  array  $data  기본 수신자 기준으로 만든 알림 데이터
      * @param  object  $notifiable  이번에 받는 사람 (회원이 아니면 제목·본문을 싣지 않는다)
@@ -388,7 +388,7 @@ class BoardNotificationDataListener implements HookListenerInterface
     }
 
     /**
-     * 알림을 받는 회원이 목록을 볼 수 없으면 글 제목 대신 「게시글」을 돌려줍니다 (1.3.4 S19).
+     * 알림을 받는 회원이 목록을 볼 수 없으면 글 제목 대신 「게시글」을 돌려줍니다 (1.3.3 S19).
      *
      * @param  Board  $board  게시판
      * @param  mixed  $recipient  받는 회원
@@ -711,7 +711,7 @@ class BoardNotificationDataListener implements HookListenerInterface
                 'trigger_user' => $post->user,
                 'related_users' => [
                     'board_managers' => $managers,
-                    // 그룹 관리자(1.3.4, D5) — 운영자가 수신자에 고른 때만 쓰인다. 「관리자 없으면 최고 관리자」 대체는
+                    // 그룹 관리자(1.3.3, D5) — 운영자가 수신자에 고른 때만 쓰인다. 「관리자 없으면 최고 관리자」 대체는
                     // 하지 않는다(게시판 관리자 쪽과 겹쳐 두 번 받지 않게). 같은 사람이 두 관계에 들면 코어가 한 번만 보낸다
                     'board_group_managers' => $groupManagers,
                 ],

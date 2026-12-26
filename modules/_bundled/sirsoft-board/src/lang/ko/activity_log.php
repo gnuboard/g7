@@ -114,7 +114,7 @@ return [
 
     // ChangeDetector 필드 라벨
     'fields' => [
-        // BoardGroup (1.3.4)
+        // BoardGroup (1.3.3)
         'use_access_restriction' => '접근 제한',
         'display_order' => '순서',
         'board_group_id' => '소속 그룹',

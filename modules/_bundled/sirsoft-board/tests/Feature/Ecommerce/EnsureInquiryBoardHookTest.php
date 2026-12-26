@@ -118,7 +118,7 @@ class EnsureInquiryBoardHookTest extends ModuleTestCase
     }
 
     /**
-     * 상품 문의 게시판의 답변글 작성·HTML 사용 역할은 글쓰기와 같다 (1.3.3 에서 하던 답변·HTML 저장이 막히지 않게).
+     * 상품 문의 게시판의 답변글 작성·HTML 사용 역할은 글쓰기와 같다 (1.3.2 에서 하던 답변·HTML 저장이 막히지 않게).
      *
      * @scenario case=missing
      *

@@ -179,7 +179,7 @@ class BoardGroupService
 
         return [
             'group' => $group,
-            // 그룹 메인은 게시판 이름·최근글 제목을 싣는다 — 목록 보기 판정(1.3.4)
+            // 그룹 메인은 게시판 이름·최근글 제목을 싣는다 — 목록 보기 판정(1.3.3)
             'boards' => BoardReadGate::filterListable($boards),
         ];
     }

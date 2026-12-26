@@ -8,7 +8,7 @@ use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 사용자 글 저장·수정·삭제 라우트의 권한 판정 (1.3.4 D4·S12)
+ * 사용자 글 저장·수정·삭제 라우트의 권한 판정 (1.3.3 D4·S12)
  *
  * 새 글은 글쓰기 권한(`posts.write`), 답변(`parent_id`)은 답변글 작성 권한(`posts.write-reply`) 또는 회원인 원글 작성자
  * 예외로 연다. 작성자 예외는 권한 식별자로 나타낼 수 없어 `permission:` 미들웨어 문자열 대신 이 미들웨어가 판정한다.

@@ -9,7 +9,7 @@ return [
         'not_found' => 'テンプレートが見つかりません。',
     ],
     'boards' => [
-        // 글 포함 복사(1.3.4)
+        // 글 포함 복사(1.3.3)
         'copy_with_posts_denied' => 'コピー元掲示板の全体閲覧権限がないため、投稿データをコピーできません',
         'copy_summary_retrieved' => 'コピー元掲示板の規模を取得しました。',
         'copy_jobs_retrieved' => '掲示板コピー作業を取得しました。',
@@ -494,10 +494,10 @@ return [
         'board_managers' => '掲示板管理者',
         'board_group_managers' => 'グループ管理者',
     ],
-    // 알림 본문 가림(1.3.4 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    // 알림 본문 가림(1.3.3 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
     'notification_content_hidden' => '(投稿を読む権限がないため、コメント内容は表示されません)',
 
-    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.4 S19)
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.3 S19)
     'notification_title_hidden' => '投稿',
 
     'notification_variables' => [

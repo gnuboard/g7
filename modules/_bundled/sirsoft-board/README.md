@@ -5,7 +5,7 @@
 
 <!-- @generated:badges START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.4-0066FF?style=flat-square" alt="version 1.3.4">
+  <img src="https://img.shields.io/badge/version-1.3.3-0066FF?style=flat-square" alt="version 1.3.3">
   <img src="https://img.shields.io/badge/type-%EB%AA%A8%EB%93%88-555555?style=flat-square" alt="type 모듈">
   <img src="https://img.shields.io/badge/%EA%B7%B8%EB%88%84%EB%B3%B4%EB%93%9C7-%3E%3D7.2.3-1F883D?style=flat-square" alt="그누보드7 &gt;=7.2.3">
   <img src="https://img.shields.io/badge/license-MIT-8250DF?style=flat-square" alt="license MIT">
@@ -132,7 +132,7 @@ _별도의 관리자 설정 항목이 없습니다._
 
 **게시물 이동·복사**: 게시판의 글 목록에서 글을 고르고 「이동」이나 「복사」를 누릅니다. 대상 게시판을 고르면 함께 처리될
 답변글·댓글·첨부 수와 건너뛸 글, 설정이 맞지 않는 점을 먼저 보여 주고, 확인하면 처리합니다. 원 게시판과 대상 게시판
-양쪽의 관리 권한이 필요하고, 사용자 화면의 글 목록에서도 같은 권한으로 쓸 수 있습니다(기본 템플릿 1.5.1 이상).
+양쪽의 관리 권한이 필요하고, 사용자 화면의 글 목록에서도 같은 권한으로 쓸 수 있습니다(기본 템플릿 1.6.0 이상).
 
 | 딸린 것 | 이동 | 복사 |
 |---|---|---|
@@ -192,7 +192,7 @@ _별도의 관리자 설정 항목이 없습니다._
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.3.4` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.3` |
 <!-- @generated:integrations END -->
 
 ## 문서

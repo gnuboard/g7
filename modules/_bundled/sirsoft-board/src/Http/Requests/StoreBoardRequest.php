@@ -227,7 +227,7 @@ class StoreBoardRequest extends FormRequest
             'content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
             'is_active' => ['sometimes', 'boolean'],
             'type' => ['required', 'string', 'max:50', new BoardTypeValidationRule],
-            // 소속 그룹 (1.3.4) — 상한(S17)·다른 확장 차단(S14)은 서비스가 본다. 복사본은 원본 그룹을 그대로 싣는다
+            // 소속 그룹 (1.3.3) — 상한(S17)·다른 확장 차단(S14)은 서비스가 본다. 복사본은 원본 그룹을 그대로 싣는다
             'board_group_id' => ['nullable', 'integer', Rule::exists(BoardGroup::class, 'id')],
 
             // 관리자 메뉴 추가 토글 (DB 컬럼 아님 - Service에서 메뉴 등록에 사용)
@@ -331,7 +331,7 @@ class StoreBoardRequest extends FormRequest
             // 복사로 만드는 게시판의 원본 번호 — 글쓰기 양식을 복제하는 데만 쓰고 컬럼으로 저장하지 않는다.
             // 복사 폼이 그대로 되돌려 보내는 값이라 존재 검증만 한다
             'copy_from_board_id' => ['nullable', 'integer', Rule::exists(Board::class, 'id')],
-            // 복사 범위(1.3.4) — 설정만(기본)·설정과 글 데이터. 복사로 만들 때만 의미가 있다
+            // 복사 범위(1.3.3) — 설정만(기본)·설정과 글 데이터. 복사로 만들 때만 의미가 있다
             'copy_mode' => ['nullable', 'string', Rule::in(['settings', 'with_posts'])],
         ];
 
@@ -353,7 +353,7 @@ class StoreBoardRequest extends FormRequest
     }
 
     /**
-     * 복사 원본에 대한 권한을 판정합니다 (1.3.4 결함 ⑤·S15).
+     * 복사 원본에 대한 권한을 판정합니다 (1.3.3 결함 ⑤·S15).
      *
      * 원본 게시판의 조회 권한(`boards.read`)과 그 범위(본인만·역할)를 통과해야 그 게시판을 복사할 수 있다 — 종전에는 존재만
      * 검사해 범위 밖 게시판의 설정·권한·관리자 명단을 번호만으로 복제할 수 있었다. 「설정과 글 데이터」면 원본의 관리자 글

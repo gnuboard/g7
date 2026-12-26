@@ -15,7 +15,7 @@ import path from 'node:path';
 
 type Node = Record<string, any>;
 
-// 카드 본문은 묶기 보기와 함께 쓰려고 부분 레이아웃으로 뽑았다(1.3.4) — 사용 스위치는 그 안에 있다
+// 카드 본문은 묶기 보기와 함께 쓰려고 부분 레이아웃으로 뽑았다(1.3.3) — 사용 스위치는 그 안에 있다
 const LAYOUT = path.resolve(__dirname, '../../../layouts/admin/partials/admin_board_index/_board_card_body.json');
 
 const findById = (node: Node | Node[] | undefined, id: string): Node | null => {

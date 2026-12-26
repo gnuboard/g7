@@ -144,7 +144,7 @@ class UserReactionResource extends BaseApiResource
 
         $post?->setRelation('board', $board);
 
-        // 남의 댓글 발췌는 글 읽기 + 댓글 조회 권한과 그 범위가 있어야 한다(1.3.4 — 행은 목록 판정, 본문은 읽기)
+        // 남의 댓글 발췌는 글 읽기 + 댓글 조회 권한과 그 범위가 있어야 한다(1.3.3 — 행은 목록 판정, 본문은 읽기)
         if ($board !== null && $post !== null && ! BoardReadGate::canOpenComment($board, $post, $comment)) {
             return null;
         }

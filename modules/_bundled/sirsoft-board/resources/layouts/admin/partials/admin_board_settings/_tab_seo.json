@@ -266,7 +266,7 @@
             ]
         },
         {
-            "comment": "게시판 그룹 메인(`/boards/group/{slug}`, 1.3.4) — 봇에게 주는 제목·설명 틀. 그룹 이름·설명 변수를 쓴다",
+            "comment": "게시판 그룹 메인(`/boards/group/{slug}`, 1.3.3) — 봇에게 주는 제목·설명 틀. 그룹 이름·설명 변수를 쓴다",
             "id": "board_group_page_card",
             "type": "layout",
             "name": "SectionLayout",

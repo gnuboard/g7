@@ -927,7 +927,7 @@ class ReportRepository implements ReportRepositoryInterface
     /**
      * 신고 로그마다 「지금 그 글을 열 수 있는가」 판정에 쓸 대상 글(글 신고는 그 글, 댓글 신고는 부모 글)을 싣습니다.
      *
-     * 발췌는 글 읽기 권한과 그 범위(본인 글만 등)를 통과할 때만 낸다(1.3.4 B-3 마이페이지 「미리보기=읽기」) — 범위 판정에
+     * 발췌는 글 읽기 권한과 그 범위(본인 글만 등)를 통과할 때만 낸다(1.3.3 B-3 마이페이지 「미리보기=읽기」) — 범위 판정에
      * 소유자 칸(user_id)이 필요해 한 번에 읽는다. 삭제된 글도 판정 대상이라 휴지통까지 읽는다.
      *
      * @param  \Illuminate\Support\Collection<int, ReportLog>  $logs  신고 로그 목록
@@ -1003,7 +1003,7 @@ class ReportRepository implements ReportRepositoryInterface
                     // 신고 뒤 비밀글이 된 글과 그 글의 댓글도 지금 볼 수 없으면 본문으로 걸리지 않는다 — 발췌와 같은 규칙
                     ->whereDoesntHave('report', fn (Builder $report) => $this->whereReportTargetPostHiddenSecret($report->withTrashed(), $bodyScope))
                     // 본문 검색은 지금 그 글을 읽을 수 있을 때만 — 읽기 권한(범위 포함)을 잃은 게시판의 사본은 제목으로만 걸린다.
-                    // 발췌(UserReportResource::canReadTargetBody)와 같은 규칙: 댓글 신고는 부모 글 기준이고 댓글 조회 권한도 본다(1.3.4 B-3)
+                    // 발췌(UserReportResource::canReadTargetBody)와 같은 규칙: 댓글 신고는 부모 글 기준이고 댓글 조회 권한도 본다(1.3.3 B-3)
                     ->whereHas('report', fn (Builder $report) => $this->whereReportTargetBodyReadable($report->withTrashed(), $bodyScope, $commentBodyBoardIds)));
             }
 

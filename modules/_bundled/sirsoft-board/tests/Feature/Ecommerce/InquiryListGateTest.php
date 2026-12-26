@@ -18,8 +18,8 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
 /**
  * 상품 문의 목록의 게시판 목록·읽기 판정
  *
- * 이커머스 상품 상세 문의 탭은 게시판 쪽 리스너 `EcommerceInquiryHookListener::getByIds` 로 문의 글을 받는다. 1.3.3 까지는
- * 게시판 권한과 무관하게 제목·본문·답변·첨부가 나갔다. 1.3.4 에서:
+ * 이커머스 상품 상세 문의 탭은 게시판 쪽 리스너 `EcommerceInquiryHookListener::getByIds` 로 문의 글을 받는다. 1.3.2 까지는
+ * 게시판 권한과 무관하게 제목·본문·답변·첨부가 나갔다. 1.3.3 에서:
  * - 목록 보기(posts.list)가 없으면 `list_denied: true`, 제목 null, 본문·답변 null, 첨부 [].
  * - 목록은 있고 글 읽기(posts.read, 범위 포함)가 없으면 `content_hidden: true`, 제목은 남고 본문·답변 null, 첨부 [].
  * - 본인 문의는 권한과 무관하게 항상 보인다.
@@ -263,7 +263,7 @@ class InquiryListGateTest extends BoardTestCase
     }
 
     /**
-     * 기본 권한(목록+읽기)에서는 1.3.3 과 같은 값이 나간다 — 표식은 false.
+     * 기본 권한(목록+읽기)에서는 1.3.2 과 같은 값이 나간다 — 표식은 false.
      *
      * @scenario actor=member, list=granted, read=granted, access=allowed
      *

@@ -199,7 +199,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         // 관리자 그룹 라우트의 `{board_group}` 바인딩 — 권한 범위 메타(resource_route_key = board_group)와 같은 이름이라
-        // 권한 미들웨어가 그 그룹 행으로 범위를 판정한다(1.3.4)
+        // 권한 미들웨어가 그 그룹 행으로 범위를 판정한다(1.3.3)
         Route::model('board_group', BoardGroup::class);
 
         // 요청 처리에 끼어드는 부수효과는 활성일 때만 건다

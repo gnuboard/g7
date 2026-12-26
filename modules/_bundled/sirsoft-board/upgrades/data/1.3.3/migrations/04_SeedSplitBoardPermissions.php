@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\Upgrade\DataMigration;
@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 기존 게시판마다 1.3.4 의 새 권한 3종(목록 보기·답변글 작성·HTML 사용) 행을 만들고, 원본 권한과 같은 역할을 붙입니다.
+ * 기존 게시판마다 1.3.3 의 새 권한 3종(목록 보기·답변글 작성·HTML 사용) 행을 만들고, 원본 권한과 같은 역할을 붙입니다.
  *
- * 1.3.4 는 「게시글 조회(목록 및 상세)」 한 권한을 목록 보기(posts.list)와 글 읽기(posts.read)로 나누고, 답변글 작성
+ * 1.3.3 는 「게시글 조회(목록 및 상세)」 한 권한을 목록 보기(posts.list)와 글 읽기(posts.read)로 나누고, 답변글 작성
  * (posts.write-reply)·HTML 사용(posts.use-html) 권한을 더한다. 권한 행이 없거나 역할이 비어 있으면 판정이 거부되므로
  * (`User::hasPermission`), 기존 게시판은 업그레이드 직후 목록이 막히고 답변·HTML 이 막힌다. 이 스텝이 업그레이드 전과
  * 같은 동작이 되도록 채운다(이슈 수용 기준 「업그레이드 직후 접근 결과가 같다」).
@@ -24,16 +24,16 @@ use Illuminate\Support\Facades\Schema;
  * 모듈 업데이트의 선언 동기화나 게시판 저장이 이 스텝보다 먼저 빈 행을 만들 수 있어서다. 역할이 하나라도 붙어 있으면
  * 운영자가 조정한 것으로 보고 건드리지 않는다(재실행해도 변경 0건, idempotent). 원본 키가 비어 있으면 빈 채로 둔다(동작 동일).
  *
- * posts.read 는 뜻이 「글 읽기(상세)」로 좁아졌으므로 이름·설명도 1.3.4 문구로 고친다(역할 관리 화면 표시).
+ * posts.read 는 뜻이 「글 읽기(상세)」로 좁아졌으므로 이름·설명도 1.3.3 문구로 고친다(역할 관리 화면 표시).
  *
  * V-1 안전: Facades\DB/Schema + 코어 캐시 팩토리만 사용하고 Permission·Role·Board 모델과 config 를 참조하지 않는다.
- * 이름·설명은 1.3.4 시점 정의 동결본이다. 훅은 내지 않는다.
+ * 이름·설명은 1.3.3 시점 정의 동결본이다. 훅은 내지 않는다.
  */
 class SeedSplitBoardPermissions implements DataMigration
 {
     private const MODULE_IDENTIFIER = 'sirsoft-board';
 
-    /** 새 키 => [원본 키, 이름, 설명, 범위 메타(resource_route_key, owner_key)] — config/board.php 1.3.4 정의 동결본 */
+    /** 새 키 => [원본 키, 이름, 설명, 범위 메타(resource_route_key, owner_key)] — config/board.php 1.3.3 정의 동결본 */
     private const KEYS = [
         'posts.list' => [
             'posts.read',
@@ -55,12 +55,12 @@ class SeedSplitBoardPermissions implements DataMigration
         ],
     ];
 
-    /** posts.read 의 1.3.4 이름·설명 동결본 */
+    /** posts.read 의 1.3.3 이름·설명 동결본 */
     private const READ_NAME = ['ko' => '글 읽기', 'en' => 'Read Posts'];
 
     private const READ_DESCRIPTION = ['ko' => '게시글 상세(본문·첨부·댓글)를 봅니다', 'en' => 'View post details (body, attachments and comments)'];
 
-    /** 업그레이드 뒤 비울 게시판 캐시 태그 (1.3.4 동결본) */
+    /** 업그레이드 뒤 비울 게시판 캐시 태그 (1.3.3 동결본) */
     private const CACHE_TAGS = ['board-menu', 'board-list', 'board-posts', 'board-stats'];
 
     /**
@@ -83,7 +83,7 @@ class SeedSplitBoardPermissions implements DataMigration
     {
         foreach (['boards', 'permissions', 'roles', 'role_permissions'] as $table) {
             if (! Schema::hasTable($table)) {
-                $context->logger->warning("[board:1.3.4] {$table} 테이블 미존재 — 권한 분리 시드 스킵");
+                $context->logger->warning("[board:1.3.3] {$table} 테이블 미존재 — 권한 분리 시드 스킵");
 
                 return;
             }
@@ -185,9 +185,9 @@ class SeedSplitBoardPermissions implements DataMigration
         try {
             CacheDriverFactory::extension('module', self::MODULE_IDENTIFIER)->flushTags(self::CACHE_TAGS);
         } catch (\Throwable $e) {
-            $context->logger->warning('[board:1.3.4] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
+            $context->logger->warning('[board:1.3.3] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
         }
 
-        $context->logger->info("[board:1.3.4] 권한 분리 시드 완료: 권한 행 {$created}개 생성, 역할 연결 {$copied}건 복사, 글 읽기 문구 {$renamed}건 갱신");
+        $context->logger->info("[board:1.3.3] 권한 분리 시드 완료: 권한 행 {$created}개 생성, 역할 연결 {$copied}건 복사, 글 읽기 문구 {$renamed}건 갱신");
     }
 }

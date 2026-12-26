@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * 게시판 목록·글 상세의 회원 403 응답에 게시판 문구를 싣습니다 (계획 D18·S7).
  *
- * 라우트의 권한 미들웨어(`permission:`)는 코어 공통 문구(「접근 권한이 없습니다」)로 거부한다. 1.3.4 에서 목록 보기와 글 읽기가
+ * 라우트의 권한 미들웨어(`permission:`)는 코어 공통 문구(「접근 권한이 없습니다」)로 거부한다. 1.3.3 에서 목록 보기와 글 읽기가
  * 나뉘어 「목록은 보이는데 글은 열리지 않는」 회원이 생기므로, 상세 거부는 「글을 읽을 권한이 없습니다」
  * (`messages.permission.posts_read_denied`), 목록 거부는 `messages.permission.posts_list_denied` 로 바꾼다. 상세 거부 응답에는
  * 그 회원이 목록만 볼 수 있을 때(글 읽기 없음)만 `errors.list_only: true` 를 싣는다 — 화면이 둘째 줄 「이 게시판은 목록만 볼 수 있습니다.」를 그린다.

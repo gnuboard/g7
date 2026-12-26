@@ -366,7 +366,7 @@ class PostListQueryExtensionsTest extends BoardTestCase
         $this->hookNarrowToEn();
         $service = app(BoardService::class);
 
-        // 슬러그로 부르던 getBoardRecentPosts 는 1.3.4 에서 지웠다(호출처 없음). 게시판 ID 경로만 남는다.
+        // 슬러그로 부르던 getBoardRecentPosts 는 1.3.3 에서 지웠다(호출처 없음). 게시판 ID 경로만 남는다.
         $byId = array_column($service->getBoardRecentPostsById($this->board->id, 10, $this->board), 'category');
 
         $this->assertSame(['EN', 'EN', 'EN', 'EN'], $byId);

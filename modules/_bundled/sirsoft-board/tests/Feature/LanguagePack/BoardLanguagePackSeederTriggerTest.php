@@ -2,8 +2,8 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\LanguagePack;
 
-require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/03_SeedSplitBoardPermissions.php';
-require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/04_FillBoardPermissionTranslations.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/04_SeedSplitBoardPermissions.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/05_FillBoardPermissionTranslations.php';
 
 use App\Enums\LanguagePackScope;
 use App\Enums\LanguagePackSourceType;
@@ -15,8 +15,8 @@ use App\Models\Permission;
 use App\Providers\LanguagePackServiceProvider;
 use App\Services\LanguagePack\LanguagePackRegistry;
 use App\Services\LanguagePack\LanguagePackSeedInjector;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\FillBoardPermissionTranslations;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\SeedSplitBoardPermissions;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\FillBoardPermissionTranslations;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\SeedSplitBoardPermissions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -223,7 +223,7 @@ class BoardLanguagePackSeederTriggerTest extends ModuleTestCase
     /**
      * 언어팩을 이미 켜 둔 사이트가 모듈을 업데이트하면 권한 이름에 번역이 채워지는지 검증합니다.
      *
-     * 모듈 업데이트는 시더를 다시 돌리지 않고 03 스텝이 「글 읽기」를 한국어·영어로 다시 쓴다. 04 스텝이 그 뒤에 번역을 더한다.
+     * 모듈 업데이트는 시더를 다시 돌리지 않고 04 스텝이 「글 읽기」를 한국어·영어로 다시 쓴다. 05 스텝이 그 뒤에 번역을 더한다.
      *
      * @scenario entity=board_permissions,override=none
      *
@@ -241,7 +241,7 @@ class BoardLanguagePackSeederTriggerTest extends ModuleTestCase
             ->mapWithKeys(fn (Permission $p) => [substr($p->identifier, strlen("sirsoft-board.{$board->slug}")) => ['name' => $p->name, 'description' => $p->description]])
             ->all();
         $upgrade = function (): void {
-            $context = new UpgradeContext('1.3.3', '1.3.4', 'test', 'single');
+            $context = new UpgradeContext('1.3.2', '1.3.3', 'test', 'single');
             (new SeedSplitBoardPermissions)->run($context);
             (new FillBoardPermissionTranslations)->run($context);
         };

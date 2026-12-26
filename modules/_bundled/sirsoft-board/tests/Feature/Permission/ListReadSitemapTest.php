@@ -25,7 +25,7 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
  * 사이트맵은 비회원 관점 고정이다. 게시판 주소(`/board/{slug}`)는 비회원 목록 보기(`posts.list`), 글 주소(`/board/{slug}/{id}`)는
  * 비회원 글 읽기(`posts.read`)로 판정한다 — 비회원이 목록만 볼 수 있으면 게시판 주소만 실리고 글 주소는 0건이다.
  *
- * 결함 ⑫: 1.3.3 은 사이트맵 갱신 훅(`sirsoft-board.permissions.read_roles_changed`)을 `posts.read` 역할 변경에만 냈다.
+ * 결함 ⑫: 1.3.2 은 사이트맵 갱신 훅(`sirsoft-board.permissions.read_roles_changed`)을 `posts.read` 역할 변경에만 냈다.
  * 분리 뒤에는 목록 보기 역할이 바뀌어도 게시판 주소가 들고 나므로 `posts.list` 역할 변경에도 한 번 낸다(BoardPermissionService).
  *
  * @scenario board-list-read-split

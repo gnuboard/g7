@@ -11,18 +11,18 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
- * 이커머스가 1.4.3 미만이면 이 버전으로의 갱신을 멈춘다.
+ * 이커머스가 1.5.0 미만이면 이 버전으로의 갱신을 멈춘다.
  *
  * 배경:
  *
- * 이 버전의 환불 경로는 이커머스 1.4.3 에서 새로 생긴 결제 조회 계약 메서드(첫 세금 스냅숏 조회)와
+ * 이 버전의 환불 경로는 이커머스 1.5.0 에서 새로 생긴 결제 조회 계약 메서드(첫 세금 스냅숏 조회)와
  * 환불 결과 불명 표식을 쓴다. 그런데 플러그인 갱신 경로는 manifest 의 `dependencies` 버전을 다시
  * 검사하지 않는다(설치 때만 검사). 그래서 이커머스 갱신이 거절·실패한 채 이 플러그인만 올라가면,
  * 첫 부분취소에서 없는 메서드를 부르다가 500 으로 끝난다.
  *
  * 이 스텝은 다른 스텝보다 먼저 돌도록 파일명 앞에 `00_` 을 붙였다. 예외를 던지면 갱신
  * 경로가 플러그인 파일을 백업으로 되돌리고 버전 칸도 원래대로 둔다 — 이커머스를 먼저
- * 1.4.3 이상으로 올린 뒤 이 플러그인을 다시 갱신하면 된다.
+ * 1.5.0 이상으로 올린 뒤 이 플러그인을 다시 갱신하면 된다.
  *
  * 이커머스가 설치돼 있지 않으면 이 갱신이 만드는 문제가 아니므로 막지 않는다.
  *
@@ -32,7 +32,7 @@ use RuntimeException;
  *   - `Illuminate\Support\Facades\{DB,Schema}` 만 사용 (이전 버전에도 존재하던 표면)
  *   - Service / Manager / Repository 컨테이너 해석 없음
  */
-final class RequireEcommerce143 implements DataMigration
+final class RequireEcommerce150 implements DataMigration
 {
     /**
      * 이 플러그인 식별자 (로그·메시지용).
@@ -47,7 +47,7 @@ final class RequireEcommerce143 implements DataMigration
     /**
      * 이 버전이 요구하는 이커머스 최소 버전.
      */
-    private const MIN_VERSION = '1.4.3';
+    private const MIN_VERSION = '1.5.0';
 
     /**
      * 마이그레이션 식별자 (로그용).
@@ -56,7 +56,7 @@ final class RequireEcommerce143 implements DataMigration
      */
     public function name(): string
     {
-        return 'RequireEcommerce143';
+        return 'RequireEcommerce150';
     }
 
     /**
@@ -65,7 +65,7 @@ final class RequireEcommerce143 implements DataMigration
      * @param  UpgradeContext  $context  업그레이드 컨텍스트 (로거 등)
      * @return void 반환값 없음
      *
-     * @throws RuntimeException 이커머스가 1.4.3 미만일 때
+     * @throws RuntimeException 이커머스가 1.5.0 미만일 때
      */
     public function run(UpgradeContext $context): void
     {

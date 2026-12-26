@@ -99,7 +99,7 @@ class BoardSitemapContributor extends AbstractSitemapContributor
             ];
         }
 
-        // 그룹 메인 (1.3.4) — 사용 중이고 접근 제한이 없는 그룹만 싣는다. 제한 그룹은 비회원에게 열리지 않아
+        // 그룹 메인 (1.3.3) — 사용 중이고 접근 제한이 없는 그룹만 싣는다. 제한 그룹은 비회원에게 열리지 않아
         // (S2) 검색엔진에 알릴 주소가 아니다. 게시판 모음과 같은 토글을 따른다
         if ($seoBoards) {
             foreach ($this->boardGroupService->sitemapGroups() as $group) {
@@ -123,7 +123,7 @@ class BoardSitemapContributor extends AbstractSitemapContributor
         // 게시판의 목록·글 URL 이 실려 글의 존재와 ID 가 드러났다(전수조사 ②). 집합을 한 번만
         // 구해 게시판 스트림의 메모리 유계성을 깨지 않는다(게시판 수는 운영자가 만든 수만큼이다).
         $guestReadableBoardIds = $this->boardService->guestReadableActiveBoardIds();
-        // 게시판 주소는 비회원 목록 판정이다(1.3.4) — 목록만 공개한 게시판은 게시판 주소만 싣고 글 주소는 싣지 않는다
+        // 게시판 주소는 비회원 목록 판정이다(1.3.3) — 목록만 공개한 게시판은 게시판 주소만 싣고 글 주소는 싣지 않는다
         $guestListableBoardIds = $this->boardService->guestListableActiveBoards()
             ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
 

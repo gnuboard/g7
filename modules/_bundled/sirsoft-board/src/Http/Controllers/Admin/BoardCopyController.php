@@ -10,7 +10,7 @@ use Modules\Sirsoft\Board\Services\BoardCopyService;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * 게시판 글 포함 복사 컨트롤러 (1.3.4, 계획 C-2)
+ * 게시판 글 포함 복사 컨트롤러 (1.3.3, 계획 C-2)
  *
  * 복사 확인 창의 규모 조회, 관리자 게시판 목록의 진행·실패 작업 조회, 실패 띠 닫기를 맡는다. 복사 시작은 게시판 만들기
  * 요청(`copy_mode=with_posts`)이 한다.

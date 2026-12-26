@@ -1,7 +1,7 @@
 feature: 게시판 그룹 관리 — 만들기·고치기·순서·삭제·그룹 관리자 위임·일괄 적용
 
 description: |
-  게시판 모듈 1.3.4 가 더하는 「게시판 그룹」의 관리 축이다. 그룹을 만들면 그룹 관리자 역할
+  게시판 모듈 1.3.3 가 더하는 「게시판 그룹」의 관리 축이다. 그룹을 만들면 그룹 관리자 역할
   `sirsoft-board.groups.{slug}.admin` 이 함께 생기고, 그룹에 넣은 게시판의 권한 키 전부에 그 역할이 붙는다(S6).
   그룹 관리자는 자기 그룹 게시판만 관리하고(S7), 접근 명단·제한만 저장한다. 그룹 정보·그룹 관리자·게시판 소속(D3)은
   바꾸지 못한다. 권한 상한(S17)은 게시판 권한을 다 갖지 못한 액터의 관리자 지정을 막는다.
@@ -35,7 +35,7 @@ effects:
   - bulk_apply_group_target
   - activity_logs_written
   - access_rows_cleaned_on_member_role_delete
-  - upgrade_134_safe
+  - upgrade_133_safe
   - board_copy_keeps_group
   - module_cleanup_keeps_group_roles
   - group_admin_cannot_create_delete_copy_reorder
@@ -64,7 +64,7 @@ test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupEscalationTest.php
   - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupBoardsCardTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Inquiry/InquiryBoardGroupRestrictionTest.php
-  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade134Test.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade133BoardGroupTest.php
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-groups.test.ts
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-group-surfaces.test.ts
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/InquiryBoardGroupRestrictionTest.php

@@ -32,7 +32,7 @@ return [
 
     // Board operation messages
     'boards' => [
-        // 글 포함 복사(1.3.4)
+        // 글 포함 복사(1.3.3)
         'copy_with_posts_denied' => 'You cannot copy post data because you do not have full view permission on the source board',
         'copy_summary_retrieved' => 'Retrieved the size of the source board.',
         'copy_jobs_retrieved' => 'Retrieved board copy jobs.',
@@ -605,10 +605,10 @@ return [
         'board_group_managers' => 'Group admins',
     ],
     // Notification template editor "Available variables" descriptions — common: default per variable key, by_type: variables whose meaning differs for that notification. Missing keys fall back to the declared string.
-    // 알림 본문 가림(1.3.4 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    // 알림 본문 가림(1.3.3 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
     'notification_content_hidden' => '(The comment is not shown because you do not have permission to read the post.)',
 
-    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.4 S19)
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.3 S19)
     'notification_title_hidden' => 'a post',
 
     'notification_variables' => [

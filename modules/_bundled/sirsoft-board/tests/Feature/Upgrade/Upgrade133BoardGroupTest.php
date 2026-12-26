@@ -12,12 +12,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Sirsoft\Board\Tests\Concerns\BuildsBoardGroups;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
-use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_4;
+use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_3;
 
 /**
- * 1.3.4 업그레이드(게시판 그룹) — 스키마는 일반 마이그레이션, 권한·알림 정의는 코어 동기화가 넣는지 고정한다.
- * 1.3.4 업그레이드 스텝(`Upgrade_1_3_4`) 가운데 이 파일은 기존 게시판·그룹 관리자 역할에 알림 권한을 붙이는 01 만 다룬다(02·03 은
- * Upgrade134SplitPermissionTest, 04 는 BoardLanguagePackSeederTriggerTest) — 실제 스텝을 두 번 돌리는 시험은
+ * 1.3.3 업그레이드(게시판 그룹) — 스키마는 일반 마이그레이션, 권한·알림 정의는 코어 동기화가 넣는지 고정한다.
+ * 1.3.3 업그레이드 스텝(`Upgrade_1_3_3`) 가운데 이 파일은 기존 게시판·그룹 관리자 역할에 알림 권한을 붙이는 02 만 다룬다(03·04 는
+ * Upgrade133SplitPermissionTest, 05 는 BoardLanguagePackSeederTriggerTest) — 실제 스텝을 두 번 돌리는 시험은
  * BoardAdminNotificationPermissionTest 와 아래 `test_upgrade_step_runs_twice_without_side_effects` 가 맡는다.
  *
  * - 새 테이블·컬럼이 있고 기존 게시판은 `board_group_id = NULL`(그룹 없음)이다 — 수용 기준 1
@@ -25,7 +25,7 @@ use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_4;
  * - 새 글 알림 정의의 `relations` 에 `board_group_managers` 가 들어가고, 정의 동기화가 기존 행의 그 열을 덮는다(두 번 돌려도 같다)
  * - 그룹 관리자 역할은 모듈 동적 역할로 선언돼 모듈 정리가 지우지 않는다(⑤)
  */
-class Upgrade134Test extends ModuleTestCase
+class Upgrade133BoardGroupTest extends ModuleTestCase
 {
     use BuildsBoardGroups;
 
@@ -34,7 +34,7 @@ class Upgrade134Test extends ModuleTestCase
      *
      * @scenario surface=upgrade
      *
-     * @effects upgrade_134_safe
+     * @effects upgrade_133_safe
      *
      * @return void 반환값 없음
      */
@@ -54,7 +54,7 @@ class Upgrade134Test extends ModuleTestCase
      *
      * @scenario surface=upgrade
      *
-     * @effects upgrade_134_safe
+     * @effects upgrade_133_safe
      *
      * @return void 반환값 없음
      */
@@ -74,7 +74,7 @@ class Upgrade134Test extends ModuleTestCase
      *
      * @scenario surface=upgrade
      *
-     * @effects upgrade_134_safe
+     * @effects upgrade_133_safe
      *
      * @return void 반환값 없음
      */
@@ -87,7 +87,7 @@ class Upgrade134Test extends ModuleTestCase
         $payload = $definition + ['extension_type' => 'module', 'extension_identifier' => 'sirsoft-board'];
         $helper = app(NotificationSyncHelper::class);
 
-        // 1.3.3 사이트처럼 relations 가 board_managers 하나인 행에서 시작한다
+        // 1.3.2 사이트처럼 relations 가 board_managers 하나인 행에서 시작한다
         $row = $helper->syncDefinition($payload);
         DB::table('notification_definitions')->where('id', $row->id)->update(['relations' => json_encode(['board_managers'])]);
 
@@ -103,7 +103,7 @@ class Upgrade134Test extends ModuleTestCase
      *
      * @scenario surface=upgrade
      *
-     * @effects upgrade_134_safe
+     * @effects upgrade_133_safe
      *
      * @return void 반환값 없음
      */
@@ -117,11 +117,11 @@ class Upgrade134Test extends ModuleTestCase
     }
 
     /**
-     * 실제 1.3.4 업그레이드 스텝을 두 번 돌려도(같은 번호 강제 업데이트) 게시판·그룹 소속과 역할 권한 행 수가 첫 회와 같다.
+     * 실제 1.3.3 업그레이드 스텝을 두 번 돌려도(같은 번호 강제 업데이트) 게시판·그룹 소속과 역할 권한 행 수가 첫 회와 같다.
      *
      * @scenario surface=upgrade
      *
-     * @effects upgrade_134_safe
+     * @effects upgrade_133_safe
      *
      * @return void 반환값 없음
      */
@@ -137,9 +137,9 @@ class Upgrade134Test extends ModuleTestCase
             DB::table('board_groups')->count(),
         ];
 
-        (new Upgrade_1_3_4)->run(new UpgradeContext('1.3.3', '1.3.4', '1.3.4', 'extension-upgrade'));
+        (new Upgrade_1_3_3)->run(new UpgradeContext('1.3.2', '1.3.3', '1.3.3', 'extension-upgrade'));
         $first = $snapshot();
-        (new Upgrade_1_3_4)->run(new UpgradeContext('1.3.4', '1.3.4', '1.3.4', 'extension-upgrade'));
+        (new Upgrade_1_3_3)->run(new UpgradeContext('1.3.3', '1.3.3', '1.3.3', 'extension-upgrade'));
 
         $this->assertSame($first, $snapshot(), '두 번째 실행이 상태를 바꿨다');
         $this->assertSame($group->id, $first[1]);

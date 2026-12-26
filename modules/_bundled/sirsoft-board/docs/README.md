@@ -26,6 +26,6 @@
 
 | 문서 | 내용 |
 |---|---|
-| [board-groups.md](board-groups.md) | 게시판 그룹(1.3.4) — 운영자 안내·접근 판정 규칙·권한·알려진 한계 |
-| [permissions.md](permissions.md) | 게시판 권한 21개(1.3.4) — 목록 보기·글 읽기 판정표·답변 작성자 예외·HTML 사용·업그레이드·글 포함 복사·알려진 한계 |
+| [board-groups.md](board-groups.md) | 게시판 그룹(1.3.3) — 운영자 안내·접근 판정 규칙·권한·알려진 한계 |
+| [permissions.md](permissions.md) | 게시판 권한 21개(1.3.3) — 목록 보기·글 읽기 판정표·답변 작성자 예외·HTML 사용·업그레이드·글 포함 복사·알려진 한계 |
 | [sample-data.md](sample-data.md) | `--sample` 샘플 데이터 구성·데이터 규칙·재실행 시 정리 범위 |

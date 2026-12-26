@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\Upgrade\DataMigration;
 use App\Extension\UpgradeContext;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * 기존 게시판 관리자·그룹 관리자 역할에 사이트 알림 조회·읽음 처리 코어 권한을 붙입니다.
  *
- * 게시판 관리자는 새 글·신고 관리자 알림의 기본 수신자이고, 1.3.4 부터 그룹 관리자도 새 글 관리자 알림을 받을 수 있다. 그런데 두
+ * 게시판 관리자는 새 글·신고 관리자 알림의 기본 수신자이고, 1.3.3 부터 그룹 관리자도 새 글 관리자 알림을 받을 수 있다. 그런데 두
  * 역할에는 알림 목록·읽지 않은 수 API 가 요구하는 `core.notifications.read`(읽음 처리는 `core.notifications.update`)가 없어 종
  * 아이콘에서 볼 수 없었고, 관리자 화면을 열 때마다 알림 요청 두 건이 403 으로 끝났다. 새로 만드는 역할은 역할을 만드는 서비스가 붙인다.
  *
@@ -20,10 +20,10 @@ use Illuminate\Support\Facades\Schema;
  */
 class GrantNotificationPermissionsToBoardAdmins implements DataMigration
 {
-    /** 1.3.4 시점 대상 역할 식별자 패턴(LIKE) — 게시판 관리자·그룹 관리자 동결본 */
+    /** 1.3.3 시점 대상 역할 식별자 패턴(LIKE) — 게시판 관리자·그룹 관리자 동결본 */
     private const ROLE_PATTERNS = ['sirsoft-board.%.manager', 'sirsoft-board.groups.%.admin'];
 
-    /** 1.3.4 시점 부여 권한 동결본 */
+    /** 1.3.3 시점 부여 권한 동결본 */
     private const PERMISSIONS = ['core.notifications.read', 'core.notifications.update'];
 
     /**
@@ -45,14 +45,14 @@ class GrantNotificationPermissionsToBoardAdmins implements DataMigration
     public function run(UpgradeContext $context): void
     {
         if (! Schema::hasTable('permissions') || ! Schema::hasTable('roles') || ! Schema::hasTable('role_permissions')) {
-            $context->logger->warning('[board:1.3.4] 권한 테이블 미존재 — 알림 권한 부여 스킵');
+            $context->logger->warning('[board:1.3.3] 권한 테이블 미존재 — 알림 권한 부여 스킵');
 
             return;
         }
 
         $permissionIds = DB::table('permissions')->whereIn('identifier', self::PERMISSIONS)->pluck('id', 'identifier')->all();
         if ($permissionIds === []) {
-            $context->logger->warning('[board:1.3.4] 알림 권한 행이 없다 — 코어 권한 동기화를 확인하세요');
+            $context->logger->warning('[board:1.3.3] 알림 권한 행이 없다 — 코어 권한 동기화를 확인하세요');
 
             return;
         }
@@ -99,7 +99,7 @@ class GrantNotificationPermissionsToBoardAdmins implements DataMigration
                 }
             });
 
-        $context->logger->info("[board:1.3.4] 게시판·그룹 관리자 역할 알림 권한 부여 {$granted}건");
+        $context->logger->info("[board:1.3.3] 게시판·그룹 관리자 역할 알림 권한 부여 {$granted}건");
     }
 
     /**

@@ -52,7 +52,7 @@ class BoardFeedService
      */
     public function buildBoardFeed(string $slug): ?array
     {
-        // 채널은 비회원 목록 판정이다(1.3.4) — 항목 본문은 아래 renderItem 에서 비회원 글 읽기로 따로 판정한다
+        // 채널은 비회원 목록 판정이다(1.3.3) — 항목 본문은 아래 renderItem 에서 비회원 글 읽기로 따로 판정한다
         $board = $this->boardService->guestListableActiveBoards()->firstWhere('slug', $slug);
 
         // 없음·비활성·비회원 목록 권한 없음 → 집합에 없다. RSS 꺼짐도 같은 null 이다.
@@ -176,7 +176,7 @@ class BoardFeedService
                 'link' => BoardScreenUrl::post($board->slug, $post->id, absolute: true),
                 'guid' => $this->renderer->guidFor($board->slug, (int) $post->id),
                 'published_at' => $post->created_at,
-                // 본문은 비회원이 글을 읽을 수 있을 때만 싣는다(1.3.4 — 목록 보기만이면 설명 칸을 비운다)
+                // 본문은 비회원이 글을 읽을 수 있을 때만 싣는다(1.3.3 — 목록 보기만이면 설명 칸을 비운다)
                 'description' => $board->rss_include_content && BoardReadGate::guestCanRead($board)
                     ? $this->renderBody($post, $this->contentLength($board))
                     : null,

@@ -66,7 +66,7 @@ class BoardSitemapIndexTest extends ModuleTestCase
                 $guestRole->permissions()->syncWithoutDetaching([$permission->id]);
             }
             PermissionMiddleware::clearGuestRoleCache();
-            $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
+            $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
         }
 
         $this->listener = new SeoBoardCacheListener;

@@ -242,7 +242,7 @@ class PostController extends PublicBaseController
 
         $empty = ['prev' => null, 'next' => null];
 
-        // 이전/다음 글 제목은 목록 판정이다 — 글은 읽을 수 있어도 목록 보기 권한이 없으면 빈 쌍(1.3.4, S7)
+        // 이전/다음 글 제목은 목록 판정이다 — 글은 읽을 수 있어도 목록 보기 권한이 없으면 빈 쌍(1.3.3, S7)
         if (! BoardReadGate::canList($board)) {
             return $this->success('sirsoft-board::messages.posts.fetch_success', $empty);
         }

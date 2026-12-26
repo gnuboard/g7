@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * 게시판 글 포함 복사 작업 모델 (1.3.4, 계획 S14)
+ * 게시판 글 포함 복사 작업 모델 (1.3.3, 계획 S14)
  *
  * @property int $id
  * @property int|null $source_board_id
@@ -31,7 +31,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $finished_at
  * @property Carbon|null $dismissed_at
  *
- * @since 1.3.4
+ * @since 1.3.3
  */
 class BoardCopyJob extends Model
 {

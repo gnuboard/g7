@@ -275,7 +275,7 @@ return [
 
     // Post validation
     'post' => [
-        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
         'content_mode' => [
             'html_denied' => 'You do not have permission to use HTML',
         ],
@@ -428,7 +428,7 @@ return [
     ],
 
     'attributes' => [
-        // Board group (1.3.4)
+        // Board group (1.3.3)
         'board_group' => [
             'slug' => 'group address',
             'name' => 'group name',

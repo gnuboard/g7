@@ -305,7 +305,7 @@ class BoardController extends AdminBaseController
                     $copyData['permissions'] ?? []
                 );
 
-                // 복사 범위(1.3.4) — 확인 창에서 고른 값을 폼이 이어받는다. 글 포함 복사를 할 수 없는 액터(D23)는 「설정만」으로
+                // 복사 범위(1.3.3) — 확인 창에서 고른 값을 폼이 이어받는다. 글 포함 복사를 할 수 없는 액터(D23)는 「설정만」으로
                 // 내리고 폼의 라디오도 같은 값으로 잠근다(저장 요청은 이 값과 별개로 다시 판정한다)
                 $source = $this->boardService->getBoard((int) $request->copy_id);
                 $canCopyWithPosts = app(BoardCopyService::class)->canCopyWithPosts($source);
@@ -399,7 +399,7 @@ class BoardController extends AdminBaseController
                 $this->boardTypeService->getBoardTypes()
             );
 
-            // 게시판 그룹 선택지(1.3.4) — 사용 중·사용 안 함 모두(사용 안 함은 화면이 라벨에 표시), 「그룹 없음」은 화면이 첫 선택지로 둔다.
+            // 게시판 그룹 선택지(1.3.3) — 사용 중·사용 안 함 모두(사용 안 함은 화면이 라벨에 표시), 「그룹 없음」은 화면이 첫 선택지로 둔다.
             // 그룹 칸 변경은 board_groups.update 전체 범위만(D3) — 아니면 화면이 읽기 전용으로 그린다
             $groupService = app(BoardGroupService::class);
             $data['board_groups'] = $groupService->allOrdered()->map(fn ($group) => [

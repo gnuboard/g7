@@ -422,7 +422,7 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNull('deleted_at')
             ->whereNull('parent_id')
             ->where('status', 'published')
-            // 게시판 디렉터리의 내장 최근글도 목록과 같은 범위(본인만·소유역할)를 건다 — 제목만 싣는 행이라 목록 보기(posts.list, 1.3.4)
+            // 게시판 디렉터리의 내장 최근글도 목록과 같은 범위(본인만·소유역할)를 건다 — 제목만 싣는 행이라 목록 보기(posts.list, 1.3.3)
             ->when($board?->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.list"))
             ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
             ->orderBy('created_at', 'desc')

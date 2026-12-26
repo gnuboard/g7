@@ -82,7 +82,7 @@ class BodySearchVisibilityTest extends BoardTestCase
         parent::setUp();
 
         config(['scout.driver' => 'null']);
-        $this->grantUserRolePermissions(['posts.read', 'comments.read']); // 1.3.4 — 남의 댓글 발췌·검색은 댓글 조회도 본다
+        $this->grantUserRolePermissions(['posts.read', 'comments.read']); // 1.3.3 — 남의 댓글 발췌·검색은 댓글 조회도 본다
 
         DB::table('board_reactions')->delete();
         ReactionType::query()->delete();
@@ -295,7 +295,7 @@ class BodySearchVisibilityTest extends BoardTestCase
         foreach ([$this->member, $this->author] as $user) {
             $user->roles()->detach();
         }
-        // 1.3.4 — 목록 보기와 글 읽기가 나뉘었다. 「읽기 권한 없는 게시판」은 목록 보기만 있는 회원으로 만든다
+        // 1.3.3 — 목록 보기와 글 읽기가 나뉘었다. 「읽기 권한 없는 게시판」은 목록 보기만 있는 회원으로 만든다
         // (목록 보기도 없으면 내 반응 목록에서 행 자체가 빠진다 — 계획 D7)
         $this->splitMirrorPaused = true;
         $listOnly = Role::create(['identifier' => 'bsv_list_only', 'name' => ['ko' => '목록만', 'en' => 'list only'], 'is_active' => true]);

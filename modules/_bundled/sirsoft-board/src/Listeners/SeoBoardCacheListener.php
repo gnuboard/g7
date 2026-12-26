@@ -148,7 +148,7 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
-            // 게시판 그룹(1.3.4) — 그룹 이름·설명·제한·명단·순서·삭제가 바뀌면 그룹 메인과 게시판 모음의 구획이 달라진다
+            // 게시판 그룹(1.3.3) — 그룹 이름·설명·제한·명단·순서·삭제가 바뀌면 그룹 메인과 게시판 모음의 구획이 달라진다
             'sirsoft-board.group.after_create' => [
                 'method' => 'onGroupChange',
                 'priority' => 20,
@@ -211,7 +211,7 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
-            // 글 포함 복사(1.3.4)가 끝나 복사본이 폼에서 고른 활성 상태가 되면 게시판 주소 색인을 맞춘다
+            // 글 포함 복사(1.3.3)가 끝나 복사본이 폼에서 고른 활성 상태가 되면 게시판 주소 색인을 맞춘다
             'sirsoft-board.board.after_copy' => [
                 'method' => 'onBoardCopied',
                 'priority' => 20,
@@ -512,7 +512,7 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 게시판 그룹이 바뀌면 그룹 메인·게시판 모음(/boards)·홈·사이트맵의 SEO 캐시를 무효화합니다 (1.3.4).
+     * 게시판 그룹이 바뀌면 그룹 메인·게시판 모음(/boards)·홈·사이트맵의 SEO 캐시를 무효화합니다 (1.3.3).
      *
      * 그룹 이름·설명은 그룹 메인 머리와 게시판 모음의 구획 머리에, 제한·명단은 비회원(검색엔진)에게 보이는 게시판 범위에,
      * 순서는 구획 순서에 들어간다. 제한 그룹은 사이트맵에서 빠지므로 사이트맵도 다시 만든다.
@@ -546,7 +546,7 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 그룹 메인 주소의 사이트맵 증분 색인을 지금 그룹 상태에 맞춥니다 (1.3.4).
+     * 그룹 메인 주소의 사이트맵 증분 색인을 지금 그룹 상태에 맞춥니다 (1.3.3).
      *
      * 전체 재생성(BoardSitemapContributor)만 그룹 메인을 실으면, 그룹을 만들거나 제한을 켜고 끈 뒤
      * 다음 전체 재생성까지 사이트맵이 옛 상태로 남는다 — 게시판·글처럼 증분 색인을 같이 맞춘다.
@@ -736,7 +736,7 @@ class SeoBoardCacheListener implements HookListenerInterface
     /**
      * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 다시 평가합니다.
      *
-     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read`·`posts.list`(1.3.4) 가
+     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read`·`posts.list`(1.3.3) 가
      * 붙거나 떨어진 게시판만 다시 본다 — 역할 이름 변경 같은 무관한 수정에 전수 재평가를 걸지 않는다.
      * 여기서는 게시판 행 하나만 맞추고(저비용·동기), 그 게시판 글의 대량 재색인은
      * {@see SeoBoardRegenerateListener::onRolePermissionsSynced()}(큐)가 맡는다 — 게시판
@@ -759,7 +759,7 @@ class SeoBoardCacheListener implements HookListenerInterface
         $slugs = [];
 
         foreach ($changed as $identifier) {
-            // 게시판 주소는 목록 보기(posts.list), 글 주소는 글 읽기(posts.read)로 판정한다(1.3.4) — 둘 다 다시 본다(결함 ⑫)
+            // 게시판 주소는 목록 보기(posts.list), 글 주소는 글 읽기(posts.read)로 판정한다(1.3.3) — 둘 다 다시 본다(결함 ⑫)
             if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.(?:read|list)$/', (string) $identifier, $matches) === 1) {
                 $slugs[$matches[1]] = true;
             }
@@ -796,7 +796,7 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 게시판 복사(1.3.4)가 끝나면 복사본 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
+     * 게시판 복사(1.3.3)가 끝나면 복사본 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
      *
      * 훅은 복사가 끝난 뒤에 난다. 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
      *
@@ -863,7 +863,7 @@ class SeoBoardCacheListener implements HookListenerInterface
 
             $visible = (bool) ($board->is_active ?? false)
                 && (bool) g7_module_settings('sirsoft-board', 'seo.seo_board', true)
-                // 비회원이 목록을 볼 수 없는 게시판은 사이트맵에 싣지 않는다(게시판 주소는 목록 판정 — 1.3.4).
+                // 비회원이 목록을 볼 수 없는 게시판은 사이트맵에 싣지 않는다(게시판 주소는 목록 판정 — 1.3.3).
                 && BoardSitemapVisibility::listableByGuest((string) $board->slug);
 
             if ($visible) {

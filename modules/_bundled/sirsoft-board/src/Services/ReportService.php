@@ -1609,7 +1609,7 @@ class ReportService
 
         $bodyScope = null;
         if (trim((string) ($filters['search'] ?? '')) !== '') {
-            // 사본 본문 검색은 지금 그 글을 읽을 수 있는 게시판에서만 — 댓글 신고는 댓글 조회 권한도 본다(1.3.4 B-3 「본문 검색=읽기」)
+            // 사본 본문 검색은 지금 그 글을 읽을 수 있는 게시판에서만 — 댓글 신고는 댓글 조회 권한도 본다(1.3.3 B-3 「본문 검색=읽기」)
             $bodyScope = app(BoardService::class)->myListBodySearchScope();
             $filters['comment_body_board_ids'] = $this->boardRepository->all()
                 ->filter(fn ($board) => BoardReadGate::can($board, 'comments.read'))

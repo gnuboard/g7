@@ -68,7 +68,7 @@ class BoardSitemapGuestPermissionTest extends ModuleTestCase
         $this->memberOnlyPostId = $this->insertPost($this->memberOnlyBoard->id, '[사이트맵] 회원 전용 글');
 
         PermissionMiddleware::clearGuestRoleCache();
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
     }
 
     /**
@@ -89,7 +89,7 @@ class BoardSitemapGuestPermissionTest extends ModuleTestCase
             $role = Role::where('identifier', $identifier)->firstOrFail();
             $role->permissions()->syncWithoutDetaching([$permission->id]);
         }
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기를 업그레이드 규칙으로 맞춘다
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기를 업그레이드 규칙으로 맞춘다
     }
 
     /**

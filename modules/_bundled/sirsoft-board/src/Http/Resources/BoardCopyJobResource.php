@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Models\BoardCopyJob;
 
 /**
- * 게시판 글 포함 복사 작업 응답 (관리자 게시판 목록의 「복사 중 n/N」 배지·실패 띠, 1.3.4)
+ * 게시판 글 포함 복사 작업 응답 (관리자 게시판 목록의 「복사 중 n/N」 배지·실패 띠, 1.3.3)
  *
  * @mixin BoardCopyJob
  */

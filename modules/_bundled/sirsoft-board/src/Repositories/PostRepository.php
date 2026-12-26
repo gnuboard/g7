@@ -250,7 +250,7 @@ class PostRepository implements PostRepositoryInterface
         // 코어 헬퍼를 거쳐야 BOOLEAN MODE 연산자(+ - * " 등) 입력이 500 이 되지 않는다.
         if ($searchField === 'all' || $searchField === 'title_content') {
             if ($scope->bodyDenied) {
-                // 글 읽기 권한이 없는 열람자(목록 보기만) — 본문으로는 찾지 못하고 제목으로만 찾는다(1.3.4 S9)
+                // 글 읽기 권한이 없는 열람자(목록 보기만) — 본문으로는 찾지 못하고 제목으로만 찾는다(1.3.3 S9)
                 $q->orWhere('title', 'like', "%{$likeKeyword}%");
             } elseif ($scope->isUnrestricted()) {
                 KeywordSearch::apply($q, ['title', 'content'], $rawKeyword, 'or');
@@ -2075,7 +2075,7 @@ class PostRepository implements PostRepositoryInterface
             // (블라인드 글도 동일: 상세·목록 어느 경로에서도 본문이 나가지 않는다.)
             // 열람자 미상($viewerId === null)이면 비밀글은 전부 가린다(fail-closed).
             // 글 읽기 범위(본인 글만·소유역할) 밖인 남의 글도 본문을 비운다 — 상세가 403 인 글의 본문이
-            // 마이페이지로 나가지 않게 한다(1.3.4 B-4, 상세·첨부·댓글과 같은 범위 판정)
+            // 마이페이지로 나가지 않게 한다(1.3.3 B-4, 상세·첨부·댓글과 같은 범위 판정)
             $hideContent = ((bool) $post->is_secret && (int) $post->user_id !== $viewerId)
                 || $post->status === PostStatus::Blinded
                 || ($post->board !== null && ! BoardReadScope::allowsItem((string) $post->board->slug, $post->user_id !== null ? (int) $post->user_id : null));
@@ -2228,7 +2228,7 @@ class PostRepository implements PostRepositoryInterface
 
         $this->applyCrossBoardReadScope($query, $readScope);
 
-        // 글 읽기 권한이 없는 게시판(목록 보기만)의 글은 제목으로만 건다(1.3.4 S9).
+        // 글 읽기 권한이 없는 게시판(목록 보기만)의 글은 제목으로만 건다(1.3.3 S9).
         // 글 읽기 범위가 목록 범위보다 좁은 게시판(읽기=본인 글만·소유역할)은 그 범위 밖 글도 제목으로만 건다 —
         // 본문으로 걸리면 읽을 수 없는 글의 본문을 추측할 수 있다(S9·S3)
         $titleOnly = array_map('intval', $readScope['title_only'] ?? []);

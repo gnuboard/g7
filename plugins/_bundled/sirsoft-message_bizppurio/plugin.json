@@ -19,7 +19,7 @@
     "integrations": {
         "modules": {
             "sirsoft-board": "*",
-            "sirsoft-ecommerce": ">=1.4.3"
+            "sirsoft-ecommerce": ">=1.5.0"
         }
     },
     "github_url": "https://github.com/gnuboard/g7-plugin-sirsoft-message_bizppurio",

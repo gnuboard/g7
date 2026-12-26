@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * 새 쓰기 라우트가 빠지지 않게 `Security/InactiveBoardWriteLedgerTest` 가 라우트 테이블 전수로 막는다.
  *
- * @since 1.3.4
+ * @since 1.3.3
  */
 class EnsureBoardActive
 {

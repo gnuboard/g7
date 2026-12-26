@@ -9,7 +9,7 @@ use Modules\Sirsoft\Board\Models\BoardCopyJob;
 /**
  * 게시판 글 포함 복사 작업 저장소 인터페이스
  *
- * @since 1.3.4
+ * @since 1.3.3
  */
 interface BoardCopyJobRepositoryInterface
 {

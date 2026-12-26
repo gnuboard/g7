@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\Helpers\FilePermissionHelper;
 use App\Extension\Upgrade\DataMigration;
@@ -9,15 +9,15 @@ use App\Support\ExtensionStoragePath;
 use Illuminate\Support\Facades\File;
 
 /**
- * 저장된 게시판 기본 권한 설정에 1.3.4 의 새 권한 3종 기본값을 기입합니다.
+ * 저장된 게시판 기본 권한 설정에 1.3.3 의 새 권한 3종 기본값을 기입합니다.
  *
- * 1.3.4 는 게시판 사용자 권한에 목록 보기(posts.list)·답변글 작성(posts.write-reply)·HTML 사용(posts.use-html)을 더한다.
+ * 1.3.3 는 게시판 사용자 권한에 목록 보기(posts.list)·답변글 작성(posts.write-reply)·HTML 사용(posts.use-html)을 더한다.
  * 신규 설치는 config/settings/defaults.json 이 기본값을 갖지만, 기존 설치본은 basic_defaults.json 이 default_board_permissions 를
  * 통째로 저장하고 있어 defaults 병합(카테고리 1단계 array_merge)이 새 키를 채우지 못한다. 그대로 두면 업그레이드 뒤 새로 만드는
  * 게시판의 새 권한에 아무 역할도 붙지 않아 목록이 막힌다.
  *
  * 값은 저장된 원본 키에서 복사한다 — 목록 보기는 글 읽기(posts.read), 나머지 둘은 글쓰기(posts.write). 운영자가 원본 키를 고쳐 두었으면
- * 그 값이 그대로 따라온다(「지금과 같은 동작」, 계획 S5). 원본 키가 저장돼 있지 않으면 1.3.4 시점 기본값을 쓴다.
+ * 그 값이 그대로 따라온다(「지금과 같은 동작」, 계획 S5). 원본 키가 저장돼 있지 않으면 1.3.3 시점 기본값을 쓴다.
  *
  * 이미 키가 있으면(운영자가 조정했거나 재실행) 건드리지 않는다(idempotent). 파일이 없으면 신규 설치이므로 스킵한다.
  *
@@ -28,7 +28,7 @@ class BackfillSplitPermissionDefaults implements DataMigration
     private const MODULE_IDENTIFIER = 'sirsoft-board';
 
     /**
-     * 새 키 => [원본 키, 끼워 넣을 기준 키(그 키 «앞» 또는 «뒤»), 위치, 원본이 없을 때 쓰는 1.3.4 기본값(동결)]
+     * 새 키 => [원본 키, 끼워 넣을 기준 키(그 키 «앞» 또는 «뒤»), 위치, 원본이 없을 때 쓰는 1.3.3 기본값(동결)]
      *
      * 위치는 권한 탭 정렬(config/board.php 정의 순서)과 맞춘다.
      */
@@ -59,7 +59,7 @@ class BackfillSplitPermissionDefaults implements DataMigration
         $path = ExtensionStoragePath::module(self::MODULE_IDENTIFIER, 'settings').'/basic_defaults.json';
 
         if (! File::exists($path)) {
-            $context->logger->info('[board:1.3.4] basic_defaults.json 미존재 — 새 기본 권한 백필 스킵');
+            $context->logger->info('[board:1.3.3] basic_defaults.json 미존재 — 새 기본 권한 백필 스킵');
 
             return;
         }
@@ -67,7 +67,7 @@ class BackfillSplitPermissionDefaults implements DataMigration
         $settings = json_decode((string) File::get($path), true);
 
         if (! is_array($settings) || ! isset($settings['default_board_permissions']) || ! is_array($settings['default_board_permissions'])) {
-            $context->logger->info('[board:1.3.4] default_board_permissions 미저장 — 새 기본 권한 백필 스킵');
+            $context->logger->info('[board:1.3.3] default_board_permissions 미저장 — 새 기본 권한 백필 스킵');
 
             return;
         }
@@ -86,7 +86,7 @@ class BackfillSplitPermissionDefaults implements DataMigration
         }
 
         if ($added === []) {
-            $context->logger->info('[board:1.3.4] 새 기본 권한 이미 기입됨 — 스킵 (idempotent)');
+            $context->logger->info('[board:1.3.3] 새 기본 권한 이미 기입됨 — 스킵 (idempotent)');
 
             return;
         }
@@ -97,7 +97,7 @@ class BackfillSplitPermissionDefaults implements DataMigration
         // sudo 코어 업데이트 경로에서 root 로 실행되면 파일이 root 소유로 남는다 — 부모 소유권 상속
         FilePermissionHelper::inheritOwnershipFromParent($path);
 
-        $context->logger->info('[board:1.3.4] 새 기본 권한 백필 완료 ('.implode(', ', $added).')');
+        $context->logger->info('[board:1.3.3] 새 기본 권한 백필 완료 ('.implode(', ', $added).')');
     }
 
     /**

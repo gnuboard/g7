@@ -409,7 +409,7 @@ class LanguageBoardListener implements HookListenerInterface
 이커머스가 필터 훅 `sirsoft-ecommerce.inquiry.ensure_board` 로 상품 문의 게시판을 요청하면 `EcommerceInquiryHookListener::ensureBoard` 가 답합니다.
 주소 이름 `product-inquiry` 게시판이 있으면 그대로 쓰고, 없으면 `ProductInquiryBoardDefinition` 의 정의(비밀글 전용, 답변 1단)로 만듭니다.
 앞선 리스너가 이미 주소 이름을 돌려줬으면 건드리지 않고, 만들지 못하면 예외 대신 `null` 로 답합니다. 샘플 시더도 같은 정의를 씁니다.
-### 게시판 그룹 훅 (1.3.4)
+### 게시판 그룹 훅 (1.3.3)
 
 - 액션: `sirsoft-board.group.before_create|after_create|before_update|after_update|before_delete|after_delete|after_access_change|after_admins_change|after_reorder`, `sirsoft-board.board.after_group_change($board, ?int $oldGroupId, ?int $newGroupId)`.
 - 필터: `sirsoft-board.group.create_validation_rules|update_validation_rules|filter_create_data|filter_update_data|filter_public_result`.
@@ -691,7 +691,7 @@ Post CRUD 를 재사용하는 위임 지점입니다 — 이커머스가 훅을 
 - 글을 저장소에서 영구 삭제하는 경로를 새로 만들면 행을 지우기 전에 `PostFields::purgeMany()` 와 `GuestAuthorFields::purgeMany()` 를 부릅니다. 값 테이블은 글 번호로만 찾을 수 있습니다.
 - 게시판 ID 목록은 요청마다 한 번만 읽습니다(집합 등록소는 요청 범위입니다).
 
-### 게시판 복사 (1.3.4)
+### 게시판 복사 (1.3.3)
 
 관리자 게시판 목록의 [복사]는 「설정만」과 「설정과 글 데이터」 중 하나로 새 게시판을 만듭니다. 창구는 `Services\BoardCopyService` 이고,
 글 데이터는 큐 작업 `Jobs\CopyBoardPostsJob` 이 원글 묶음 50개씩 `PostRelocationService::copyForBoardClone()` 으로 옮깁니다.

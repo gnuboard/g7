@@ -19,7 +19,7 @@ use Modules\Sirsoft\Board\Models\Post;
  * 관리자 유형 키(`admin.*`)는 그룹 접근 제한을 받지 않는다 — 관리자 화면은 운영자의 영역이고 관리자 유형 키를 가진
  * 역할은 운영자가 명시적으로 준 것이다.
  *
- * 목록과 읽기는 1.3.4 에서 나뉘었다 — 게시판 이름·글 제목처럼 목록에 보이는 것은 {@see canList}(`posts.list`),
+ * 목록과 읽기는 1.3.3 에서 나뉘었다 — 게시판 이름·글 제목처럼 목록에 보이는 것은 {@see canList}(`posts.list`),
  * 본문·미리보기·썸네일·첨부·댓글처럼 글을 열어야 보이는 것은 {@see canRead}(`posts.read`)·{@see canReadBodyOf} 로 판정한다.
  *
  * 게시판 읽기·쓰기 판정을 새로 만들면 이 클래스를 쓴다. `PermissionHelper::check()` 에 `.posts.read`·`.comments.read`·

@@ -30,7 +30,7 @@ final class PostBodySearchScope
      * @param  bool|array<int, int>  $secretBoards  비밀글 본문까지 걸려도 되는 게시판 (true = 조회하는 게시판 전부)
      * @param  bool|array<int, int>  $blindedBoards  블라인드·삭제된 글의 본문까지 걸려도 되는 게시판 (true = 조회하는 게시판 전부)
      * @param  array{full: array<int, int>, self: array<int, int>, role: array<int, int>, role_ids: array<int, int>}|null  $readScope  글을 읽을 수 있는 게시판 명세 (BoardReadScope::resolve(), null = 호출 경로가 이미 읽기 권한을 봤다)
-     * @param  bool  $bodyDenied  글 읽기 권한이 없는 열람자인지 (게시판 안 검색 — 목록 보기만 있으면 제목·작성자로만 찾는다, 1.3.4 S9)
+     * @param  bool  $bodyDenied  글 읽기 권한이 없는 열람자인지 (게시판 안 검색 — 목록 보기만 있으면 제목·작성자로만 찾는다, 1.3.3 S9)
      * @param  array{full: array<int, int>, self: array<int, int>, role: array<int, int>, role_ids: array<int, int>}|null  $commentScope  댓글을 볼 수 있는 게시판 명세 (BoardReadScope::resolve(…, 'comments.read'), null = 보지 않는다)
      */
     public function __construct(
@@ -73,7 +73,7 @@ final class PostBodySearchScope
      * 읽을 수 있는 게시판(읽기 범위 포함)의 열린 글만 남깁니다 (내 글은 따로 다룬다).
      *
      * 목록 범위보다 읽기 범위가 좁은 역할(목록 전체·읽기 본인만)이 남의 글을 본문으로 맞혀 보지 못하게,
-     * 제목+내용 검색의 「본문까지 걸리는 글」 갈래가 이 조건을 쓴다(1.3.4 S9).
+     * 제목+내용 검색의 「본문까지 걸리는 글」 갈래가 이 조건을 쓴다(1.3.3 S9).
      *
      * @param  Builder  $query  대상 쿼리
      * @param  string  $prefix  컬럼 접두 (`테이블명.` — 조인·하위 쿼리용)
@@ -214,7 +214,7 @@ final class PostBodySearchScope
      * 글 읽기 권한(범위 포함)으로 읽을 수 있는 게시판의 글과 내 글만 남깁니다 — 글의 공개 상태는 보지 않습니다.
      *
      * 신고 사본처럼 글 밖에 남은 본문을 찾을 때 쓴다. 사본은 신고 당시 본 내용이라 비밀·블라인드 판정은 따로 하고,
-     * 「지금 그 게시판의 글을 읽을 수 있는가」만 여기서 본다(1.3.4 B-3 마이페이지 「본문 검색=읽기」).
+     * 「지금 그 게시판의 글을 읽을 수 있는가」만 여기서 본다(1.3.3 B-3 마이페이지 「본문 검색=읽기」).
      *
      * @param  Builder  $query  글 쿼리
      * @param  string  $prefix  컬럼 접두 (`테이블명.` — 하위 쿼리용)
@@ -239,7 +239,7 @@ final class PostBodySearchScope
      * 글 읽기 권한이 있는 게시판의 글만 남깁니다 — 범위(전체·본인만·소유역할)는 보지 않습니다.
      *
      * 「내 글」 예외는 내가 쓴 본문을 찾게 하려는 것이라, 내 글에 달린 **남의 댓글**까지 열면 읽기 권한이 없는 게시판의 댓글을
-     * 낱말로 맞혀 볼 수 있다. 댓글 본문 검색은 이 조건을 함께 건다(1.3.4 B-3 「본문 검색=읽기」 — 발췌의 canOpen 과 같은 기준).
+     * 낱말로 맞혀 볼 수 있다. 댓글 본문 검색은 이 조건을 함께 건다(1.3.3 B-3 「본문 검색=읽기」 — 발췌의 canOpen 과 같은 기준).
      *
      * @param  Builder  $query  글 쿼리
      * @param  string  $prefix  컬럼 접두 (`테이블명.` — 하위 쿼리용)

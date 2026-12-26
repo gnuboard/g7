@@ -132,7 +132,7 @@
 조각이 그리며 이 모듈은 회원 폼에 조각을 넣지 않습니다. 항목 이름과 안내 문구는 `src/lang/{언어}/fields.php` 에 있고
 선언이 그 파일을 직접 읽습니다.
 
-**그룹 접근 판정(1.3.4)**: 게시판이 접근 제한 그룹에 들어 있으면 읽기 판정은 `Support\BoardReadGate::can()` →
+**그룹 접근 판정(1.3.3)**: 게시판이 접근 제한 그룹에 들어 있으면 읽기 판정은 `Support\BoardReadGate::can()` →
 게시판 권한(`sirsoft-board.{slug}.posts.read` 등) **그리고** `Support\BoardGroupAccess::allows()`(명단 역할·회원) 둘 다를 본다.
 최고 관리자·그룹 관리자(`sirsoft-board.groups.{slug}.admin` 역할)·게시판 관리자·스텝은 명단을 건너뛰고, 비회원은 제한 그룹을 통과하지 못한다.
 게시판 하나를 보는 경로는 `EnsureBoardGroupAccess` 미들웨어가, 여러 게시판을 모으는 경로(게시판 모음·최근글·인기글·새글·검색·RSS·사이트맵·마이페이지)는
@@ -203,8 +203,8 @@ CRUD 흐름 자체를 **자기 도메인으로 대체**하는 가장 무거운 �
 - [ ] 새 `.g7.html` 을 만들었다면 저작 트랙 종료 게이트(`LayoutMarkup` PHPUnit 스위트)의 코퍼스 목록에 등재하고, 파일 헤더·데이터소스·모달·액션 블록 주석(S21, `docs/frontend/layout-markup.md` §10.5)을 채운다 — 굽기·왕복이 초록이어도 이 스위트만 미등재·미주석을 잡는다(2026-09-26 develop-7.1.0 1차 병합 판독: 게시판 개인정보 조치 창이 미등재·미주석으로 들어왔다).
 - [ ] 게시판 이름·글 제목처럼 입력값을 그리는 관리자 화면 글은 넘침을 막는다 — 단추·배지와 같은 flex 줄의 글은 감싼 칸 `board:min-w-0` + 글 `board:min-w-0 board:wrap-anywhere`, 카드의 한 줄 요약(게시판 · 작성자 · 시각)은 `board:truncate`. `.admin_layout_root` 가 `overflow-hidden` 이라 문서 넘침은 늘 0 이므로 `#right_content_area` 초과분으로 잰다 (공개 #143)
 - [ ] 수정 라우트와 등록 라우트가 한 레이아웃을 공유하는 폼(`admin_board_form`·`admin_board_post_form`)은 생성 조건 `init_actions` 에서 `form: null` 로 직전 레코드를 비우고, 생성 모드에서도 폼을 채우는 데이터소스(`boards` form-data·`form_data`)의 `initLocal` 은 `{"_merge":"replace","form":"{{data}}"}` 맵으로 둔다 — 문자열형 `initLocal` 은 엔진이 기존 form 과 깊은 병합해 직전 글의 id·게시판 다국어 이름이 등록 폼에 남는다(트러블슈팅 state-global 사례 7)
-- [ ] 게시판 읽기·쓰기 판정을 새로 만들면 `Support\BoardReadGate` 를 쓴다(게시판 권한과 그룹 명단의 AND, 1.3.4). 사용자 `{slug}` 라우트에는 `EnsureBoardGroupAccess` 가 붙는다 — 미들웨어 대상(targets)에서 빠진 새 라우트는 원장 테스트(`tests/Feature/Security/BoardGroupGateLedgerTest.php`)가 막는다. 코어 `hasPermission` 에는 결과 필터 훅이 없어 그룹 명단은 이 게이트로만 반영된다. 관리자 쓰기의 그룹 능력(관리자 지정·명단·소속 그룹 변경)은 라우트의 `EnsureBoardGroupActorAbility:{능력}` 이 본다
-- [ ] 글 제목 노출은 `BoardReadGate::canList`, 본문 노출은 `canRead`/`canReadBodyOf` 로 판정한다(1.3.4 목록 보기·글 읽기 분리). 게시판 권한 키를 더하면 능력 값 맵(`BoardResource` abilities)·업그레이드 백필(권한 행과 저장된 기본 권한)·`config/settings/defaults.json` 을 함께 고치고, 시험 기반 클래스의 업그레이드 비추기 규칙(`ModuleTestCase::SPLIT_MIRROR`)도 맞춘다
+- [ ] 게시판 읽기·쓰기 판정을 새로 만들면 `Support\BoardReadGate` 를 쓴다(게시판 권한과 그룹 명단의 AND, 1.3.3). 사용자 `{slug}` 라우트에는 `EnsureBoardGroupAccess` 가 붙는다 — 미들웨어 대상(targets)에서 빠진 새 라우트는 원장 테스트(`tests/Feature/Security/BoardGroupGateLedgerTest.php`)가 막는다. 코어 `hasPermission` 에는 결과 필터 훅이 없어 그룹 명단은 이 게이트로만 반영된다. 관리자 쓰기의 그룹 능력(관리자 지정·명단·소속 그룹 변경)은 라우트의 `EnsureBoardGroupActorAbility:{능력}` 이 본다
+- [ ] 글 제목 노출은 `BoardReadGate::canList`, 본문 노출은 `canRead`/`canReadBodyOf` 로 판정한다(1.3.3 목록 보기·글 읽기 분리). 게시판 권한 키를 더하면 능력 값 맵(`BoardResource` abilities)·업그레이드 백필(권한 행과 저장된 기본 권한)·`config/settings/defaults.json` 을 함께 고치고, 시험 기반 클래스의 업그레이드 비추기 규칙(`ModuleTestCase::SPLIT_MIRROR`)도 맞춘다
 - [ ] 금지 키워드 판정은 코어 `App\Rules\ForbiddenWords::firstMatch()` 가 한다(`BlockedKeywordsRule` 은 게시판 문구만 입힌다, 코어 7.2.0) — 막는 기준을 바꾸려면 코어 규칙의 다른 호출처(회원 닉네임 금지어)까지 함께 본다. 게시판만 다르게 막아야 하면 이 규칙 안에서 따로 구현하지 말고 코어 규칙에 선택 인자를 더한다
 - [ ] 사람이 입력했거나 바깥에서 받은 값(글 제목·본문·작성자 이름·신고 내용 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 

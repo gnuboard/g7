@@ -15,14 +15,14 @@ use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Tests\Concerns\BuildsBoardGroups;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
-use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_4;
+use Modules\Sirsoft\Board\Upgrades\Upgrade_1_3_3;
 
 /**
  * 게시판 관리자·그룹 관리자 역할의 사이트 알림 권한(관리자 화면 알림 API 403 회귀).
  *
  * 두 역할은 관리자 알림(새 글 관리자 알림 등)을 받는데, 알림 목록·읽지 않은 수 API 가 요구하는 `core.notifications.read`
  * (읽음 처리 `core.notifications.update`)가 없어 종 아이콘에서 볼 수 없었고 관리자 화면마다 알림 요청 두 건이 403 이었다.
- * 새 역할은 역할을 만드는 서비스가, 기존 역할은 1.3.4 업그레이드 단계가 붙인다. 운영자가 직접 조정한 기록은 존중한다.
+ * 새 역할은 역할을 만드는 서비스가, 기존 역할은 1.3.3 업그레이드 단계가 붙인다. 운영자가 직접 조정한 기록은 존중한다.
  */
 class BoardAdminNotificationPermissionTest extends ModuleTestCase
 {
@@ -108,7 +108,7 @@ class BoardAdminNotificationPermissionTest extends ModuleTestCase
     }
 
     /**
-     * 기존 사이트 — 1.3.4 업그레이드 단계가 예전 게시판 관리자·그룹 관리자 역할에 붙이고, 두 번 돌려도 한 번만 붙는다.
+     * 기존 사이트 — 1.3.3 업그레이드 단계가 예전 게시판 관리자·그룹 관리자 역할에 붙이고, 두 번 돌려도 한 번만 붙는다.
      * 운영자가 역할 관리에서 직접 조정한 권한은 다시 붙이지 않는다.
      *
      * @scenario surface=upgrade
@@ -119,7 +119,7 @@ class BoardAdminNotificationPermissionTest extends ModuleTestCase
      */
     public function test_upgrade_grants_to_existing_roles_once_and_respects_overrides(): void
     {
-        $this->assertArrayHasKey('1.3.4', app(ModuleManager::class)->getModule('sirsoft-board')->upgrades());
+        $this->assertArrayHasKey('1.3.3', app(ModuleManager::class)->getModule('sirsoft-board')->upgrades());
 
         $legacy = Role::create(['identifier' => 'sirsoft-board.gr941-legacy.manager', 'name' => ['ko' => '예전 관리자', 'en' => 'Legacy'], 'is_active' => true]);
         $tuned = Role::create(['identifier' => 'sirsoft-board.gr941-tuned.manager', 'name' => ['ko' => '조정한 관리자', 'en' => 'Tuned'], 'is_active' => true]);
@@ -130,7 +130,7 @@ class BoardAdminNotificationPermissionTest extends ModuleTestCase
         $unrelated = Role::create(['identifier' => 'gr941-unrelated', 'name' => ['ko' => '무관', 'en' => 'Unrelated'], 'is_active' => true]);
 
         foreach ([1, 2] as $round) {
-            (new Upgrade_1_3_4)->run(new UpgradeContext('1.3.3', '1.3.4', '1.3.4', 'extension-upgrade'));
+            (new Upgrade_1_3_3)->run(new UpgradeContext('1.3.2', '1.3.3', '1.3.3', 'extension-upgrade'));
 
             $this->assertSame(self::PERMISSIONS, $this->notificationPermissionsOf('sirsoft-board.gr941-legacy.manager'), "{$round}회차");
             $this->assertSame(self::PERMISSIONS, $this->notificationPermissionsOf($group->adminRoleIdentifier()), "{$round}회차");

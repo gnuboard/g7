@@ -2,7 +2,7 @@ feature: 게시판 서비스 계층의 권한 범위(본인만·소유역할) �
 
 description: |
   게시판 라우트는 {slug}·{id} 를 써서 권한 미들웨어의 범위 검사가 건너뛰어지므로, 서비스(PostService·CommentService·
-  BoardService)가 목록·상세·댓글 목록에 범위를 다시 곱한다. 1.3.4 부터 목록의 범위는 목록 보기(posts.list),
+  BoardService)가 목록·상세·댓글 목록에 범위를 다시 곱한다. 1.3.3 부터 목록의 범위는 목록 보기(posts.list),
   상세·댓글의 범위는 글 읽기(posts.read)가 정한다.
 
 axes:

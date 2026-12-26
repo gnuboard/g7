@@ -1,13 +1,13 @@
 # Board Groups API 레퍼런스
 
-> **소유**: module `sirsoft-board` · **생성**: 손으로 작성(1.3.4) — 실측 예시는 `php artisan api:docgen --scope=module:sirsoft-board --examples-only` 로 채운다. @generated 블록은 재생성 시 갱신되며, 사람이 작성한 설명은 보존됩니다.
+> **소유**: module `sirsoft-board` · **생성**: 손으로 작성(1.3.3) — 실측 예시는 `php artisan api:docgen --scope=module:sirsoft-board --examples-only` 로 채운다. @generated 블록은 재생성 시 갱신되며, 사람이 작성한 설명은 보존됩니다.
 
 ---
 
 ## TL;DR (5초 요약)
 
 ```text
-1. 게시판 그룹(1.3.4) 관리자 API 10개 — 목록·폼 메타·만들기·순서·상세·수정·접근 명단·그룹 관리자·삭제 미리보기·삭제
+1. 게시판 그룹(1.3.3) 관리자 API 10개 — 목록·폼 메타·만들기·순서·상세·수정·접근 명단·그룹 관리자·삭제 미리보기·삭제
 2. 권한: sirsoft-board.board_groups.{read|create|update|delete}. 그룹 관리자는 read 를 「본인만」 범위로 받고 자기 그룹까지 넓혀진다
 3. 접근 명단 저장(PUT /{id}/access)은 read 권한 + 그 그룹 관리 가능 여부(요청 authorize)로 연다 — 그룹 관리자가 쓰는 길이다
 4. 접근 제한 켜기·제한 그룹으로 옮기기는 다른 확장 필터(sirsoft-board.group.filter_restriction_block_reason)가 사유를 주면 422

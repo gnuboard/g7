@@ -493,7 +493,7 @@ abstract class ModuleTestCase extends TestCase
     }
 
     /**
-     * 1.3.4 에서 「게시글 조회」가 목록 보기(posts.list)와 글 읽기(posts.read)로 나뉘었다 — 1.3.3 까지의 시험이 `posts.read` 를
+     * 1.3.3 에서 「게시글 조회」가 목록 보기(posts.list)와 글 읽기(posts.read)로 나뉘었다 — 1.3.2 까지의 시험이 `posts.read` 를
      * 주며 기대한 것은 목록과 상세 둘 다이므로, 도우미는 `posts.read` 를 받으면 `posts.list` 를 함께 준다(업그레이드 스텝이
      * 기존 게시판에 하는 일과 같다). 분리 자체를 시험하는 클래스는 `$mirrorListWithRead = false` 로 끈다.
      *
@@ -520,7 +520,7 @@ abstract class ModuleTestCase extends TestCase
     protected bool $splitMirrorPaused = false;
 
     /**
-     * 1.3.4 업그레이드가 기존 권한을 옮기는 규칙 — 새 키 => 원본 키 ({@see mirrorSplitBoardPermissions})
+     * 1.3.3 업그레이드가 기존 권한을 옮기는 규칙 — 새 키 => 원본 키 ({@see mirrorSplitBoardPermissions})
      */
     private const SPLIT_MIRROR = [
         'posts.list' => 'posts.read',
@@ -529,7 +529,7 @@ abstract class ModuleTestCase extends TestCase
     ];
 
     /**
-     * 1.3.3 방식으로 권한을 준 시험이 1.3.4 에서도 같은 뜻으로 돌게, 업그레이드(03_SeedSplitBoardPermissions)와 같은 규칙으로
+     * 1.3.2 방식으로 권한을 준 시험이 1.3.3 에서도 같은 뜻으로 돌게, 업그레이드(04_SeedSplitBoardPermissions)와 같은 규칙으로
      * 새 키의 역할·범위를 원본 키와 맞춥니다 — 목록 보기 ← 게시글 조회, 답변글 작성·HTML 사용 ← 글 작성.
      *
      * 시험이 권한을 주는 방법(도우미·직접 pivot)이 제각각이라, HTTP 요청과 actingAs 직전에 한 번씩 맞춘다. 원본 키가 없는 게시판은
@@ -602,7 +602,7 @@ abstract class ModuleTestCase extends TestCase
     }
 
     /**
-     * HTTP 요청 직전에 1.3.4 분리 권한을 맞춥니다 ({@see mirrorSplitBoardPermissions}).
+     * HTTP 요청 직전에 1.3.3 분리 권한을 맞춥니다 ({@see mirrorSplitBoardPermissions}).
      *
      * @param  string  $method  HTTP 메서드
      * @param  string  $uri  요청 주소

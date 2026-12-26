@@ -113,7 +113,7 @@ class SearchPostsListener implements HookListenerInterface
             );
 
             // 게시판별 목록 보기 권한 필터링 — 권한 없는 게시판·그룹 접근 제한 게시판 제외(판정은 BoardReadGate 한 곳).
-            // 검색 결과 행은 목록 판정이고, 본문으로 걸리는지·미리보기는 글 읽기 판정이다(1.3.4 S9)
+            // 검색 결과 행은 목록 판정이고, 본문으로 걸리는지·미리보기는 글 읽기 판정이다(1.3.3 S9)
             $user = $context['user'] ?? null;
             $boards = $boards->filter(fn ($board) => BoardReadGate::canList($board, $user));
 
@@ -327,7 +327,7 @@ class SearchPostsListener implements HookListenerInterface
     }
 
     /**
-     * 검색 쿼리에 걸 범위 명세를 만듭니다 (1.3.4 S9).
+     * 검색 쿼리에 걸 범위 명세를 만듭니다 (1.3.3 S9).
      *
      * 행 범위는 목록 보기 권한(posts.list)의 범위(본인만·소유역할)다. 글 읽기 권한이 없는 게시판은 `title_only` 로 실어
      * 저장소가 그 게시판 글을 제목으로만 걸게 한다(본문 FULLTEXT 로 걸리면 본문 내용을 추측할 수 있다).
@@ -363,7 +363,7 @@ class SearchPostsListener implements HookListenerInterface
     private function formatPostResult(object $post, string $keyword): array
     {
         $contentMode = $post->content_mode ?? 'text';
-        // 글 읽기 권한·범위가 없는 글은 미리보기를 싣지 않는다(1.3.4 — 목록 보기만이면 제목만)
+        // 글 읽기 권한·범위가 없는 글은 미리보기를 싣지 않는다(1.3.3 — 목록 보기만이면 제목만)
         $contentPreview = $post instanceof Post && $post->board !== null && ! BoardReadGate::canOpen($post->board, $post)
             ? ''
             : $this->extractContentPreview($post->content, $keyword, 150, $contentMode);

@@ -142,7 +142,7 @@ class BoardActivityLogListener implements HookListenerInterface
     }
 
     /**
-     * 게시판 복사 후 로그 기록 (1.3.4, S23 — 설정만·설정과 글 데이터 모두 한 줄)
+     * 게시판 복사 후 로그 기록 (1.3.3, S23 — 설정만·설정과 글 데이터 모두 한 줄)
      *
      * @param  Board  $source  원본 게시판
      * @param  Board  $target  복사본 게시판
@@ -157,7 +157,7 @@ class BoardActivityLogListener implements HookListenerInterface
             'log_type' => ActivityLogType::Admin,
             'user_id' => $actorId ?? Auth::id(),
             'loggable' => $target,
-            // 한 줄로 「원본 → 복사본, 글 N건」(D7). 설정만 복사는 글 수 대신 「설정만」. 1.3.3 까지의 `board_copy`(복사본 이름만)
+            // 한 줄로 「원본 → 복사본, 글 N건」(D7). 설정만 복사는 글 수 대신 「설정만」. 1.3.2 까지의 `board_copy`(복사본 이름만)
             // 문구는 이미 남은 로그 행이 그대로 읽히도록 바꾸지 않고 새 키를 쓴다
             'description_key' => $mode === 'with_posts'
                 ? 'sirsoft-board::activity_log.description.board_copy_with_posts'
@@ -179,7 +179,7 @@ class BoardActivityLogListener implements HookListenerInterface
     }
 
     /**
-     * 글 포함 복사 실패 로그 기록 (1.3.4, S23)
+     * 글 포함 복사 실패 로그 기록 (1.3.3, S23)
      *
      * @param  BoardCopyJob  $job  실패한 복사 작업
      * @return void

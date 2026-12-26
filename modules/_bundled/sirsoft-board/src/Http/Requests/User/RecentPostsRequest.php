@@ -84,7 +84,7 @@ class RecentPostsRequest extends FormRequest
             'boards' => ['nullable', 'array', 'max:'.self::MAX_BOARDS],
             'boards.*' => ['string', 'max:255', 'distinct'],
             'group' => ['nullable', 'boolean'],
-            // 그룹 메인(1.3.4, S11) — 그룹 slug 를 주면 서버가 그 그룹에서 읽을 수 있는 게시판으로 푼다. boards 와 함께 오면 422
+            // 그룹 메인(1.3.3, S11) — 그룹 slug 를 주면 서버가 그 그룹에서 읽을 수 있는 게시판으로 푼다. boards 와 함께 오면 422
             'board_group' => ['nullable', 'string', 'max:50', 'prohibits:boards'],
         ];
     }

@@ -107,7 +107,7 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
      * @scenario layout=board_show, status=forbidden
      * @effects forbidden_shows_board_denied_fragment
      */
-    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.4)', () => {
+    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.3)', () => {
       expect(dsErrorHandling?.['403']).toBeDefined();
       expect(dsErrorHandling?.['403']?.handler).toBe('setState');
       expect(String(dsErrorHandling?.['403']?.params?.boardDenied)).toContain('error?.message');
@@ -210,7 +210,7 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
      * @scenario layout=board_list, status=forbidden
      * @effects forbidden_shows_board_denied_fragment
      */
-    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.4)', () => {
+    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.3)', () => {
       expect(dsErrorHandling?.['403']).toBeDefined();
       expect(dsErrorHandling?.['403']?.handler).toBe('setState');
       expect(String(dsErrorHandling?.['403']?.params?.boardDenied)).toContain('error?.message');

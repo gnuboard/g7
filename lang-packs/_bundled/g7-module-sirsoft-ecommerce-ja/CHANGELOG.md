@@ -8,67 +8,70 @@
 
 ### Added
 
+#### 회원등급·타임세일·거래명세서
+
 - 쇼핑몰 1.5.0 의 회원등급·판매가 할인(타임세일·기획전 할인)·자동 적용 쿠폰·자동 구매확정·거래명세서 문구의 일본어 번역을 추가했습니다 — 관리자 화면·메뉴·권한·알림 6종·스케줄 이름·API 응답·검증 문구.
 - 거래명세서 화면, 대시보드의 회원 등급 카드, 주문 목록·상세의 등급·할인 내역, 상품의 구매 가능 등급·등급할인 제외, 할인 조건 칸, 활동 로그·내려받기 열 이름·재결제 불가 안내의 일본어 번역을 추가했습니다.
-- 관리자 주문 상세 결제 정보의 「쿠폰 할인」 합계 줄(`admin.order.detail.payment_info.coupon_discount_total`)과 레이아웃 편집기에 보이는 회원등급 창 이름 3종(`admin.member_grade.rule`·`members`·`decision` 의 `editor_label`)의 일본어 번역을 추가했습니다.
-- 회원등급 삭제 창의 쿠폰 발급중단 경고(`admin.member_grade.delete.coupons_stop_notice`), 산정 창의 큐 워커 없음 안내(`admin.member_grade.evaluate.worker_missing`), 기획전 할인 저장 전 확인 문구 3종(`admin.exhibition.discount.confirm_drop_rows`·`confirm_all_empty`·`confirm_save_anyway`)의 일본어 번역을 추가했습니다.
-- 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」와 그 안내 문구(`admin.time_sale.form.hint.sold_out_action`)의 일본어 번역을 추가했습니다.
-- 회원등급 「지금 산정」 창의 산정 제외 안내(`admin.member_grade.evaluate.excluded` — 활성이 아닌 회원은 산정하지 않고 지금 등급을 유지한다는 문구), 자동 구매확정을 켤 때 여러 번의 실행에 나눠 처리된다는 미리보기 문구(`admin.settings.order_settings.auto_confirm.preview_batched`), 미수납 청구액이 남은 클레임을 완료할 수 없다는 응답(`exceptions.claim_completion_payment_outstanding`)의 일본어 번역을 추가했습니다.
-- 쿠폰의 「상품 화면 표시」 칸과 환경설정의 「주문서에서 쿠폰 미리 선택」, 그 검증·활동 로그 문구의 일본어 번역을 추가했습니다.
-- 회원등급 「혜택 안내문」 칸의 안내 문구를, 적으면 그 글만 보인다는 내용의 일본어 번역으로 고쳤습니다.
+- 회원등급 삭제 창의 쿠폰 발급중단 경고와 산정 창의 큐 워커 없음·산정 제외 안내, 기획전 할인 저장 전 확인 문구의 일본어 번역을 추가했습니다.
+- 타임세일 소진 시 처리 선택지 「一覧から非表示」·「通常価格で販売」, 판매 금액 0 확인 창과 할인 없음 안내의 일본어 번역을 추가했습니다.
 - 대시보드의 「등급 산정 예정·변경 대기」·「쿠폰 현황」 카드 문구(`admin.dashboard.grade_schedule`·`admin.dashboard.coupon_status`)의 일본어 번역을 추가했습니다.
+- 자동 구매확정 미리보기 문구, 미수납 청구액이 남은 클레임의 완료 거절 응답, 등급 무료배송 안내의 일본어 번역을 추가했습니다.
+
+#### 쿠폰
+
+- 관리자 주문 상세 결제 정보의 「쿠폰 할인」 합계 줄(`admin.order.detail.payment_info.coupon_discount_total`)과 레이아웃 편집기에 보이는 회원등급 창 이름 3종(`admin.member_grade.rule`·`members`·`decision` 의 `editor_label`)의 일본어 번역을 추가했습니다.
+- 쿠폰의 「상품 화면 표시」 칸과 환경설정의 「주문서에서 쿠폰 미리 선택」, 그 검증·활동 로그 문구의 일본어 번역을 추가했습니다.
 - 같은 쿠폰을 겹쳐 적용했을 때의 안내(`coupon.duplicate_issue`)와 쿠폰 적용 점검 명령(`console.audit_coupon_applications`) 문구의 일본어 번역을 추가했습니다.
-- 등록되지 않은 입금 계좌로 주문했을 때의 안내(`order.dbank_account_not_registered`)의 일본어 번역을 추가했습니다.
-- 클레임 상세의 「복원될 쿠폰」 줄(`admin.claim.detail.settlement.restored_coupons_*`)과 주문 금액 점검 명령(`messages.console.audit_order_amounts`) 문구의 일본어 번역을 추가했습니다.
-- 회원등급·타임세일의 활동 로그 항목 이름, 쿠폰·할인·등급 폼의 입력 오류 문구, 클레임 추가 비용 결제 방법 안내, 구매확정 결과, 마일리지 기능이 꺼졌을 때의 안내 일본어 번역을 추가했습니다.
-- 개인결제 결제수단을 모두 비웠을 때의 안내(`validation.personal_payment.setting_methods_required`)의 일본어 번역을 추가했습니다.
-- 「반품 접수」 창의 결제수단·마일리지 환불 몫(`admin.order.claim_request.refund_split`)의 일본어 번역을 추가했습니다.
-- 환경설정의 자동 구매확정·쿠폰 만료 예고 일수, 본문 미디어 개수·크기 등 거절 사유에 쓰는 칸 이름 7개의 일본어 번역을 추가했습니다.
-- 판매 금액 0 확인 창, 쿠폰 발급 내역 만료일, 등급 무료배송 안내, 환불 실행 권한 안내, 판매가·정가 안내의 일본어 번역을 추가했습니다.
+- 쿠폰 발급 내역 만료일과 쿠폰·할인·등급 폼의 입력 오류 문구의 일본어 번역을 추가했습니다.
 
-### Changed
+#### 개인결제
 
-- 주문서 항목 삭제 창의 안내 문구를 실제 동작에 맞게 고쳤습니다.
-- 쿠폰 발급상태 「発行中止」를 화면마다 같은 말인 「発行中断」으로 바꿨습니다.
-- 활동 로그의 회원등급 항목 이름을 관리자 화면과 같은 「ランク」로 맞췄습니다.
-- 클레임 일괄 완료에서 제외되는 건수 안내(`admin.claim.complete.skipped_notice`)가 일본어에서도 제외 사유를 함께 보입니다.
-- 주문 알림의 결제 금액 옆에 판매가 할인 안내(`{sale_discount_note}`)가 일본어에서도 붙고, 구매확정 관리자 알림의 일본어 문구가 「注文が購入確定されました」와 확정 주체 표시로 바뀌었습니다.
-- 타임세일의 판매 금액 0 확인 창과 할인 없음 안내(`admin.time_sale.zero_price_modal`·`form.products.zero_price_notice`·`no_discount_notice`)의 일본어 번역을 추가했습니다.
-- 주문설정 「취소 가능 상태」 안내를 실제 동작에 맞게 고쳤습니다.
-
-## [1.3.3] - 2026-12-16
-
-### Added
-
-- 상품 문의 게시판을 접근 제한 그룹에 넣을 수 없다는 안내(`messages.product_inquiry.group_restriction_blocked`)의 일본어 번역을 추가했습니다.
 - 개인결제(관리 화면·상세 탭·결제 링크·마이페이지·알림 7종·권한·메뉴·스케줄) 일본어 번역을 추가하고, 지운 예시 화면의 문구를 뺐습니다.
-- 쇼핑몰 설정 「개인결제」 탭 이름(`admin.settings.tabs.personal_payment`「個人決済」) 일본어 번역을 추가했습니다.
-- 개인결제 목록·주문내역 결제수단 필터(태그 입력)의 자리표시·선택지 없음·「(無効)」 문구 일본어 번역을 추가했습니다.
-- 쇼핑몰 1.4.3 의 기획전(「特集」) 문구 일본어 번역을 추가했습니다 — 관리자 기획전 목록·등록/수정 화면과 구역(본문·이미지·상품 묶음·쿠폰)·탭·분류 관리 창(`admin.exhibition.*`), 메뉴 「特集管理」, 권한 4종, 기획전 API 응답·검증 문구·활동 로그·SEO 항목 이름, 「환경설정 > SEO」의 기획전 상세 카드(「特集詳細」)와 검색봇 제공 항목(「特集(一覧·詳細)」), 「기존 이미지 썸네일 만들기」 원본 이름(「特集画像」), 목록의 상세 검색·열 선택·일괄 노출/삭제(확인 창 포함)와 폼의 「구역 보기」 안내.
-- 관리자 공용 상품 찾기 창(`admin.product_picker.*`), 상품 폼 「관련상품 직접 지정」 구획과 「서로 연결」, 분류 화면 「상품 순서」 창, 환경설정 상품 진열의 「관련상품 채우기」 설정 문구의 일본어 번역을 추가했습니다.
-- 주문 뒤의 주문서 추가 항목 수정 문구의 일본어 번역을 추가했습니다 — 관리자 주문 상세의 수정 칸(`admin.order.detail.order_info.extra_fields.*`), 응답 문구(`messages.orders.extra_fields_updated`·`cannot_modify_extra_fields`), 활동 로그(`activity_log`의 `update_extra_fields`·`order_update_extra_fields`).
-- 주문서 항목 추가·수정 창이 회원 항목과 같은 창이 되면서 생긴 문구(`admin.settings.checkout_fields.form.*`·`load_failed`)의 일본어 번역을 추가했습니다.
-- 상품 문의와 연결된 글을 옮길 수 없다는 안내(`messages.product_inquiry.relocate_blocked`)의 일본어 번역을 추가했습니다.
-- 주문 적립을 클레임 뒤 실제 기준으로 나눠 보이는 문구(`admin.order.detail.payment_info.earned_points`「積立済みポイント」·`admin.order.column.points_done_short`)의 일본어 번역을 추가했습니다.
+- 쇼핑몰 설정 「개인결제」 탭(「個人決済」)과 개인결제 목록·주문내역의 결제수단 필터, 결제수단을 모두 비웠을 때의 안내의 일본어 번역을 추가했습니다.
 
-- 희망배송일·비회원 주문 설정·전화 문의 상품·판매자 이메일과 판매자 주문 알림·상점 메모·분류 기본 재고·후기 승인·적립 제외 결제수단·배송정책 경고 문구와 알림 3종의 일본어 번역을 추가했습니다.
+#### 기획전과 상품 라벨
+
+- 쇼핑몰 1.5.0 의 기획전(「特集」) 문구 일본어 번역을 추가했습니다 — 관리자 기획전 목록·등록/수정 화면과 분류 관리 창, 메뉴 「特集管理」, 권한, API 응답·검증 문구, 활동 로그, 환경설정 SEO 의 기획전 항목.
+- 상품 라벨 문구의 일본어 번역을 추가했습니다 — 관리자 「商品ラベル管理」 화면과 창, 상품 목록의 라벨 조건·뱃지·일괄 변경, 환경설정 SEO 의 「ラベル別商品一覧」, 레이아웃 편집기의 「ラベル商品の陳列」 블록.
+
+#### 상품과 분류
+
+- 관리자 공용 상품 찾기 창(`admin.product_picker.*`), 상품 폼 「관련상품 직접 지정」 구획과 「서로 연결」, 분류 화면 「상품 순서」 창, 환경설정 상품 진열의 「관련상품 채우기」 설정 문구의 일본어 번역을 추가했습니다.
 - 새로 설치할 때 들어가는 상품정보제공고시 기본 품목군 35종(이름과 항목)과 배송·교환·반품 안내 기본 공통정보의 일본어 번역을 추가했습니다.
 - 상품 폼의 제조사·원산지·모델명 칸과 안내, 그 검증·활동 로그 이름의 일본어 번역을 추가했습니다.
-- 환불 결과 불명 안내와 처리 선택 문구의 일본어 번역을 추가했습니다 — 관리자 신청서 상세의 환불 실행 안내·「台帳のみ確定」「再返金」 버튼과 확인 창(`admin.claim.detail.refund_execute.*`), 추가결제 칸의 환급 결과 불명 안내·처리 결과(`detail.settlement.refund_result_*`), 응답·검증 문구(`exceptions.pg_refund_result_unknown`·`claim_refund_pg_result_unknown`·`claim_payment_refund_result_*`, `messages.claims.claim_payment_refund_result_resolved`, `validation.claims.pg_result_resolution.in`).
 - 상품 조회수 문구의 일본어 번역을 추가했습니다 — 상품 목록의 조회수 열과 「閲覧 多い順」 정렬, 환경설정 상품 진열의 「顧客画面に閲覧数を表示」와 그 검증 이름.
 - 상품 폼 공통정보의 「기본값 따라가기」 안내(`admin.product.common_info.use_default_hint`)와 활동 로그 항목 이름의 일본어 번역을 추가했습니다.
 - 분류 추가 항목 문구의 일본어 번역을 추가했습니다 — 환경설정 상품 진열의 「カテゴリ追加項目」 표·추가/수정/삭제 창(`admin.settings.category_fields.*`), 분류 화면의 「追加項目」 구획, 항목 집합 이름(`fields.category.set_label`)과 편집기 데이터 소스 이름
 - 분류 담당 회원 문구(`admin.category.form.managers*`), 지정 권한 검증 문구, 활동 로그 항목 이름(「担当会員」)의 일본어 번역을 추가했습니다.
 
-- 상품 라벨 문구의 일본어 번역을 추가했습니다 — 관리자 「상품 라벨 관리」 화면(「商品ラベル管理」)과 등록·수정·삭제 창(`admin.product_label.*`, 수정할 때 주소 이름을 비우면 지금 값을 유지한다는 안내 `form.slug_hint_edit` 포함), 상품 목록의 라벨 조건과 라벨 일괄 변경 창(`admin.product.modal.bulk_label.*`), 상품 폼의 라벨 기간 상태, 환경설정 SEO 의 라벨 상품 목록 항목(「ラベル別商品一覧」), API 응답·검증 문구·활동 로그, 레이아웃 편집기의 「라벨 상품 진열」 블록(「ラベル商品の陳列」).
-- 라벨 일괄 변경을 목록 [일괄 적용]에서 확정하게 바뀌면서 생긴 문구의 일본어 번역을 추가했습니다 — 창이 담는 조건(`modal.bulk_label.condition_attach`·`condition_detach`, 「{{labels}} を付ける（{{period}}）」), 창 안내(`deferred_notice`), 확인 창의 라벨 줄(`modal.bulk_confirm.label_change`)과 상품별 요약(`messages.bulk_summary_label`). 창에서 바로 반영하던 단추 문구(`modal.bulk_label.apply`)는 뺐습니다.
-- 상품 라벨 관리 화면이 휴대폰·태블릿에서 카드로 보이면서 칸 이름 캡션에 쓰는 문구를 확인했습니다(새 키 없음).
-- 관리자 상품 목록의 라벨 검색 조건이 여러 개를 고르게 바뀌고 상품명 아래 라벨 뱃지로 거르게 되면서 생긴 문구의 일본어 번역을 추가했습니다 — 조건 칸 안내(`admin.product.filter.label_all_hint`), 뱃지의 읽기 이름(`admin.product.table.label_filter`, 「{{name}} ラベルで絞り込む」), 여러 라벨 조건의 검증 문구(`validation.list.label_ids.*`).
+#### 주문·클레임·환불
+
+- 등록되지 않은 입금 계좌로 주문했을 때의 안내(`order.dbank_account_not_registered`)의 일본어 번역을 추가했습니다.
+- 클레임 상세의 「복원될 쿠폰」 줄(`admin.claim.detail.settlement.restored_coupons_*`)과 주문 금액 점검 명령(`messages.console.audit_order_amounts`) 문구의 일본어 번역을 추가했습니다.
+- 「반품 접수」 창의 결제수단·마일리지 환불 몫(`admin.order.claim_request.refund_split`)의 일본어 번역을 추가했습니다.
+- 주문 뒤의 주문서 추가 항목 수정 문구의 일본어 번역을 추가했습니다 — 관리자 주문 상세의 수정 칸(`admin.order.detail.order_info.extra_fields.*`), 응답 문구(`messages.orders.extra_fields_updated`·`cannot_modify_extra_fields`), 활동 로그(`activity_log`의 `update_extra_fields`·`order_update_extra_fields`).
+- 주문서 항목 추가·수정 창이 회원 항목과 같은 창이 되면서 생긴 문구(`admin.settings.checkout_fields.form.*`·`load_failed`)의 일본어 번역을 추가했습니다.
+- 주문 적립을 클레임 뒤 실제 기준으로 나눠 보이는 문구(`admin.order.detail.payment_info.earned_points`「積立済みポイント」·`admin.order.column.points_done_short`)의 일본어 번역을 추가했습니다.
+- 환불 결과 불명 안내와 처리 선택 문구의 일본어 번역을 추가했습니다 — 관리자 신청서 상세의 「台帳のみ確定」·「再返金」 버튼과 확인 창, 추가결제 환급 결과 안내, 응답·검증 문구.
+- 클레임 추가 비용 결제 방법과 환불 실행 권한 안내, 구매확정 결과, 마일리지 기능이 꺼졌을 때의 안내의 일본어 번역을 추가했습니다.
+
+#### 설정과 그 밖의 화면
+
+- 환경설정의 자동 구매확정·쿠폰 만료 예고 일수, 본문 미디어 개수·크기 등 거절 사유에 쓰는 칸 이름 7개의 일본어 번역을 추가했습니다.
+- 상품 문의 게시판을 접근 제한 그룹에 넣을 수 없다는 안내(`messages.product_inquiry.group_restriction_blocked`)의 일본어 번역을 추가했습니다.
+- 상품 문의와 연결된 글을 옮길 수 없다는 안내(`messages.product_inquiry.relocate_blocked`)의 일본어 번역을 추가했습니다.
+- 희망배송일·비회원 주문 설정·전화 문의 상품·판매자 이메일과 판매자 주문 알림·상점 메모·분류 기본 재고·후기 승인·적립 제외 결제수단·배송정책 경고 문구와 알림 3종의 일본어 번역을 추가했습니다.
+- 판매가·정가 안내의 일본어 번역을 추가했습니다.
 - 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
+
 ### Changed
 
+- 주문서 항목 삭제 창의 안내 문구를 실제 동작에 맞게 고쳤습니다.
+- 쿠폰 발급상태 「発行中止」를 화면마다 같은 말인 「発行中断」으로 바꿨습니다.
+- 클레임 일괄 완료에서 제외되는 건수 안내(`admin.claim.complete.skipped_notice`)가 일본어에서도 제외 사유를 함께 보입니다.
+- 주문 알림의 결제 금액 옆에 판매가 할인 안내(`{sale_discount_note}`)가 일본어에서도 붙고, 구매확정 관리자 알림의 일본어 문구가 「注文が購入確定されました」와 확정 주체 표시로 바뀌었습니다.
+- 주문설정 「취소 가능 상태」 안내를 실제 동작에 맞게 고쳤습니다.
 - 적립 제외 결제수단의 검증 이름을 설정 화면과 같은 「積立対象外の決済手段」으로 맞췄습니다. 활동 로그도 이 이름으로 나옵니다.
-- 이번에 더한 「代表カテゴリ」 표기를 같은 화면의 「代表カテゴリー」로 맞췄습니다.
 - 클레임 반려 사유의 길이 안내에 남아 있던 「差戻し理由」를 다른 문구와 같은 「却下理由」로 맞췄습니다.
 - 항목 창의 날짜 제한 「오늘 이후」를 오늘을 뺀다는 뜻이 드러나는 「今日より後」로 바꾸고, 가장 늦은 날에 쓰는 「今日より前」을 추가했습니다.
 

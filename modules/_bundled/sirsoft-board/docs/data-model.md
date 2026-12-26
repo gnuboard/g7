@@ -140,7 +140,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 
 `board_attachments.description`(1.3.2, string 255, nullable)은 첨부 설명이고 `download_count`(1.3.2, 기본 0)는 사용자 화면 내려받기 횟수입니다.
 관리자 화면 내려받기·본문 이미지 미리보기·썸네일은 세지 않습니다. 증가는 `updated_at` 을 건드리지 않습니다.
-### 게시판 그룹 (1.3.4)
+### 게시판 그룹 (1.3.3)
 
 `board_groups` 는 그룹 한 행(주소 `slug` 유일·다국어 `name`/`description`·`display_order`·`is_active`·`use_access_restriction`·`created_by`)입니다.
 `boards.board_group_id`(nullable, 그룹 삭제 시 `null`)로 게시판이 한 그룹에 속합니다.
@@ -149,7 +149,7 @@ HTML 양식의 본문은 저장 전에 `PostTemplateHtml::sanitize()` 가 코어
 `is_active` 는 표시(목록·메뉴·그룹 메인 404)만 바꾸고 접근 제한은 그대로 둡니다.
 <!-- @intent END -->
 
-### 게시판 글 포함 복사 작업 (1.3.4)
+### 게시판 글 포함 복사 작업 (1.3.3)
 
 `board_copy_jobs` 는 「설정과 글 데이터」 복사 한 번에 한 행입니다. 원본·복사본의 번호·slug·이름(복사본이 지워져도 실패 띠에 이름이
 보이게 저장), `status`(queued·running·completed·failed·cancelled), 원글 묶음 진척(`total_roots`·`processed_roots`·`last_root_id`),

@@ -25,7 +25,7 @@ const BOARD_PATHS = [
     '/boards/popular',
     // 새글 모음 — 전체 게시판의 새 글·댓글을 모아 보는 화면이라 게시판이 꺼지면 열릴 자리가 없다
     '/boards/new',
-    // 그룹 메인(게시판 모듈 1.3.4) — 게시판 그룹 하나의 게시판·최근 글을 모아 보는 화면
+    // 그룹 메인(게시판 모듈 1.3.3) — 게시판 그룹 하나의 게시판·최근 글을 모아 보는 화면
     '/boards/group/:slug',
     '/board/:slug',
     '/board/:slug/write',

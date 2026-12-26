@@ -213,7 +213,7 @@ class BoardGroupNoGroupParityTest extends ModuleTestCase
 
     /**
      * 응답 키 모양 스냅숏 — 그룹 0개 사이트의 공개 응답 4종(게시판 모음·글 목록·통합 검색·인기 게시판)은 키 모양이 고정이다.
-     * 새 그룹 키만 보던 검사(부채 D6)는 다른 키가 빠지거나 바뀌어도 초록이었다. 스냅숏의 기준은 1.3.3 응답 모양에 게시판 행의
+     * 새 그룹 키만 보던 검사(부채 D6)는 다른 키가 빠지거나 바뀌어도 초록이었다. 스냅숏의 기준은 1.3.2 응답 모양에 게시판 행의
      * `group`(null) 하나를 더한 것이다 — 이 판이 공개 리소스에 더한 키는 `group` 뿐이다(BoardResource·BoardCollection diff 대조).
      * 의도한 응답 변경이면 `G7_UPDATE_PARITY_SNAPSHOT=1` 로 한 번 돌려 스냅숏을 다시 쓰고, 그 diff 를 검토 대상으로 남긴다.
      *
@@ -322,7 +322,7 @@ class BoardGroupNoGroupParityTest extends ModuleTestCase
      */
     private function revokeAllRead(Board $board): void
     {
-        // 1.3.4 — 목록 보기(posts.list)가 나뉘었다. 「아무도 못 보는 게시판」은 목록 보기도 함께 뗀다(사이트맵은 목록 보기로 게시판 주소를 싣는다)
+        // 1.3.3 — 목록 보기(posts.list)가 나뉘었다. 「아무도 못 보는 게시판」은 목록 보기도 함께 뗀다(사이트맵은 목록 보기로 게시판 주소를 싣는다)
         $permissionIds = Permission::whereIn('identifier', ["sirsoft-board.{$board->slug}.posts.read", "sirsoft-board.{$board->slug}.posts.list"])->pluck('id');
         DB::table('role_permissions')->whereIn('permission_id', $permissionIds)->delete();
         PermissionMiddleware::clearGuestRoleCache();

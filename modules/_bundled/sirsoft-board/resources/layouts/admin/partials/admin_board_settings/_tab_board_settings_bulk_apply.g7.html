@@ -46,7 +46,7 @@
             </input>
             <span class="board-text-primary board:text-sm board:font-semibold">$t:sirsoft-board.admin.settings.bulk_apply.apply_selected</span>
           </div>
-          <!-- 세 번째 대상 「그룹 선택」(1.3.4) — 고른 그룹에 든 게시판 전부. 그룹이 하나도 없으면 그리지 않는다 -->
+          <!-- 세 번째 대상 「그룹 선택」(1.3.3) — 고른 그룹에 든 게시판 전부. 그룹이 하나도 없으면 그리지 않는다 -->
           <div data-ref="bulk_apply_target_groups" data-testid="bulk-apply-target-groups" data-if="{{(boards_list?.data?.available_groups ?? []).length &gt; 0}}" class="{{_local.bulkApplyTarget === 'groups' ? 'board-flex-center board:gap-2 board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board-flex-center board:gap-2 board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}">
             <on type="click">
               <!-- 고른 그룹의 게시판에 적용 -->

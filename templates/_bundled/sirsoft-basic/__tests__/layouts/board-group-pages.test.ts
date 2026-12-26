@@ -1,4 +1,4 @@
-// e2e:allow 레이아웃 계약(데이터 소스·구획 계산·분기) 검증 — 화면 동작은 게시판 모듈 1.3.4 브라우저 실측이 본다
+// e2e:allow 레이아웃 계약(데이터 소스·구획 계산·분기) 검증 — 화면 동작은 게시판 모듈 1.3.3 브라우저 실측이 본다
 /**
  * @file board-group-pages.test.ts
  * @description 게시판 그룹 사용자 화면 — 그룹 메인(/boards/group/:slug)과 게시판 모음(/boards)의 그룹 구획

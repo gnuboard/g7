@@ -275,7 +275,7 @@ return [
 
     // 게시글 검증
     'post' => [
-        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
         'content_mode' => [
             'html_denied' => 'HTML 을 사용할 권한이 없습니다',
         ],
@@ -428,7 +428,7 @@ return [
     ],
 
     'attributes' => [
-        // 게시판 그룹 (1.3.4)
+        // 게시판 그룹 (1.3.3)
         'board_group' => [
             'slug' => '그룹 주소',
             'name' => '그룹 이름',

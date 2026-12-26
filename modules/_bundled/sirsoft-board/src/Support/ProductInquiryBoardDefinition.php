@@ -36,7 +36,7 @@ final class ProductInquiryBoardDefinition
         'notify_author' => true,
         'notify_admin_on_post' => true,
         // 기본값: posts_write = ['admin', 'user'] → guest 추가 (비회원도 상품 문의 가능).
-        // 답변글 작성·HTML 사용(1.3.4)은 글쓰기와 같은 역할로 맞춘다 — 업그레이드 백필(posts.write 원본)과 같은 동작(계획 S5)
+        // 답변글 작성·HTML 사용(1.3.3)은 글쓰기와 같은 역할로 맞춘다 — 업그레이드 백필(posts.write 원본)과 같은 동작(계획 S5)
         'permissions' => [
             'posts_write' => ['roles' => ['admin', 'user', 'guest']],
             'posts_write-reply' => ['roles' => ['admin', 'user', 'guest']],

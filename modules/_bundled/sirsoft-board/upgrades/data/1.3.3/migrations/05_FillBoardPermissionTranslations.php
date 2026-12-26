@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\HookManager;
 use App\Extension\Upgrade\DataMigration;
@@ -50,7 +50,7 @@ class FillBoardPermissionTranslations implements DataMigration
     {
         foreach (['boards', 'permissions'] as $table) {
             if (! Schema::hasTable($table)) {
-                $context->logger->warning("[board:1.3.4] {$table} 테이블 미존재 — 권한 이름 번역 스킵");
+                $context->logger->warning("[board:1.3.3] {$table} 테이블 미존재 — 권한 이름 번역 스킵");
 
                 return;
             }
@@ -93,7 +93,7 @@ class FillBoardPermissionTranslations implements DataMigration
             }
         }
 
-        $context->logger->info("[board:1.3.4] 게시판 권한 이름 번역 완료: {$updated}건");
+        $context->logger->info("[board:1.3.3] 게시판 권한 이름 번역 완료: {$updated}건");
     }
 
     /**

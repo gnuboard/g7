@@ -85,7 +85,7 @@ class BoardNewService
         $view = in_array($requestedView, ['all', 'posts', 'comments'], true) ? $requestedView : 'all';
 
         // 목록을 볼 수 있는 활성 게시판 — 권한 판정의 출발점이다(비회원은 guest 역할 기준). 행은 목록 판정이고,
-        // 미리보기는 행마다 글 읽기로 다시 판정한다(1.3.4 B-3)
+        // 미리보기는 행마다 글 읽기로 다시 판정한다(1.3.3 B-3)
         $boards = $this->boardService->getListableActiveBoards();
         $boardIds = $boards->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
 
@@ -368,7 +368,7 @@ class BoardNewService
         $post = $target instanceof Comment ? $parentPost : $target;
         $board = $post?->board;
 
-        // 글 읽기 권한과 그 범위(1.3.4) — 목록 보기만 있는 열람자에게는 제목만 보인다
+        // 글 읽기 권한과 그 범위(1.3.3) — 목록 보기만 있는 열람자에게는 제목만 보인다
         if ($post === null || $board === null || ! BoardReadGate::canOpen($board, $post)) {
             return false;
         }

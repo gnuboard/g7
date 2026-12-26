@@ -68,7 +68,7 @@ class UserReportResource extends BaseApiResource
             'comment_id' => $isComment && $report !== null ? (int) $report->target_id : null,
 
             'title' => $snapshot['title'] ?? null,
-            // 행은 목록 보기 게시판까지 실리지만(1.3.4) 본문 발췌는 글 읽기 권한이 있을 때만 싣는다(B-3 마이페이지 「미리보기=읽기」)
+            // 행은 목록 보기 게시판까지 실리지만(1.3.3) 본문 발췌는 글 읽기 권한이 있을 때만 싣는다(B-3 마이페이지 「미리보기=읽기」)
             'excerpt' => $this->isHiddenSecretPost($request) || $this->isHiddenSecretComment($request) || ! $this->canReadTargetBody($board, $isComment)
                 ? null
                 : $this->buildExcerpt($snapshot['content'] ?? null),
@@ -105,7 +105,7 @@ class UserReportResource extends BaseApiResource
      * 신고한 대상의 본문 발췌를 지금 볼 수 있는지 판정합니다.
      *
      * 글 읽기 권한 + 그 범위(본인 글만 등, 대상 글 기준 — 댓글 신고는 부모 글)를 통과해야 하고, 댓글 신고는 댓글 조회 권한과
-     * 그 범위도 통과해야 한다(1.3.4 B-3 「미리보기=읽기」, 새글 모음·내 반응의 댓글 본문과 같은 규칙). 대상 글을 찾지 못하면(영구 삭제)
+     * 그 범위도 통과해야 한다(1.3.3 B-3 「미리보기=읽기」, 새글 모음·내 반응의 댓글 본문과 같은 규칙). 대상 글을 찾지 못하면(영구 삭제)
      * 게시판 단위 판정만 한다.
      *
      * @param  Board|null  $board  신고 대상 게시판

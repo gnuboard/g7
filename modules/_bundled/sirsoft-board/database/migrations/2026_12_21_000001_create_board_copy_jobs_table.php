@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 게시판 글 포함 복사 작업 테이블(board_copy_jobs)을 만듭니다 (1.3.4, 계획 S14).
+ * 게시판 글 포함 복사 작업 테이블(board_copy_jobs)을 만듭니다 (1.3.3, 계획 S14).
  *
  * 「설정과 글 데이터」로 게시판을 복사하면 복사본 게시판을 비활성으로 만든 뒤 큐 작업이 원본의 원글을 청크로 나눠 복사합니다.
  * 이 테이블은 그 작업의 진행(처리한 원글 수/전체)·결과·실패 사유를 담습니다. 관리자 게시판 목록 카드의 「복사 중 n/N」 배지와

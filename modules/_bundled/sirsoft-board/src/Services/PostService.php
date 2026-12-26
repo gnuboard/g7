@@ -230,7 +230,7 @@ class PostService
             $gate->canSearchAllSecretBodies($slug, $admin),
             $gate->canSearchAllBlindedBodies($slug, $admin),
             $readScope,
-            // 사용자 목록은 목록 보기 권한으로 열린다(1.3.4) — 글 읽기 권한이 없으면 본문·추가 항목으로 찾거나 줄 세우지 못한다(S9)
+            // 사용자 목록은 목록 보기 권한으로 열린다(1.3.3) — 글 읽기 권한이 없으면 본문·추가 항목으로 찾거나 줄 세우지 못한다(S9)
             bodyDenied: $bodyDenied,
         );
 
@@ -267,7 +267,7 @@ class PostService
         }
 
         // 컨텍스트 기반 스코프 권한 식별자 설정
-        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.4)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
+        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.3)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
         $scopePermission = $context === 'admin'
             ? "sirsoft-board.{$slug}.admin.posts.read"
             : "sirsoft-board.{$slug}.posts.list";
@@ -310,7 +310,7 @@ class PostService
         $this->validateBoardExists($slug);
 
         // 컨텍스트 기반 스코프 권한 식별자 설정
-        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.4)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
+        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.3)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
         $scopePermission = $context === 'admin'
             ? "sirsoft-board.{$slug}.admin.posts.read"
             : "sirsoft-board.{$slug}.posts.list";
@@ -477,7 +477,7 @@ class PostService
             // 본문 미디어 서명 주소를 정식 주소로 (편집기가 받은 서명 주소를 그대로 저장하지 않게)
             $data = $this->normalizeContentMedia($data, $slug);
 
-            // HTML 본문은 저장 정책으로 거른다(1.3.4, 결함 ⑧·D13) — 새로 저장·수정하는 html 글에만. 기존 글은 건드리지 않는다
+            // HTML 본문은 저장 정책으로 거른다(1.3.3, 결함 ⑧·D13) — 새로 저장·수정하는 html 글에만. 기존 글은 건드리지 않는다
             $data = $this->sanitizeHtmlContent($data);
 
             // 게시글 생성
@@ -589,7 +589,7 @@ class PostService
             // 본문 미디어 서명 주소를 정식 주소로
             $data = $this->normalizeContentMedia($data, $slug);
 
-            // HTML 본문은 저장 정책으로 거른다(1.3.4, 결함 ⑧·D13) — 모드를 보내지 않은 수정은 저장된 글의 모드를 따른다
+            // HTML 본문은 저장 정책으로 거른다(1.3.3, 결함 ⑧·D13) — 모드를 보내지 않은 수정은 저장된 글의 모드를 따른다
             $data = $this->sanitizeHtmlContent($data, $post->content_mode, (string) $post->content);
 
             // 게시글 수정
@@ -1302,7 +1302,7 @@ class PostService
         // 볼 수 없는 글은 값 없는 글로 놓는다 — 목록과 같은 범위여야 순서가 맞는다
         $filters = $this->withBodySearchScope($filters, $slug, $context);
 
-        // 스코프 기준 권한 — 호출부가 정하지 않으면 사용자 목록과 같은 posts.list(1.3.4 — 이전/다음 글은 목록 판정)
+        // 스코프 기준 권한 — 호출부가 정하지 않으면 사용자 목록과 같은 posts.list(1.3.3 — 이전/다음 글은 목록 판정)
         $filters['scope_permission'] ??= "sirsoft-board.{$slug}.posts.list";
 
         $ttl = (int) g7_core_settings('cache.default_ttl', 86400);
@@ -1427,7 +1427,7 @@ class PostService
     // =========================================================================
 
     /**
-     * 저장할 HTML 본문을 코어 저장 정책으로 거릅니다 (1.3.4, 결함 ⑧·D13).
+     * 저장할 HTML 본문을 코어 저장 정책으로 거릅니다 (1.3.3, 결함 ⑧·D13).
      *
      * 실효 모드(요청 `content_mode` ?? 저장된 글의 모드)가 html 이고 본문이 실려 있을 때만 거른다. 표시할 때의 정화는 그대로
      * 돌아 이중 방어가 된다. 정책은 게시판 양식과 같은 곳({@see PostBodyHtml::sanitize})이다.
@@ -1984,7 +1984,7 @@ class PostService
         // 잃었으면(회원전용으로 바뀜 등) 게시판 목록은 403 인데 이 목록이 제목·본문 미리보기를
         // 계속 내주던 우회로였다 — 읽을 수 없는 게시판의 행은 뺀다. 작성글(authored)은 본인 글이라
         // 권한 변화로 내 활동 기록이 사라지지 않게 그대로 둔다.
-        // 1.3.4: 행은 목록 판정(posts.list)이고, 목록만 볼 수 있는 게시판 행의 본문 일부는 아래에서 비운다
+        // 1.3.3: 행은 목록 판정(posts.list)이고, 목록만 볼 수 있는 게시판 행의 본문 일부는 아래에서 비운다
         $unreadableBoardIds = $activityType === 'commented'
             ? $this->boardService->getUnlistableActiveBoardIds()
             : [];
@@ -2011,7 +2011,7 @@ class PostService
 
         $result = $this->postRepository->getUserActivities($userId, $filters, $perPage, $extensions);
 
-        // 남이 쓴 글이 섞이는 「내가 댓글 단 글」은 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.4 B-3).
+        // 남이 쓴 글이 섞이는 「내가 댓글 단 글」은 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.3 B-3).
         // 작성글(authored)은 본인 글이라 그대로 둔다
         if ($activityType === 'commented') {
             $this->hideBodyOfListOnlyRows($result);
@@ -2113,7 +2113,7 @@ class PostService
                 : $this->publicProfileExcludedBoardIds($userId),
         ]), $perPage, PostQueryExtensions::collect(['user_activity'], ['audience' => 'user', 'subject_user_id' => $userId]));
 
-        // 남의 프로필이면 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.4 B-3)
+        // 남의 프로필이면 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.3 B-3)
         if ($viewerId === null || $viewerId !== $userId) {
             // 글 읽기 범위(본인만·소유역할)가 목록 범위보다 좁아 이 작성자의 글을 열 수 없는 게시판도 본문을 비운다
             $outOfReadScope = $viewerId === null ? [] : $this->boardService->getReadableActiveBoards()
@@ -2182,7 +2182,7 @@ class PostService
      */
     private function publicProfileExcludedBoardIds(int $ownerId): array
     {
-        // 행은 목록 판정이다(1.3.4) — 목록을 볼 수 없는 게시판과, 목록 범위(본인만·소유역할) 밖인 게시판을 뺀다
+        // 행은 목록 판정이다(1.3.3) — 목록을 볼 수 없는 게시판과, 목록 범위(본인만·소유역할) 밖인 게시판을 뺀다
         $excluded = $this->boardService->getUnlistableActiveBoardIds();
 
         if (! Auth::check()) {
@@ -2196,7 +2196,7 @@ class PostService
     }
 
     /**
-     * 여러 게시판을 가로지르는 활동 목록에서, 목록만 볼 수 있는(글 읽기 권한이 없는) 게시판 행의 본문 일부를 비웁니다 (1.3.4).
+     * 여러 게시판을 가로지르는 활동 목록에서, 목록만 볼 수 있는(글 읽기 권한이 없는) 게시판 행의 본문 일부를 비웁니다 (1.3.3).
      *
      * @param  LengthAwarePaginator  $paginator  활동 목록 (행은 `board_slug`·`content_plain` 을 가진 배열)
      * @param  array<int, string>  $extraSlugs  더 비울 게시판 slug (읽기 범위 밖 등)

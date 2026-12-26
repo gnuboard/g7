@@ -56,7 +56,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
         $this->grantGuestRead($this->readableBoard);
 
         PermissionMiddleware::clearGuestRoleCache();
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
     }
 
     /**
@@ -102,7 +102,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
         );
         $userRole->permissions()->syncWithoutDetaching([$perm->id]);
         PermissionMiddleware::clearGuestRoleCache();
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $list = app(BoardService::class)->getActiveBoardsListForFilter($member);
 
@@ -164,7 +164,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
             $userRole->permissions()->syncWithoutDetaching([$perm->id]);
         }
         PermissionMiddleware::clearGuestRoleCache();
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $token = $member->createToken('search-bearer-test')->plainTextToken;
 
@@ -199,6 +199,6 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
             ['name' => ['ko' => 'read', 'en' => 'read'], 'type' => 'user']
         );
         $guestRole->permissions()->syncWithoutDetaching([$perm->id]);
-        $this->mirrorSplitBoardPermissions(); // 1.3.4 — 목록 보기를 업그레이드 규칙으로 맞춘다
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기를 업그레이드 규칙으로 맞춘다
     }
 }

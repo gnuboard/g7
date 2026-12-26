@@ -658,7 +658,7 @@ interface PostRepositoryInterface
     public function saveWithoutTouching(Post $post, array $attributes): Post;
 
     /**
-     * 글 포함 복사(1.3.4)의 대상 규모를 셉니다 — 휴지통 글은 빼고, 지금 원본 최대 글 ID 까지.
+     * 글 포함 복사(1.3.3)의 대상 규모를 셉니다 — 휴지통 글은 빼고, 지금 원본 최대 글 ID 까지.
      *
      * @param  int  $boardId  원본 게시판 ID
      * @return array{posts: int, roots: int, max_post_id: int} 글 수·원글 수·최대 글 ID
@@ -674,7 +674,7 @@ interface PostRepositoryInterface
     public function usedCategories(int $boardId): array;
 
     /**
-     * 글 포함 복사(1.3.4)가 다음에 처리할 원글 ID 를 오름차순으로 읽습니다 (휴지통 원글 제외).
+     * 글 포함 복사(1.3.3)가 다음에 처리할 원글 ID 를 오름차순으로 읽습니다 (휴지통 원글 제외).
      *
      * @param  int  $boardId  원본 게시판 ID
      * @param  int  $afterId  이 ID 다음부터

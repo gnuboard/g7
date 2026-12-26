@@ -486,7 +486,7 @@ class StoreBoardSettingsRequest extends FormRequest
             // 정적 검사가 따라가지 못한다. 같은 라벨을 명시로 참조한다(새글·RSS 와 같은 이유)
             'attachment_settings.purge_enabled' => __('sirsoft-board::validation.attributes.settings')['attachment_settings.purge_enabled'] ?? 'attachment_settings.purge_enabled',
             'attachment_settings.purge_retention_days' => __('sirsoft-board::validation.attributes.settings')['attachment_settings.purge_retention_days'] ?? 'attachment_settings.purge_retention_days',
-            // 그룹 메인 SEO 틀(1.3.4) — 같은 이유로 묶음의 라벨을 명시로 참조한다
+            // 그룹 메인 SEO 틀(1.3.3) — 같은 이유로 묶음의 라벨을 명시로 참조한다
             'seo.meta_board_group_title' => __('sirsoft-board::validation.attributes.settings')['seo.meta_board_group_title'] ?? 'seo.meta_board_group_title',
             'seo.meta_board_group_description' => __('sirsoft-board::validation.attributes.settings')['seo.meta_board_group_description'] ?? 'seo.meta_board_group_description',
             // 개인정보 보유기간 — 키별로 명시해 오류 문구에 필드 키가 노출되지 않게 한다

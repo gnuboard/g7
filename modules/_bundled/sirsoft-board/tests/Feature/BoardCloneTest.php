@@ -667,7 +667,7 @@ class BoardCloneTest extends ModuleTestCase
     }
 
     /**
-     * 1.3.3 까지 남은 복사 로그(복사본 이름만 실은 `board_copy`)는 새 문구로 바뀌지 않아 자리표시자 없이 그대로 읽힌다.
+     * 1.3.2 까지 남은 복사 로그(복사본 이름만 실은 `board_copy`)는 새 문구로 바뀌지 않아 자리표시자 없이 그대로 읽힌다.
      *
      * @scenario mode=settings, ability=allowed, outcome=completed
      *

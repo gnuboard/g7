@@ -1302,7 +1302,7 @@ class AttachmentService
 
         $post = $this->gatePost($slug, $attachment);
 
-        // 글 읽기 범위 — 다운로드 라우트는 글 읽기와 다운로드 권한을 함께 요구한다(1.3.4, 결함 ②). 읽기 범위가 본인 글만·
+        // 글 읽기 범위 — 다운로드 라우트는 글 읽기와 다운로드 권한을 함께 요구한다(1.3.3, 결함 ②). 읽기 범위가 본인 글만·
         // 소유역할이면 열 수 없는 글의 첨부는 해시를 알아도 받지 못한다(상세 조회와 같은 범위 판정)
         if ($context !== 'admin' && $post !== null) {
             $board = $post->board ?? $this->boardRepository->findBySlug($slug);

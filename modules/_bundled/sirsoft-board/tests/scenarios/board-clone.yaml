@@ -16,7 +16,7 @@ description: |
     - 정책 확정: 복제는 원본 manager/step 명단을 승계 (순수 생성 모드는 본인 단독)
     - role 조회 로직은 BoardResource::getBoardRoleData 를 public static 으로 공유 (SSoT)
 
-  복사 방식(게시판 1.3.4): copy_mode [settings, with_posts]. 「설정만」은 위 승계 계약 그대로이고, 「설정과 글 데이터」는
+  복사 방식(게시판 1.3.3): copy_mode [settings, with_posts]. 「설정만」은 위 승계 계약 그대로이고, 「설정과 글 데이터」는
   큐 작업이 글·댓글·첨부를 새 파일로 옮긴다(board-copy-with-posts.yaml 이 축 mode×ability×outcome 으로 전개한다).
   copy_mode 는 sub_flow `copy_mode` 에 적는다 — 기존 `original_permissions` 마킹을 깨지 않으려고 최상위 축으로 곱하지 않았다.
   결함 ⑦(복사 창 문구·항목 정의 속성·양식 미디어)은 그 sub_flow 의 settings 쪽 효과다.

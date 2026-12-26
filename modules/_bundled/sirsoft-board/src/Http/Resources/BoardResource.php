@@ -55,7 +55,7 @@ class BoardResource extends BaseApiResource
             'is_active' => $this->is_active,
             'display_order' => (int) $this->display_order,
             'type' => $this->type,
-            // 소속 그룹 (1.3.4) — 관리자 폼은 board_group_id 를 select 값으로 쓴다
+            // 소속 그룹 (1.3.3) — 관리자 폼은 board_group_id 를 select 값으로 쓴다
             'board_group_id' => $this->resource instanceof Board ? $this->resource->board_group_id : null,
             'group' => $this->adminGroupArray(),
             'description' => $isFormRequest ? $this->description : $this->getLocalizedDescription(),
@@ -216,7 +216,7 @@ class BoardResource extends BaseApiResource
             'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
-            // 소속 그룹 (1.3.4) — 사용 중 그룹의 slug·이름만(관리용 값은 싣지 않는다)
+            // 소속 그룹 (1.3.3) — 사용 중 그룹의 slug·이름만(관리용 값은 싣지 않는다)
             'group' => $this->publicGroupArray(),
 
             'per_page' => $this->per_page,
@@ -310,7 +310,7 @@ class BoardResource extends BaseApiResource
             'slug' => $this->getValue('slug'),
             'description' => $this->getLocalizedDescription(),
             'posts_count' => $this->getValue('posts_count') ?? 0,
-            // 소속 그룹 (1.3.4) — 사용 중 그룹만 싣고, 그룹이 없거나 사용 안 함이면 null(S3: 「기타」 묶음)
+            // 소속 그룹 (1.3.3) — 사용 중 그룹만 싣고, 그룹이 없거나 사용 안 함이면 null(S3: 「기타」 묶음)
             'group' => $this->publicGroupArray(),
             ...$this->resourceMeta($request),
         ];
@@ -409,7 +409,7 @@ class BoardResource extends BaseApiResource
             // 없는 값이라 여기서 명시적으로 싣는다 — 빠지면 예외도 오류도 없이 그 칸만 공란이 된다.
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),
 
-            // 복사 확인 창의 「설정과 글 데이터」 라디오 잠금(1.3.4 D23·S15) — 게시판 만들기 + 원본 조회 범위 +
+            // 복사 확인 창의 「설정과 글 데이터」 라디오 잠금(1.3.3 D23·S15) — 게시판 만들기 + 원본 조회 범위 +
             // 원본 관리자 글 조회 전체 범위. 저장 요청은 이 값과 별개로 같은 판정을 다시 한다
             'abilities' => [
                 ...($list['abilities'] ?? []),
@@ -817,7 +817,7 @@ class BoardResource extends BaseApiResource
                 'can_manage' => "sirsoft-board.{$slug}.admin.manage",
             ]
             : [
-                // 목록 보기(posts.list)와 글 읽기(posts.read)는 1.3.4 에서 나뉘었다 — 목록 화면·[목록] 버튼은 can_list 를 본다
+                // 목록 보기(posts.list)와 글 읽기(posts.read)는 1.3.3 에서 나뉘었다 — 목록 화면·[목록] 버튼은 can_list 를 본다
                 'can_list' => "sirsoft-board.{$slug}.posts.list",
                 'can_read' => "sirsoft-board.{$slug}.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.posts.write",

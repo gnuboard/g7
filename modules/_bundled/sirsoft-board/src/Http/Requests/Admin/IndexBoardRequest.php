@@ -56,9 +56,9 @@ class IndexBoardRequest extends FormRequest
             'per_page' => ['nullable', 'integer', 'min:1', 'max:999'],
             'type' => ['nullable', 'string', 'max:50'],
             'search' => ['nullable', 'string', 'max:100'],
-            // group: 그룹 순서 → 게시판 순서(그룹별로 묶기, 1.3.4)
+            // group: 그룹 순서 → 게시판 순서(그룹별로 묶기, 1.3.3)
             'sort_by' => ['nullable', 'string', 'in:id,display_order,slug,type,is_active,posts_count,comments_count,created_at,updated_at,group'],
-            // 그룹 필터(1.3.4): 그룹 id 또는 none(그룹 없음)
+            // 그룹 필터(1.3.3): 그룹 id 또는 none(그룹 없음)
             'group' => ['nullable', 'string', 'max:20', 'regex:/^(none|[0-9]+)$/'],
             'sort_order' => ['nullable', 'string', 'in:asc,desc'],
         ];

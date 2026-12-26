@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\Test;
  * 게시판 최근글이 읽기 범위를 거는지 검증합니다 (전수조사 ⑤).
  *
  * 예전에는 슬러그로 부르는 판본과 ID 로 부르는 판본이 따로 있었고 슬러그 쪽에만 범위가 빠져 있었다. 슬러그 판본은 부르는
- * 곳이 없어 1.3.4 에서 지웠고, 남은 ID 판본이 「본인만」(self) 범위에서 **내 글만** 돌려주는지 본다.
+ * 곳이 없어 1.3.3 에서 지웠고, 남은 ID 판본이 「본인만」(self) 범위에서 **내 글만** 돌려주는지 본다.
  */
 class BoardRecentPostsScopeParityTest extends ModuleTestCase
 {
@@ -59,7 +59,7 @@ class BoardRecentPostsScopeParityTest extends ModuleTestCase
             'name' => ['ko' => '본인만 읽기', 'en' => 'Self read'],
         ]);
 
-        // 1.3.4 — 최근글은 제목만 싣는 행이라 목록 보기(posts.list) 범위를 따른다. 업그레이드는 posts.read 의 범위를
+        // 1.3.3 — 최근글은 제목만 싣는 행이라 목록 보기(posts.list) 범위를 따른다. 업그레이드는 posts.read 의 범위를
         // posts.list 로 그대로 옮기므로, 픽스처도 같은 「본인만」 범위를 두 키에 준다.
         foreach (['posts.list' => '목록 보기', 'posts.read' => '글 읽기'] as $key => $label) {
             $permission = Permission::firstOrCreate(

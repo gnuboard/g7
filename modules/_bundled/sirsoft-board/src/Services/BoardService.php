@@ -153,7 +153,7 @@ class BoardService
             $query->where('type', $filters['type']);
         }
 
-        // 그룹 필터 (1.3.4) — 그룹 id 또는 `none`(그룹 없음)
+        // 그룹 필터 (1.3.3) — 그룹 id 또는 `none`(그룹 없음)
         if (isset($filters['group']) && $filters['group'] !== '' && $filters['group'] !== null) {
             if ($filters['group'] === 'none') {
                 $query->whereNull('board_group_id');
@@ -180,7 +180,7 @@ class BoardService
         // 기본은 관리자가 정한 표시 순서(오름차순)이고, 다른 컬럼을 고르면 방향 기본값은 종전처럼 desc 다.
         $defaultDirection = in_array($filters['sort_by'] ?? 'display_order', ['display_order', 'group'], true) ? 'asc' : 'desc';
 
-        // 그룹별 묶기(1.3.4): 그룹 순서 → 게시판 순서. 그룹 없는 게시판은 맨 뒤(「그룹 없음」 구획)
+        // 그룹별 묶기(1.3.3): 그룹 순서 → 게시판 순서. 그룹 없는 게시판은 맨 뒤(「그룹 없음」 구획)
         if (($filters['sort_by'] ?? null) === 'group') {
             $direction = ($filters['sort_order'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
             // 조인하지 않고 하위 질의로 정렬한다 — 조인하면 범위 조건(created_by)·검색(slug·name)이 두 표에서 모호해진다
@@ -326,7 +326,7 @@ class BoardService
     }
 
     /**
-     * 활성 게시판 중 호출자가 글 목록을 볼 수 있는 게시판만 조회합니다 (1.3.4, posts.list).
+     * 활성 게시판 중 호출자가 글 목록을 볼 수 있는 게시판만 조회합니다 (1.3.3, posts.list).
      *
      * 게시판 모음(/boards)·헤더 게시판 메뉴처럼 게시판 이름과 글 제목을 싣는 곳이 쓴다. 본문을 싣는 경로는
      * {@see getReadableActiveBoards}(글 읽기)를 그대로 쓴다.
@@ -347,7 +347,7 @@ class BoardService
     }
 
     /**
-     * 호출자가 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.4, posts.list).
+     * 호출자가 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.3, posts.list).
      *
      * @param  Board  $board  대상 게시판
      * @param  User|null  $user  호출자 (null 이면 비회원)
@@ -390,7 +390,7 @@ class BoardService
         HookManager::doAction('sirsoft-board.board.before_menu_list', $context);
 
         $user = $context['user'];
-        // 메뉴는 게시판으로 들어가는 길이다 — 목록 보기 권한으로 판정한다(1.3.4)
+        // 메뉴는 게시판으로 들어가는 길이다 — 목록 보기 권한으로 판정한다(1.3.3)
         $boards = $this->getCachedActiveBoardsForMenu()
             ->filter(fn (Board $board) => $this->isBoardListable($board, $user))
             ->map(fn (Board $board) => clone $board)
@@ -418,7 +418,7 @@ class BoardService
 
         HookManager::doAction('sirsoft-board.board.before_public_list', $context);
 
-        // 게시판 모음은 게시판 이름·글 제목을 싣는다 — 목록 보기 권한으로 판정한다(1.3.4)
+        // 게시판 모음은 게시판 이름·글 제목을 싣는다 — 목록 보기 권한으로 판정한다(1.3.3)
         $boards = $this->getListableActiveBoards();
 
         // 소속 그룹을 한 번에 적재한다(응답의 group 필드) — 그룹에 든 게시판이 없으면 조회하지 않는다
@@ -462,7 +462,7 @@ class BoardService
     }
 
     /**
-     * 활성 게시판 중 호출자가 글 목록을 볼 수 없는 게시판의 ID 목록을 반환합니다 (1.3.4, posts.list).
+     * 활성 게시판 중 호출자가 글 목록을 볼 수 없는 게시판의 ID 목록을 반환합니다 (1.3.3, posts.list).
      *
      * 여러 게시판을 가로지르는 사용자 활동 목록(공개 프로필 작성글·내가 댓글 단 글·스크랩·반응·신고·내 댓글)의 **행**은
      * 목록 판정이다(B-3). 저장소는 이 ID 를 쿼리 단계에서 빼 페이지 건수와 행 수를 맞춘다. 행의 본문 계열 값은
@@ -483,7 +483,7 @@ class BoardService
     }
 
     /**
-     * 목록은 볼 수 있지만 글은 읽을 수 없는 활성 게시판의 slug 목록을 반환합니다 (1.3.4).
+     * 목록은 볼 수 있지만 글은 읽을 수 없는 활성 게시판의 slug 목록을 반환합니다 (1.3.3).
      *
      * 사용자 활동 목록이 이 게시판 행의 본문 계열 값(본문 일부 `content_plain` 등)을 비우는 데 쓴다.
      *
@@ -582,7 +582,7 @@ class BoardService
     }
 
     /**
-     * 비회원이 글 목록을 볼 수 있는 활성 게시판만 반환합니다 (비회원 관점 고정, 1.3.4 posts.list).
+     * 비회원이 글 목록을 볼 수 있는 활성 게시판만 반환합니다 (비회원 관점 고정, 1.3.3 posts.list).
      *
      * RSS 채널(게시판별·통합)·RSS head 링크·사이트맵의 게시판 주소가 쓴다. 항목 본문(rss_include_content)·사이트맵의 글
      * 주소는 {@see guestReadableActiveBoards}(비회원 글 읽기)로 따로 판정한다.
@@ -809,7 +809,7 @@ class BoardService
             $bodyReadable = (bool) ($item['_body_readable'] ?? true);
             unset($item['_thumbnail'], $item['_body_readable']);
 
-            // 글 읽기 권한이 없는 열람자에게는 썸네일을 싣지 않는다(목록 보기만 — 1.3.4 B-3)
+            // 글 읽기 권한이 없는 열람자에게는 썸네일을 싣지 않는다(목록 보기만 — 1.3.3 B-3)
             if (! $bodyReadable) {
                 $item['thumbnail_url'] = null;
 
@@ -885,7 +885,7 @@ class BoardService
             $this->filterItemsByBoardListPermission($posts, 'board_slug', fn (array $item) => $item['author']['id'] ?? null)
         ));
 
-        // 발췌는 본문이다 — 글 읽기 권한이 없는 열람자에게는 비운다(목록 보기만 — 1.3.4 B-3)
+        // 발췌는 본문이다 — 글 읽기 권한이 없는 열람자에게는 비운다(목록 보기만 — 1.3.3 B-3)
         $posts = array_map(function (array $item) {
             if (! ($item['_body_readable'] ?? true)) {
                 $item['excerpt'] = '';
@@ -1034,9 +1034,9 @@ class BoardService
         // 복사로 만드는 게시판이면 원본 번호 — 설정 컬럼은 폼이 그대로 실어 오지만 양식은 별도 표라
         // 행을 새로 만들어 복제해야 한다
         $copyFromBoardId = isset($data['copy_from_board_id']) ? (int) $data['copy_from_board_id'] : null;
-        // 소속 그룹(1.3.4)은 게시판·권한을 만든 뒤 그룹 서비스가 붙인다 — 상한(S17)·차단(S14) 검사와 그룹 관리자 역할 주입
+        // 소속 그룹(1.3.3)은 게시판·권한을 만든 뒤 그룹 서비스가 붙인다 — 상한(S17)·차단(S14) 검사와 그룹 관리자 역할 주입
         $boardGroupId = isset($data['board_group_id']) ? (int) $data['board_group_id'] : null;
-        // 복사 범위(1.3.4) — 「설정과 글 데이터」면 복사본을 비활성으로 만들고, 폼의 활성 상태는 작업이 끝날 때 적용한다(D8·S17)
+        // 복사 범위(1.3.3) — 「설정과 글 데이터」면 복사본을 비활성으로 만들고, 폼의 활성 상태는 작업이 끝날 때 적용한다(D8·S17)
         $copyMode = $copyFromBoardId !== null ? (string) ($data['copy_mode'] ?? BoardCopyService::MODE_SETTINGS) : null;
         $targetIsActive = (bool) ($data['is_active'] ?? true);
         if ($copyMode === BoardCopyService::MODE_WITH_POSTS) {
@@ -1218,7 +1218,7 @@ class BoardService
         $addToMenu = array_key_exists('add_to_menu', $data) ? (bool) $data['add_to_menu'] : null;
         unset($data['add_to_menu']);
 
-        // 소속 그룹 변경(1.3.4)은 그룹 서비스가 한다 — 옛 그룹 역할 떼기·새 그룹 역할 붙이기·S14·S17·재색인.
+        // 소속 그룹 변경(1.3.3)은 그룹 서비스가 한다 — 옛 그룹 역할 떼기·새 그룹 역할 붙이기·S14·S17·재색인.
         // 미전송이면 바꾸지 않는다. 변경 권한(board_groups.update 전체 범위, D3)은 액터 능력 미들웨어 EnsureBoardGroupActorAbility 가 본다
         $groupChange = array_key_exists('board_group_id', $data);
         $fromGroupId = $board->board_group_id !== null ? (int) $board->board_group_id : null;
@@ -1330,7 +1330,7 @@ class BoardService
     }
 
     /**
-     * 글 포함 복사가 실패한 복사본 게시판을 지웁니다 (1.3.4 D8·S17).
+     * 글 포함 복사가 실패한 복사본 게시판을 지웁니다 (1.3.3 D8·S17).
      *
      * 큐 작업(로그인 회원 없음)에서 불리므로 삭제 권한 범위를 보지 않는다 — 복사를 시작한 요청이 만들기 권한을 이미 봤다.
      * 삭제 절차(행·파일·역할·권한·메뉴)는 {@see deleteBoard} 와 같다.
@@ -1344,7 +1344,7 @@ class BoardService
     }
 
     /**
-     * 글 포함 복사를 마친 복사본 게시판을 폼에서 고른 활성 상태로 바꾸고 캐시를 비웁니다 (1.3.4 D8).
+     * 글 포함 복사를 마친 복사본 게시판을 폼에서 고른 활성 상태로 바꾸고 캐시를 비웁니다 (1.3.3 D8).
      *
      * @param  Board  $board  복사본 게시판
      * @param  bool  $isActive  활성 상태
@@ -1499,7 +1499,7 @@ class BoardService
         // 자동 생성 필드 제거 — 표시 순서도 생성 경로가 맨 끝 값을 새로 매긴다
         unset($copyData['id'], $copyData['created_at'], $copyData['updated_at'], $copyData['display_order']);
         // 글·댓글 수는 원본 게시판의 집계라 복사본에 싣지 않는다 — 실으면 「설정만」 복사본이 글 0건인데 원본 글 수를 보였다
-        // (글 포함 복사는 끝날 때 다시 센다, 1.3.4)
+        // (글 포함 복사는 끝날 때 다시 센다, 1.3.3)
         unset($copyData['posts_count'], $copyData['comments_count']);
 
         // slug는 copy 붙여서 (사용자가 변경 필요함)
@@ -2436,7 +2436,7 @@ class BoardService
     /**
      * 필터용 전체 활성 게시판 목록을 배열로 반환합니다.
      *
-     * $user 가 전달되면 그 사용자가 목록 보기 권한(posts.list, 1.3.4)을 가진 게시판만 남긴다.
+     * $user 가 전달되면 그 사용자가 목록 보기 권한(posts.list, 1.3.3)을 가진 게시판만 남긴다.
      * 통합 검색 필터 드롭다운(available_boards)이 열람 불가 게시판까지 노출하지 않도록,
      * 검색 결과 필터와 동일한 게이트를 목록 구성에도 적용한다.
      *
@@ -2451,7 +2451,7 @@ class BoardService
     {
         return $this->boardRepository->getActiveBoardsList()
             ->filter(fn ($board) => (bool) ($board->use_search ?? true))
-            // 검색 결과 행은 목록 판정이다(1.3.4 S9) — 필터 드롭다운도 같은 기준
+            // 검색 결과 행은 목록 판정이다(1.3.3 S9) — 필터 드롭다운도 같은 기준
             ->filter(fn ($board) => BoardReadGate::canList($board, $user))
             ->map(fn ($board) => [
                 'slug' => $board->slug,
@@ -2462,7 +2462,7 @@ class BoardService
     }
 
     /**
-     * 공개 목록의 각 항목을 호출자 목록 보기 권한(posts.list, 1.3.4) 기준으로 필터링합니다.
+     * 공개 목록의 각 항목을 호출자 목록 보기 권한(posts.list, 1.3.3) 기준으로 필터링합니다.
      *
      * 글 항목은 본문 계열 값을 실어도 되는지(글 읽기 권한 + 그 범위)를 `_body_readable` 로 표시해 돌려준다 — 호출부가
      * 썸네일·발췌를 비운 뒤 이 키를 뺀다.
@@ -2501,7 +2501,7 @@ class BoardService
         });
 
         return array_values(array_map(function (array $item) use ($slugKey, $user, $ownerOf) {
-            // 글 항목이면 본문 계열 값(썸네일·발췌)을 실어도 되는지 — 글 읽기 권한과 그 범위(1.3.4, B-3)
+            // 글 항목이면 본문 계열 값(썸네일·발췌)을 실어도 되는지 — 글 읽기 권한과 그 범위(1.3.3, B-3)
             if ($ownerOf !== null) {
                 $slug = (string) $item[$slugKey];
                 $ownerId = $ownerOf($item);
@@ -2531,7 +2531,7 @@ class BoardService
      * @param  bool  $applyAll  전체 게시판 적용 여부
      * @param  array<int>  $boardIds  특정 게시판 ID 목록 (applyAll=false일 때 사용)
      * @param  array<string, mixed>  $overrideValues  저장 없이 직접 적용할 값 (비어있으면 DB 기본값 사용)
-     * @param  array<int>  $groupIds  「그룹」 대상일 때 고른 그룹 ID 목록 — 그 그룹 소속 게시판에 적용 (1.3.4)
+     * @param  array<int>  $groupIds  「그룹」 대상일 때 고른 그룹 ID 목록 — 그 그룹 소속 게시판에 적용 (1.3.3)
      * @return int 업데이트된 게시판 수
      *
      * @throws BulkApplyAbortedException 일괄 적용 중 한 지점이라도 실패한 경우 (전체 롤백됨)
@@ -2541,7 +2541,7 @@ class BoardService
         // Before 훅
         HookManager::doAction('sirsoft-board.settings.before_bulk_apply', $fields, $applyAll, $boardIds);
 
-        // 대상 게시판을 「수정 범위」로 거른다(③, 1.3.4) — 「본인만」 범위 관리자가 「전체」로 모든 게시판의 설정을
+        // 대상 게시판을 「수정 범위」로 거른다(③, 1.3.3) — 「본인만」 범위 관리자가 「전체」로 모든 게시판의 설정을
         // 덮어쓰던 범위 우회를 막는다. 직접 고른 게시판이 범위 밖이면 403(아무것도 바꾸지 않는다), 「전체」·「그룹」
         // 대상은 범위 밖 게시판을 건너뛰고 그 목록을 lastBulkApplySkipped() 로 알린다.
         [$applyAll, $boardIds] = $this->resolveBulkApplyTargets($applyAll, $boardIds, $groupIds);
@@ -2668,7 +2668,7 @@ class BoardService
     }
 
     /**
-     * 일괄 적용 대상을 「수정 범위」로 거르고 그룹 대상을 게시판으로 풉니다 (③, 1.3.4).
+     * 일괄 적용 대상을 「수정 범위」로 거르고 그룹 대상을 게시판으로 풉니다 (③, 1.3.3).
      *
      * @param  bool  $applyAll  전체 대상 여부
      * @param  array<int, int>  $boardIds  직접 고른 게시판 ID

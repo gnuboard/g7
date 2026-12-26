@@ -70,7 +70,7 @@ class BoardCollection extends BaseApiCollection
                 'to' => $this->resource->lastItem(),
                 'has_more_pages' => $this->resource->hasMorePages(),
             ] : null,
-            // 그룹 필터 선택지(1.3.4) — 사용 중·사용 안 함 모두, 순서대로. 화면이 「전체·그룹 없음·각 그룹」을 그린다
+            // 그룹 필터 선택지(1.3.3) — 사용 중·사용 안 함 모두, 순서대로. 화면이 「전체·그룹 없음·각 그룹」을 그린다
             // 그룹 관리자(「본인만」 범위)는 자기 그룹만 고른다 — 다른 그룹 이름을 선택지로 내보내지 않는다
             'available_groups' => app(BoardGroupService::class)->allOrdered()
                 ->when($groupScoped, fn ($groups) => $groups->whereIn('id', $managedGroupIds))

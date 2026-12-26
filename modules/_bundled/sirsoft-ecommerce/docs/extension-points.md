@@ -759,10 +759,10 @@
 | `sirsoft-ecommerce.shipping_type.filter_show_result` | filter | — | `src/Services/ShippingTypeService.php:65` |
 | `sirsoft-ecommerce.shipping_type.filter_update_data` | filter | — | `src/Services/ShippingTypeService.php:158` 외 1곳 |
 | `sirsoft-ecommerce.stock.after_change` | action | — | `src/Services/Stock/StockChangeRecorder.php:240` |
-| `sirsoft-ecommerce.stock.after_deduct` | action | — | `src/Services/Stock/StockChangeRecorder.php:249` 외 1곳 |
-| `sirsoft-ecommerce.stock.after_restore` | action | — | `src/Services/Stock/StockChangeRecorder.php:248` 외 1곳 |
-| `sirsoft-ecommerce.stock.before_deduct` | action | — | `src/Services/Stock/StockChangeRecorder.php:141` 외 1곳 |
-| `sirsoft-ecommerce.stock.before_restore` | action | — | `src/Services/Stock/StockChangeRecorder.php:140` 외 1곳 |
+| `sirsoft-ecommerce.stock.after_deduct` | action | — | `src/Services/StockService.php:171` 외 1곳 |
+| `sirsoft-ecommerce.stock.after_restore` | action | — | `src/Services/StockService.php:217` 외 1곳 |
+| `sirsoft-ecommerce.stock.before_deduct` | action | — | `src/Services/StockService.php:122` 외 1곳 |
+| `sirsoft-ecommerce.stock.before_restore` | action | — | `src/Services/StockService.php:186` 외 1곳 |
 | `sirsoft-ecommerce.temp_order.after_cleanup` | action | — | `src/Services/TempOrderService.php:700` |
 | `sirsoft-ecommerce.temp_order.after_create` | action | — | `src/Services/TempOrderService.php:148` |
 | `sirsoft-ecommerce.temp_order.after_delete` | action | — | `src/Services/TempOrderService.php:658` 외 1곳 |
@@ -960,10 +960,10 @@ FormRequest 쪽 `{동작}_validation_rules`(filter). `brand.*` 19종을 한 번 
 예외가 장부만 롤백시킵니다.
 
 PG 가 취소했는지 알 수 없을 때(시간 초과, 응답 대조 불일치)는 `success=false` 와 함께 `error_code` 에
-`RefundExecutionService::PG_RESULT_UNKNOWN`(문자열 `PG_RESULT_UNKNOWN`, 1.4.3)을 돌려주세요. 이커머스는 환불을 롤백한 뒤
+`RefundExecutionService::PG_RESULT_UNKNOWN`(문자열 `PG_RESULT_UNKNOWN`, 1.5.0)을 돌려주세요. 이커머스는 환불을 롤백한 뒤
 신청서에 결과 불명 표식을 남기고, 운영자가 PG 관리 화면에서 확인해 「장부만 확정」·「다시 환불」을 고를 때까지 같은
 신청서로 PG 를 다시 부르지 않습니다. 다른 실패 코드는 지금처럼 다시 시도할 수 있는 실패입니다. 문자열로 비교하므로
-1.4.3 미만 이커머스에서도 리스너는 로드되고, 그 판은 일반 실패로 다룹니다.
+1.5.0 미만 이커머스에서도 리스너는 로드되고, 그 판은 일반 실패로 다룹니다.
 
 ### 클레임 훅은 커밋 뒤에 발화합니다
 

@@ -562,7 +562,7 @@ class BoardCopyWithPostsTest extends ModuleTestCase
 
         // 원본을 기본값과 다르게 둔다 — 새 3키에 기본값에 없는 역할, 복사를 시작하지 않는 관리자 한 명.
         // 그래야 복사가 원본 권한·명단 대신 기본값·생성자로 채우는 퇴행을 가린다(8절 「권한 21키·명단 동일」).
-        // 기반 클래스의 1.3.3 호환 비추기(새 3키를 posts.read·posts.write 에 맞춤)는 이 원본 값을 요청마다 덮으므로 멈춘다
+        // 기반 클래스의 1.3.2 호환 비추기(새 3키를 posts.read·posts.write 에 맞춤)는 이 원본 값을 요청마다 덮으므로 멈춘다
         $this->splitMirrorPaused = true;
         $custom = Role::firstOrCreate(
             ['identifier' => self::PREFIX.'custom'],

@@ -16,7 +16,7 @@ use Modules\Sirsoft\Board\Services\BoardCopyService;
 use Throwable;
 
 /**
- * 게시판 글 포함 복사 큐 작업 (1.3.4, 계획 S14)
+ * 게시판 글 포함 복사 큐 작업 (1.3.3, 계획 S14)
  *
  * 작업 ID 만 들고 다니고, 무엇을 어디까지 복사했는지는 작업 행에서 다시 읽는다(서비스가 담당). 복사본 게시판마다 하나만 돈다
  * (ShouldBeUnique 키 = 복사본 게시판 ID). 재시도하지 않는다 — 실패는 복사본을 통째로 지우고 다시 시작하는 것이 규칙이다(D8).

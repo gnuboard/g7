@@ -1,6 +1,6 @@
 # Board Copy Jobs API 레퍼런스
 
-> **소유**: module `sirsoft-board` · 글 포함 게시판 복사(1.3.4)의 진행 작업 목록과 실패 띠 닫기. 사람이 작성한 문서입니다
+> **소유**: module `sirsoft-board` · 글 포함 게시판 복사(1.3.3)의 진행 작업 목록과 실패 띠 닫기. 사람이 작성한 문서입니다
 > (작업 ID 자리는 실측 도구가 채우지 못한다 — `api:docgen --check` 의 `unresolved-path-param`).
 
 ---

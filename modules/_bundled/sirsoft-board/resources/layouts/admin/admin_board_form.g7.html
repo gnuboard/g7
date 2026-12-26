@@ -162,7 +162,7 @@
       </on>
       <div data-ref="read_only_banner" data-if="{{_computed.isReadOnly}}" class="board-alert-warning">
         <icon name="lock" class="board:text-xl board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0"/>
-        <!-- 글 포함 복사 진행 중인 복사본(1.3.4 S17)은 수정 권한이 있어도 읽기 전용이다 — 끝나면 폼에서 고른 활성 상태로 바뀌므로 그 사이 「사용」을 켜 반쯤 복사된 게시판을 공개하지 않게 한다(서버도 409) -->
+        <!-- 글 포함 복사 진행 중인 복사본(1.3.3 S17)은 수정 권한이 있어도 읽기 전용이다 — 끝나면 폼에서 고른 활성 상태로 바뀌므로 그 사이 「사용」을 켜 반쯤 복사된 게시판을 공개하지 않게 한다(서버도 409) -->
         <span class="board:text-xs board-tone-warning">{{route?.slug ? (boards?.data?.copy_in_progress === true ? '$t:sirsoft-board.admin.board.index.copy_locked_menu' : '$t:sirsoft-board.admin.form.read_only_message') : '$t:sirsoft-board.admin.form.create_read_only_message'}}</span>
       </div>
       <div data-ref="page_header" class="board:flex board:justify-between board:mb-6 board:-mx-6 board:px-6 board:bg-gray-50 board:dark:bg-gray-900 board:flex-col board:items-start board:gap-4">
@@ -172,7 +172,7 @@
           <p class="board-page-description">$t:sirsoft-board.admin.form.description</p>
         </div>
       </div>
-      <!-- 복사로 만들 때의 안내 띠와 복사 범위(1.3.4) — 확인 창에서 고른 값을 이어받아 여기서 바꿀 수 있고, 저장하면 `copy_mode` 로 간다.
+      <!-- 복사로 만들 때의 안내 띠와 복사 범위(1.3.3) — 확인 창에서 고른 값을 이어받아 여기서 바꿀 수 있고, 저장하면 `copy_mode` 로 간다.
            원본 전체 조회 권한이 없으면 「설정과 글 데이터」를 잠근다(D23, 확인 창과 같은 값·같은 문구) -->
       <div data-ref="copy_scope_band" data-testid="board-form-copy-band" data-if="{{!route?.slug &amp;&amp; !!_local.form?.copy_source}}" class="board-alert-info board:mb-6 board:items-start">
         <icon name="copy" class="board:mt-0.5 board:shrink-0"/>

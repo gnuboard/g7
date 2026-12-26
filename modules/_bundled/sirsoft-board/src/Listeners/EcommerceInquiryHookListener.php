@@ -325,7 +325,7 @@ class EcommerceInquiryHookListener implements HookListenerInterface
                 $isSecret = (bool) $post->is_secret;
                 $canViewSecret = ! $isSecret || PostResource::canViewSecretForPost($post);
 
-                // 문의 게시판의 목록·읽기 권한(1.3.4 D14·S20, 결함 ⑨). 본인 문의는 항상 본다. 이커머스 응답은 정해진 키만
+                // 문의 게시판의 목록·읽기 권한(1.3.3 D14·S20, 결함 ⑨). 본인 문의는 항상 본다. 이커머스 응답은 정해진 키만
                 // 넘기므로 표식(list_denied·content_hidden)은 게시판 설정(getBoardSettings)으로도 싣고, 여기서는 값 자체를 비운다
                 [$listDenied, $contentHidden] = $gated ? $this->inquiryVisibility($post) : [false, false];
 
@@ -405,7 +405,7 @@ class EcommerceInquiryHookListener implements HookListenerInterface
     }
 
     /**
-     * 문의 한 건을 요청자가 목록·본문으로 볼 수 있는지 판정합니다 (1.3.4 D14·S20).
+     * 문의 한 건을 요청자가 목록·본문으로 볼 수 있는지 판정합니다 (1.3.3 D14·S20).
      *
      * @param  Post  $post  문의 글
      * @return array{0: bool, 1: bool} [목록 거부, 본문 가림] — 본인 문의는 둘 다 false
@@ -460,7 +460,7 @@ class EcommerceInquiryHookListener implements HookListenerInterface
      */
     private function isPublicInquiryRequest(): bool
     {
-        // audit:allow listener-formrequest-bypass reason: 입력값이 아니라 라우트 이름(관리자·사용자 화면 구분)만 읽는다 — 이커머스 훅 인자는 바꾸지 않는다(1.3.4 S20)
+        // audit:allow listener-formrequest-bypass reason: 입력값이 아니라 라우트 이름(관리자·사용자 화면 구분)만 읽는다 — 이커머스 훅 인자는 바꾸지 않는다(1.3.3 S20)
         $name = (string) (request()->route()?->getName() ?? '');
 
         return ! str_contains($name, '.admin.');
@@ -487,7 +487,7 @@ class EcommerceInquiryHookListener implements HookListenerInterface
             $gated = $this->isPublicInquiryRequest();
 
             return [
-                // 요청자가 문의 게시판의 목록·글을 볼 수 있는지(1.3.4 D14·S20) — 상품 상세 문의 탭이 문구와 행 가림에 쓴다.
+                // 요청자가 문의 게시판의 목록·글을 볼 수 있는지(1.3.3 D14·S20) — 상품 상세 문의 탭이 문구와 행 가림에 쓴다.
                 // 본인 문의는 이 값과 무관하게 보인다(getByIds 가 행마다 판정)
                 'list_denied' => $gated && ! BoardReadGate::canList($board),
                 'content_hidden' => $gated && ! BoardReadGate::canRead($board),

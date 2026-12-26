@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\Upgrade\DataMigration;
@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * 비밀 상품문의의 공개 답변을 비밀로 돌리고, 자동 제목이 샌 답변 제목을 기본 제목으로 맞춥니다(결함 D3·D4, L14).
  *
- * 1.3.3 까지 상품문의가 비밀이어도 그 답변(대댓 원글)은 공개로 남을 수 있었고, 원글 제목을 내용 앞 50자로 자동 생성하면
- * 비밀 문의인데도 제목과 `Re: {제목}` 답변에 내용 일부가 노출됐다. 1.3.4 런타임(EcommerceInquiryHookListener)은
+ * 1.3.2 까지 상품문의가 비밀이어도 그 답변(대댓 원글)은 공개로 남을 수 있었고, 원글 제목을 내용 앞 50자로 자동 생성하면
+ * 비밀 문의인데도 제목과 `Re: {제목}` 답변에 내용 일부가 노출됐다. 1.3.3 런타임(EcommerceInquiryHookListener)은
  * 신규·변경 문의에서 이를 막지만, 이미 저장된 글은 그대로다 — 이 스텝이 과거 데이터를 맞춘다.
  *
  * 대상: `ecommerce_product_inquiries`(inquirable = 게시글)로 이어진 비밀 원글. EC 테이블이 없으면 건너뛴다. 일반 글은 안 건드린다.
@@ -30,7 +30,7 @@ class AlignSecretInquiryReplies implements DataMigration
     /** 한 번에 처리하는 원글 수 */
     private const CHUNK = 500;
 
-    /** 정정 뒤 비울 게시판 캐시 태그 (03번 스텝과 같은 범위) */
+    /** 정정 뒤 비울 게시판 캐시 태그 (04번 스텝과 같은 범위) */
     private const CACHE_TAGS = ['board-menu', 'board-list', 'board-posts', 'board-stats'];
 
     /**
@@ -52,7 +52,7 @@ class AlignSecretInquiryReplies implements DataMigration
     public function run(UpgradeContext $context): void
     {
         if (! Schema::hasTable('board_posts') || ! Schema::hasTable('ecommerce_product_inquiries')) {
-            $context->logger->info('[board:1.3.4] 게시글 또는 상품문의 표 없음 — 비밀 문의 정정 건너뜀');
+            $context->logger->info('[board:1.3.3] 게시글 또는 상품문의 표 없음 — 비밀 문의 정정 건너뜀');
 
             return;
         }
@@ -83,11 +83,11 @@ class AlignSecretInquiryReplies implements DataMigration
         try {
             CacheDriverFactory::extension('module', 'sirsoft-board')->flushTags(self::CACHE_TAGS);
         } catch (\Throwable $e) {
-            $context->logger->warning('[board:1.3.4] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
+            $context->logger->warning('[board:1.3.3] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
         }
 
         $context->logger->info(
-            '[board:1.3.4] 비밀 문의 정정 완료 — 비밀 전환 답변 '.$counts['secured'].'건, 제목 교정 원글 '.$counts['parents'].'건·답변 '.$counts['replies'].'건',
+            '[board:1.3.3] 비밀 문의 정정 완료 — 비밀 전환 답변 '.$counts['secured'].'건, 제목 교정 원글 '.$counts['parents'].'건·답변 '.$counts['replies'].'건',
         );
     }
 

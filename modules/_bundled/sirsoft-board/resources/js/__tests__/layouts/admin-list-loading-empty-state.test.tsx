@@ -68,7 +68,7 @@ const CASES: GridCase[] = [
   { screen: '환경설정 스케줄 탭', layout: settingsSchedulesTab, source: 'boardSchedules', emptyKey: 'sirsoft-board.admin.settings.schedules.empty' },
   // 새글 모음(7.2.2) — 전체 게시판의 새 글·댓글을 한 표로 본다
   { screen: '새글 모음', layout: newIndex, source: 'adminNewList', emptyKey: 'sirsoft-board.admin.new.table_empty' },
-  // 게시판 그룹(1.3.4) — 그룹 목록 표
+  // 게시판 그룹(1.3.3) — 그룹 목록 표
   { screen: '게시판 그룹 목록', layout: groupsIndex, source: 'board_groups', emptyKey: 'sirsoft-board.admin.groups.index.empty' },
 ];
 

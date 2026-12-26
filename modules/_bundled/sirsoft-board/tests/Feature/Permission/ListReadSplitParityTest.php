@@ -4,7 +4,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Permission;
 
 require_once __DIR__.'/../../BoardTestCase.php';
 require_once __DIR__.'/../../Concerns/BuildsBoardGroups.php';
-require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/03_SeedSplitBoardPermissions.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/04_SeedSplitBoardPermissions.php';
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\UpgradeContext;
@@ -13,7 +13,7 @@ use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\SeedSplitBoardPermissions;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\SeedSplitBoardPermissions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,9 +28,9 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use Modules\Sirsoft\Board\Tests\Concerns\BuildsBoardGroups;
 
 /**
- * 1.3.3 → 1.3.4 업그레이드 응답 동일성 (「업그레이드 직후 접근 결과가 같다」)
+ * 1.3.2 → 1.3.3 업그레이드 응답 동일성 (「업그레이드 직후 접근 결과가 같다」)
  *
- * 1.3.3 모양(게시판마다 `posts.read` 만 있고 `posts.list`·`posts.write-reply`·`posts.use-html` 행이 없음)의 게시판을 만들고,
+ * 1.3.2 모양(게시판마다 `posts.read` 만 있고 `posts.list`·`posts.write-reply`·`posts.use-html` 행이 없음)의 게시판을 만들고,
  * 7-1 의 경로 1(목록·게시판 안 검색)·2(상세)·3(이전/다음)·7(댓글 목록)·9(첨부 내려받기)·13(통합 검색)·15(새글 모음)·16(RSS
  * 통합·게시판별)·18(사이트맵)·20(최근글·그룹 최신글)·23(게시판 모음 /boards)·24(헤더 메뉴)·27(마이페이지 「댓글 단 글」·스크랩·내
  * 댓글·내 반응·내 신고)·29(공개 프로필 글·통계)를
@@ -39,18 +39,18 @@ use Modules\Sirsoft\Board\Tests\Concerns\BuildsBoardGroups;
  * 주체와 무관(비회원 관점)하므로 이 게시판 주소 목록을 한 번 잰다.
  *
  * 세 국면:
- * - 국면 0 「스텝 전 1.3.4 코드」: 1.3.3 행 그대로. 1.3.4 코드에는 `posts.list` 없을 때 `posts.read` 로 대신하는 장치가 없으므로
+ * - 국면 0 「스텝 전 1.3.3 코드」: 1.3.2 행 그대로. 1.3.3 코드에는 `posts.list` 없을 때 `posts.read` 로 대신하는 장치가 없으므로
  *   목록 키 경로(1·3·13·15·16·18·20·23·24·27·29)는 여기서 막히는 것이 정상이다 — 업그레이드 스텝이 있어야 하는 이유. 이 국면과
  *   스텝 뒤가 같아야 하는 것은 글 읽기만 보는 경로(2·7·9)다.
- * - 국면 1 「1.3.3 응답 기준」: 1.3.3 의 판정(「게시글 조회」 한 키가 목록과 상세를 함께 연다)을 1.3.4 코드 위에서 재현한 상태.
- *   재현은 시험 기반 클래스의 1.3.3 호환 장치(ModuleTestCase::mirrorSplitBoardPermissions — 기존 1.3.3 시험 전부가 이 장치로
- *   1.3.4 위에서 같은 뜻으로 돈다)로 하며, 업그레이드 스텝과 독립된 구현(모델 API)이다. 1.3.3 응답의 뜻을 문자로 고정하는 닻
+ * - 국면 1 「1.3.2 응답 기준」: 1.3.2 의 판정(「게시글 조회」 한 키가 목록과 상세를 함께 연다)을 1.3.3 코드 위에서 재현한 상태.
+ *   재현은 시험 기반 클래스의 1.3.2 호환 장치(ModuleTestCase::mirrorSplitBoardPermissions — 기존 1.3.2 시험 전부가 이 장치로
+ *   1.3.3 위에서 같은 뜻으로 돈다)로 하며, 업그레이드 스텝과 독립된 구현(모델 API)이다. 1.3.2 응답의 뜻을 문자로 고정하는 닻
  *   단언(비회원·회원은 세 글 모두, 본인 범위 역할은 자기 글만)을 함께 둔다.
- * - 국면 2 「스텝 뒤」: 새 키 행을 지워 다시 1.3.3 모양으로 돌린 뒤 `03_SeedSplitBoardPermissions` 를 돌린다.
+ * - 국면 2 「스텝 뒤」: 새 키 행을 지워 다시 1.3.2 모양으로 돌린 뒤 `04_SeedSplitBoardPermissions` 를 돌린다.
  *
  * 단언: 국면 2 == 국면 1 (모든 경로·세 주체), 국면 0 == 국면 2 (경로 2·7·9), 국면 0 의 목록(1) 은 국면 2 와 다르다(스텝이 하는 일의 증인).
  *
- * 1.3.3 코드 자체를 같은 프로세스에서 돌려 스냅숏을 뜨는 것은 할 수 없다(코드가 이미 1.3.4) — 그래서 「1.3.3 응답」은 국면 1 과 닻 단언으로 정의한다.
+ * 1.3.2 코드 자체를 같은 프로세스에서 돌려 스냅숏을 뜨는 것은 할 수 없다(코드가 이미 1.3.3) — 그래서 「1.3.2 응답」은 국면 1 과 닻 단언으로 정의한다.
  *
  * @scenario board-list-read-split
  */
@@ -59,7 +59,7 @@ class ListReadSplitParityTest extends BoardTestCase
     use BuildsBoardGroups;
 
     /*
-     * $mirrorListWithRead 는 기본값(true)을 둔다 — 국면 1 이 기반 클래스의 1.3.3 호환 비추기를 쓴다. 국면 0·2 는 $splitMirrorPaused 로 끈다.
+     * $mirrorListWithRead 는 기본값(true)을 둔다 — 국면 1 이 기반 클래스의 1.3.2 호환 비추기를 쓴다. 국면 0·2 는 $splitMirrorPaused 로 끈다.
      */
 
     private User $member;
@@ -93,7 +93,7 @@ class ListReadSplitParityTest extends BoardTestCase
     }
 
     /**
-     * 1.3.3 모양의 권한(카테고리·posts.read·comments.read·attachments.download, 목록 보기 행 없음)과 글 세 개(비회원·다른 회원·본인
+     * 1.3.2 모양의 권한(카테고리·posts.read·comments.read·attachments.download, 목록 보기 행 없음)과 글 세 개(비회원·다른 회원·본인
      * 범위 회원)·댓글·첨부·새글 모음 행을 준비한다.
      *
      * @return void 반환값 없음
@@ -121,7 +121,7 @@ class ListReadSplitParityTest extends BoardTestCase
         )->assertStatus(201);
         $this->attachmentHash = (string) DB::table('board_attachments')->where('post_id', $this->guestPostId)->value('hash');
 
-        // 업로드가 끝났으니 비추기를 멈추고 1.3.3 모양으로 권한을 다시 짠다
+        // 업로드가 끝났으니 비추기를 멈추고 1.3.2 모양으로 권한을 다시 짠다
         $this->splitMirrorPaused = true;
         $this->rebuild133Permissions();
 
@@ -157,7 +157,7 @@ class ListReadSplitParityTest extends BoardTestCase
         }
 
         $this->seedMyListRows();
-        // 그룹 최신글(경로 20) — 소속만 준다. 그룹 역할 주입은 1.3.3 모양의 권한 행을 바꾸므로 거치지 않는다
+        // 그룹 최신글(경로 20) — 소속만 준다. 그룹 역할 주입은 1.3.2 모양의 권한 행을 바꾸므로 거치지 않는다
         DB::table('boards')->where('id', $this->board->id)->update(['board_group_id' => $this->makeGroup('parity-grp')->id]);
 
         $this->resetCaches();
@@ -202,9 +202,9 @@ class ListReadSplitParityTest extends BoardTestCase
     }
 
     /**
-     * 이 게시판의 권한 행을 모두 지우고 1.3.3 설치본 모양으로 다시 만든다.
+     * 이 게시판의 권한 행을 모두 지우고 1.3.2 설치본 모양으로 다시 만든다.
      *
-     * posts.read·comments.read 는 1.3.3 정의대로 범위 메타(resource_route_key·owner_key)를 갖는다. 비회원·user 역할은 범위 전체,
+     * posts.read·comments.read 는 1.3.2 정의대로 범위 메타(resource_route_key·owner_key)를 갖는다. 비회원·user 역할은 범위 전체,
      * 「parity-self-reader」 역할은 posts.read 범위 self(댓글 읽기·내려받기는 전체).
      *
      * @return void 반환값 없음
@@ -240,7 +240,7 @@ class ListReadSplitParityTest extends BoardTestCase
     }
 
     /**
-     * 1.3.4 새 키(posts.list·posts.write-reply·posts.use-html) 행과 역할 연결을 지워 1.3.3 모양으로 되돌린다.
+     * 1.3.3 새 키(posts.list·posts.write-reply·posts.use-html) 행과 역할 연결을 지워 1.3.2 모양으로 되돌린다.
      *
      * @return void 반환값 없음
      */
@@ -363,7 +363,7 @@ class ListReadSplitParityTest extends BoardTestCase
     }
 
     /**
-     * 수용 기준 2: 스텝 뒤 응답이 1.3.3 응답과 경로·주체마다 같다. 글 읽기만 보는 경로는 스텝 전 1.3.4 코드에서도 이미 같고,
+     * 수용 기준 2: 스텝 뒤 응답이 1.3.2 응답과 경로·주체마다 같다. 글 읽기만 보는 경로는 스텝 전 1.3.3 코드에서도 이미 같고,
      * 목록 경로는 스텝 전에 막힌다(스텝이 필요한 이유).
      *
      * @scenario actor=self_scope, list=granted, read=granted, access=allowed
@@ -374,22 +374,22 @@ class ListReadSplitParityTest extends BoardTestCase
      */
     public function test_responses_after_upgrade_step_match_133_responses_for_three_actors(): void
     {
-        // 국면 0 — 1.3.3 행 그대로, 1.3.4 코드
+        // 국면 0 — 1.3.2 행 그대로, 1.3.3 코드
         $raw = $this->snapshot();
 
-        // 국면 1 — 1.3.3 응답 기준(기반 클래스의 1.3.3 호환 비추기). 비추기는 HTTP 요청·로그인 직전에 돈다
+        // 국면 1 — 1.3.2 응답 기준(기반 클래스의 1.3.2 호환 비추기). 비추기는 HTTP 요청·로그인 직전에 돈다
         $this->splitMirrorPaused = false;
         $this->mirrorSplitBoardPermissions();
         $baseline = $this->snapshot();
         $this->splitMirrorPaused = true;
 
-        // 국면 2 — 다시 1.3.3 모양으로 돌린 뒤 업그레이드 스텝
+        // 국면 2 — 다시 1.3.2 모양으로 돌린 뒤 업그레이드 스텝
         $this->dropSplitKeys();
         $this->assertFalse(DB::table('permissions')->where('identifier', "sirsoft-board.{$this->board->slug}.posts.list")->exists());
-        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.3', '1.3.4', 'test', 'single'));
+        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.2', '1.3.3', 'test', 'single'));
         $after = $this->snapshot();
 
-        // 닻 — 1.3.3 의 뜻(한 키가 목록과 상세를 함께 연다, 본인 범위는 자기 글만)을 문자로 고정한다
+        // 닻 — 1.3.2 의 뜻(한 키가 목록과 상세를 함께 연다, 본인 범위는 자기 글만)을 문자로 고정한다
         foreach (['guest', 'member'] as $actor) {
             $this->assertSame(200, $baseline["{$actor}|1:list"]['status'], "{$actor} 목록");
             $this->assertSame(['PARITY-A-TITLE', 'PARITY-B-TITLE', 'PARITY-C-TITLE'], array_values(array_filter(
@@ -436,13 +436,13 @@ class ListReadSplitParityTest extends BoardTestCase
             $this->assertContains((int) $this->board->id, $baseline["member|{$path}"]['ids'], $path);
         }
 
-        // 본 단언 — 스텝 뒤 == 1.3.3 응답 (경로·주체 전부)
+        // 본 단언 — 스텝 뒤 == 1.3.2 응답 (경로·주체 전부)
         foreach ($baseline as $key => $expected) {
-            $this->assertSame($expected, $after[$key], "업그레이드 뒤 응답이 1.3.3 과 다르다: {$key}");
+            $this->assertSame($expected, $after[$key], "업그레이드 뒤 응답이 1.3.2 과 다르다: {$key}");
         }
         $this->assertSame(array_keys($baseline), array_keys($after));
 
-        // 글 읽기만 보는 경로(2·7·9)는 스텝 전 1.3.4 코드에서도 같다 — 스텝이 읽기 판정을 건드리지 않는다
+        // 글 읽기만 보는 경로(2·7·9)는 스텝 전 1.3.3 코드에서도 같다 — 스텝이 읽기 판정을 건드리지 않는다
         foreach ($raw as $key => $snap) {
             if (preg_match('/\|(2|7|9):/', $key)) {
                 $this->assertSame($after[$key], $snap, "글 읽기 경로가 스텝 전후로 다르다: {$key}");
@@ -459,7 +459,7 @@ class ListReadSplitParityTest extends BoardTestCase
      * 본인 범위 읽기 회원은 열 수 없는 남의 글(상세 403)의 댓글 목록도 받지 못한다(결함 ① 의 범위 판정 빈틈).
      *
      * 라우트 권한은 `posts.read|comments.read` 보유만 보므로 컨트롤러가 상세·첨부처럼 글 읽기 범위(`BoardReadGate::canOpen`)를 본다
-     * (1.3.3 에는 없던 검사다).
+     * (1.3.2 에는 없던 검사다).
      *
      * @scenario actor=self_scope, list=granted, read=denied, access=denied
      *
@@ -469,7 +469,7 @@ class ListReadSplitParityTest extends BoardTestCase
      */
     public function test_self_scope_reader_gets_no_comments_of_post_it_cannot_open(): void
     {
-        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.3', '1.3.4', 'test', 'single'));
+        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.2', '1.3.3', 'test', 'single'));
         $this->resetCaches();
         $base = "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$this->otherPostId}";
 
@@ -482,7 +482,7 @@ class ListReadSplitParityTest extends BoardTestCase
      * 제품 결함 의심(재현) — 본인 범위 읽기 회원의 마이페이지 「댓글 단 글」에 열 수 없는 남의 글 본문(`content_plain`)이 실린다.
      *
      * 계획 B-4 는 마이페이지 목록의 본문을 `BoardReadGate::canReadBodyOf`(읽기 범위 포함)로 가리게 하지만, `PostService::hideBodyOfListOnlyRows`
-     * 는 게시판 단위(`getBodyHiddenActiveBoardSlugs`)로만 비워 범위 밖 글의 본문이 남는다. 1.3.3 에도 있던 동작이다.
+     * 는 게시판 단위(`getBodyHiddenActiveBoardSlugs`)로만 비워 범위 밖 글의 본문이 남는다. 1.3.2 에도 있던 동작이다.
      *
      * @scenario actor=self_scope, list=granted, read=denied, access=allowed
      *
@@ -492,7 +492,7 @@ class ListReadSplitParityTest extends BoardTestCase
      */
     public function test_self_scope_reader_mypage_commented_hides_body_of_post_it_cannot_open(): void
     {
-        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.3', '1.3.4', 'test', 'single'));
+        (new SeedSplitBoardPermissions)->run(new UpgradeContext('1.3.2', '1.3.3', 'test', 'single'));
         $this->resetCaches();
 
         $response = $this->actingAs($this->selfUser->fresh(), 'sanctum')

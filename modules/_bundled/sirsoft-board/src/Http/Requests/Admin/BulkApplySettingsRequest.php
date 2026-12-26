@@ -148,7 +148,7 @@ class BulkApplySettingsRequest extends FormRequest
                 }
             }],
             'apply_all' => ['required', 'boolean'],
-            // 대상 고르기(1.3.4): all | boards | groups. 보내지 않으면 apply_all 로 판단한다(하위 호환)
+            // 대상 고르기(1.3.3): all | boards | groups. 보내지 않으면 apply_all 로 판단한다(하위 호환)
             'target' => ['sometimes', 'string', Rule::in(['all', 'boards', 'groups'])],
             'board_ids' => ['exclude_if:target,groups', 'required_if:apply_all,false', 'array'],
             'board_ids.*' => ['integer', Rule::exists(Board::class, 'id')],
@@ -221,7 +221,7 @@ class BulkApplySettingsRequest extends FormRequest
         return (is_array($attributes) ? $attributes : [])
             + $this->contentMediaPolicyAttributes('override_values.content_media_policy')
             // 새글 모음·RSS 설정 — 일괄 적용 라벨 묶음은 동적 조회라 정적 검사가 따라가지 못한다
-            // 정적 검사가 읽는 고정 라벨 — 그룹 대상(1.3.4)과 재정의 값 묶음
+            // 정적 검사가 읽는 고정 라벨 — 그룹 대상(1.3.3)과 재정의 값 묶음
             + [
                 'override_values' => __('sirsoft-board::validation.attributes.bulk_apply.override_values'),
                 'group_ids' => __('sirsoft-board::validation.attributes.bulk_apply.group_ids'),

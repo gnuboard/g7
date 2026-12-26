@@ -86,7 +86,7 @@ class CommentController extends PublicBaseController
             }
 
             // 글 읽기 범위 — 읽기 범위가 본인 글만·소유역할이면 열 수 없는 글의 댓글도 받지 못한다
-            // (상세·첨부와 같은 범위 판정, 1.3.4 B-3 「댓글 = 글 읽기」)
+            // (상세·첨부와 같은 범위 판정, 1.3.3 B-3 「댓글 = 글 읽기」)
             if (! BoardReadGate::canOpen($board, $post)) {
                 return $this->error('auth.scope_denied', 403);
             }

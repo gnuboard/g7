@@ -108,7 +108,7 @@ class PostRelocationRedirectTest extends BoardTestCase
         $response = $this->visitOld($id)->assertNotFound();
         $this->assertStringNotContainsString($this->target->slug, $response->getContent());
 
-        // 1.3.4 — 새 게시판의 목록 보기만 있는 비회원에게도 넘기지 않는다(「분리 뒤 = 읽기」)
+        // 1.3.3 — 새 게시판의 목록 보기만 있는 비회원에게도 넘기지 않는다(「분리 뒤 = 읽기」)
         $guest = Role::where('identifier', 'guest')->firstOrFail();
         $list = Permission::firstOrCreate(
             ['identifier' => "sirsoft-board.{$this->target->slug}.posts.list"],

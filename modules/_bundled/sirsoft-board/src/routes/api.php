@@ -103,7 +103,7 @@ Route::prefix('boards')->middleware(['optional.sanctum', 'throttle:600,1'])->nam
         ->name('index');
 
     // 게시판 상세 정보 조회
-    // 게시판 그룹 메인 (1.3.4, S12) — `{slug}` 게시판 라우트보다 먼저 둔다(`groups` 는 게시판 slug 예약어, S8)
+    // 게시판 그룹 메인 (1.3.3, S12) — `{slug}` 게시판 라우트보다 먼저 둔다(`groups` 는 게시판 slug 예약어, S8)
     Route::get('/groups/{groupSlug}', [UserBoardGroupController::class, 'show'])
         ->where('groupSlug', '[a-z][a-z0-9-]*')
         ->name('groups.show');
@@ -269,7 +269,7 @@ Route::prefix('admin/board-types')->middleware(['auth:sanctum', 'admin', 'thrott
 
 /*
 |--------------------------------------------------------------------------
-| Admin Board Group Routes (게시판 그룹 관리, 1.3.4)
+| Admin Board Group Routes (게시판 그룹 관리, 1.3.3)
 |--------------------------------------------------------------------------
 |
 | 최종 URL 예시: /api/modules/sirsoft-board/admin/board-groups
@@ -419,7 +419,7 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
         ->middleware('permission:admin,sirsoft-board.boards.update')
         ->name('add-to-menu');
 
-    // 복사 확인 창의 원본 규모(글·댓글·첨부 수·용량)·sync 큐 여부·글 포함 복사 가능 여부 (1.3.4).
+    // 복사 확인 창의 원본 규모(글·댓글·첨부 수·용량)·sync 큐 여부·글 포함 복사 가능 여부 (1.3.3).
     // 복사는 게시판 만들기라 만들기 권한으로 열고, 원본 조회 범위는 서비스가 본다(S15)
     Route::get('/{board}/copy-summary', [BoardCopyController::class, 'summary'])
         ->middleware('permission:admin,sirsoft-board.boards.create')
@@ -429,7 +429,7 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
 
 /*
 |--------------------------------------------------------------------------
-| Admin Board Copy Job Routes (게시판 글 포함 복사 작업, 1.3.4)
+| Admin Board Copy Job Routes (게시판 글 포함 복사 작업, 1.3.3)
 |--------------------------------------------------------------------------
 |
 | 최종 URL 예시: /api/modules/sirsoft-board/admin/board-copy-jobs
@@ -781,7 +781,7 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
     Route::get('/form-meta', [UserPostController::class, 'getFormMeta'])
         ->name('form-meta');
 
-    // 게시글 목록 조회 — 목록 보기 권한(posts.list, 1.3.4). 행의 본문 계열 값(미리보기·썸네일·추가 항목)은 행마다 글 읽기로 다시 판정한다
+    // 게시글 목록 조회 — 목록 보기 권한(posts.list, 1.3.3). 행의 본문 계열 값(미리보기·썸네일·추가 항목)은 행마다 글 읽기로 다시 판정한다
     Route::get('/', [UserPostController::class, 'index'])
         ->middleware('permission:user,sirsoft-board.{slug}.posts.list')
         ->name('index');

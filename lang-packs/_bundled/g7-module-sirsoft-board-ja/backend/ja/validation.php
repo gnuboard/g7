@@ -213,7 +213,7 @@ return [
         ],
     ],
     'post' => [
-        // 본문 HTML 사용 권한(1.3.4, posts.use-html)
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
         'content_mode' => [
             'html_denied' => 'HTML を使用する権限がありません',
         ],

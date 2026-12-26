@@ -167,7 +167,7 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
      */
     public function test_post_list_scope_self_returns_own_posts_only(): void
     {
-        // 1.3.4 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
+        // 1.3.3 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
         $this->createScopedPermission('posts.list', 'post', 'user_id', ScopeType::Self);
 
         // 게시글 생성
@@ -193,7 +193,7 @@ class BoardPermissionScopeServiceTest extends ModuleTestCase
      */
     public function test_post_list_scope_role_returns_same_role_posts(): void
     {
-        // 1.3.4 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
+        // 1.3.3 — 목록의 범위는 목록 보기(posts.list) 권한이 정한다(업그레이드가 posts.read 의 범위를 그대로 옮긴다)
         $this->createScopedPermission('posts.list', 'post', 'user_id', ScopeType::Role);
 
         // 게시글 생성

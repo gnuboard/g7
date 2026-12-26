@@ -6,13 +6,13 @@ require_once __DIR__.'/../../ModuleTestCase.php';
 
 use App\Extension\UpgradeContext;
 use App\Models\User;
-use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations\FillInquiryReplyAuthors;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\FillInquiryReplyAuthors;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 
 /**
- * 1.3.4 보정 스텝 — 작성자 없이 저장된 상품문의 답변의 글쓴이를 활동 기록의 답변 등록 회원으로 채운다.
+ * 1.3.3 보정 스텝 — 작성자 없이 저장된 상품문의 답변의 글쓴이를 활동 기록의 답변 등록 회원으로 채운다.
  */
 class FillInquiryReplyAuthorsTest extends BoardTestCase
 {
@@ -23,8 +23,8 @@ class FillInquiryReplyAuthorsTest extends BoardTestCase
      */
     private function runStep(): void
     {
-        require_once __DIR__.'/../../../upgrades/data/1.3.4/migrations/06_FillInquiryReplyAuthors.php';
-        (new FillInquiryReplyAuthors)->run(new UpgradeContext('1.3.3', '1.3.4', '1.3.4', 'extension-upgrade'));
+        require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/07_FillInquiryReplyAuthors.php';
+        (new FillInquiryReplyAuthors)->run(new UpgradeContext('1.3.2', '1.3.3', '1.3.3', 'extension-upgrade'));
     }
 
     /**

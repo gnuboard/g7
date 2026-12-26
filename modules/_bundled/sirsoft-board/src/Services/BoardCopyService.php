@@ -21,7 +21,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * 게시판 글 포함 복사 서비스 (1.3.4, 계획 C·D7·D8·S14~S18·S23)
+ * 게시판 글 포함 복사 서비스 (1.3.3, 계획 C·D7·D8·S14~S18·S23)
  *
  * 「설정과 글 데이터」 복사의 시작·진행·마무리·실패 정리를 맡는다. 글 하나하나의 복사 규칙은 글 복사와 같은
  * {@see PostRelocationService::copyForBoardClone}(게시판 복제 모드)이고, 이 서비스는 원글을 청크로 나눠 넘기고 진행을

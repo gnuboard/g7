@@ -18,7 +18,7 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
  * 새글 모음(`GET /boards/new` → `BoardNewService::list`)의 행은 목록 보기(`posts.list`)로 실리지만,
  * - 글 행의 `content_preview` 는 글 읽기(`posts.read`)가 있어야 채워지고,
  * - 댓글 행의 `content_preview`(댓글 본문)는 글 읽기 **그리고** 댓글 조회(`comments.read`)가 있어야 채워진다.
- * 1.3.3 까지는 댓글 행 본문이 `comments.read` 를 보지 않아 댓글 조회 권한이 없는 사람에게 댓글 본문이 나갔다(결함 ③).
+ * 1.3.2 까지는 댓글 행 본문이 `comments.read` 를 보지 않아 댓글 조회 권한이 없는 사람에게 댓글 본문이 나갔다(결함 ③).
  *
  * 거부만 재면 목록이 통째로 비어도 초록이 되므로, 행 자체가 실리는지(대조군)를 함께 잰다.
  *

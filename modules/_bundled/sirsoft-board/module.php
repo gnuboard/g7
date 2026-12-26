@@ -177,7 +177,7 @@ class Module extends AbstractModule
                 ],
             ],
             [
-                // 비활성 게시판의 사용자 쓰기 차단(1.3.4) — 관리자 API 와 읽기 라우트는 대상이 아니다. 스스로 활성 검사를 하는
+                // 비활성 게시판의 사용자 쓰기 차단(1.3.3) — 관리자 API 와 읽기 라우트는 대상이 아니다. 스스로 활성 검사를 하는
                 // 라우트와 관리 권한자 전용 라우트는 `Security/InactiveBoardWriteLedgerTest` 에 사유와 함께 예외로 적는다
                 'class' => EnsureBoardActive::class,
                 'groups' => ['api'],
@@ -203,7 +203,7 @@ class Module extends AbstractModule
                 ],
             ],
             [
-                // 목록 보기·글 읽기 분리(1.3.4) — 목록·상세의 회원 403 응답에 게시판 문구(「글을 읽을 권한이 없습니다」)와
+                // 목록 보기·글 읽기 분리(1.3.3) — 목록·상세의 회원 403 응답에 게시판 문구(「글을 읽을 권한이 없습니다」)와
                 // 목록만 볼 수 있다는 표식(errors.list_only)을 싣는다(계획 D18·S7). 라우트 권한 미들웨어 바깥에서 응답만 고친다.
                 // 그룹 접근 제한의 거부에도 같은 문구가 실리도록 EnsureBoardGroupAccess «앞»에 둔다(선언 순서 = 실행 순서)
                 'class' => RewriteBoardReadDenial::class,
@@ -231,7 +231,7 @@ class Module extends AbstractModule
                 ],
             ],
             [
-                // 사용자 글 저장·수정·삭제의 글쓰기·답변 권한(1.3.4 D4·S12) — 새 글은 posts.write, 답변은 posts.write-reply 또는 회원인
+                // 사용자 글 저장·수정·삭제의 글쓰기·답변 권한(1.3.3 D4·S12) — 새 글은 posts.write, 답변은 posts.write-reply 또는 회원인
                 // 원글 작성자 예외. 쓴 답변의 수정·삭제도 같은 권한으로 연다. 작성자 예외는 권한 식별자로 나타낼 수 없어 라우트 `permission:` 대신 이 미들웨어가 판정한다.
                 // 그룹 접근 제한 뒤에 돈다(같은 after_core, 선언 순서)
                 'class' => EnsurePostWriteOrReply::class,
@@ -349,7 +349,7 @@ class Module extends AbstractModule
                         ],
                     ],
                 ],
-                // 게시판 그룹 관리 권한 (type: admin) — 1.3.4. 범위 메타는 게시판과 같다(route key board_group, 소유 created_by).
+                // 게시판 그룹 관리 권한 (type: admin) — 1.3.3. 범위 메타는 게시판과 같다(route key board_group, 소유 created_by).
                 // 그룹 관리자 역할은 read 를 「본인만」 범위로 받고 BoardGroupScopeListener 가 자기 그룹까지 넓힌다(S7)
                 [
                     'identifier' => 'board_groups',
@@ -765,7 +765,7 @@ class Module extends AbstractModule
             $ids[] = $module.'.'.$board->slug.'.step';
         }
 
-        // 게시판 그룹의 그룹 관리자 역할(1.3.4) — 여기에 넣지 않으면 모듈 정리가 지운다(계획 C-1·⑤)
+        // 게시판 그룹의 그룹 관리자 역할(1.3.3) — 여기에 넣지 않으면 모듈 정리가 지운다(계획 C-1·⑤)
         if (Schema::hasTable('board_groups')) {
             foreach (BoardGroup::query()->select('slug')->get() as $group) {
                 $ids[] = BoardGroup::roleIdentifierFor((string) $group->slug);
@@ -994,9 +994,9 @@ class Module extends AbstractModule
             ExemptRequiredFieldsRoutesListener::class,
             // 회원 삭제 직전 게시판 알림 설정·반응·스크랩을 명시적으로 지우고 집계를 다시 맞춘다
             UserDeleteCleanupListener::class,
-            // 그룹 관리자의 「본인만」 범위를 자기 그룹 게시판·그룹으로 넓힌다(1.3.4, S7)
+            // 그룹 관리자의 「본인만」 범위를 자기 그룹 게시판·그룹으로 넓힌다(1.3.3, S7)
             BoardGroupScopeListener::class,
-            // 그룹 접근 명단의 회원·역할 삭제 정리, 그룹 활동 로그(1.3.4, D-5·D-6)
+            // 그룹 접근 명단의 회원·역할 삭제 정리, 그룹 활동 로그(1.3.3, D-5·D-6)
             BoardGroupLifecycleListener::class,
         ];
     }
@@ -1019,7 +1019,7 @@ class Module extends AbstractModule
                 ],
             ],
             'boards' => [],
-            // 게시판 그룹 메인 (1.3.4) — `/boards/group/{slug}`
+            // 게시판 그룹 메인 (1.3.3) — `/boards/group/{slug}`
             'board_group' => [
                 'group_name' => [
                     'description' => '그룹 이름',
@@ -1310,7 +1310,7 @@ class Module extends AbstractModule
                         'order' => 2,
                         'permission' => 'sirsoft-board.boards.read',
                     ],
-                    // 게시판 그룹 (1.3.4) — 게시판 목록 바로 뒤. 그룹 관리자는 「본인만」 범위로 자기 그룹만 본다
+                    // 게시판 그룹 (1.3.3) — 게시판 목록 바로 뒤. 그룹 관리자는 「본인만」 범위로 자기 그룹만 본다
                     [
                         'name' => [
                             'ko' => '게시판 그룹',
@@ -1860,7 +1860,7 @@ class Module extends AbstractModule
             'type' => 'new_post_admin',
             'hook_prefix' => 'sirsoft-board',
             'audience' => 'staff',
-            // 받는 사람 관계(1.3.4, D5): 기본 템플릿은 게시판 관리자만 받는다. 「그룹 관리자」는 운영자가 알림 관리에서
+            // 받는 사람 관계(1.3.3, D5): 기본 템플릿은 게시판 관리자만 받는다. 「그룹 관리자」는 운영자가 알림 관리에서
             // 고를 수 있는 항목으로만 연다(기본 꺼짐 — 기존 사이트·신규 설치 모두 동작이 그대로다)
             'relations' => ['board_managers', 'board_group_managers'],
             'name' => ['ko' => '새 게시글 관리자 알림', 'en' => 'New Post Admin Notification'],

@@ -1,4 +1,4 @@
-# 게시판 그룹 (1.3.4)
+# 게시판 그룹 (1.3.3)
 
 > 운영자 안내 + 판정 규칙. 엔드포인트는 [api/board-groups.md](api/board-groups.md), 훅은 [extension-points.md](extension-points.md#게시판-그룹-훅-134), 테이블은 [data-model.md](data-model.md#게시판-그룹-134).
 

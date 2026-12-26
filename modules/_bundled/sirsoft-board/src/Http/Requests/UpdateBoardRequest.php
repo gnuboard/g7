@@ -185,7 +185,7 @@ class UpdateBoardRequest extends FormRequest
             'content_tail' => ['sometimes', 'nullable', 'array', new TranslatableField(maxLength: 500)],
             'is_active' => ['sometimes', 'boolean'],
             'type' => ['sometimes', 'required', 'string', 'max:50', new BoardTypeValidationRule],
-            // 소속 그룹 (1.3.4) — 바꾸려면 board_groups.update 전체 범위(D3, 액터 능력 미들웨어 EnsureBoardGroupActorAbility 가 본다). S14·S17 은 서비스가 본다
+            // 소속 그룹 (1.3.3) — 바꾸려면 board_groups.update 전체 범위(D3, 액터 능력 미들웨어 EnsureBoardGroupActorAbility 가 본다). S14·S17 은 서비스가 본다
             'board_group_id' => ['sometimes', 'nullable', 'integer', Rule::exists(BoardGroup::class, 'id')],
 
             // 관리자 메뉴 표시 토글 (DB 컬럼 아님 - Service에서 메뉴 추가/제거에 사용)

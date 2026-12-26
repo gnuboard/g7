@@ -201,7 +201,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 게시판의 권한 행과 저장된 기본 권한 설정(`basic_defaults.default_board_permissions`)을 함께 채웁니다
 — 설정이 통째로 저장되는 구조라 기본값 병합만으로는 새 키가 들어가지 않기 때문입니다.
 
-**목록 보기·글 읽기 분리와 답변·HTML 권한 (1.3.4)** — 「게시글 조회」 한 권한을 둘로 나누고 두 권한을 더해, 게시판 권한은 21개입니다.
+**목록 보기·글 읽기 분리와 답변·HTML 권한 (1.3.3)** — 「게시글 조회」 한 권한을 둘로 나누고 두 권한을 더해, 게시판 권한은 21개입니다.
 
 | 키 | 이름 | 판정 |
 |---|---|---|
@@ -211,7 +211,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 | `posts.use-html` | HTML 사용 | `content_mode=html` 저장(없으면 422). 수정은 요청의 `content_mode` 를 먼저 보고, 보내지 않으면 저장된 글의 모드로 판정 — `canUseHtml` |
 
 목록 보기만 있으면 목록 행의 `content_preview`·`thumbnail`·`extra_fields` 가 비고(첨부 표시·비밀글 처리는 그대로) 검색은 제목과 작성자로만 찾습니다.
-기존 설치본은 1.3.4 업그레이드 스텝이 게시판 권한 행(역할·범위 그대로: `posts.list ← posts.read`, `posts.write-reply ← posts.write`,
+기존 설치본은 1.3.3 업그레이드 스텝이 게시판 권한 행(역할·범위 그대로: `posts.list ← posts.read`, `posts.write-reply ← posts.write`,
 `posts.use-html ← posts.write`)과 저장된 기본 권한 설정을 함께 채웁니다 — 업그레이드 직후 동작은 전과 같습니다. 범위(본인만·소유역할)가
 붙은 `posts.list` 는 「본인 글만 목록」으로 걸립니다(원장 `BoardScopeLedgerListener`).
 새 게시판의 기본 역할은 `posts.list`·`posts.read` 가 `admin`·`user`·`guest`, `posts.write-reply`·`posts.use-html` 이 `admin`·`user` 입니다(`config/settings/defaults.json`).
@@ -281,7 +281,7 @@ board 의 라우트가 20개 안팎으로 한 파일에서 관리 가능한 규�
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.3.4` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.3` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->

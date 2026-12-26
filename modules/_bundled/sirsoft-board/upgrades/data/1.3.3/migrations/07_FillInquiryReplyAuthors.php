@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_4\Migrations;
+namespace App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations;
 
 use App\Extension\Cache\CacheDriverFactory;
 use App\Extension\Upgrade\DataMigration;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * 작성자 없이 저장된 상품문의 답변의 글쓴이를 활동 기록으로 채웁니다.
  *
- * 1.3.3 까지 상품문의 답변은 답변한 회원을 남기지 않아 「비회원」 글로 보였다. 답변자는 문의 표에도 없고, 답변 글의
+ * 1.3.2 까지 상품문의 답변은 답변한 회원을 남기지 않아 「비회원」 글로 보였다. 답변자는 문의 표에도 없고, 답변 글의
  * 등록 활동 기록(`post.create`)에만 남아 있다.
  *
  * 대상: `ecommerce_product_inquiries` 로 이어진 원글의 답변(휴지통 포함) 가운데 회원도 이름도 빈 글. 등록 기록의 회원이 지금도
@@ -28,7 +28,7 @@ class FillInquiryReplyAuthors implements DataMigration
     /** 글 모델 이름 (활동 기록·상품문의의 연결 대상 값) */
     private const POST = 'Modules\\Sirsoft\\Board\\Models\\Post';
 
-    /** 채운 뒤 비울 게시판 캐시 태그 (05번 스텝과 같은 범위) */
+    /** 채운 뒤 비울 게시판 캐시 태그 (06번 스텝과 같은 범위) */
     private const CACHE_TAGS = ['board-menu', 'board-list', 'board-posts', 'board-stats'];
 
     /**
@@ -51,7 +51,7 @@ class FillInquiryReplyAuthors implements DataMigration
     {
         foreach (['board_posts', 'ecommerce_product_inquiries', 'activity_logs'] as $table) {
             if (! Schema::hasTable($table)) {
-                $context->logger->info("[board:1.3.4] {$table} 표 없음 — 문의 답변 작성자 채우기 건너뜀");
+                $context->logger->info("[board:1.3.3] {$table} 표 없음 — 문의 답변 작성자 채우기 건너뜀");
 
                 return;
             }
@@ -87,11 +87,11 @@ class FillInquiryReplyAuthors implements DataMigration
             try {
                 CacheDriverFactory::extension('module', 'sirsoft-board')->flushTags(self::CACHE_TAGS);
             } catch (\Throwable $e) {
-                $context->logger->warning('[board:1.3.4] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
+                $context->logger->warning('[board:1.3.3] 게시판 캐시 비우기 실패(다음 저장 때 갱신됨): '.$e->getMessage());
             }
         }
 
-        $context->logger->info("[board:1.3.4] 문의 답변 작성자 채우기 완료 — 채움 {$filled}건, 활동 기록이나 회원이 없어 그대로 둔 답변 {$unknown}건");
+        $context->logger->info("[board:1.3.3] 문의 답변 작성자 채우기 완료 — 채움 {$filled}건, 활동 기록이나 회원이 없어 그대로 둔 답변 {$unknown}건");
     }
 
     /**
