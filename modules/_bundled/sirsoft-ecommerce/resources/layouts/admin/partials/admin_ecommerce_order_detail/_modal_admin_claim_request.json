@@ -63,6 +63,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_global.adminClaimRequest?.submitting === true || (_global.adminClaimRequest?.reasonCode ?? '') === ''}}"
@@ -146,7 +147,7 @@
                                     "props": {
                                         "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate"
                                     },
-                                    "text": "{{reqRow.label}}"
+                                    "text": "{{raw:reqRow.label}}"
                                 },
                                 {
                                     "type": "basic",
@@ -320,7 +321,7 @@
                         "maxLength": 1000,
                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                         "placeholder": "$t:sirsoft-ecommerce.admin.order.claim_request.reason_detail_placeholder",
-                        "value": "{{_global.adminClaimRequest?.reasonDetail ?? ''}}"
+                        "value": "{{raw:_global.adminClaimRequest?.reasonDetail ?? ''}}"
                     }
                 },
                 {
@@ -828,6 +829,16 @@
                                     "name": "Div",
                                     "if": "{{_global.adminClaimRequest?.type === 'return' && !!_global.adminClaimRequest?.previewFormatted?.refund_total}}",
                                     "text": "$t:sirsoft-ecommerce.admin.order.claim_request.refund_estimate|amount={{_global.adminClaimRequest?.previewFormatted?.refund_total ?? ''}}"
+                                },
+                                {
+                                    "id": "acr_016_refund_split",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{_global.adminClaimRequest?.type === 'return' && Number(_global.adminClaimRequest?.preview?.adjustment?.refund_points_amount ?? 0) > 0}}",
+                                    "props": {
+                                        "className": "ecommerce:text-xs ecommerce-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order.claim_request.refund_split|amount={{_global.adminClaimRequest?.previewFormatted?.refund_amount ?? ''}}|points={{_global.adminClaimRequest?.previewFormatted?.refund_points_amount ?? ''}}"
                                 }
                             ]
                         },

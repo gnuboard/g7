@@ -30,16 +30,16 @@
         <span data-ref="f_010_date_label" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.claim.filter.date</span>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
           <!-- 달력에서 직접 고른 날짜는 어느 빠른 기간 버튼과도 맞지 않으므로 버튼 강조를 함께 끈다. 신청일 기준이며 고른 날의 0시부터 포함한다. -->
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.claim.filter.date')}}" data-ref="f_020_start_date" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.claim.filter.start_date" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.claim.filter.date')}}" data-ref="f_020_start_date" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.claim.filter.start_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
             </on>
           </input>
           <span class="ecommerce-text-secondary">~</span>
           <!-- 종료일은 고른 날의 끝까지 포함한다. 시작일보다 앞선 날짜도 입력은 되지만 목록 요청이 검증에서 거절되므로 순서는 운영자가 맞춰야 한다. -->
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.claim.filter.date')}}" data-ref="f_030_end_date" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.claim.filter.end_date" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.claim.filter.date')}}" data-ref="f_030_end_date" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.claim.filter.end_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
             </on>

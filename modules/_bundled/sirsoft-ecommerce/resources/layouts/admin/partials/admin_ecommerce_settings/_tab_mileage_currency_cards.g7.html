@@ -22,14 +22,17 @@
       <div>
         <label class="ecommerce:block ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.mileage_settings.currency.point_value</label>
         <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.point_value'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.point_value')}}" value="{{rule.point_value ?? 1}}" min="0.001" step="0.001" class="ecommerce-input ecommerce:w-full" disabled="{{_computed.isReadOnly}}"/>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.point_value']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.point_value']?.[0] ?? ''}}</span>
       </div>
       <div>
         <label class="ecommerce:block ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.mileage_settings.currency.min_use</label>
         <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.min_use_amount'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.min_use')}}" value="{{rule.min_use_amount ?? 0}}" min="0" class="ecommerce-input ecommerce:w-full" disabled="{{_computed.isReadOnly}}"/>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']?.[0] ?? ''}}</span>
       </div>
       <div>
         <label class="ecommerce:block ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:mb-1">$t:sirsoft-ecommerce.admin.mileage_settings.currency.use_unit</label>
         <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.use_unit'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.use_unit')}}" value="{{rule.use_unit ?? 1}}" min="1" class="ecommerce-input ecommerce:w-full" disabled="{{_computed.isReadOnly}}"/>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']?.[0] ?? ''}}</span>
       </div>
       <div>
         <label class="ecommerce:block ecommerce:text-xs ecommerce:font-medium ecommerce-text-muted ecommerce:mb-2">$t:sirsoft-ecommerce.admin.mileage_settings.currency.max_use</label>
@@ -64,6 +67,8 @@
             <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_value'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_fixed')}}" value="{{rule.max_use_value ?? 0}}" min="0" class="ecommerce-input ecommerce:w-28 ecommerce:text-center" disabled="{{_computed.isReadOnly || rule.max_use_type !== 'fixed'}}"/>
           </label>
         </div>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']?.[0] ?? ''}}</span>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']?.[0] ?? ''}}</span>
       </div>
       <!-- 적립 절사 기준 — 데스크톱 테이블 뷰와 동일 항목 (한쪽만 두면 모바일에서 설정 불가) -->
       <div>
@@ -79,6 +84,8 @@
           </select>
         </div>
         <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1">$t:sirsoft-ecommerce.admin.mileage_settings.currency.earn_rounding_hint</span>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']?.[0] ?? ''}}</span>
+        <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']?.[0] ?? ''}}</span>
       </div>
     </div>
     <div data-ref="new_mileage_currency_card" data-if="{{_local.isAddingMileageCurrency === true}}" class="ecommerce:relative ecommerce:border ecommerce:border-blue-300 ecommerce:dark:border-blue-700 ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:rounded-lg ecommerce:p-4 ecommerce:space-y-3">

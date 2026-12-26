@@ -286,7 +286,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
-                                                                        "value": "{{typeof bank.name === 'object' ? bank.name : {ko: bank.name ?? '', en: ''}}}",
+                                                                        "value": "{{raw:typeof bank.name === 'object' ? bank.name : {ko: bank.name ?? '', en: ''}}}",
                                                                         "ariaLabel": "$t:common.row_cell|row={{bank.code || $t('common.row_n', {n: bank._idx + 1})}}|column={{$t('sirsoft-ecommerce.admin.settings.order_settings.bank_management.name')}}",
                                                                         "layout": "tabs",
                                                                         "name": "{{'bank_name_' + bank._idx}}",
@@ -432,12 +432,6 @@
                                                         "target": "$parent._local",
                                                         "bankModalSaving": false,
                                                         "form.order_settings.banks": "{{response.data?.order_settings?.banks ?? $parent._local.form?.order_settings?.banks}}"
-                                                    }
-                                                },
-                                                {
-                                                    "handler": "refetchDataSource",
-                                                    "params": {
-                                                        "dataSourceId": "settings"
                                                     }
                                                 },
                                                 {

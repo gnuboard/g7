@@ -79,7 +79,7 @@
               <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap">{{$t('sirsoft-ecommerce.admin.settings.checkout_fields.group.' + (row.ui?.group === 'orderer' ? 'orderer' : 'shipping'))}}</td>
               <td class="ecommerce:px-3 ecommerce:py-2">
                 <div class="ecommerce-text-primary ecommerce:font-medium ecommerce-break-all">{{row.label ?? row.key}}</div>
-                <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{$localized(row.description ?? {})}}</p>
+                <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{raw:$localized(row.description ?? {})}}</p>
               </td>
               <td class="ecommerce:px-3 ecommerce:py-2">
                 <span data-if="{{row.is_custom === true}}" class="ecommerce:inline-block ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft">$t:sirsoft-ecommerce.admin.settings.checkout_fields.source.custom</span>

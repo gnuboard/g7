@@ -13,7 +13,7 @@
     <div data-ref="view_content" class="ecommerce:p-4">
       <div data-ref="info_name_display" class="ecommerce:mb-4">
         <div class="ecommerce-text-tertiary ecommerce:mb-1">$t:sirsoft-ecommerce.admin.common_info.detail.name</div>
-        <h2 class="ecommerce-section-heading">{{$localized(_global.selectedItem?.name)}}</h2>
+        <h2 class="ecommerce-section-heading">{{raw:$localized(_global.selectedItem?.name)}}</h2>
       </div>
       <div data-ref="status_badges" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:mb-4">
         <div class="ecommerce-text-tertiary ecommerce:mr-2">$t:sirsoft-ecommerce.admin.common_info.detail.status</div>

@@ -74,6 +74,30 @@ class PersonalPaymentSettingsTest extends ModuleTestCase
     }
 
     /**
+     * 비운 칸의 거절 사유가 「… 필드가 있을 때 … 필드는 필수입니다」 틀 문구가 아니라 고칠 내용을 말한다 (7.2.3 실측 X1-D8).
+     *
+     * @scenario setting=empty
+     *
+     * @effects settings_required_messages_are_plain
+     *
+     * @return void 반환값 없음
+     */
+    public function test_empty_values_are_rejected_with_plain_messages(): void
+    {
+        $this->setUpPersonalPaymentSettings(['card']);
+        $admin = $this->settingsAdmin();
+
+        $response = $this->save($admin, ['payment_methods' => [], 'default_expire_days' => 7]);
+        $response->assertStatus(422);
+        $this->assertSame([__('sirsoft-ecommerce::validation.personal_payment.setting_methods_required')], $response->json('errors')['order_settings.personal_payment.payment_methods']);
+
+        $basic = app(EcommerceSettingsService::class)->getSettings('basic_info');
+        $response = $this->actingAs($admin)->putJson(self::ADMIN_SETTINGS, ['_tab' => 'basic_info', 'basic_info' => array_merge($basic, ['shop_name' => ''])]);
+        $response->assertStatus(422);
+        $this->assertSame([__('sirsoft-ecommerce::validation.custom.basic_info.shop_name.required')], $response->json('errors')['basic_info.shop_name']);
+    }
+
+    /**
      * 관리자 설정 API 는 order_settings.personal_payment 를 싣고, 공개 설정 API(결제·체크아웃)는 싣지 않는다 (D11)
      *
      * @scenario setting=admin_api|public_api

@@ -49,7 +49,7 @@
         </on>
         $t:sirsoft-ecommerce.admin.personal_payment_detail.send.close
       </button>
-      <button data-ref="send_submit_button" data-if="{{!_global.ppSend?.results}}" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ppSend?.sending === true || _global.ppSend?.loading === true || (_global.ppSend?.selected ?? []).length === 0}}">
+      <button :lockRepeatClick="true" data-ref="send_submit_button" data-if="{{!_global.ppSend?.results}}" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ppSend?.sending === true || _global.ppSend?.loading === true || (_global.ppSend?.selected ?? []).length === 0}}">
         <on type="click">
           <!-- 즉시 발송 — 보내는 중에는 잠가 같은 알림이 두 번 나가지 않게 한다. 결과는 창에 남기고 활동 로그를 다시 받는다 -->
           <sequence>

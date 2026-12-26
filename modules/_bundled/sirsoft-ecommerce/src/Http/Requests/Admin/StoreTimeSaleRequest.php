@@ -150,6 +150,20 @@ class StoreTimeSaleRequest extends FormRequest
     }
 
     /**
+     * 조건부 필수 안내 — 기본 문구는 고른 값의 내부 이름(limited·member …)을 그대로 보인다.
+     *
+     * @return array<string, string> 문구
+     */
+    public function messages(): array
+    {
+        return [
+            'products.*.quota.required_if' => __('sirsoft-ecommerce::validation.time_sale.quota_required'),
+            'grade_rates.*.amount.required_if' => __('sirsoft-ecommerce::validation.time_sale.grade_amount_required'),
+            'grade_rates.*.rate.required_unless' => __('sirsoft-ecommerce::validation.time_sale.grade_rate_required'),
+        ];
+    }
+
+    /**
      * 속성 이름
      *
      * @return array<string, string> 이름

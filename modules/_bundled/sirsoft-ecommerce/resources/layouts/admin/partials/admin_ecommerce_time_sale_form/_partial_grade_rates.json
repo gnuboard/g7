@@ -426,7 +426,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade",
                                 "className": "ecommerce:w-48",
                                 "value": "{{_local.ui?.gradeToAdd ?? ''}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade') }, ...((memberGrades?.data?.data ?? []).filter(g => !(_local.form?.grade_rates ?? []).some(r => Number(r.grade_id) === Number(g.id))).map(g => ({ value: String(g.id), label: g.localized_name || String(g.id) })))]}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.form.grade_rates.select_grade') }, ...((memberGrades?.data?.data ?? []).filter(g => !(_local.form?.grade_rates ?? []).some(r => Number(r.grade_id) === Number(g.id))).map(g => ({ value: String(g.id), label: g.localized_name || String(g.id) })))]}}"
                             }
                         },
                         {

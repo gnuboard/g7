@@ -27,6 +27,7 @@ axes:
   text: ["present|empty"]
   result: ["already_linked|unknown_code|linked", "access_denied|ticket_invalid|unknown_code"]
 effects:
+  - idp_name_shown_as_written
   - unlinked_option_maps_to_ext_token
   - deactivate_notice_always_shown
   - on_login_fixed_on

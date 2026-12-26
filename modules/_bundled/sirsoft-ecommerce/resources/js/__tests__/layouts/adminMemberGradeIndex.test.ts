@@ -31,7 +31,7 @@ import filterExt from '../../../extensions/admin-user-list-filter-grade.json';
 import columnExt from '../../../extensions/admin-user-list-grade-column.json';
 import userTabExt from '../../../extensions/admin-user-grade-tab.json';
 import dashboardExt from '../../../extensions/admin_dashboard_commerce.json';
-import { actionsFor, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
+import { actionsFor, discountFormSave, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
 import koLang from '../../../lang/partial/ko/admin/member_grade.json';
 import enLang from '../../../lang/partial/en/admin/member_grade.json';
 
@@ -111,6 +111,38 @@ describe('회원등급 목록 — 탭과 머리', () => {
     expect(ds.memberGradeStats.if).toContain("=== 'stats'");
     expect(ds.memberGradeMembers.auto_fetch).toBe(false);
     expect(ds.memberGradeEvaluateRun.auto_fetch).toBe(false);
+  });
+
+  /**
+   * UTC 문자열의 앞 10자를 잘라 쓰면 자정~오전 9시(서울)에 생긴 것이 하루 앞으로 보인다 (7.2.3 실측 X2-D11)
+   *
+   * @scenario case=member_grade_index_screen_policy_loaded
+   *
+   * @effects grade_dates_formatted_in_user_timezone
+   */
+  it('대기 시작·배정일·가입일은 서버가 보는 관리자 시간대로 만든 날짜를 쓴다', () => {
+    const json = JSON.stringify([tabPending, modalMembers]);
+    for (const key of ['pending_since_formatted', 'assigned_at_formatted', 'created_at_formatted']) expect(json).toContain(`row.${key}`);
+    expect(json).not.toMatch(/String\(row\.(pending_since|assigned_at|created_at)\)\.slice/);
+  });
+
+  /**
+   * 데이터 소스 성공 처리기의 response.data 는 응답 봉투다 — 한 겹 덜 벗기면 저장한 정책 대신 기본값이 보인다 (7.2.3 실측 X2-D10)
+   *
+   * @scenario case=member_grade_index_screen_policy_loaded
+   *
+   * @effects member_grade_index_screen_policy_loaded
+   */
+  it('저장한 정책과 산정 진행값을 응답 봉투에서 꺼내 화면 상태에 담는다', () => {
+    const ds = Object.fromEntries((indexLayout as any).data_sources.map((d: any) => [d.id, d]));
+    const envelope = (data: unknown) => ({ response: { data: { success: true, data } }, _global: { memberGradeEvaluate: { run: { run_id: 'r1' } } } });
+
+    const policy = { amount_basis: 'paid', timing: 'periodic_only' };
+    const fill = callbacksOf(ds.memberGradePolicy, 'onSuccess').find((a: any) => a.params && 'policyForm' in a.params);
+    expect(evalExpr(fill.params.policyForm, envelope({ policy }))).toEqual(policy);
+
+    const run = callbacksOf(ds.memberGradeEvaluateRun, 'onSuccess').find((a: any) => a.params?.['memberGradeEvaluate.run']);
+    expect(evalExpr(run.params['memberGradeEvaluate.run'], envelope({ status: 'running', processed: 3 }))).toEqual({ run_id: 'r1', status: 'running', processed: 3 });
   });
 });
 
@@ -369,7 +401,7 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
     const stop = JSON.stringify(ds.onSuccess ?? ds.success ?? ds);
     expect(stop).toContain('member_grade_evaluate_poll');
     const stops = callbacksOf(ds, 'onSuccess').filter((a: any) => a.handler === 'stopInterval');
-    const stopsAt = (status: string) => stops.some((a: any) => evalExpr(a.if, { response: { data: { status } } }));
+    const stopsAt = (status: string) => stops.some((a: any) => evalExpr(a.if, { response: { data: { success: true, data: { status } } } }));
     expect(['queued', 'running', 'completed', 'failed'].map(stopsAt)).toEqual([false, false, true, true]);
   });
 
@@ -381,7 +413,7 @@ describe('창 — 수동 지정·삭제·승인/반려·지금 산정', () => {
   it('@scenario 큐 산정이 실패하면 창이 오류 단계로 바뀌고 이유를 보인다', () => {
     const ds = (indexLayout as any).data_sources.find((d: any) => d.id === 'memberGradeEvaluateRun');
     const fail = callbacksOf(ds, 'onSuccess').find((a: any) => a.params?.['memberGradeEvaluate.phase'] === 'error');
-    expect(['running', 'completed', 'failed'].map((status) => evalExpr(fail.if, { response: { data: { status } } }))).toEqual([false, false, true]);
+    expect(['running', 'completed', 'failed'].map((status) => evalExpr(fail.if, { response: { data: { success: true, data: { status } } } }))).toEqual([false, false, true]);
     expect(fail.params['memberGradeEvaluate.error']).toContain('evaluate.failed');
     expect((koLang as any).evaluate.failed).toContain('실패');
     expect((enLang as any).evaluate.failed).toContain('failed');
@@ -478,8 +510,7 @@ describe('등급 폼 — 상시할인 규칙과 저장', () => {
    * @effects member_grade_index_screen_13
    */
   it('@scenario [저장] 은 추가면 POST, 수정이면 PUT 이고 규칙 순서를 sort_order 로 싣는다', () => {
-    const save = byId(formLayout, 'footer_save_button');
-    const api = findFirst(save, (n) => n.handler === 'apiCall');
+    const api = findFirst(discountFormSave(formLayout), (n) => n.handler === 'apiCall');
     expect(evalExpr(api.params.method, { route: { id: 3 } })).toBe('PUT');
     expect(evalExpr(api.params.method, { route: {} })).toBe('POST');
     const body = evalExpr(api.params.body, {

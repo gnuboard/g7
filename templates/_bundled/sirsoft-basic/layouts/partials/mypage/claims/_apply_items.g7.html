@@ -48,15 +48,15 @@
           </div>
           <div class="w-20 h-20 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
             <responsive on="portable" class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0"/>
-            <img data-if="{{claimItem.thumbnail_url}}" src="{{claimItem.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{claimItem.product_name ?? ''}}" class="w-full h-full object-cover"/>
+            <img data-if="{{claimItem.thumbnail_url}}" src="{{claimItem.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:claimItem.product_name ?? ''}}" class="w-full h-full object-cover"/>
             <div data-if="{{!claimItem.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
               <icon name="image" size="lg" class="text-muted"/>
             </div>
           </div>
           <div class="flex-1 min-w-0">
             <!-- 상품명이 그 줄 체크박스의 라벨이다(id/for) — 이름을 눌러도 고르고 풀 수 있고, 보조기기는 체크박스를 상품명으로 읽는다. -->
-            <label for="claim_item_check_{{claimItem.order_option_id}}" class="block font-medium text-gray-900 dark:text-white truncate cursor-pointer">{{claimItem.product_name ?? ''}}</label>
-            <p data-if="{{(claimItem.product_option_name ?? '') !== ''}}" class="text-sm text-muted mt-0.5 truncate">{{claimItem.product_option_name ?? ''}}</p>
+            <label for="claim_item_check_{{claimItem.order_option_id}}" class="block font-medium text-gray-900 dark:text-white truncate cursor-pointer">{{raw:claimItem.product_name ?? ''}}</label>
+            <p data-if="{{(claimItem.product_option_name ?? '') !== ''}}" class="text-sm text-muted mt-0.5 truncate">{{raw:claimItem.product_option_name ?? ''}}</p>
             <!-- 이 상품이 어느 분기인지 — 배송 전이면 즉시 취소, 배송준비 이후면 환불 신청이다. 두 분기가 섞인 주문에서 무엇을 나눠 신청해야 하는지 이 배지가 알려 준다. 분기는 서버가 상품 상태로 판정해 내려준 값(refund_branch)이며 화면이 상태 코드로 재현하지 않는다 — 운영자가 신청 가능 상태 설정을 바꾸면 판정이 갈린다. -->
             <span data-if="{{_local.claimType === 'refund' &amp;&amp; !!claimItem.refund_branch}}" class="{{(claimItem.refund_branch === 'auto' &amp;&amp; (_local.claimableSnapshot ?? claimable?.data)?.refund_auto_approved !== false) ? 'inline-block mt-1 px-2 py-0.5 rounded text-xs bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300' : 'inline-block mt-1 px-2 py-0.5 rounded text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}">{{(claimItem.refund_branch === 'auto' &amp;&amp; (_local.claimableSnapshot ?? claimable?.data)?.refund_auto_approved !== false) ? $t('claim.apply.refund_branch_cancel_badge') : $t('claim.apply.refund_branch_refund_badge')}}</span>
             <!-- 단가 표기는 서버가 준 문자열을 그대로 쓴다 — 화면이 통화 기호를 붙이면 기본 통화가 다른 상점에서 단위만 틀린 금액이 나간다. 보조통화는 형제 금액 줄과 같은 규약으로 병기한다(§5-4). -->

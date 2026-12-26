@@ -568,7 +568,10 @@ class AdminClaimService
      */
     protected function divertApprovalToPayment(OrderExchange|OrderReturn $claim, string $target, ?int $processedBy): bool
     {
+        // 끝난 신청서(반려·철회·완료)는 결제로 돌리지 않는다 — 돌리면 신청서는 끝난 채 결제 건만 새로 생겨 회원이 그 돈을
+        // 내고 돌려받을 자리가 없다. 뒤이은 전이가 「바꿀 수 없는 상태」로 거절한다.
         if ($target !== 'approved'
+            || $claim->isFinal()
             || ! $claim->requiresAdditionalPayment()
             || $this->paymentService->outstandingAmount($claim) <= 0) {
             return false;
@@ -626,6 +629,13 @@ class AdminClaimService
      */
     public function requestPayment(OrderExchange|OrderReturn $claim, ?int $processedBy = null): OrderExchange|OrderReturn
     {
+        // 끝난 신청서에는 결제를 요청하지 않는다(`divertApprovalToPayment()` 와 같은 이유)
+        if ($claim->isFinal()) {
+            $status = $claim instanceof OrderExchange ? $claim->exchange_status : $claim->return_status;
+
+            throw OrderClaimException::transitionNotAllowed($status->label(), $status::PAYMENT_PENDING->label());
+        }
+
         if (! $claim->requiresAdditionalPayment() || $this->paymentService->outstandingAmount($claim) <= 0) {
             throw OrderClaimException::paymentNotRequired();
         }
@@ -1383,6 +1393,9 @@ class AdminClaimService
     /**
      * 승인된 환불신청서의 환불을 실행합니다. ('환불하기' — 위임)
      *
+     * 실행할 수 있는 상태(승인)일 때만 결제 취소 본인인증 정책을 먼저 묻는다 — 어차피 거절될 신청서에서
+     * 인증 창부터 띄우지 않는다.
+     *
      * @param  OrderRefund  $refund  환불신청서
      * @param  array  $overrides  실행 시점 금액 (refund_amount? / refund_points_amount? / refund_method?)
      * @param  int|null  $processedBy  처리 관리자 ID
@@ -1393,6 +1406,10 @@ class AdminClaimService
      */
     public function executeRefund(OrderRefund $refund, array $overrides = [], ?int $processedBy = null, ?string $pgResultResolution = null): OrderRefund
     {
+        if ($refund->refund_status === RefundStatusEnum::APPROVED) {
+            app(OrderCancellationService::class)->guardRefundExecution($refund);
+        }
+
         return $this->refundRequestService->executeRefund($refund, $overrides, $processedBy, pgResultResolution: $pgResultResolution);
     }
 
@@ -1909,7 +1926,7 @@ class AdminClaimService
      * 배송비가 다시 계산되면 기존 정산 경로(`settleChargeDifference()`)가 이어진다.
      *
      * @param  OrderExchange|OrderReturn|OrderRefund  $claim  신청서
-     * @param  array  $payload  수정 페이로드 (reason_code? / reason_detail? / redelivery_address?)
+     * @param  array  $payload  수정 페이로드 (reason_code? / reason_detail? / redelivery_address? / charge_method?)
      * @return OrderExchange|OrderReturn|OrderRefund 수정된 신청서
      *
      * @throws OrderClaimException 수정 불가 단계 / 사유 부재

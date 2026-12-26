@@ -15,7 +15,7 @@
     </div>
     <p data-ref="memo_text" data-if="{{_local.memoEditing !== true}}" class="ecommerce:text-sm ecommerce-text-primary ecommerce:whitespace-pre-wrap ecommerce:break-words">{{personalPayment?.data?.admin_memo || $t('sirsoft-ecommerce.admin.personal_payment_detail.memo.empty')}}</p>
     <div data-ref="memo_editor" data-if="{{_local.memoEditing === true}}">
-      <textarea data-ref="memo_textarea" name="admin_memo" value="{{_local.memoDraft ?? ''}}" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.placeholder" class="ecommerce-input ecommerce:w-full ecommerce-textarea-md">
+      <textarea data-ref="memo_textarea" name="admin_memo" value="{{raw:_local.memoDraft ?? ''}}" aria-label="$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.title" placeholder="$t:sirsoft-ecommerce.admin.personal_payment_detail.memo.placeholder" class="ecommerce-input ecommerce:w-full ecommerce-textarea-md">
         <on type="change">
           <!-- 초안만 고친다 — 저장 전까지 서버 값은 그대로다 -->
           <set-state target="local" memoDraft="{{$event.target.value}}"/>

@@ -44,7 +44,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{$parent._local.reviewTarget?.product_name ?? ''}}",
+                                        "alt": "{{raw:$parent._local.reviewTarget?.product_name ?? ''}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 },
@@ -82,7 +82,7 @@
                                     "props": {
                                         "className": "text-sm font-medium text-gray-900 dark:text-white line-clamp-1"
                                     },
-                                    "text": "{{$parent._local.reviewTarget?.product_name ?? ''}}"
+                                    "text": "{{raw:$parent._local.reviewTarget?.product_name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -91,7 +91,7 @@
                                     "props": {
                                         "className": "text-xs text-muted mt-0.5"
                                     },
-                                    "text": "{{$parent._local.reviewTarget?.option_name ?? ''}}"
+                                    "text": "{{raw:$parent._local.reviewTarget?.option_name ?? ''}}"
                                 }
                             ]
                         }
@@ -405,6 +405,16 @@
                                                 "target": "_local",
                                                 "reviewImages": "{{$event.target.files ?? []}}"
                                             }
+                                        },
+                                        {
+                                            "comment": "장수·용량을 넘거나 빈 파일이라 거절된 사유 — 받지 않으면 고른 사진이 말없이 사라진다",
+                                            "type": "change",
+                                            "event": "onUploadError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "{{$args[0]}}"
+                                            }
                                         }
                                     ],
                                     "props": {
@@ -422,6 +432,14 @@
                                     "params": {
                                         "target": "_local",
                                         "reviewImages": "{{$event.target.files ?? []}}"
+                                    }
+                                },
+                                "onUploadError": {
+                                    "comment": "업로더가 거절한 파일의 사유를 알린다(기본 업로더와 같다)",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "warning",
+                                        "message": "{{$event}}"
                                     }
                                 }
                             }

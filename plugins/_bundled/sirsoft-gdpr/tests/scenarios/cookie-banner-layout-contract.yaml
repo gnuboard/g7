@@ -13,6 +13,7 @@ axes:
   surface: [extension_meta, visibility, position, consent_actions, preferences_panel, category_info, operator_footer, compliance]
 
 effects:
+  - editor_banner_state_draws_banner
   - banner_extension_injects_overlay_with_data_sources   # user_global_overlay·append·priority·데이터소스 2종, 모달 없음
   - banner_component_injected_first
   - banner_shows_until_current_subject_dismisses         # banner_enabled·has_consented·dismissedFor(닫은 주체 = 현재 사용자) 조건

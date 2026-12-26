@@ -188,6 +188,8 @@ describe('관리자 새글 모음 레이아웃', () => {
     expect(pageRaw).toContain('row.author?.real_name ? $t(\'sirsoft-board.common.real_name_label\'');
     expect(pageRaw).toContain('"data-testid": "author-real-name"');
     expect(pageRaw).toContain('board:sr-only');
+    // 이름이 저장되지 않은 글도 게시글 관리 목록과 같은 문구를 보인다 — 빈 칸이면 배지가 여백만큼 밀리고 누구 글인지 모른다
+    expect(pageRaw).toContain("{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}");
   });
   // @scenario surface=admin_screen
   // @effects board_admin_user_text_bindings_are_raw

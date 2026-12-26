@@ -15,12 +15,20 @@
     <div data-ref="report_toolbar" class="flex-between flex-wrap gap-3 mb-4">
       <div class="relative flex-1 min-w-[200px]">
         <icon name="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none"/>
-        <input data-ref="report_search" name="analytics_report_q" type="text" placeholder="$t:admin.analytics.common.search_placeholder" class="input pl-10" value="{{raw:query.q || ''}}">
+        <input data-ref="report_search" name="analytics_report_q" type="text" placeholder="$t:admin.analytics.common.search_placeholder" class="input pl-10" value="{{raw:_local.reportSearch ?? query.q ?? ''}}">
+          <on type="change">
+            <!-- 친 글자를 상태에 담는다 — 주소에만 묶으면 아직 보내지 않은 글자를 [초기화]가 비우지 못한다 -->
+            <set-state target="local" reportSearch="{{$event.target.value}}"/>
+          </on>
           <on type="keydown" key="Enter">
             <!-- 라벨 부분 검색. Enter 로만 보낸다 — 타이핑마다 다녀오면 표가 깜박인다. -->
             <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
               <query q="{{$event.target.value || undefined}}" :page="1"/>
             </navigate>
+          </on>
+          <on type="keydown" key="Enter">
+            <!-- 보낸 뒤에는 칸이 다시 주소를 따른다 — 상태에 남기면 뒤로 가기 뒤에도 앞 검색어가 보인다 -->
+            <set-state target="local" :reportSearch="null"/>
           </on>
         </input>
       </div>
@@ -50,8 +58,13 @@
         </select>
         <!-- 검색 조건 초기화 — 검색어·정렬만 걷는다. 한 쪽 행 수는 보기 설정이라 남기고, 기간은 기간 바의
           초기화가 따로 맡는다. 이미 기본이면 잠근다. -->
-        <button data-ref="report_filter_reset" type="button" class="btn btn-secondary flex-center gap-1.5" disabled="{{!query.q &amp;&amp; !query.sort}}">
+        <button data-ref="report_filter_reset" type="button" class="btn btn-secondary flex-center gap-1.5" disabled="{{!query.q &amp;&amp; !query.sort &amp;&amp; !_local.reportSearch}}">
           <on type="click">
+            <!-- 아직 보내지 않은 글자도 비운다 — 주소만 걷으면 칸에 친 글자가 남는다 -->
+            <set-state target="local" :reportSearch="null"/>
+          </on>
+          <on type="click">
+            <!-- 주소에서 검색어·정렬을 걷고 1쪽으로 돌린다 -->
             <navigate path="{{_local.periodPath}}" :mergeQuery="true" :replace="true">
               <query q="{{undefined}}" sort="{{undefined}}" :page="1"/>
             </navigate>

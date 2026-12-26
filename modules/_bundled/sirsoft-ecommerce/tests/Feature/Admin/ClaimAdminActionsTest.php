@@ -545,6 +545,37 @@ class ClaimAdminActionsTest extends ModuleTestCase
     }
 
     /**
+     * 청구가 없던 신청의 사유를 고객 귀책으로 고쳐 청구가 새로 생기면 청구 방식을 함께 받아 저장한다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario claim_type=return, gate_side=shipped
+     *
+     * @effects admin_update_request_accepts_a_charge_method_for_a_new_charge
+     */
+    public function test_update_request_accepts_a_charge_method_when_a_charge_appears(): void
+    {
+        $return = $this->requestedReturn();
+        $url = $this->base()."/returns/{$return->id}";
+        $this->actingAs($this->admin)->patchJson($url, ['reason_code' => 'seller_wrong_shipment'])->assertOk();
+        $this->assertNull($return->fresh()->charge_method);
+
+        // 방식 없이는 종전대로 거절하고 값은 그대로다
+        $this->patchJson($url, ['reason_code' => 'changed_mind'])->assertStatus(422);
+        $this->assertSame('seller_wrong_shipment', $return->fresh()->reason_code);
+        // 목록에 없는 방식은 입력 검증이 막는다
+        $this->patchJson($url, ['reason_code' => 'changed_mind', 'charge_method' => 'not_a_method'])
+            ->assertStatus(422)->assertJsonValidationErrors('charge_method');
+
+        $this->patchJson($url, ['reason_code' => 'changed_mind', 'charge_method' => ClaimChargeMethodEnum::DEDUCT_FROM_REFUND->value])->assertOk();
+
+        $fresh = $return->fresh();
+        $this->assertSame('changed_mind', $fresh->reason_code);
+        $this->assertEquals(3000, (float) $fresh->claim_shipping_fee);
+        $this->assertSame(ClaimChargeMethodEnum::DEDUCT_FROM_REFUND, $fresh->charge_method);
+    }
+
+    /**
      * 신청 내용 수정은 고객 수정과 같은 단계에서만 된다 — 승인 뒤에는 422 이고 사유는 그대로다. 없는 사유 코드도 422 다.
      *
      * @return void 반환값 없음

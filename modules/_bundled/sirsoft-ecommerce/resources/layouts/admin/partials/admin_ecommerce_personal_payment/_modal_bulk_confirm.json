@@ -105,6 +105,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "{{_global.ppBulk?.action === 'delete' || _global.ppBulk?.action === 'cancel' ? 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary'}}",
                     "disabled": "{{_global.ppBulkPreviewLoading === true || !!_global.ppBulkPreviewError || (_global.ppBulkPreview?.target ?? 0) === 0 || _global.ppBulkProcessing === true}}"

@@ -11,7 +11,7 @@ description: |
   시험 하나가 시나리오 하나다 — 각 case 는 아래 주석의 시험 이름과 짝이다.
 
 axes:
-  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10]
+  case: [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11]
   # c01: 추가옵션을 고르면 선택이 남고 합계에 추가 금액이 수량만큼 더해진다(통화별)
   # c02: 직접 입력 값을 고르고 글자를 넣으면 남고, 선택을 풀면 지운다
   # c03: 수량을 바꿔도 고른 추가옵션 금액이 합계에 남는다
@@ -22,6 +22,7 @@ axes:
   # c08: 필수 미선택·직접 입력 빈칸이면 요청 대신 경고한다
   # c09: 하단 구매바가 다 고르지 않았거나 시트를 한 번도 열지 않았으면 시트를 연다
   # c10: 상품을 옮길 때·담은 뒤·담김 창에서 계속 둘러볼 때 앞 선택과 합계를 지운다
+  # c11: 옵션 하나에 추가금이 붙어 있으면 총 금액·수량 변경·하단 구매바가 상품 판매가가 아니라 옵션 판매가를 쓴다
 
 effects:
   - single_option_additional_selection_is_stored_and_priced
@@ -34,6 +35,7 @@ effects:
   - single_option_guards_required_and_custom_text
   - single_option_bar_opens_sheet
   - single_option_selection_reset_on_navigate_and_after_add
+  - single_option_total_uses_option_price
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/handlers/__tests__/productOptionsSingleOptionAdditional.test.ts

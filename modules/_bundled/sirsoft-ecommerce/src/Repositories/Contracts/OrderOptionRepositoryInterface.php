@@ -253,9 +253,10 @@ interface OrderOptionRepositoryInterface
      * @param  int  $limit  최대 행 수
      * @param  bool  $onlyUnnotified  예고를 보내지 않은 행만
      * @param  OrderOption|null  $after  이 행 다음부터 (주문 ID·행 ID 순 이어 읽기, null 이면 처음부터)
+     * @param  CarbonImmutable|null  $dueAfter  기산 시각 하한 (이 시각보다 뒤, null 이면 제한 없음)
      * @return Collection<int, OrderOption> 후보 (주문 로드, 주문 ID·행 ID 순)
      */
-    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null): Collection;
+    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null, ?CarbonImmutable $dueAfter = null): Collection;
 
     /**
      * 자동 구매확정 예고를 보낸 시각을 기록합니다.

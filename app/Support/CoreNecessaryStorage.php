@@ -30,6 +30,12 @@ final class CoreNecessaryStorage
     public const TEMPLATE_PREVIEW_COOKIE = 'g7_template_preview';
 
     /**
+     * 시각 편집기 자원 허가 쿠키의 앞부분 — 뒤에 템플릿 식별자가 붙는다(7.2.3). 비활성 템플릿을 편집기로 열 때
+     * 그 템플릿의 부품 번들·글꼴·이미지를 받는 데 쓴다. 편집 권한이 있는 관리자에게만 굽는 기능 쿠키다.
+     */
+    public const TEMPLATE_EDITOR_COOKIE_PREFIX = 'g7_template_editor_';
+
+    /**
      * 코어 필수 저장 키를 저장소 종류별로 반환합니다.
      *
      * @return array{localStorage: array<int, string>, sessionStorage: array<int, string>, cookie: array<int, string>} 저장소 종류 → 키 목록
@@ -39,7 +45,7 @@ final class CoreNecessaryStorage
         return [
             'localStorage' => [self::SEARCH_HISTORY_KEY],
             'sessionStorage' => [],
-            'cookie' => [self::TEMPLATE_PREVIEW_COOKIE],
+            'cookie' => [self::TEMPLATE_PREVIEW_COOKIE, self::TEMPLATE_EDITOR_COOKIE_PREFIX.'*'],
         ];
     }
 }

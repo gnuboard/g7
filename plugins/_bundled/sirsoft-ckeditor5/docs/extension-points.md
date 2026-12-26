@@ -11,7 +11,7 @@
 |---|---|---|---|
 | `sirsoft-ckeditor5.image.after_upload` | action | 에디터 이미지 업로드 기록 생성 후 발화 | `src/Services/ImageUploadService.php:92` |
 | `sirsoft-ckeditor5.image.before_upload` | action | 에디터 이미지 업로드 직전 발화 (본인인증·쿼터 등 확장 지점) | `src/Services/ImageUploadService.php:47` |
-| `sirsoft-ckeditor5.image.filter_reference_sources` | filter | 에디터 이미지 참조 스캔 대상 테이블/컬럼 목록에 확장 콘텐츠를 추가 | `src/Services/ImageReferenceScanService.php:99` |
+| `sirsoft-ckeditor5.image.filter_reference_sources` | filter | 에디터 이미지 참조 스캔 대상 테이블/컬럼 목록에 확장 콘텐츠를 추가 | `src/Services/ImageReferenceScanService.php:133` |
 | `sirsoft-ckeditor5.image.filter_upload_file` | filter | 업로드 파일 변형 지점 (압축·리사이즈 등) | `src/Services/ImageUploadService.php:52` |
 <!-- @generated:hooks-published END -->
 
@@ -229,7 +229,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 정확도가 다를 수 있습니다. 운영자가 자기 사이트에서 무엇이 정리되는지 확인한 뒤 켜는 것이
 전제입니다.
 
-켜져 있어도 **비활성 설치 모듈이 하나라도 있으면 판정을 중단**합니다. 그 모듈의 콘텐츠가
+켜져 있어도 **비활성 설치 모듈이나, 이 훅을 구독하는 비활성 플러그인이 하나라도 있으면 판정을 중단**합니다. 그 모듈의 콘텐츠가
 소스 목록에 등록되지 않아 실제로 쓰이는 이미지를 미참조로 오판하기 때문입니다.
 <!-- @intent END -->
 

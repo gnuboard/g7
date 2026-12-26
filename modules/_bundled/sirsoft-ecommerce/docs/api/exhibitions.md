@@ -102,6 +102,7 @@
 | discount | object\|null | 아니오 | 권한 `exhibitions.discount` 가 있을 때만 반영(없으면 키 무시), null = 해제 | 기획전 할인 — `is_active`·`rates[]`·`period_mode`(follow·custom)·`starts_at`·`ends_at`·`conditions`·`exclusive`·`coupon_blocked`·`rounding` |
 | discount.rates[] | array | 아니오 | 최대 20 — `grade_id`(null = 기본 줄)·`discount_type`(rate·fixed, 생략 시 rate)·`rate`(0~100) 또는 `amount`(1개당, 0 이상)·`max_discount_amount`(0 이상, 생략·null 이면 무제한) | 등급별 할인 표 — 줄마다 율·1개당 정액 혼합. 정액은 수량만큼 곱하고 줄 합계(옵션 단가 × 수량)를 넘으면 0원까지만, 최대 할인액은 이 할인으로 주문 한 건에서 받는 상한. 율 줄은 옛 모양 `{grade_id, rate}` 로 저장된다 |
 | sections[].discount | object\|null | 아니오 | 상품 묶음만, `override` + discount 와 같은 모양 | 묶음 덮어쓰기 할인(null = 해제) |
+| zero_price_check | boolean | 아니오 | — | 판매 금액 0 확인 — `true` 를 보내면 저장 전에 판매 금액이 0 이 되는 상품을 찾아, 있으면 저장하지 않고 409 와 `errors.zero_price` 로 답한다. 확인을 받은 뒤에는 이 값 없이 다시 보내 저장한다. 보내지 않으면 확인 없이 저장한다 |
 | starts_at | date | 아니오 | — | starts 일시 |
 | ends_at | date | 아니오 | — | ends 일시 |
 | tabs | array | 아니오 | — | 탭 목록 `[{key, name}]` — key 는 기존 탭 ID 또는 폼 임시 열쇠(최대 40자, 중복 불가), name 은 기본 언어 필수(50자). `tabs`·`sections` 를 둘 다 빼면 구성 유지 |

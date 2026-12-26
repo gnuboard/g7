@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import formLayout from '../../../layouts/admin/admin_ecommerce_exhibition_form.json';
 import discountCard from '../../../layouts/admin/partials/admin_ecommerce_exhibition_form/_partial_discount.json';
 import productsSection from '../../../layouts/admin/partials/admin_ecommerce_exhibition_form/_section_products.json';
-import { actionsFor, byId, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
+import { actionsFor, byId, discountFormSave, ev, findAll, helpers, run, type Json, type RunState } from '../utils/layoutActionRunner';
 
 const layout = formLayout as Json;
 const card = discountCard as Json;
@@ -38,8 +38,7 @@ const detail = {
 };
 
 const saveBody = (form: Json, computed: Json, routeId = '501'): Json => {
-    const save = byId(layout, 'footer_save_button');
-    const apiCall = findAll(save.actions, (n) => n.handler === 'apiCall')[0];
+    const apiCall = findAll(discountFormSave(layout), (n) => n.handler === 'apiCall')[0];
 
     return ev(apiCall.params.body, { ...helpers(), route: { id: routeId }, _computed: computed, _global: { modules: MODULES }, _local: { form, ui: { imageTempKey: 'i', contentMediaTempKey: 'c' } } });
 };
@@ -324,8 +323,7 @@ describe('기획전 할인 — 저장하면 빠지는 줄 확인 (N5)', () => {
     // @scenario case=admin_exhibition_discount
     // @effects exhibition_discount_drop_confirm_after_save
     it('같은 화면에서 다시 저장하면 방금 저장한 값과 비교한다 — 수정 성공이 응답을 savedExhibition 에 두고 계산값이 그것을 먼저 읽는다(18차 R18-C1)', () => {
-        const save = byId(layout, 'footer_save_button');
-        const call = findAll(save.actions, (n) => n.handler === 'apiCall')[0];
+        const call = findAll(discountFormSave(layout), (n) => n.handler === 'apiCall')[0];
         const keep = (call.onSuccess as Json[]).find((a) => a.handler === 'setState' && a.params?.savedExhibition !== undefined);
         expect(keep?.if).toBe('{{!!route.id}}');
         expect(ev(keep!.params.savedExhibition, { response: { data: { id: 501, discount: { rates: [{ grade_id: 4 }] } } } })).toEqual({ id: 501, discount: { rates: [{ grade_id: 4 }] } });

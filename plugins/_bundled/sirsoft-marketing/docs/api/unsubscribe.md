@@ -8,7 +8,7 @@
 
 ```text
 1. 광고 메일 수신거부 엔드포인트 2개 (1.1.6) — POST 철회, GET 확인 화면으로 302
-2. 인증 없음. 서명(u = 회원 uuid, c = 채널 키, sig = HMAC-SHA256 hex 64자)이 권한이다. throttle:30,1 (IP 단위)
+2. 인증 없음. 서명(u = 회원 uuid, c = 채널 키, sig = HMAC-SHA256 hex 64자)이 권한이다. throttle:30,1 (IP 단위, 다른 화면의 요청과 횟수를 나누지 않는다)
 3. 철회 대상은 이메일 수신 채널(email_subscription) 하나. 마케팅 수신 동의(전체)와 다른 채널은 그대로
 4. 서명 불일치, 없는 uuid, 탈퇴 회원, 입력 형식 오류는 모두 같은 403 과 같은 문구
 5. 주소는 코어 필터 core.mail.filter_unsubscribe_url 에 이 플러그인이 답해 메일 헤더(List-Unsubscribe)와 본문 링크로 나간다
@@ -21,7 +21,7 @@
 <!-- @generated:start:api.plugins.sirsoft-marketing.unsubscribe.store -->
 - **라우트명**: `api.plugins.sirsoft-marketing.unsubscribe.store`
 - **컨트롤러**: `Plugins\Sirsoft\Marketing\Http\Controllers\UnsubscribeController@store`
-- **인증/권한**: 공개 (인증 불필요 — 서명 검증), `throttle:30,1`
+- **인증/권한**: 공개 (인증 불필요 — 서명 검증), `throttle:30,1,sirsoft-marketing.unsubscribe`
 
 **요청 파라미터**
 

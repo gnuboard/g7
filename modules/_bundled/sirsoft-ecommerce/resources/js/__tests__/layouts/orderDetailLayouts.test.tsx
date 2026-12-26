@@ -813,7 +813,7 @@ describe('Partial 레이아웃 구조 검증', () => {
             const json = JSON.stringify(orderInfoPartial);
             // A 컴포넌트가 product_name 텍스트를 포함하고 있어야 함
             expect(json).toContain('"name":"A"');
-            expect(json).toContain('"text":"{{row.product_name}}"');
+            expect(json).toContain('"text":"{{raw:row.product_name}}"');
             // A 태그의 href에 상품수정 경로가 포함되어야 함
             expect(json).toContain("row.product_snapshot?.product_code");
         });
@@ -863,7 +863,7 @@ describe('Partial 레이아웃 구조 검증', () => {
         it('상품 줄의 쿠폰 금액은 줄이 받은 몫(applied_coupons)을 쓴다', () => {
             const json = JSON.stringify(orderInfoPartial);
             expect(json).toContain('"source":"{{row.applied_coupons ?? []}}"');
-            expect(json).toContain("{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}");
+            expect(json).toContain("{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}");
             expect(json).not.toContain('row.promotions_applied_snapshot?.coupons');
         });
 
@@ -1702,6 +1702,11 @@ describe('직권 접수 — 청구 미리보기 금액 표기', () => {
     expect(JSON.stringify(charge)).toContain('previewFormatted?.total_charge_amount');
     expect(refund.if).toContain("type === 'return'");
     expect(JSON.stringify(refund)).toContain('previewFormatted?.refund_total');
+    // 돌려줄 마일리지가 있으면 결제수단·마일리지 몫을 따로 보인다 — 우선순위를 바꾼 결과가 보여야 한다 (@effects admin_return_request_shows_refund_split)
+    const split = nodes.find((n) => n.id === 'acr_016_refund_split');
+    expect(split.if).toContain('refund_points_amount ?? 0) > 0');
+    expect(JSON.stringify(split)).toContain('previewFormatted?.refund_amount');
+    expect(JSON.stringify(split)).toContain('previewFormatted?.refund_points_amount');
     expect(JSON.stringify(adminClaimRequestModal)).not.toContain('total_refund_amount_formatted');
     expect(JSON.stringify(adminClaimRequestModal)).not.toContain('mc_total_charge_amount_formatted');
 

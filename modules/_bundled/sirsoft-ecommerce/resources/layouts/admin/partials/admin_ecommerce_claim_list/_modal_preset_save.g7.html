@@ -2,7 +2,7 @@
 <partial description="Claim List - Preset Save Modal">
   <modal data-type="composite" data-ref="modal_claim_preset_save" title="$t:sirsoft-ecommerce.admin.claim.modal.preset_save.title" size="sm">
     <!-- 프리셋 이름 입력칸. 이름은 이 창에서만 쓰는 값이라 로컬 상태에 두고, 저장에 성공하면 비워 다음에 창을 열 때 앞 이름이 남지 않게 한다. -->
-    <input type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.modal.preset_save.placeholder" class="ecommerce-input" value="{{_local.presetName}}">
+    <input type="text" placeholder="$t:sirsoft-ecommerce.admin.claim.modal.preset_save.placeholder" class="ecommerce-input" value="{{raw:_local.presetName}}">
       <on type="input">
         <set-state target="local" presetName="{{$event.target.value}}"/>
       </on>
@@ -15,7 +15,7 @@
         <span>$t:common.cancel</span>
       </button>
       <!-- 새 프리셋 저장. 대상 화면을 claims 로 박아 보내야 이 화면 프리셋 줄에만 서고(빠지면 서버가 상품 화면으로 저장한다), 조건은 필드마다 풀어 보내 선택 프리셋 id 같은 화면 상태가 조건에 섞이지 않게 한다. -->
-      <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{!_local.presetName || _local.presetName.trim() === '' || _global.isSaving}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{!_local.presetName || _local.presetName.trim() === '' || _global.isSaving}}">
         <on type="click">
           <set-state target="global" :isSaving="true"/>
           <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/presets" method="POST">

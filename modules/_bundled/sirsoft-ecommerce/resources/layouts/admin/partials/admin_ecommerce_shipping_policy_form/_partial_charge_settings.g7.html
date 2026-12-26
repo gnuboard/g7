@@ -180,7 +180,7 @@
         </div>
         <div data-ref="field_api_auth_header_name" data-if="{{_computed.activeCountrySetting?.api_config?.auth_type === 'custom_header'}}">
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.shipping_policy.form.api_auth_header_name</label>
-          <input id="shipping_auth_header_name" type="text" class="ecommerce-input ecommerce:font-mono" value="{{_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}" placeholder="X-Api-Key" disabled="{{_computed.isReadOnly}}">
+          <input id="shipping_auth_header_name" type="text" class="ecommerce-input ecommerce:font-mono" value="{{raw:_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}" placeholder="X-Api-Key" disabled="{{_computed.isReadOnly}}">
             <on type="change">
               <!-- 커스텀 헤더 이름 — 인증 방식이 '커스텀 헤더' 일 때만 보인다. 방식을 바꿔 이 칸이 사라져도 값은 남으므로, 되돌아오면 이전 입력이 그대로 있다. -->
               <action handler="sirsoft-ecommerce.updateApiConfigField" :debounce="300" field="auth_header_name" value="{{$event.target.value || null}}"/>

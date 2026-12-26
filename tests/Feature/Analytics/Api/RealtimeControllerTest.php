@@ -227,4 +227,35 @@ class RealtimeControllerTest extends AnalyticsApiTestCase
         $this->assertStringNotContainsString('203.0.113.50', $payload, '방송에 방문자 주소가 실렸다');
         $this->assertStringNotContainsString('가려야 할 회원', $payload, '방송에 회원 이름이 실렸다');
     }
+
+    /**
+     * 접속자가 많아도 방송이 실시간 서버의 요청 크기 한도(기본 10,000바이트)를 넘지 않는다.
+     *
+     * 넘으면 서버가 「Payload too large」로 거절해 30초마다 실패 작업이 쌓이고 화면이 방송을 받지 못한다. 목록은 앞(최근)
+     * 부터 들어가는 만큼만 싣고, 접속자 수는 전체를 그대로 센다. 요청 본문에는 방송 값이 JSON 문자열로 한 번 더 싸인다.
+     *
+     * @return void 없음
+     *
+     * @scenario endpoint=realtime, role=read
+     *
+     * @effects realtime_broadcast_fits_request_limit
+     */
+    public function test_realtime_broadcast_fits_the_realtime_server_request_limit(): void
+    {
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.options.host' => 'localhost']);
+        Event::fake([GenericBroadcastEvent::class]);
+
+        for ($i = 0; $i < 50; $i++) {
+            $this->visit(['ip' => '203.0.113.'.($i + 1), 'visitor_key' => str_pad((string) $i, 32, 'k', STR_PAD_LEFT)]);
+        }
+
+        $this->artisan('analytics:broadcast-realtime')->assertSuccessful();
+
+        $event = Event::dispatched(GenericBroadcastEvent::class, fn (GenericBroadcastEvent $event): bool => $event->eventName === 'analytics.realtime.updated')->first()[0];
+        $body = json_encode(['name' => $event->eventName, 'channel' => $event->channel, 'data' => json_encode($event->payload)]);
+
+        $this->assertLessThan((int) config('reverb.servers.reverb.max_request_size'), strlen($body), '방송이 요청 크기 한도를 넘는다');
+        $this->assertSame(50, $event->payload['data']['count'], '접속자 수는 목록을 덜어도 전체다');
+        $this->assertNotEmpty($event->payload['data']['visitors'], '들어가는 만큼은 목록을 싣는다');
+    }
 }

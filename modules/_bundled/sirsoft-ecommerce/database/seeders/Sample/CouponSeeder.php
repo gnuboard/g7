@@ -749,7 +749,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(5),
                 'issue_to' => $now->copy()->addDays(25),
                 'is_combinable' => true,
-                'target_scope' => 'products',
+                'target_scope' => 'all',
             ],
 
             // 28 - 정률 15% (수동, 직접발급, 특정카테고리, 중복가능)
@@ -774,7 +774,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(7),
                 'issue_to' => $now->copy()->addDays(7),
                 'is_combinable' => true,
-                'target_scope' => 'categories',
+                'target_scope' => 'all',
             ],
 
             // 29 - 정률 20% (수동, 다운로드, 전체)
@@ -899,7 +899,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(5),
                 'issue_to' => $now->copy()->addDays(15),
                 'is_combinable' => true,
-                'target_scope' => 'categories',
+                'target_scope' => 'all',
             ],
 
             // 34 - 정률 12% (생일, 자동, 전체, 중복가능)
@@ -974,7 +974,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(100),
                 'issue_to' => $now->copy()->subDays(85),
                 'is_combinable' => true,
-                'target_scope' => 'products',
+                'target_scope' => 'all',
             ],
 
             // 37 - 정액 12,000원 (수동, 다운로드, 전체)
@@ -1049,7 +1049,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(7),
                 'issue_to' => $now->copy()->addDays(7),
                 'is_combinable' => false,
-                'target_scope' => 'categories',
+                'target_scope' => 'all',
             ],
 
             // 40 - 정률 18% (첫구매, 자동, 전체, 중복가능)
@@ -1203,7 +1203,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(10),
                 'issue_to' => $now->copy()->addDays(20),
                 'is_combinable' => true,
-                'target_scope' => 'products',
+                'target_scope' => 'all',
             ],
 
             // 46 - 생일 무료배송 (생일, 자동, 전체)
@@ -1253,7 +1253,7 @@ class CouponSeeder extends Seeder
                 'issue_from' => $now->copy()->subDays(7),
                 'issue_to' => $now->copy()->addDays(30),
                 'is_combinable' => true,
-                'target_scope' => 'categories',
+                'target_scope' => 'all',
             ],
 
             // 48 - 무료배송 (수동, 직접발급, 전체, 발급중단)

@@ -612,7 +612,7 @@
                                                                 "thumbPreset": "sm",
                                                                 "loading": "lazy",
                                                                 "decoding": "async",
-                                                                "alt": "{{item.product_name}}",
+                                                                "alt": "{{raw:item.product_name}}",
                                                                 "className": "w-full h-full object-cover"
                                                             }
                                                         },
@@ -656,7 +656,7 @@
                                                             "props": {
                                                                 "className": "text-sm font-medium text-gray-900 dark:text-white truncate"
                                                             },
-                                                            "text": "{{item.product_name}}"
+                                                            "text": "{{raw:item.product_name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -664,7 +664,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted mt-0.5"
                                                             },
-                                                            "text": "{{item.product_option_name}}"
+                                                            "text": "{{raw:item.product_option_name}}"
                                                         },
                                                         {
                                                             "comment": "추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2)",

@@ -522,6 +522,9 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
+                                                                                    "props": {
+                                                                                        "className": "board:wrap-anywhere"
+                                                                                    },
                                                                                     "text": "{{v.key}}"
                                                                                 },
                                                                                 {

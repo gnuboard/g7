@@ -1175,7 +1175,7 @@
                             "props": {
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product.grade_restriction.min_grade",
                                 "value": "{{_local.form.min_grade_id != null ? String(_local.form.min_grade_id) : ''}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product.grade_restriction.none') }, ...(memberGrades?.data?.data ?? []).map(g => ({ value: String(g.id), label: g.localized_name ?? $localized(g.name) }))]}}",
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product.grade_restriction.none') }, ...(memberGrades?.data?.data ?? []).map(g => ({ value: String(g.id), label: g.localized_name ?? $localized(g.name) }))]}}",
                                 "autoBinding": false,
                                 "className": "{{_local.errors?.min_grade_id ? 'ecommerce-input ecommerce-input-error ecommerce:w-64' : 'ecommerce-input ecommerce:w-64'}}",
                                 "disabled": "{{_computed.isReadOnly}}"

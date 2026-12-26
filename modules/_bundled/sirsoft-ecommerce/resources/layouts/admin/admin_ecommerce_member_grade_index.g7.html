@@ -45,10 +45,10 @@
       </default>
     </error-handling>
   </data-source>
-  <!-- 등급 정책(member_grade.*) — 정책 탭일 때만 받아 편집 작업본(_local.policyForm)에 옮겨 담는다 -->
+  <!-- 등급 정책(member_grade.*) — 정책 탭일 때만 받아 편집 작업본(_local.policyForm)에 옮겨 담는다. 성공 처리기의 response.data 는 응답 봉투라 본문은 response.data.data 다 -->
   <data-source id="memberGradePolicy" label_key="$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGradePolicy" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/policy" method="GET" if="{{(query.tab || 'grades') === 'policy'}}" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <success>
-      <set-state target="local" policyForm="{{response?.data?.policy ?? {}}}" :policyErrors="null"/>
+      <set-state target="local" policyForm="{{response?.data?.data?.policy ?? {}}}" :policyErrors="null"/>
     </success>
   </data-source>
   <!-- 변경 대기 — 대기 탭일 때만. 방향 칩·쪽은 주소에 실려 주소가 바뀌면 다시 받는다. 등급 배정 조회 권한이 없으면 403 — 안내만 -->
@@ -78,12 +78,12 @@
        진행 기록이 사라졌거나(404) 실행이 실패했으면(failed) 더 묻지 않고 창에 알린다 -->
   <data-source id="memberGradeEvaluateRun" label_key="$t:sirsoft-ecommerce.admin.member_grade.data_source.memberGradeEvaluateRun" type="api" endpoint="/api/modules/sirsoft-ecommerce/admin/member-grades/evaluate/runs/{{_global.memberGradeEvaluate?.run?.run_id}}" method="GET" :auto_fetch="false" :auth_required="true">
     <success>
-      <set-state target="global" memberGradeEvaluate.run="{{ { ...(_global.memberGradeEvaluate?.run ?? {}), ...(response?.data ?? {}) } }}"/>
-      <stop-interval if="{{['completed', 'failed'].includes(response?.data?.status)}}" id="member_grade_evaluate_poll"/>
-      <set-state if="{{response?.data?.status === 'failed'}}" target="global" memberGradeEvaluate.phase="error" memberGradeEvaluate.error="{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.failed')}}"/>
-      <set-state if="{{response?.data?.status === 'completed'}}" target="global" memberGradeEvaluate.phase="done"/>
-      <toast if="{{response?.data?.status === 'completed'}}" type="success" message="$t:sirsoft-ecommerce.admin.member_grade.evaluate.completed_toast"/>
-      <refetch-data-source if="{{response?.data?.status === 'completed'}}" dataSourceId="memberGrades"/>
+      <set-state target="global" memberGradeEvaluate.run="{{ { ...(_global.memberGradeEvaluate?.run ?? {}), ...(response?.data?.data ?? {}) } }}"/>
+      <stop-interval if="{{['completed', 'failed'].includes(response?.data?.data?.status)}}" id="member_grade_evaluate_poll"/>
+      <set-state if="{{response?.data?.data?.status === 'failed'}}" target="global" memberGradeEvaluate.phase="error" memberGradeEvaluate.error="{{$t('sirsoft-ecommerce.admin.member_grade.evaluate.failed')}}"/>
+      <set-state if="{{response?.data?.data?.status === 'completed'}}" target="global" memberGradeEvaluate.phase="done"/>
+      <toast if="{{response?.data?.data?.status === 'completed'}}" type="success" message="$t:sirsoft-ecommerce.admin.member_grade.evaluate.completed_toast"/>
+      <refetch-data-source if="{{response?.data?.data?.status === 'completed'}}" dataSourceId="memberGrades"/>
     </success>
     <error-handling>
       <default>
@@ -206,10 +206,8 @@
           <span data-ref="grade_limit_hint" data-if="{{_computed.gradeLimitReached}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.limit_reached|max={{memberGrades?.data?.max ?? 10}}</span>
         </div>
       </div>
-      <!-- 탭 막대의 좌우 bleed 와 안쪽 여백은 콘텐츠 래퍼의 좌우 여백과 같다(쇼핑몰 설정 화면과 같은 값) -->
-      <tab-navigation data-type="composite" data-ref="member_grade_tabs" activeTabId="{{query.tab || 'grades'}}" variant="default" class="ecommerce:-mx-4 ecommerce:px-4 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
-        <responsive on="640-1023" class-merge="ecommerce:-mx-6 ecommerce:px-6"/>
-        <responsive on="1024-" class-merge="ecommerce:-mx-8 ecommerce:px-8"/>
+      <!-- 탭 막대의 좌우 bleed 와 안쪽 여백은 콘텐츠 래퍼의 좌우 여백(모든 폭 24px)과 같다. 더 넓히면 본문이 가로로 밀린다 -->
+      <tab-navigation data-type="composite" data-ref="member_grade_tabs" activeTabId="{{query.tab || 'grades'}}" variant="default" class="ecommerce:-mx-6 ecommerce:px-6 ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
         <prop name="tabs">
           <item id="grades" href="/admin/ecommerce/member-grades?tab=grades" label="$t:sirsoft-ecommerce.admin.member_grade.tabs.grades"/>
           <item id="policy" href="/admin/ecommerce/member-grades?tab=policy" label="$t:sirsoft-ecommerce.admin.member_grade.tabs.policy"/>

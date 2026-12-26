@@ -166,6 +166,17 @@
                                     }
                                 }
                             ]
+                        },
+                        {
+                            "comment": "상품금액 + 정액은 수량만큼 깎인다 — 적은 금액이 한 번만 빠진다고 읽지 않게 알린다",
+                            "id": "fixed_per_item_hint",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.form?.target_type === 'product_amount' && _local.form?.discount_type !== 'rate'}}",
+                            "props": {
+                                "className": "ecommerce:block ecommerce-text-tertiary ecommerce:mt-1"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.fixed_per_item"
                         }
                     ]
                 },

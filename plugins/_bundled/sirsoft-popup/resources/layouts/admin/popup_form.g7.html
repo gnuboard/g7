@@ -639,7 +639,7 @@
               </on>
               <span class="gpp:whitespace-nowrap">$t:sirsoft-popup.admin.form.cancel</span>
             </a>
-            <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || (_computed.isImage &amp;&amp; (_local.pcUploadBlocked || _local.mobileUploadBlocked || !_local.form?.images?.pc))}}" aria-describedby="{{_computed.saveBlockedReason !== '' ? 'popup_save_blocked_reason' : undefined}}" class="g7pp-btn g7pp-btn-primary g7pp-flex-center gpp:gap-1.5">
+            <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || (_computed.isImage &amp;&amp; (_local.pcUploadBlocked || _local.mobileUploadBlocked || !_local.form?.images?.pc))}}" aria-describedby="{{_computed.saveBlockedReason !== '' ? 'popup_save_blocked_reason' : undefined}}" class="g7pp-btn g7pp-btn-primary g7pp-flex-center gpp:gap-1.5">
               <on type="click">
                 <!-- 저장 — 등록/수정은 `route.id` 하나로 주소와 방식을 가른다. 기간은 사이트 시간대 그대로 보내고 서버가 UTC 로 바꾼다.
                   직접 작성형은 이미지·alt·링크를 보내도 서버가 빼고, 이미지형으로 저장하면 본문을 비운다 -->

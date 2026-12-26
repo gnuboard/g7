@@ -9,7 +9,7 @@
       </span>
     </div>
     <div class="board-row-stack">
-      <tag-input data-type="composite" data-testid="board-group-admins" searchResultsFor="{{_local.adminSearchTerm ?? ''}}" value="{{_local.form?.admin_uuids ?? []}}" options="{{raw:[...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter((u, i, a) =&gt; a.findIndex(x =&gt; x.uuid === u.uuid) === i).map(u =&gt; ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}" placeholder="$t:sirsoft-board.admin.groups.form.placeholders.search_users" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="green" :isSearchable="true" disabled="{{_computed.adminsLocked}}">
+      <tag-input data-type="composite" data-testid="board-group-admins" searchResultsFor="{{_local.adminSearchTerm ?? ''}}" value="{{_local.form?.admin_uuids ?? []}}" options="{{raw:[...(_local.form?.admins ?? []), ...(_local.adminSearchResults ?? [])].filter((u, i, a) =&gt; a.findIndex(x =&gt; x.uuid === u.uuid) === i).map(u =&gt; ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) })) }}" placeholder="$t:sirsoft-board.admin.groups.form.placeholders.search_users" noOptionsMessage="$t:sirsoft-board.admin.form.permissions.no_search_results" class="board:w-full" defaultVariant="green" :isSearchable="true" disabled="{{_computed.adminsLocked}}">
         <on event="onInputChange">
           <!-- 그룹 관리자 후보 찾기 — 명단 회원 칸과 같은 규칙(300ms, 빈 검색어 금지, 검색어 표식) -->
           <api-call :debounce="300" :auth_required="true" if="{{String($event.target.value ?? '').trim() !== ''}}" target="/api/admin/users" method="GET">

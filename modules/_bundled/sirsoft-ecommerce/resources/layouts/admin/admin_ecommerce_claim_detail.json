@@ -528,6 +528,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "ecommerce-btn ecommerce-btn-outline",
                                             "disabled": "{{claim?.data?.abilities?.can_update_status !== true}}"

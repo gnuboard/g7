@@ -69,7 +69,7 @@ class UserReportResource extends BaseApiResource
 
             'title' => $snapshot['title'] ?? null,
             // 행은 목록 보기 게시판까지 실리지만(1.3.4) 본문 발췌는 글 읽기 권한이 있을 때만 싣는다(B-3 마이페이지 「미리보기=읽기」)
-            'excerpt' => $this->isHiddenSecretComment($request) || ! $this->canReadTargetBody($board, $isComment)
+            'excerpt' => $this->isHiddenSecretPost($request) || $this->isHiddenSecretComment($request) || ! $this->canReadTargetBody($board, $isComment)
                 ? null
                 : $this->buildExcerpt($snapshot['content'] ?? null),
 
@@ -83,8 +83,22 @@ class UserReportResource extends BaseApiResource
             'reported_at' => $this->formatDateTimeStringForUser($this->created_at),
 
             'can_cancel' => $canCancel,
-            'target_deleted' => $report === null || $report->trashed(),
+            'target_deleted' => $report === null || $report->trashed() || $this->isTargetGone($isComment),
         ];
+    }
+
+    /**
+     * 신고한 글(댓글 신고는 부모 글이나 그 댓글)이 지워졌는지 판정합니다 — 내 반응·스크랩 목록의 삭제 표시와 같은 규칙.
+     *
+     * @param  bool  $isComment  댓글 신고 여부
+     * @return bool 지워졌으면 true
+     */
+    private function isTargetGone(bool $isComment): bool
+    {
+        $gone = fn (string $relation): bool => $this->resource->relationLoaded($relation)
+            && ($this->resource->getRelation($relation) === null || $this->resource->getRelation($relation)->deleted_at !== null);
+
+        return $gone('reportedTargetPost') || ($isComment && $gone('reportedComment'));
     }
 
     /**
@@ -121,6 +135,23 @@ class UserReportResource extends BaseApiResource
         return $post !== null && $comment instanceof Comment
             ? BoardReadGate::canOpenComment($board, $post, $comment)
             : BoardReadGate::can($board, 'comments.read');
+    }
+
+    /**
+     * 신고한 글(댓글 신고는 부모 글)이 지금 내용을 볼 수 없는 비밀글인지 판정합니다.
+     *
+     * 신고할 때는 공개였어도 글쓴이나 운영자가 비밀글로 바꾸면 그 글은 신고자에게도 닫힌다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return bool 볼 수 없는 비밀글이면 true
+     */
+    private function isHiddenSecretPost(Request $request): bool
+    {
+        $post = $this->resource->relationLoaded('reportedTargetPost') ? $this->resource->getRelation('reportedTargetPost') : null;
+
+        return $post !== null
+            && $post->is_secret
+            && ! app(SecretContentGate::class)->canView($post, $request);
     }
 
     /**

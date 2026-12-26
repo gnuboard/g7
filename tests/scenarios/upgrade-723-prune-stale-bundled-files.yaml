@@ -1,0 +1,22 @@
+feature: upgrade_723_prune_stale_bundled_files
+
+description: |
+  코어 7.2.3 데이터 스텝 `02_PruneStaleBundledFiles`.
+  출하 목록이 없거나 다른 판의 목록이 남은 사이트에서는 업데이트의 목록 대조가 빗나가 7.2.3 이 지운 번들 파일이 남고,
+  뒤이은 확장 갱신이 옛 화면을 활성 디렉토리와 등록된 레이아웃으로 옮긴다. 동결 목록에 있고 본문이 배포본과 같은 파일만 지운다.
+
+coverage_strategy: full
+
+axes:
+  case: [leftovers, frozen_manifest]
+
+effects:
+  - stale_7_2_x_bundled_file_removed          # 남은 옛 파일이 _bundled 에서 지워진다(CRLF 체크아웃 포함)
+  - edited_and_unlisted_files_kept            # 고친 파일·목록 밖 파일은 남긴다
+  - active_dir_untouched                      # 갱신 전 활성 디렉토리는 건드리지 않는다
+  - prune_rerun_is_noop                       # 두 번 돌려도 같다
+  - manifest_723_targets_only_removed_files   # 동결 목록은 번들 확장 내부의 지워진 파일만 담는다
+  - manifest_723_covers_every_removed_file    # 7.2.x 태그에서 지워진 파일을 본문 해시까지 빠짐없이 담는다
+
+test_files:
+  - tests/Feature/Upgrades/Upgrade723PruneStaleBundledFilesTest.php

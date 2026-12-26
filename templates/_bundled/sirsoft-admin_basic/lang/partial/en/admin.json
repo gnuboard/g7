@@ -351,6 +351,7 @@
       "reason_grade": "Super administrator",
       "reason_scope": "Outside your scope",
       "reason_last_admin": "Last administrator (you)",
+      "reason_self_admin": "You cannot remove your own administrator role",
       "reason_last_role": "Would be left with no role",
       "remove_hint": "Members who would be left with no role, and your own administrator role if you are the last administrator, are skipped (every member must keep at least one role).",
       "result_unchanged": "{{unchanged}} already up to date (no change)",
@@ -848,6 +849,7 @@
       "cascade_warning": "Removing the core language pack deactivates related sub-packs.",
       "empty": "No language packs installed.",
       "protected_badge": "🔒 Protected",
+      "protected_hint": "Protected language packs cannot be turned off or uninstalled.",
       "check_updates_done": "Update check complete ({{count}} available).",
       "check_updates_none": "All language packs are up to date.",
       "check_updates_github_failed": "Could not check GitHub for the latest version of {{count}} language packs ({{names}}) — they were not marked as up to date and their latest version info was left unchanged. Reason: {{reason}}",
@@ -3179,7 +3181,7 @@
           },
           "supervisor": {
             "title": "Supervisor commands",
-            "desc": "Start a worker for each registered connection with the commands below. Long-job connections must be started under that connection name."
+            "desc": "Start a worker for each registered connection with the commands below. Long-job connections must be started under that connection name. --memory is the worker's memory limit in MB, and the memory_limit of PHP CLI on the server must be higher."
           }
         },
         "records": {

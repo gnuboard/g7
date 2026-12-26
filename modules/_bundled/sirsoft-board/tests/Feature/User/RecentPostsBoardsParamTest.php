@@ -80,6 +80,35 @@ class RecentPostsBoardsParamTest extends ModuleTestCase
     }
 
     /**
+     * 비밀글을 「목록에서 제외」로 둔 게시판의 비밀글은 홈 최근글(통합·묶음)에도 나오지 않는다.
+     *
+     * 「제목 보이기」 게시판의 비밀글 제목은 그대로 나온다.
+     *
+     * @scenario aspect=secret_visibility
+     *
+     * @effects recent_excludes_secret_posts_of_hidden_boards
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function secret_posts_follow_the_board_visibility_setting(): void
+    {
+        $this->first->update(['new_secret_visibility' => 'hidden']);
+        $this->second->update(['new_secret_visibility' => 'title']);
+        foreach ([[$this->first, '숨긴 비밀글'], [$this->second, '보이는 비밀글']] as [$board, $title]) {
+            DB::table('board_posts')->where('id', $this->insertPost($board->id, $title, now()))->update(['is_secret' => true]);
+        }
+        Cache::flush();
+
+        foreach (['', '&group=1'] as $group) {
+            $body = json_encode($this->getJson('/api/modules/sirsoft-board/boards/posts/recent?limit=20'.$group)->assertOk()->json('data'), JSON_UNESCAPED_UNICODE);
+            $this->assertStringNotContainsString('숨긴 비밀글', $body);
+            $this->assertStringContainsString('보이는 비밀글', $body);
+            $this->assertStringContainsString("{$this->first->slug}-글1", $body);
+        }
+    }
+
+    /**
      * 쉼표로 이은 문자열도 배열 표기와 같게 받는다.
      *
      * 레이아웃 데이터소스는 조회 조건을 쿼리 문자열에 문자열로 싣는다.

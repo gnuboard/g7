@@ -47,6 +47,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce:px-4 ecommerce:py-2 ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700 ecommerce:font-medium ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                     "disabled": "{{_global.isWithdrawingClaim === true || (_global.claimWithdrawReason ?? '').trim() === ''}}"
@@ -93,7 +94,7 @@
                         "maxLength": 2000,
                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.withdraw_on_behalf.reason_placeholder",
-                        "value": "{{_global.claimWithdrawReason ?? ''}}"
+                        "value": "{{raw:_global.claimWithdrawReason ?? ''}}"
                     }
                 }
             ]

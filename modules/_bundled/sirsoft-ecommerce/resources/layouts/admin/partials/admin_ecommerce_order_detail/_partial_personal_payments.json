@@ -96,7 +96,7 @@
                                     "props": {
                                         "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
-                                    "text": "{{ppRow.title}}"
+                                    "text": "{{raw:ppRow.title}}"
                                 },
                                 {
                                     "type": "basic",

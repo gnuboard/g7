@@ -101,7 +101,7 @@
         </on>
         <span>$t:sirsoft-ecommerce.admin.order.bulk.confirm_cancel</span>
       </button>
-      <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{(!_global.bulkConfirmData?.orderStatus &amp;&amp; !_global.bulkConfirmData?.courierId &amp;&amp; !_global.bulkConfirmData?.trackingNumber) || ((_global.bulkConfirmData?.orderStatus === 'shipping_ready' || _global.bulkConfirmData?.orderStatus === 'shipping') &amp;&amp; (!_global.bulkConfirmData?.courierId || !_global.bulkConfirmData?.trackingNumber)) || _global.manualPaidPreviewLoading === true || !!_global.manualPaidPreviewError || (_global.manualPaidPreview?.summary?.restoration?.coupon_conflict_order_numbers ?? []).length > 0 || _global.isProcessing}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{(!_global.bulkConfirmData?.orderStatus &amp;&amp; !_global.bulkConfirmData?.courierId &amp;&amp; !_global.bulkConfirmData?.trackingNumber) || ((_global.bulkConfirmData?.orderStatus === 'shipping_ready' || _global.bulkConfirmData?.orderStatus === 'shipping') &amp;&amp; (!_global.bulkConfirmData?.courierId || !_global.bulkConfirmData?.trackingNumber)) || _global.manualPaidPreviewLoading === true || !!_global.manualPaidPreviewError || (_global.manualPaidPreview?.summary?.restoration?.coupon_conflict_order_numbers ?? []).length > 0 || _global.isProcessing}}">
         <on type="click">
           <!-- 일괄 적용. 버튼이 열리는 조건이 두 겹이라 잠금 식이 길다 — 바꿀 값이 하나라도 있어야 하고 대상이 비어 있지 않아야 한다 -->
           <sequence>

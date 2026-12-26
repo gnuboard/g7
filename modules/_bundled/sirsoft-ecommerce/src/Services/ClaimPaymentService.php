@@ -260,6 +260,12 @@ class ClaimPaymentService
             throw OrderClaimException::paymentNotPending();
         }
 
+        // 반려·철회로 끝난 신청서의 대기 건은 낼 수 없다 — 예전 판에서 끝난 신청서에 만들어진 건이 남아 있을 수 있다
+        $claim = $this->resolveClaim($payment);
+        if ($claim !== null && in_array($this->claimStatus($claim), ['rejected', 'withdrawn'], true)) {
+            throw OrderClaimException::paymentNotPending();
+        }
+
         $method = $this->resolvePaymentMethod($paymentMethod ?? $payment->payment_method);
 
         // 수단 확정 가드는 결제행을 고치기 **전에** 전부 통과해야 한다 — 거절된 요청이 결제행을

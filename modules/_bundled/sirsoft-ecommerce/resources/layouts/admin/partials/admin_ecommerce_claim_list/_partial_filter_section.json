@@ -111,7 +111,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -136,7 +136,7 @@
                                         "name": "startDate",
                                         "value": "{{_local.filter.startDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.filter.start_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -169,7 +169,7 @@
                                         "name": "endDate",
                                         "value": "{{_local.filter.endDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.filter.end_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]

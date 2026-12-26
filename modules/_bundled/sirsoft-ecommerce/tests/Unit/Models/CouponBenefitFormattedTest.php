@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Unit\Models;
 
 use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
 use Modules\Sirsoft\Ecommerce\Support\DecimalTrim;
@@ -100,6 +101,40 @@ class CouponBenefitFormattedTest extends ModuleTestCase
             __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', ['amount' => ecommerce_format_price($coupon->discount_value)]),
             $coupon->benefit_formatted
         );
+    }
+
+    /**
+     * 정액 상품금액 쿠폰은 수량만큼 깎이므로 「상품 1개당」을 붙인다. 정률·주문금액·배송비 쿠폰에는 붙이지 않는다.
+     *
+     * @scenario surface=benefit_formatted, value=fixed
+     *
+     * @effects fixed_product_benefit_says_per_item
+     *
+     * @return void 반환값 없음
+     */
+    public function test_fixed_product_coupon_says_per_item(): void
+    {
+        app()->setLocale('ko');
+        $of = function (CouponTargetType $target, CouponDiscountType $type, ?int $max = null): Coupon {
+            $coupon = $this->makeCoupon($type, '3000.00', $max);
+            $coupon->target_type = $target;
+
+            return $coupon;
+        };
+        $fixed = $of(CouponTargetType::PRODUCT_AMOUNT, CouponDiscountType::FIXED);
+        $capped = $of(CouponTargetType::PRODUCT_AMOUNT, CouponDiscountType::FIXED, 9000);
+
+        $this->assertStringStartsWith('상품 1개당 ', $fixed->benefit_formatted);
+        $this->assertMatchesRegularExpression('/^상품 1개당 .+ 할인 \(최대 .+\)$/u', $capped->benefit_formatted);
+        foreach ([$fixed, $capped] as $coupon) {
+            foreach ($coupon->buildMultiCurrencyBenefitFormatted(app(CurrencyConversionService::class)) as $text) {
+                $this->assertStringStartsWith('상품 1개당 ', $text);
+            }
+        }
+
+        $this->assertStringNotContainsString('1개당', $of(CouponTargetType::PRODUCT_AMOUNT, CouponDiscountType::RATE)->benefit_formatted);
+        $this->assertStringNotContainsString('1개당', $of(CouponTargetType::ORDER_AMOUNT, CouponDiscountType::FIXED)->benefit_formatted);
+        $this->assertStringNotContainsString('1개당', $of(CouponTargetType::SHIPPING_FEE, CouponDiscountType::FIXED)->benefit_formatted);
     }
 
     /**

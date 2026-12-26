@@ -27,6 +27,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TempOrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 
 /**
  * 임시 주문 서비스
@@ -105,7 +106,7 @@ class TempOrderService
             shippingAddress: $this->visitorCountryAddress(),
             userId: $userId,
             // 기기 조건은 주문 생성과 같은 요청 UA 로 판정한다
-            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            device: DiscountContext::requestDevice(),
         );
 
         $coupons = $this->preselectCoupons($calculationInput, $cartItems);
@@ -168,7 +169,9 @@ class TempOrderService
         }
 
         try {
-            $issues = $this->couponIssueRepository->getAvailableCouponsForUser($input->userId);
+            // 주문서 쿠폰 목록과 같은 기준으로 후보를 읽는다 — 목록에 없는 쿠폰을 골라 두지 않는다
+            $productIds = $cartItems->pluck('product_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+            $issues = $this->couponIssueRepository->getAvailableCouponsForUser($input->userId, $productIds);
 
             return $issues === [] ? new CouponSelection : app(BestCouponSelector::class)->select($input, $issues);
         } catch (\Throwable $e) {
@@ -494,7 +497,7 @@ class TempOrderService
             shippingAddress: $shippingAddress ?? $this->visitorCountryAddress(),
             userId: $userId,
             paymentMethod: $paymentMethod,
-            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            device: DiscountContext::requestDevice(),
             autoCouponOptOuts: $autoCouponOptOuts,
             saleDiscountContext: ['mode' => 'cart'],
         );
@@ -559,9 +562,14 @@ class TempOrderService
         }
 
         // 조회 시 만료 시간 자동 연장 (사용자가 아직 결제 중임을 의미)
-        $tempOrder = $this->tempOrderRepository->update($tempOrder, [
-            'expires_at' => Carbon::now()->addMinutes(self::EXPIRATION_MINUTES),
-        ]);
+        $updateData = ['expires_at' => Carbon::now()->addMinutes(self::EXPIRATION_MINUTES)];
+
+        // 마일리지를 적용한 뒤 기능이 꺼졌으면 적용액을 푼다 — 칸이 사라져 구매자가 직접 뺄 수 없다
+        if ($tempOrder->getUsedPoints() > 0 && ! $this->userMileageService->isMileageEnabled()) {
+            $updateData['calculation_input'] = array_merge($tempOrder->calculation_input ?? [], ['use_points' => 0]);
+        }
+
+        $tempOrder = $this->tempOrderRepository->update($tempOrder, $updateData);
 
         // 저장된 아이템으로 재계산
         $items = $tempOrder->items ?? [];
@@ -591,7 +599,7 @@ class TempOrderService
             shippingAddress: $effectiveAddress ?? $this->visitorCountryAddress(),
             userId: $userId,
             paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
-            device: \Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext::requestDevice(),
+            device: DiscountContext::requestDevice(),
             autoCouponOptOuts: array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])),
             saleDiscountContext: ['mode' => 'cart'],
         );
@@ -870,6 +878,11 @@ class TempOrderService
 
         $usePoints = max(0, $usePoints);
         if ($usePoints === 0) {
+            return 0;
+        }
+
+        // 기능이 꺼져 있으면 쓰지 않는다 — 화면에 마일리지 칸이 없어 구매자가 직접 0 으로 되돌릴 수 없다
+        if (! $this->userMileageService->isMileageEnabled()) {
             return 0;
         }
 

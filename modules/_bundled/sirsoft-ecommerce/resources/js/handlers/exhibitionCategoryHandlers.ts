@@ -13,6 +13,8 @@
  * 레이아웃이 결과로 안내를 가르도록 예외를 던지지 않고 `{ ok, message, errors }` 를 돌려준다.
  */
 
+import { thrownMessage } from '../utils/thrownMessage';
+
 /** 작업본 분류 한 줄 */
 export interface ExhibitionCategoryDraftRow {
     id: number | null;
@@ -49,7 +51,7 @@ function failureOf(error: any): { message: string | null; errors: Record<string,
     const data = error?.response?.data ?? error?.data ?? {};
     const message = typeof data?.message === 'string' && data.message !== ''
         ? data.message
-        : (typeof error?.message === 'string' ? error.message : null);
+        : (thrownMessage(error) ?? null);
     const errors = data?.errors && typeof data.errors === 'object' ? data.errors : null;
 
     return { message, errors };

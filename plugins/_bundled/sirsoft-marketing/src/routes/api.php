@@ -19,7 +19,7 @@ Route::get('/settings', [MarketingSettingsController::class, 'settings'])
  * throttle:30,1 — 공개 쓰기 경로라 IP 단위로 묶되 메일 앱의 재시도 몇 번은 통과시킨다.
  * allow.pending_required_fields — 로그인한 채 링크를 연 회원이 추가 정보 입력 중이어도 수신거부는 막지 않는다.
  */
-Route::middleware(['throttle:30,1', 'allow.pending_required_fields'])->group(function () {
+Route::middleware(['throttle:30,1,sirsoft-marketing.unsubscribe', 'allow.pending_required_fields'])->group(function () {
     Route::post('/unsubscribe', [UnsubscribeController::class, 'store'])
         ->name('unsubscribe.store');
     Route::get('/unsubscribe', [UnsubscribeController::class, 'redirect'])

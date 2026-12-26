@@ -1,6 +1,6 @@
 <!-- 관리자 글 작성·수정 화면. 세 갈래를 겸한다 — 신규(`route.id` 없음) · 수정 · 답글(`query.parent_id`). 첨부는 글보다 먼저 올라가므로 진입할 때 만든 `tempKey` 하나가 「아직 글이 없는 첨부」와 저장될 글을 잇는다 -->
 <layout name="admin_board_post_form" version="1.0.0" extends="_admin_base">
-  <meta leave_guard="{{_local.hasChanges === true}}" title="{{form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}" description="{{form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"/>
+  <meta leave_guard="{{_local.hasChanges === true}}" title="{{raw:form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}" description="{{raw:form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"/>
   <!-- 폼에 채울 값 — `initLocal` 로 `_local.form` 을 만든다. 글 추가 항목의 저장값(`post_field_values`)은 입력칸이 읽고 쓰는 자리(`form.post_fields`)로 옮겨 담는다. 세 갈래(신규·수정·답글)를 엔드포인트가 아니라 query 로 갈라 한 자리에서 받는다. 422 만 토스트로 흘리는 이유는 그것이 「화면은 뜨는데 값이 어긋난」 경우라서다(403·404 는 화면 자체를 못 세운다) -->
   <data-source id="form_data" label_key="$t:sirsoft-board.editor.data_source.form_data" type="api" endpoint="/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/form-data{{route?.id ? '?post_id=' + route.id : (query?.parent_id ? '?parent_id=' + query.parent_id : '')}}" method="GET" :auto_fetch="true" :auth_required="true" :cache="false" :refetchOnMount="true" loading_strategy="blocking">
     <init-local>
@@ -86,7 +86,7 @@
         <item>form_data</item>
         <item>form_meta</item>
       </blur-until-loaded>
-      <page-header data-type="composite" data-ref="page_header" title="{{form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}" description="{{form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board">
+      <page-header data-type="composite" data-ref="page_header" title="{{raw:form_meta?.data?.board?.name}} {{route?.id ? '$t:sirsoft-board.admin.posts.form.edit_title' : (query?.parent_id ? '$t:sirsoft-board.admin.posts.reply.title' : '$t:sirsoft-board.admin.posts.form.create_title')}}" description="{{raw:form_meta?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board">
         <a href="{{route?.id ? '/admin/board/' + route.slug + '/post/' + route.id : '/admin/board/' + route.slug}}" :mergeQuery="true" data-ref="header_cancel_button" class="board-button board-btn board-btn-secondary">
           <on type="click">
             <!-- 취소. 수정 중이면 그 글로, 새 글이면 게시판 글 목록으로 돌아가며 보던 목록 상태를 이고 간다 -->
@@ -96,7 +96,7 @@
           </on>
           <span>$t:sirsoft-board.common.cancel</span>
         </a>
-        <button type="button" data-ref="header_save_button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.id &amp;&amp; !_local.hasChanges)}}" class="board-flex-center board-btn board-btn-primary">
+        <button :lockRepeatClick="true" type="button" data-ref="header_save_button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.id &amp;&amp; !_local.hasChanges)}}" class="board-flex-center board-btn board-btn-primary">
           <on type="click">
             <!-- 저장. 등록과 수정은 글 번호 유무로 갈리며, 성공하면 목록으로 나가므로 폼을 되받지 않는다. 글 추가 항목은 쓰는 항목만 키별로 싣는다(새 글에서 손대지 않은 칸은 항목의 기본값, 비운 칸은 null — 서버가 값을 지운다) -->
             <sequence>
@@ -163,7 +163,7 @@
             </on>
             <span>$t:sirsoft-board.common.cancel</span>
           </a>
-          <button data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.id &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.id &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
             <on type="click">
               <!-- 저장(화면 아래 버튼). 위쪽 저장과 같은 처리이며 긴 폼에서 위로 올라가지 않아도 되게 둘 다 둔다 -->
               <sequence>

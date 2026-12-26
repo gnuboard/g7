@@ -176,3 +176,31 @@ describe('권한 탭 — 새 권한 키 라벨', () => {
     expect(configKeys).toEqual(userOrder);
   });
 });
+
+describe('게시판 권한 탭 — 그룹 관리자 역할', () => {
+  // @scenario surface=board_form_permissions
+  // @effects group_admin_role_tags_stay_hidden
+  it('걸러 낸 역할 값이 폼 원값으로 덮이지 않게 자동 바인딩을 끈다', () => {
+    const inputs = collect(load('partials/admin_board_form/_tab_permissions.json'), (n) => String(n.props?.name ?? '').startsWith('permissions.'));
+
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) {
+      expect(input.props.value).toContain("startsWith('sirsoft-board.groups.')");
+      expect(input.props.autoBinding).toBe(false);
+    }
+  });
+});
+
+describe('관리자 글 목록 — 좁은 화면의 검색 줄', () => {
+  // @scenario surface=admin_post_list
+  // @effects narrow_search_input_stays_readable
+  it('줄을 바꿀 수 있고 검색칸에 최소 폭이 있다', () => {
+    const list = load('admin_board_posts_index.json');
+    const [row] = collect(list, (n) => n.id === 'search_row');
+    const [input] = collect(row, (n) => n.id === 'search_input');
+
+    expect(row.props.className).toContain('board:flex-wrap');
+    expect(input.props.className).toContain('board:min-w-[120px]');
+    expect(input.props.className).not.toContain('board:min-w-0');
+  });
+});

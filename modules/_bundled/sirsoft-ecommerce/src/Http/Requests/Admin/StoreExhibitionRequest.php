@@ -21,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionImageRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules;
 use Modules\Sirsoft\Ecommerce\Rules\SafeLinkUrl;
 use Modules\Sirsoft\Ecommerce\Services\Exhibition\ExhibitionContentCompiler;
 
@@ -106,6 +107,8 @@ class StoreExhibitionRequest extends FormRequest
             'is_visible' => ['sometimes', 'boolean'],
             'image_temp_key' => ['nullable', 'string', 'uuid'],
             'content_media_temp_key' => ['nullable', 'string', 'uuid'],
+            // 0원 확인 — 켜서 보내면 할인으로 0원이 되는 상품이 있을 때 저장하지 않고 409 로 상품을 알린다
+            'zero_price_check' => ['sometimes', 'boolean'],
 
             'tabs' => ['sometimes', 'array', 'max:'.self::MAX_TABS],
             'tabs.*.key' => ['required', 'string', 'max:40', 'distinct'],
@@ -155,7 +158,7 @@ class StoreExhibitionRequest extends FormRequest
                 $prefix.'.rounding.*.method' => ['nullable', 'string', Rule::in(['floor', 'round', 'ceil'])],
             ];
             // 공통 조건 — ID 존재·범위·형식
-            $rules += \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::rules($prefix.'.conditions');
+            $rules += DiscountConditionRules::rules($prefix.'.conditions');
         }
 
         // 훅 이름은 조립하지 않고 통째로 적는다 — 공개 훅 목록이 이름을 그대로 찾는다
@@ -264,6 +267,7 @@ class StoreExhibitionRequest extends FormRequest
     public function toServiceData(): array
     {
         $data = $this->validated();
+        unset($data['zero_price_check']);
         foreach (['starts_at', 'ends_at'] as $key) {
             if (array_key_exists($key, $data)) {
                 $data[$key] = $data[$key] === null ? null : TimezoneHelper::fromSiteDateTime((string) $data[$key]);
@@ -284,6 +288,10 @@ class StoreExhibitionRequest extends FormRequest
             'slug.regex' => __('sirsoft-ecommerce::validation.exhibition.slug_format'),
             'slug.unique' => __('sirsoft-ecommerce::validation.exhibition.slug_taken'),
             'ends_at.after' => __('sirsoft-ecommerce::validation.exhibition.ends_after_starts'),
+            'discount.starts_at.required_if' => __('sirsoft-ecommerce::validation.exhibition.discount_starts_required'),
+            'discount.ends_at.required_if' => __('sirsoft-ecommerce::validation.exhibition.discount_ends_required'),
+            'sections.*.discount.starts_at.required_if' => __('sirsoft-ecommerce::validation.exhibition.discount_starts_required'),
+            'sections.*.discount.ends_at.required_if' => __('sirsoft-ecommerce::validation.exhibition.discount_ends_required'),
             'tabs.max' => __('sirsoft-ecommerce::validation.exhibition.tabs_max', ['max' => self::MAX_TABS]),
             'sections.max' => __('sirsoft-ecommerce::validation.exhibition.sections_max', ['max' => self::MAX_SECTIONS]),
             'sections.*.product_ids.max' => __('sirsoft-ecommerce::validation.exhibition.products_per_section_max', ['max' => self::MAX_PRODUCTS_PER_SECTION]),
@@ -304,6 +312,7 @@ class StoreExhibitionRequest extends FormRequest
         $a = fn (string $key) => __('sirsoft-ecommerce::validation.exhibition.attributes.'.$key);
 
         return [
+            'zero_price_check' => __('sirsoft-ecommerce::validation.attributes.zero_price_check'),
             'exhibition_category_id' => $a('category'),
             'is_visible' => $a('is_visible'),
             'image_temp_key' => $a('image_temp_key'),
@@ -333,8 +342,8 @@ class StoreExhibitionRequest extends FormRequest
             'sections.*.link_url' => __('sirsoft-ecommerce::validation.exhibition.attributes.link_url'),
         ]
             + $this->discountRateAttributes($a)
-            + \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('discount.conditions')
-            + \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('sections.*.discount.conditions');
+            + DiscountConditionRules::attributes('discount.conditions')
+            + DiscountConditionRules::attributes('sections.*.discount.conditions');
     }
 
     /**

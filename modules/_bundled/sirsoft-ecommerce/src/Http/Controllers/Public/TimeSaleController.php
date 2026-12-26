@@ -32,6 +32,7 @@ class TimeSaleController extends PublicBaseController
     {
         $sales = $this->service->publicList((string) ($request->validated()['status'] ?? 'ongoing'), $this->viewerId());
         $this->service->preparePublic($sales);
+        $sales = $this->service->withoutEmptyOngoing($sales);
 
         return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.time_sale.fetched', [
             'data' => TimeSaleResource::collection($sales)->resolve($request),

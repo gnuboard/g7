@@ -369,7 +369,7 @@ Content-Disposition: attachment; filename="apidoc-sample.png"
 <!-- @generated:start:api.modules.sirsoft-board.admin.board.content-media.upload -->
 - **라우트명**: `api.modules.sirsoft-board.admin.board.content-media.upload`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController@upload`
-- **인증/권한**: `auth:sanctum` + `admin` + `permission:sirsoft-board.{slug}.admin.attachments.upload` · `throttle:60,1`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:sirsoft-board.{slug}.admin.attachments.upload` · `throttle:60,1,sirsoft-board.admin-content-media`
 
 **요청 파라미터**
 
@@ -437,7 +437,7 @@ HTTP/1.1 201
 <!-- @generated:start:api.modules.sirsoft-board.admin.board.content-media.target -->
 - **라우트명**: `api.modules.sirsoft-board.admin.board.content-media.target`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController@target`
-- **인증/권한**: `auth:sanctum` + `admin` + `permission:sirsoft-board.{slug}.admin.attachments.upload` · `throttle:60,1`
+- **인증/권한**: `auth:sanctum` + `admin` + `permission:sirsoft-board.{slug}.admin.attachments.upload` · `throttle:60,1,sirsoft-board.admin-content-media`
 
 **요청 파라미터**
 

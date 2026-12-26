@@ -43,16 +43,16 @@ $t:sirsoft-ecommerce.admin.personal_payment.filter.period</span>
             <set-state target="_local" filter.dateType="{{$event.target.value}}"/>
           </on>
         </select>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
           <!-- 시작 날짜 — 손으로 고치면 빠른 기간 표시를 끈다 -->
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="start_date_input" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="start_date_input" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick=""/>
             </on>
           </input>
           <span class="ecommerce-text-secondary">~</span>
           <!-- 끝 날짜 — 손으로 고치면 빠른 기간 표시를 끈다 -->
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="end_date_input" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.personal_payment.filter.period')}}" data-ref="end_date_input" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick=""/>
             </on>

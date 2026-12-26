@@ -1463,6 +1463,8 @@ return [
     'summary_more_error' => '(and :count more error)',
     'summary_more_errors' => '(and :count more errors)',
 
+    'nothing_to_update' => 'There is nothing to update.',
+
     'attributes' => [
         // 회원 활동 기록 기간 조회 (7.2.1)
         'date_from' => 'start date',

@@ -125,7 +125,8 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="paynhnkcp:p-6">
           <div class="paynhnkcp:flex paynhnkcp:items-center paynhnkcp:justify-between">
             <div>
@@ -145,7 +146,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="api_mode_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="api_mode_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <div>
             <h3 class="pay-nhnkcp-section-heading-md">$t:sirsoft-pay_nhnkcp.settings.section_api_mode</h3>
@@ -274,7 +275,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <h3 class="pay-nhnkcp-section-heading-md">$t:sirsoft-pay_nhnkcp.settings.section_live_keys</h3>
         </div>
@@ -293,6 +294,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
                 <input type="text" name="live_site_cd" placeholder="xxxxxx" class="paynhnkcp:flex-1 paynhnkcp:font-mono paynhnkcp:outline-none paynhnkcp:border-0" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
               <p class="paynhnkcp:mt-1.5 pay-nhnkcp-text-tertiary">$t:sirsoft-pay_nhnkcp.settings.live_site_cd_example</p>
+              <span data-if="{{_local.errors?.live_site_cd}}" class="pay-nhnkcp-text-error-soft">{{_local.errors?.live_site_cd?.[0]}}</span>
             </div>
           </div>
           <div data-ref="field_live_site_key" class="paynhnkcp:grid paynhnkcp:grid-cols-1 paynhnkcp:gap-4 paynhnkcp:items-start">
@@ -309,7 +311,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="easy_pay_section" data-if="{{false}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="easy_pay_section" inert="{{_local.isSaving === true}}" data-if="{{false}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <h3 class="pay-nhnkcp-section-heading-md">$t:sirsoft-pay_nhnkcp.settings.section_easy_pay</h3>
           <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.section_easy_pay_hint</p>
@@ -356,7 +358,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="redirect_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="redirect_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <h3 class="pay-nhnkcp-section-heading-md">$t:sirsoft-pay_nhnkcp.settings.section_redirect</h3>
         </div>
@@ -387,7 +389,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="vbank_settings_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="vbank_settings_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <h3 class="pay-nhnkcp-section-heading-md">$t:sirsoft-pay_nhnkcp.settings.section_vbank</h3>
           <p class="pay-nhnkcp-form-hint">$t:sirsoft-pay_nhnkcp.settings.section_vbank_hint</p>
@@ -403,7 +405,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
             <div>
               <responsive on="desktop" class="paynhnkcp:col-span-2"/>
               <div class="pay-nhnkcp-flex-center paynhnkcp:gap-2">
-                <input type="number" name="vbank_expire_days" min="1" max="7" placeholder="3" class="paynhnkcp:w-24 paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}"/>
+                <input type="number" name="vbank_expire_days" min="1" max="30" placeholder="3" class="paynhnkcp:w-24 paynhnkcp:dark:focus:ring-blue-400 paynhnkcp:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}"/>
                 <span class="pay-nhnkcp-text-label-subtle">$t:sirsoft-pay_nhnkcp.settings.vbank_expire_days_unit</span>
               </div>
             </div>
@@ -445,7 +447,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="vbank_notify_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-blue-200 paynhnkcp:dark:border-blue-800">
+      <div data-ref="vbank_notify_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-blue-200 paynhnkcp:dark:border-blue-800">
         <div class="paynhnkcp:px-6 paynhnkcp:py-4 paynhnkcp:border-b paynhnkcp:border-blue-200 paynhnkcp:dark:border-blue-800 paynhnkcp:bg-blue-50 paynhnkcp:dark:bg-blue-900/20 paynhnkcp:rounded-t-lg">
           <div class="pay-nhnkcp-flex-center paynhnkcp:gap-2">
             <icon name="bell" class="paynhnkcp:text-base paynhnkcp:leading-none paynhnkcp:text-blue-600 paynhnkcp:dark:text-blue-400"/>
@@ -471,7 +473,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="escrow_settings_section" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
+      <div data-ref="escrow_settings_section" inert="{{_local.isSaving === true}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-gray-200 paynhnkcp:dark:border-gray-700">
         <div class="pay-nhnkcp-flex-start paynhnkcp:justify-between paynhnkcp:px-6 paynhnkcp:py-4">
           <div class="pay-nhnkcp-flex-center paynhnkcp:gap-2">
             <icon name="shield-halved" class="pay-nhnkcp-text-secondary paynhnkcp:text-base paynhnkcp:leading-none"/>
@@ -501,7 +503,7 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
           </div>
         </div>
       </div>
-      <div data-ref="escrow_notify_section" data-if="{{_local.form.use_escrow}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-purple-200 paynhnkcp:dark:border-purple-800">
+      <div data-ref="escrow_notify_section" inert="{{_local.isSaving === true}}" data-if="{{_local.form.use_escrow}}" class="paynhnkcp:mt-6 paynhnkcp:bg-white paynhnkcp:dark:bg-gray-800 paynhnkcp:rounded-lg paynhnkcp:shadow-sm paynhnkcp:border paynhnkcp:border-purple-200 paynhnkcp:dark:border-purple-800">
         <div class="paynhnkcp:px-6 paynhnkcp:py-4 paynhnkcp:border-b paynhnkcp:border-purple-200 paynhnkcp:dark:border-purple-800 paynhnkcp:bg-purple-50 paynhnkcp:dark:bg-purple-900/20 paynhnkcp:rounded-t-lg">
           <div class="pay-nhnkcp-flex-center paynhnkcp:gap-2">
             <icon name="bell" class="paynhnkcp:text-base paynhnkcp:leading-none paynhnkcp:text-purple-600 paynhnkcp:dark:text-purple-400"/>
@@ -540,9 +542,11 @@ e2e:allow KCP 연동 방식 구역(표시 조건)과 저장 뒤 시스템 점검
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false" :pemFiles="null"/>
+                  <set-state target="local" :hasChanges="false" :pemFiles="null"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                   <refetch-data-source dataSourceId="health"/>
                 </success>
                 <fail>

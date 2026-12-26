@@ -246,6 +246,7 @@ HTTP/1.1 200
 | periodic_mileage.expiry_days | body | integer | 아니오 | min 0, max 3650 | 지급 적립금 유효기간(일) — 0·비우면 마일리지 기본 유효기간 |
 | promotion_mileage | body | number | 아니오 | min 0, max 999999999 | 승급 축하 적립금 (이 등급으로 오를 때 한 번 지급, 기준 통화). 0·비우면 지급 안 함 |
 | discount_rules | body | array | 아니오 | max 20 | 등급 상시할인 규칙 목록 (최대 20개 — 행마다 `name`·`discount_type`(rate·fixed)·`discount_value`(율은 100 이하)·`max_discount_amount`(0 은 무제한)·`conditions`·`exclusive`·`rounding`·`is_active`·`sort_order`) |
+| zero_price_check | body | boolean | 아니오 | — | 판매 금액 0 확인 — `true` 를 보내면 저장 전에 판매 금액이 0 이 되는 상품을 찾아, 있으면 저장하지 않고 409 와 `errors.zero_price` 로 답한다. 확인을 받은 뒤에는 이 값 없이 다시 보내 저장한다. 보내지 않으면 확인 없이 저장한다 |
 | conditions.purchase_amount | body | array | 아니오 | — | 구매금액 조건 `{enabled, min}` — 실적 기간의 확정 주문 금액(정책 `amount_basis` 기준) |
 | conditions.purchase_amount.enabled | body | boolean | 아니오 | — | 사용 여부 |
 | conditions.purchase_amount.min | body | number | 아니오 | min 0, max 999999999 | 구매금액 최솟값 (기준 통화, 이상이면 만족) |
@@ -655,6 +656,7 @@ HTTP/1.1 200
 | periodic_mileage.expiry_days | body | integer | 아니오 | min 0, max 3650 | 지급 적립금 유효기간(일) — 0·비우면 마일리지 기본 유효기간 |
 | promotion_mileage | body | number | 아니오 | min 0, max 999999999 | 승급 축하 적립금 (이 등급으로 오를 때 한 번 지급, 기준 통화). 0·비우면 지급 안 함 |
 | discount_rules | body | array | 아니오 | max 20 | 등급 상시할인 규칙 목록 (최대 20개 — 행마다 `name`·`discount_type`(rate·fixed)·`discount_value`(율은 100 이하)·`max_discount_amount`(0 은 무제한)·`conditions`·`exclusive`·`rounding`·`is_active`·`sort_order`) |
+| zero_price_check | body | boolean | 아니오 | — | 판매 금액 0 확인 — `true` 를 보내면 저장 전에 판매 금액이 0 이 되는 상품을 찾아, 있으면 저장하지 않고 409 와 `errors.zero_price` 로 답한다. 확인을 받은 뒤에는 이 값 없이 다시 보내 저장한다. 보내지 않으면 확인 없이 저장한다 |
 | conditions.purchase_amount | body | array | 아니오 | — | 구매금액 조건 `{enabled, min}` — 실적 기간의 확정 주문 금액(정책 `amount_basis` 기준) |
 | conditions.purchase_amount.enabled | body | boolean | 아니오 | — | 사용 여부 |
 | conditions.purchase_amount.min | body | number | 아니오 | min 0, max 999999999 | 구매금액 최솟값 (기준 통화, 이상이면 만족) |
@@ -863,7 +865,7 @@ HTTP/1.1 200
 **설명**
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.member-grades.update` · **권한**: `member-grades.update`
-- **요청**: POST 와 같다(rank 는 자기 자신 제외 유일). **응답**: 고친 등급 객체. 404 · 422.
+- **요청**: POST 와 같다(rank 는 자기 자신 제외 유일). **응답**: 고친 등급 객체. 404 · 409(`zero_price_check` 로 물었고 판매 금액이 0 이 되는 상품이 있음 — 저장 안 함) · 422.
 
 ### DELETE /api/modules/sirsoft-ecommerce/admin/member-grades/{id}
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.member-grades.destroy -->
@@ -1764,6 +1766,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | pending_grade_id | integer | `28` | 바뀔 등급 ID |
 | pending_direction | string | `up` | 변경 방향 (`up`: 승급 / `down`: 강등) |
 | pending_since | string | `2026-12-01T00:00:12.000000Z` | 대기 등재 시각 (UTC ISO 8601) |
+| pending_since_formatted | string | `2026-12-01` | 대기 등재 날짜 (보는 관리자 시간대, `Y-m-d`) |
 | pending_rejected_at | string\|null | `null` | 마지막 반려 시각 (대기 중인 행은 보통 null) |
 | pending_metrics | object | `{"purchase_amount":350000,"order_count":5,"review_count":2,…}` | 등재 때의 실적 (`purchase_amount`·`order_count`·`review_count`·`photo_review_count`·`membership_days`·`last_purchase_days`·`period_from`·`period_to`) |
 | grade | object | `{"id":1,"name":{"ko":"일반","en":"Basic"},"rank":1,…}` | 지금 등급 (등급 모델 원본 — 시각은 UTC ISO 8601) |
@@ -2326,9 +2329,11 @@ _목록 응답: `data.data[]` 배열 항목의 필드 (그 등급 회원 — 가
 | nickname | string\|null | `길동` | 닉네임 |
 | email | string | `user@example.com` | 이메일 |
 | created_at | string | `2026-05-25 04:12:30` | 가입 일시 (DB 원본, UTC) |
+| created_at_formatted | string | `2026-05-25` | 가입 날짜 (보는 관리자 시간대, `Y-m-d`) |
 | locked | integer\|null | `0` | 등급 고정 여부 (DB 원본 0·1, 등급 행이 없으면 null) |
 | locked_until | string\|null | `null` | 고정 끝나는 날 (`Y-m-d`, 무기한이거나 고정이 아니면 null) |
 | assigned_at | string\|null | `2026-12-01 00:00:12` | 이 등급이 된 일시 (DB 원본, UTC). 등급 행이 없으면 null |
+| assigned_at_formatted | string\|null | `2026-12-01` | 이 등급이 된 날짜 (보는 관리자 시간대, `Y-m-d`) |
 | pending_grade_id | integer\|null | `null` | 변경 대기 중이면 바뀔 등급 ID |
 | purchase_amount | number | `350000` | 등급 정책 기준 구매 실적 금액 (집계 기간·금액 기준, 산정과 같은 엔진) |
 | purchase_amount_formatted | string | `350,000원` | 구매 실적 금액 (기본 통화 표기) |

@@ -291,6 +291,7 @@
                             }
                         ],
                         "props": {
+                            "lockRepeatClick": true,
                             "data-testid": "guest-author-field-form-save",
                             "type": "button",
                             "disabled": "{{_global.guestAuthorFieldForm?.isSaving === true || _global.guestAuthorFieldForm?.loading === true}}",
@@ -784,7 +785,7 @@
                                     ],
                                     "props": {
                                         "data-testid": "guest-author-field-form-name",
-                                        "value": "{{_global.guestAuthorFieldForm?.form?.name ?? {}}}",
+                                        "value": "{{raw:_global.guestAuthorFieldForm?.form?.name ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.name",
                                         "layout": "compact",
                                         "error": "{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) => k === 'name' || k.startsWith('name.')) ?? [])[1]?.[0] ?? '')}}",
@@ -831,7 +832,7 @@
                                     ],
                                     "props": {
                                         "data-testid": "guest-author-field-form-description",
-                                        "value": "{{_global.guestAuthorFieldForm?.form?.description ?? {}}}",
+                                        "value": "{{raw:_global.guestAuthorFieldForm?.form?.description ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.description",
                                         "layout": "compact",
                                         "inputType": "textarea",
@@ -894,7 +895,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "guest-author-field-form-placeholder",
-                                                "value": "{{_global.guestAuthorFieldForm?.form?.placeholder ?? {}}}",
+                                                "value": "{{raw:_global.guestAuthorFieldForm?.form?.placeholder ?? {}}}",
                                                 "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.placeholder",
                                                 "layout": "compact",
                                                 "error": "{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) => k === 'placeholder' || k.startsWith('placeholder.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1139,7 +1140,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "guest-author-field-form-constraints-regex_message",
-                                                "value": "{{_global.guestAuthorFieldForm?.form?.constraints?.regex_message ?? {}}}",
+                                                "value": "{{raw:_global.guestAuthorFieldForm?.form?.constraints?.regex_message ?? {}}}",
                                                 "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.c.regex_message",
                                                 "layout": "compact",
                                                 "error": "{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) => k === 'constraints.regex_message' || k.startsWith('constraints.regex_message.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1586,7 +1587,7 @@
                                                     ],
                                                     "props": {
                                                         "data-testid": "guest-author-field-form-constraints-unit",
-                                                        "value": "{{_global.guestAuthorFieldForm?.form?.constraints?.unit ?? {}}}",
+                                                        "value": "{{raw:_global.guestAuthorFieldForm?.form?.constraints?.unit ?? {}}}",
                                                         "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.c.unit",
                                                         "layout": "compact",
                                                         "error": "{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) => k === 'constraints.unit' || k.startsWith('constraints.unit.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1732,7 +1733,7 @@
                                                     ],
                                                     "props": {
                                                         "data-testid": "guest-author-field-form-constraints-inline_label",
-                                                        "value": "{{_global.guestAuthorFieldForm?.form?.constraints?.inline_label ?? {}}}",
+                                                        "value": "{{raw:_global.guestAuthorFieldForm?.form?.constraints?.inline_label ?? {}}}",
                                                         "ariaLabel": "$t:sirsoft-board.admin.form.post_fields.form.c.inline_label",
                                                         "layout": "compact",
                                                         "error": "{{((Object.entries(_global.guestAuthorFieldForm?.errors?.errors ?? {}).find(([k]) => k === 'constraints.inline_label' || k.startsWith('constraints.inline_label.')) ?? [])[1]?.[0] ?? '')}}",
@@ -2626,7 +2627,7 @@
                                                                     "props": {
                                                                         "className": "board-text-tertiary board:line-through board:break-words board-break-words"
                                                                     },
-                                                                    "text": "{{($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}"
+                                                                    "text": "{{raw:($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -2769,7 +2770,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "data-testid": "{{'guest-author-field-form-option-label-' + oi}}",
-                                                                        "value": "{{opt.label ?? { }}}",
+                                                                        "value": "{{raw:opt.label ?? { }}}",
                                                                         "ariaLabel": "$t:common.row_cell|row={{oi + 1}}|column={{$t('sirsoft-board.admin.form.post_fields.form.options.label')}}",
                                                                         "layout": "compact",
                                                                         "placeholder": "$t:sirsoft-board.admin.form.post_fields.form.options.label_placeholder",

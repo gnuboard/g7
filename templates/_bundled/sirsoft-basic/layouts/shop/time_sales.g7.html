@@ -68,9 +68,9 @@
           <!-- 세일 머리 — 이름·끝나는 시각·남은 시간 -->
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20">
             <div class="min-w-0">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{sale.name}}</h2>
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{raw:sale.name}}</h2>
               <p class="text-sm text-gray-700 dark:text-gray-300">$t:shop.time_sales.ends_at|at={{sale.ends_at_display ?? ''}}</p>
-              <p data-if="{{!!sale.description}}" class="mt-1 text-sm text-muted break-words">{{sale.description}}</p>
+              <p data-if="{{!!sale.description}}" class="mt-1 text-sm text-muted break-words">{{raw:sale.description}}</p>
             </div>
             <sale-countdown data-type="composite" endsAt="{{sale.ends_at}}" serverTime="{{ongoingTimeSales?.data?.server_time}}" label="$t:shop.time_sales.remaining" expiredText="$t:shop.sale.timesale_ended" class="text-lg font-bold text-red-700 dark:text-red-300">
               <on type="change" event="onExpire">
@@ -107,7 +107,7 @@
             <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
             <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
             <div data-each="product in {{sale.products ?? []}}">
-              <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+              <product-card data-type="composite" product="{{raw:product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
             </div>
           </div>
         </div>
@@ -124,7 +124,7 @@
         <div data-each="sale in {{upcomingTimeSales?.data?.data ?? []}}" data-ref="time-sale-{{sale.id}}" class="min-w-0 scroll-mt-24">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700">
             <div class="min-w-0">
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{sale.name}}</h2>
+              <h2 class="text-lg font-bold text-gray-900 dark:text-white wrap-anywhere">{{raw:sale.name}}</h2>
               <p class="text-sm text-gray-700 dark:text-gray-300">$t:shop.time_sales.starts_at|at={{sale.starts_at_display ?? ''}}</p>
               <sale-countdown data-type="composite" endsAt="{{sale.starts_at}}" serverTime="{{upcomingTimeSales?.data?.server_time}}" label="$t:shop.time_sales.starts_in" expiredText="$t:shop.time_sales.started" class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
                 <on type="change" event="onExpire">
@@ -170,7 +170,7 @@
             <responsive on="640-1023" class="grid gap-4 grid-cols-3"/>
             <responsive on="desktop" class="grid gap-4 grid-cols-4"/>
             <div data-each="product in {{sale.products ?? []}}">
-              <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+              <product-card data-type="composite" product="{{raw:product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
             </div>
           </div>
         </div>

@@ -24,7 +24,7 @@ const helpers = {
 
 /** 글 안의 식을 모두 계산해 이어 붙인다 */
 const render = (text: string, context: Node): string =>
-  text.replace(/\{\{([\s\S]*?)\}\}/g, (_, expression) => String(engine.evaluateExpression(expression, { _global: {}, ...helpers, ...context }) ?? ''));
+  text.replace(/\{\{(?:raw:)?([\s\S]*?)\}\}/g, (_, expression) => String(engine.evaluateExpression(expression, { _global: {}, ...helpers, ...context }) ?? ''));
 /** 트리에서 조건에 맞는 노드를 모두 찾는다 */
 const findAll = (node: any, match: (n: Node) => boolean, out: Node[] = []): Node[] => {
   if (node == null || typeof node !== 'object') return out;

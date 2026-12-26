@@ -51,14 +51,16 @@ class Plugin extends AbstractPlugin
             ],
             'editorHeight' => [
                 'type' => 'integer',
+                'min' => 100,
+                'max' => 2000,
                 'default' => 400,
                 'label' => [
                     'ko' => '에디터 높이 (px)',
                     'en' => 'Editor Height (px)',
                 ],
                 'hint' => [
-                    'ko' => '에디터 영역의 최소 높이입니다.',
-                    'en' => 'Minimum height of the editor area.',
+                    'ko' => '에디터 영역의 최소 높이입니다. (100 ~ 2000 px)',
+                    'en' => 'Minimum height of the editor area. (100 ~ 2000 px)',
                 ],
                 'required' => false,
             ],

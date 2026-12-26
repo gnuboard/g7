@@ -342,6 +342,16 @@ return [
         'none' => '-',
     ],
     'fields' => [
+        // 会員等級・タイムセール
+        'grade_name' => 'ランク名',
+        'grade_rank' => 'ランク順位',
+        'is_signup_default' => '会員登録時の基本ランク',
+        'is_invite_only' => '招待限定ランク',
+        'transition_mode' => '切り替え方式',
+        'grade_conditions' => '昇格条件',
+        'time_sale_name' => 'タイムセール名',
+        'starts_at' => '開始日時',
+        'ends_at' => '終了日時',
         'first_purchase_trigger_status' => '初回購入の発行タイミング',
         'notify_enabled' => '発行通知の使用',
         'notify_marketing_only' => '広告性のお知らせ',

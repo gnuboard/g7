@@ -1060,7 +1060,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{reactionType.name ?? reactionType.code}}"
+                                                            "text": "{{raw:reactionType.name ?? reactionType.code}}"
                                                         }
                                                     ]
                                                 }

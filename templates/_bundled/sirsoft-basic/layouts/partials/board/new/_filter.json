@@ -46,7 +46,7 @@
                 "data-testid": "new-board-filter",
                 "aria-label": "$t:board.new.filter.board",
                 "value": "{{query.board ?? ''}}",
-                "options": "{{[{ value: '', label: '$t:board.new.filter.all_boards' }].concat((newList?.data?.available_boards ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}",
+                "options": "{{raw:[{ value: '', label: $t('board.new.filter.all_boards') }].concat((newList?.data?.available_boards ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}",
                 "className": "w-40 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
             }
         },

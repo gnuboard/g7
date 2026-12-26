@@ -99,7 +99,7 @@ class CooldownRule implements ValidationRule
             return;
         }
 
-        $formattedTime = $this->formatDuration($this->cooldownSeconds);
+        $formattedTime = $this->formatDuration($this->remainingSeconds($store, $key));
 
         // 타입별 전용 메시지가 있으면 사용, 없으면 공통 메시지
         $typeKey = "sirsoft-board::validation.cooldown_required_{$this->type}";
@@ -109,6 +109,27 @@ class CooldownRule implements ValidationRule
             ? $typeMessage
             : __('sirsoft-board::validation.cooldown_required', ['time' => $formattedTime])
         );
+    }
+
+    /**
+     * 안내에 쓸 남은 시간을 구합니다.
+     *
+     * 글·댓글 기록은 풀리는 시각을 값으로 들고 있다. 신고 기록(문구가 「N 간격으로」)·동시에 들어온 요청의 선점 표지·
+     * 이전 판이 남긴 기록에는 시각이 없어 설정값을 그대로 쓴다.
+     *
+     * @param  Repository  $store  쿨다운을 둔 캐시 스토어
+     * @param  string  $key  캐시 키
+     * @return int 남은 시간(초, 1 이상)
+     */
+    private function remainingSeconds(Repository $store, string $key): int
+    {
+        try {
+            $until = $store->get($key);
+        } catch (Throwable) {
+            return $this->cooldownSeconds;
+        }
+
+        return is_numeric($until) ? max(1, (int) $until - now()->getTimestamp()) : $this->cooldownSeconds;
     }
 
     /**

@@ -26,6 +26,7 @@ effects:
   - upload_install_delegates_to_service
   - github_install_validates_url
   - github_install_delegates_to_service
+  - install_zip_without_entry_file_returns_422  # 진입 파일이 없는 ZIP 은 500 이 아니라 422 와 빠진 파일 이름으로 답한다
   - install_domain_error_422_general_error_500
 
 test_files:

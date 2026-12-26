@@ -25,7 +25,7 @@
               <icon name="grip-vertical" class="ecommerce:text-sm"/>
             </div>
             <div class="ecommerce:flex-1 ecommerce:min-w-[12rem]">
-              <multilingual-input data-type="composite" name="exhibition_category_name_{{cat.key}}" ariaLabel="{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.name_row', { n: cat._idx + 1 })}}" value="{{cat.name ?? {}}}" layout="compact" inputType="text" :maxLength="50" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.exhibition.categories_modal.name_placeholder">
+              <multilingual-input data-type="composite" name="exhibition_category_name_{{cat.key}}" ariaLabel="{{$t('sirsoft-ecommerce.admin.exhibition.categories_modal.name_row', { n: cat._idx + 1 })}}" value="{{raw:cat.name ?? {}}}" layout="compact" inputType="text" :maxLength="50" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.exhibition.categories_modal.name_placeholder">
                 <on type="change">
                   <!-- 분류 이름 — 이 줄만 바꾼다 -->
                   <set-state target="global" exhibitionCategoryDraft="{{(_global.exhibitionCategoryDraft ?? []).map(c =&gt; c.key === cat.key ? { ...c, name: $event.target.value } : c)}}" :exhibitionCategoryError="null"/>

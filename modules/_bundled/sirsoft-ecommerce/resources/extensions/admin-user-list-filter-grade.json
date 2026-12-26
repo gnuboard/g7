@@ -99,7 +99,7 @@
                                 "aria-pressed": "{{(((_local.userFilterExtraQuery || []).find(e => e.startsWith('sirsoft-ecommerce.grade_ids=')) || '').slice('sirsoft-ecommerce.grade_ids='.length).split(',').includes(String(g.id))) ? 'true' : 'false'}}",
                                 "className": "{{(((_local.userFilterExtraQuery || []).find(e => e.startsWith('sirsoft-ecommerce.grade_ids=')) || '').slice('sirsoft-ecommerce.grade_ids='.length).split(',').includes(String(g.id))) ? 'ecommerce:px-3 ecommerce:py-1 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:px-3 ecommerce:py-1 ecommerce:rounded-full ecommerce:text-sm ecommerce:font-medium ecommerce:bg-gray-100 ecommerce:text-gray-700 ecommerce:dark:bg-gray-700 ecommerce:dark:text-gray-300 ecommerce:hover:bg-gray-200 ecommerce:dark:hover:bg-gray-600'}}"
                             },
-                            "text": "{{g.localized_name}}"
+                            "text": "{{raw:g.localized_name}}"
                         },
                         {
                             "type": "basic",

@@ -162,7 +162,7 @@
             </thead>
             <tbody>
               <tr data-each="row in diagnostics?.data?.providers ?? []" data-key="{{row.key}}" class="sl:border-b sl:border-gray-100 sl:dark:border-gray-700">
-                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.provider" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white">{{row.label}}</td>
+                <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.provider" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white">{{raw:row.label}}</td>
                 <td data-label="$t:sirsoft-social_login.admin.diagnostics.providers.state" class="sl:py-2 sl:pr-3 sl:whitespace-nowrap">
                   <span class="{{row.credentials_unreadable ? 'sl:text-red-700 sl:dark:text-red-300' : (row.enabled ? 'sl:text-green-700 sl:dark:text-green-300' : 'sl:text-gray-600 sl:dark:text-gray-300')}}">{{row.credentials_unreadable ? $t('sirsoft-social_login.admin.diagnostics.providers.unreadable') : (row.enabled ? $t('sirsoft-social_login.admin.providers.enabled') : (row.configured ? $t('sirsoft-social_login.admin.diagnostics.providers.configured') : $t('sirsoft-social_login.admin.diagnostics.providers.not_configured')))}}</span>
                 </td>
@@ -180,7 +180,7 @@
           <div class="sl:flex sl:flex-wrap sl:items-center sl:gap-2">
             <select data-ref="attempt_provider_filter" class="sl:w-40" value="{{_local.filter?.attempt_provider ?? ''}}" aria-label="$t:sirsoft-social_login.admin.diagnostics.filters.provider">
               <option value="">$t:sirsoft-social_login.admin.diagnostics.filters.all_providers</option>
-              <option data-each="row in diagnostics?.data?.providers ?? []" value="{{row.key}}">{{row.label}}</option>
+              <option data-each="row in diagnostics?.data?.providers ?? []" value="{{row.key}}">{{raw:row.label}}</option>
               <on type="change">
                 <!-- 조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다 -->
                 <set-state target="local" filter.attempt_provider="{{$event.target.value}}"/>
@@ -218,7 +218,7 @@
             <blur-until-loaded sources="attempts"/>
             $t:sirsoft-social_login.admin.list_tools.total_count|count={{attempts?.data?.pagination?.total ?? 0}}
           </span>
-          <select data-ref="attempt_per_page_select" aria-label="$t:common.per_page" class="sl:w-32 sl:text-sm" value="{{query.attempt_per_page || '20'}}">
+          <select data-ref="attempt_per_page_select" aria-label="$t:common.per_page" class="sl:w-40 sl:text-sm" value="{{query.attempt_per_page || '20'}}">
             <options>
               <option value="10">$t:sirsoft-social_login.admin.list_tools.per_page|count=10</option>
               <option value="20">$t:sirsoft-social_login.admin.list_tools.per_page|count=20</option>
@@ -311,7 +311,7 @@
             <blur-until-loaded sources="webhookEvents"/>
             $t:sirsoft-social_login.admin.list_tools.total_count|count={{webhookEvents?.data?.pagination?.total ?? 0}}
           </span>
-          <select data-ref="webhook_per_page_select" aria-label="$t:common.per_page" class="sl:w-32 sl:text-sm" value="{{query.webhook_per_page || '20'}}">
+          <select data-ref="webhook_per_page_select" aria-label="$t:common.per_page" class="sl:w-40 sl:text-sm" value="{{query.webhook_per_page || '20'}}">
             <options>
               <option value="10">$t:sirsoft-social_login.admin.list_tools.per_page|count=10</option>
               <option value="20">$t:sirsoft-social_login.admin.list_tools.per_page|count=20</option>
@@ -326,7 +326,7 @@
             </on>
           </select>
         </div>
-        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?webhook_page={page}" data-type="composite" data-ref="webhooks_datagrid" data="{{webhookEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{webhookEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{webhookEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.webhook_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{webhookEvents === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.webhooks.empty')}}">
+        <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-social_login/diagnostics?webhook_page={page}" data-type="composite" data-ref="webhooks_datagrid" data="{{raw:webhookEvents?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{webhookEvents?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{webhookEvents?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.webhook_per_page || 20)}}" idField="id" :selectable="false" emptyMessage="{{webhookEvents === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.webhooks.empty')}}">
           <on type="change" event="onPageChange">
             <!-- 웹훅 기록 쪽 이동 — 다른 필터는 그대로 두고 쪽 번호만 바꾼다 -->
             <navigate path="/admin/plugins/sirsoft-social_login/diagnostics" :mergeQuery="true" :replace="true" transition_overlay_target="webhooks_datagrid__body">

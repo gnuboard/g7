@@ -68,6 +68,55 @@ class EcommerceSettingsCurrencySymbolTest extends ModuleTestCase
     }
 
     /**
+     * 통화·배송 국가 이름은 한 언어만 채워도 저장된다 — 비워 둔 언어 칸은 저장본에 남기지 않는다.
+     *
+     * @scenario currency=THB
+     *
+     * @effects blank_locale_names_are_dropped_on_save
+     *
+     * @return void 반환값 없음
+     */
+    public function test_names_can_be_saved_with_only_one_locale_filled(): void
+    {
+        $this->actingAs($this->adminUser)->putJson($this->apiBase, [
+            '_tab' => 'language_currency',
+            'language_currency' => [
+                'default_currency' => 'KRW',
+                'currencies' => [
+                    ['code' => 'KRW', 'name' => ['ko' => '원', 'en' => 'Won'], 'symbol' => '₩', 'is_default' => true],
+                    ['code' => 'XTS', 'name' => ['ko' => '시험 통화', 'en' => '', 'ja' => ''], 'symbol' => 'T', 'exchange_rate' => 25, 'is_default' => false],
+                ],
+            ],
+        ])->assertOk();
+
+        $this->actingAs($this->adminUser)->putJson($this->apiBase, [
+            '_tab' => 'shipping',
+            'shipping' => ['available_countries' => [['code' => 'XX', 'name' => ['ko' => '시험 나라', 'en' => ''], 'is_active' => true]]],
+        ])->assertOk();
+
+        $settings = app(EcommerceSettingsService::class);
+        $settings->clearCache();
+        $names = fn (string $key, string $code): array => array_filter(
+            (array) collect($settings->getSetting($key))->firstWhere('code', $code)['name'],
+            static fn ($name): bool => $name === null || $name === '',
+        );
+        $this->assertSame([], $names('language_currency.currencies', 'XTS'));
+        $this->assertSame([], $names('shipping.available_countries', 'XX'));
+
+        // 모두 비우면 종전처럼 거절한다
+        $this->actingAs($this->adminUser)->putJson($this->apiBase, [
+            '_tab' => 'language_currency',
+            'language_currency' => [
+                'default_currency' => 'KRW',
+                'currencies' => [
+                    ['code' => 'KRW', 'name' => ['ko' => '원'], 'symbol' => '₩', 'is_default' => true],
+                    ['code' => 'XTS', 'name' => ['ko' => '', 'en' => ''], 'symbol' => 'T', 'exchange_rate' => 25, 'is_default' => false],
+                ],
+            ],
+        ])->assertStatus(422);
+    }
+
+    /**
      * 저장본에 symbol 이 없으면 defaults 의 표준 기호로 보충된다.
      *
      * @scenario currency=KRW

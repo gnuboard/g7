@@ -1190,6 +1190,9 @@ class LayoutMarkupRoundTripCorpusTest extends LayoutMarkupTestCase
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_time_sale_form/_partial_limits.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_time_sale_form/_partial_options.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_exhibition_form/_partial_discount.g7.html',
+        // 0원이 되는 할인 확인 창(이커머스)
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/admin_ecommerce_time_sale_form/_modal_zero_price_confirm.g7.html',
+        'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/common/_modal_zero_price_discount_confirm.g7.html',
         'modules/_bundled/sirsoft-ecommerce/resources/layouts/admin/partials/common/_discount_conditions.g7.html',
         // 회원등급 관리(목록·탭·창·폼 카드)·회원 화면 확장 3·타임세일 목록 일괄 변경, 사용자 내 등급·거래명세서·주문서 자동 적용 쿠폰·상세 가격 블록·타임세일 페이지
         'modules/_bundled/sirsoft-ecommerce/resources/extensions/admin-user-grade-tab.g7.html',

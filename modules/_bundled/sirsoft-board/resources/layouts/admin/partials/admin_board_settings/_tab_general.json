@@ -364,6 +364,15 @@
                                 "disabled": "{{_computed.isReadOnly}}",
                                 "value": "{{_local.form?.attachment_settings?.purge_retention_days ?? 30}}"
                             }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['attachment_settings.purge_retention_days']}}",
+                            "props": {
+                                "className": "board-form-error"
+                            },
+                            "text": "{{_local.errors?.['attachment_settings.purge_retention_days']?.[0] ?? ''}}"
                         }
                     ]
                 }

@@ -53,7 +53,7 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "locales.fetched",
+    "message": "사용 중인 언어 목록을 가져왔습니다.",
     "data": {
         "locales": [
             "ko",

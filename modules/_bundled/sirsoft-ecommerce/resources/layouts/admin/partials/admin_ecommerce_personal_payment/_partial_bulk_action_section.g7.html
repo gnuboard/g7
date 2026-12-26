@@ -40,7 +40,7 @@
       </input>
     </div>
     <div class="ecommerce:flex-1"/>
-    <button data-ref="bulk_apply_button" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_computed.bulkApplyDisabled}}">
+    <button :lockRepeatClick="true" data-ref="bulk_apply_button" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_computed.bulkApplyDisabled}}">
       <responsive on="portable" class-merge="ecommerce:w-full"/>
       <on type="click">
         <!-- 미리보기 — 창을 먼저 열어 「확인하는 중」을 보이고, 서버가 대상·건너뛸 건을 세어 오면 창이 그 값을 그린다 -->

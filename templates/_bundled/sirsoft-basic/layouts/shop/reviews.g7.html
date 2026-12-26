@@ -83,7 +83,7 @@
             <div data-if="{{!review.product?.thumbnail_url}}" class="w-10 h-10 shrink-0 rounded border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
               <icon name="image" size="sm" class="text-muted"/>
             </div>
-            <span class="font-medium truncate">{{review.product?.name}}</span>
+            <span class="font-medium truncate">{{raw:review.product?.name}}</span>
           </a>
           <include src="partials/shop/detail/_review_card.g7.html"/>
         </div>

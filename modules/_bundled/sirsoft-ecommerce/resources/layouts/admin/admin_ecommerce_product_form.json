@@ -1133,7 +1133,7 @@
                                                             "thumbPreset": "sm",
                                                             "loading": "lazy",
                                                             "decoding": "async",
-                                                            "alt": "{{$localized(copy_source?.data?.name)}}",
+                                                            "alt": "{{raw:$localized(copy_source?.data?.name)}}",
                                                             "className": "ecommerce:w-16 ecommerce:h-16 ecommerce:object-cover ecommerce:rounded-lg ecommerce:flex-shrink-0"
                                                         }
                                                     },
@@ -1175,7 +1175,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:truncate"
                                                                 },
-                                                                "text": "{{$localized(copy_source?.data?.name) || '-'}}"
+                                                                "text": "{{raw:$localized(copy_source?.data?.name) || '-'}}"
                                                             },
                                                             {
                                                                 "comment": "원본 코드는 진입 주소의 copy_id 에서 — 복사 데이터의 product_code 는 새 상품용으로 미리 채번한 코드다",
@@ -1506,6 +1506,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
                                             "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5",

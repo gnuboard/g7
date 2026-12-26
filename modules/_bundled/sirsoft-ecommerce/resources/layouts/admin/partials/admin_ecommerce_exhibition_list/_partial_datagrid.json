@@ -374,7 +374,7 @@
                 "pageHref": "/admin/ecommerce/exhibitions?page={page}",
                 "pageHrefMergeQuery": true,
                 "rowLabelField": "title_localized",
-                "data": "{{exhibitions?.data?.data || []}}",
+                "data": "{{raw:exhibitions?.data?.data || []}}",
                 "pagination": true,
                 "serverSidePagination": true,
                 "serverCurrentPage": "{{exhibitions?.data?.pagination?.current_page ?? 1}}",
@@ -495,7 +495,7 @@
                                             "mergeQuery": true,
                                             "className": "ecommerce:block ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline"
                                         },
-                                        "text": "{{row.title_localized}}"
+                                        "text": "{{raw:row.title_localized}}"
                                     },
                                     {
                                         "type": "basic",
@@ -504,7 +504,7 @@
                                         "props": {
                                             "className": "ecommerce:block ecommerce:font-medium ecommerce-text-primary"
                                         },
-                                        "text": "{{row.title_localized}}"
+                                        "text": "{{raw:row.title_localized}}"
                                     },
                                     {
                                         "type": "basic",
@@ -539,7 +539,7 @@
                                 "props": {
                                     "className": "ecommerce-text-body ecommerce:whitespace-normal ecommerce:break-keep ecommerce:wrap-anywhere"
                                 },
-                                "text": "{{row.category_name || '-'}}"
+                                "text": "{{raw:row.category_name || '-'}}"
                             }
                         ]
                     },

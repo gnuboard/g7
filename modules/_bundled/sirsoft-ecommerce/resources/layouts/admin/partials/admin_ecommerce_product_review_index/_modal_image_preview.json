@@ -115,7 +115,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-secondary ecommerce:dark:text-gray-300 ecommerce:inline-block ecommerce:text-xs ecommerce:px-2 ecommerce:py-0.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded"
                                             },
-                                            "text": "{{$localized(opt.key)}}: {{$localized(opt.value)}}"
+                                            "text": "{{raw:$localized(opt.key)}}: {{raw:$localized(opt.value)}}"
                                         }
                                     ]
                                 }

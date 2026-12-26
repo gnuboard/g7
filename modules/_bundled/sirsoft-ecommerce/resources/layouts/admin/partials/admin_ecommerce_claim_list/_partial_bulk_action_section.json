@@ -232,7 +232,7 @@
                 "name": "bulkRejectReason",
                 "className": "ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg",
                 "placeholder": "$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder",
-                "value": "{{_local.bulkRejectReason ?? ''}}"
+                "value": "{{raw:_local.bulkRejectReason ?? ''}}"
             }
         },
         {

@@ -34,6 +34,7 @@ axes:
     - thumbnail_gate   # 보호 글 썸네일 노출 판정
     - widget_render    # 위젯이 받은 목록을 형태·묶음·토글에 맞춰 그리는 결과
     - widget_wiring    # 팔레트·capability·표본·오버라이드 등재 정합
+    - secret_visibility
 
 effects:
   # 게시판 지정·묶음·상한 (A-1·A-2·A-4)
@@ -122,6 +123,7 @@ effects:
   # 줄줄이 선다. 텍스트 게시판만 쓰는 사이트의 홈이 그 모양이므로 그때는 칸 자체를 걷어낸다.
   - empty_thumbnail_column_collapses
   - mixed_thumbnails_keep_the_column
+  - recent_excludes_secret_posts_of_hidden_boards
 
 test_files:
   - modules/_bundled/sirsoft-board/resources/js/components/composite/__tests__/LatestPosts.test.tsx

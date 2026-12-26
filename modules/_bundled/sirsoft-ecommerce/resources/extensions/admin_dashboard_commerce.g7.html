@@ -180,7 +180,7 @@
                   <navigate/>
                 </on>
                 <div data-ref="latest_review_header_{{i}}" class="ecommerce-flex-between ecommerce:gap-2">
-                  <p data-ref="latest_review_product_{{i}}" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{review?.product_name ?? ''}}</p>
+                  <p data-ref="latest_review_product_{{i}}" class="ecommerce:flex-1 ecommerce:min-w-0 ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{raw:review?.product_name ?? ''}}</p>
                   <span data-ref="latest_review_rating_{{i}}" class="ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-rose-700 ecommerce:dark:text-rose-300 ecommerce:text-xs ecommerce:font-medium">
                     <icon data-ref="latest_review_star_{{i}}" name="star" variant="solid"/>
                     <span data-ref="latest_review_rating_text_{{i}}">{{review?.rating ?? 0}}</span>
@@ -208,7 +208,7 @@
                 <on type="click">
                   <navigate/>
                 </on>
-                <p data-ref="pending_inquiry_title_{{i}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{inquiry?.product_name ?? ''}}</p>
+                <p data-ref="pending_inquiry_title_{{i}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate">{{raw:inquiry?.product_name ?? ''}}</p>
                 <p data-ref="pending_inquiry_meta_{{i}}" class="ecommerce:text-xs ecommerce:text-slate-600 ecommerce:dark:text-slate-400">{{raw:(inquiry?.author_name ?? $t('sirsoft-ecommerce.admin.dashboard.community.anonymous')) + ' · ' + (inquiry?.created_at ?? '')}}</p>
               </a>
             </div>
@@ -247,7 +247,7 @@
               </div>
               <ul data-ref="member_grades_card_list" data-if="{{_global.ecommerceMemberGradesFailed !== true}}" class="ecommerce:divide-y ecommerce:divide-slate-200 ecommerce:dark:divide-slate-700">
                 <li data-each="g, i in [...(commerce_member_grades?.data?.data ?? [])].sort((a, b) =&gt; (b.rank ?? 0) - (a.rank ?? 0))" data-ref="member_grades_card_row_{{i}}" class="ecommerce-flex-between ecommerce:py-2 ecommerce:gap-2">
-                  <grade-emblem data-type="composite" name="{{g.localized_name}}" color="{{g.badge_color}}" iconSpec="{{g.badge_icon}}" size="sm" namePlacement="right"/>
+                  <grade-emblem data-type="composite" name="{{raw:g.localized_name}}" color="{{g.badge_color}}" iconSpec="{{g.badge_icon}}" size="sm" namePlacement="right"/>
                   <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.member_grades.count|count={{Number(g.member_count ?? 0).toLocaleString()}}</span>
                 </li>
               </ul>
@@ -358,7 +358,7 @@
                     <on type="click">
                       <navigate/>
                     </on>
-                    {{coupon.name}}
+                    {{raw:coupon.name}}
                   </a>
                   <span class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-300 ecommerce:tabular-nums">$t:sirsoft-ecommerce.admin.dashboard.coupon_status.remaining|remaining={{Number(coupon.remaining ?? 0).toLocaleString()}}|total={{Number(coupon.total ?? 0).toLocaleString()}}</span>
                 </li>

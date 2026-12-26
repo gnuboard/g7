@@ -700,8 +700,9 @@ Route::prefix('admin/board/{slug}/attachments')->middleware(['auth:sanctum', 'ad
         ->name('download');
 });
 
+// throttle 의 세 번째 인자(접두사)는 필수 — 없으면 다른 화면 요청과 횟수를 함께 세어 화면 몇 개만 봐도 막힌다
 // 관리자 본문 미디어 업로드 — 서빙은 사용자 경로(boards/{slug}/content-media/{hash})를 함께 쓴다
-Route::prefix('admin/board/{slug}/content-media')->middleware(['auth:sanctum', 'admin', 'throttle:60,1'])->name('admin.board.content-media.')->group(function () {
+Route::prefix('admin/board/{slug}/content-media')->middleware(['auth:sanctum', 'admin', 'throttle:60,1,sirsoft-board.admin-content-media'])->name('admin.board.content-media.')->group(function () {
     Route::post('/', [AdminContentMediaController::class, 'upload'])
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.attachments.upload')
         ->name('upload');
@@ -1040,7 +1041,7 @@ Route::prefix('boards/{slug}/attachments')->middleware(['optional.sanctum', 'thr
 });
 
 // 본문 미디어 업로드 — 편집기 본문 이미지·동영상·오디오. 「파일 첨부 사용」과 무관하게 업로드 권한 + 본문 미디어 정책으로 판정
-Route::prefix('boards/{slug}/content-media')->middleware(['optional.sanctum', 'throttle:60,1'])->name('boards.content-media.')->group(function () {
+Route::prefix('boards/{slug}/content-media')->middleware(['optional.sanctum', 'throttle:60,1,sirsoft-board.content-media'])->name('boards.content-media.')->group(function () {
     // 글 번호와 비회원 글 비밀번호를 함께 받을 수 있다 — 비밀번호가 실린 요청만 확인 요청과 같은 제한기로 센다
     Route::post('/', [UserContentMediaController::class, 'upload'])
         ->middleware(['permission:user,sirsoft-board.{slug}.attachments.upload', 'throttle:sirsoft-board.secret-password-verify'])

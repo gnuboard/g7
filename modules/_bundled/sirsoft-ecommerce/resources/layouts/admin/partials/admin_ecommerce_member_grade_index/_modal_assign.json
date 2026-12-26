@@ -391,7 +391,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason",
                                 "rows": 3,
                                 "maxLength": 500,
-                                "value": "{{_global.memberGradeAssign?.reason ?? ''}}",
+                                "value": "{{raw:_global.memberGradeAssign?.reason ?? ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder",
                                 "className": "ecommerce-input ecommerce:w-full"
                             }

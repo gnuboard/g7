@@ -35,6 +35,7 @@ import templateMetadata from '../template.json';
 
 // Handlers
 import { handlerMap } from './handlers';
+import { applyInitialTheme } from './handlers/setThemeHandler';
 
 // 데스크톱 사이드바 접힘 상태 복원 (새로고침 후 유지)
 import { initSidebar } from './handlers/sidebarHandler';
@@ -55,6 +56,8 @@ const TEMPLATE_IDENTIFIER = 'sirsoft-admin_basic';
 // 다른 템플릿 페이지(편집기)에 실렸으면 노출하지 않는다 — 그 페이지의 로케일 전환이 이 맵을 호스트 핸들러 대신 다시 등록한다.
 if (typeof window !== 'undefined' && isPageTemplate(TEMPLATE_IDENTIFIER)) {
   (window as any).G7TemplateHandlers = handlerMap;
+  // 엔진이 받는 중 덮개를 그리기 전에 저장된 테마를 입힌다 — 다크 사이트의 첫 화면이 밝게 번쩍이지 않는다
+  applyInitialTheme();
 }
 
 /**

@@ -2,7 +2,8 @@
     "comment": "개인결제 목록 — 행 메뉴의 취소·삭제·기한 연장 확인 창. 대상 건(번호·내용)과 동작은 행 메뉴가 `_global.ppRowAction` 에 담아 둔다.\n  기한 연장은 한 건짜리 일괄 연장(bulk/extend)으로 보낸다 — 연장 규칙(과거·90일 초과 거절, 만료 건 미부활)을 일괄과 한 곳에서 지킨다.\n  서버가 그 건을 건너뛰면(이미 만료 등) 사유를 알리고 창을 닫지 않는다.",
     "meta": {
         "is_partial": true,
-        "description": "Personal Payment List - Row Action Confirm Modal"
+        "description": "Personal Payment List - Row Action Confirm Modal",
+        "editor_label": "$t:sirsoft-ecommerce.admin.personal_payment.row_confirm.editor_label"
     },
     "id": "modal_pp_row_action",
     "type": "composite",
@@ -239,6 +240,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "{{_global.ppRowAction?.action === 'extend' ? 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary' : 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed'}}",
                     "disabled": "{{_global.ppRowActionProcessing === true || (_global.ppRowAction?.action === 'extend' && !_global.ppRowAction?.expires_date)}}"

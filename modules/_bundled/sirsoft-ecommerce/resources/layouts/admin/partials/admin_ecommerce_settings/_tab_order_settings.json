@@ -1650,7 +1650,7 @@
                                     "name": "MultilingualInput",
                                     "props": {
                                         "name": "order_settings.guest_privacy_consent",
-                                        "value": "{{_local.form?.order_settings?.guest_privacy_consent ?? {} }}",
+                                        "value": "{{raw:_local.form?.order_settings?.guest_privacy_consent ?? {} }}",
                                         "inputType": "textarea",
                                         "rows": 6,
                                         "layout": "tabs",

@@ -13,7 +13,7 @@
 | 스타일 시스템 | - |
 | 다크 모드 전략 | - |
 
-> 단일 파일 · 팔레트 1 · 편집 역량 1 · 프리뷰 샘플 111 · 엔드포인트 샘플 7 · 페이지 상태 116 · 액션 레시피 1
+> 단일 파일 · 팔레트 1 · 편집 역량 1 · 프리뷰 샘플 111 · 엔드포인트 샘플 7 · 페이지 상태 118 · 액션 레시피 1
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
@@ -37,7 +37,7 @@
 | `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 111 | `editor-spec.json (인라인)` |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 7 | `editor-spec.json (인라인)` |
 | `sampleGlobal` | `_global.*` 프리뷰 baseline 시드 | 12 | `editor-spec.json (인라인)` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 116 | `editor-spec.json (인라인)` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 118 | `editor-spec.json (인라인)` |
 | `actionRecipes` | 친화 명칭 → 액션 JSON 레시피 | 1 | `editor-spec.json (인라인)` |
 | `actionChipCandidates` | 동작 데이터 칩 컨텍스트 후보 | 1 | `editor-spec.json (인라인)` |
 <!-- @generated:editor-spec-blocks END -->
@@ -84,7 +84,7 @@
 |---|---|---|---|
 | `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 111 | `identityCheckpoints` · `contentMediaTarget` · `wishlists` · `carts` · `inquiries` · `products` · `product` · `categories` · `orders` · `order` · `reviews` · `brands` … 외 99개 |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 7 | `/api/modules/sirsoft-ecommerce/products*` · `/api/modules/sirsoft-ecommerce/cart*` · `/api/modules/sirsoft-ecommerce/checkout*` · `/api/modules/sirsoft-ecommerce/wishlist*` · `/api/modules/sirsoft-ecommerce/user/orders*` · `/api/modules/sirsoft-ecommerce/user/addresses*` · `/api/modules/sirsoft-ecommerce/user/inquiries*` |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 116 | `/*?/products/:product_code` · `/*?/products` · `/*?/reviews` · `/*?/cart` · `/*?/checkout` · `/*?/orders/:id/complete` · `/*?/reorder/:id` · `*/admin/ecommerce/products/:itemCode/edit` · `*/admin/ecommerce/promotion-coupons/:id/edit` · `*/admin/ecommerce/shipping-policies/:id/edit` · `*/admin/ecommerce/settings` · `/*?/guest/orders` … 외 104개 |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 118 | `/*?/products/:product_code` · `/*?/products` · `/*?/reviews` · `/*?/cart` · `/*?/checkout` · `/*?/orders/:id/complete` · `/*?/reorder/:id` · `*/admin/ecommerce/products/:itemCode/edit` · `*/admin/ecommerce/promotion-coupons/:id/edit` · `*/admin/ecommerce/shipping-policies/:id/edit` · `*/admin/ecommerce/settings` · `/*?/guest/orders` … 외 106개 |
 
 _이 확장 레이아웃의 `data_source` 는 전부 프리뷰 샘플이 붙습니다 (이 확장 또는 번들 템플릿 스펙이 커버)._
 <!-- @generated:editor-spec-samples END -->

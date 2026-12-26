@@ -32,7 +32,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button data-ref="bulk_execute_button" type="button" class="{{_global.ppBulk?.action === 'delete' || _global.ppBulk?.action === 'cancel' ? 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary'}}" disabled="{{_global.ppBulkPreviewLoading === true || !!_global.ppBulkPreviewError || (_global.ppBulkPreview?.target ?? 0) === 0 || _global.ppBulkProcessing === true}}">
+      <button :lockRepeatClick="true" data-ref="bulk_execute_button" type="button" class="{{_global.ppBulk?.action === 'delete' || _global.ppBulk?.action === 'cancel' ? 'ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed' : 'ecommerce-flex-center ecommerce-btn ecommerce-btn-primary'}}" disabled="{{_global.ppBulkPreviewLoading === true || !!_global.ppBulkPreviewError || (_global.ppBulkPreview?.target ?? 0) === 0 || _global.ppBulkProcessing === true}}">
         <on type="click">
           <!-- 실행 — 미리보기 때와 같은 본문에서 preview 만 뺀다. 실패하면 창을 닫지 않고 서버 문구를 보인다 -->
           <sequence>

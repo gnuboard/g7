@@ -690,6 +690,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
                                             "className": "ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5"

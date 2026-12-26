@@ -815,6 +815,7 @@
     "shipping_fee": "Shipping fee",
     "total_charge": "Charge {{amount}}",
     "refund_estimate": "Estimated refund {{amount}}",
+    "refund_split": "Payment method {{amount}} · Mileage {{points}}",
     "preview_needs_reason": "Select a reason to calculate the fee and charge.",
     "preview_error": "Could not calculate the charge.",
     "approve": "Approve on filing",

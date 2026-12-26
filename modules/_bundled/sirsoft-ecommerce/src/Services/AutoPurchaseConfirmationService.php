@@ -176,6 +176,8 @@ class AutoPurchaseConfirmationService
     /**
      * 예고 대상(기산 + (N − 예고일수)일 ≤ 오늘 끝, 아직 예고 안 함)을 주문별로 묶어 돌려줍니다.
      *
+     * 확정 시각(기산 + N×24시간)이 이미 지난 행은 뺀다 — 넣으면 지난 날짜로 예고가 나가고, 밀린 행이 한도를 차지한다.
+     *
      * @param  CarbonImmutable  $todayEnd  기준 날짜의 끝 (사이트 시간대)
      * @param  int  $limit  최대 행 수
      * @return Collection<int, Collection<int, OrderOption>> 주문 ID => 주문상품
@@ -184,7 +186,7 @@ class AutoPurchaseConfirmationService
     {
         $hours = ($this->days() - $this->noticeDays()) * 24;
 
-        return $this->claimFreeCandidates($todayEnd->subHours($hours), $limit, true)->groupBy('order_id');
+        return $this->claimFreeCandidates($todayEnd->subHours($hours), $limit, true, CarbonImmutable::now()->subHours($this->days() * 24))->groupBy('order_id');
     }
 
     /**
@@ -231,15 +233,16 @@ class AutoPurchaseConfirmationService
      * @param  CarbonImmutable  $dueBefore  기산 시각 상한
      * @param  int  $limit  최대 행 수
      * @param  bool  $onlyUnnotified  예고 안 한 행만
+     * @param  CarbonImmutable|null  $dueAfter  기산 시각 하한 (이 시각보다 뒤, null 이면 제한 없음)
      * @return Collection<int, OrderOption> 대상 행 (주문 ID·행 ID 순)
      */
-    private function claimFreeCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false): Collection
+    private function claimFreeCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?CarbonImmutable $dueAfter = null): Collection
     {
         $picked = collect();
         $after = null;
 
         while ($limit > 0 && $picked->count() < $limit) {
-            $batch = $this->optionRepository->findAutoConfirmCandidates($dueBefore, $limit, $onlyUnnotified, $after);
+            $batch = $this->optionRepository->findAutoConfirmCandidates($dueBefore, $limit, $onlyUnnotified, $after, $dueAfter);
             $picked = $picked->concat($this->withoutOpenClaims($batch));
             if ($batch->count() < $limit) {
                 break;

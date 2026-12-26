@@ -43,6 +43,7 @@ effects:
   - event_name_is_unique_per_row
   - thirty_second_rows_repeat_every_thirty_seconds
   - cron_rows_use_expression_and_timezone
+  - broken_expression_row_is_skipped_and_others_still_run
   - one_server_and_maintenance_follow_row
   - conditions_are_evaluated_at_run_time
   - inactive_rows_are_not_registered

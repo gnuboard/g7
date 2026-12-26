@@ -344,7 +344,8 @@ describe('가입 화면 — 운영자 설정을 따르는 항목', () => {
       expect(staleActions[1].params.dataSourceId).toBe('registerFields');
 
       const invalidActions = ran(invalid);
-      expect(invalidActions.map((action) => action.handler)).toEqual(['setState']);
+      // 칸 오류가 있으면 값을 담은 뒤 첫 오류 문구로 옮긴다
+      expect(invalidActions.map((action) => action.handler)).toEqual(['setState', 'scrollIntoView']);
       expect(invalidActions[0].params.errors).toContain('error.response?.errors');
     });
   });

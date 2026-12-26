@@ -421,11 +421,12 @@
                         ]
                     },
                     {
-                        "comment": "5 카드 컨테이너 (transition_overlay 타겟). root(admin-page-content-responsive-fluid) 가 좌우 패딩을 이미 가지므로 여기서는 세로 여백만 둔다. 상단 pt-6 은 게시판 설정(.tab-content — sticky 탭과 콘텐츠 사이 표준 24px)과 동일 값.",
+                        "comment": "5 카드 컨테이너 (transition_overlay 타겟). root(admin-page-content-responsive-fluid) 가 좌우 패딩을 이미 가지므로 여기서는 세로 여백만 둔다. 상단 pt-6 은 게시판 설정(.tab-content — sticky 탭과 콘텐츠 사이 표준 24px)과 동일 값.\n           저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "settings_main_content",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "gdpr:pt-6 gdpr:pb-6"
                         },
                         "children": [
@@ -4246,7 +4247,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false
                                                         }
                                                     },
@@ -4254,6 +4254,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "gdprSettings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     },
                                                     {

@@ -7,9 +7,10 @@
       <p data-ref="coupon_zone_login_hint" data-if="{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid}}" class="mt-1 text-sm text-muted">$t:shop.coupon_zone.login_hint</p>
     </div>
     <div class="flex items-center gap-3">
-      <span data-ref="coupon_zone_count" class="text-sm text-gray-600 dark:text-gray-400"><blur-until-loaded sources="couponZone"/>$t:shop.coupon_zone.count|count={{couponZone?.data?.total ?? 0}}</span>
-      <!-- [모두 받기] — 비회원은 로그인 안내 창, 회원은 받을 수 있는 쿠폰을 한 번에 받는다(받는 중에는 잠겨 중복 요청이 없다) -->
-      <button data-ref="coupon_zone_download_all" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{!!_local.downloadingAll || (!!_global.currentUser?.uuid &amp;&amp; !(couponZone?.data?.data ?? []).some(c => !c.is_downloaded &amp;&amp; !(_local.downloadedIds ?? []).includes(c.coupon_id)))}}">
+      <span data-ref="coupon_zone_count" class="text-sm text-gray-600 dark:text-gray-400"><blur-until-loaded sources="couponZone"/>$t:shop.coupon_zone.count|count={{couponZone?.data?.receivable_count ?? couponZone?.data?.total ?? 0}}</span>
+      <!-- [모두 받기] — 비회원은 로그인 안내 창, 회원은 받을 수 있는 쿠폰을 한 번에 받는다(받는 중에는 잠겨 중복 요청이 없다).
+           잠금은 서버가 센 「아직 받지 않은 쿠폰 수」를 따른다 — 지금 쪽만 보면 다른 쪽에 남은 쿠폰을 못 받는다 -->
+      <button data-ref="coupon_zone_download_all" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{!!_local.downloadingAll || (!!_global.currentUser?.uuid &amp;&amp; (couponZone?.data?.receivable_count ?? (couponZone?.data?.data ?? []).filter(c => !c.is_downloaded &amp;&amp; !(_local.downloadedIds ?? []).includes(c.coupon_id)).length) === 0)}}">
         <on type="click">
           <conditions>
             <when if="{{!_global.currentUser?.uuid}}">

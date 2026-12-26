@@ -464,7 +464,7 @@
                                     "props": {
                                         "className": "text-sm text-muted w-16 shrink-0 truncate"
                                     },
-                                    "text": "{{group.name_localized ?? group.name}}"
+                                    "text": "{{raw:group.name_localized ?? group.name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -510,7 +510,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white"
                             },
-                            "text": "{{product.data?.brand_name}}"
+                            "text": "{{raw:product.data?.brand_name}}"
                         }
                     ]
                 }
@@ -653,7 +653,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted w-20"
+                                        "className": "text-sm text-muted w-20 shrink-0"
                                     },
                                     "text": "$t:shop.product.shipping_policy_label"
                                 },
@@ -661,9 +661,9 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-gray-900 dark:text-white"
+                                        "className": "min-w-0 text-sm text-gray-900 dark:text-white wrap-anywhere"
                                     },
-                                    "text": "{{product.data?.shipping_policy?.name}}"
+                                    "text": "{{raw:product.data?.shipping_policy?.name}}"
                                 }
                             ]
                         },
@@ -678,7 +678,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted w-20"
+                                        "className": "text-sm text-muted w-20 shrink-0"
                                     },
                                     "text": "$t:shop.product.shipping_fee"
                                 },
@@ -686,7 +686,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-gray-900 dark:text-white"
+                                        "className": "min-w-0 text-sm text-gray-900 dark:text-white wrap-anywhere"
                                     },
                                     "text": "{{product.data?.shipping_policy?.fee_summary}}"
                                 }
@@ -704,7 +704,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted w-20"
+                                        "className": "text-sm text-muted w-20 shrink-0"
                                     },
                                     "text": "$t:shop.product.free_shipping_threshold"
                                 },

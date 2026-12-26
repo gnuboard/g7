@@ -12,7 +12,7 @@
         <div class="ecommerce:bg-gray-50 ecommerce:dark:bg-gray-700/50 ecommerce:rounded-lg ecommerce:p-4 ecommerce:space-y-3">
           <div class="ecommerce-flex-start ecommerce:gap-2">
             <span class="ecommerce-text-label-subtle ecommerce:w-24 ecommerce:flex-shrink-0 ecommerce:pt-0.5">$t:sirsoft-ecommerce.admin.shipping_policy.modal.copy.policy_name</span>
-            <span class="ecommerce-text-primary ecommerce:font-medium">{{_global.targetPolicy?.name_localized ?? ''}}</span>
+            <span class="ecommerce-text-primary ecommerce:font-medium">{{raw:_global.targetPolicy?.name_localized ?? ''}}</span>
           </div>
           <div class="ecommerce-flex-start ecommerce:gap-2">
             <span class="ecommerce-text-label-subtle ecommerce:w-24 ecommerce:flex-shrink-0 ecommerce:pt-0.5">$t:sirsoft-ecommerce.admin.shipping_policy.modal.copy.country_count</span>

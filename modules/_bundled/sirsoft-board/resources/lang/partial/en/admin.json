@@ -1004,7 +1004,7 @@
       "date_display_format": "Date Display Format",
       "date_display_format_hint": "Choose how dates are displayed in post and comment lists. Applied immediately across all boards on the user-facing pages.",
       "clear_cache": "Clear Cache",
-      "clear_cache_description": "Clear all board-related caches",
+      "clear_cache_description": "Clears the board list and aggregate caches (post counts, recent and popular posts). View-count duplicate records are kept, so views are not counted again.",
       "clear_cache_success": "Cache has been cleared.",
       "clear_cache_error": "Failed to clear cache.",
       "descriptions": {

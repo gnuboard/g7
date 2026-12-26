@@ -9,6 +9,7 @@ use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
+use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Jobs\EvaluateMemberGradesJob;
 use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
@@ -18,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Models\UserGrade;
 use Modules\Sirsoft\Ecommerce\Models\UserGradeHistory;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeAdminService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeEvaluator;
+use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeUserService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -415,6 +417,14 @@ class MemberGradeAdminApiTest extends ModuleTestCase
         app(MemberGradeEvaluator::class)->evaluate([$user->id, $other->id], MemberGradeEvaluator::MODE_PERIODIC);
         $this->assertSame((int) $this->gold->id, (int) UserGrade::query()->find($user->id)->pending_grade_id);
 
+        // 새벽(서울)에 생긴 대기·배정은 UTC 날짜(하루 앞)가 아니라 보는 관리자의 날짜로 보인다 (7.2.3 실측 X2-D11)
+        UserGrade::query()->whereKey($user->id)->update(['pending_since' => '2026-12-24 22:06:00', 'assigned_at' => '2026-12-24 22:06:00', 'grade_id' => $this->basic->id]);
+        $viewer = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read', 'sirsoft-ecommerce.member-grade-assignments.read']);
+        $this->actingAs($viewer)->getJson(self::BASE.'/pending')->assertOk()->assertJsonPath('data.data.0.pending_since_formatted', '2026-12-25');
+        $rows = collect($this->actingAs($viewer)->getJson(self::BASE.'/'.$this->basic->id.'/members?per_page=100')->assertOk()->json('data.data'))->keyBy('id');
+        $this->assertSame('2026-12-25', $rows[$user->id]['assigned_at_formatted']);
+        $this->assertArrayHasKey('created_at_formatted', $rows[$user->id]);
+
         $editor = $this->createAdminUser(['sirsoft-ecommerce.member-grades.update']);
         $this->actingAs($editor)->postJson(self::BASE.'/pending/reject', ['ids' => [$user->id], 'reason' => '반려 사유'])->assertForbidden();
         $this->assertNotNull(UserGrade::query()->find($user->id)->pending_grade_id, '권한 없는 반려는 대기를 건드리지 않는다');
@@ -433,6 +443,15 @@ class MemberGradeAdminApiTest extends ModuleTestCase
         $this->assertSame('approval_rejected', $history->reason_type->value);
         $this->assertSame((int) $this->gold->id, (int) $history->to_grade_id);
         $this->assertSame('반려 사유', $history->reason);
+
+        // 실적이 다음 등급 조건을 이미 넘었어도 목표는 조건 값이다 — 실적을 되돌려 주면 「350,000원 / 350,000원」으로 보인다 (7.2.3 실측 X2-D13)
+        $this->silver->update(['conditions' => ['purchase_amount' => ['enabled' => true, 'min' => 100000], 'order_count' => ['enabled' => true, 'min' => 1]]]);
+        app(MemberGradeService::class)->forget();
+        $progress = app(MemberGradeUserService::class)->summary($user->id)['progress'];
+        $this->assertSame((int) $this->silver->id, $progress['next_grade']['id']);
+        $this->assertSame(ecommerce_format_price(100000), $progress['target_amount_formatted']);
+        $this->assertSame(1, $progress['target_count']);
+        $this->assertSame(0.0, $progress['remaining_amount']);
         $this->assertSame((int) $admin->id, (int) $history->actor_id);
     }
 
@@ -494,6 +513,11 @@ class MemberGradeAdminApiTest extends ModuleTestCase
             'is_signup_default' => $signup, 'is_invite_only' => true, 'transition_mode' => 'auto', 'condition_logic' => 'and',
             'conditions' => ['purchase_amount' => ['enabled' => true, 'min' => 100000]], 'earn_bonus_type' => 'none', 'shipping_benefit_type' => 'none',
         ];
+
+        // 이름을 비우면 「등급 이름」 오류 하나만 — 영문 칸 이름(name)이 섞이지 않는다 (7.2.3 실측 X2-D9)
+        $errors = $this->actingAs($admin)->postJson(self::BASE, ['name' => []] + $payload(false))->assertStatus(422)->json('errors');
+        $this->assertArrayHasKey('name.ko', $errors);
+        $this->assertArrayNotHasKey('name', $errors);
 
         // 초대 전용 + 가입 등급 → 422, 아무것도 만들어지지 않는다
         $this->actingAs($admin)->postJson(self::BASE, $payload(true))->assertStatus(422)->assertJsonValidationErrors(['is_signup_default']);
@@ -724,5 +748,38 @@ class MemberGradeAdminApiTest extends ModuleTestCase
         // null 드라이버는 작업이 버려지므로 늘 없음
         config(['queue.default' => 'null', 'queue.connections.null' => ['driver' => 'null']]);
         $this->assertTrue($state()['worker_missing']);
+    }
+
+    /**
+     * 상시할인 규칙으로 0원이 되는 상품이 있으면 확인을 켠 저장은 409 로 알리고 저장하지 않는다. 등급 할인 제외 상품과 꺼진 규칙은 보지 않는다.
+     *
+     * @scenario case=grade_zero_price_check
+     *
+     * @effects grade_zero_price_discount_asks_before_saving
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zero_price_rule_asks_before_saving(): void
+    {
+        $cheap = ProductFactory::new()->create(['name' => ['ko' => '싼 상품', 'en' => 'Cheap'], 'list_price' => 1000, 'selling_price' => 1000]);
+        ProductFactory::new()->create(['list_price' => 1000, 'selling_price' => 1000, 'exclude_grade_discount' => true]);
+        ProductFactory::new()->create(['list_price' => 5000, 'selling_price' => 5000]);
+        $admin = $this->createAdminUser(['sirsoft-ecommerce.member-grades.read', 'sirsoft-ecommerce.member-grades.update']);
+        $body = fn (array $rule, bool $check = true) => [
+            'name' => ['ko' => '영원 등급', 'en' => 'Zero'], 'rank' => 60, 'badge_color' => '#101828', 'zero_price_check' => $check,
+            'is_invite_only' => true, 'transition_mode' => 'auto', 'condition_logic' => 'and', 'conditions' => [],
+            'earn_bonus_type' => 'none', 'shipping_benefit_type' => 'none',
+            'discount_rules' => [$rule + ['name' => ['ko' => '정액', 'en' => 'Fixed'], 'discount_type' => 'fixed', 'discount_value' => 1000]],
+        ];
+        $before = MemberGrade::query()->count();
+
+        $response = $this->actingAs($admin)->postJson(self::BASE, $body([]))->assertStatus(409);
+        $this->assertSame([$cheap->id], array_column($response->json('errors.zero_price.products'), 'id'));
+        $this->assertSame($before, MemberGrade::query()->count(), '확인을 받기 전에는 저장하지 않는다');
+
+        $id = $this->actingAs($admin)->postJson(self::BASE, $body(['is_active' => false]))->assertSuccessful()->json('data.id');
+        $this->actingAs($admin)->putJson(self::BASE.'/'.$id, $body(['discount_value' => 999]))->assertSuccessful();
+        $this->actingAs($admin)->putJson(self::BASE.'/'.$id, $body([]))->assertStatus(409);
+        $this->actingAs($admin)->putJson(self::BASE.'/'.$id, $body([], false))->assertSuccessful();
     }
 }

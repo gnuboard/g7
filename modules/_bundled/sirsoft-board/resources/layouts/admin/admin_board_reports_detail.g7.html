@@ -74,7 +74,7 @@
           <span class="board:text-xs board:text-orange-700 board:dark:text-orange-300">$t:sirsoft-board.admin.reports.modals.blinded_will_be_public|count=1</span>
         </div>
         <label class="board-form-label">$t:sirsoft-board.admin.reports.modals.reason_label</label>
-        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="4" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{_global.actionReason || ''}}">
+        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="4" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{raw:_global.actionReason || ''}}">
           <on type="change">
             <!-- 처리 사유를 전역에 담는다 — 아래 확인 버튼이 이 값을 `process_note` 로 보내고, 처리 이력 카드에 그대로 남는다 -->
             <set-state target="global" actionReason="{{$event.target.value}}"/>

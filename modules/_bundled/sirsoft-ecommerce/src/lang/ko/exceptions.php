@@ -19,6 +19,7 @@ return [
         'coupon_unavailable_bulk' => '쿠폰 문제로 되살릴 수 없는 주문 :count건이 있어 일괄 변경하지 않았습니다. (주문번호: :order_numbers)',
     ],
     'mileage' => [
+        'disabled' => '마일리지를 지금은 사용할 수 없습니다. 주문서를 새로고침한 뒤 결제 금액을 다시 확인해 주세요.',
         'insufficient_balance' => '사용 가능한 마일리지 잔액이 부족합니다.',
         'use_exceeds_balance' => '보유 마일리지(:amount점)를 초과하여 사용할 수 없습니다.',
         'deduct_exceeds_balance' => '차감하려는 마일리지가 잔액을 초과합니다.',

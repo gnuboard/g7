@@ -2,7 +2,7 @@
   모바일 형태, 배경, 자동 넘김, 닫기 옵션)은 모든 팝업에 똑같이 적용된다. 오른쪽(좁은 화면은 저장 단추 위) 미리보기는 사용자 레이어와 같은
   컴포넌트를 표본 팝업으로 그린다. 업로드 최대 용량·공개 캐시 시간은 히어로 섹션 배너 편집과 같은 운영 값이다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-popup.settings.title" description="$t:sirsoft-popup.settings.description"/>
+  <meta leave_guard="{{_local.hasChanges === true}}" title="$t:sirsoft-popup.settings.title" description="$t:sirsoft-popup.settings.description"/>
   <!-- 현재 설정값. 화면에 들어올 때마다 다시 받아 폼 초기값으로 넣는다(initLocal=form) — 저장 후 되돌아왔을 때 낡은 값이 남지 않게 -->
   <data-source id="settings" label_key="$t:sirsoft-popup.editor.data_source.settings" type="api" endpoint="/api/admin/plugins/{{route.identifier}}/settings" method="GET" :auto_fetch="true" :auth_required="true" initLocal="form" :refetchOnMount="true">
     <error-handling>
@@ -48,7 +48,8 @@
         <icon name="lock" class="gpp:text-xl gpp:text-amber-600 gpp:dark:text-amber-400 gpp:flex-shrink-0"/>
         <span class="gpp:text-xs gpp:text-yellow-700 gpp:dark:text-yellow-300">$t:sirsoft-popup.plugin_read_only</span>
       </div>
-      <div data-ref="settings_columns" class="gpp:mt-6 gpp:grid gpp:grid-cols-1 gpp:gap-6">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="settings_columns" inert="{{_local.isSaving === true}}" class="gpp:mt-6 gpp:grid gpp:grid-cols-1 gpp:gap-6">
         <responsive on="desktop" class="gpp:mt-6 gpp:grid gpp:grid-cols-3 gpp:gap-6"/>
         <div data-ref="settings_cards" class="gpp:flex gpp:flex-col gpp:gap-6">
           <responsive on="desktop" class-merge="gpp:col-span-2"/>
@@ -222,7 +223,7 @@
       <div data-ref="footer_buttons" class="g7pp-sticky-footer-buttons">
         <a href="/admin/plugins/sirsoft-popup/popups" data-ref="cancel_button" class="g7pp-button g7pp-btn g7pp-btn-secondary">
           <on type="click">
-            <navigate/>
+            <navigate :bypassLeaveGuard="true"/>
           </on>
           <span>$t:common.cancel</span>
         </a>
@@ -233,9 +234,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
+                  <set-state target="local" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

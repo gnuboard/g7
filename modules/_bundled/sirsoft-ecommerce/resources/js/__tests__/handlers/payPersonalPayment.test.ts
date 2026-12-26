@@ -216,6 +216,19 @@ describe('payPersonalPaymentHandler', () => {
     });
 
     // @scenario surface=personal_payment_pay_handler
+    // @effects personal_payment_pay_bank_account_refetch
+    it('고른 입금 계좌가 사라짐(422 bank_account_not_available) — 사유를 남기고, 고른 계좌를 비우고, 계좌 목록을 다시 읽는다', async () => {
+        mockLocalState = { ppBankAccount: '111-1111-1111' };
+        mockG7Core.api.post.mockRejectedValue(rejection(422, 'bank_account_not_available', '입금 계좌를 다시 선택해주세요.'));
+
+        await payPersonalPaymentHandler(params({ paymentMethod: 'dbank', bankAccount: '111-1111-1111' }), {} as any);
+
+        expect(mockLocalState.personalPaymentError).toBe('입금 계좌를 다시 선택해주세요.');
+        expect(mockLocalState.ppBankAccount).toBeNull();
+        expect(mockG7Core.dispatch).toHaveBeenCalledWith(refetchCall);
+    });
+
+    // @scenario surface=personal_payment_pay_handler
     // @effects personal_payment_pay_amount_changed_refetch
     it('금액 바뀜(409 amount_changed) — 다시 읽고 금액 바뀜 배너를 세운다', async () => {
         mockG7Core.api.post.mockRejectedValue(rejection(409, 'amount_changed', '결제 금액이 바뀌었습니다.'));

@@ -105,6 +105,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_global.ppDeposit?.busy === true || String(_global.ppDeposit?.amount ?? '') === ''}}"

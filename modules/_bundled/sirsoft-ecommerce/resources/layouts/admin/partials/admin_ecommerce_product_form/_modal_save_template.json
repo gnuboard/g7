@@ -136,7 +136,7 @@
                                             ],
                                             "props": {
                                                 "name": "template_name",
-                                                "value": "{{_global.ui.saveTemplateData?.name ?? ''}}",
+                                                "value": "{{raw:_global.ui.saveTemplateData?.name ?? ''}}",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.product.modal.save_template.template_name_placeholder"
                                             }
                                         }
@@ -179,7 +179,7 @@
                                                 "name": "template_category",
                                                 "value": "{{_global.ui.saveTemplateData?.category_id}}",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.product.modal.save_template.category_placeholder",
-                                                "options": "{{(notice_template_categories?.data?.data ?? []).map(c => ({ value: c.id, label: $localized(c.name) }))}}",
+                                                "options": "{{raw:(notice_template_categories?.data?.data ?? []).map(c => ({ value: c.id, label: $localized(c.name) }))}}",
                                                 "clearable": true
                                             }
                                         }

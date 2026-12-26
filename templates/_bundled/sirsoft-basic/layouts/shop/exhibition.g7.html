@@ -13,7 +13,7 @@
         <item>exhibition</item>
       </data-sources>
       <vars exhibition_title="{{exhibition.data.title ?? ''}}" exhibition_subtitle="{{exhibition.data.subtitle ?? ''}}" site_name="$core_settings:general.site_name" shopBase="$module_settings:sirsoft-ecommerce:basic_info.route_path"/>
-      <og type="website" title="{{_seo.exhibition.title ?? exhibition.data.title ?? ''}}" description="{{_seo.exhibition.description ?? exhibition.data.subtitle ?? ''}}"/>
+      <og type="website" title="{{raw:_seo.exhibition.title ?? exhibition.data.title ?? ''}}" description="{{_seo.exhibition.description ?? exhibition.data.subtitle ?? ''}}"/>
     </seo>
   </meta>
   <!-- 기획전 본체 — 머리 정보·배너·스타일 파일 주소·탭·공통 구역(`sections`)·고른 탭의 구역(`tab_sections`)·이동 줄(`nav`).
@@ -65,8 +65,8 @@
           <a href="{{_global.shopBase}}/exhibitions" :mergeQuery="true" data-ref="exhibition_back_link" aria-label="$t:shop.exhibitions.back_to_list" class="shrink-0 inline-flex items-center justify-center p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
             <icon name="arrow-left" class="text-xl"/>
           </a>
-          <h1 data-ref="exhibition_title" class="min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere">{{exhibition?.data?.title ?? ''}}</h1>
-          <span data-if="{{!!exhibition?.data?.status_label}}" data-ref="exhibition_status_badge" class="shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-500'}}">{{exhibition?.data?.status_label}}</span>
+          <h1 data-ref="exhibition_title" class="min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere">{{raw:exhibition?.data?.title ?? ''}}</h1>
+          <span data-if="{{!!exhibition?.data?.status_label}}" data-ref="exhibition_status_badge" class="shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-600'}}">{{exhibition?.data?.status_label}}</span>
           <!-- 기획전 할인 배지 — 보는 사람에게 적용되는 할인율의 최댓값(묶음 덮어쓰기 포함). 할인이 꺼졌거나 기간 밖이면 서버가 null 을 줘 그리지 않는다 -->
           <span data-if="{{Number(exhibition?.data?.discount_badge_rate ?? 0) &gt; 0}}" data-ref="exhibition_discount_badge" class="shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap">$t:shop.exhibitions.discount_badge|rate={{exhibition?.data?.discount_badge_rate}}</span>
           <!-- 정액 할인 줄의 최대 1개당 금액 — 율 배지와 따로 보인다 -->
@@ -81,7 +81,7 @@
       </div>
       <!-- 배너 — 폭 768 미만은 모바일 배너(없으면 PC 배너), 그 이상은 PC 배너. 배너가 없으면 자리 자체를 그리지 않는다 -->
       <div data-if="{{!!(exhibition?.data?.banner_pc_url || exhibition?.data?.banner_mobile_url)}}" data-ref="exhibition_banner" class="mb-6 rounded-xl overflow-hidden">
-        <img data-ref="exhibition_banner_image" src="{{exhibition?.data?.banner_pc_url ?? exhibition?.data?.banner_mobile_url}}" alt="{{exhibition?.data?.title ?? ''}}" class="block w-full h-auto">
+        <img data-ref="exhibition_banner_image" src="{{exhibition?.data?.banner_pc_url ?? exhibition?.data?.banner_mobile_url}}" alt="{{raw:exhibition?.data?.title ?? ''}}" class="block w-full h-auto">
           <responsive on="0-767" src="{{exhibition?.data?.banner_mobile_url ?? exhibition?.data?.banner_pc_url}}"/>
         </img>
       </div>
@@ -94,14 +94,14 @@
       <div data-ref="exhibition_sections" class="space-y-8">
         <fragment data-each="section, sectionIdx in {{exhibition?.data?.sections ?? []}}">
           <!-- 탭이 없을 때의 이동 줄 — 제목 있는 첫 상품 묶음(`nav.before_index`) 앞. 묶음이 1개 이하면 서버가 show=false 로 준다 -->
-          <exhibition-nav data-type="composite" data-ref="exhibition_nav_common_{{sectionIdx}}" data-if="{{(exhibition?.data?.tabs ?? []).length === 0 &amp;&amp; exhibition?.data?.nav?.show === true &amp;&amp; exhibition?.data?.nav?.before_index === sectionIdx}}" items="{{exhibition?.data?.nav?.items ?? []}}" :show="true" ariaLabel="$t:shop.exhibitions.nav_label"/>
+          <exhibition-nav data-type="composite" data-ref="exhibition_nav_common_{{sectionIdx}}" data-if="{{(exhibition?.data?.tabs ?? []).length === 0 &amp;&amp; exhibition?.data?.nav?.show === true &amp;&amp; exhibition?.data?.nav?.before_index === sectionIdx}}" items="{{raw:exhibition?.data?.nav?.items ?? []}}" :show="true" ariaLabel="$t:shop.exhibitions.nav_label"/>
           <include src="partials/shop/exhibitions/_section_content.g7.html"/>
           <include src="partials/shop/exhibitions/_section_image.g7.html"/>
           <include src="partials/shop/exhibitions/_section_products.g7.html"/>
           <include src="partials/shop/exhibitions/_section_coupons.g7.html"/>
         </fragment>
         <!-- 탭이 있을 때의 이동 줄 — 1단 탭, 2단 고른 탭의 묶음 이동 -->
-        <exhibition-nav data-type="composite" data-ref="exhibition_nav_tabs" data-if="{{(exhibition?.data?.tabs ?? []).length > 0}}" tabs="{{exhibition?.data?.tabs ?? []}}" activeTabId="{{exhibition?.data?.active_tab_id ?? null}}" items="{{exhibition?.data?.nav?.items ?? []}}" show="{{exhibition?.data?.nav?.show !== false}}" ariaLabel="$t:shop.exhibitions.nav_label">
+        <exhibition-nav data-type="composite" data-ref="exhibition_nav_tabs" data-if="{{(exhibition?.data?.tabs ?? []).length > 0}}" tabs="{{raw:exhibition?.data?.tabs ?? []}}" activeTabId="{{exhibition?.data?.active_tab_id ?? null}}" items="{{raw:exhibition?.data?.nav?.items ?? []}}" show="{{exhibition?.data?.nav?.show !== false}}" ariaLabel="$t:shop.exhibitions.nav_label">
           <on event="onTabChange">
             <!-- 탭 이동 — 같은 화면 주소에 `?tab=` 을 바꿔 싣는다. 히스토리에 쌓여 뒤로 가기가 앞 탭을 되살리고, 주소가 바뀌면 상세 소스가 그 탭으로 다시 받아 탭 구역만 바뀐다.
                  목록에서 이어 온 분류·쪽(`category`·`page`)은 그대로 다시 실어 「목록으로」가 보던 목록으로 돌아가게 한다(빈 값은 주소에서 빠진다) -->

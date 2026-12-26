@@ -149,7 +149,7 @@
                                         "className": "ecommerce:w-full",
                                         "aria-label": "$t:sirsoft-ecommerce.admin.product.fields.notice_template",
                                         "value": "{{_global.pendingNoticeTemplateId ?? _local.ui.selectedNoticeTemplateId ?? ''}}",
-                                        "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product.placeholders.notice_template') }].concat((notice_templates?.data?.data ?? []).map(template => ({ value: template.id, label: $localized(template.name) })))}}",
+                                        "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product.placeholders.notice_template') }].concat((notice_templates?.data?.data ?? []).map(template => ({ value: template.id, label: $localized(template.name) })))}}",
                                         "disabled": "{{_computed.isReadOnly}}"
                                     }
                                 },

@@ -294,7 +294,7 @@
                                 {
                                     "type": "basic",
                                     "name": "Span",
-                                    "text": "{{$localized((common_infos?.data?.data ?? []).find(c => c.is_default)?.name)}}"
+                                    "text": "{{raw:$localized((common_infos?.data?.data ?? []).find(c => c.is_default)?.name)}}"
                                 }
                             ]
                         },
@@ -343,7 +343,7 @@
                                         "className": "{{_local.form.common_info_id === commonInfo.id ? 'ecommerce:bg-blue-600 ecommerce:text-white ecommerce:border-blue-600' : 'ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700'}} ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:rounded-lg ecommerce:text-sm ecommerce:font-medium ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                                         "disabled": "{{_local.form.use_default_common_info || _computed.isReadOnly}}"
                                     },
-                                    "text": "{{$localized(commonInfo.name)}}"
+                                    "text": "{{raw:$localized(commonInfo.name)}}"
                                 }
                             ]
                         }
@@ -394,7 +394,7 @@
                                     "props": {
                                         "className": "ecommerce-text-primary ecommerce:font-medium"
                                     },
-                                    "text": "{{$localized((common_infos?.data?.data ?? []).find(c => c.id === _local.form.common_info_id)?.name)}}"
+                                    "text": "{{raw:$localized((common_infos?.data?.data ?? []).find(c => c.id === _local.form.common_info_id)?.name)}}"
                                 },
                                 {
                                     "type": "basic",

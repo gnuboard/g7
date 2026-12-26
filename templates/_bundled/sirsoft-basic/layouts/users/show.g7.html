@@ -180,7 +180,7 @@
                   <!-- 제목 영역 -->
                   <div class="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
                     <!-- 게시판명 배지 -->
-                    <span class="flex-shrink-0 text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded whitespace-nowrap truncate max-w-32">{{post.board_name}}</span>
+                    <span class="flex-shrink-0 text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded whitespace-nowrap truncate max-w-32">{{raw:post.board_name}}</span>
                     <!-- 카테고리 배지 -->
                     <span data-if="{{post.category}}" class="flex-shrink-0 truncate max-w-32 text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded whitespace-nowrap">{{raw:post.category}}</span>
                     <!-- 비밀글 아이콘 -->

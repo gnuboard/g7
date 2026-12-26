@@ -79,6 +79,8 @@ axes:
     # #1008 관문 실측 — 최소 등급 해제 저장 500, 실측 시드 정리의 끊긴 등급 줄
     - product_grade_restriction_cleared_keeps_default_mode
     - seed_member_grade_sale_teardown_removes_grade_rates
+    - grade_zero_price_check
+    - grade_demotion_notice_once
 
 effects:
   - grade_evaluate_promote
@@ -157,6 +159,8 @@ effects:
   - product_grade_restriction_cleared_keeps_default_mode
   # 실측 시드 정리가 등급을 운영 삭제 서비스로 지워 기획전·타임세일 할인율 표에 끊긴 줄을 남기지 않는다
   - seed_teardown_uses_grade_delete_service
+  - grade_zero_price_discount_asks_before_saving
+  - grade_demotion_notice_is_sent_once_per_evaluation_date
 
 scale:
   - { n: 100000, dataset: active_members, job: EvaluateMemberGradesJob, assert: [chunked_metrics_queries_bounded, all_members_evaluated_across_chunks, bounded_peak_memory] }

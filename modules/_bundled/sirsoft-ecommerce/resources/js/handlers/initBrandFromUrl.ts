@@ -5,6 +5,9 @@
  * 브랜드 관리 페이지에서 URL로 직접 접근할 때 해당 브랜드를 선택 상태로 표시합니다.
  */
 
+import { fetchPanelItem } from '../utils/fetchPanelItem';
+import { watchPanelSelection } from '../utils/panelSelectionGuard';
+
 const logger = ((window as any).G7Core?.createLogger?.('Handler:InitBrand')) ?? {
     log: (...args: unknown[]) => console.log('[Handler:InitBrand]', ...args),
     warn: (...args: unknown[]) => console.warn('[Handler:InitBrand]', ...args),
@@ -57,18 +60,21 @@ export async function initBrandFromUrlHandler(
         return;
     }
 
+    const selectionMoved = watchPanelSelection();
+
     const data = await waitForDataSource('brands', (ds) => ds?.data?.data);
 
-    if (!data) {
-        logger.warn('[initBrandFromUrl] brands data not available after waiting');
-        return;
-    }
-
     const brandId = parseInt(idParam, 10);
-    const found = data.find((item: any) => item.id === brandId);
+    // 목록은 첫 쪽만 온다 — 거기 없으면 단건으로 받는다
+    const found = data?.find((item: any) => item.id === brandId) ?? (await fetchPanelItem('brands', brandId));
 
     if (!found) {
         logger.warn('[initBrandFromUrl] Brand not found with id:', brandId);
+        return;
+    }
+
+    // 기다리는 동안 운영자가 다른 항목을 고르거나 등록을 눌렀으면 그 선택을 지킨다
+    if (selectionMoved()) {
         return;
     }
 

@@ -323,7 +323,7 @@ return [
         'selling_price' => [
             'required' => '판매가를 입력해주세요.',
             'min' => '판매가는 0 이상이어야 합니다.',
-            'lte' => '판매가는 정가 이하여야 합니다.',
+            'lte' => '판매가는 정가 이하여야 합니다. 기본 옵션을 바꿔 판매가가 정가보다 커졌다면 정가도 함께 올려 주세요.',
         ],
         'stock_quantity' => [
             'required' => '재고 수량은 필수입니다.',
@@ -561,6 +561,8 @@ return [
 
     // 카테고리 이미지 검증 메시지
     'exhibition' => [
+        'discount_starts_required' => '할인 시작 일시를 입력해 주세요.',
+        'discount_ends_required' => '할인 종료 일시를 입력해 주세요.',
         'slug_format' => '주소 이름은 영소문자·숫자·하이픈(-)만 쓸 수 있고 하이픈으로 시작하거나 끝날 수 없습니다.',
         'slug_taken' => '이미 사용 중인 주소 이름입니다.',
         'ends_after_starts' => '종료 일시는 시작 일시 이후여야 합니다.',
@@ -801,6 +803,7 @@ return [
         'id_required' => '쿠폰 ID는 필수입니다.',
         'id_integer' => '쿠폰 ID는 정수여야 합니다.',
         'id_not_found' => '존재하지 않는 쿠폰입니다.',
+        'target_scope_all_only' => '주문금액·배송비 쿠폰은 주문 전체에 적용되므로 상품이나 카테고리를 고를 수 없습니다.',
         'target_products_required' => '적용 상품을 1개 이상 선택해주세요.',
         'target_categories_required' => '적용 카테고리를 1개 이상 선택해주세요.',
         'user_ids_required' => '발급할 회원을 선택해주세요.',
@@ -1528,6 +1531,13 @@ return [
 
     // 사용자 쿠폰 조회 검증 메시지
     'settings_attributes' => [
+        'auto_confirm_days' => '자동 구매확정 일수',
+        'auto_confirm_notice_days' => '자동 구매확정 예고 일수',
+        'coupon_expiry_notification_days_before' => '쿠폰 만료 예고 일수',
+        'birthday_field_key' => '생일로 쓸 회원 항목',
+        'content_media_max_per_document' => '본문 미디어 최대 개수',
+        'content_media_max_size_mb' => ':kind 최대 크기',
+        'content_media_extensions' => ':kind 허용 확장자',
         'sale_discount_stack_policy' => '판매가 할인 중복 정책',
         'preselect_best_coupons' => '주문서 쿠폰 미리 선택',
         'related_fill_mode' => '관련상품 채우기',
@@ -1607,6 +1617,7 @@ return [
 
     // 필드명 한국어 변환 (Laravel 표준)
     'attributes' => [
+        'zero_price_check' => '판매 금액 0 확인',
         'time_sale' => [
             'name' => '타임세일 이름',
             'starts_at' => '시작 시각',
@@ -1970,6 +1981,12 @@ return [
         'category_name' => '카테고리명',
         'brand_name' => '브랜드명',
         'coupon_name' => '쿠폰명',
+        'coupon_total_quantity' => '발급수량',
+        'coupon_per_user_limit' => '회원당 발급 한도',
+        'coupon_valid_days' => '유효일수',
+        'coupon_min_order_amount' => '최소주문금액',
+        'coupon_discount_max_amount' => '최대할인금액',
+        'coupon_discount_value' => '할인값',
         'common_info_name' => '공통정보명',
         'notice_template_name' => '상품군명',
         'notice_template_field_name' => '항목명',
@@ -2636,6 +2653,7 @@ return [
         'action_invalid' => '지급 또는 차감만 가능합니다.',
         'user_withdrawn' => '탈퇴한 회원에게는 마일리지를 지급할 수 없습니다.',
         'expires_at_invalid' => '유효기간은 올바른 날짜여야 합니다.',
+        'expires_at_past' => '만료일이 이미 지난 날짜입니다. 오늘이나 그 뒤 날짜를 선택해 주세요.',
         'duplicate_currency' => '통화 코드가 중복되었습니다.',
         'first_must_be_default' => '첫 번째 통화는 기본 통화(:currency)여야 합니다.',
         'currency_not_registered' => '등록되지 않은 통화(:currency)입니다. 언어/통화 설정에 먼저 추가하세요.',
@@ -2862,6 +2880,8 @@ return [
         'ids' => '삭제할 작업',
     ],
     'personal_payment' => [
+        'setting_methods_required' => '개인결제에 쓸 결제수단을 하나 이상 고르세요.',
+        'member_required' => '회원을 선택해 주세요.',
         'expires_at_invalid' => '결제 기한 형식이 올바르지 않습니다.',
         'expires_at_past' => '결제 기한은 지금 이후여야 합니다.',
         'expires_at_too_far' => '결제 기한은 1년 안으로 정하세요.',
@@ -2922,9 +2942,13 @@ return [
         ],
     ],
     'time_sale' => [
+        'quota_required' => '한정 수량을 입력해 주세요.',
+        'grade_amount_required' => '할인액을 입력해 주세요.',
+        'grade_rate_required' => '할인율을 입력해 주세요.',
         'product_value_required' => '그 상품의 할인 방식(세일가·정율·정액)에 맞는 값을 입력하세요.',
     ],
     'member_grade' => [
+        'shipping_threshold_required' => '배송비 무료 기준 금액을 입력해 주세요.',
         'invite_only_signup' => '초대 전용 등급은 가입 등급이 될 수 없습니다.',
         'condition_required' => '초대 전용이 아닌 등급은 조건을 하나 이상 켜야 합니다.',
         'discount_rule_rate_max' => '상시할인 정율은 100% 이하여야 합니다.',

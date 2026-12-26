@@ -36,6 +36,7 @@ return [
         'good_name' => '商品',
     ],
     'settings_validation' => [
+        'live_mid_required' => '本番モードでは本番の加盟店ID(MID)を入力してください。',
         'test_japan_sign_key_required' => '日本決済(CBT)を使用するにはテスト日本 CBT ハッシュキーが必要です。',
         'live_japan_mid_required' => 'ライブモードで日本決済(CBT)を使用するにはライブ日本 MID が必要です。',
         'live_japan_sign_key_required' => 'ライブモードで日本決済(CBT)を使用するにはライブ日本 CBT ハッシュキーが必要です。',

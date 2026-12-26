@@ -366,6 +366,10 @@ return [
 
     // ChangeDetector field labels
     'fields' => [
+        'description' => 'Description',
+        'channels' => 'Channels',
+        'hooks' => 'Hooks',
+        'recipients' => 'Recipients',
         // User
         'name' => 'Name',
         'nickname' => 'Nickname',

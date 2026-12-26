@@ -105,4 +105,67 @@ describe('목록-편집 패널 화면 — 주소 직접 진입(새 탭)으로 �
             expect(set.mock.calls[0][0].panelMode).toBe('edit');
         });
     }
+
+    // 목록·단건 응답이 늦는 사이 운영자가 먼저 움직인 경우 (7.2.3 규정 검토)
+    const MOVES: Array<[string, (state: Record<string, any>) => void]> = [
+        ['다른 항목을 고르면', () => window.history.replaceState({}, '', '/admin/ecommerce/x?id=5&mode=view')],
+        ['등록을 누르면', (state) => { state.panelMode = 'create'; }],
+        ['다른 화면으로 떠나면', () => window.history.replaceState({}, '', '/admin/ecommerce/y')],
+    ];
+    for (const c of CASES) {
+        // @scenario surface=admin_layout
+        // @effects panel_direct_entry_keeps_newer_operator_choice
+        it.each(MOVES)(`${c.screen} — 기다리는 동안 %s 늦게 온 항목이 덮지 않는다`, async (_label, move) => {
+            window.history.replaceState({}, '', '/admin/ecommerce/x?id=3&mode=view');
+            dataSources = {};
+            const state: Record<string, any> = { panelMode: 'empty' };
+            (window as any).G7Core.state.get = () => state;
+
+            const run = c.handler({});
+            await vi.advanceTimersByTimeAsync(300);
+            move(state);
+            dataSources = { [c.dataSourceId]: body([{ id: 3 }, { id: 5 }]) };
+            await vi.runAllTimersAsync();
+            await run;
+
+            expect(set).not.toHaveBeenCalled();
+        });
+    }
+
+    // 목록은 한 쪽(20건)만 온다 — 뒤쪽 쪽의 항목은 목록에 없어도 단건 조회로 연다 (7.2.3 실측 X6-D4). 분류는 전체 트리를 받아 해당 없음
+    for (const c of CASES.filter((x) => x.screen !== 'category')) {
+        const endpoints: Record<string, string> = { brand: 'brands', common_info: 'product-common-infos', notice: 'product-notice-templates' };
+
+        // @scenario surface=admin_layout
+        // @effects panel_item_outside_first_page_opens_on_direct_entry
+        it(`${c.screen} — 첫 쪽에 없는 항목은 단건으로 받아 연다`, async () => {
+            window.history.replaceState({}, '', `/admin/ecommerce/x?id=138&mode=view`);
+            dataSources = { [c.dataSourceId]: body([{ id: 1 }]) };
+            const get = vi.fn().mockResolvedValue({ success: true, data: { id: 138, name: { ko: '뒤쪽' } } });
+            (window as any).G7Core.api = { get };
+
+            const run = c.handler({});
+            await vi.runAllTimersAsync();
+            await run;
+
+            expect(get).toHaveBeenCalledWith(`/api/modules/sirsoft-ecommerce/admin/${endpoints[c.screen]}/138`);
+            expect(set).toHaveBeenCalledTimes(1);
+            expect(set.mock.calls[0][0][c.idKey]).toBe(138);
+            expect(set.mock.calls[0][0][c.itemKey]).toEqual({ id: 138, name: { ko: '뒤쪽' } });
+        });
+
+        // @scenario surface=admin_layout
+        // @effects panel_item_outside_first_page_opens_on_direct_entry
+        it(`${c.screen} — 지워진 항목(404)이면 아무것도 고르지 않는다`, async () => {
+            window.history.replaceState({}, '', `/admin/ecommerce/x?id=999&mode=view`);
+            dataSources = { [c.dataSourceId]: body([{ id: 1 }]) };
+            (window as any).G7Core.api = { get: vi.fn().mockRejectedValue(new Error('404')) };
+
+            const run = c.handler({});
+            await vi.runAllTimersAsync();
+            await run;
+
+            expect(set).not.toHaveBeenCalled();
+        });
+    }
 });

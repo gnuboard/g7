@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\TempOrderService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -31,6 +32,11 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 {
     protected TempOrderService $service;
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -40,7 +46,23 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
     }
 
     /**
+     * 테스트가 남긴 마일리지 설정 파일을 지웁니다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function tearDown(): void
+    {
+        $file = storage_path('framework/testing/modules/sirsoft-ecommerce/settings/mileage.json');
+        if (file_exists($file)) {
+            unlink($file);
+        }
+        parent::tearDown();
+    }
+
+    /**
      * 테스트용 배송정책을 생성합니다.
+     *
+     * @return ShippingPolicy 만든 값
      */
     protected function createShippingPolicy(): ShippingPolicy
     {
@@ -60,6 +82,7 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
      * 테스트용 쿠폰을 생성합니다.
      *
      * @param  array  $overrides  오버라이드할 속성
+     * @return Coupon 만든 값
      */
     protected function createCoupon(array $overrides = []): Coupon
     {
@@ -84,6 +107,7 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
      * @param  Coupon  $coupon  쿠폰
      * @param  int  $userId  사용자 ID
      * @param  array  $overrides  오버라이드할 속성
+     * @return CouponIssue 만든 값
      */
     protected function createCouponIssue(Coupon $coupon, int $userId, array $overrides = []): CouponIssue
     {
@@ -103,6 +127,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 비회원이 체크아웃 업데이트 시 쿠폰이 무시됩니다.
+     *
+     * @return void 없음
      */
     public function test_guest_checkout_ignores_coupons(): void
     {
@@ -158,6 +184,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 사용자가 타인의 쿠폰을 사용하려고 하면 무시됩니다.
+     *
+     * @return void 없음
      */
     public function test_user_cannot_use_other_users_coupon(): void
     {
@@ -204,6 +232,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 사용자가 본인의 쿠폰을 사용하면 정상 적용됩니다.
+     *
+     * @return void 없음
      */
     public function test_user_can_use_own_coupon(): void
     {
@@ -256,6 +286,7 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
      * @param  int  $userId  사용자 ID
      * @param  int  $amount  적립 금액
      * @param  string  $currency  통화 코드
+     * @return MileageTransaction 만든 값
      */
     protected function grantMileage(int $userId, int $amount, string $currency = 'KRW'): MileageTransaction
     {
@@ -275,7 +306,7 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
      * 테스트용 판매중 상품 + 옵션 + 회원 장바구니를 구성합니다.
      *
      * @param  User  $user  회원
-     * @return Cart
+     * @return Cart 없음
      */
     protected function setupMemberCart($user)
     {
@@ -300,11 +331,14 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 회원이 보유 잔액을 초과하는 마일리지 사용을 시도하면 422 로 차단됩니다.
+     *
+     * @return void 없음
      */
     public function test_member_use_points_exceeding_balance_returns_422(): void
     {
         // Given: 잔액 1000 회원 + 판매중 상품 장바구니
         $user = $this->createUser();
+        app(EcommerceSettingsService::class)->saveSettings(['mileage' => ['enabled' => true]]);
         $this->grantMileage($user->id, 1000);
         $cart = $this->setupMemberCart($user);
 
@@ -323,11 +357,14 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * update 진입점에서도 보유 잔액 초과 사용은 422 로 차단됩니다 (generic 404 아님).
+     *
+     * @return void 없음
      */
     public function test_member_use_points_exceeding_balance_returns_422_on_update(): void
     {
         // Given: 잔액 1000 회원 + 체크아웃 생성됨
         $user = $this->createUser();
+        app(EcommerceSettingsService::class)->saveSettings(['mileage' => ['enabled' => true]]);
         $this->grantMileage($user->id, 1000);
         $cart = $this->setupMemberCart($user);
 
@@ -350,6 +387,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 보유 잔액과 정확히 같은 마일리지 사용은 통과합니다 (경계).
+     *
+     * @return void 없음
      */
     public function test_member_use_points_exactly_balance_passes(): void
     {
@@ -371,6 +410,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 보유 잔액 미만 마일리지 사용은 통과합니다.
+     *
+     * @return void 없음
      */
     public function test_member_use_points_below_balance_passes(): void
     {
@@ -396,6 +437,8 @@ class TempOrderServiceSecurityTest extends ModuleTestCase
 
     /**
      * 비회원이 마일리지를 사용하려고 하면 0으로 처리됩니다.
+     *
+     * @return void 없음
      */
     public function test_guest_checkout_ignores_mileage(): void
     {

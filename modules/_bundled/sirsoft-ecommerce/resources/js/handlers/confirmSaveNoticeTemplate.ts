@@ -6,6 +6,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { thrownMessage } from '../utils/thrownMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:SaveNotice')) ?? {
@@ -141,7 +142,7 @@ export async function confirmSaveNoticeTemplateHandler(
 
         // 에러 토스트 표시
         const errorMessage = error?.response?.data?.message
-            || error?.message
+            || thrownMessage(error)
             || G7Core.t?.('sirsoft-ecommerce.admin.product.notice.messages.template_save_error')
             || 'Failed to save template.';
         G7Core.toast?.error?.(errorMessage);

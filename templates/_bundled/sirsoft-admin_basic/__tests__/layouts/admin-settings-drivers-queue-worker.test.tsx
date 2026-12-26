@@ -161,12 +161,12 @@ const STATUS = {
  * 큐 워커 구역을 렌더합니다.
  *
  * @param drivers 폼의 drivers 값
- * @param opts 저장된 드라이버·오류·상태 응답·읽기 전용
+ * @param opts 저장된 드라이버·오류·상태 응답·읽기 전용·보는 언어
  * @returns 레이아웃 테스트 유틸
  */
 async function renderSection(
   drivers: Json,
-  opts: { savedDriver?: string; errors?: Json; status?: Json | null; readOnly?: boolean; failed?: boolean } = {}
+  opts: { savedDriver?: string; errors?: Json; status?: Json | null; readOnly?: boolean; failed?: boolean; locale?: 'ko' | 'en' } = {}
 ) {
   const local = {
     form: {
@@ -186,6 +186,7 @@ async function renderSection(
     {
       componentRegistry: setupRegistry(),
       translations: { admin: adminKo },
+      locale: opts.locale ?? 'ko',
       initialState: { _local: local, _global: { settingsAbilities: { can_update: !opts.readOnly }, queueStatusFailed: opts.failed === true } },
       initialData: {
         // settings 는 폼(_local.form)을 채우는 소스 — 받은 뒤 상태를 재현한다(받는 중이면 sync 안내를 그리지 않는다)
@@ -392,6 +393,18 @@ describe('드라이버 탭 — 큐 워커 구역', () => {
       { savedDriver: 'database', failed: true, status: { ...STATUS, placement: { ...STATUS.placement, fallback: { count: 3, last } } } }
     );
     expect(screen.queryByTestId('queue-fallback-notice')).not.toBeInTheDocument();
+  });
+
+  // @effects worker_heartbeat_time_follows_viewer_locale
+  it('마지막 워커 신호는 보는 언어로 읽힌다 — 한국어가 아니면 영어 문구다', async () => {
+    const recent = new Date(Date.now() - 1000).toISOString();
+    const status = { ...STATUS, rows: STATUS.rows.map((row: any) => ({ ...row, last_heartbeat_at: recent })) };
+    for (const [locale, text, other] of [['ko', '방금 전', 'just now'], ['en', 'just now', '방금 전']] as const) {
+      testUtils = await renderSection({ queue_driver: 'database' }, { savedDriver: 'database', status, locale });
+      expect(document.body).toHaveTextContent(text);
+      expect(document.body).not.toHaveTextContent(other);
+      testUtils.cleanup();
+    }
   });
 
   // @scenario screen=read_only

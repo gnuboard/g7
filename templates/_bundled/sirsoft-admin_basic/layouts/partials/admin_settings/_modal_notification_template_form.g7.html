@@ -221,7 +221,7 @@
               <span>$t:admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="text-required">*</span>
             </label>
-            <input type="text" value="{{_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목(언어별) — 기존 객체를 복사해 지금 탭의 로케일 키만 갈아 끼운다. -->
                 <set-state target="global" notification_template_form_modal.template.subject="{{Object.assign({}, _global.notification_template_form_modal?.template?.subject, {[_global.notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -280,7 +280,7 @@
           <div data-ref="template_variables_own" data-if="{{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="flex flex-wrap gap-2">
             <span data-each="v in {{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="inline-flex items-center gap-1 text-xs px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded text-gray-700 dark:text-gray-300">
               <span class="font-mono">{</span>
-              <span class="font-mono">{{v.key}}</span>
+              <span class="font-mono wrap-anywhere">{{v.key}}</span>
               <span class="font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -301,7 +301,7 @@
             <div data-ref="template_variables_member_list" data-if="{{_global.notification_template_form_modal?.memberVariablesOpen === true}}" class="flex flex-wrap gap-2">
               <span data-each="mv in {{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="inline-flex items-center gap-1 text-xs px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded text-gray-700 dark:text-gray-300">
                 <span class="font-mono">{</span>
-                <span class="font-mono">{{mv.key}}</span>
+                <span class="font-mono wrap-anywhere">{{mv.key}}</span>
                 <span class="font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

@@ -273,7 +273,7 @@
                                                 "data-label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.refunds.columns.reason",
                                                 "className": "ecommerce-text-secondary ecommerce:py-2 ecommerce:pr-2 ecommerce:break-words"
                                             },
-                                            "text": "{{refund.reason || '-'}}"
+                                            "text": "{{raw:refund.reason || '-'}}"
                                         },
                                         {
                                             "type": "basic",

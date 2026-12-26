@@ -219,8 +219,8 @@ class UserMileageService
      */
     public function getMaxUsable(int $userId, int $orderAmount, ?string $currency = null, ?int $productTotal = null): int
     {
-        // 기본 통화 사용 규칙 미설정 시 마일리지 사용 불가 (M2)
-        if (! $this->isMileageUsable()) {
+        // 기능이 꺼졌거나 기본 통화 사용 규칙이 없으면 마일리지 사용 불가 (M2)
+        if (! $this->isMileageEnabled() || ! $this->isMileageUsable()) {
             return 0;
         }
 
@@ -264,22 +264,26 @@ class UserMileageService
      *
      * @param  int  $paymentAmount  결제 금액 (정률 상한 계산 기준, 마일리지 차감 전)
      * @param  string|null  $currency  통화 코드 (null 시 기본통화)
-     * @return array{min_use_amount: int, use_unit: int, max_use_amount: int, min_product_total_for_use: int} 사용 정책
+     * @return array{min_use_amount: int, use_unit: int, max_use_amount: int, min_product_total_for_use: int, min_product_total_for_use_formatted: string} 사용 정책
      */
     public function getUsagePolicy(int $paymentAmount, ?string $currency = null): array
     {
         if (! $this->isMileageUsable()) {
-            return ['min_use_amount' => 0, 'use_unit' => 1, 'max_use_amount' => 0, 'min_product_total_for_use' => 0];
+            return ['min_use_amount' => 0, 'use_unit' => 1, 'max_use_amount' => 0, 'min_product_total_for_use' => 0, 'min_product_total_for_use_formatted' => ''];
         }
 
-        $rule = $this->currencyRule($currency ?? $this->defaultCurrency());
+        $currency ??= $this->defaultCurrency();
+        $rule = $this->currencyRule($currency);
+        $minProductTotal = $this->minProductTotalForUse();
 
         return [
             'min_use_amount' => (int) ($rule['min_use_amount'] ?? 0),
             'use_unit' => max(1, (int) ($rule['use_unit'] ?? 1)),
             'max_use_amount' => $this->resolveAllowedUseAmount($rule, $paymentAmount),
             // 상품 합계가 이 금액 미만이면 사용 불가 (꺼져 있으면 0)
-            'min_product_total_for_use' => $this->minProductTotalForUse(),
+            'min_product_total_for_use' => $minProductTotal,
+            // 화면 안내용 — 거절 사유(below_min_product_total)와 같은 금액 표기
+            'min_product_total_for_use_formatted' => $minProductTotal > 0 ? ecommerce_format_price($minProductTotal, $currency) : '',
         ];
     }
 
@@ -394,6 +398,11 @@ class UserMileageService
             return 0;
         }
 
+        // 주문서를 연 뒤 기능이 꺼졌을 수 있다 — 화면에는 칸이 없으므로 다시 열어 풀게 한다
+        if (! $this->isMileageEnabled()) {
+            throw new MileageValidationException(__('sirsoft-ecommerce::exceptions.mileage.disabled'));
+        }
+
         // 기본 통화 사용 규칙 미설정 시 마일리지 사용 불가 (M2)
         if (! $this->isMileageUsable()) {
             throw new MileageValidationException(
@@ -416,7 +425,7 @@ class UserMileageService
         $minUse = (int) ($rule['min_use_amount'] ?? 0);
         if ($usePoints < $minUse) {
             throw new MileageValidationException(
-                trans_choice('sirsoft-ecommerce::exceptions.mileage.below_min_use_amount', $minUse, ['amount' => $minUse])
+                trans_choice('sirsoft-ecommerce::exceptions.mileage.below_min_use_amount', $minUse, ['amount' => number_format($minUse)])
             );
         }
 
@@ -944,7 +953,13 @@ class UserMileageService
             throw new MileageValidationException(__('sirsoft-ecommerce::validation.mileage.user_withdrawn'));
         }
 
-        $tx = DB::transaction(function () use ($userId, $dto) {
+        // 이미 지난 만료일은 받지 않는다 — 지급은 끝난 것으로 보이는데 회원은 한 번도 쓸 수 없다
+        $expiresAt = $this->resolveAdminEarnExpiry($dto);
+        if ($dto->expiresAt !== null && $expiresAt?->isPast()) {
+            throw new MileageValidationException(__('sirsoft-ecommerce::validation.mileage.expires_at_past'));
+        }
+
+        $tx = DB::transaction(function () use ($userId, $dto, $expiresAt) {
             $tx = $this->recordEarnLot(
                 $userId,
                 $dto->currency,
@@ -952,7 +967,7 @@ class UserMileageService
                 $dto->amount,
                 $dto->grantedBy,
                 $dto->memo,
-                $this->resolveAdminEarnExpiry($dto),
+                $expiresAt,
                 $dto->description
                     ?? __('sirsoft-ecommerce::activity_log.description.mileage_admin_earn', ['amount' => ecommerce_format_price($dto->amount, $dto->currency)]),
             );
@@ -1857,6 +1872,18 @@ class UserMileageService
         $rules = (array) $this->settings->getSetting('mileage.currency_rules', []);
 
         return $rules[0]['currency_code'] ?? 'KRW';
+    }
+
+    /**
+     * 마일리지 기능이 켜져 있는지 반환합니다.
+     *
+     * 꺼져 있으면 화면이 마일리지 칸을 모두 숨긴다 — 주문에서 쓰는 쪽도 같은 기준이어야 한다.
+     *
+     * @return bool 켜져 있으면 true
+     */
+    public function isMileageEnabled(): bool
+    {
+        return (bool) $this->settings->getSetting('mileage.enabled', false);
     }
 
     /**

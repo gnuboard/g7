@@ -1371,7 +1371,7 @@
                                         ],
                                         "props": {
                                             "aria-label": "$t:common.per_page",
-                                            "className": "gpp:w-32 gpp:text-sm",
+                                            "className": "gpp:w-36 gpp:text-sm",
                                             "value": "{{query.per_page || '20'}}",
                                             "options": [
                                                 {
@@ -2261,6 +2261,7 @@
                             }
                         ],
                         "props": {
+                            "lockRepeatClick": true,
                             "type": "button",
                             "className": "g7pp-btn g7pp-btn-primary g7pp-flex-center gpp:gap-2",
                             "disabled": "{{_global.isBulkWorking}}"

@@ -53,7 +53,7 @@ describe('게시판 관리자·스텝 일괄 지정 — 설정 폼 자동 바인
 
 /** `{{ ... }}` 식 하나를 주어진 문맥으로 평가한다 (엔진과 같은 JS 식). */
 function evaluate(expression: string, context: Record<string, any>): any {
-  const body = expression.trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(context), `return (${body});`)(...Object.values(context));
 }

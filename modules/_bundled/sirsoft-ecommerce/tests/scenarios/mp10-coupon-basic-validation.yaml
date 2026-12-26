@@ -30,6 +30,8 @@ axes:
     - zero     # 0 → 빈칸(무제한)으로 저장
   condition_cap:
     - zero     # 공통 조건 최대 할인액 0 → 빈칸(무제한)으로 저장
+  numeric_error:
+    - below_min  # 숫자 칸이 최소값보다 작음 → 문구에 화면과 같은 칸 이름
   request:
     - store
     - update   # sometimes 유지 확인
@@ -43,6 +45,7 @@ effects:
   - empty_min_order_no_500_saves_null      # 최소주문금액 빈값 → 500 아님 + null 저장
   - zero_max_discount_is_saved_as_unlimited  # 최대 할인액 0 → 빈칸 저장
   - zero_condition_cap_is_saved_as_unlimited  # 공통 조건 최대 할인액 0 → 빈칸 저장
+  - numeric_errors_use_localized_field_names  # 숫자 칸 오류 문구의 칸 이름
   - valid_input_preserved                  # 정상 입력 비파괴
 
 test_files:

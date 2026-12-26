@@ -114,6 +114,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "disabled": "{{_global.identity_policy_form_modal?.isSaving || boardIdentityPolicies?.data?.abilities?.can_update !== true}}",
                     "className": "board-flex-center board:gap-2 board:px-4 board:py-2 board:text-sm board:font-medium board:bg-indigo-600 board:dark:bg-indigo-500 board:hover:bg-indigo-700 board:dark:hover:bg-indigo-600 board:disabled:opacity-50 board:disabled:cursor-not-allowed board:text-white board:rounded-lg"

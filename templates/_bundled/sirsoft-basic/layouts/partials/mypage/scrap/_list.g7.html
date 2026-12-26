@@ -129,7 +129,7 @@
                     <!-- audit:allow layout-list-context-navigate-merge-query 게시판명 → 게시판 목록 이동. 스크랩 목록과 게시판 목록은 서로 다른 목록 정체성이라 병합하지 않는다. -->
                     <navigate/>
                   </on>
-                  {{item.board_name ?? ''}}
+                  {{raw:item.board_name ?? ''}}
                 </a>
               </td>
               <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
@@ -174,7 +174,7 @@
                   </on>
                 </input>
               </td>
-              <td class="px-4 py-3 text-left text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{item.board_name ?? ''}}</td>
+              <td class="px-4 py-3 text-left text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.board_name ?? ''}}</td>
               <td class="px-4 py-3">
                 <span class="font-medium text-gray-700 dark:text-gray-300">{{raw:item.title ?? ''}}</span>
                 <span data-if="{{!item.board_deleted}}" class="ml-2 text-xs font-semibold px-2 py-1 rounded text-yellow-950 dark:text-yellow-200 bg-yellow-50 dark:bg-yellow-900">$t:mypage.scrap.disabled_flag</span>
@@ -213,14 +213,14 @@
                 </input>
               </td>
               <td class="px-4 py-3 text-left text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">
-                <span data-if="{{!item.board_deleted}}">{{item.board_name ?? ''}}</span>
+                <span data-if="{{!item.board_deleted}}">{{raw:item.board_name ?? ''}}</span>
                 <span data-if="{{item.board_deleted}}" data-testid="scrap-board-deleted-{{item.id}}" class="text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">$t:mypage.scrap.board_deleted_flag</span>
               </td>
               <td class="px-4 py-3">
                 <span class="italic text-gray-700 dark:text-gray-300">$t:mypage.scrap.deleted_post</span>
                 <span class="ml-2 text-xs font-semibold px-2 py-1 rounded text-red-800 dark:text-red-200 bg-red-50 dark:bg-red-900">$t:mypage.scrap.deleted_flag</span>
               </td>
-              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.author_name ?? ''}}</td>
+              <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap truncate">{{raw:item.author_name || '—'}}</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300">—</td>
               <td class="px-4 py-3 text-center text-gray-700 dark:text-gray-300 whitespace-nowrap">{{item.scrapped_at ?? ''}}</td>
               <td class="px-4 py-3 text-center">
@@ -265,7 +265,7 @@
               </on>
               <!-- 뱃지 + 제목 한 줄 -->
               <div class="flex items-center gap-2 mb-1">
-                <span class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-900">{{item.board_name ?? ''}}</span>
+                <span class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-blue-600 dark:text-blue-300 bg-blue-50 dark:bg-blue-900">{{raw:item.board_name ?? ''}}</span>
                 <h3 class="min-w-0 text-sm font-medium text-gray-900 dark:text-white truncate hover:underline">{{raw:item.title ?? ''}}</h3>
                 <!-- 확장 자리 — 모바일 카드의 글 배지 자리(공개 #149). PC 표와 같은 이름이라 조각이 두 번 렌더되고 화면 폭에 따라 한쪽만 보인다 -->
                 <extension-point name="board_post_row_badges" data-ref="ext_board_post_row_badges_mobile_{{item.id}}" class="contents" data-extension-point="board_post_row_badges" post="{{item}}" postId="{{item.post_id}}" boardSlug="{{item.board_slug}}" context="mypage_scrap"/>
@@ -279,7 +279,7 @@
             <!-- 스크랩이 중지된 게시판의 카드 — 톤다운 + 배지, 카드 클릭 이동 없음 -->
             <div data-if="{{!item.is_deleted &amp;&amp; !item.scrap_enabled}}" class="opacity-75">
               <div class="flex items-center gap-2 mb-1 flex-wrap">
-                <span data-if="{{!item.board_deleted}}" class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">{{item.board_name ?? ''}}</span>
+                <span data-if="{{!item.board_deleted}}" class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">{{raw:item.board_name ?? ''}}</span>
                 <span data-if="{{item.board_deleted}}" class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">$t:mypage.scrap.board_deleted_flag</span>
                 <h3 class="min-w-0 text-sm font-medium text-gray-700 dark:text-gray-300 truncate">{{raw:item.title ?? ''}}</h3>
                 <span data-if="{{!item.board_deleted}}" class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-yellow-950 dark:text-yellow-200 bg-yellow-50 dark:bg-yellow-900">$t:mypage.scrap.disabled_flag</span>
@@ -293,7 +293,7 @@
             <!-- 삭제된 원글 카드 — 뱃지·작성자는 톤만 낮춰 유지 + '삭제됨' 표시. 제목 대신 '삭제된 게시글' 표기. 클릭 이동 없음. 게시판이 지워진 스크랩도 이 카드로 오므로 게시판 뱃지 자리에 「게시판 삭제됨」을 단다 -->
             <div data-if="{{item.is_deleted}}">
               <div class="flex items-center gap-2 mb-1">
-                <span data-if="{{!item.board_deleted}}" class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">{{item.board_name ?? ''}}</span>
+                <span data-if="{{!item.board_deleted}}" class="shrink-0 truncate max-w-32 text-xs font-semibold px-2 py-1 rounded text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">{{raw:item.board_name ?? ''}}</span>
                 <span data-if="{{item.board_deleted}}" data-testid="scrap-board-deleted-m-{{item.id}}" class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700">$t:mypage.scrap.board_deleted_flag</span>
                 <h3 class="shrink-0 text-sm font-medium text-muted italic">$t:mypage.scrap.deleted_post</h3>
                 <span class="shrink-0 text-xs font-semibold px-2 py-1 rounded text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900">$t:mypage.scrap.deleted_flag</span>

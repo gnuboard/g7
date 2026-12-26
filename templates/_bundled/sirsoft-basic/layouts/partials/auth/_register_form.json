@@ -103,6 +103,16 @@
                             "params": {
                                 "dataSourceId": "registerFields"
                             }
+                        },
+                        {
+                            "comment": "폼이 길어 좁은 화면에서는 오류 칸이 단추 위 화면 밖에 있다 — 칸 오류가 있으면 첫 오류 문구로 옮긴다",
+                            "handler": "scrollIntoView",
+                            "if": "{{Object.keys(error.response?.errors ?? error.errors ?? {}).length > 0}}",
+                            "params": {
+                                "selector": "#registerForm .form-error, #registerForm .text-red-600.text-xs",
+                                "block": "center",
+                                "waitForElement": true
+                            }
                         }
                     ]
                 }

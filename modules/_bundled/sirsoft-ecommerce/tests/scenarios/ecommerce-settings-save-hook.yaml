@@ -27,6 +27,7 @@ axes:
 
 effects:
   - module_settings_after_save_hook_fired            # 관리자 저장 → 발화 (저장 카테고리 payload 동반)
+  - sitemap_rebuilt_when_seo_toggle_changes          # 스위치가 바뀐 저장만 전체 재생성
   - module_settings_after_save_hook_not_fired_on_failure  # 검증 탈락 시 미발화
   - service_level_save_stays_silent                  # 서비스 직접 호출은 전 경로에서 침묵
   - seo_cache_invalidated_on_module_settings_save    # 구독자 ① SEO 프리렌더 캐시

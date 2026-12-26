@@ -206,7 +206,7 @@
               </api-call>
             </on>
             <div class="flex gap-2">
-              <input type="password" name="password" placeholder="$t:board.form.password_placeholder" class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="{{_local.secretPasswordForm?.password ?? ''}}">
+              <input type="password" name="password" placeholder="$t:board.form.password_placeholder" class="flex-1 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="{{_local.secretPasswordForm?.password ?? ''}}">
                 <on type="change">
                   <!-- 비밀번호 입력 — 폼 자동바인딩과 같은 이름(secretPasswordForm)에 담아 제출이 그대로 실어 보내게 한다. -->
                   <set-state target="local">
@@ -337,7 +337,7 @@
               <img data-testid="post-react-icon-{{reactionType.id}}" data-if="{{!!reactionType.icon_url &amp;&amp; (_local?.reactingTypeId ?? null) !== reactionType.id}}" src="{{reactionType.icon_url}}" loading="lazy" decoding="async" alt="" class="w-5 h-5 object-contain"/>
               <!-- 처리 중인 유형은 스피너, 그 외엔 유형 아이콘(이미지가 없을 때의 폴백) -->
               <icon data-if="{{!reactionType.icon_url || (_local?.reactingTypeId ?? null) === reactionType.id}}" name="{{(_local?.reactingTypeId ?? null) === reactionType.id ? 'fa-spinner' : (reactionType.icon_name ?? 'fa-thumbs-up')}}" spin="{{(_local?.reactingTypeId ?? null) === reactionType.id}}" size="sm"/>
-              <span>{{reactionType.name ?? ''}}</span>
+              <span>{{raw:reactionType.name ?? ''}}</span>
               <span class="tabular-nums">{{(_local?.reactionCounts ?? post?.data?.reaction_counts)?.[reactionType.id] ?? 0}}</span>
             </button>
           </div>

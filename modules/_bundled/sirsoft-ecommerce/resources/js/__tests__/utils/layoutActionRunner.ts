@@ -85,6 +85,9 @@ export function helpers(): Json {
     };
 }
 
+/** 번역 면제 접두사(`raw:`)를 뗀다 — 값은 같고 화면에서 번역하지 않는다는 표시일 뿐이다 */
+const withoutRaw = (expression: string): string => expression.replace(/^\s*raw:/, '');
+
 /**
  * 값 하나를 평가한다 — `{{식}}` 하나면 식의 값, 글자 사이에 섞였으면 글자로 잇는다, 객체·배열은 안쪽을 평가한다.
  *
@@ -96,10 +99,10 @@ export function ev(value: any, ctx: Json): any {
     if (typeof value === 'string') {
         const t = value.trim();
         if (t.startsWith('{{') && t.endsWith('}}') && t.indexOf('{{', 2) === -1) {
-            return evaluateSafeExpression(t.slice(2, -2), ctx);
+            return evaluateSafeExpression(withoutRaw(t.slice(2, -2)), ctx);
         }
         if (value.includes('{{')) {
-            return value.replace(/\{\{([^{}]*)\}\}/g, (_, e) => String(evaluateSafeExpression(e, ctx) ?? ''));
+            return value.replace(/\{\{([^{}]*)\}\}/g, (_, e) => String(evaluateSafeExpression(withoutRaw(e), ctx) ?? ''));
         }
 
         return value;
@@ -238,4 +241,17 @@ export function actionsFor(node: Json, type: string): Json[] {
  */
 export function listenersFor(node: Json, event: string): Json[] {
     return (node.onComponentEvent ?? []).filter((a: Json) => a.event === event);
+}
+
+/**
+ * 기획전·회원등급 폼의 저장 액션을 고른다. [저장] 단추는 저장 사건을 보내고 요청은 폼의 수신처가 한 군데서 한다.
+ *
+ * @param layout 폼 레이아웃
+ * @returns 저장 사건 수신처의 액션 목록 (수신처가 하나가 아니면 던진다)
+ */
+export function discountFormSave(layout: unknown): Json[] {
+    const found = findAll(layout, (n) => n.event === 'sirsoft-ecommerce:discount-form-save' && Array.isArray(n.actions));
+    if (found.length !== 1) throw new Error(`저장 사건 수신처 ${found.length}개`);
+
+    return found;
 }

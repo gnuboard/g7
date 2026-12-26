@@ -850,7 +850,7 @@
                                         "id": "shipping_auth_header_name",
                                         "type": "text",
                                         "className": "ecommerce-input ecommerce:font-mono",
-                                        "value": "{{_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}",
+                                        "value": "{{raw:_computed.activeCountrySetting?.api_config?.auth_header_name ?? ''}}",
                                         "placeholder": "X-Api-Key",
                                         "disabled": "{{_computed.isReadOnly}}"
                                     }

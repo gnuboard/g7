@@ -517,7 +517,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                                     },
                                     "children": [
                                         {
@@ -548,7 +548,7 @@
                                                 "type": "date",
                                                 "name": "createdStartDate",
                                                 "value": "{{_local.filter.createdStartDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         },
                                         {
@@ -579,7 +579,7 @@
                                                 "type": "date",
                                                 "name": "createdEndDate",
                                                 "value": "{{_local.filter.createdEndDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         }
                                     ]
@@ -1685,7 +1685,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -1715,7 +1715,7 @@
                                         "type": "date",
                                         "name": "validStartDate",
                                         "value": "{{_local.filter.validStartDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -1745,7 +1745,7 @@
                                         "type": "date",
                                         "name": "validEndDate",
                                         "value": "{{_local.filter.validEndDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -1809,7 +1809,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -1839,7 +1839,7 @@
                                         "type": "date",
                                         "name": "issueStartDate",
                                         "value": "{{_local.filter.issueStartDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -1869,7 +1869,7 @@
                                         "type": "date",
                                         "name": "issueEndDate",
                                         "value": "{{_local.filter.issueEndDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]

@@ -95,20 +95,20 @@
             <cell>
               <div class="ecommerce:flex ecommerce:items-start ecommerce:gap-3">
                 <a href="{{'/admin/ecommerce/products/' + (row.product_snapshot?.product_code ?? row.product_id) + '/edit'}}" target="_blank" class="ecommerce:flex-shrink-0">
-                  <img data-if="{{row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{row.product_name}}" class="ecommerce:w-14 ecommerce:h-14 ecommerce:object-cover ecommerce:rounded ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:hover:border-blue-400 ecommerce:dark:hover:border-blue-500 ecommerce:transition-colors ecommerce:cursor-pointer"/>
+                  <img data-if="{{row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:row.product_name}}" class="ecommerce:w-14 ecommerce:h-14 ecommerce:object-cover ecommerce:rounded ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:hover:border-blue-400 ecommerce:dark:hover:border-blue-500 ecommerce:transition-colors ecommerce:cursor-pointer"/>
                   <div data-if="{{!row.thumbnail_url}}" class="ecommerce:w-14 ecommerce:h-14 ecommerce:rounded ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex ecommerce:items-center ecommerce:justify-center">
                     <icon name="image" class="ecommerce:text-xl ecommerce-text-muted"/>
                   </div>
                 </a>
                 <div>
-                  <a href="{{'/admin/ecommerce/products/' + (row.product_snapshot?.product_code ?? row.product_id) + '/edit'}}" target="_blank" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:block">{{row.product_name}}</a>
+                  <a href="{{'/admin/ecommerce/products/' + (row.product_snapshot?.product_code ?? row.product_id) + '/edit'}}" target="_blank" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:block">{{raw:row.product_name}}</a>
                   <span class="ecommerce-text-tertiary ecommerce:block">{{row.sku}}</span>
-                  <span data-if="{{row.option_name}}" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block">{{row.option_name}}</span>
+                  <span data-if="{{row.option_name}}" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block">{{raw:row.option_name}}</span>
                   <!-- 품목 과세 종류 — 주문 시점에 확정한 값(옵션 지정 ?? 상품 기본값). 과세 회색·면세 파랑·영세 초록 -->
                   <badge data-type="composite" data-if="{{row.tax_status}}" size="sm" color="{{row.tax_status === 'zero_rated' ? 'green' : (row.tax_status === 'tax_free' ? 'blue' : 'gray')}}" class="ecommerce:mt-1">{{row.tax_status_label}}</badge>
                   <!-- 선택된 추가옵션 (스냅샷 — 옵션명 아래 별행, D14) -->
                   <div data-if="{{row.additional_options?.length > 0}}" data-each="addOpt in {{row.additional_options ?? []}}" class="ecommerce:mt-0.5">
-                    <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:block">{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}</span>
+                    <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:block">{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}</span>
                   </div>
                 </div>
               </div>
@@ -160,14 +160,14 @@
                   <!-- 규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 — 줄 몫이 아님을 적는다 -->
                   <span class="ecommerce:block ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.order_time_basis</span>
                   <div data-each="saleLine in {{row.sale_discounts ?? []}}" class="ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1">
-                    <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
+                    <span class="ecommerce-text-tertiary">{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{raw:saleLine.label ?? (typeof saleLine.rule_name === 'object' &amp;&amp; saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
                   </div>
                 </div>
                 <!-- 적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다 -->
                 <div data-if="{{(row.applied_coupons ?? []).length > 0}}">
                   <div data-each="coupon in {{row.applied_coupons ?? []}}" class="ecommerce:flex ecommerce:items-start ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5">
                     <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
-                    <span class="ecommerce-text-tertiary">{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}</span>
+                    <span class="ecommerce-text-tertiary">{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}</span>
                   </div>
                 </div>
                 <!-- 적용 할인코드 목록 -->
@@ -226,11 +226,11 @@
             <cell>
               <div class="ecommerce:whitespace-nowrap">
                 <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:block">{{row.shipping_type_label ?? $t('sirsoft-ecommerce.admin.order.detail.order_info.delivery_info.parcel')}}</span>
-                <span data-if="{{row.shipping_policy_name}}" class="ecommerce-text-tertiary ecommerce:block">{{row.shipping_policy_name}}</span>
+                <span data-if="{{row.shipping_policy_name}}" class="ecommerce-text-tertiary ecommerce:block">{{raw:row.shipping_policy_name}}</span>
                 <!-- 취소된 줄은 배송비를 지지 않는다(행 몫 0 — 부분취소·재활성 재계산이 0 으로 쓴다). 「무료배송 0원」 으로 읽히지 않게 숨긴다. -->
                 <span data-if="{{row.option_status !== 'cancelled'}}" class="ecommerce-text-tertiary ecommerce:block">{{Number(row.shipping_amount) > 0 ? $t('sirsoft-ecommerce.admin.order.detail.order_info.delivery_info.paid_shipping') : $t('sirsoft-ecommerce.admin.order.detail.order_info.delivery_info.free_shipping')}}</span>
                 <span data-if="{{row.option_status !== 'cancelled'}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block">$t:sirsoft-ecommerce.admin.order.detail.order_info.delivery_info.shipping_fee: {{row.shipping_amount_formatted ?? ''}}</span>
-                <span data-if="{{row.carrier_name}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block">{{row.carrier_name}}</span>
+                <span data-if="{{row.carrier_name}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block">{{raw:row.carrier_name}}</span>
                 <!-- 운송장 번호 — tracking_url 있으면 택배사 배송조회 링크 -->
                 <a data-if="{{row.tracking_url}}" href="{{row.tracking_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:underline ecommerce:hover:text-blue-800 ecommerce:dark:hover:text-blue-300 ecommerce:block">{{row.tracking_number ?? ''}}</a>
                 <!-- 운송장 번호 폴백 — tracking_url 없을 때 텍스트만 -->
@@ -593,7 +593,7 @@
       </div>
       <div data-ref="admin_memo_section" class="ecommerce:mt-8 ecommerce:pt-8">
         <h3 class="ecommerce:text-base ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-4">$t:sirsoft-ecommerce.admin.order.detail.order_info.admin_memo.title</h3>
-        <textarea class="ecommerce-input ecommerce:w-full ecommerce-textarea-md ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.admin_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.order_info.admin_memo.placeholder" value="{{_local.form.admin_memo}}" name="admin_memo" disabled="{{order?.data?.abilities?.can_update !== true}}"/>
+        <textarea class="ecommerce-input ecommerce:w-full ecommerce-textarea-md ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.admin_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.order_info.admin_memo.placeholder" value="{{raw:_local.form.admin_memo}}" name="admin_memo" disabled="{{order?.data?.abilities?.can_update !== true}}"/>
         <span data-if="{{_local.errors?.admin_memo}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{_local.errors?.admin_memo?.[0] ?? ''}}</span>
         <div class="ecommerce:flex ecommerce:justify-end ecommerce:mt-3">
           <button type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{order?.data?.abilities?.can_update !== true || _local.isSaving}}">

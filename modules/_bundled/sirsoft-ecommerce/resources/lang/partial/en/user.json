@@ -23,6 +23,10 @@
     "description": "Enter order and payment information",
     "placeholder": "Checkout form will be displayed here"
   },
+  "confirm_purchase": {
+    "success": "Purchase has been confirmed.",
+    "failed": "Failed to confirm the purchase."
+  },
   "review": {
     "validation": {
       "rating_required": "Please select a rating.",

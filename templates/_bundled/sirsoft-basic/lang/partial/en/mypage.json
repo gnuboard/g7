@@ -583,6 +583,7 @@
     "coupons": {
         "tabs": {
             "available": "Available",
+            "upcoming": "Upcoming",
             "used": "Used",
             "expired": "Expired"
         },
@@ -596,12 +597,14 @@
         "scope_categories": "Categories: {{names}}",
         "and_more": "and {{count}} more",
         "combinable": "Combinable",
+        "starts_from": "Usable from {{date}}",
         "expires_until": "Valid until {{date}}",
         "no_expiry": "No expiry",
         "used_info": "Used {{date}} · Order {{order}}",
         "dday_today": "Today",
         "empty": {
             "available": "No coupons available",
+            "upcoming": "No upcoming coupons",
             "used": "No used coupons",
             "expired": "No expired coupons"
         },
@@ -690,6 +693,7 @@
         "earn_bonus_fixed": "Extra {{value}} earned",
         "shipping_free": "Free shipping",
         "shipping_threshold": "Free shipping over {{amount}}",
+        "shipping_threshold_note": "Free shipping by amount applies only to products with conditional free shipping. Fixed shipping fees still apply.",
         "locked_notice": "Your grade was set by the store and is kept regardless of activity.",
         "top_grade": "You are at the highest grade you can reach.",
         "until_next": "To {{grade}}",

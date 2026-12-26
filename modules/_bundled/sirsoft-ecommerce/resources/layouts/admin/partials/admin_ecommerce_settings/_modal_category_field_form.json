@@ -282,6 +282,7 @@
                             }
                         ],
                         "props": {
+                            "lockRepeatClick": true,
                             "data-testid": "category-field-form-save",
                             "type": "button",
                             "disabled": "{{_global.category_field_form_modal?.isSaving === true || _global.category_field_form_modal?.loading === true}}",
@@ -775,7 +776,7 @@
                                     ],
                                     "props": {
                                         "data-testid": "category-field-form-name",
-                                        "value": "{{_global.category_field_form_modal?.form?.name ?? {}}}",
+                                        "value": "{{raw:_global.category_field_form_modal?.form?.name ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.name",
                                         "layout": "compact",
                                         "error": "{{((Object.entries(_global.category_field_form_modal?.errors?.errors ?? {}).find(([k]) => k === 'name' || k.startsWith('name.')) ?? [])[1]?.[0] ?? '')}}",
@@ -822,7 +823,7 @@
                                     ],
                                     "props": {
                                         "data-testid": "category-field-form-description",
-                                        "value": "{{_global.category_field_form_modal?.form?.description ?? {}}}",
+                                        "value": "{{raw:_global.category_field_form_modal?.form?.description ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.description",
                                         "layout": "compact",
                                         "inputType": "textarea",
@@ -885,7 +886,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "category-field-form-placeholder",
-                                                "value": "{{_global.category_field_form_modal?.form?.placeholder ?? {}}}",
+                                                "value": "{{raw:_global.category_field_form_modal?.form?.placeholder ?? {}}}",
                                                 "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.placeholder",
                                                 "layout": "compact",
                                                 "error": "{{((Object.entries(_global.category_field_form_modal?.errors?.errors ?? {}).find(([k]) => k === 'placeholder' || k.startsWith('placeholder.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1130,7 +1131,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "category-field-form-constraints-regex_message",
-                                                "value": "{{_global.category_field_form_modal?.form?.constraints?.regex_message ?? {}}}",
+                                                "value": "{{raw:_global.category_field_form_modal?.form?.constraints?.regex_message ?? {}}}",
                                                 "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.c.regex_message",
                                                 "layout": "compact",
                                                 "error": "{{((Object.entries(_global.category_field_form_modal?.errors?.errors ?? {}).find(([k]) => k === 'constraints.regex_message' || k.startsWith('constraints.regex_message.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1577,7 +1578,7 @@
                                                     ],
                                                     "props": {
                                                         "data-testid": "category-field-form-constraints-unit",
-                                                        "value": "{{_global.category_field_form_modal?.form?.constraints?.unit ?? {}}}",
+                                                        "value": "{{raw:_global.category_field_form_modal?.form?.constraints?.unit ?? {}}}",
                                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.c.unit",
                                                         "layout": "compact",
                                                         "error": "{{((Object.entries(_global.category_field_form_modal?.errors?.errors ?? {}).find(([k]) => k === 'constraints.unit' || k.startsWith('constraints.unit.')) ?? [])[1]?.[0] ?? '')}}",
@@ -1723,7 +1724,7 @@
                                                     ],
                                                     "props": {
                                                         "data-testid": "category-field-form-constraints-inline_label",
-                                                        "value": "{{_global.category_field_form_modal?.form?.constraints?.inline_label ?? {}}}",
+                                                        "value": "{{raw:_global.category_field_form_modal?.form?.constraints?.inline_label ?? {}}}",
                                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.c.inline_label",
                                                         "layout": "compact",
                                                         "error": "{{((Object.entries(_global.category_field_form_modal?.errors?.errors ?? {}).find(([k]) => k === 'constraints.inline_label' || k.startsWith('constraints.inline_label.')) ?? [])[1]?.[0] ?? '')}}",
@@ -2617,7 +2618,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-tertiary ecommerce:line-through ecommerce:break-words ecommerce-break-words"
                                                                     },
-                                                                    "text": "{{($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}"
+                                                                    "text": "{{raw:($localized(opt.label) || opt.value) + ' (' + opt.value + ')'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -2760,7 +2761,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "data-testid": "{{'category-field-form-option-label-' + oi}}",
-                                                                        "value": "{{opt.label ?? { }}}",
+                                                                        "value": "{{raw:opt.label ?? { }}}",
                                                                         "ariaLabel": "$t:common.row_cell|row={{oi + 1}}|column={{$t('sirsoft-ecommerce.admin.settings.category_fields.form.options.label')}}",
                                                                         "layout": "compact",
                                                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.category_fields.form.options.label_placeholder",

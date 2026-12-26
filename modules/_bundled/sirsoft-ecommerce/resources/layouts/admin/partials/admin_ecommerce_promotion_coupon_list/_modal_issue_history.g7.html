@@ -7,11 +7,11 @@
   그 상태를 `_local` 이 아니라 `_global` 에 두는 이유는 발급취소 확인 창이 겹쳐 뜰 때 그
   창도 같은 값을 읽어야 하기 때문이다(창끼리는 서로의 `_local` 을 보지 못한다). -->
 <partial description="Coupon - Issue History Modal">
-  <modal data-type="composite" data-ref="modal_issue_history" title="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.title" width="920px">
+  <modal data-type="composite" data-ref="modal_issue_history" title="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.title" width="1080px">
     <!-- 어느 쿠폰의 내역인지 — 목록과 같은 종류 색·아이콘 -->
     <div data-if="{{!!_global.issueHistoryCoupon?.id}}" data-testid="issue-history-coupon" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2 ecommerce:mb-3">
       <icon name="{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'truck' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{_global.issueHistoryCoupon?.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (_global.issueHistoryCoupon?.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
-      <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce:font-medium ecommerce-text-primary">{{_global.issueHistoryCoupon?.name ?? ''}}</span>
+      <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce:font-medium ecommerce-text-primary">{{raw:_global.issueHistoryCoupon?.name ?? ''}}</span>
       <span class="ecommerce:font-semibold ecommerce-text-secondary">{{_global.issueHistoryCoupon?.benefit_formatted ?? ''}}</span>
     </div>
     <div class="ecommerce-flex-between ecommerce:mb-4">
@@ -52,6 +52,11 @@
     <!-- 실패하면 앞 쿠폰·앞 쪽의 행이 남아 있으므로 비우고, 빈 문구와 흐림도 끈다(실패 안내가 대신한다) -->
     <data-grid data-type="composite" data="{{raw:_global.issueHistoryLoadFailed === true ? [] : (couponIssues?.data?.data || [])}}" emptyMessage="{{couponIssues === undefined || _global.issueHistoryLoadFailed === true ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.empty')}}" data-blur-until-loaded="{{couponIssues === undefined &amp;&amp; _global.issueHistoryLoadFailed !== true}}">
       <column field="issued_at" header="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.issued_at" width="180px"/>
+      <column comment="만료일 — 발급 뒤 쿠폰 유효기간을 앞당기면 앞당긴 날짜가 나온다(서버의 실효 만료 시각). 기한이 없으면 「무기한」" field="expired_at" header="$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.expired_at" width="180px">
+        <cell>
+          <span class="{{row.expired_at ? '' : 'ecommerce-text-muted'}}">{{row.expired_at ?? $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.no_expiry')}}</span>
+        </cell>
+      </column>
       <column comment="발급 경로(가입·첫구매·생일·직접발급·다운로드)와 쿠폰 코드 — 자동발급은 AU- 로 시작한다" field="issue_source_label" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.issue_method" width="150px">
         <cell>
           <div class="ecommerce:flex ecommerce:flex-col ecommerce:items-start ecommerce:gap-0.5">

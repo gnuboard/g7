@@ -957,7 +957,7 @@ class PersonalPaymentCheckoutService
      * @param  mixed  $accountNumber  고른 계좌 번호
      * @return array<string, mixed> 계좌 스냅숏
      *
-     * @throws PersonalPaymentException 쓸 수 있는 계좌가 없을 때
+     * @throws PersonalPaymentException 쓸 수 있는 계좌가 없거나 고른 계좌가 목록에 없을 때
      */
     private function pickBankAccount(mixed $accountNumber): array
     {
@@ -967,10 +967,15 @@ class PersonalPaymentCheckoutService
             throw PersonalPaymentException::of('payment_method_not_allowed', 422, ['method' => 'dbank'], ['field' => 'payment_method']);
         }
 
-        foreach ($accounts as $account) {
-            if (is_string($accountNumber) && $accountNumber !== '' && $account['account_number'] === $accountNumber) {
-                return $account;
+        if (is_string($accountNumber) && $accountNumber !== '') {
+            foreach ($accounts as $account) {
+                if ($account['account_number'] === $accountNumber) {
+                    return $account;
+                }
             }
+
+            // 화면을 연 사이 상점이 그 계좌를 지웠다 — 고르지 않은 계좌로 바꿔 접수하면 고객은 옛 계좌로 입금한다.
+            throw new PersonalPaymentException('bank_account_not_available', 422, 'validation.order.dbank_account_not_registered', [], ['field' => 'bank_account']);
         }
 
         foreach ($accounts as $account) {

@@ -510,6 +510,27 @@ describe('청구 미리보기 (setAdminClaimRequestField · setAdminClaimRequest
     });
 
     /**
+     * 환불 우선순위를 바꾸면 합계는 같고 결제수단·마일리지 몫만 갈린다 — 몫의 표기를 함께 만든다 (7.2.3 실측 X1-D9).
+     *
+     * @scenario claim_type=return, gate_side=shipped
+     * @effects admin_return_request_shows_refund_split
+     */
+    it('반품 미리보기의 결제수단·마일리지 몫을 표기로 만든다', async () => {
+        await openRequest('return', { currency: 'KRW' });
+        mockG7Core.api.post.mockResolvedValueOnce({
+            success: true,
+            data: { adjustment: { refund_total: 10000, refund_amount: 4000, refund_points_amount: 6000 } },
+        });
+
+        setField('reasonCode', 'change_of_mind');
+        await flushPreview();
+
+        const formatted = mockGlobalState.adminClaimRequest.previewFormatted;
+        expect(formatted.refund_amount).toMatch(/4,000/);
+        expect(formatted.refund_points_amount).toMatch(/6,000/);
+    });
+
+    /**
      * 늦게 도착한 옛 응답이 새 입력의 결과를 덮으면 화면이 예고한 청구와 접수가 갈린다 — 버린다.
      *
      * @effects admin_request_stale_preview_response_is_discarded

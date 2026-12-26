@@ -11,6 +11,7 @@ axes:
     - coupon_zone_empty_and_paging
     - mypage_coupons_data_source
     - mypage_coupons_dday
+    - mypage_coupons_tabs
     - mypage_coupons_empty
     - mypage_coupons_tab_hidden
     - header_menu_coupons
@@ -37,6 +38,7 @@ effects:
   - coupon_zone_empty_and_pagination
   - coupon_box_lists_my_coupons
   - coupon_box_card_block
+  - coupon_box_upcoming_tab
   - coupon_box_empty_links_zone
   - mypage_tabs_hidden_without_shop
   - header_menu_coupons_auto_item

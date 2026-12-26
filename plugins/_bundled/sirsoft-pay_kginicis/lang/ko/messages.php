@@ -64,6 +64,7 @@ return [
         'retry_failed' => 'CBT 환불 재시도에 실패했습니다.',
     ],
     'settings_validation' => [
+        'live_mid_required' => '실사용(운영) 모드에서는 라이브 상점 ID(MID)를 입력해 주세요.',
         'test_japan_sign_key_required' => '일본 결제(CBT)를 사용하려면 테스트 일본 CBT 해시키가 필요합니다.',
         'live_japan_mid_required' => '운영 모드에서 일본 결제(CBT)를 사용하려면 라이브 일본 MID가 필요합니다.',
         'live_japan_sign_key_required' => '운영 모드에서 일본 결제(CBT)를 사용하려면 라이브 일본 CBT 해시키가 필요합니다.',

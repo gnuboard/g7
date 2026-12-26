@@ -4,6 +4,12 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.2] - 2026-12-25
+
+### Fixed
+
+- 설정을 저장하는 동안 고친 칸이 저장이 끝나며 옛값으로 돌아가던 문제를 고쳤습니다. 저장이 끝날 때까지 입력 구획이 잠깁니다.
+
 ## [1.0.1] - 2026-11-27
 
 ### Changed

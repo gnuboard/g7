@@ -186,6 +186,31 @@ final class PostBodySearchScope
     }
 
     /**
+     * 내용을 볼 수 없는 비밀글만 남깁니다 (신고 사본처럼 글 밖에 남은 본문을 검색에서 뺄 때 쓴다).
+     *
+     * 글 작성자와 비밀글 열람 권한자가 볼 수 있는 글은 남기지 않는다. 답변 경로로 열리는 비밀글은 검색 조건으로 옮기지
+     * 않아 함께 남는다(본문 매칭이 덜 될 뿐이다).
+     *
+     * @param  Builder  $query  글 테이블이 보이는 쿼리
+     * @param  string  $postsTable  글 테이블
+     * @return void 반환값 없음
+     */
+    public function whereHiddenSecretPost(Builder $query, string $postsTable): void
+    {
+        $query->where("{$postsTable}.is_secret", true);
+
+        if ($this->secretBoards === true) {
+            $query->whereIn("{$postsTable}.id", []);
+        } elseif ($this->secretBoards !== []) {
+            $query->whereNotIn("{$postsTable}.board_id", $this->secretBoards);
+        }
+
+        if ($this->viewerId !== null) {
+            $query->where(fn ($q) => $q->whereNull("{$postsTable}.user_id")->orWhere("{$postsTable}.user_id", '!=', $this->viewerId));
+        }
+    }
+
+    /**
      * 글 읽기 권한(범위 포함)으로 읽을 수 있는 게시판의 글과 내 글만 남깁니다 — 글의 공개 상태는 보지 않습니다.
      *
      * 신고 사본처럼 글 밖에 남은 본문을 찾을 때 쓴다. 사본은 신고 당시 본 내용이라 비밀·블라인드 판정은 따로 하고,

@@ -21,6 +21,8 @@
       </span>
     </div>
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <!-- 상품 쿠폰의 정액 할인은 수량만큼 깎인다 -->
+      <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; coupon.target_type === 'product_amount'}}" data-testid="coupon-per-item" class="text-sm font-semibold">$t:shop.coupon_download.per_item</span>
       <span data-if="{{coupon.discount_type === 'rate'}}" class="text-2xl font-bold">{{Number(coupon.discount_value)}}%</span>
       <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold wrap-anywhere">{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}</span>
       <span data-if="{{coupon.discount_type === 'fixed' &amp;&amp; !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}" class="text-2xl font-bold wrap-anywhere">{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit</span>

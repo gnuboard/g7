@@ -274,7 +274,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{$parent._local.optionModal.targetItem?.product_name}}",
+                                        "alt": "{{raw:$parent._local.optionModal.targetItem?.product_name}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 },
@@ -312,7 +312,7 @@
                                     "props": {
                                         "className": "font-medium text-gray-900 dark:text-white truncate"
                                     },
-                                    "text": "{{$parent._local.optionModal.targetItem?.product_name}}"
+                                    "text": "{{raw:$parent._local.optionModal.targetItem?.product_name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -321,7 +321,7 @@
                                     "props": {
                                         "className": "text-sm text-muted mt-1"
                                     },
-                                    "text": "{{$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}"
+                                    "text": "{{raw:$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}"
                                 },
                                 {
                                     "type": "basic",
@@ -405,7 +405,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-600 dark:text-gray-400 mb-1"
                                             },
-                                            "text": "{{group.name_localized ?? group.name}}"
+                                            "text": "{{raw:group.name_localized ?? group.name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -451,7 +451,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "aria-label": "{{group.name_localized ?? group.name}}",
+                                                "aria-label": "{{raw:group.name_localized ?? group.name}}",
                                                 "className": "{{$parent._local.optionErrors?.product_option_id ? 'w-full border-red-500 focus:ring-red-500 focus:border-red-500' : 'w-full'}}",
                                                 "value": "{{$parent._local.selectedOptions?.[group.name_localized] ?? ''}}",
                                                 "placeholder": "$t:shop.select",
@@ -517,7 +517,7 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "text": "{{addGroup.name}}"
+                                                    "text": "{{raw:addGroup.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -547,7 +547,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "modal-add-option-{{addGroup.id}}",
-                                                "aria-label": "{{addGroup.name}}",
+                                                "aria-label": "{{raw:addGroup.name}}",
                                                 "className": "w-full",
                                                 "value": "{{$parent._local.additionalSelections?.[addGroup.id] ?? ''}}",
                                                 "placeholder": "$t:shop.additional_option_placeholder",
@@ -624,7 +624,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-700 dark:text-gray-300"
                                     },
-                                    "text": "{{$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}"
+                                    "text": "{{raw:$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}"
                                 },
                                 {
                                     "type": "basic",

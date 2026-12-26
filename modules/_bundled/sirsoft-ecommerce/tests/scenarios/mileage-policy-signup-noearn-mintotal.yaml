@@ -7,11 +7,14 @@ description: |
   - 사용 가능 최소 상품 합계: 상품 합계(할인 전 소계)가 기준 미만이면 사용 검증 422, 안내값(최대 사용액) 0, 스냅샷에 기준 기록.
 
 axes:
-  policy: [signup_earn, no_earn_when_points_used, min_product_total_for_use]
+  policy: [signup_earn, no_earn_when_points_used, min_product_total_for_use, mileage_enabled]
   setting: ["on", off_or_zero, changed_after_order]
-  trigger: [register_active, pending_then_activated, withdrawn, admin_created, enum_contract, order_with_points, order_without_points, recalculation, below_threshold, at_or_above_threshold, guidance_values, max_usable_api]
+  trigger: [register_active, pending_then_activated, withdrawn, admin_created, enum_contract, order_with_points, order_without_points, recalculation, below_threshold, at_or_above_threshold, guidance_values, max_usable_api, feature_off]
 
 exclusions:
+  - { policy: [signup_earn, no_earn_when_points_used, min_product_total_for_use], trigger: feature_off, reason: "기능 끄기는 세 정책보다 앞에서 끊기는 한 분기다 — mileage_enabled 로 잰다" }
+  - { policy: mileage_enabled, setting: ["on", off_or_zero], reason: "켜짐은 다른 정책 시험의 기본 상태이고, 처음부터 꺼짐은 적용한 뒤 끈 경우(changed_after_order)와 같은 판정이다" }
+  - { policy: mileage_enabled, setting: changed_after_order, trigger: [register_active, pending_then_activated, withdrawn, admin_created, enum_contract, order_with_points, order_without_points, recalculation, below_threshold, at_or_above_threshold, guidance_values, max_usable_api], reason: "기능 끄기는 feature_off 한 경우로만 발동한다" }
   - { policy: signup_earn, trigger: [order_with_points, order_without_points, recalculation, below_threshold, at_or_above_threshold, guidance_values, max_usable_api], reason: "발동 조건은 정책마다 다른 값 집합이다 — 가입 적립은 가입·활성화 훅으로만 발동한다" }
   - { policy: no_earn_when_points_used, trigger: [register_active, pending_then_activated, withdrawn, admin_created, enum_contract, below_threshold, at_or_above_threshold, guidance_values, max_usable_api], reason: "적립금 쓴 주문 적립 없음은 주문 생성·재계산으로만 발동한다" }
   - { policy: min_product_total_for_use, trigger: [register_active, pending_then_activated, withdrawn, admin_created, enum_contract, order_with_points, order_without_points, recalculation], reason: "사용 가능 최소 상품 합계는 사용 검증·안내값·최대 사용액 API 로만 발동한다" }
@@ -47,6 +50,8 @@ effects:
   - usage_policy_exposes_min_product_total
   - min_product_total_ignored_when_disabled
   - max_usable_api_accepts_product_total
+  - mileage_off_drops_points_from_checkout
+  - mileage_off_blocks_stale_points_order
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/SignupMileageTest.php

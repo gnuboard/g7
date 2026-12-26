@@ -9,6 +9,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Review')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:Review]', ...args),
@@ -155,7 +156,7 @@ export async function submitReviewHandler(
 
         const errorData = error?.response?.data || error?.data;
         const httpStatus = error?.response?.status || error?.status;
-        const errorMessage = errorData?.message || error?.message
+        const errorMessage = errorData?.message || thrownMessage(error)
             || G7Core.t?.('sirsoft-ecommerce.user.review.submit_failed')
             || '리뷰 등록에 실패했습니다.';
 

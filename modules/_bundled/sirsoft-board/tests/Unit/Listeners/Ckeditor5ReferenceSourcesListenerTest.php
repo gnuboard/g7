@@ -47,6 +47,8 @@ class Ckeditor5ReferenceSourcesListenerTest extends PureTestCase
 
         $this->assertContains($existing[0], $result);
         $this->assertContains(['table' => 'board_posts', 'columns' => ['content']], $result);
+        // 글쓰기 양식도 같은 편집기로 이미지를 올린다
+        $this->assertContains(['table' => 'board_post_templates', 'columns' => ['content']], $result);
     }
 
     /**

@@ -15,6 +15,17 @@
           <set-state target="global" claimRequestEditReasonDetail="{{$event.target.value}}"/>
         </on>
       </textarea>
+      <!-- 접수 때 청구가 0원이라 청구 방식이 없는 신청 — 고객 귀책 사유로 고치면 청구가 새로 생기고 서버가 방식 없는 저장을 거절하므로 여기서 고르게 한다. 이미 방식이 있으면 여는 쪽이 선택지를 싣지 않는다. -->
+      <div data-ref="cre_003b_charge_method" data-if="{{(_global.claimRequestEditContext?.chargeMethodOptions ?? []).length > 0 &amp;&amp; (_global.claimRequestEditContext?.reasonOptions ?? []).some((o) => o.value === _global.claimRequestEditReasonCode &amp;&amp; o.fault_type === 'customer')}}" class="ecommerce:space-y-1">
+        <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.claim.detail.settlement.charge_method</p>
+        <select data-ref="cre_003c_charge_method_select" name="chargeMethod" aria-label="$t:sirsoft-ecommerce.admin.claim.detail.settlement.charge_method" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" value="{{_global.claimRequestEditChargeMethod ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.claim.detail.settlement.charge_method_placeholder'), disabled: true }].concat(_global.claimRequestEditContext?.chargeMethodOptions ?? [])}}">
+          <on type="change">
+            <!-- 고른 청구 방식을 _global 에 둔다 — 사유와 같은 이유 -->
+            <set-state target="global" claimRequestEditChargeMethod="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <p class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.claim.detail.request_edit.charge_method_hint</p>
+      </div>
       <p data-ref="cre_004_fee_hint" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.claim.detail.request_edit.fee_hint</p>
     </div>
     <footer>
@@ -27,7 +38,7 @@
       <button data-ref="cre_006_save" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.isEditingClaimRequest === true || (_global.claimRequestEditReasonCode ?? '') === ''}}">
         <on type="click">
           <!-- 고객을 대신해 신청 사유를 저장한다 — 실패 안내는 핸들러가 띄우므로 기본 오류 정책은 막는다 -->
-          <action handler="sirsoft-ecommerce.updateClaimRequestOnBehalf" pathSegment="{{_global.claimRequestEditContext?.pathSegment ?? ''}}" claimId="{{_global.claimRequestEditContext?.claimId ?? null}}" reasonCode="{{_global.claimRequestEditReasonCode ?? ''}}" reasonDetail="{{_global.claimRequestEditReasonDetail ?? ''}}">
+          <action handler="sirsoft-ecommerce.updateClaimRequestOnBehalf" pathSegment="{{_global.claimRequestEditContext?.pathSegment ?? ''}}" claimId="{{_global.claimRequestEditContext?.claimId ?? null}}" reasonCode="{{_global.claimRequestEditReasonCode ?? ''}}" reasonDetail="{{_global.claimRequestEditReasonDetail ?? ''}}" chargeMethod="{{(_global.claimRequestEditContext?.chargeMethodOptions ?? []).length > 0 &amp;&amp; (_global.claimRequestEditContext?.reasonOptions ?? []).some((o) => o.value === _global.claimRequestEditReasonCode &amp;&amp; o.fault_type === 'customer') ? (_global.claimRequestEditChargeMethod ?? '') : ''}}">
             <fail>
               <suppress/>
             </fail>

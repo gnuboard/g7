@@ -181,4 +181,56 @@ class BulkPriceSubtractTest extends ModuleTestCase
         // 옵션 판매가 10,000 → 9,000 (조정액 -1,000)
         $this->assertEquals(-1000, (float) $this->option->refresh()->price_adjustment);
     }
+
+    /**
+     * 상품 목록·옵션 목록 일괄 변경의 「으로 변경」은 옵션 판매가를 입력한 값으로 맞춘다.
+     *
+     * 종전에는 화면이 조정액을 정하는 set 을 보내 10,000원 상품을 「7,777원으로 변경」하면 17,777원이 됐다.
+     *
+     * @scenario endpoint=products_bulk_update, method=set_price, result=within_floor
+     * @scenario endpoint=options_bulk_update, method=set_price, result=within_floor
+     *
+     * @effects set_price_makes_option_selling_price_equal_to_input
+     *
+     * @return void 반환값 없음
+     */
+    public function test_set_price_makes_option_selling_price_equal_to_input(): void
+    {
+        $mixedId = $this->product->id.'-'.$this->option->id;
+        $base = '/api/modules/sirsoft-ecommerce/admin/';
+
+        $requests = [
+            'products/bulk-update' => ['ids' => [$this->product->id], 'option_bulk_changes' => ['price_adjustment' => ['method' => 'set_price', 'value' => 7777]]],
+            'options/bulk-update' => ['ids' => [$mixedId], 'bulk_changes' => ['price_adjustment' => ['method' => 'set_price', 'value' => 7777]]],
+        ];
+
+        foreach ($requests as $path => $body) {
+            $this->option->update(['price_adjustment' => 1000]);
+
+            $this->actingAs($this->adminUser)->patchJson($base.$path, $body)->assertStatus(200);
+
+            $this->assertEquals(-2223, (float) $this->option->refresh()->price_adjustment, $path);
+        }
+    }
+
+    /**
+     * 「0원으로 변경」은 옵션 판매가를 0원으로 만든다.
+     *
+     * @scenario endpoint=products_bulk_update, method=set_price, result=clamped_to_zero
+     *
+     * @effects set_price_makes_option_selling_price_equal_to_input
+     *
+     * @return void 반환값 없음
+     */
+    public function test_set_price_zero_makes_option_free(): void
+    {
+        $this->actingAs($this->adminUser)
+            ->patchJson('/api/modules/sirsoft-ecommerce/admin/products/bulk-update', [
+                'ids' => [$this->product->id],
+                'option_bulk_changes' => ['price_adjustment' => ['method' => 'set_price', 'value' => 0]],
+            ])
+            ->assertStatus(200);
+
+        $this->assertEquals(-10000, (float) $this->option->refresh()->price_adjustment);
+    }
 }

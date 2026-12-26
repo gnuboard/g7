@@ -100,6 +100,8 @@ trait HandlesClaimActions
                     'available_quantity' => $row['available_quantity'],
                     'locked_quantity' => $row['locked_quantity'],
                     'claimable_types' => $row['claimable_types'],
+                    // 교환·반품 신청 기한이 지나 그 단추가 닫힌 상품 — 화면이 이유를 보인다
+                    'request_period_expired' => $row['request_period_expired'],
                     'refund_branch' => $row['refund_branch'],
                 ], $payload['options']),
                 'reasons' => array_map(

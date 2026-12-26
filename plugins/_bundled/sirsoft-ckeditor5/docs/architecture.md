@@ -62,7 +62,7 @@
 
 `ImageReferenceScanService` 만 다른 계층과 성격이 다릅니다 — 이 플러그인의 데이터가 아니라
 **다른 확장의 콘텐츠 테이블**을 읽습니다. 그래서 두 가지 방어가 붙어 있습니다: 소스 목록을
-요청 수명 동안 memoize 하고, 비활성 설치 모듈을 감지하면 판정을 중단합니다
+요청 수명 동안 memoize 하고, 비활성 설치 모듈(또는 참조 소스를 등록하는 비활성 플러그인)을 감지하면 판정을 중단합니다
 (`hasPotentiallyMissingSources()`).
 
 `getDynamicTables()` 로 `ckeditor5_image_uploads` 를 선언하는 것은 이 테이블이 플러그인

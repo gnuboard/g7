@@ -362,7 +362,7 @@
                                         "props": {
                                             "value": "{{idp.id}}"
                                         },
-                                        "text": "{{idp.label}}"
+                                        "text": "{{raw:idp.label}}"
                                     }
                                 ]
                             },
@@ -593,7 +593,7 @@
                                 ],
                                 "props": {
                                     "aria-label": "$t:common.per_page",
-                                    "className": "sso:w-32 sso:text-sm",
+                                    "className": "sso:w-36 sso:text-sm",
                                     "value": "{{query.per_page || '20'}}",
                                     "options": [
                                         {
@@ -680,7 +680,7 @@
                                             "props": {
                                                 "className": "sso-text-body"
                                             },
-                                            "text": "{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
+                                            "text": "{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
                                         }
                                     ]
                                 },
@@ -811,7 +811,7 @@
                                 ],
                                 "props": {
                                     "aria-label": "$t:common.per_page",
-                                    "className": "sso:w-32 sso:text-sm",
+                                    "className": "sso:w-36 sso:text-sm",
                                     "value": "{{query.per_page || '20'}}",
                                     "options": [
                                         {
@@ -860,7 +860,7 @@
                         "props": {
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/plugins/sirsoft-sso/logs?page={page}",
-                            "data": "{{ssoScimEvents?.data?.data}}",
+                            "data": "{{raw:ssoScimEvents?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}",
@@ -898,7 +898,7 @@
                                             "props": {
                                                 "className": "sso-text-body"
                                             },
-                                            "text": "{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
+                                            "text": "{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
                                         }
                                     ]
                                 },

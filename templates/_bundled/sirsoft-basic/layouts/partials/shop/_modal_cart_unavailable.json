@@ -91,7 +91,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{unavailableItem.name}}",
+                                                        "alt": "{{raw:unavailableItem.name}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -129,7 +129,7 @@
                                                     "props": {
                                                         "className": "text-sm font-medium text-gray-900 dark:text-white truncate"
                                                     },
-                                                    "text": "{{unavailableItem.name}}"
+                                                    "text": "{{raw:unavailableItem.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -208,7 +208,7 @@
                                                     "props": {
                                                         "className": "text-xs text-red-600 dark:text-red-400"
                                                     },
-                                                    "text": "{{unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}"
+                                                    "text": "{{raw:unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}"
                                                 }
                                             ]
                                         }

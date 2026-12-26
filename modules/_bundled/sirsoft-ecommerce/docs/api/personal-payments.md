@@ -46,7 +46,7 @@
 
 권한 이름은 모두 `sirsoft-ecommerce.` 접두가 붙습니다. 마지막 행(주문 상세의 연결 개인결제 목록)은 라우트 도메인이 `orders` 라 생성기는 [orders.md](orders.md) 에 둡니다.
 
-### 결제 링크 (공개 — `optional.sanctum` + `throttle:30,1`)
+### 결제 링크 (공개 — `optional.sanctum` + `throttle:30,1,sirsoft-ecommerce.personal-payment-link`)
 
 | 메서드 | URI | 라우트명 | 용도 |
 | --- | --- | --- | --- |
@@ -69,7 +69,7 @@
 
 | 엔드포인트 | 본문 키 | 비고 |
 | --- | --- | --- |
-| `pay` | `payment_method`(선택), `expected_amount`(필수), `mileage_amount`(선택, 정수), `cash_receipt.{type,identifier_type,identifier}`(선택), `depositor_name`·`bank_account`(무통장), `guest_privacy_agreed`·`guest_privacy_text`(비회원 개인결제 동의 — 결제 화면 `guest_privacy_consent` 가 있을 때 필수) | `expected_amount` 가 지금 청구액과 다르면 `amount_changed`(409) — 결제 화면을 연 사이 운영자가 금액을 고친 경우. 동의를 받는 건에서 `guest_privacy_agreed` 가 참이 아니거나 `guest_privacy_text` 가 지금 문구와 다르면 422(칸 오류 `guest_privacy_agreed`) — 비회원 주문 `POST /user/orders` 와 같은 규칙 |
+| `pay` | `payment_method`(선택), `expected_amount`(필수), `mileage_amount`(선택, 정수), `cash_receipt.{type,identifier_type,identifier}`(선택), `depositor_name`·`bank_account`(무통장), `guest_privacy_agreed`·`guest_privacy_text`(비회원 개인결제 동의 — 결제 화면 `guest_privacy_consent` 가 있을 때 필수) | `expected_amount` 가 지금 청구액과 다르면 `amount_changed`(409) — 결제 화면을 연 사이 운영자가 금액을 고친 경우. 동의를 받는 건에서 `guest_privacy_agreed` 가 참이 아니거나 `guest_privacy_text` 가 지금 문구와 다르면 422(칸 오류 `guest_privacy_agreed`) — 비회원 주문 `POST /user/orders` 와 같은 규칙. 고른 `bank_account` 가 지금 쓰는 계좌가 아니면 `bank_account_not_available`(422, 칸 오류 `bank_account`), 비우면 기본 계좌 |
 | `cash-receipt` (공개) | `type`(`income`·`expense`), `identifier_type`(`phone`·`business`·`card`), `identifier` | 결제 완료 건만 |
 | `send` | `channels[]`(`mail`·`sms`·`alimtalk`), `is_updated` | `is_updated=true` 면 알림 머리줄에 「요청 내용이 바뀌었습니다.」 |
 | `confirm-deposit` | `amount`(필수), `depositor_name` | 무통장(`dbank`) 입금 대기 건만. 금액이 청구액과 다르면 `deposit_amount_mismatch` |

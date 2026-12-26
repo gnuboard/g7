@@ -2,12 +2,16 @@
 
 namespace Modules\Sirsoft\Ecommerce\Http\Requests\Admin\Concerns;
 
+use App\Helpers\PermissionHelper;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Modules\Sirsoft\Ecommerce\Enums\CouponFirstPurchaseTrigger;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
+use Modules\Sirsoft\Ecommerce\Models\MemberGrade;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules;
 
 /**
  * 쿠폰 발급방법·발급조건·발급 알림 규칙 검증 trait
@@ -93,13 +97,13 @@ trait ValidatesCouponIssueRules
      */
     protected function issueRuleRules(): array
     {
-        return \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::rules('conditions') + [
+        return DiscountConditionRules::rules('conditions') + [
             'first_purchase_trigger_status' => 'nullable|string|in:'.implode(',', CouponFirstPurchaseTrigger::values()),
             'notify_enabled' => 'sometimes|boolean',
             'notify_marketing_only' => 'sometimes|boolean',
             // 대상 등급·공통 조건·판매가 할인 상품 허용·정기 주기
             'target_grade_ids' => 'nullable|array|max:20',
-            'target_grade_ids.*' => ['integer', \Illuminate\Validation\Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
+            'target_grade_ids.*' => ['integer', Rule::exists(MemberGrade::class, 'id')],
             'allow_on_sale_discounted' => 'sometimes|boolean',
             // 상품 화면의 쿠폰 적용가에 넣을지
             'show_in_product_price' => 'sometimes|boolean',
@@ -116,7 +120,12 @@ trait ValidatesCouponIssueRules
      */
     protected function issueRuleAttributes(): array
     {
-        return \Modules\Sirsoft\Ecommerce\Rules\DiscountConditionRules::attributes('conditions');
+        $names = [];
+        foreach (['total_quantity', 'per_user_limit', 'valid_days', 'min_order_amount', 'discount_max_amount', 'discount_value'] as $field) {
+            $names[$field] = __('sirsoft-ecommerce::validation.attributes.coupon_'.$field);
+        }
+
+        return $names + DiscountConditionRules::attributes('conditions');
     }
 
     /**
@@ -146,7 +155,7 @@ trait ValidatesCouponIssueRules
             // 자동 적용 쿠폰을 만들거나 바꾸려면 권한 `promotion-coupon.auto-apply` (S39 — 카테고리 식별자는 단수)
             $touchesAutoApply = $method === CouponIssueMethod::AUTO_APPLY->value
                 || $coupon?->issue_method === CouponIssueMethod::AUTO_APPLY;
-            if ($touchesAutoApply && ! \App\Helpers\PermissionHelper::check('sirsoft-ecommerce.promotion-coupon.auto-apply', $this->user())) {
+            if ($touchesAutoApply && ! PermissionHelper::check('sirsoft-ecommerce.promotion-coupon.auto-apply', $this->user())) {
                 $validator->errors()->add('issue_method', __('sirsoft-ecommerce::validation.coupon.auto_apply_forbidden'));
 
                 return;

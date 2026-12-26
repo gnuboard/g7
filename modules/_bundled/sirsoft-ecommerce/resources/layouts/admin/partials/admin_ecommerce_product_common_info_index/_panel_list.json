@@ -343,7 +343,7 @@
                                                         "mergeQuery": true,
                                                         "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:font-medium ecommerce:truncate ecommerce:hover:underline"
                                                     },
-                                                    "text": "{{$localized(item.name)}}"
+                                                    "text": "{{raw:$localized(item.name)}}"
                                                 },
                                                 {
                                                     "type": "basic",

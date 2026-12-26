@@ -7,7 +7,7 @@
       <div class="ecommerce-flex-start ecommerce:justify-between ecommerce:gap-3">
         <div class="ecommerce:flex-1 ecommerce:min-w-0">
           <div class="ecommerce-text-primary ecommerce:font-medium ecommerce-break-all">{{row.label ?? row.key}}</div>
-          <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{$localized(row.description ?? {})}}</p>
+          <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{raw:$localized(row.description ?? {})}}</p>
         </div>
         <div class="ecommerce:flex-shrink-0">
           <span data-if="{{row.is_custom === true}}" class="ecommerce:inline-block ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft">$t:sirsoft-ecommerce.admin.settings.category_fields.source.custom</span>

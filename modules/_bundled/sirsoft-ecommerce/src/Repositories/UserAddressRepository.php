@@ -175,7 +175,7 @@ class UserAddressRepository implements UserAddressRepositoryInterface
         }
 
         $this->applyViewerDateRangeFilter($query, "{$table}.created_at", $filters['start_date'] ?? null, $filters['end_date'] ?? null);
-        $this->applyAdminSearch($query, (string) ($filters['search_field'] ?? 'member'), $filters['search_keyword'] ?? null);
+        $this->applyAdminSearch($query, (string) ($filters['search_field'] ?? 'all'), $filters['search_keyword'] ?? null);
 
         $direction = ($filters['sort'] ?? 'created_at_desc') === 'created_at_asc' ? 'asc' : 'desc';
 
@@ -226,7 +226,7 @@ class UserAddressRepository implements UserAddressRepositoryInterface
                 ->where("{$table}.address", 'like', $needle)
                 ->orWhere("{$table}.address_line_1", 'like', $needle)
                 ->orWhere("{$table}.city", 'like', $needle)),
-            // 회원 검색은 이름과 닉네임을 모두 찾는다(화면에 보이는 표시 이름이 어느 쪽이든 찾을 수 있게). 이메일도 종전대로 찾는다.
+            // 회원 검색(`member`)은 이름과 닉네임을 모두 찾는다(화면에 보이는 표시 이름이 어느 쪽이든 찾을 수 있게). 이메일도 종전대로 찾는다.
             default => $query->whereHas('user', fn (Builder $u) => MemberDisplayName::constrainUsersForAdmin($u, trim($keyword), withEmail: true)),
         };
     }

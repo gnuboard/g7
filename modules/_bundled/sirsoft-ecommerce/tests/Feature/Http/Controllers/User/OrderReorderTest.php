@@ -8,6 +8,8 @@ use Modules\Sirsoft\Ecommerce\Database\Factories\OrderOptionFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOptionValue;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
 /**
@@ -388,5 +390,119 @@ class OrderReorderTest extends ModuleTestCase
             ->where('user_id', $this->user->id)
             ->where('product_option_id', $option->id)
             ->value('quantity'));
+    }
+
+    /**
+     * 추가옵션과 직접 입력한 글이 재주문에도 그대로 담긴다.
+     *
+     * 빼고 담으면 같은 상품이 더 싸게, 새김 없이 주문된다 — 회원은 무엇이 빠졌는지 알 수 없었다.
+     *
+     * @scenario basis_case=additional_options
+     *
+     * @effects additional_options_and_custom_text_carried_over
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reorder_carries_additional_options_and_custom_text(): void
+    {
+        $product = ProductFactory::new()->create();
+        $option = ProductOptionFactory::new()->create(['product_id' => $product->id, 'stock_quantity' => 100]);
+        $group = ProductAdditionalOption::create(['product_id' => $product->id, 'name' => ['ko' => '새김', 'en' => 'Engraving'], 'is_required' => false, 'sort_order' => 0]);
+        $value = ProductAdditionalOptionValue::create(['additional_option_id' => $group->id, 'name' => ['ko' => '글자 새김', 'en' => 'Text'], 'price_adjustment' => 1000, 'is_default' => false, 'is_active' => true, 'allow_custom_text' => true, 'sort_order' => 0]);
+
+        $order = OrderFactory::new()->paid()->forUser($this->user)->create();
+        OrderOptionFactory::new()->forOrder($order)->create([
+            'product_id' => $product->id,
+            'product_option_id' => $option->id,
+            'quantity' => 2,
+            'additional_options_snapshot' => [[
+                'additional_option_id' => $group->id,
+                'value_id' => $value->id,
+                'name' => ['ko' => '새김', 'en' => 'Engraving'],
+                'price_adjustment' => 1000,
+                'custom_text' => '생일 축하해',
+            ]],
+        ]);
+
+        $this->actingAs($this->user)->postJson($this->endpoint($order->id))
+            ->assertOk()
+            ->assertJsonPath('data.added_count', 1);
+
+        $cart = Cart::query()->where('user_id', $this->user->id)->sole();
+        $this->assertEquals(
+            [['additional_option_id' => $group->id, 'value_id' => $value->id, 'custom_text' => '생일 축하해']],
+            $cart->additional_option_selections,
+        );
+    }
+
+    /**
+     * 주문 때 고른 추가옵션이 지금은 없으면, 빼고 담지 않고 사유와 함께 건너뛴다.
+     *
+     * @scenario basis_case=additional_options
+     *
+     * @effects unavailable_rows_reported_in_skipped
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reorder_skips_a_row_whose_additional_option_is_gone(): void
+    {
+        $product = ProductFactory::new()->create();
+        $option = ProductOptionFactory::new()->create(['product_id' => $product->id, 'stock_quantity' => 100]);
+        $order = OrderFactory::new()->paid()->forUser($this->user)->create();
+        OrderOptionFactory::new()->forOrder($order)->create([
+            'product_id' => $product->id,
+            'product_option_id' => $option->id,
+            'quantity' => 1,
+            'additional_options_snapshot' => [['additional_option_id' => 999998, 'value_id' => 999999, 'price_adjustment' => 1000]],
+        ]);
+
+        $response = $this->actingAs($this->user)->postJson($this->endpoint($order->id))
+            ->assertOk()
+            ->assertJsonPath('data.added_count', 0);
+
+        $this->assertNotEmpty($response->json('data.skipped.0.reason'));
+        $this->assertSame(0, Cart::query()->where('user_id', $this->user->id)->count());
+    }
+
+    /**
+     * 나눠 취소·반품해 갈라진 줄은 산 수량을 합쳐 담고, 교환으로 새로 생긴 줄은 원래 산 줄과 겹치므로 담지 않는다.
+     *
+     * @scenario basis_case=split_and_exchanged
+     *
+     * @effects reorder_restores_purchased_quantity_without_exchange_rows
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reorder_restores_purchased_quantity_without_exchange_rows(): void
+    {
+        $product = ProductFactory::new()->create();
+        [$split, $bought, $received] = array_map(
+            fn () => ProductOptionFactory::new()->create(['product_id' => $product->id, 'stock_quantity' => 100]),
+            [0, 1, 2],
+        );
+        $order = OrderFactory::new()->paid()->forUser($this->user)->create();
+        $row = fn ($option, int $quantity, array $extra = []) => tap(
+            OrderOptionFactory::new()->forOrder($order)->create(['product_id' => $product->id, 'product_option_id' => $option->id, 'quantity' => $quantity]),
+            fn ($created) => $created->forceFill($extra)->save(),
+        );
+
+        // 3개를 사서 1개씩 두 번 떼어 낸 가족 — 머리 1개 + 갈라진 줄 1개 + 1개
+        $head = $row($split, 1);
+        $row($split, 1, ['parent_option_id' => $head->id, 'source_type' => 'split']);
+        $row($split, 1, ['parent_option_id' => $head->id, 'source_type' => 'split']);
+        // 산 상품을 다른 옵션으로 교환 — 교환으로 받은 줄과, 그 줄에서 갈라진 줄
+        $row($bought, 2);
+        $exchanged = $row($received, 1, ['source_type' => 'exchange']);
+        $row($received, 1, ['parent_option_id' => $exchanged->id, 'source_type' => 'split']);
+
+        $this->actingAs($this->user)->postJson($this->endpoint($order->id))
+            ->assertOk()
+            ->assertJsonPath('data.added_count', 2)
+            ->assertJsonPath('data.skipped', []);
+
+        $this->assertEquals(
+            [$split->id => 3, $bought->id => 2],
+            Cart::query()->where('user_id', $this->user->id)->pluck('quantity', 'product_option_id')->all(),
+        );
     }
 }

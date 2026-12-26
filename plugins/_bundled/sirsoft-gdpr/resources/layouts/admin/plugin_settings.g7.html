@@ -160,8 +160,9 @@
           </tab-navigation-scroll>
         </div>
       </div>
-      <!-- 5 카드 컨테이너 (transition_overlay 타겟). root(admin-page-content-responsive-fluid) 가 좌우 패딩을 이미 가지므로 여기서는 세로 여백만 둔다. 상단 pt-6 은 게시판 설정(.tab-content — sticky 탭과 콘텐츠 사이 표준 24px)과 동일 값. -->
-      <div data-ref="settings_main_content" class="gdpr:pt-6 gdpr:pb-6">
+      <!-- 5 카드 컨테이너 (transition_overlay 타겟). root(admin-page-content-responsive-fluid) 가 좌우 패딩을 이미 가지므로 여기서는 세로 여백만 둔다. 상단 pt-6 은 게시판 설정(.tab-content — sticky 탭과 콘텐츠 사이 표준 24px)과 동일 값.
+           저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="settings_main_content" inert="{{_local.isSaving === true}}" class="gdpr:pt-6 gdpr:pb-6">
         <div data-ref="validation_error" data-if="{{_local.errors}}" class="gdpr-alert-danger">
           <!-- 아이콘 + 제목을 한 줄로 묶고, 그 아래에 에러 목록을 배치 (검토  — 아이콘 위치 정렬). -->
           <div>
@@ -960,8 +961,10 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/plugins/sirsoft-gdpr/admin/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <refetch-data-source dataSourceId="gdprSettings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                   <refetch-data-source dataSourceId="gdprAnnualNoticePreview"/>
                   <toast type="success" message="$t:sirsoft-gdpr.settings.save_success"/>
                 </success>

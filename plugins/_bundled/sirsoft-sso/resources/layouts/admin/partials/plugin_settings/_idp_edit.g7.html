@@ -31,7 +31,8 @@
         <set-state target="local" idpTab="{{$args[0]}}"/>
       </on>
     </tab-navigation>
-    <div data-ref="idp_edit_form" data-key="idpForm" class="sso-admin-card sso:space-y-6">
+    <!-- 저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+    <div data-ref="idp_edit_form" inert="{{_local.isSavingIdp === true}}" data-key="idpForm" class="sso-admin-card sso:space-y-6">
       <!-- ① 기본 -->
       <div data-ref="idp_tab_basic" data-if="{{(_local.idpTab ?? 'basic') === 'basic'}}" class="sso:space-y-6">
         <div class="sso-flex-start sso:gap-3">
@@ -682,7 +683,7 @@
         </on>
         <span>$t:common.delete</span>
       </button>
-      <button data-ref="idp_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || _local.isSavingIdp}}">
+      <button data-ref="idp_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || !_computed.idpChanged || _local.isSavingIdp}}">
         <on type="click">
           <action-ref name="saveIdp"/>
         </on>

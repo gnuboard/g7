@@ -28,6 +28,7 @@ axes:
     - mileage_expiry_round_trip
     - mileage_balance_formatted
     - cancel_command_output
+    - mileage_expiry_notice_once
 
 effects:
   - notification_dates_use_site_timezone
@@ -36,9 +37,11 @@ effects:
   - overdue_days_count_site_days
   - admin_screen_timestamps_use_viewer_timezone
   - mileage_expiry_date_input_ends_at_site_day
+  - mileage_admin_earn_rejects_past_expiry
   - mileage_expiry_edit_round_trip_keeps_date
   - mileage_balance_exposes_viewer_date
   - console_output_uses_site_timezone
+  - mileage_expiry_notice_is_sent_once_per_lot
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/EcommerceNotificationDataListenerTest.php

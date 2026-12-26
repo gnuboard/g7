@@ -351,7 +351,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_local.newCountry?.name?.[loc] ?? ''}}",
+                                                "value": "{{raw:_local.newCountry?.name?.[loc] ?? ''}}",
                                                 "className": "ecommerce:w-40",
                                                 "placeholder": "{{$t('sirsoft-ecommerce.admin.settings.shipping.countries.country_name') + ' (' + (_global.appConfig?.localeNames?.[loc] ?? loc) + ')'}}",
                                                 "disabled": "{{_computed.isReadOnly}}"

@@ -239,9 +239,9 @@
     },
     "cancellable_statuses": {
       "title": "Cancellable Statuses",
-      "description": "Configure which order statuses allow cancellation by users and administrators.",
+      "description": "Choose the statuses in which customers can cancel items right away. Admin cancellations are not affected.",
       "label": "Cancellable Order Statuses",
-      "hint": "Only orders in selected statuses can be cancelled. Default statuses (Pending Order, Pending Payment, Payment Complete) are always cancellable.",
+      "hint": "Customers can cancel right away only in the selected statuses. Pending Order, Pending Payment and Payment Complete are also closed if you remove them. Unpaid bank transfer orders follow \"Pending Order\", even though they are shown as \"Pending Payment\".",
       "placeholder": "Select cancellable statuses"
     },
     "confirmable_statuses": {
@@ -1061,7 +1061,7 @@
       "editor_label": "Shop checkout field delete confirmation",
       "title": "Delete checkout field",
       "message": "Delete this field?",
-      "warning": "Values entered for this field are deleted as well and cannot be restored.",
+      "warning": "This field will no longer appear at checkout and cannot be restored. Values entered on past orders remain visible in the order details.",
       "success": "Deleted.",
       "failed": "Could not delete."
     },

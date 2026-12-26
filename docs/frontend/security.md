@@ -677,7 +677,7 @@ class ComponentErrorBoundary extends Component<Props, State> {
 
 | 단계 | 검증 | 방어 대상 |
 |------|------|----------|
-| 1 | 템플릿 활성화 여부 확인 | 비활성 템플릿 에셋 접근 차단 |
+| 1 | 템플릿 활성화 여부 확인 (비활성 템플릿은 미리보기·편집기 허가 쿠키가 그 템플릿을 가리킬 때만, [레이아웃 API](../backend/api/layouts.md)) | 비활성 템플릿 에셋 접근 차단 |
 | 2 | 파일 확장자 화이트리스트 | 실행 파일(.php, .sh) 접근 차단 |
 | 3 | `realpath()` + `str_starts_with()` | 디렉토리 탈출 공격 방지 (`../../etc/passwd`) |
 | 4 | MIME 타입 명시적 설정 | 콘텐츠 스니핑 방지 |

@@ -89,6 +89,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_global.claimRefundExecuteContext || _global.isProcessing || (_global.claimRefundExecuteContext?.refundAccountRequired === true && _global.claimRefundExecuteForce !== true && !((_global.claimRefundExecuteBankCode ?? '').trim() && (_global.claimRefundExecuteBankAccount ?? '').trim() && (_global.claimRefundExecuteBankHolder ?? '').trim()))}}"

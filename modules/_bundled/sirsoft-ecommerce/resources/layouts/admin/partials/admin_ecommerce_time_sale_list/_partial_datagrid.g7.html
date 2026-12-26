@@ -49,7 +49,7 @@
         </select>
       </div>
     </div>
-    <data-grid data-type="composite" data-ref="time_sale_data_table" pageHref="/admin/ecommerce/time-sales?page={page}" :pageHrefMergeQuery="true" rowLabelField="name_localized" idField="id" :selectable="true" selectionScope="page" selectedIds="{{_global.timeSaleBulkIds || []}}" selectedCountText="" data="{{(timeSales?.data?.data || []).map(r =&gt; ({ ...r, can_update: timeSales?.data?.abilities?.can_update === true, can_create: timeSales?.data?.abilities?.can_create === true, can_delete: timeSales?.data?.abilities?.can_delete === true }))}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{timeSales?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{timeSales?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" visibleColumns="{{_local.visibleColumns}}" emptyMessage="{{timeSales === undefined ? '' : $t('sirsoft-ecommerce.admin.time_sale.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.time_sale.table.columns.actions">
+    <data-grid data-type="composite" data-ref="time_sale_data_table" pageHref="/admin/ecommerce/time-sales?page={page}" :pageHrefMergeQuery="true" rowLabelField="name_localized" idField="id" :selectable="true" selectionScope="page" selectedIds="{{_global.timeSaleBulkIds || []}}" selectedCountText="" data="{{raw:(timeSales?.data?.data || []).map(r =&gt; ({ ...r, can_update: timeSales?.data?.abilities?.can_update === true, can_create: timeSales?.data?.abilities?.can_create === true, can_delete: timeSales?.data?.abilities?.can_delete === true }))}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{timeSales?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{timeSales?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" :alwaysShowPagination="true" visibleColumns="{{_local.visibleColumns}}" emptyMessage="{{timeSales === undefined ? '' : $t('sirsoft-ecommerce.admin.time_sale.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.time_sale.table.columns.actions">
       <blur-until-loaded sources="timeSales"/>
       <prop name="rowActions">
         <item id="edit" href="/admin/ecommerce/time-sales/{{row.id}}/edit" :mergeQuery="true" label="$t:sirsoft-ecommerce.admin.time_sale.actions.edit" iconName="fa-regular fa-pen-to-square" disabledField="can_update"/>
@@ -68,9 +68,9 @@
                   <query/>
                 </navigate>
               </on>
-              {{row.name_localized}}
+              {{raw:row.name_localized}}
             </a>
-            <span data-if="{{row.can_update !== true}}" class="ecommerce:block ecommerce:font-medium ecommerce-text-primary">{{row.name_localized}}</span>
+            <span data-if="{{row.can_update !== true}}" class="ecommerce:block ecommerce:font-medium ecommerce-text-primary">{{raw:row.name_localized}}</span>
           </div>
         </cell>
       </column>

@@ -59,7 +59,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | localized_description | string | `특정 카테고리 배송비 할인` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | target_type | string | `shipping_fee` | 할인 적용 대상 (product_amount=상품금액, order_amount=주문금액, shipping_fee=배송비) |
 | target_type_short_label | string | `배송비` | `target_type_short` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
-| target_scope | string | `categories` | 적용 범위 (all=전체 상품, products=특정 상품, categories=특정 카테고리) |
+| target_scope | string | `categories` | 적용 범위 (all=전체 상품, products=특정 상품, categories=특정 카테고리). 주문금액·배송비 쿠폰은 주문 전체에 적용되어 새로 저장하면 늘 `all` 이다 |
 | discount_type | string | `fixed` | 혜택 유형 (fixed=정액 할인, rate=정률(%) 할인) |
 | discount_value | string | `3000.00` | 혜택값 (정액이면 할인 금액, 정률이면 할인율 %) |
 | discount_max_amount | string | `3000.00` | 정률 할인 시 최대 할인 금액 상한 (없으면 null) |
@@ -176,7 +176,7 @@ _목록 응답(paginator): `data.data[]` 항목은 허용 목록 리소스(`Down
 
 **설명**
 
-쿠폰존 화면이 쓰는 받을 수 있는 쿠폰 목록(1.4.1). 회원용 `user/coupons/downloadable` 과 같은 쿠폰(다운로드·수동 조건·발급중·발급기간 안)·같은 정렬이다. 비회원이면 받은 여부 없이, 토큰을 실은 로그인 회원이면 받은 여부(`is_downloaded`)를 함께 준다 — 쿠폰존 화면은 로그인 확인 전후로 주소를 바꾸지 않고 이 한 주소를 `auth_mode=optional` 로 부른다. 받기는 회원용 `POST user/coupons/{couponId}/download` 다. 1.5.0 부터 대상 등급(`target_grade_ids`)이 정해진 쿠폰은 그 등급 회원에게만 실린다 — 다른 등급 회원과 비회원의 목록에는 없다.
+로그인한 회원에게는 응답 `data.receivable_count` 에 아직 받지 않은 쿠폰의 전체 수가 실리며, 쪽과 무관합니다. 쿠폰존 화면이 쓰는 받을 수 있는 쿠폰 목록(1.4.1). 회원용 `user/coupons/downloadable` 과 같은 쿠폰(다운로드·수동 조건·발급중·발급기간 안)·같은 정렬이다. 비회원이면 받은 여부 없이, 토큰을 실은 로그인 회원이면 받은 여부(`is_downloaded`)를 함께 준다 — 쿠폰존 화면은 로그인 확인 전후로 주소를 바꾸지 않고 이 한 주소를 `auth_mode=optional` 로 부른다. 받기는 회원용 `POST user/coupons/{couponId}/download` 다. 1.5.0 부터 대상 등급(`target_grade_ids`)이 정해진 쿠폰은 그 등급 회원에게만 실린다 — 다른 등급 회원과 비회원의 목록에는 없다.
 
 ### GET /api/modules/sirsoft-ecommerce/user/coupons
 <!-- @generated:start:api.modules.sirsoft-ecommerce.user.coupons.index -->
@@ -188,7 +188,7 @@ _목록 응답(paginator): `data.data[]` 항목은 허용 목록 리소스(`Down
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| status | query | string | 아니오 | `available`, `used`, `expired` | 상태 필터 (해당 상태의 항목만 조회) |
+| status | query | string | 아니오 | `available`, `upcoming`, `used`, `expired` | 상태 필터 (해당 상태의 항목만 조회). `upcoming` 은 받았지만 사용 시작일이 오지 않은 쿠폰이며 `available` 에는 나오지 않는다 |
 | per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 (기본 10) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.coupon.user_list_validation_rules`).
@@ -211,6 +211,8 @@ _단건 응답: `data` 객체의 필드._
 | coupons | object | `{"data":[{"id":2512,"coupon_id":107,"user_id":"a26219fc-9…` | 회원이 발급받은 쿠폰(발급 내역) 페이지네이션 객체 (`data[]` 발급 건 + `pagination` — UserCouponIssueCollection 직렬화, 쿠폰 정의가 아닌 회원별 발급 건) |
 | coupons.data[].issue_source · issue_source_label | string\|null | `signup` · `가입` | 발급 경로 (download·direct·signup·first_purchase·birthday, 1.4.1) |
 | coupons.data[].expires_in_days | integer\|null | `5` | 만료까지 남은 날 수 — 사이트 날짜 기준, 오늘 만료면 0, 기한 없으면 null (1.4.1) |
+| coupons.data[].is_upcoming | boolean | `false` | 사용 시작일이 아직 오지 않은 쿠폰이면 `true` — 이때 `is_usable` 은 `false` 다 (1.5.0) |
+| coupons.data[].starts_at | string\|null | `null` | 사용 시작 일시(회원 표시 형식). `is_upcoming` 이 아니면 `null` (1.5.0) |
 | coupons.data[].coupon | object\|null | `{"id":31,"localized_name":"가입 축하 쿠폰",…}` | 쿠폰함 카드용 쿠폰 블록 — 혜택·적용 대상·적용 상품/분류 이름(각 3개까지)과 개수·사용 기한. 쿠폰이 지워졌으면 null (1.4.1) |
 
 **응답 예시**
@@ -745,7 +747,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 로그인한 회원이 지금 다운로드해 발급받을 수 있는 쿠폰(다운로드형) 목록을 페이지네이션으로 조회합니다. 1.5.0 부터 대상 등급이 정해진 쿠폰은 그 등급 회원에게만 실리며, 일괄 받기도 같은 기준입니다. `auth:sanctum` 인증이 필요하며, `UserCouponService::getDownloadableCoupons()`가 발급기간·수량·회원당 한도를 만족하는 다운로드형 쿠폰을 반환하고 각 항목에 `is_downloaded`·`user_issued_count`로 이미 받았는지 여부를 표시합니다. 여기 항목은 아직 발급 전이므로 쿠폰 정의(마스터) 기준이며, 실제 발급은 download 엔드포인트로 수행합니다. 주문서의 쿠폰 받기 창이 선택 통화로 보이도록 정액 할인액·최소 주문금액·정률 최대 할인액의 통화별 환산 맵(`multi_currency_*`, 상품 가격과 같은 모양)과 혜택 문구 맵(`multi_currency_benefit_formatted`)을 함께 싣습니다 — 상품 상세 목록(`products/{product}/downloadable-coupons`)과 같은 계약입니다.
+**설명** 로그인한 회원이 지금 다운로드해 발급받을 수 있는 쿠폰(다운로드형) 목록을 페이지네이션으로 조회합니다. 1.5.0 부터 대상 등급이 정해진 쿠폰은 그 등급 회원에게만 실리며, 일괄 받기도 같은 기준입니다. 응답 `data.receivable_count` 는 아직 받지 않은 쿠폰의 전체 수로, 쪽과 무관합니다. `auth:sanctum` 인증이 필요하며, `UserCouponService::getDownloadableCoupons()`가 발급기간·수량·회원당 한도를 만족하는 다운로드형 쿠폰을 반환하고 각 항목에 `is_downloaded`·`user_issued_count`로 이미 받았는지 여부를 표시합니다. 여기 항목은 아직 발급 전이므로 쿠폰 정의(마스터) 기준이며, 실제 발급은 download 엔드포인트로 수행합니다. 주문서의 쿠폰 받기 창이 선택 통화로 보이도록 정액 할인액·최소 주문금액·정률 최대 할인액의 통화별 환산 맵(`multi_currency_*`, 상품 가격과 같은 모양)과 혜택 문구 맵(`multi_currency_benefit_formatted`)을 함께 싣습니다 — 상품 상세 목록(`products/{product}/downloadable-coupons`)과 같은 계약입니다.
 
 
 ### POST /api/modules/sirsoft-ecommerce/user/coupons/{couponId}/download

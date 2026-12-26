@@ -197,7 +197,7 @@
                                             "props": {
                                                 "name": "product_label_name",
                                                 "ariaLabel": "$t:sirsoft-ecommerce.admin.product_label.form.name",
-                                                "value": "{{_global.productLabelForm?.name ?? {}}}",
+                                                "value": "{{raw:_global.productLabelForm?.name ?? {}}}",
                                                 "layout": "tabs",
                                                 "inputType": "text",
                                                 "maxLength": 50,
@@ -224,7 +224,7 @@
                                                 "size": "md",
                                                 "customColor": "{{(_global.productLabelForm?.color ?? '').startsWith('#') && (_global.productLabelForm?.color ?? '').length === 7 ? _global.productLabelForm.color : '#6B7280'}}"
                                             },
-                                            "text": "{{$localized(_global.productLabelForm?.name) || $t('sirsoft-ecommerce.admin.product_label.form.preview')}}"
+                                            "text": "{{raw:$localized(_global.productLabelForm?.name) || $t('sirsoft-ecommerce.admin.product_label.form.preview')}}"
                                         }
                                     ]
                                 }
@@ -372,7 +372,7 @@
                                 "name": "product_label_slug",
                                 "autoBinding": false,
                                 "aria-label": "$t:sirsoft-ecommerce.admin.product_label.form.slug",
-                                "value": "{{_global.productLabelForm?.slug ?? ''}}",
+                                "value": "{{raw:_global.productLabelForm?.slug ?? ''}}",
                                 "placeholder": "new-arrival",
                                 "maxLength": 100,
                                 "className": "{{_global.productLabelFormErrors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}"

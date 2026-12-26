@@ -21,7 +21,7 @@
         </column>
         <column field="reason" header="$t:sirsoft-board.admin.reports.detail.table.reason" :sortable="false" :required="true">
           <cell>
-            <div class="board:text-xs board:text-gray-600 board:dark:text-gray-400 board:leading-relaxed board:whitespace-pre-line board:break-words board-break-words board:max-w-md">{{row.reason}}</div>
+            <div class="board:text-xs board:text-gray-600 board:dark:text-gray-400 board:leading-relaxed board:whitespace-pre-line board:break-words board-break-words board:max-w-md">{{raw:row.reason}}</div>
           </cell>
         </column>
       </data-grid>

@@ -129,6 +129,7 @@ class OrderProcessingServiceTest extends ModuleTestCase
             'expiry_enabled' => false,
             'expiry_days' => 365,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        app(EcommerceSettingsService::class)->clearCache();
     }
 
     /**
@@ -142,6 +143,9 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     private function setCardMileageTiming(string $timing): void
     {
+        // 차감 시점은 마일리지 기능이 켜져 있어야 의미가 있다 (배포 기본값은 꺼짐)
+        $this->allowAnyMileageUsage();
+
         app(EcommerceSettingsService::class)->saveSettings([
             'order_settings' => [
                 'payment_methods' => [
@@ -1360,6 +1364,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_create_from_temp_order_sets_total_due_amount_to_post_mileage_final_amount(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
 
         // 마일리지 사용 훅의 FIFO 차감을 위한 잔액 시드 (2,000 사용)
@@ -3819,6 +3825,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_create_from_temp_order_full_mileage_payment_fires_payment_complete_hooks(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         MileageTransaction::create([
             'user_id' => $user->id,
@@ -3919,6 +3927,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_payment_complete_timing_does_not_deduct_mileage_at_order_creation(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 
@@ -3956,6 +3966,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_complete_payment_deducts_mileage_for_payment_complete_timing(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 
@@ -4068,6 +4080,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_fail_payment_does_not_create_phantom_mileage_when_not_deducted(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 

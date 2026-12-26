@@ -296,6 +296,10 @@ return [
         'schedule_sync_deleted' => 'スケジュールの宣言整理の直前記録: :key (:extension)',
     ],
     'fields' => [
+        'description' => '説明',
+        'channels' => '送信チャンネル',
+        'hooks' => '連携フック',
+        'recipients' => '受信者',
         'name' => '名前',
         'nickname' => 'ニックネーム',
         'email' => 'メール',

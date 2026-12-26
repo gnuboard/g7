@@ -381,7 +381,7 @@ class GradeRestrictedProductTest extends ModuleTestCase
      *
      * @scenario case=grade_hidden_product_detail_200_locked
      *
-     * @effects grade_hidden_product_detail_200_locked
+     * @effects grade_hidden_product_detail_200_locked, grade_hidden_product_detail_omits_stock
      *
      * @return void 반환값 없음
      */
@@ -401,11 +401,18 @@ class GradeRestrictedProductTest extends ModuleTestCase
                 ->assertJsonPath('data.id', $hidden->id)
                 ->assertJsonPath('data.grade_restriction.purchasable', false)
                 ->assertJsonPath('data.grade_restriction.mode', 'hidden')
-                ->assertJsonPath('data.grade_restriction.min_grade_name', '골드');
+                ->assertJsonPath('data.grade_restriction.min_grade_name', '골드')
+                // 화면에 보이지 않는 재고 수량은 응답에도 없다 (품절 여부는 남는다)
+                ->assertJsonPath('data.stock_quantity', null)
+                ->assertJsonPath('data.options.0.stock_quantity', null)
+                ->assertJsonPath('data.options.0.safe_stock_quantity', null)
+                ->assertJsonPath('data.options.0.is_sold_out', false);
         }
 
         $this->viewAs($this->withGrade($this->createUser(), $this->gold));
-        $this->getJson($url)->assertOk()->assertJsonPath('data.grade_restriction.purchasable', true);
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('data.grade_restriction.purchasable', true)
+            ->assertJsonPath('data.options.0.stock_quantity', 50);
     }
 
     /**

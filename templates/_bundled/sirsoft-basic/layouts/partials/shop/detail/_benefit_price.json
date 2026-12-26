@@ -88,7 +88,7 @@
                                             "props": {
                                                 "className": "min-w-0 wrap-anywhere"
                                             },
-                                            "text": "{{benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}"
+                                            "text": "{{raw:benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}"
                                         }
                                     ]
                                 },
@@ -111,6 +111,17 @@
                         "className": "mt-1 text-xs text-gray-600 dark:text-gray-400"
                     },
                     "text": "$t:shop.sale.coupon_price_note"
+                },
+                {
+                    "comment": "결제수단 조건 할인이 걸린 상품은 고른 결제수단에 따라 쿠폰 최소 주문금액을 못 채워 금액이 달라질 수 있다",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{(product.data?.payment_prices ?? []).length > 0}}",
+                    "props": {
+                        "data-testid": "product-coupon-price-payment-note",
+                        "className": "mt-1 text-xs text-gray-600 dark:text-gray-400"
+                    },
+                    "text": "$t:shop.sale.coupon_price_payment_note"
                 }
             ]
         },

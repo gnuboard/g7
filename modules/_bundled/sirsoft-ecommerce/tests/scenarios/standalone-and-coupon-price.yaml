@@ -19,6 +19,7 @@ axes:
     - coupon_price_masked_for_phone_inquiry
     - checkout_preselect_setting
     - checkout_preselect_multiple_products
+    - checkout_preselect_target_scope
     - coupon_price_query_count
     - standalone_quote_conditions
     - standalone_quote_min_amount_per_product

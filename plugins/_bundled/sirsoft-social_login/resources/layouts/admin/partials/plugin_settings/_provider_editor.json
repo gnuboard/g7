@@ -44,10 +44,12 @@
             ]
         },
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "editor_enabled_row_{{provider.key}}",
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingProvider === true}}",
                 "className": "sl-flex-start sl:gap-3"
             },
             "children": [
@@ -97,6 +99,9 @@
             "id": "editor_label_row_{{provider.key}}",
             "type": "basic",
             "name": "Div",
+            "props": {
+                "inert": "{{_local.isSavingProvider === true}}"
+            },
             "children": [
                 {
                     "comment": "표시 이름 — 사이트가 쓰는 언어마다 칸이 나온다. 값은 _local.providerForm.label 객체",
@@ -138,6 +143,7 @@
                 }
             },
             "props": {
+                "inert": "{{_local.isSavingProvider === true}}",
                 "className": "sl:grid sl:grid-cols-1 sl:gap-4"
             },
             "children": [
@@ -334,6 +340,7 @@
             "name": "Div",
             "if": "{{provider.type === 'custom'}}",
             "props": {
+                "inert": "{{_local.isSavingProvider === true}}",
                 "className": "sl:space-y-3"
             },
             "children": [
@@ -757,6 +764,7 @@
                 }
             },
             "props": {
+                "inert": "{{_local.isSavingProvider === true}}",
                 "className": "sl:grid sl:grid-cols-1 sl:gap-4"
             },
             "children": [

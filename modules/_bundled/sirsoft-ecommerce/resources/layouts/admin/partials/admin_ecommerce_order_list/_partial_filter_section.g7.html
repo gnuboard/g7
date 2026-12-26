@@ -51,16 +51,16 @@ $t:sirsoft-ecommerce.admin.order.filter.date</span>
             <set-state target="_local" filter.dateType="{{$event.target.value}}" filter.dateBasis=""/>
           </on>
         </select>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
           <!-- F-012 -->
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.order.filter.date')}}" data-ref="f_012_start_date" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.start_date" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.order.filter.date')}}" data-ref="f_012_start_date" type="date" name="startDate" value="{{_local.filter.startDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.start_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.startDate="{{$event.target.value}}" filter.dateQuick="" filter.dateBasis=""/>
             </on>
           </input>
           <span class="ecommerce-text-secondary">~</span>
           <!-- F-013 -->
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.order.filter.date')}}" data-ref="f_013_end_date" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.end_date" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.order.filter.date')}}" data-ref="f_013_end_date" type="date" name="endDate" value="{{_local.filter.endDate || ''}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.end_date" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <set-state target="_local" filter.endDate="{{$event.target.value}}" filter.dateQuick="" filter.dateBasis=""/>
             </on>
@@ -224,7 +224,7 @@ $t:sirsoft-ecommerce.admin.order.filter.delivery_method</span>
                 <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.deliveryMethods" value="{{option.value}}"/>
               </on>
             </input>
-            <span>{{option.label}}</span>
+            <span>{{raw:option.label}}</span>
           </label>
         </div>
       </div>
@@ -267,25 +267,25 @@ $t:sirsoft-ecommerce.admin.order.filter.payment_method</span>
 $t:sirsoft-ecommerce.admin.order.filter.category</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
           <!-- F-101 -->
-          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=1" data-ref="f_101_category_1" name="category1" value="{{_local.filter.category1}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{_computed.category1Options ?? []}}">
+          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=1" data-ref="f_101_category_1" name="category1" value="{{_local.filter.category1}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{raw:_computed.category1Options ?? []}}">
             <on type="change">
               <set-state target="_local" filter.category1="{{$event.target.value}}" filter.category2="" filter.category3="" filter.category4=""/>
             </on>
           </select>
           <!-- F-102 -->
-          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=2" data-ref="f_102_category_2" data-if="{{_local.filter.category1}}" name="category2" value="{{_local.filter.category2}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{_computed.category2Options ?? []}}">
+          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=2" data-ref="f_102_category_2" data-if="{{_local.filter.category1}}" name="category2" value="{{_local.filter.category2}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{raw:_computed.category2Options ?? []}}">
             <on type="change">
               <set-state target="_local" filter.category2="{{$event.target.value}}" filter.category3="" filter.category4=""/>
             </on>
           </select>
           <!-- F-103 -->
-          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=3" data-ref="f_103_category_3" data-if="{{_local.filter.category2}}" name="category3" value="{{_local.filter.category3}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{_computed.category3Options ?? []}}">
+          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=3" data-ref="f_103_category_3" data-if="{{_local.filter.category2}}" name="category3" value="{{_local.filter.category3}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{raw:_computed.category3Options ?? []}}">
             <on type="change">
               <set-state target="_local" filter.category3="{{$event.target.value}}" filter.category4=""/>
             </on>
           </select>
           <!-- F-104 -->
-          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=4" data-ref="f_104_category_4" data-if="{{_local.filter.category3}}" name="category4" value="{{_local.filter.category4}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{_computed.category4Options ?? []}}">
+          <select aria-label="$t:sirsoft-ecommerce.admin.order.filter.category_level|level=4" data-ref="f_104_category_4" data-if="{{_local.filter.category3}}" name="category4" value="{{_local.filter.category4}}" placeholder="$t:sirsoft-ecommerce.admin.order.filter.category_placeholder" class="ecommerce:w-32" options="{{raw:_computed.category4Options ?? []}}">
             <on type="change">
               <set-state target="_local" filter.category4="{{$event.target.value}}"/>
             </on>
@@ -401,7 +401,7 @@ $t:sirsoft-ecommerce.admin.order.filter.device</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"/>
 $t:sirsoft-ecommerce.admin.order.filter.shipping_policy</span>
         <!-- F-141 -->
-        <select data-ref="f_141_shipping_policy_select" name="shippingPolicy" aria-label="$t:sirsoft-ecommerce.admin.order.filter.shipping_policy" class="ecommerce:!w-48" value="{{_local.filter.shippingPolicy || ''}}" options="{{_computed.shippingPolicyOptions ?? [{ value: '', label: '$t:common.all' }]}}">
+        <select data-ref="f_141_shipping_policy_select" name="shippingPolicy" aria-label="$t:sirsoft-ecommerce.admin.order.filter.shipping_policy" class="ecommerce:!w-48" value="{{_local.filter.shippingPolicy || ''}}" options="{{raw:_computed.shippingPolicyOptions ?? [{ value: '', label: $t('common.all') }]}}">
           <on type="change">
             <set-state target="_local" filter.shippingPolicy="{{$event.target.value}}"/>
           </on>
@@ -532,8 +532,8 @@ $t:sirsoft-ecommerce.admin.order.filter.user_grade</span>
                 <action handler="sirsoft-ecommerce.toggleArrayValue" target="_local" path="filter.userGradeIds" value="{{grade.id}}"/>
               </on>
             </input>
-            <grade-emblem data-type="composite" name="{{grade.name}}" color="{{grade.color}}" iconSpec="{{grade.icon}}" size="xs"/>
-            <span>{{grade.name}}</span>
+            <grade-emblem data-type="composite" name="{{raw:grade.name}}" color="{{grade.color}}" iconSpec="{{grade.icon}}" size="xs"/>
+            <span>{{raw:grade.name}}</span>
           </label>
           <label class="ecommerce-filter-option ecommerce-text-label">
             <input type="checkbox" class="ecommerce-checkbox" checked="{{(_local.filter.userGradeIds || []).includes(0)}}">

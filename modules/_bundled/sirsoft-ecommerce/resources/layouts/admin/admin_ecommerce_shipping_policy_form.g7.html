@@ -213,7 +213,7 @@
             </on>
             <span>$t:common.list</span>
           </a>
-          <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5">
             <on type="click">
               <!-- 저장 — 등록/수정 구분은 `route.id` 유무 하나로 엔드포인트와 메서드를 함께 가른다. 성공하면 목록으로 돌아가므로 폼을 되받아 채울 필요가 없고, 실패하면 서버 오류를 폼 위 배너로 넘긴다 -->
               <sequence>

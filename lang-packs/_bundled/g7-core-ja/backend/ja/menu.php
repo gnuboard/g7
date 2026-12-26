@@ -3,6 +3,7 @@
 return [
     'fetch_success' => 'メニューを正常に取得しました。',
     'fetch_failed' => 'メニューの取得に失敗しました。',
+    'invalid_extension_type' => '拡張の種類が正しくありません。',
     'active_fetch_failed' => '有効化されたメニューの取得に失敗しました。',
     'create_success' => 'メニューが正常に作成されました。',
     'create_failed' => 'メニューの作成に失敗しました。',

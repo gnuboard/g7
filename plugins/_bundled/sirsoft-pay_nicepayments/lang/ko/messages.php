@@ -62,4 +62,7 @@ return [
         'ownership_verification_failed' => '주문 소유자 확인에 실패했습니다.',
         'too_many_requests' => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
     ],
+    'settings_validation' => [
+        'live_mid_required' => '실사용(운영) 모드에서는 라이브 상점 ID(MID)를 입력해 주세요.',
+    ],
 ];

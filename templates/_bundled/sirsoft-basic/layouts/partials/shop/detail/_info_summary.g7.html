@@ -125,7 +125,7 @@
     <div data-if="{{product.data?.option_groups &amp;&amp; product.data?.option_groups.length > 0 &amp;&amp; (product.data?.options?.length ?? 0) > 1}}" class="border-t border-gray-200 dark:border-gray-700 pt-4 px-2 space-y-1">
       <div data-each="group in {{product.data?.option_groups ?? []}}">
         <div class="flex items-center gap-4">
-          <span class="text-sm text-muted w-16 shrink-0 truncate">{{group.name_localized ?? group.name}}</span>
+          <span class="text-sm text-muted w-16 shrink-0 truncate">{{raw:group.name_localized ?? group.name}}</span>
           <span class="text-sm text-gray-900 dark:text-white">{{(group.values_localized ?? group.values).join(', ')}}</span>
         </div>
       </div>
@@ -134,7 +134,7 @@
     <div data-if="{{product.data?.brand_name}}" class="border-t border-gray-200 dark:border-gray-700 pt-4 px-2">
       <div class="flex items-center gap-2">
         <span class="text-sm text-muted w-20">$t:shop.product.brand</span>
-        <span class="text-sm text-gray-900 dark:text-white">{{product.data?.brand_name}}</span>
+        <span class="text-sm text-gray-900 dark:text-white">{{raw:product.data?.brand_name}}</span>
       </div>
     </div>
     <!-- === 제조사·원산지·모델명 — 운영자가 적은 칸만, 하나도 없으면 묶음째 그리지 않는다 === -->
@@ -159,15 +159,15 @@
       <h3 class="text-sm font-medium text-gray-900 dark:text-white mb-2">$t:shop.product.shipping_info</h3>
       <div class="space-y-1">
         <div class="flex items-center gap-2">
-          <span class="text-sm text-muted w-20">$t:shop.product.shipping_policy_label</span>
-          <span class="text-sm text-gray-900 dark:text-white">{{product.data?.shipping_policy?.name}}</span>
+          <span class="text-sm text-muted w-20 shrink-0">$t:shop.product.shipping_policy_label</span>
+          <span class="min-w-0 text-sm text-gray-900 dark:text-white wrap-anywhere">{{raw:product.data?.shipping_policy?.name}}</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-sm text-muted w-20">$t:shop.product.shipping_fee</span>
-          <span class="text-sm text-gray-900 dark:text-white">{{product.data?.shipping_policy?.fee_summary}}</span>
+          <span class="text-sm text-muted w-20 shrink-0">$t:shop.product.shipping_fee</span>
+          <span class="min-w-0 text-sm text-gray-900 dark:text-white wrap-anywhere">{{product.data?.shipping_policy?.fee_summary}}</span>
         </div>
         <div data-if="{{product.data?.shipping_policy?.free_threshold_formatted}}" class="flex items-center gap-2">
-          <span class="text-sm text-muted w-20">$t:shop.product.free_shipping_threshold</span>
+          <span class="text-sm text-muted w-20 shrink-0">$t:shop.product.free_shipping_threshold</span>
           <span class="text-sm text-green-700 dark:text-green-400">$t:shop.product.free_shipping_over|amount={{product.data?.shipping_policy?.free_threshold_formatted}}</span>
         </div>
       </div>

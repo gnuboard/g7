@@ -23,6 +23,10 @@
     "description": "주문 및 결제 정보를 입력합니다",
     "placeholder": "주문/결제 폼이 여기에 표시됩니다"
   },
+  "confirm_purchase": {
+    "success": "구매확정이 완료되었습니다.",
+    "failed": "구매확정에 실패했습니다."
+  },
   "review": {
     "validation": {
       "rating_required": "별점을 선택해 주세요.",

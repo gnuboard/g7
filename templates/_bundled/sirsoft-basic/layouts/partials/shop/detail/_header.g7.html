@@ -14,10 +14,10 @@
             </on>
             {{(product.data?.categories ?? []).find(c => c.is_primary)?.breadcrumb ?? ''}}
           </a>
-          <span data-if="{{!(product.data?.categories ?? []).find(c => c.is_primary)?.slug}}" class="block truncate">{{product.data?.category_name}}</span>
+          <span data-if="{{!(product.data?.categories ?? []).find(c => c.is_primary)?.slug}}" class="block truncate">{{raw:product.data?.category_name}}</span>
         </nav>
         <div class="flex items-center gap-2 mt-1">
-          <h1 class="text-xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere">{{product.data?.name_localized}}</h1>
+          <h1 class="text-xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere">{{raw:product.data?.name_localized}}</h1>
           <!-- 라벨 뱃지 — 주소 이름이 있으면 그 라벨의 상품 목록으로 잇는다 -->
           <div data-if="{{product.data?.labels?.length > 0}}" class="flex items-center gap-x-1 flex-wrap">
             <div data-each="labelItem in {{product.data?.labels ?? []}}">

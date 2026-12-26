@@ -396,4 +396,14 @@ interface ProductRepositoryInterface
      * @return void 반환값 없음
      */
     public function incrementViewCount(int $id): void;
+
+    /**
+     * 지울 배송정책을 쓰는 상품에서 정책 지정을 비웁니다 (지운 상품 포함).
+     *
+     * 번호가 남으면 그 상품은 다른 칸만 고쳐도 저장이 거절되고, 비어 있을 때만 쓰는 기본 배송정책도 쓰지 못한다.
+     *
+     * @param  array<int, int>  $ids  배송정책 ID 목록
+     * @return int 비운 상품 수
+     */
+    public function clearShippingPolicies(array $ids): int;
 }

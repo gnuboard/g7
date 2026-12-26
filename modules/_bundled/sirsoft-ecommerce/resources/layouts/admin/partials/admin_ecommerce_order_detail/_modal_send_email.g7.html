@@ -36,7 +36,7 @@
           <span class="ecommerce-text-body ecommerce:font-medium">$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.message</span>
           <span class="ecommerce-text-hint">$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.char_count|count={{($parent._local.emailMessage || '').length}}</span>
         </div>
-        <textarea class="{{$parent._local.emailErrors?.message ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-32 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-32'}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.message_placeholder" value="{{$parent._local.emailMessage}}">
+        <textarea class="{{$parent._local.emailErrors?.message ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-32 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-32'}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.message_placeholder" value="{{raw:$parent._local.emailMessage}}">
           <on type="input">
             <!-- 본문. 부모 자리에 담으므로 위 글자 수 표시와 발송 버튼 잠금이 같은 값을 본다. -->
             <set-state target="$parent._local" emailMessage="{{$event.target.value}}"/>
@@ -52,7 +52,7 @@
         </on>
         <span>$t:sirsoft-ecommerce.admin.order.detail.modal.send_email.cancel</span>
       </button>
-      <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{$parent._local.isSending || !$parent._local.emailMessage}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{$parent._local.isSending || !$parent._local.emailMessage}}">
         <on type="click">
           <!-- 발송. 성공하면 본문을 비우고 창을 닫는다 — 같은 주문에 같은 글이 두 번 나가는 것을 막는다.
             실패하면 본문을 그대로 두고 창도 닫지 않는다(고쳐서 다시 보낼 수 있게).

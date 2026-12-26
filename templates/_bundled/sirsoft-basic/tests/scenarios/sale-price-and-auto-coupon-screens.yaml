@@ -31,6 +31,7 @@ axes:
     - checkout_auto_coupons_screen_13
     - checkout_auto_coupons_screen_14
     # ProductCard.salePrice.test.tsx
+    - detail_coupon_price_payment_note
     - detail_coupon_price_01
     - detail_coupon_price_02
     - detail_coupon_price_03
@@ -231,6 +232,7 @@ effects:
   # 상세 — 신청 상태는 세일마다 따로 둔다
   - sale_user_screens_next_sale_after_ended
   - sale_user_screens_product_switch_subscription
+  - coupon_price_says_it_can_change_by_payment_method
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/__tests__/layouts/couponBenefitPrice.test.ts
@@ -241,3 +243,4 @@ test_files:
   - templates/_bundled/sirsoft-basic/src/handlers/__tests__/printPage.test.ts
   - templates/_bundled/sirsoft-basic/src/handlers/__tests__/scrollToLocationHash.test.ts
   - templates/_bundled/sirsoft-basic/__tests__/layouts/sale-user-screens-notify-cart-confirm-statement.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/coupon-price-payment-note.test.ts

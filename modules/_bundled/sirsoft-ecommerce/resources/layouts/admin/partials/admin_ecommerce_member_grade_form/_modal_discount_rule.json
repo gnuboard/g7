@@ -159,7 +159,7 @@
                             "props": {
                                 "name": "member_grade_rule_name",
                                 "ariaLabel": "$t:sirsoft-ecommerce.admin.member_grade.rule.name",
-                                "value": "{{_global.memberGradeRule?.rule?.name ?? {}}}",
+                                "value": "{{raw:_global.memberGradeRule?.rule?.name ?? {}}}",
                                 "layout": "tabs",
                                 "inputType": "text",
                                 "maxLength": 100,

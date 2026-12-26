@@ -125,15 +125,15 @@ $t:sirsoft-ecommerce.admin.export.filter.personal</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-32">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-32"/>
 $t:sirsoft-ecommerce.admin.export.filter.requested_at</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}" type="date" value="{{_local.filter.startDate ?? ''}}" class="ecommerce-input ecommerce:w-36">
+        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2 ecommerce:max-w-full">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}" type="date" value="{{_local.filter.startDate ?? ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 요청일 시작 — 보는 사람 시간대의 하루로 서버가 해석한다. -->
               <set-state target="_local" filter.startDate="{{$event.target.value}}"/>
             </on>
           </input>
           <span class="ecommerce:text-gray-400 ecommerce:dark:text-gray-500">~</span>
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}" type="date" value="{{_local.filter.endDate ?? ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.export.filter.requested_at')}}" type="date" value="{{_local.filter.endDate ?? ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 요청일 종료. 두 날짜의 앞뒤 관계는 서버가 판단한다. -->
               <set-state target="_local" filter.endDate="{{$event.target.value}}"/>

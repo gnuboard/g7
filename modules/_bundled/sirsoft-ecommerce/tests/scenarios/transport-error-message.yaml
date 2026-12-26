@@ -1,0 +1,16 @@
+feature: 요청이 끊겼을 때의 실패 안내
+
+description: |
+  쇼핑몰 화면의 요청이 끊기거나 시간을 넘기거나 서버가 문구 없이 실패하면, 통신 라이브러리의 영문 원문 대신
+  번역된 안내가 나온다. 서버가 준 문구는 그대로 보인다.
+
+axes:
+  error: [network, timeout, no_body_response, thrown_server_message]
+
+effects:
+  - transport_error_text_not_shown
+  - thrown_server_message_kept
+  - handlers_do_not_show_error_message_directly   # 핸들러 소스에 error.message 를 문구로 바로 쓰는 자리가 없다
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/transportErrorMessage.test.ts

@@ -14,6 +14,8 @@ axes:
 
 effects:
   - trigger_shows_unread_badge                     # 종 버튼과 안 읽은 수 배지(99+ 상한, 0 이면 숨김)
+  - bell_badge_follows_server_count_when_zero      # 받은 수가 0 이면 목록이 옛것이어도 숫자를 그리지 않는다
+  - bell_badge_counts_list_without_server_count    # 수를 받지 않은 화면에서는 목록에서 센다
   - dropdown_toggles_and_closes_on_outside_click   # 종 버튼으로 열리고 바깥 클릭으로 닫힌다
   - empty_list_shows_empty_text                    # 알림이 없으면 emptyText 를 보인다
   - notification_card_is_not_nested_button         # 알림 카드는 button 이 아닌 div 다
@@ -26,4 +28,5 @@ effects:
   - dropdown_aligned_within_viewport               # 정렬(left/right)과 최대 폭, 뷰포트 이탈 시 translateX 보정
 
 test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/NotificationCenter.staleListBadge.test.tsx
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/NotificationCenter.test.tsx

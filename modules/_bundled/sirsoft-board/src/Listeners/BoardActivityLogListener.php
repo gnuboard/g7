@@ -10,6 +10,7 @@ use App\Models\Menu;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Board\Enums\ReportStatus;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardCopyJob;
@@ -856,6 +857,14 @@ class BoardActivityLogListener implements HookListenerInterface
                     }
 
                     $snapshot = $snapshots[$reportId] ?? null;
+
+                    // 서비스가 건너뛴 신고(영구 삭제·이미 그 상태)는 바뀐 것이 없다 — 변경 기록을 남기지 않는다
+                    $before = $snapshot['status'] ?? null;
+                    $before = $before instanceof \BackedEnum ? $before->value : $before;
+                    if ($before !== null && in_array($before, [ReportStatus::Deleted->value, $data['status'] ?? null], true)) {
+                        continue;
+                    }
+
                     $changes = $snapshot ? ChangeDetector::detect($report, $snapshot) : null;
 
                     $this->logActivity('report.bulk_update_status', [

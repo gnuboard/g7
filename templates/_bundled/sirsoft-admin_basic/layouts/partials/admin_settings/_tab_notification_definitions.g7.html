@@ -151,7 +151,7 @@
                   <div data-if="{{(def.variables ?? []).length > 0}}" class="flex flex-wrap gap-1 mt-2">
                     <span data-each="v in {{def.variables ?? []}}" class="text-body px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 rounded font-mono">
                       <span>{</span>
-                      <span>{{v.key}}</span>
+                      <span class="wrap-anywhere">{{v.key}}</span>
                       <span>}</span>
                     </span>
                   </div>

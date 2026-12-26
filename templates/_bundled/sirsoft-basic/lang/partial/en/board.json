@@ -378,6 +378,7 @@
     "home": "Home",
     "empty": "There are no boards you can view in this group.",
     "no_posts": "No posts yet.",
+    "recent_not_included": "Recent posts for this board are not shown here. Select More to view them.",
     "etc": "Others",
     "main_link": "Group main"
   },

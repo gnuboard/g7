@@ -231,6 +231,15 @@
                         },
                         {
                             "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['promotion.coupon_expiry_notification_days_before']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['promotion.coupon_expiry_notification_days_before']?.[0] ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
                             "name": "P",
                             "props": {
                                 "className": "ecommerce:mt-3 ecommerce:text-xs ecommerce-text-muted"

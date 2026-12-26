@@ -241,4 +241,30 @@ class CouponBasicValidationTest extends ModuleTestCase
         $this->assertNull($coupon->fresh()->conditions['max_discount_per_order'] ?? null);
         $this->assertNull($coupon->fresh()->conditions['max_discount_per_member_month'] ?? null);
     }
+
+    /**
+     * 숫자 칸의 오류 문구에 영문 항목 이름이 아니라 화면과 같은 칸 이름이 나온다 (생성·수정).
+     *
+     * @scenario numeric_error=below_min, request=store
+     * @scenario numeric_error=below_min, request=update
+     *
+     * @effects numeric_errors_use_localized_field_names
+     *
+     * @return void 반환값 없음
+     */
+    public function test_numeric_errors_use_localized_field_names(): void
+    {
+        $url = '/api/modules/sirsoft-ecommerce/admin/promotion-coupons';
+        $this->withHeader('Accept-Language', 'ko');
+        $created = $this->actingAs($this->adminUser)->postJson($url, $this->validCouponData())->assertStatus(201);
+
+        foreach (['postJson' => $url, 'putJson' => $url.'/'.$created->json('data.id')] as $call => $path) {
+            $errors = $this->actingAs($this->adminUser)->{$call}($path, $this->validCouponData(['total_quantity' => -1, 'min_order_amount' => -1]))
+                ->assertStatus(422)
+                ->json('errors');
+
+            $this->assertStringContainsString('발급수량', $errors['total_quantity'][0], $call);
+            $this->assertStringContainsString('최소주문금액', $errors['min_order_amount'][0], $call);
+        }
+    }
 }

@@ -840,6 +840,7 @@
                         }
                     },
                     {
+                        "comment": "저장 요청이 도는 동안 탭 본문을 잠근다(inert) — 응답 처리가 요청을 보낼 때의 폼을 기준으로 다시 쓰여, 그 사이 고친 칸이 조용히 옛값으로 돌아가고 저장 단추도 꺼졌다",
                         "id": "ecommerce_settings_tab_content",
                         "type": "basic",
                         "name": "Div",
@@ -902,6 +903,7 @@
                             }
                         ],
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "ecommerce-tab-content"
                         },
                         "children": [
@@ -1119,10 +1121,19 @@
                                                         }
                                                     },
                                                     {
-                                                        "handler": "refetchDataSource",
+                                                        "comment": "설정을 다시 받지 않는다 — 도착한 값(initLocal)이 폼을 통째로 덮어, 그 사이 고친 칸이 사라지고 다음 저장이 앞서 저장한 값을 옛값으로 되돌렸다. 저장 응답이 전체 설정이라 그 값으로 폼과 데이터소스를 바로 맞춘다(응답에 없는 권한·입력 한도는 받아 둔 값). 폼은 통째로 간다(shallow) — 깊은 병합이면 저장으로 사라진 키가 남는다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "merge": "shallow",
+                                                            "form": "{{Object.assign({}, settings?.data ?? {}, response.data ?? {})}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "updateDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings",
-                                                            "sync": true
+                                                            "data": "{{Object.assign({}, settings ?? {}, { data: Object.assign({}, settings?.data ?? {}, response.data ?? {}) })}}"
                                                         }
                                                     },
                                                     {

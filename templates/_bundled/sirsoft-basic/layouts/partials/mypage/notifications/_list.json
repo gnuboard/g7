@@ -156,10 +156,19 @@
                                                     }
                                                 },
                                                 {
+                                                    "comment": "머리말 종의 목록도 다시 받는다 — 그대로 두면 종을 열었을 때 방금 읽은 알림이 안 읽은 것으로 보인다",
                                                     "handler": "setState",
                                                     "params": {
                                                         "target": "global",
-                                                        "notificationCount": 0
+                                                        "notificationCount": 0,
+                                                        "notificationsCurrentPage": 1,
+                                                        "notificationsHasMore": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "notifications"
                                                     }
                                                 }
                                             ],
@@ -248,21 +257,12 @@
                                                     "params": {
                                                         "method": "PATCH"
                                                     },
-                                                    "onSuccess": [
-                                                        {
-                                                            "handler": "refetchDataSource",
-                                                            "params": {
-                                                                "dataSourceId": "notification_unread_count"
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "setState",
-                                                            "params": {
-                                                                "target": "global",
-                                                                "notificationCount": "{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"
-                                                            }
+                                                    "onSuccess": {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "notification_unread_count"
                                                         }
-                                                    ],
+                                                    },
                                                     "onError": {
                                                         "handler": "toast",
                                                         "params": {
@@ -416,14 +416,6 @@
                                                                             "handler": "refetchDataSource",
                                                                             "params": {
                                                                                 "dataSourceId": "notification_unread_count"
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            "handler": "setState",
-                                                                            "if": "{{!notification.read_at}}",
-                                                                            "params": {
-                                                                                "target": "global",
-                                                                                "notificationCount": "{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"
                                                                             }
                                                                         }
                                                                     ],

@@ -289,7 +289,7 @@
             </on>
           </tab-navigation>
         </div>
-        <tab-navigation-scroll data-type="composite" data-ref="sub_tab_navigation" data-if="{{(_global.activeBoardSettingsTab || query.tab || 'general') === 'basic_defaults'}}" class="board:bg-white board:dark:bg-gray-800 board:flex board:gap-1 board:px-6" sectionIdPrefix="" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollSpyOffset="180" :scrollOffset="180">
+        <tab-navigation-scroll data-type="composite" data-ref="sub_tab_navigation" data-if="{{(_global.activeBoardSettingsTab || query.tab || 'general') === 'basic_defaults'}}" class="board:bg-white board:dark:bg-gray-800 board:flex board:flex-wrap board:gap-1 board:px-6" sectionIdPrefix="" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollSpyOffset="180" :scrollOffset="180">
           <responsive on="640-1023" class-merge="board:px-8"/>
           <responsive on="1024-" class-merge="board:px-10"/>
           <prop name="tabs">
@@ -306,7 +306,8 @@
           </prop>
         </tab-navigation-scroll>
       </div>
-      <div data-ref="tab_content" class="board-tab-content">
+      <!-- 저장 요청이 도는 동안 탭 본문을 잠근다(inert) — 응답 처리가 요청을 보낼 때의 폼을 기준으로 다시 쓰여, 그 사이 고친 칸이 조용히 옛값으로 돌아가고 저장 단추도 꺼졌다 -->
+      <div data-ref="tab_content" inert="{{_local.isSaving === true}}" class="board-tab-content">
         <div data-ref="validation_error" data-if="{{_local.errors}}" class="board-alert-danger board:items-start board:mb-6">
           <div class="board:flex board:items-start board:gap-3">
             <icon name="triangle-exclamation" class="board:text-xl board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"/>
@@ -357,8 +358,8 @@
                 <set-state target="local" :isSaving="true" :errors="null"/>
                 <api-call target="/api/modules/sirsoft-board/admin/settings" :auth_required="true" method="PUT" body="{{(function() { const tab = _global.activeBoardSettingsTab || query.tab || 'general'; const form = _local.form || {}; if (tab === 'general') { return { _tab: 'general', display: form.display || {}, attachment_settings: form.attachment_settings || {} }; } if (tab === 'privacy_retention') { return { _tab: 'privacy_retention', privacy_retention: form.privacy_retention || {} }; } if (tab === 'report_policy') { return { _tab: 'report_policy', report_policy: form.report_policy || {}, spam_security: form.spam_security || {}, report_permissions: form.report_permissions || {} }; } if (tab === 'spam_security') { return { _tab: 'spam_security', spam_security: form.spam_security || {} }; } if (tab === 'seo') { return { _tab: 'seo', seo: form.seo || {} }; } if (tab === 'notification_definitions') { return { _tab: 'notifications', notifications: { channels: form.notifications?.channels || [] } }; } return { _tab: 'basic_defaults', basic_defaults: form.basic_defaults || {}, notifications: form.notifications || {} }; })()}}">
                   <success>
-                    <set-state target="local" :isSaving="false" :hasChanges="false"/>
-                    <refetch-data-source dataSourceId="settings"/>
+                    <!-- 저장 뒤 설정(settings)은 다시 받지 않는다 — 도착한 값(initLocal)이 폼을 통째로 덮어, 그 사이 고친 칸이 사라지고 다음 저장이 앞서 저장한 구획을 옛값으로 되돌렸다. 폼은 이미 저장한 값이므로 서버가 저장하며 바꾼 반응 유형(번호·지워진 유형)만 응답에서 옮긴다 — 번호 없이 다시 보내면 서버가 새 유형으로 보고 지웠다 만든다  -->
+                    <set-state target="local" :isSaving="false" :hasChanges="false" form.basic_defaults.reaction_types="{{response.data?.basic_defaults?.reaction_types ?? _local.form?.basic_defaults?.reaction_types}}" form.basic_defaults.active_reaction_types="{{response.data?.basic_defaults?.active_reaction_types ?? _local.form?.basic_defaults?.active_reaction_types}}"/>
                     <refetch-data-source dataSourceId="boards_list"/>
                     <refetch-data-source dataSourceId="roles"/>
                     <refetch-data-source dataSourceId="board_types"/>

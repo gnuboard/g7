@@ -51,6 +51,20 @@ describe('마이페이지 쿠폰함', () => {
     expect(evaluate(dday.if, ctx({ expires_in_days: 3 }, 'used'))).toBe(false);
   });
 
+  // @scenario case=mypage_coupons_tabs
+  // @effects coupon_box_upcoming_tab
+  it('사용 시작일 전 쿠폰은 「사용예정」 탭으로 나뉘고 시작일을 보인다', () => {
+    const tab = collect(list, (n) => refOf(n) === 'coupon_tab_upcoming')[0];
+    const nav = collect(tab, (n) => n.handler === 'navigate')[0];
+    expect(nav.params.query).toMatchObject({ status: 'upcoming' });
+    const source = collect(page, (n) => n.type === 'api' && n.id === 'user_coupons')[0];
+    expect(evaluate(source.params.status, { query: { status: 'upcoming' } })).toBe('upcoming');
+    expect(evaluate(source.params.status, { query: { status: 'bogus' } })).toBe('available');
+    const starts = collect(list, (n) => refOf(n).startsWith('coupon_starts_'))[0];
+    expect(evaluate(starts.if, { issue: { starts_at: '2026-12-27 00:00' } })).toBe(true);
+    expect(evaluate(starts.if, { issue: { starts_at: null } })).toBe(false);
+  });
+
   // @scenario case=mypage_coupons_empty
   // @effects coupon_box_empty_links_zone
   it('빈 목록은 안내와 함께 사용 가능 탭에서 쿠폰존 링크를 준다', () => {

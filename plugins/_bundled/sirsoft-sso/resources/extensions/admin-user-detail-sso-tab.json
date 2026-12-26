@@ -148,7 +148,7 @@
                                                             "props": {
                                                                 "className": "sso:text-sm sso:font-semibold sso:text-gray-900 sso:dark:text-white"
                                                             },
-                                                            "text": "{{account.idp?.label ?? '-'}}"
+                                                            "text": "{{raw:account.idp?.label ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -398,7 +398,7 @@
                                                                                 "data-label": "$t:sirsoft-sso.admin.user_tab.attribute_idp",
                                                                                 "className": "sso:py-2 sso:pr-3 sso:whitespace-nowrap sso-text-muted"
                                                                             },
-                                                                            "text": "{{attribute.idp_label}}"
+                                                                            "text": "{{raw:attribute.idp_label}}"
                                                                         }
                                                                     ]
                                                                 }

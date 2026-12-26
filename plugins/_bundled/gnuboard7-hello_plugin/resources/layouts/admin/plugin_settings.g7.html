@@ -30,7 +30,8 @@
         <icon name="lock" class="helloplugin-alert__icon"/>
         <span class="helloplugin-alert__text">$t:gnuboard7-hello_plugin.plugin_read_only</span>
       </div>
-      <div data-ref="settings_form" class="helloplugin-card">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="settings_form" inert="{{_local.isSaving === true}}" class="helloplugin-card">
         <div data-ref="settings_fields" class="helloplugin-card__body">
           <div data-ref="field_log_enabled" class="helloplugin-field">
             <input type="checkbox" id="hello_plugin_log_enabled" name="log_enabled" class="helloplugin-checkbox" disabled="{{_computed.isPluginReadOnly}}"/>
@@ -55,9 +56,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

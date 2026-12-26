@@ -9,7 +9,7 @@
         <span class="ecommerce-form-label"><span>$t:sirsoft-ecommerce.admin.product_label.form.name</span><span aria-hidden="true" class="ecommerce:ml-1 ecommerce:text-red-600 ecommerce:dark:text-red-400">*</span></span>
         <div class="ecommerce:flex ecommerce:items-end ecommerce:gap-3">
           <div class="ecommerce:min-w-0 ecommerce:flex-1">
-            <multilingual-input data-type="composite" name="product_label_name" ariaLabel="$t:sirsoft-ecommerce.admin.product_label.form.name" value="{{_global.productLabelForm?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="50" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_label.form.name_placeholder">
+            <multilingual-input data-type="composite" name="product_label_name" ariaLabel="$t:sirsoft-ecommerce.admin.product_label.form.name" value="{{raw:_global.productLabelForm?.name ?? {}}}" layout="tabs" inputType="text" :maxLength="50" :required="true" :autoBinding="false" placeholder="$t:sirsoft-ecommerce.admin.product_label.form.name_placeholder">
               <on type="change">
                 <!-- 라벨 이름(다국어 한 덩어리) -->
                 <set-state target="global" productLabelForm.name="{{$event.target.value}}"/>
@@ -18,7 +18,7 @@
           </div>
           <!-- 미리보기 칩 — 사용자 화면 뱃지와 같은 규칙: 운영자 색은 바탕에만, 글자색은 계산 -->
           <div data-ref="product_label_preview" class="ecommerce:max-w-[10rem] ecommerce:shrink-0 ecommerce:pb-2">
-            <badge data-type="composite" size="md" customColor="{{(_global.productLabelForm?.color ?? '').startsWith('#') &amp;&amp; (_global.productLabelForm?.color ?? '').length === 7 ? _global.productLabelForm.color : '#6B7280'}}">{{$localized(_global.productLabelForm?.name) || $t('sirsoft-ecommerce.admin.product_label.form.preview')}}</badge>
+            <badge data-type="composite" size="md" customColor="{{(_global.productLabelForm?.color ?? '').startsWith('#') &amp;&amp; (_global.productLabelForm?.color ?? '').length === 7 ? _global.productLabelForm.color : '#6B7280'}}">{{raw:$localized(_global.productLabelForm?.name) || $t('sirsoft-ecommerce.admin.product_label.form.preview')}}</badge>
           </div>
         </div>
         <p data-ref="product_label_name_error" data-if="{{!!Object.entries(_global.productLabelFormErrors ?? {}).find(e =&gt; e[0] === 'name' || e[0].startsWith('name.'))}}" role="alert" class="ecommerce-form-error-xs">{{Object.entries(_global.productLabelFormErrors ?? {}).find(e =&gt; e[0] === 'name' || e[0].startsWith('name.'))?.[1]?.[0] ?? ''}}</p>
@@ -43,7 +43,7 @@
       </div>
       <div data-ref="product_label_field_slug">
         <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product_label.form.slug</span>
-        <input type="text" name="product_label_slug" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_label.form.slug" value="{{_global.productLabelForm?.slug ?? ''}}" placeholder="new-arrival" :maxLength="100" class="{{_global.productLabelFormErrors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}">
+        <input type="text" name="product_label_slug" :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.product_label.form.slug" value="{{raw:_global.productLabelForm?.slug ?? ''}}" placeholder="new-arrival" :maxLength="100" class="{{_global.productLabelFormErrors?.slug ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}">
           <on type="change">
             <!-- 주소 이름 — 형식·중복 검사는 저장할 때 서버가 한다 -->
             <set-state target="global" productLabelForm.slug="{{$event.target.value}}"/>

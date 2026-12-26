@@ -951,7 +951,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate"
                                                                             },
-                                                                            "text": "{{review?.product_name ?? ''}}"
+                                                                            "text": "{{raw:review?.product_name ?? ''}}"
                                                                         },
                                                                         {
                                                                             "id": "latest_review_rating_{{i}}",
@@ -1109,7 +1109,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-slate-900 ecommerce:dark:text-white ecommerce:truncate"
                                                                     },
-                                                                    "text": "{{inquiry?.product_name ?? ''}}"
+                                                                    "text": "{{raw:inquiry?.product_name ?? ''}}"
                                                                 },
                                                                 {
                                                                     "id": "pending_inquiry_meta_{{i}}",
@@ -1265,7 +1265,7 @@
                                                                             "type": "composite",
                                                                             "name": "GradeEmblem",
                                                                             "props": {
-                                                                                "name": "{{g.localized_name}}",
+                                                                                "name": "{{raw:g.localized_name}}",
                                                                                 "color": "{{g.badge_color}}",
                                                                                 "iconSpec": "{{g.badge_icon}}",
                                                                                 "size": "sm",
@@ -1806,7 +1806,7 @@
                                                                                 "href": "/admin/ecommerce/promotion-coupons/{{coupon.id}}/edit",
                                                                                 "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate ecommerce:text-sm ecommerce:text-slate-700 ecommerce:hover:text-slate-900 ecommerce:dark:text-slate-300 ecommerce:dark:hover:text-white"
                                                                             },
-                                                                            "text": "{{coupon.name}}"
+                                                                            "text": "{{raw:coupon.name}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",

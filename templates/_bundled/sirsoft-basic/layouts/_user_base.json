@@ -571,7 +571,7 @@
                                     "if": "{{_global.currentUser?.uuid}}",
                                     "actions": [
                                         {
-                                            "comment": "드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 배지만 다시 받고 목록은 그대로 둔다.",
+                                            "comment": "드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 목록도 처음부터 다시 받는다(데스크톱과 같다) — 그대로 두면 다음에 열 때 읽은 알림이 안 읽은 것으로 보인다.",
                                             "event": "onClose",
                                             "handler": "sequence",
                                             "actions": [
@@ -586,12 +586,29 @@
                                                             "ids": "{{$args[0]}}"
                                                         }
                                                     },
-                                                    "onSuccess": {
-                                                        "handler": "refetchDataSource",
-                                                        "params": {
-                                                            "dataSourceId": "notification_unread_count"
+                                                    "onSuccess": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "global",
+                                                                "notificationsCurrentPage": 1,
+                                                                "notificationsHasMore": null,
+                                                                "notificationsLoadingMore": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "refetchDataSource",
+                                                            "params": {
+                                                                "dataSourceId": "notifications"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "refetchDataSource",
+                                                            "params": {
+                                                                "dataSourceId": "notification_unread_count"
+                                                            }
                                                         }
-                                                    },
+                                                    ],
                                                     "onError": {
                                                         "handler": "toast",
                                                         "params": {
@@ -2089,7 +2106,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 truncate"
                                                                     },
-                                                                    "text": "{{board.name}}"
+                                                                    "text": "{{raw:board.name}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -2693,7 +2710,7 @@
                                                                                             "props": {
                                                                                                 "className": "min-w-0 truncate"
                                                                                             },
-                                                                                            "text": "{{board.name}}"
+                                                                                            "text": "{{raw:board.name}}"
                                                                                         },
                                                                                         {
                                                                                             "type": "basic",

@@ -46,7 +46,7 @@ interface CouponIssueRepositoryInterface
      * 상태별로 분류하여 조회합니다.
      *
      * @param  int  $userId  사용자 ID
-     * @param  string|null  $status  필터 상태 (available, used, expired)
+     * @param  string|null  $status  필터 상태 (available, upcoming, used, expired)
      * @param  int  $perPage  페이지당 항목 수
      * @return LengthAwarePaginator 쿠폰함 페이지네이터
      */

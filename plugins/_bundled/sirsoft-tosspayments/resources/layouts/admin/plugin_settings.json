@@ -195,10 +195,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "test_mode_card",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -258,6 +260,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -434,6 +437,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -518,6 +522,15 @@
                                                             "className": "paytosspayments:focus:border-transparent paytosspayments:font-mono",
                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                         }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "if": "{{_local.errors?.live_client_key}}",
+                                                        "props": {
+                                                            "className": "pay-tosspayments-text-error-soft"
+                                                        },
+                                                        "text": "{{_local.errors?.live_client_key?.[0]}}"
                                                     }
                                                 ]
                                             }
@@ -602,6 +615,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -778,6 +792,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -1364,6 +1379,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700"
                         },
                         "children": [
@@ -1760,7 +1776,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false
                                                         }
                                                     },
@@ -1775,6 +1790,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     }
                                                 ],

@@ -234,7 +234,9 @@ describe('거래명세서', () => {
         expect(ev(partial.if, ctx({ orderStatement: { data: { ...data, partial_cancel_dates: [] } } }))).toBe(false);
         const tr = byId(statementLayout, 'order_statement_line_{{lineIdx}}');
         expect(ev(`{{${tr.iteration.source}}}`, c)).toHaveLength(1);
-        const cells = tr.children.map((td: Json) => ev(td.text, { ...c, line: data.lines[0] }));
+        // 옵션 칸에는 구매자가 직접 적은 글이 들어온다 — raw 로 내야 번역·식으로 풀리지 않는다(값 계산은 접두어를 떼고 잰다)
+        expect(tr.children[1].text.startsWith('{{raw:')).toBe(true);
+        const cells = tr.children.map((td: Json) => ev(td.text.replace('{{raw:', '{{'), { ...c, line: data.lines[0] }));
         expect(cells).toEqual(['셔츠', '-', '2', (12000).toLocaleString(), '-' + (3000).toLocaleString(), '0', (21000).toLocaleString(), 'sirsoft-ecommerce.admin.order_statement.tax_type.tax_free']);
         expect(ev(byId(statementLayout, 'order_statement_discounts').if, c)).toBe(true);
         expect(JSON.stringify(byId(statementLayout, 'order_statement_paid'))).toContain('totals?.paid');

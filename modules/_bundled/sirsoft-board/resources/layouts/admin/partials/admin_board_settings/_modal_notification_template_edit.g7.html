@@ -209,7 +209,7 @@
               <span>$t:sirsoft-board.admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="board-text-required">*</span>
             </label>
-            <input type="text" value="{{_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목 — 언어별 값 묶음을 통째로 다시 지으면서 지금 탭의 언어 자리만 바꾼다(그래야 다른 언어에 적어 둔 제목이 지워지지 않는다) -->
                 <set-state target="global" board_notification_template_form_modal.template.subject="{{Object.assign({}, _global.board_notification_template_form_modal?.template?.subject, {[_global.board_notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -266,7 +266,7 @@
           <div data-ref="board_template_variables_own" data-if="{{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="board:flex board:flex-wrap board:gap-2">
             <span data-each="v in {{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-1 board:bg-white board:dark:bg-gray-800 board:border board:border-gray-200 board:dark:border-gray-600 board:rounded board:text-gray-700 board:dark:text-gray-300">
               <span class="board:font-mono">{</span>
-              <span class="board:font-mono">{{v.key}}</span>
+              <span class="board:font-mono board:wrap-anywhere">{{v.key}}</span>
               <span class="board:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -286,7 +286,7 @@
             <div data-ref="board_template_variables_member_list" data-if="{{_global.board_notification_template_form_modal?.memberVariablesOpen === true}}" class="board:flex board:flex-wrap board:gap-2">
               <span data-each="mv in {{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-1 board:bg-white board:dark:bg-gray-800 board:border board:border-gray-200 board:dark:border-gray-600 board:rounded board:text-gray-700 board:dark:text-gray-300">
                 <span class="board:font-mono">{</span>
-                <span class="board:font-mono">{{mv.key}}</span>
+                <span class="board:font-mono board:wrap-anywhere">{{mv.key}}</span>
                 <span class="board:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

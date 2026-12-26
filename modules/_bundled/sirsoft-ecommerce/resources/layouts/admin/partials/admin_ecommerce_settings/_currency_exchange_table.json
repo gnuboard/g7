@@ -170,7 +170,7 @@
                                             "props": {
                                                 "name": "editingCurrency.name",
                                                 "ariaLabel": "$t:common.row_cell|row={{currency.code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.settings.language_currency.exchange_settings.currency_name')}}",
-                                                "value": "{{_local.editingCurrency?.name ?? {} }}",
+                                                "value": "{{raw:_local.editingCurrency?.name ?? {} }}",
                                                 "layout": "tabs",
                                                 "inputType": "text",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.settings.language_currency.exchange_settings.new_currency.name_placeholder",
@@ -198,6 +198,15 @@
                                                 "maxLength": "8",
                                                 "disabled": "{{_computed.isReadOnly}}"
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.symbol']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.symbol']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -355,6 +364,15 @@
                                                 "className": "ecommerce:w-24",
                                                 "disabled": "{{_computed.isReadOnly}}"
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.rounding_unit']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.rounding_unit']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -386,6 +404,15 @@
                                                     }
                                                 ]
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.rounding_method']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.rounding_method']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -406,6 +433,15 @@
                                                 "className": "ecommerce-input ecommerce:w-20 ecommerce:text-center",
                                                 "disabled": "{{_computed.isReadOnly}}"
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.decimal_places']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['language_currency.currencies.' + currency._idx + '.decimal_places']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -672,7 +708,7 @@
                                             "name": "MultilingualInput",
                                             "props": {
                                                 "name": "newCurrency.name",
-                                                "value": "{{_local.form?.newCurrency?.name ?? {} }}",
+                                                "value": "{{raw:_local.form?.newCurrency?.name ?? {} }}",
                                                 "layout": "tabs",
                                                 "inputType": "text",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.settings.language_currency.exchange_settings.new_currency.name_placeholder",

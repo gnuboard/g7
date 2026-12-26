@@ -13,12 +13,14 @@
         <li data-each="benefitCoupon in {{product.data?.coupon_applied ?? []}}" data-testid="product-coupon-price-row" class="flex items-baseline justify-between gap-2 text-xs text-gray-700 dark:text-gray-300">
           <span class="flex min-w-0 items-start gap-1 min-w-0 wrap-anywhere">
             <icon name="{{benefitCoupon.target_type === 'shipping_fee' ? 'truck' : (benefitCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{benefitCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (benefitCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-            <span class="min-w-0 wrap-anywhere">{{benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}</span>
+            <span class="min-w-0 wrap-anywhere">{{raw:benefitCoupon.name}}{{benefitCoupon.auto_applied ? ' (' + $t('shop.sale.coupon_applied_auto') + ')' : ''}}</span>
           </span>
           <span class="shrink-0">-{{benefitCoupon?.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? benefitCoupon?.discount_amount_formatted}}</span>
         </li>
       </ul>
       <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">$t:shop.sale.coupon_price_note</p>
+      <!-- 결제수단 조건 할인이 걸린 상품은 고른 결제수단에 따라 쿠폰 최소 주문금액을 못 채워 금액이 달라질 수 있다 -->
+      <p data-if="{{(product.data?.payment_prices ?? []).length > 0}}" data-testid="product-coupon-price-payment-note" class="mt-1 text-xs text-gray-600 dark:text-gray-400">$t:shop.sale.coupon_price_payment_note</p>
     </div>
     <!-- 적립 예정 — 가격과 따로 보인다. 비회원은 적립 대상이 아니라 0 이다 -->
     <div data-if="{{(product.data?.points_earning ?? 0) > 0}}" data-testid="product-points-earning" class="flex items-baseline justify-between gap-2 text-sm text-gray-700 dark:text-gray-300">

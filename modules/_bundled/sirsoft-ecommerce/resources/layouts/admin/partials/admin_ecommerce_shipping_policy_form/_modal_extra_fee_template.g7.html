@@ -174,7 +174,7 @@
                 <td/>
                 <td data-label="$t:sirsoft-ecommerce.admin.shipping_policy.modal_extra_fee.manage" class="ecommerce:text-center">
                   <div class="ecommerce-flex-center ecommerce:justify-center ecommerce:gap-1">
-                    <button type="button" class="ecommerce-btn-icon ecommerce:text-green-700 ecommerce:hover:text-green-700 ecommerce:dark:text-green-400 ecommerce:dark:hover:text-green-300" disabled="{{_global.isTemplateSaving || !($parent._local.templateForm.zipcode ?? '') || $parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_create !== true}}" aria-label="$t:common.save">
+                    <button :lockRepeatClick="true" type="button" class="ecommerce-btn-icon ecommerce:text-green-700 ecommerce:hover:text-green-700 ecommerce:dark:text-green-400 ecommerce:dark:hover:text-green-300" disabled="{{_global.isTemplateSaving || !($parent._local.templateForm.zipcode ?? '') || $parent._computed?.isReadOnly !== false || extra_fee_templates?.data?.abilities?.can_create !== true}}" aria-label="$t:common.save">
                       <on type="click">
                         <!-- 새 템플릿 저장 — 오류를 먼저 비우고 보낸다. 성공하면 입력 줄을 닫고 폼을
                           초깃값으로 되세운 뒤, 스크롤 상태를 처음으로 돌려 목록을 다시 부른다

@@ -1,0 +1,14 @@
+feature: 상품 상세 판매 상태 안내 — 상품을 받기 전에는 그리지 않는다
+
+description: |
+  아직 받지 않은 상품은 판매 상태가 없어 판매 중인 상품에도 「출시예정 상품입니다」가 잠깐 보였다.
+
+axes:
+  load: [pending, on_sale, not_on_sale]
+
+effects:
+  - product_status_banner_waits_for_product
+  - product_status_banner_only_when_not_purchasable   # 받은 뒤에는 판매 중이 아니거나 품절일 때만
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-detail-status-banner-loading.test.ts

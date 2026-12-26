@@ -262,6 +262,7 @@ class Plugin extends AbstractPlugin
     {
         return [
             Listeners\ValidateRedirectUrlSettingsListener::class,
+            Listeners\RequireLiveMerchantIdListener::class,
             Listeners\RegisterPgProviderListener::class,
             Listeners\RegisterTossPaymentMethodsListener::class,
             // 주문 결제수단 표시 라벨 — 토스 간편결제 주문을 「카카오페이 (토스페이먼츠)」 로 (sirsoft-ecommerce.order.filter_payment_method_display_label 필터)

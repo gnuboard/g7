@@ -32,7 +32,7 @@ const byId = (root: any, id: string) => findAll(root, (n) => n.id === id)[0];
 
 /** `{{ … }}` 식을 런타임과 같은 평가기로 계산한다 */
 function evalExpr(expr: string, ctx: Record<string, unknown>): any {
-  const body = expr.trim().replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expr.trim().replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   return evaluateSafeExpression(body, ctx as any);
 }
 

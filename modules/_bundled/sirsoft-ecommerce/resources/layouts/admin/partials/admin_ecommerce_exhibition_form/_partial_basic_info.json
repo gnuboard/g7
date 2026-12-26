@@ -199,7 +199,7 @@
                                 "className": "ecommerce:w-full",
                                 "value": "{{_local.form?.exhibition_category_id != null ? String(_local.form.exhibition_category_id) : ''}}",
                                 "disabled": "{{_computed.isReadOnly}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.no_category') }, ...((exhibitionCategories?.data ?? []).map(c => ({ value: String(c.id), label: ($localized(c.name) || c.name_localized || String(c.id)) + (c.is_active === false ? ' (' + $t('sirsoft-ecommerce.admin.exhibition.form.option.inactive') + ')' : '') })))]}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.exhibition.form.option.no_category') }, ...((exhibitionCategories?.data ?? []).map(c => ({ value: String(c.id), label: ($localized(c.name) || c.name_localized || String(c.id)) + (c.is_active === false ? ' (' + $t('sirsoft-ecommerce.admin.exhibition.form.option.inactive') + ')' : '') })))]}}"
                             }
                         },
                         {

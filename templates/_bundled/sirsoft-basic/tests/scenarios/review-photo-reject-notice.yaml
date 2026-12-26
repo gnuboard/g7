@@ -1,0 +1,14 @@
+feature: 후기 사진 — 업로더가 거절한 사유 안내
+
+description: |
+  후기 작성 창에서 사진을 최대 장수보다 많이 고르거나 너무 큰·빈 파일을 고르면 말없이 빠졌다(7.2.3 출시 실측 W6-D2).
+  다른 첨부 자리와 같이 업로더가 만든 사유를 그대로 알린다.
+
+axes:
+  surface: [all_user_uploaders, review_extension_point]
+
+effects:
+  - rejected_file_reason_is_shown
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/review-photo-reject-notice.test.ts

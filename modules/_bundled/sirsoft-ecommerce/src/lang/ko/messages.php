@@ -194,6 +194,8 @@ return [
         'has_issues' => '(발급된 쿠폰 :count건)',
 
         // 포맷팅 (Coupon 모델 accessor용)
+        'benefit_fixed_per_item_format' => '상품 1개당 :amount 할인',
+        'benefit_fixed_per_item_with_max_format' => '상품 1개당 :amount 할인 (최대 :max)',
         'benefit_fixed_format' => ':amount 할인',
         'benefit_fixed_with_max_format' => ':amount 할인 (최대 :max)',
         'benefit_rate_format' => ':rate% 할인',
@@ -2277,6 +2279,8 @@ return [
         'subscribed' => '시작 알림을 신청했어요.',
         'unsubscribed' => '시작 알림 신청을 취소했어요.',
     ],
+    'zero_price_discount_found' => '할인을 적용하면 판매가가 0이 되는 상품이 있습니다.',
+
     'member_grade' => [
         'fetched' => '회원등급 정보를 불러왔습니다.',
         'created' => '등급을 추가했습니다.',

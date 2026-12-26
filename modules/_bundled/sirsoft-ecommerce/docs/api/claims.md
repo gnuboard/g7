@@ -102,6 +102,8 @@
 404 와 500 도 같은 봉투(`success`/`message`)를 쓰며 `errors` 는 없다. 500 의 `message` 는 항상 고정
 문구이고 예외 원문·PG 원문은 담기지 않는다(원문은 서버 로그에만 남는다).
 
+즉시 취소 분기(`auto`)는 「결제 취소」 본인인증 정책(`sirsoft-ecommerce.payment.cancel`)이 켜져 있고 인증 전이면 `428`(`identity_verification_required`)이고 신청서도 남지 않는다. 비회원은 주문자 이메일로 인증한다. 관리자 [주문취소]의 「환불까지 한 번에」(`auto_advance_refund`)도 같다. 심사 분기(`request`)는 막지 않는다.
+
 취소·환불 신청(`refund-requests`)이 자동 전이 중 거절되면 `422` 다. 사유 키가 있는 거절(수량 잠금·상태
 자격 등)은 그 사유 문장이 `message` 이고, PG 가 환불을 거절한 경우는 `exceptions.order_cancel_failed`
 고정 문구다 — **PG 가 돌려준 원문(가맹점 설정·내부 코드)은 `errors.detail` 에도 싣지 않는다.** 회원·비회원
@@ -1969,6 +1971,8 @@ PG 가 승인한 직후 장부 확정이 실패하면 신청서는 `approved` �
 
 접수와 같은 트랜잭션에서 실행되는 자동 전이는 신청서가 함께 롤백되므로 표식 없이 critical 로그만 남습니다.
 
+「결제 취소」 본인인증 정책이 켜져 있고 유예가 지났으면 실행하지 않고 `428` 로 본인 확인을 요구합니다(1.5.0). 신청서 상태는 그대로이며, 확인을 마친 뒤 같은 요청을 다시 보내면 실행됩니다.
+
 #### 환불 계좌 게이트 (T2-D6)
 
 **계좌로 송금해야 끝나는 환불은 보낼 계좌가 있어야 실행됩니다.** 없으면 `422` 이고 오류 키는 `refund_bank` 입니다. 세 조건을 모두 만족할 때만 요구합니다.
@@ -2246,6 +2250,7 @@ HTTP/1.1 200
 | id | path | integer | 예 | — | 신청서 ID |
 | reason_code | body | string | 아니오 | max 50 | 사유 코드 (그 유형의 활성 사유, 고객에게 보이지 않는 판매자 귀책 사유 포함) |
 | reason_detail | body | string | 아니오 | max 1000 | 상세 사유 |
+| charge_method | body | string | 아니오 | `pay_on_request`, `pay_on_approval`, `deduct_from_refund` | 배송비 청구가 없던 신청의 사유를 고쳐 청구가 새로 생길 때의 청구 방식 (환경설정 `claim.allowed_charge_methods` 안의 값) |
 | redelivery_address | body | array | 아니오 | — | 교환 재발송지 객체 (국가는 바꿀 수 없다) |
 | redelivery_address.recipient_name | body | string | 아니오 | max 50 | 수령인 이름 |
 | redelivery_address.phone | body | string | 아니오 | max 20 | 전화번호 |

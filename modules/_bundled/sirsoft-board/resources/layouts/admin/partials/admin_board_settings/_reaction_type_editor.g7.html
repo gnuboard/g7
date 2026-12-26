@@ -71,7 +71,7 @@
               <span class="board:font-mono board-text-body">{{row.code}}</span>
             </td>
             <td class="board:px-4 board:py-2">
-              <multilingual-input data-type="composite" value="{{row.name ?? {}}}" ariaLabel="$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name.' + (_global.appConfig?.siteLocale ?? $locale ?? 'ko')]?.[0] ?? _local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}">
+              <multilingual-input data-type="composite" value="{{raw:row.name ?? {}}}" ariaLabel="$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name.' + (_global.appConfig?.siteLocale ?? $locale ?? 'ko')]?.[0] ?? _local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 기존 행 — 이름(언어별). -->
                   <set-state target="local" form.basic_defaults.reaction_types="{{(_local.form?.basic_defaults?.reaction_types ?? []).map((r, i) => i === row._idx ? {...r, name: $event.target.value} : r)}}" :hasChanges="true"/>
@@ -220,7 +220,7 @@
                 <span data-if="{{_local.reactionTypeFormErrors?.code === 'format'}}" class="board-form-error">$t:sirsoft-board.admin.settings.reaction_types.validation.code_format</span>
               </td>
               <td class="board:px-4 board:py-2 board:align-top">
-                <multilingual-input data-type="composite" value="{{_local.reactionTypeForm?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.settings.reaction_types.columns.name" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.reactionTypeFormErrors?.name ? '$t:sirsoft-board.admin.settings.reaction_types.validation.name_required' : ''}}" disabled="{{_computed.isReadOnly}}">
+                <multilingual-input data-type="composite" value="{{raw:_local.reactionTypeForm?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.settings.reaction_types.columns.name" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.reactionTypeFormErrors?.name ? '$t:sirsoft-board.admin.settings.reaction_types.validation.name_required' : ''}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
                     <!-- 유형 이름(언어별). 회원 화면의 반응 버튼 문구가 된다. -->
                     <set-state target="local" reactionTypeForm.name="{{$event.target.value}}"/>

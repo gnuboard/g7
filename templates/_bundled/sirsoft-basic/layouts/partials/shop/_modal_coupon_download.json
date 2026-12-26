@@ -76,10 +76,10 @@
             },
             "children": [
                 {
-                    "comment": "모두 받기 — 받지 않은 쿠폰이 하나라도 있을 때만. 상품 상세에서 연 창은 그 상품의 쿠폰 번호만 보내고,\n           주문서에서 연 창은 목록을 쪽 단위로 받아 오므로 번호 없이 보내 서버가 받을 수 있는 전부를 발급한다",
+                    "comment": "모두 받기 — 받지 않은 쿠폰이 하나라도 있을 때만. 상품 상세에서 연 창은 그 상품의 쿠폰 번호만 보내고,\n           주문서에서 연 창은 목록을 쪽 단위로 받아 오므로 번호 없이 보내 서버가 받을 수 있는 전부를 발급한다.\n           아직 부르지 않은 쪽에 남은 쿠폰은 서버가 센 receivable_count(주문서 목록에만 있음)로 안다",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{(_global.couponDownloadModal?.coupons?.data ?? []).some(c => !c.is_downloaded)}}",
+                    "if": "{{(_global.couponDownloadModal?.coupons?.data ?? []).some(c => !c.is_downloaded) || (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) > 0}}",
                     "props": {
                         "className": "flex justify-end mb-3"
                     },
@@ -116,7 +116,7 @@
                                                     "params": {
                                                         "target": "global",
                                                         "couponDownloadModal.downloadingAll": false,
-                                                        "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => (response.data?.results ?? []).some(r => r.coupon_id === c.coupon_id && (r.status === 'issued' || r.reason_code === 'already_downloaded')) ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"
+                                                        "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => (response.data?.results ?? []).some(r => r.coupon_id === c.coupon_id && (r.status === 'issued' || r.reason_code === 'already_downloaded')) ? Object.assign({}, c, { is_downloaded: true }) : c), receivable_count: Math.max(0, (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) - (response.data?.issued_count ?? 0)) })}}"
                                                     }
                                                 },
                                                 {
@@ -146,13 +146,24 @@
                                                                     "method": "PUT",
                                                                     "body": "{{_local.checkout ?? $parent._local.checkout}}"
                                                                 },
-                                                                "onSuccess": {
-                                                                    "handler": "updateDataSource",
-                                                                    "params": {
-                                                                        "dataSourceId": "checkoutData",
-                                                                        "data": "{{response}}"
+                                                                "onSuccess": [
+                                                                    {
+                                                                        "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                                        "handler": "toast",
+                                                                        "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                                        "params": {
+                                                                            "type": "warning",
+                                                                            "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "updateDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "checkoutData",
+                                                                            "data": "{{response}}"
+                                                                        }
                                                                     }
-                                                                },
+                                                                ],
                                                                 "onError": [
                                                                     {
                                                                         "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
@@ -353,7 +364,7 @@
                                                         "item_var": "gradeBadge"
                                                     },
                                                     "props": {
-                                                        "name": "{{gradeBadge.name}}",
+                                                        "name": "{{raw:gradeBadge.name}}",
                                                         "color": "{{gradeBadge.badge_color}}",
                                                         "iconSpec": "{{gradeBadge.badge_icon_spec}}",
                                                         "size": "xs"
@@ -376,7 +387,7 @@
                                             "props": {
                                                 "className": "text-sm font-medium text-gray-900 dark:text-white mb-1 line-clamp-1"
                                             },
-                                            "text": "{{coupon.localized_name ?? coupon.name}}"
+                                            "text": "{{raw:coupon.localized_name ?? coupon.name}}"
                                         },
                                         {
                                             "comment": "최소 주문 금액 — 선택 통화 환산 (A1-④, formatted 가 기호 포함)",
@@ -463,7 +474,7 @@
                                                                     "params": {
                                                                         "target": "global",
                                                                         "couponDownloadModal.downloadingCouponId": null,
-                                                                        "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c) })}}"
+                                                                        "couponDownloadModal.coupons": "{{Object.assign({}, _global.couponDownloadModal?.coupons, { data: (_global.couponDownloadModal?.coupons?.data ?? []).map(c => c.coupon_id === coupon.coupon_id ? Object.assign({}, c, { is_downloaded: true }) : c), receivable_count: Math.max(0, (_global.couponDownloadModal?.coupons?.receivable_count ?? 0) - 1) })}}"
                                                                     }
                                                                 },
                                                                 {
@@ -494,13 +505,24 @@
                                                                                     "method": "PUT",
                                                                                     "body": "{{_local.checkout ?? $parent._local.checkout}}"
                                                                                 },
-                                                                                "onSuccess": {
-                                                                                    "handler": "updateDataSource",
-                                                                                    "params": {
-                                                                                        "dataSourceId": "checkoutData",
-                                                                                        "data": "{{response}}"
+                                                                                "onSuccess": [
+                                                                                    {
+                                                                                        "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                                                        "handler": "toast",
+                                                                                        "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                                                        "params": {
+                                                                                            "type": "warning",
+                                                                                            "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                                                        }
+                                                                                    },
+                                                                                    {
+                                                                                        "handler": "updateDataSource",
+                                                                                        "params": {
+                                                                                            "dataSourceId": "checkoutData",
+                                                                                            "data": "{{response}}"
+                                                                                        }
                                                                                     }
-                                                                                },
+                                                                                ],
                                                                                 "onError": [
                                                                                     {
                                                                                         "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",

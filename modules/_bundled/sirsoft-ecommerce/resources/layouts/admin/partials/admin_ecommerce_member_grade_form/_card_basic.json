@@ -140,7 +140,7 @@
                                             "type": "composite",
                                             "name": "GradeEmblem",
                                             "props": {
-                                                "name": "{{$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}",
+                                                "name": "{{raw:$localized(_local.form?.name) || $t('sirsoft-ecommerce.admin.member_grade.form.preview')}}",
                                                 "color": "{{_local.form?.badge_color}}",
                                                 "iconSpec": "{{_local.form?.badge_icon_spec}}",
                                                 "size": "lg",

@@ -719,7 +719,8 @@
                     <td class="px-3 py-2 font-mono text-xs text-gray-700 dark:text-gray-300">{{row.queue}}</td>
                     <td data-testid="queue-status-pending" class="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300">{{row.pending_measurable ? String(row.pending ?? 0) : $t('admin.settings.drivers.queue.worker.status.not_measurable')}}</td>
                     <td data-testid="queue-status-heartbeat" class="px-3 py-2 text-gray-700 dark:text-gray-300">
-                      <span data-if="{{!!row.last_heartbeat_at}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale === 'ko'}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale !== 'ko'}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime('en')}}</span>
                       <span data-if="{{!row.last_heartbeat_at}}">$t:admin.settings.drivers.queue.worker.status.no_heartbeat_yet</span>
                     </td>
                     <td class="px-3 py-2">
@@ -754,7 +755,8 @@
                   <span class="inline-flex gap-1">
                     <span>$t:admin.settings.drivers.queue.worker.status.col.last_heartbeat</span>
                     <span data-testid="queue-status-heartbeat" class="font-medium text-gray-800 dark:text-gray-200">
-                      <span data-if="{{!!row.last_heartbeat_at}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale === 'ko'}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale !== 'ko'}}">{{row.last_heartbeat_at | relativeTime('en')}}</span>
                       <span data-if="{{!row.last_heartbeat_at}}">$t:admin.settings.drivers.queue.worker.status.no_heartbeat_yet</span>
                     </span>
                   </span>

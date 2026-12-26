@@ -69,6 +69,7 @@
             <set-state target="local" :hasChanges="true" form.attachment_settings.purge_retention_days="{{$event.target.value}}"/>
           </on>
         </input>
+        <span data-if="{{_local.errors?.['attachment_settings.purge_retention_days']}}" class="board-form-error">{{_local.errors?.['attachment_settings.purge_retention_days']?.[0] ?? ''}}</span>
       </div>
     </div>
   </div>

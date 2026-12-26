@@ -192,7 +192,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button type="button" disabled="{{_global.identity_policy_form_modal?.isSaving || ecommerceIdentityPolicies?.data?.abilities?.can_update !== true}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:font-medium ecommerce:bg-indigo-600 ecommerce:dark:bg-indigo-500 ecommerce:hover:bg-indigo-700 ecommerce:dark:hover:bg-indigo-600 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed ecommerce:text-white ecommerce:rounded-lg">
+      <button :lockRepeatClick="true" type="button" disabled="{{_global.identity_policy_form_modal?.isSaving || ecommerceIdentityPolicies?.data?.abilities?.can_update !== true}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:font-medium ecommerce:bg-indigo-600 ecommerce:dark:bg-indigo-500 ecommerce:hover:bg-indigo-700 ecommerce:dark:hover:bg-indigo-600 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed ecommerce:text-white ecommerce:rounded-lg">
         <on type="click">
           <!-- 저장. 만들기와 고치기가 같은 버튼을 쓰고 `isNew` 가 주소와 메서드를 가른다. 시작할 때 이전 오류를 함께 지우고, 성공하면 폼 자리를 통째로 비운 뒤 정책 목록을 다시 부른다. -->
           <sequence>

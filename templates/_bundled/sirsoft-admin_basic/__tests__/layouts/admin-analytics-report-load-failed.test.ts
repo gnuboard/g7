@@ -16,6 +16,9 @@ import grid from '../../layouts/partials/admin_analytics/_partial_report_grid.js
 import visitors from '../../layouts/admin_analytics_visitors.json';
 import realtime from '../../layouts/admin_analytics_realtime.json';
 import patterns from '../../layouts/admin_analytics_patterns.json';
+import visitorDetail from '../../layouts/admin_analytics_visitor_detail.json';
+import diagnostics from '../../layouts/admin_analytics_diagnostics.json';
+import privacyRequests from '../../layouts/admin_analytics_privacy_requests.json';
 
 function findAll(node: unknown, pred: (n: any) => boolean, out: any[] = []): any[] {
     if (Array.isArray(node)) { node.forEach((n) => findAll(n, pred, out)); return out; }
@@ -76,4 +79,26 @@ describe('통계 리포트 — 불러오기 실패 표시', () => {
             for (const e of emptyBits) expect(String(e.if ?? '') + String(e.props?.emptyMessage ?? '')).toContain('unavailable');
         },
     );
+
+    // 같은 결함이 남아 있던 세 화면 (2026-12-25 실측) — 정보주체 요청은 처리할 기록이 없다고 잘못 읽을 수 있었다
+    // @scenario area=detail
+    // @effects analytics_report_failure_is_not_shown_as_empty
+    it.each([
+        ['visitor_detail', visitorDetail, 'analytics_visitor', ['detail_grid']],
+        ['privacy_requests', privacyRequests, 'analytics_subjects', ['subjects_empty', 'results_summary']],
+        ['diagnostics', diagnostics, 'analytics_diagnostics', ['status_cards', 'exclusions_card']],
+        ['diagnostics', diagnostics, 'analytics_archive_runs', ['archive_runs_grid']],
+        ['diagnostics', diagnostics, 'analytics_collect_failures', ['collect_failures_grid']],
+    ] as const)('%s: 실패면 다시 시도 카드만, 빈 안내·기본값은 숨긴다', (_n, layout: any, id, hiddenRefs) => {
+        const src = (layout.data_sources ?? []).find((d: any) => d.id === id);
+        expect(src?.fallback?.unavailable).toBe(true);
+        const failed = findAll(layout, (n) => String(n.if ?? '') === `{{${id}?.unavailable === true}}`);
+        expect(failed.length).toBe(1);
+        expect(findAll(failed, (n) => n.handler === 'refetchDataSource' && n.params?.dataSourceId === id).length).toBe(1);
+        for (const ref of hiddenRefs) {
+            const nodes = findAll(layout, (n) => n.id === ref);
+            expect(nodes.length, ref).toBe(1);
+            expect(String(nodes[0].if ?? ''), ref).toMatch(new RegExp(`${id}\\??\\.unavailable !== true`));
+        }
+    });
 });

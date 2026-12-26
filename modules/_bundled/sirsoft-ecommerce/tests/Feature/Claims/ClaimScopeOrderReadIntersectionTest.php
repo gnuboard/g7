@@ -272,6 +272,40 @@ class ClaimScopeOrderReadIntersectionTest extends ModuleTestCase
     }
 
     /**
+     * 환불 실행 권한만 「본인만」 인 운영자는 남의 주문 신청서를 열 수 있어도 [환불하기]가 미리 잠기는지 검증합니다.
+     *
+     * 수정 전: 상세의 능력 값이 권한 보유만 봐 단추가 켜진 채였고, 누르면 403 이었다.
+     *
+     * @scenario order_read_scope=all, claim_scope=self, surface=abilities
+     *
+     * @effects claim_detail_abilities_follow_the_permission_scope
+     *
+     * @return void 반환값 없음
+     */
+    public function test_detail_abilities_follow_the_execute_refund_scope(): void
+    {
+        $admin = $this->operator(null, null);
+        [$foreignOrder, $foreign] = $this->approvedRefundOwnedBy($this->customer->id);
+        [$ownOrder, $own] = $this->approvedRefundOwnedBy($admin->id);
+        $permission = Permission::where('identifier', 'sirsoft-ecommerce.claims.execute-refund')->firstOrFail();
+        $admin->roles()->first()->permissions()->syncWithoutDetaching([$permission->id => ['scope_type' => ScopeType::Self]]);
+        $this->clearPermissionCache();
+
+        $this->actingAs($admin)->getJson($this->base()."/refunds/{$foreign->id}")
+            ->assertOk()
+            ->assertJsonPath('data.abilities.can_execute_refund', false)
+            ->assertJsonPath('data.abilities.can_update_status', true);
+        $this->actingAs($admin)->postJson($this->base()."/refunds/{$foreign->id}/execute")->assertForbidden();
+        $this->actingAs($admin)->getJson($this->base()."/orders/{$foreignOrder->order_number}")
+            ->assertOk()->assertJsonPath('data.abilities.can_execute_refund', false);
+
+        $this->actingAs($admin)->getJson($this->base()."/refunds/{$own->id}")
+            ->assertOk()->assertJsonPath('data.abilities.can_execute_refund', true);
+        $this->actingAs($admin)->getJson($this->base()."/orders/{$ownOrder->order_number}")
+            ->assertOk()->assertJsonPath('data.abilities.can_execute_refund', true);
+    }
+
+    /**
      * 주문 조회 「본인만」 + 클레임 「전체」 운영자의 일괄 전이에 범위 밖 신청서가 섞이면 전량 거절되는지 검증합니다.
      *
      * 수정 전: 일괄 가드가 클레임 권한 범위(전체)만 보고 건너뛰어 남의 주문 신청서까지 보류된다.
@@ -322,6 +356,11 @@ class ClaimScopeOrderReadIntersectionTest extends ModuleTestCase
             ->getJson($this->base()."/orders/{$foreignOrder->id}/cancellable-amount?refund_id={$foreignRefund->id}")
             ->assertForbidden();
         $this->actingAs($admin)->getJson($this->base()."/orders/{$foreignOrder->id}/claims/request-context")->assertForbidden();
+        // 환불 예상금액도 남의 주문의 결제·환불 금액을 싣는다
+        $estimate = fn (Order $order): array => ['items' => [['order_option_id' => $order->options->first()->id, 'cancel_quantity' => 1]]];
+        $this->actingAs($admin)
+            ->postJson($this->base()."/orders/{$foreignOrder->id}/estimate-refund", $estimate($foreignOrder))
+            ->assertForbidden();
 
         // 대조군 — 자기 주문은 그대로 열린다.
         $this->actingAs($admin)->getJson($this->base()."/orders/{$ownOrder->id}/claims")->assertOk();
@@ -329,6 +368,9 @@ class ClaimScopeOrderReadIntersectionTest extends ModuleTestCase
             ->getJson($this->base()."/orders/{$ownOrder->id}/cancellable-amount?refund_id={$ownRefund->id}")
             ->assertOk();
         $this->actingAs($admin)->getJson($this->base()."/orders/{$ownOrder->id}/claims/request-context")->assertOk();
+        $this->assertNotSame(403, $this->actingAs($admin)
+            ->postJson($this->base()."/orders/{$ownOrder->id}/estimate-refund", $estimate($ownOrder))
+            ->status());
     }
 
     /**

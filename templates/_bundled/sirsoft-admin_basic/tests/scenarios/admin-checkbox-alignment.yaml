@@ -4,12 +4,14 @@ description: |
   이름이 접혀도 체크박스가 첫 줄에 서고, 검색 편집 체크박스가 조건 이름과 높이가 맞는다.
 
 axes:
-  case: [filter_edit_checkbox, wrapping_label, notice_icon]
+  case: [filter_edit_checkbox, wrapping_label, notice_icon, admin_notification_variable_chips_wrap]
 
 effects:
   - filter_edit_checkbox_on_label_line
   - wrapping_label_checkbox_on_first_line
   - notice_icon_on_first_line
+  - admin_notification_variable_chips_wrap_on_narrow_screen  # 긴 알림 변수 이름이 휴대폰 폭에서 화면을 밀지 않는다
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-checkbox-alignment.test.ts
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/notification-variable-chip-wrap.test.ts

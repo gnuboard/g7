@@ -48,7 +48,8 @@ e2e:allow 표시 방식 선택지 번역·의미 클래스 위치 교정 — 구
           </div>
         </div>
       </div>
-      <div data-ref="settings_form" class="daumpostcode:mt-6 daumpostcode:bg-white daumpostcode:dark:bg-gray-800 daumpostcode:rounded-lg daumpostcode:shadow-sm daumpostcode:border daumpostcode:border-gray-200 daumpostcode:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="settings_form" inert="{{_local.isSaving === true}}" class="daumpostcode:mt-6 daumpostcode:bg-white daumpostcode:dark:bg-gray-800 daumpostcode:rounded-lg daumpostcode:shadow-sm daumpostcode:border daumpostcode:border-gray-200 daumpostcode:dark:border-gray-700">
         <div data-ref="settings_fields" class="daumpostcode:p-6 daumpostcode:space-y-6">
           <!-- 표시 방식은 기기별로 고른다(1.2.0) — 기기는 클릭 시점 화면 폭으로 가른다(1023px 이하 = 모바일·태블릿) -->
           <div data-ref="field_display_mode_pc" class="daumpostcode:grid daumpostcode:grid-cols-1 daumpostcode:gap-4 daumpostcode:items-start">
@@ -153,9 +154,11 @@ e2e:allow 표시 방식 선택지 번역·의미 클래스 위치 교정 — 구
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

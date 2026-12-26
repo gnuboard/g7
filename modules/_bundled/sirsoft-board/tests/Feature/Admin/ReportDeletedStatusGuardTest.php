@@ -212,4 +212,38 @@ class ReportDeletedStatusGuardTest extends ModuleTestCase
             'processed_by' => $this->admin->id,
         ]);
     }
+
+    /**
+     * 일괄 변경은 이미 그 상태인 신고를 건너뛰어, 처리 건수·처리자·이력이 확인 창의 안내와 같다.
+     *
+     * @scenario endpoint=bulk_update_status, input=same_status_mixed
+     *
+     * @effects bulk_skips_reports_already_in_target_status
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bulk_skips_reports_already_in_target_status(): void
+    {
+        $same = Report::factory()->create(['board_id' => $this->board->id, 'status' => ReportStatus::Review, 'process_histories' => []]);
+        $other = Report::factory()->create(['board_id' => $this->board->id, 'status' => ReportStatus::Pending, 'process_histories' => []]);
+        $before = $same->fresh()->only(['processed_by', 'processed_at', 'process_histories']);
+
+        $response = $this->actingAs($this->admin)
+            ->patchJson('/api/modules/sirsoft-board/admin/reports/bulk-status', [
+                'ids' => [$same->id, $other->id],
+                'status' => 'review',
+            ])
+            ->assertOk();
+
+        $this->assertStringContainsString('1', $response->json('message'));
+        $this->assertStringNotContainsString('2', $response->json('message'));
+        $this->assertEquals($before, $same->fresh()->only(['processed_by', 'processed_at', 'process_histories']));
+        $this->assertSame(ReportStatus::Review, $other->fresh()->status);
+        $this->assertCount(1, $other->fresh()->process_histories);
+        // 활동 기록도 실제로 바뀐 신고에만 남는다
+        $this->assertSame([$other->id], DB::table('activity_logs')
+            ->where('action', 'report.bulk_update_status')
+            ->whereIn('loggable_id', [$same->id, $other->id])
+            ->pluck('loggable_id')->map(fn ($id) => (int) $id)->all());
+    }
 }

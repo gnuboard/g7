@@ -261,7 +261,7 @@
                         "type": "composite",
                         "name": "DataGrid",
                         "props": {
-                            "data": "{{stats?.data?.rows ?? []}}",
+                            "data": "{{raw:stats?.data?.rows ?? []}}",
                             "pagination": false,
                             "idField": "provider_key",
                             "selectable": false,
@@ -278,7 +278,7 @@
                                             "props": {
                                                 "className": "sl-text-body sl:whitespace-nowrap"
                                             },
-                                            "text": "{{row.label}}"
+                                            "text": "{{raw:row.label}}"
                                         }
                                     ]
                                 },

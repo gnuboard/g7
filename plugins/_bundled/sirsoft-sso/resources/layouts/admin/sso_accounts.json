@@ -415,7 +415,7 @@
                                                         "props": {
                                                             "value": "{{idp.id}}"
                                                         },
-                                                        "text": "{{idp.label}}"
+                                                        "text": "{{raw:idp.label}}"
                                                     }
                                                 ]
                                             }
@@ -1102,6 +1102,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "sso-btn sso-btn-primary sso:text-sm",
                                             "disabled": "{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}"
@@ -1371,7 +1372,7 @@
                                         "props": {
                                             "value": "{{idp.id}}"
                                         },
-                                        "text": "{{idp.label}}"
+                                        "text": "{{raw:idp.label}}"
                                     }
                                 ]
                             },
@@ -1643,7 +1644,7 @@
                                 ],
                                 "props": {
                                     "aria-label": "$t:common.per_page",
-                                    "className": "sso:w-32 sso:text-sm",
+                                    "className": "sso:w-36 sso:text-sm",
                                     "value": "{{query.per_page || '20'}}",
                                     "options": [
                                         {
@@ -1838,7 +1839,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-800 sso:dark:text-gray-200"
                                             },
-                                            "text": "{{row.idp?.label ?? '-'}}"
+                                            "text": "{{raw:row.idp?.label ?? '-'}}"
                                         }
                                     ]
                                 },

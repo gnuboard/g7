@@ -542,7 +542,11 @@ describe('표시 이름 구획 — 저장', () => {
 
     const clears = success.find((a: Json) => a.handler === 'setState' && a.params.target === 'local');
     expect(clears.params.hasChanges).toBe(false);
-    expect(clears.params.isSaving).toBe(false);
+    // 저장 중 잠금은 서버 값을 다시 받은 뒤에 푼다 — 먼저 풀면 그 사이 고친 칸을 다시 받은 값이 덮는다
+    const refetchAt = success.findIndex((a: Json) => a.handler === 'refetchDataSource' && a.params.dataSourceId === 'settings');
+    const unlockAt = success.findIndex((a: Json) => a.handler === 'setState' && a.params.isSaving === false);
+    expect(refetchAt).toBeGreaterThan(-1);
+    expect(unlockAt).toBeGreaterThan(refetchAt);
 
     const refetched = success.filter((a: Json) => a.handler === 'refetchDataSource');
     // 설정 폼은 서버 값으로 되맞춘다(체크해 둔 지시 값도 이때 사라진다)

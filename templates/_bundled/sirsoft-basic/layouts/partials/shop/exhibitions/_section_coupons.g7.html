@@ -14,7 +14,7 @@
         <!-- 받는 중 -->
         <button data-if="{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) &amp;&amp; _local.downloadingId === coupon.coupon_id}}" type="button" :disabled="true" class="w-full py-2 text-sm font-medium text-blue-400 dark:text-blue-500 bg-blue-50 dark:bg-blue-900/20 rounded-md cursor-not-allowed">$t:shop.coupon_download.downloading</button>
         <!-- 받기 -->
-        <button data-ref="exhibition_coupon_download_{{section.id}}_{{couponIdx}}" data-if="{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) &amp;&amp; _local.downloadingId !== coupon.coupon_id}}" type="button" aria-label="{{$t('shop.coupon_download.download_btn') + ' ' + (coupon.localized_name ?? '')}}" class="w-full py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-500 hover:bg-blue-700 dark:hover:bg-blue-600 rounded-md transition-colors">
+        <button data-ref="exhibition_coupon_download_{{section.id}}_{{couponIdx}}" data-if="{{!(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) &amp;&amp; _local.downloadingId !== coupon.coupon_id}}" type="button" aria-label="{{raw:$t('shop.coupon_download.download_btn') + ' ' + (coupon.localized_name ?? '')}}" class="w-full py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 rounded-md transition-colors">
           <on type="click">
             <conditions>
               <when if="{{!_global.currentUser?.uuid}}">

@@ -326,7 +326,7 @@
                                                 "props": {
                                                     "className": "min-w-0 truncate"
                                                 },
-                                                "text": "{{cat?.name_localized}}"
+                                                "text": "{{raw:cat?.name_localized}}"
                                             }
                                         ]
                                     }

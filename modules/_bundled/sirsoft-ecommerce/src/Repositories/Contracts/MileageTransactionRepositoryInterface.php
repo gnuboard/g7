@@ -395,6 +395,25 @@ interface MileageTransactionRepositoryInterface
     public function updateExpiry(MileageTransaction $lot, Carbon $expiresAt): void;
 
     /**
+     * 소멸 예정 알림을 아직 보내지 않은 적립건을 만료일 순으로 조회합니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  string  $currency  통화 코드
+     * @param  Carbon  $from  만료일 하한 (포함)
+     * @param  Carbon  $to  만료일 상한 (포함)
+     * @return Collection<int, MileageTransaction> 적립건 컬렉션 (id·remaining_amount·expires_at)
+     */
+    public function getUnnotifiedExpiringLots(int $userId, string $currency, Carbon $from, Carbon $to): Collection;
+
+    /**
+     * 적립건에 소멸 예정 알림을 보낸 시각을 적습니다.
+     *
+     * @param  array<int, int>  $lotIds  적립건 ID 목록
+     * @return int 표시한 건수
+     */
+    public function markExpiryNotified(array $lotIds): int;
+
+    /**
      * 회원의 거래 행에서 회원 연결만 끊습니다. (회원 완전 삭제 — 거래 기록은 보존, E3)
      *
      * @param  int  $userId  회원 ID

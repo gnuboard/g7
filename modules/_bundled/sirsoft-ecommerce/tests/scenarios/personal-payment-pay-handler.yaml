@@ -16,6 +16,7 @@ effects:
   - personal_payment_pay_dbank_refetch             # 무통장 입금 대기 응답이면 화면 데이터를 다시 읽는다
   - personal_payment_pay_full_mileage_refetch      # 마일리지 전액 완료면 결제창 없이 화면을 다시 읽는다
   - personal_payment_pay_4xx_inline                # 4xx 사유는 화면 안에 남긴다
+  - personal_payment_pay_bank_account_refetch      # 422 bank_account_not_available 면 고른 계좌를 비우고 다시 읽음
   - personal_payment_pay_amount_changed_refetch    # 409 amount_changed 면 다시 읽고 금액 바뀜 배너
   - personal_payment_pay_5xx_toast                 # 5xx 는 토스트로만
   - personal_payment_pay_guest_privacy_consent     # 비회원 동의 — 동의를 받는 화면만 두 키를 싣고, 422 동의 오류는 체크 아래 칸에 남기고 체크를 풀고 다시 읽는다

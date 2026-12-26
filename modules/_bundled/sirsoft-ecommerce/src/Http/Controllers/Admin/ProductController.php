@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Modules\Sirsoft\Ecommerce\Exceptions\OptionHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductImageUploadLimitException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductPriceRelationException;
@@ -253,6 +254,9 @@ class ProductController extends AdminBaseController
                 422,
                 $e->errors()
             );
+        } catch (OptionHasOrderHistoryException) {
+            // 주문 이력이 있는 옵션은 지울 수 없다 — 서버 오류가 아니라 고칠 수 있는 입력이므로 이유를 알린다
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.options.has_order_history', 422);
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {
@@ -661,6 +665,9 @@ class ProductController extends AdminBaseController
                 'messages.products.update_failed',
                 422
             );
+        } catch (OptionHasOrderHistoryException) {
+            // 주문 이력이 있는 옵션은 지울 수 없다 — 서버 오류가 아니라 고칠 수 있는 입력이므로 이유를 알린다
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.options.has_order_history', 422);
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {

@@ -1456,6 +1456,8 @@ return [
     'summary_more_errors' => '(외 :count개 오류)',
 
     // 검증 속성명 (validation.attributes)
+    'nothing_to_update' => '바꿀 내용이 없습니다.',
+
     'attributes' => [
         // 회원 활동 기록 기간 조회 (7.2.1)
         'date_from' => '시작일',

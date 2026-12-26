@@ -55,12 +55,14 @@ class BoardGroupController extends PublicBaseController
 
         $data = [
             ...(new PublicBoardGroupResource($resolved['group']))->resolve($request),
-            'boards' => $resolved['boards']->map(fn (Board $board) => [
+            'boards' => $resolved['boards']->values()->map(fn (Board $board, int $index) => [
                 'id' => $board->id,
                 'slug' => $board->slug,
                 'name' => $board->getLocalizedName(),
                 'description' => $board->getLocalizedDescription(),
-            ])->values()->all(),
+                // 최근 글 묶음에 드는 게시판인지 — 상한 밖 게시판을 화면이 「글 없음」으로 그리지 않게 한다
+                'recent_included' => $index < $this->groupService->groupMainBoardsMax(),
+            ])->all(),
         ];
 
         $data = HookManager::applyFilters('sirsoft-board.group.filter_public_result', $data, $resolved['group']);

@@ -234,7 +234,7 @@
                                                                 "thumbPreset": "sm",
                                                                 "loading": "lazy",
                                                                 "decoding": "async",
-                                                                "alt": "{{item.product_name ?? ''}}",
+                                                                "alt": "{{raw:item.product_name ?? ''}}",
                                                                 "className": "w-full h-full object-cover"
                                                             }
                                                         }
@@ -283,7 +283,7 @@
                                                                 "href": "{{item.product?.url ?? '/'}}",
                                                                 "className": "block text-xs font-medium text-muted mb-0.5 truncate max-w-full hover:underline hover:text-gray-700 dark:hover:text-gray-200 text-left"
                                                             },
-                                                            "text": "{{item.product_name ?? ''}}"
+                                                            "text": "{{raw:item.product_name ?? ''}}"
                                                         },
                                                         {
                                                             "comment": "상품명 (URL 없을 때) - 일반 텍스트",
@@ -293,7 +293,7 @@
                                                             "props": {
                                                                 "className": "block text-xs font-medium text-muted mb-0.5 truncate"
                                                             },
-                                                            "text": "{{item.product_name ?? ''}}"
+                                                            "text": "{{raw:item.product_name ?? ''}}"
                                                         },
                                                         {
                                                             "comment": "🔒 비공개 아이콘 + 분류태그 + 문의 제목",

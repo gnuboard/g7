@@ -767,6 +767,33 @@ class AutoPurchaseConfirmationTest extends ModuleTestCase
     }
 
     /**
+     * 확정 시각이 이미 지난 상품에는 예고를 보내지 않고, 그런 상품이 밀려 있어도 한도를 차지하지 않는다 (7.2.3 실측 X1-D6 — 지난 날짜로 예고가 나갔다).
+     *
+     * @scenario case=auto_confirm_notice_skips_overdue
+     *
+     * @effects auto_confirm_notice_skips_overdue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_notice_skips_options_already_past_the_confirm_time(): void
+    {
+        [, $overdue] = $this->deliveredOrder(CarbonImmutable::now()->subDays(30));
+        [, $soon] = $this->deliveredOrder(CarbonImmutable::now()->subDays(6));
+
+        $dates = [];
+        HookManager::addAction('sirsoft-ecommerce.order.auto_confirm_notice', function ($order, $options, $context) use (&$dates) {
+            $dates[] = $context['confirm_at'];
+        }, 99);
+
+        $this->assertSame(['orders' => 1, 'options' => 1], app(AutoPurchaseConfirmationService::class)->notify(CarbonImmutable::now()->endOfDay(), 1));
+
+        $this->assertCount(1, $dates);
+        $this->assertTrue($dates[0]->isFuture());
+        $this->assertNotNull($soon->fresh()->auto_confirm_notified_at);
+        $this->assertNull($overdue->fresh()->auto_confirm_notified_at);
+    }
+
+    /**
      * 예고 경계일: 기준 날짜 끝(사이트 시간대) − (N − 예고일수)×24시간 에 정확히 기산된 상품은 예고하고, 1초 늦게 기산된 상품은 예고하지 않는다.
      *
      * @scenario case=auto_confirm_notice_boundary_day

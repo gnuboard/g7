@@ -105,6 +105,30 @@ describe('sirsoft-admin_basic 번들 부트스트랩 — 페이지 템플릿 판
   }, BUNDLE_IMPORT_TIMEOUT_MS);
 
   // @scenario page=own_template
+  // @effects saved_theme_applied_when_bundle_loads
+  it('자기 페이지면 실리는 즉시 저장된 테마를 입히고, 다른 템플릿 페이지면 그대로 둔다', async () => {
+    const root = document.documentElement;
+    localStorage.setItem('g7_color_scheme', 'dark');
+    root.classList.remove('dark');
+
+    try {
+      mountAppRoot('sirsoft-basic');
+      await import('../index');
+      expect(root.classList.contains('dark')).toBe(false);
+
+      vi.resetModules();
+      mountAppRoot('sirsoft-admin_basic');
+      await import('../index');
+      // 엔진이 받는 중 덮개를 그리기 전이라 덮개도 다크로 그려진다
+      expect(root.classList.contains('dark')).toBe(true);
+    } finally {
+      localStorage.removeItem('g7_color_scheme');
+      root.classList.remove('dark');
+      root.removeAttribute('data-theme');
+    }
+  });
+
+  // @scenario page=own_template
   // @effects page_globals_registered
   it('자기 페이지(관리자 화면)에서는 종전대로 등록한다', async () => {
     mountAppRoot('sirsoft-admin_basic');

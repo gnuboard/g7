@@ -22,6 +22,7 @@ axes:
     - member_benefit_hooks_declared
     - cache_invalidated_same_request
     - inactive_channel_not_sent
+    - worker_started_before_coupon
     - mileage_earned_purchase
     - marketing_unsubscribe_flag
 

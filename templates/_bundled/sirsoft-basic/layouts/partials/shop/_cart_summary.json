@@ -337,7 +337,7 @@
                                                             "name": "GradeEmblem",
                                                             "if": "{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}",
                                                             "props": {
-                                                                "name": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                "name": "{{raw:cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
                                                                 "color": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                 "iconSpec": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                 "size": "xs",
@@ -350,7 +350,7 @@
                                                             "props": {
                                                                 "className": "min-w-0 wrap-anywhere"
                                                             },
-                                                            "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
+                                                            "text": "{{raw:cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}"
                                                         }
                                                     ]
                                                 },
@@ -472,7 +472,7 @@
                                                                     "name": "GradeEmblem",
                                                                     "if": "{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}",
                                                                     "props": {
-                                                                        "name": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
+                                                                        "name": "{{raw:cartItems.data.calculation?.metadata?.user_grade_badge?.name}}",
                                                                         "color": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}",
                                                                         "iconSpec": "{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}",
                                                                         "size": "xs",
@@ -485,7 +485,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
+                                                                    "text": "{{raw:cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}"
                                                                 }
                                                             ]
                                                         },
@@ -582,7 +582,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                    "text": "{{raw:cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -705,7 +705,7 @@
                                                                     "props": {
                                                                         "className": "min-w-0 wrap-anywhere"
                                                                     },
-                                                                    "text": "{{cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
+                                                                    "text": "{{raw:cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}"
                                                                 }
                                                             ]
                                                         },

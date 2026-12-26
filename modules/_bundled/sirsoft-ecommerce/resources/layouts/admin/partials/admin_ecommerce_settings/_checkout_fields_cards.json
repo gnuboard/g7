@@ -60,7 +60,7 @@
                                     "props": {
                                         "className": "ecommerce-form-hint ecommerce-break-all"
                                     },
-                                    "text": "{{$localized(row.description ?? {})}}"
+                                    "text": "{{raw:$localized(row.description ?? {})}}"
                                 }
                             ]
                         },

@@ -14,7 +14,7 @@ description: |
 axes:
   view: [valid, invalid, deleted, order_linked, cancelled, expired, throttled, method_display]
   method: [card, dbank, vbank, vbank_deposit_after_expired, vbank_deposit_after_cancelled, vbank_deposit_in_time, vbank_deposit_past_due_before_expire]
-  pay_guard: [guest_privacy_consent, past_due, amount_changed, method_not_allowed, method_removed_from_settings, first_attempt_return_url, status_paid, status_waiting_deposit, status_cancelled, method_turned_off, below_min_order_amount, concurrent_start]
+  pay_guard: [guest_privacy_consent, past_due, amount_changed, method_not_allowed, method_removed_from_settings, first_attempt_return_url, status_paid, status_waiting_deposit, status_cancelled, method_turned_off, bank_account_removed, below_min_order_amount, concurrent_start]
   approve: [paid, replay, double, amount_mismatch, double_void_restore, race_void_restore, dbank_confirm]
   expire: [pending, in_progress, rerun, vbank_waiting, dbank_waiting, vbank_close_failed]
   mileage: [guest_viewer, other_member, owner, full, recipient_change, window_closed_then_paid_without_mileage, failed_restore, expired_restore, cancelled_restore, disabled_fields_ignored, guest_fields_ignored, earn_preview, earn_validation, earn_idempotent, no_earn_method, no_earn_points_used, reclaim_shortfall, not_allowed, min_use, use_unit, max_use, insufficient_balance, refund_split_operator, order_path_untouched]
@@ -60,6 +60,7 @@ effects:
   - public_view_throttled
   - pay_start_rejects_closed_status
   - pay_start_rejects_method_turned_off
+  - pay_start_rejects_removed_bank_account
   - pay_methods_exclude_below_min_amount
   - pay_start_supersedes_previous_attempt
   - expire_command_three_branches

@@ -409,7 +409,7 @@
                                                                     "thumbPreset": "sm",
                                                                     "loading": "lazy",
                                                                     "decoding": "async",
-                                                                    "alt": "{{row.product_name}}",
+                                                                    "alt": "{{raw:row.product_name}}",
                                                                     "className": "ecommerce:w-14 ecommerce:h-14 ecommerce:object-cover ecommerce:rounded ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:hover:border-blue-400 ecommerce:dark:hover:border-blue-500 ecommerce:transition-colors ecommerce:cursor-pointer"
                                                                 }
                                                             },
@@ -445,7 +445,7 @@
                                                                     "target": "_blank",
                                                                     "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:block"
                                                                 },
-                                                                "text": "{{row.product_name}}"
+                                                                "text": "{{raw:row.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -462,7 +462,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block"
                                                                 },
-                                                                "text": "{{row.option_name}}"
+                                                                "text": "{{raw:row.option_name}}"
                                                             },
                                                             {
                                                                 "comment": "품목 과세 종류 — 주문 시점에 확정한 값(옵션 지정 ?? 상품 기본값). 과세 회색·면세 파랑·영세 초록",
@@ -495,7 +495,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:block"
                                                                         },
-                                                                        "text": "{{addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}"
+                                                                        "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}"
                                                                     }
                                                                 ]
                                                             }
@@ -727,7 +727,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-tertiary"
                                                                         },
-                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{raw:saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
                                                                     }
                                                                 ]
                                                             }
@@ -764,7 +764,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-tertiary"
                                                                         },
-                                                                        "text": "{{coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
+                                                                        "text": "{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
                                                                     }
                                                                 ]
                                                             }
@@ -1051,7 +1051,7 @@
                                                         "props": {
                                                             "className": "ecommerce-text-tertiary ecommerce:block"
                                                         },
-                                                        "text": "{{row.shipping_policy_name}}"
+                                                        "text": "{{raw:row.shipping_policy_name}}"
                                                     },
                                                     {
                                                         "comment": "취소된 줄은 배송비를 지지 않는다(행 몫 0 — 부분취소·재활성 재계산이 0 으로 쓴다). 「무료배송 0원」 으로 읽히지 않게 숨긴다.",
@@ -1079,7 +1079,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block"
                                                         },
-                                                        "text": "{{row.carrier_name}}"
+                                                        "text": "{{raw:row.carrier_name}}"
                                                     },
                                                     {
                                                         "comment": "운송장 번호 — tracking_url 있으면 택배사 배송조회 링크",
@@ -2991,7 +2991,7 @@
                             "props": {
                                 "className": "ecommerce-input ecommerce:w-full ecommerce-textarea-md ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.admin_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.admin_memo.placeholder",
-                                "value": "{{_local.form.admin_memo}}",
+                                "value": "{{raw:_local.form.admin_memo}}",
                                 "name": "admin_memo",
                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
                             }

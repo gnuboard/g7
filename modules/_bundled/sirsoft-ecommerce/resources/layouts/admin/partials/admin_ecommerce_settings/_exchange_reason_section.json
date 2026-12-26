@@ -135,7 +135,7 @@
                                     ],
                                     "props": {
                                         "type": "text",
-                                        "value": "{{_local.exchangeReasonForm?.code ?? ''}}",
+                                        "value": "{{raw:_local.exchangeReasonForm?.code ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.claim.exchange_reasons.form.code_placeholder",
                                         "className": "{{_local.exchangeReasonFormErrors?.code ? 'ecommerce-input ecommerce-input-error ecommerce:font-mono' : 'ecommerce-input ecommerce:font-mono'}}",
                                         "disabled": "{{_computed.isReadOnly}}"
@@ -179,7 +179,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "value": "{{_local.exchangeReasonForm?.name ?? {}}}",
+                                        "value": "{{raw:_local.exchangeReasonForm?.name ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.claim.exchange_reasons.form.name",
                                         "layout": "inline",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.claim.exchange_reasons.form.name_ko_placeholder",
@@ -540,7 +540,7 @@
                                                         }
                                                     ],
                                                     "props": {
-                                                        "value": "{{reason.name ?? {}}}",
+                                                        "value": "{{raw:reason.name ?? {}}}",
                                                         "ariaLabel": "$t:common.row_cell|row={{reason.code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.settings.claim.exchange_reasons.columns.name')}}",
                                                         "layout": "compact",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.claim.exchange_reasons.form.name_ko_placeholder",

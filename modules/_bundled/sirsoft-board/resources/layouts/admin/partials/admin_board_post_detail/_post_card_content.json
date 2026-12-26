@@ -1289,7 +1289,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}"
+                                            "text": "{{raw:(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}"
                                         }
                                     ]
                                 },

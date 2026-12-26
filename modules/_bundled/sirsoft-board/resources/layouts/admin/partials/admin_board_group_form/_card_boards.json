@@ -89,7 +89,7 @@
                             "props": {
                                 "data-testid": "board-group-boards",
                                 "value": "{{_local.form?.board_ids ?? []}}",
-                                "options": "{{(group_form_meta?.data?.board_options ?? []).map(b => ({value: b.id, label: b.name + ' (' + b.slug + ')' + (b.board_group_id !== null && b.board_group_id !== Number(_local.form?.id ?? 0) && !(board_group?.data?.board_ids ?? []).map(Number).includes(b.id) ? ' · ' + $t('sirsoft-board.admin.groups.form.boards_current_group', {group: b.group_name ?? ''}) : '')}))}}",
+                                "options": "{{raw:(group_form_meta?.data?.board_options ?? []).map(b => ({value: b.id, label: b.name + ' (' + b.slug + ')' + (b.board_group_id !== null && b.board_group_id !== Number(_local.form?.id ?? 0) && !(board_group?.data?.board_ids ?? []).map(Number).includes(b.id) ? ' · ' + $t('sirsoft-board.admin.groups.form.boards_current_group', {group: b.group_name ?? ''}) : '')}))}}",
                                 "tagVariants": "{{Object.fromEntries((group_form_meta?.data?.board_options ?? []).filter(b => b.board_group_id !== null && b.board_group_id !== Number(_local.form?.id ?? 0) && !(board_group?.data?.board_ids ?? []).map(Number).includes(b.id)).map(b => [b.id, 'amber']))}}",
                                 "placeholder": "$t:sirsoft-board.admin.groups.form.placeholders.boards",
                                 "noOptionsMessage": "$t:sirsoft-board.admin.groups.form.boards_no_options",
@@ -126,7 +126,7 @@
                                 "data-testid": "board-group-board-names",
                                 "className": "board:text-sm board:text-gray-700 board:dark:text-gray-300"
                             },
-                            "text": "{{(_local.form?.boards ?? []).map(b => b.name).join(', ')}}"
+                            "text": "{{raw:(_local.form?.boards ?? []).map(b => b.name).join(', ')}}"
                         },
                         {
                             "type": "basic",
@@ -164,7 +164,7 @@
                             "props": {
                                 "className": "board:text-xs board-tone-warning"
                             },
-                            "text": "{{$t('sirsoft-board.admin.groups.form.boards_move_notice', {boards: (group_form_meta?.data?.board_options ?? []).filter(b => (_local.form?.board_ids ?? []).map(Number).includes(b.id) && b.board_group_id !== null && b.board_group_id !== Number(_local.form?.id ?? 0) && !(board_group?.data?.board_ids ?? []).map(Number).includes(b.id)).map(b => b.name + ' ← ' + (b.group_name ?? '')).join(', ')})}}"
+                            "text": "{{raw:$t('sirsoft-board.admin.groups.form.boards_move_notice', {boards: (group_form_meta?.data?.board_options ?? []).filter(b => (_local.form?.board_ids ?? []).map(Number).includes(b.id) && b.board_group_id !== null && b.board_group_id !== Number(_local.form?.id ?? 0) && !(board_group?.data?.board_ids ?? []).map(Number).includes(b.id)).map(b => b.name + ' ← ' + (b.group_name ?? '')).join(', ')})}}"
                         }
                     ]
                 },

@@ -44,6 +44,16 @@ enum CouponTargetType: string
     }
 
     /**
+     * 적용 상품·분류를 고를 수 있는 종류인지 반환합니다. 주문금액·배송비 쿠폰은 주문 전체에 걸린다.
+     *
+     * @return bool 상품·분류를 고를 수 있으면 true
+     */
+    public function supportsItemScope(): bool
+    {
+        return $this === self::PRODUCT_AMOUNT;
+    }
+
+    /**
      * 배지 색상을 반환합니다.
      *
      * @return string

@@ -356,7 +356,7 @@
                                         "aria-label": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason",
                                         "rows": 3,
                                         "maxLength": 500,
-                                        "value": "{{_global.ecommerceMemberGradeAssign?.reason ?? ''}}",
+                                        "value": "{{raw:_global.ecommerceMemberGradeAssign?.reason ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.member_grade.assign.reason_placeholder",
                                         "className": "ecommerce-input ecommerce:w-full"
                                     }
@@ -507,7 +507,7 @@
                                                                     "name": "GradeEmblem",
                                                                     "if": "{{!!ecommerceMemberGradeUser?.data?.summary?.grade}}",
                                                                     "props": {
-                                                                        "name": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.name}}",
+                                                                        "name": "{{raw:ecommerceMemberGradeUser?.data?.summary?.grade?.name}}",
                                                                         "color": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_color}}",
                                                                         "iconSpec": "{{ecommerceMemberGradeUser?.data?.summary?.grade?.badge_icon_spec}}",
                                                                         "size": "lg",
@@ -769,7 +769,7 @@
                                                                 {
                                                                     "type": "basic",
                                                                     "name": "Span",
-                                                                    "text": "{{$t('sirsoft-ecommerce.admin.member_grade.user_tab.demotion_forecast', { name: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.grade?.name ?? '', date: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.date ?? '' })}}"
+                                                                    "text": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.user_tab.demotion_forecast', { name: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.grade?.name ?? '', date: ecommerceMemberGradeUser?.data?.summary?.demotion_forecast?.date ?? '' })}}"
                                                                 }
                                                             ]
                                                         }
@@ -904,7 +904,7 @@
                                                                                                 "data-label": "$t:sirsoft-ecommerce.admin.member_grade.user_tab.history_columns.change",
                                                                                                 "className": "ecommerce:py-2 ecommerce:pr-3 ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                                                             },
-                                                                                            "text": "{{(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}"
+                                                                                            "text": "{{raw:(h.from_grade_name ? $localized(h.from_grade_name) : '-') + ' → ' + (h.to_grade_name ? $localized(h.to_grade_name) : '-')}}"
                                                                                         },
                                                                                         {
                                                                                             "type": "basic",

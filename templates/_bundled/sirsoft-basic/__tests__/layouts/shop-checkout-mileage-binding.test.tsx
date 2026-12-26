@@ -75,13 +75,48 @@ describe('체크아웃 마일리지 바인딩 정합 (_checkout_mileage)', () =>
     expect(maxHint.text).toContain('toLocaleString');
   });
 
+  it('쓸 수 있는 금액이 0 이면 입력 칸이 잠기고, 이미 적용한 금액이 있으면 되돌릴 수 있게 열린다', () => {
+    const input = findNode(checkoutMileageJson, (n) => n.name === 'Input' && n.props?.name === 'use_points');
+    const expression = String(input.props.disabled).replace(/^\{\{|\}\}$/g, '');
+    const locked = (available: number, maxUsable: number, used = 0) =>
+      Boolean(
+        new Function('_local', 'checkoutData', `return (${expression});`)(
+          { checkout: { use_points: used } },
+          { data: { mileage: { available, max_usable: maxUsable }, calculation: { summary: { points_used: used } } } }
+        )
+      );
+
+    expect(locked(0, 0)).toBe(true);
+    expect(locked(100000, 0)).toBe(true);
+    expect(locked(100000, 10000)).toBe(false);
+    expect(locked(100000, 0, 1000)).toBe(false);
+  });
+
+  it('최소 사용액에 못 미쳐 칸이 잠기면 그 까닭을 알린다 (7.2.3 실측 X2-D8)', () => {
+    const notice = findNode(checkoutMileageJson, (n) => n.id === 'mileage_min_use_notice');
+    expect(notice.text).toContain('shop.checkout.mileage_min_use');
+    const expression = String(notice.if).replace(/^\{\{|\}\}$/g, '');
+    const shown = (available: number, finalAmount: number, minUse: number, minTotal = 0) =>
+      new Function('checkoutData', `return (${expression});`)({
+        data: {
+          mileage: { available, max_usable: 0, usage_policy: { min_use_amount: minUse, min_product_total_for_use: minTotal } },
+          calculation: { summary: { subtotal: finalAmount, final_amount: finalAmount, points_used: 0 } },
+        },
+      });
+    expect(shown(100000, 10000, 20000)).toBe(true); // 주문 금액이 최소 사용액보다 작다
+    expect(shown(500, 50000, 1000)).toBe(true); // 보유액이 최소 사용액보다 작다
+    expect(shown(0, 50000, 1000)).toBe(false); // 보유 0 은 「부족」 안내가 말한다
+    expect(shown(100000, 10000, 0)).toBe(false);
+    expect(shown(100000, 10000, 20000, 30000)).toBe(false); // 상품 합계 기준 안내와 겹치지 않는다
+  });
+
   it('입력 disabled 와 "부족" 안내 조건은 mileage.available === 0 으로 판정해야 한다', () => {
     const input = findNode(
       checkoutMileageJson,
       (n) => n.name === 'Input' && n.props?.name === 'use_points'
     );
     expect(input).toBeDefined();
-    expect(input.props.disabled).toBe('{{(checkoutData.data.mileage?.available ?? 0) === 0}}');
+    expect(input.props.disabled).toContain('(checkoutData.data.mileage?.available ?? 0) === 0');
     // 입력 max 는 max_usable
     expect(input.props.max).toBe('{{checkoutData.data.mileage?.max_usable ?? 0}}');
 

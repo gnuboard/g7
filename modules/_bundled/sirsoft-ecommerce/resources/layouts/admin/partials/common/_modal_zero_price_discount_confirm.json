@@ -1,0 +1,131 @@
+{
+    "comment": "0원 판매 확인 창 — 기획전·회원등급 폼이 함께 쓴다. 두 폼은 상품 판매가를 모르므로 서버가 저장 전에 찾은 상품\n  (`_global.zeroPriceDiscount` = {products: [{id, name}], count, has_more})을 보인다. 이름은 다섯 개까지 적고 나머지는 개수로 알린다.\n  [0으로 저장] 은 폼이 듣는 저장 사건을 확인 없이 다시 보낸다. 판매가를 아는 타임세일은 자기 창을 쓴다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Zero Price Discount Confirm Modal"
+    },
+    "id": "zero_price_discount_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "zero_price_discount_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "창을 닫고 저장 사건을 확인 없이 다시 보낸다 — 저장은 폼이 한다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "closeModal"
+                            },
+                            {
+                                "handler": "emitEvent",
+                                "params": {
+                                    "event": "sirsoft-ecommerce:discount-form-save",
+                                    "data": {
+                                        "zeroPriceCheck": false
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-primary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.confirm"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "{{_global.zeroPriceDiscount?.has_more === true ? $t('sirsoft-ecommerce.admin.time_sale.zero_price_modal.message_more', { count: _global.zeroPriceDiscount?.count ?? 0 }) : $t('sirsoft-ecommerce.admin.time_sale.zero_price_modal.message', { count: _global.zeroPriceDiscount?.count ?? 0 })}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Ul",
+                    "props": {
+                        "className": "ecommerce:list-disc ecommerce:list-inside ecommerce:text-sm ecommerce-text-body"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Li",
+                            "iteration": {
+                                "source": "{{(_global.zeroPriceDiscount?.products ?? []).slice(0, 5)}}",
+                                "item_var": "zeroProduct"
+                            },
+                            "props": {
+                                "className": "ecommerce:break-words"
+                            },
+                            "text": "{{raw:zeroProduct.name}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{Number(_global.zeroPriceDiscount?.count ?? 0) > 5}}",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce-text-muted"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.more|count={{Number(_global.zeroPriceDiscount?.count ?? 0) - 5}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.zero_price_modal.warning_discount"
+                }
+            ]
+        }
+    ]
+}

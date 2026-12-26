@@ -323,7 +323,7 @@ return [
         'selling_price' => [
             'required' => 'Please enter the selling price.',
             'min' => 'Selling price must be 0 or greater.',
-            'lte' => 'Selling price must be less than or equal to the list price.',
+            'lte' => 'Selling price must be less than or equal to the list price. If changing the default option raised it above the list price, raise the list price too.',
         ],
         'stock_quantity' => [
             'required' => 'Stock quantity is required.',
@@ -561,6 +561,8 @@ return [
 
     // Category image validation messages
     'exhibition' => [
+        'discount_starts_required' => 'Enter the discount start date.',
+        'discount_ends_required' => 'Enter the discount end date.',
         'slug_format' => 'The address name may contain only lowercase letters, numbers and hyphens, and cannot start or end with a hyphen.',
         'slug_taken' => 'This address name is already in use.',
         'ends_after_starts' => 'The end date must be after the start date.',
@@ -801,6 +803,7 @@ return [
         'id_required' => 'Coupon ID is required.',
         'id_integer' => 'Coupon ID must be an integer.',
         'id_not_found' => 'Coupon not found.',
+        'target_scope_all_only' => 'Order amount and shipping fee coupons apply to the whole order, so products or categories cannot be selected.',
         'target_products_required' => 'Select at least one target product.',
         'target_categories_required' => 'Select at least one target category.',
         'user_ids_required' => 'Please select members to issue the coupon to.',
@@ -1528,6 +1531,13 @@ return [
 
     // User coupon validation messages
     'settings_attributes' => [
+        'auto_confirm_days' => 'auto confirmation days',
+        'auto_confirm_notice_days' => 'auto confirmation notice days',
+        'coupon_expiry_notification_days_before' => 'coupon expiry notice days',
+        'birthday_field_key' => 'member field used as birthday',
+        'content_media_max_per_document' => 'maximum media per document',
+        'content_media_max_size_mb' => ':kind maximum size',
+        'content_media_extensions' => ':kind allowed extensions',
         'sale_discount_stack_policy' => 'sale discount stacking policy',
         'preselect_best_coupons' => 'coupon preselection at checkout',
         'related_fill_mode' => 'Related products fill mode',
@@ -1607,6 +1617,7 @@ return [
 
     // Field name translations (Laravel standard)
     'attributes' => [
+        'zero_price_check' => 'Zero price check',
         'time_sale' => [
             'name' => 'time sale name',
             'starts_at' => 'start time',
@@ -1970,6 +1981,12 @@ return [
         'category_name' => 'Category Name',
         'brand_name' => 'Brand Name',
         'coupon_name' => 'Coupon Name',
+        'coupon_total_quantity' => 'Issue Quantity',
+        'coupon_per_user_limit' => 'Issue Limit per Member',
+        'coupon_valid_days' => 'Valid Days',
+        'coupon_min_order_amount' => 'Minimum Order Amount',
+        'coupon_discount_max_amount' => 'Maximum Discount Amount',
+        'coupon_discount_value' => 'Discount Value',
         'common_info_name' => 'Common Info Name',
         'notice_template_name' => 'Product Group Name',
         'notice_template_field_name' => 'Item Name',
@@ -2636,6 +2653,7 @@ return [
         'action_invalid' => 'Only grant or deduct is allowed.',
         'user_withdrawn' => 'Mileage cannot be granted to a withdrawn member.',
         'expires_at_invalid' => 'The expiry must be a valid date.',
+        'expires_at_past' => 'The expiry date has already passed. Choose today or a later date.',
         'duplicate_currency' => 'Duplicate currency code.',
         'first_must_be_default' => 'The first currency must be the default currency (:currency).',
         'currency_not_registered' => 'Currency (:currency) is not registered. Please add it in Language/Currency settings first.',
@@ -2862,6 +2880,8 @@ return [
         'ids' => 'Jobs to delete',
     ],
     'personal_payment' => [
+        'setting_methods_required' => 'Select at least one payment method for personal payments.',
+        'member_required' => 'Select a member.',
         'expires_at_invalid' => 'The due date format is invalid.',
         'expires_at_past' => 'The due date must be in the future.',
         'expires_at_too_far' => 'Set the due date within one year.',
@@ -2922,9 +2942,13 @@ return [
         ],
     ],
     'time_sale' => [
+        'quota_required' => 'Enter the limited quantity.',
+        'grade_amount_required' => 'Enter the discount amount.',
+        'grade_rate_required' => 'Enter the discount rate.',
         'product_value_required' => 'Enter the value that matches the product discount type (sale price, rate or fixed).',
     ],
     'member_grade' => [
+        'shipping_threshold_required' => 'Enter the free shipping threshold.',
         'invite_only_signup' => 'An invite-only grade cannot be the sign-up grade.',
         'condition_required' => 'Turn on at least one condition for a grade that is not invite-only.',
         'discount_rule_rate_max' => 'The standing discount rate must not exceed 100%.',

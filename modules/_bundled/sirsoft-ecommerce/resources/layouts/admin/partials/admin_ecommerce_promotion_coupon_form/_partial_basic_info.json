@@ -612,7 +612,7 @@
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.target_grades",
                                         "value": "{{(_local.form?.target_grade_ids ?? []).map(Number)}}",
-                                        "options": "{{(memberGrades?.data?.data ?? []).map(g => ({ value: Number(g.id), label: g.localized_name ?? $localized(g.name) }))}}",
+                                        "options": "{{raw:(memberGrades?.data?.data ?? []).map(g => ({ value: Number(g.id), label: g.localized_name ?? $localized(g.name) }))}}",
                                         "placeholder": "{{_local.form?.issue_method === 'auto_apply' ? $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all_with_guest') : $t('sirsoft-ecommerce.admin.promotion_coupon.form.placeholder.target_grades_all')}}",
                                         "isMulti": true,
                                         "isSearchable": true,

@@ -77,7 +77,7 @@
       </div>
       <!-- 휴대폰(768px 미만)에서는 그룹마다 카드로 보인다 — 옆으로 밀지 않아도 모든 칸이 보인다. 그보다 넓으면 표이고, 모자라면 표만 가로로 민다 -->
       <div data-ref="groups_table_frame" class="board:overflow-x-auto">
-        <data-grid data-type="composite" data-ref="board_groups_data_grid" data-testid="board-groups-grid" pageHref="/admin/boards/groups?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" :data-blur-until-loaded="true" data="{{board_groups?.data?.data}}" :pagination="true" :alwaysShowPagination="false" pageSize="{{Number(query.per_page || 50)}}" :serverSidePagination="true" serverCurrentPage="{{board_groups?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{board_groups?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{board_groups?.data?.pagination?.has_more_pages ?? false}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}">
+        <data-grid data-type="composite" data-ref="board_groups_data_grid" data-testid="board-groups-grid" pageHref="/admin/boards/groups?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" :data-blur-until-loaded="true" data="{{raw:board_groups?.data?.data}}" :pagination="true" :alwaysShowPagination="false" pageSize="{{Number(query.per_page || 50)}}" :serverSidePagination="true" serverCurrentPage="{{board_groups?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{board_groups?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{board_groups?.data?.pagination?.has_more_pages ?? false}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="{{board_groups === undefined ? '' : (board_groups === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.groups.index.empty'))}}">
           <column field="display_order" header="$t:sirsoft-board.admin.groups.columns.order" :sortable="false">
             <cell>
               <span class="board:text-sm board:tabular-nums board-text-muted">{{row.display_order}}</span>
@@ -90,7 +90,7 @@
                   <!-- 이름을 눌러도 수정 화면으로 간다 — 행 끝의 연필 아이콘과 같은 곳 -->
                   <navigate/>
                 </on>
-                {{row.localized_name}}
+                {{raw:row.localized_name}}
               </a>
             </cell>
           </column>

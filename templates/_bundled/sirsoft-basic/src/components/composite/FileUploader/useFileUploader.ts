@@ -19,6 +19,7 @@ import { isDirectAssetUrl } from '../assetOrigin';
 import { attachmentThumbUrl } from '../../../support/thumbnail';
 import { routePath } from '../../../support/apiUrl';
 import { secretContentHeaders } from '../../../support/secretContentHeaders';
+import { requestErrorMessage } from '../../../support/requestErrorMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함) — 개발 모드에서만 찍히는 경고용
 const logger = ((window as any).G7Core?.createLogger?.('Comp:FileUploader')) ?? {
@@ -630,7 +631,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
             );
           }
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : t('attachment.upload_failed');
+          const errorMessage = requestErrorMessage(error, t('attachment.upload_failed'));
           setPendingFiles((prev) =>
             prev.map((f) =>
               f.id === pendingFile.id ? { ...f, status: 'error', error: errorMessage } : f
@@ -846,7 +847,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
           const response = await G7Core.api.patch(endpoints.reorder, { order: orderData });
           G7Core.toast.success(response.message);
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : t('attachment.reorder_failed');
+          const message = requestErrorMessage(error, t('attachment.reorder_failed'));
           G7Core.toast.error(message);
         }
       }

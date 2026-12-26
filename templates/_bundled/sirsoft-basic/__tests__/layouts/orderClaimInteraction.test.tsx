@@ -64,6 +64,7 @@ describe.each(['mypage/orders/show.json', 'shop/guest_order_show.json'])('%s 상
     const ordererAt = after.findIndex((c: any) => c.partial === 'partials/mypage/orders/_orderer.json');
     expect(ordererAt).toBeGreaterThanOrEqual(0);
     expect(after.slice(0, ordererAt).map((c: any) => c.text)).toEqual([
+      "$t:claim.apply.period_expired|days={{claimable?.data?.settings?.request_period_days ?? ''}}",
       '$t:claim.apply.no_request_permission',
       '$t:claim.apply.no_cancel_permission',
     ]);

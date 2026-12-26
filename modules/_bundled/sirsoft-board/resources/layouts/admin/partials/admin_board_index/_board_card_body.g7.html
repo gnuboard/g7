@@ -4,7 +4,7 @@
     <div data-ref="card_header_row" class="board:flex board:items-start board:justify-between">
       <div data-ref="header_left" class="board:flex board:items-center board:gap-3">
         <status-badge data-type="composite" data-ref="board_slug_badge" status="info" label="{{row.slug}}" :showIcon="false"/>
-        <h3 data-ref="board_name" class="board-section-heading">{{row.name}}</h3>
+        <h3 data-ref="board_name" class="board-section-heading">{{raw:row.name}}</h3>
         <span data-ref="board_type" class="board-text-label-subtle">({{row.type}})</span>
       </div>
       <div data-ref="header_right" class="board:flex board:items-center board:gap-3">
@@ -106,7 +106,7 @@
         <span class="board-text-label-subtle">$t:sirsoft-board.admin.board.index.group_label</span>
         <span class="board:inline-flex board:items-center board:gap-1 board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900/40 board:dark:text-blue-200">
           <icon data-if="{{row.group?.use_access_restriction === true}}" name="lock" class="board:text-xs"/>
-          <span>{{row.group?.name ?? ''}}</span>
+          <span>{{raw:row.group?.name ?? ''}}</span>
         </span>
       </div>
   </fragment>

@@ -4837,6 +4837,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | options[].available_quantity | integer | `1` | 지금 신청할 수 있는 잔여 수량 (옵션 수량 − 진행 중 클레임 점유 수량) |
 | options[].locked_quantity | integer | `0` | 진행 중인 교환·반품·환불신청이 잡아 둔 수량 |
 | options[].claimable_types | string[] | `["exchange","return"]` | 이 옵션에 열린 클레임 유형 (`exchange`, `return`, `refund`). 잔여 수량이 0 이면 빈 배열 |
+| options[].request_period_expired | boolean | `false` | 교환·반품 신청 기한(`settings.request_period_days`)이 지나 그 신청이 닫힌 상품이면 `true`. 화면이 신청할 수 없는 이유를 보일 때 쓴다 |
 | options[].refund_branch | string\|null | `null` | 취소·환불 신청 시 분기 — 자동 전이 대상 상태면 `auto`, 운영자 승인 대상 상태면 `request`, 둘 다 아니면 `null`. **두 값 모두 환불신청서를 만든다** — 다른 것은 승인·완료까지 자동으로 진행하는지 여부뿐이다 |
 | reasons.exchange | array | — | 교환 사유 카탈로그 (`ClaimReasonResource`). **`name` 은 다국어 맵**(`{"ko":…,"en":…}`)이고 화면에 그대로 쓸 문자열은 `localized_name` 이다 — `name` 을 라벨에 바인딩하면 객체가 그대로 찍힌다 |
 | reasons.return | array | — | 반품 사유 카탈로그 |

@@ -6,6 +6,7 @@ use App\Contracts\Repositories\LayoutPreviewRepositoryInterface;
 use App\Enums\ExtensionStatus;
 use App\Models\Template;
 use App\Models\TemplateLayoutPreview;
+use App\Support\AssetUrl;
 use App\Support\CoreNecessaryStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -24,6 +25,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  *   (`<script src>`·`<link>` 포함)에 쿠키가 실리고, 쿠키 토큰이 **그 템플릿**을 가리킬 때만 비활성 차단을 풀어 준다 —
  *   `allowsInactive()`. 토큰 없는 공개 요청의 차단은 그대로다. 엔진 코드는 바꾸지 않는다(부팅 템플릿 식별자는 셸이 정한다).
  *
+ * - 시각 편집기: 편집 권한이 있는 관리자가 비활성 템플릿을 편집기로 열면 자산 매니페스트 응답에 그 템플릿만의 서명 쿠키를 같은
+ *   경로로 굽는다(`editorCookie()`). `<script src>` 는 인증 헤더를 실을 수 없어 쿠키가 그 자리를 대신한다 — 부품 번들뿐 아니라
+ *   번들이 부르는 글꼴·이미지까지 같은 허가로 받는다.
+ *
  * 토큰은 관리자가 만든 만료 있는 UUID 이고, 미리보기 레이아웃 자체가 이미 토큰만으로 공개 서빙된다 — 같은 토큰으로 그 템플릿의
  * 정의 파일을 내주는 것이 노출 범위를 넓히지 않는다. 쿠키 값은 토큰 그대로라 암호화하지 않는다(웹 라우트가 굽고 api 라우트가 읽음).
  */
@@ -34,6 +39,9 @@ class TemplatePreviewGrantService
 
     /** 쿠키 경로 — 템플릿 자원 API 에만 실린다 */
     public const COOKIE_PATH = '/api/templates';
+
+    /** 편집기 허가 시간(분) — 편집기를 다시 열거나 템플릿을 바꾸면 새로 굽는다 */
+    private const EDITOR_MINUTES = 240;
 
     /** 요청 속성 메모 키 */
     private const MEMO = 'g7.template_preview_grant';
@@ -116,7 +124,7 @@ class TemplatePreviewGrantService
     }
 
     /**
-     * 이 요청이 비활성 템플릿의 자원을 받을 수 있는지 판정합니다 — 쿠키 토큰이 유효하고 그 템플릿을 가리킬 때만.
+     * 이 요청이 비활성 템플릿의 자원을 받을 수 있는지 판정합니다 — 편집기 허가나 미리보기 토큰이 유효하고 그 템플릿을 가리킬 때만.
      *
      * @param  string  $identifier  요청한 템플릿 식별자
      * @return bool 허가 여부
@@ -128,6 +136,10 @@ class TemplatePreviewGrantService
         }
 
         $request = request();
+        if ($this->hasEditorGrant($request, $identifier)) {
+            return true;
+        }
+
         $token = $request->cookies->get(self::COOKIE);
         if (! is_string($token) || $token === '') {
             return false;
@@ -140,6 +152,60 @@ class TemplatePreviewGrantService
         }
 
         return $memo['identifier'] !== null && $memo['identifier'] === $identifier;
+    }
+
+    /**
+     * 비활성 템플릿을 시각 편집기로 여는 관리자에게 줄 자원 허가 쿠키를 만듭니다. (호출부가 편집 권한을 확인한다)
+     *
+     * @param  Request  $request  편집기 자산 요청
+     * @param  string  $identifier  템플릿 식별자
+     * @return \Symfony\Component\HttpFoundation\Cookie 서명한 쿠키
+     */
+    public function editorCookie(Request $request, string $identifier): \Symfony\Component\HttpFoundation\Cookie
+    {
+        $expires = now()->addMinutes(self::EDITOR_MINUTES)->getTimestamp();
+
+        return Cookie::make(
+            CoreNecessaryStorage::TEMPLATE_EDITOR_COOKIE_PREFIX.$identifier,
+            $expires.'.'.$this->editorSignature($identifier, $expires),
+            self::EDITOR_MINUTES,
+            AssetUrl::sitePath(self::COOKIE_PATH),
+            null,
+            $request->isSecure(),
+            true,
+            false,
+            'lax',
+        );
+    }
+
+    /**
+     * 이 요청에 그 템플릿의 유효한 편집기 허가가 실렸는지 봅니다.
+     *
+     * @param  Request  $request  자원 요청
+     * @param  string  $identifier  템플릿 식별자
+     * @return bool 허가 여부
+     */
+    private function hasEditorGrant(Request $request, string $identifier): bool
+    {
+        $value = $request->cookies->get(CoreNecessaryStorage::TEMPLATE_EDITOR_COOKIE_PREFIX.$identifier);
+        if (! is_string($value) || ! preg_match('/^(\d{10})\.([0-9a-f]{64})$/', $value, $m)) {
+            return false;
+        }
+
+        return (int) $m[1] > now()->getTimestamp()
+            && hash_equals($this->editorSignature($identifier, (int) $m[1]), $m[2]);
+    }
+
+    /**
+     * 편집기 허가의 서명을 만듭니다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  int  $expires  만료 시각(유닉스 초)
+     * @return string HMAC 서명
+     */
+    private function editorSignature(string $identifier, int $expires): string
+    {
+        return hash_hmac('sha256', "template-editor|{$identifier}|{$expires}", (string) config('app.key'));
     }
 
     /**

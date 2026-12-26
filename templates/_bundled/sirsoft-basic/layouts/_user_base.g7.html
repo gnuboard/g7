@@ -238,10 +238,12 @@
         <!-- 알림센터 드롭다운 — 모바일 (PC와 동일 순서: 알림 → 장바구니) -->
         <notification-center data-type="composite" data-ref="mobile_notification_center" data-if="{{_global.currentUser?.uuid}}" notifications="{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.notificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:mypage.notifications.title" emptyText="$t:mypage.notifications.empty" markAllReadText="$t:mypage.notifications.mark_all_read" deleteAllText="$t:mypage.notifications.delete_all" unreadOnlyText="$t:mypage.notifications.unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}" dropdownAlign="right">
           <on event="onClose">
-            <!-- 드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 배지만 다시 받고 목록은 그대로 둔다. -->
+            <!-- 드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 목록도 처음부터 다시 받는다(데스크톱과 같다) — 그대로 두면 다음에 열 때 읽은 알림이 안 읽은 것으로 보인다. -->
             <sequence>
               <api-call if="{{notifications?.data?.abilities?.can_update === true}}" :auth_required="true" target="/api/user/notifications/read-batch" method="POST">
                 <success>
+                  <set-state target="global" :notificationsCurrentPage="1" :notificationsHasMore="null" :notificationsLoadingMore="false"/>
+                  <refetch-data-source dataSourceId="notifications"/>
                   <refetch-data-source dataSourceId="notification_unread_count"/>
                 </success>
                 <fail>
@@ -616,7 +618,7 @@
                     <navigate path="/board/{{board.slug}}"/>
                   </sequence>
                 </on>
-                <span class="min-w-0 truncate">{{board.name}}</span>
+                <span class="min-w-0 truncate">{{raw:board.name}}</span>
                 <span data-if="{{board.post_count &gt; 0}}" class="text-xs text-gray-600 dark:text-gray-300 shrink-0">{{board.post_count}}</span>
               </a>
             </div>
@@ -751,7 +753,7 @@
                           <navigate path="/board/{{board.slug}}"/>
                         </sequence>
                       </on>
-                      <span class="min-w-0 truncate">{{board.name}}</span>
+                      <span class="min-w-0 truncate">{{raw:board.name}}</span>
                       <span data-if="{{board.post_count &gt; 0}}" class="text-xs text-gray-600 dark:text-gray-300 shrink-0">{{board.post_count}}</span>
                     </a>
                   </div>

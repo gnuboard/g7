@@ -338,11 +338,11 @@ class Coupon extends Model implements FulltextSearchable
         if ($this->discount_type === CouponDiscountType::FIXED) {
             // 정액에도 최대 할인액이 있으면 함께 보인다
             return $this->hasDiscountCap()
-                ? __('sirsoft-ecommerce::messages.coupons.benefit_fixed_with_max_format', [
+                ? __($this->fixedBenefitKey(true), [
                     'amount' => ecommerce_format_price($this->discount_value),
                     'max' => ecommerce_format_price($this->discount_max_amount),
                 ])
-                : __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
+                : __($this->fixedBenefitKey(false), [
                     'amount' => ecommerce_format_price($this->discount_value),
                 ]);
         }
@@ -358,6 +358,19 @@ class Coupon extends Model implements FulltextSearchable
         return __('sirsoft-ecommerce::messages.coupons.benefit_rate_format', [
             'rate' => DecimalTrim::trim($this->discount_value),
         ]);
+    }
+
+    /**
+     * 정액 할인 문구의 번역 키를 반환합니다. 상품금액 쿠폰은 수량만큼 깎이므로 「상품 1개당」 문구를 쓴다.
+     *
+     * @param  bool  $withMax  최대 할인액을 함께 보일지
+     * @return string 번역 키
+     */
+    private function fixedBenefitKey(bool $withMax): string
+    {
+        return 'sirsoft-ecommerce::messages.coupons.benefit_fixed_'
+            .($this->target_type === CouponTargetType::PRODUCT_AMOUNT ? 'per_item_' : '')
+            .($withMax ? 'with_max_format' : 'format');
     }
 
     /**
@@ -379,11 +392,11 @@ class Coupon extends Model implements FulltextSearchable
             $maxes = $this->hasDiscountCap() ? $converter->convertToMultiCurrency(BaseMoney::tidy($this->discount_max_amount)) : [];
             foreach ($converter->convertToMultiCurrency(BaseMoney::tidy($this->discount_value ?? 0)) as $code => $amount) {
                 $result[$code] = isset($maxes[$code])
-                    ? __('sirsoft-ecommerce::messages.coupons.benefit_fixed_with_max_format', [
+                    ? __($this->fixedBenefitKey(true), [
                         'amount' => $amount['formatted'],
                         'max' => $maxes[$code]['formatted'],
                     ])
-                    : __('sirsoft-ecommerce::messages.coupons.benefit_fixed_format', [
+                    : __($this->fixedBenefitKey(false), [
                         'amount' => $amount['formatted'],
                     ]);
             }

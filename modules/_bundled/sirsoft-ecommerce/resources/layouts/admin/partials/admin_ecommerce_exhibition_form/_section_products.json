@@ -64,7 +64,7 @@
                             "props": {
                                 "name": "exhibition_section_title_{{sec.key}}",
                                 "ariaLabel": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.title_row', { section: sec._vi + 1 })}}",
-                                "value": "{{sec.title ?? {}}}",
+                                "value": "{{raw:sec.title ?? {}}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.sections.products.title_placeholder",
                                 "layout": "compact",
                                 "inputType": "text",
@@ -291,7 +291,7 @@
                                 "props": {
                                     "type": "checkbox",
                                     "autoBinding": false,
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.check_row', { name: prd.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.check_row', { name: prd.name })}}",
                                     "className": "ecommerce-checkbox",
                                     "checked": "{{((_local.ui?.productChecks ?? {})[sec.key] ?? []).includes(prd.product_id)}}",
                                     "disabled": "{{_computed.isReadOnly}}"
@@ -361,7 +361,7 @@
                                         "props": {
                                             "className": "ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm"
                                         },
-                                        "text": "{{prd.name}}"
+                                        "text": "{{raw:prd.name}}"
                                     },
                                     {
                                         "type": "basic",
@@ -387,7 +387,7 @@
                                 "name": "Div",
                                 "props": {
                                     "role": "group",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.order_group', { name: prd.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.order_group', { name: prd.name })}}",
                                     "className": "ecommerce-btn-group ecommerce:shrink-0"
                                 },
                                 "children": [
@@ -408,8 +408,8 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_up', { name: prd.name })}}",
-                                            "title": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_up', { name: prd.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_up', { name: prd.name })}}",
+                                            "title": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_up', { name: prd.name })}}",
                                             "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                             "disabled": "{{_computed.isReadOnly || prd._pi === 0}}"
                                         },
@@ -441,8 +441,8 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_down', { name: prd.name })}}",
-                                            "title": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_down', { name: prd.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_down', { name: prd.name })}}",
+                                            "title": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.move_down', { name: prd.name })}}",
                                             "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                             "disabled": "{{_computed.isReadOnly || prd._pi === (sec.products ?? []).length - 1}}"
                                         },
@@ -476,7 +476,7 @@
                                 ],
                                 "props": {
                                     "type": "button",
-                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.sections.products.remove', { name: prd.name })}}",
+                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.sections.products.remove', { name: prd.name })}}",
                                     "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30",
                                     "disabled": "{{_computed.isReadOnly}}"
                                 },
@@ -822,7 +822,7 @@
                                                                     "type": "composite",
                                                                     "name": "GradeEmblem",
                                                                     "props": {
-                                                                        "name": "{{grade.localized_name ?? $localized(grade.name)}}",
+                                                                        "name": "{{raw:grade.localized_name ?? $localized(grade.name)}}",
                                                                         "color": "{{grade.badge_color}}",
                                                                         "iconSpec": "{{grade.badge_icon}}",
                                                                         "size": "sm"
@@ -834,7 +834,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:min-w-0"
                                                                     },
-                                                                    "text": "{{grade.localized_name ?? $localized(grade.name)}}"
+                                                                    "text": "{{raw:grade.localized_name ?? $localized(grade.name)}}"
                                                                 }
                                                             ]
                                                         },
@@ -874,7 +874,7 @@
                                                             ],
                                                             "props": {
                                                                 "autoBinding": false,
-                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.discount.section_type_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
                                                                 "className": "ecommerce:w-32",
                                                                 "value": "{{(sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate'}}",
                                                                 "options": "{{[{ value: 'rate', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_rate') }, { value: 'fixed', label: $t('sirsoft-ecommerce.admin.exhibition.discount.type_fixed') }]}}",
@@ -928,7 +928,7 @@
                                                                         "max": "{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? undefined : 100}}",
                                                                         "step": "{{(sec.discount?.type_map ?? {})[String(grade.id)] === 'fixed' ? 1 : 0.1}}",
                                                                         "autoBinding": false,
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.discount.section_rate_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
                                                                         "placeholder": "{{((sec.discount?.type_map ?? {})[String(grade.id)] ?? 'rate') === ((sec.discount?.type_map ?? {}).base ?? 'rate') ? ((sec.discount?.rate_map ?? {}).base ?? '') : ''}}",
                                                                         "className": "ecommerce-input ecommerce:w-28",
                                                                         "value": "{{(sec.discount?.rate_map ?? {})[String(grade.id)] ?? ''}}",
@@ -983,7 +983,7 @@
                                                                 "type": "number",
                                                                 "min": 0,
                                                                 "autoBinding": false,
-                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
+                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.exhibition.discount.section_max_row', { section: sec._vi + 1, grade: grade.localized_name ?? $localized(grade.name) })}}",
                                                                 "placeholder": "$t:sirsoft-ecommerce.admin.exhibition.discount.unlimited",
                                                                 "className": "ecommerce-input ecommerce:w-32",
                                                                 "value": "{{(sec.discount?.max_map ?? {})[String(grade.id)] ?? ''}}",

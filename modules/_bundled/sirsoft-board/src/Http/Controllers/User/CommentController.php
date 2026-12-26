@@ -82,7 +82,7 @@ class CommentController extends PublicBaseController
             // 그 게시판이 없으면 null 을 돌려주므로, 통과시키면 비밀 게이트가 있어야 할 자리에서
             // 무게이트로 댓글 목록이 나간다.
             if (! $post) {
-                return $this->error('sirsoft-board::messages.posts.not_found', 404);
+                return $this->error('sirsoft-board::messages.post.not_found', 404);
             }
 
             // 글 읽기 범위 — 읽기 범위가 본인 글만·소유역할이면 열 수 없는 글의 댓글도 받지 못한다
@@ -248,7 +248,12 @@ class CommentController extends PublicBaseController
             }
 
             if (! $canUpdate) {
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.comment.update_forbidden');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $comment->user_id && $comment->password,
+                    'sirsoft-board::messages.comment.invalid_password',
+                    'sirsoft-board::messages.comment.update_forbidden'
+                ));
             }
 
             // 검증된 필드만 반영 (미검증 입력의 대량 할당 차단).
@@ -314,7 +319,12 @@ class CommentController extends PublicBaseController
             }
 
             if (! $canDelete) {
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.comment.delete_forbidden');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $comment->user_id && $comment->password,
+                    'sirsoft-board::messages.comment.invalid_password',
+                    'sirsoft-board::messages.comment.delete_forbidden'
+                ));
             }
 
             $this->commentService->deleteComment($slug, $commentId, 'user', $postId);

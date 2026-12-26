@@ -402,8 +402,15 @@ describe('거래명세서 본문', () => {
    * @effects sale_user_screens_statement_01
    */
   it('회원 주소는 user API·토큰 없음, 비회원 주소는 guest API·조회 토큰을 싣는다', () => {
-    const memberCtx = { route: { path: '/mypage/orders/ORD-1/statement', order_number: 'ORD-1' }, _global: { guestOrderToken: 'tok' } };
-    const guestCtx = { route: { path: '/shop/guest/orders/ORD-1/statement', order_number: 'ORD-1' }, _global: { guestOrderToken: 'tok' } };
+    // 엔진은 데이터 요청의 route 에 주소 매개변수만 넘긴다(path 없음) — 주소로 가르는 일은 path 가 있는 초기화 동작이 하고 _global 로 넘긴다
+    const requestCtx = (path: string) => {
+      const init = (root.init_actions ?? root.initActions).find((a: Node) => a.handler === 'setState');
+      expect(init?.params?.target).toBe('global');
+      const scope = render(init.params.statementOrderScope, { route: { path, order_number: 'ORD-1' }, _global: {} });
+      return { route: { order_number: 'ORD-1' }, _global: { guestOrderToken: 'tok', statementOrderScope: scope } };
+    };
+    const memberCtx = requestCtx('/mypage/orders/ORD-1/statement');
+    const guestCtx = requestCtx('/shop/guest/orders/ORD-1/statement');
     expect(render(source.endpoint, memberCtx)).toBe('/api/modules/sirsoft-ecommerce/user/orders/ORD-1/statement');
     expect(render(source.endpoint, guestCtx)).toBe('/api/modules/sirsoft-ecommerce/guest/orders/ORD-1/statement');
     expect(evaluate(source.headers['X-Guest-Order-Token'], memberCtx)).toBe('');
@@ -439,7 +446,9 @@ describe('거래명세서 본문', () => {
     expect(row.iteration.source).toBe('{{statement?.data?.lines ?? []}}');
     expect(evaluate(row.iteration.source, ctx({ data }))).toHaveLength(2);
     expect(evaluate(row.iteration.source, ctx({ data: {} }))).toEqual([]);
-    const cells = (line: unknown) => row.children.map((td: Node) => render(td.text, { line }));
+    // 옵션 칸에는 구매자가 직접 적은 글이 들어온다 — raw 보호 표시(U+FDD0·FDD1)로 감싸 번역·식으로 풀리지 않는다. 표시는 그릴 때 벗겨진다
+    const cells = (line: unknown) => row.children.map((td: Node) => render(td.text, { line }).replace(/[\uFDD0\uFDD1]/g, ''));
+    expect(render(row.children[0].text, { line: { product_name: '셔츠', option_name: '각인: $t:common.more' } })).toBe('\uFDD0셔츠 (각인: $t:common.more)\uFDD1');
     expect(cells(data.lines[0])).toEqual(['셔츠 (빨강/L)', '2', n(12000), '-' + n(1500), '0', n(22500), 'mypage.statement.tax_type_taxable']);
     expect(cells(data.lines[1])).toEqual(['책', '1', n(9000), '0', '-' + n(1000), n(8000), 'mypage.statement.tax_type_tax_free']);
   });

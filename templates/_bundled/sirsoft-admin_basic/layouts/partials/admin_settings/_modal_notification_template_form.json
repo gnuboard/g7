@@ -1117,7 +1117,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}"
+                                                "value": "{{raw:_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}"
                                             }
                                         }
                                     ]
@@ -1345,7 +1345,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "font-mono"
+                                                        "className": "font-mono wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1454,7 +1454,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "font-mono"
+                                                                "className": "font-mono wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

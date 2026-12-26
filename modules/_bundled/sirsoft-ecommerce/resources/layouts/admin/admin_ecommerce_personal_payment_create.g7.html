@@ -476,7 +476,7 @@
             </on>
             <span>$t:sirsoft-ecommerce.admin.personal_payment_create.button.cancel</span>
           </a>
-          <button data-ref="footer_save_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5" disabled="{{_local.isSaving === true || Number(_computed.meta?.creatable_method_count ?? 0) === 0 || (!!route.id &amp;&amp; !Object.values(_computed.changed ?? {}).some(Boolean))}}">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5" disabled="{{_local.isSaving === true || Number(_computed.meta?.creatable_method_count ?? 0) === 0 || (!!route.id &amp;&amp; !Object.values(_computed.changed ?? {}).some(Boolean))}}">
             <on type="click">
               <!-- 저장 — 만들기는 POST, 수정은 PUT(+ 진입 때 받은 updated_at_raw 로 낙관적 잠금). 기한은 날짜·시각 두 칸을 사이트 시간대 'Y-m-d H:i' 로 합치고, 마일리지 두 값은 칸이 보일 때(회원·마일리지 켜짐)만 싣는다.
                 성공하면 상세로 간다 — 만들기는 「링크를 보낼까요?」, 수정은 고객이 보는 값·받는 사람이 바뀌었는지에 따라 다시 보내기 안내를 상세가 띄우도록 `after` 를 넘긴다.

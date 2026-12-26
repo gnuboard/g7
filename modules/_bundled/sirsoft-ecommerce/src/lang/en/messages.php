@@ -212,6 +212,8 @@ return [
         'has_issues' => '(:count issues)',
 
         // Formatting (for Coupon model accessors)
+        'benefit_fixed_per_item_format' => ':amount off per item',
+        'benefit_fixed_per_item_with_max_format' => ':amount off per item (up to :max)',
         'benefit_fixed_format' => ':amount off',
         'benefit_fixed_with_max_format' => ':amount off (up to :max)',
         'benefit_rate_format' => ':rate% off',
@@ -2286,6 +2288,8 @@ return [
         'subscribed' => 'You will be notified when the sale starts.',
         'unsubscribed' => 'Start notification cancelled.',
     ],
+    'zero_price_discount_found' => 'Some products would sell for 0 with this discount.',
+
     'member_grade' => [
         'fetched' => 'Member grade information loaded.',
         'created' => 'Grade added.',

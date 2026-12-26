@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\Public;
 use Illuminate\Support\Facades\RateLimiter;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueStatus;
+use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Coupon\AutoIssue\Concerns\CreatesAutoIssueCoupons;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -108,7 +109,7 @@ class PublicCouponZoneTest extends ModuleTestCase
         $received = $this->makeDownloadCoupon();
         $fresh = $this->makeDownloadCoupon();
         $user = $this->createUser();
-        \Modules\Sirsoft\Ecommerce\Models\CouponIssue::query()->create([
+        CouponIssue::query()->create([
             'coupon_id' => $received->id, 'user_id' => $user->id, 'coupon_code' => 'DL-'.uniqid(), 'status' => 'available', 'issued_at' => now(),
         ]);
 
@@ -119,6 +120,37 @@ class PublicCouponZoneTest extends ModuleTestCase
         foreach (['notify_enabled', 'notify_marketing_only', 'first_purchase_trigger_status'] as $key) {
             $this->assertArrayNotHasKey($key, $rows[$received->id], $key);
         }
+    }
+
+    /**
+     * 받을 수 있는 쿠폰 수는 쪽과 무관하게 아직 받지 않은 쿠폰만 센다 — 첫 쪽을 모두 받아도 남은 쿠폰을 받을 수 있어야 한다.
+     *
+     * @scenario case=coupon_zone_member_on_public
+     *
+     * @effects coupon_zone_counts_unreceived_across_pages
+     *
+     * @return void 반환값 없음
+     */
+    public function test_receivable_count_excludes_received_coupons_across_pages(): void
+    {
+        $user = $this->createUser();
+        $before = $this->getJson(self::URL)->assertOk()->json('data.receivable_count');
+        $this->assertSame($this->getJson(self::URL)->json('data.total'), $before, '비로그인은 전체 수');
+
+        $this->makeDownloadCoupon();
+        $received = $this->makeDownloadCoupon();
+        CouponIssue::query()->create([
+            'coupon_id' => $received->id, 'user_id' => $user->id, 'coupon_code' => 'DL-'.uniqid(), 'status' => 'available', 'issued_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user)->getJson(self::URL.'?per_page=1')->assertOk();
+
+        $this->assertSame($before + 2, $response->json('data.total'));
+        $this->assertSame($before + 1, $response->json('data.receivable_count'));
+        $this->assertCount(1, $response->json('data.data'));
+
+        // 주문서 쿠폰 받기 창이 부르는 회원 목록도 같은 수를 싣는다
+        $this->assertSame($before + 1, $this->actingAs($user)->getJson(self::USER_URL.'?per_page=1')->assertOk()->json('data.receivable_count'));
     }
 
     /**

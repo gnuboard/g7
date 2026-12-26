@@ -13,7 +13,8 @@
       <icon name="triangle-exclamation" class="sso:text-yellow-600 sso:dark:text-yellow-400 sso:flex-shrink-0"/>
       <span class="sso:text-sm sso:text-yellow-800 sso:dark:text-yellow-200">$t:sirsoft-sso.admin.settings.policy.deactivate_notice</span>
     </div>
-    <div data-ref="enforcement_section" class="sso-admin-card sso:space-y-6">
+    <!-- 저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+    <div data-ref="enforcement_section" inert="{{_local.isSavingPolicy === true}}" class="sso-admin-card sso:space-y-6">
       <h2 class="sso:text-lg sso:font-semibold sso:text-gray-900 sso:dark:text-white">$t:sirsoft-sso.admin.settings.policy.enforcement</h2>
       <div class="sso-flex-start sso:gap-3">
         <toggle data-type="composite" name="policy.enforce_site" ariaLabel="$t:sirsoft-sso.admin.settings.policy.fields.enforce_site" size="md" disabled="{{!_computed.canUpdate || _local.policyForm?.abilities?.is_super !== true}}"/>
@@ -60,7 +61,7 @@
       </div>
     </div>
     <!-- 비상 계정 -->
-    <div data-ref="emergency_section" class="sso-admin-card sso:space-y-4">
+    <div data-ref="emergency_section" inert="{{_local.isSavingPolicy === true}}" class="sso-admin-card sso:space-y-4">
       <h2 class="sso:text-lg sso:font-semibold sso:text-gray-900 sso:dark:text-white">$t:sirsoft-sso.admin.settings.policy.emergency</h2>
       <p class="sso-form-hint">$t:sirsoft-sso.admin.settings.policy.hints.emergency</p>
       <ul data-ref="emergency_users" class="sso:divide-y sso:divide-gray-100 sso:dark:divide-gray-700">
@@ -124,7 +125,7 @@
       </ul>
     </div>
     <!-- 세션과 진입 -->
-    <div data-ref="session_section" class="sso-admin-card sso:space-y-6">
+    <div data-ref="session_section" inert="{{_local.isSavingPolicy === true}}" class="sso-admin-card sso:space-y-6">
       <h2 class="sso:text-lg sso:font-semibold sso:text-gray-900 sso:dark:text-white">$t:sirsoft-sso.admin.settings.policy.session</h2>
       <div class="sso:grid sso:grid-cols-1 sso:gap-4 sso:items-start">
         <responsive on="1024-" class="sso:grid sso:grid-cols-3 sso:gap-4 sso:items-start"/>
@@ -160,7 +161,7 @@
         <on type="click">
           <!-- 영향 미리보기 — 저장하지 않고 바꿀 값으로 센다 -->
           <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/policy/impact" method="GET">
-            <query enforce_site="{{_local.policyForm?.policy?.enforce_site ? 1 : 0}}" enforce_linked="{{_local.policyForm?.policy?.enforce_linked ? 1 : 0}}" enforce_roles[]="{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}" emergency_user_ids[]="{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"/>
+            <query enforce_site="{{_local.policyForm?.policy?.enforce_site ? 1 : 0}}" enforce_linked="{{_local.policyForm?.policy?.enforce_linked ? 1 : 0}}" enforce_roles="{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}" emergency_user_ids="{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"/>
             <success>
               <set-state target="local" policyImpact="{{response.data}}"/>
             </success>
@@ -171,7 +172,7 @@
         </on>
         <span>$t:sirsoft-sso.admin.settings.policy.preview_impact</span>
       </button>
-      <button data-ref="policy_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || _local.isSavingPolicy}}">
+      <button data-ref="policy_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || !_computed.policyChanged || _local.isSavingPolicy}}">
         <on type="click">
           <action-ref name="savePolicy"/>
         </on>

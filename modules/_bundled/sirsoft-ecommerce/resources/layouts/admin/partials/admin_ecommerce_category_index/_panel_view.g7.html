@@ -72,7 +72,7 @@
                         <open-modal target="modal_image_preview"/>
                       </sequence>
                     </on>
-                    <img src="{{image?.preview_url ?? image?.download_url}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{$localized(image?.alt_text) || $localized(_global.selectedCategory?.name)}}" class="ecommerce:w-full ecommerce:max-h-56 ecommerce:py-2 ecommerce:object-contain ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:cursor-pointer ecommerce:hover:opacity-75 ecommerce:hover:shadow-md ecommerce:transition-all ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800"/>
+                    <img src="{{image?.preview_url ?? image?.download_url}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{raw:$localized(image?.alt_text) || $localized(_global.selectedCategory?.name)}}" class="ecommerce:w-full ecommerce:max-h-56 ecommerce:py-2 ecommerce:object-contain ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:cursor-pointer ecommerce:hover:opacity-75 ecommerce:hover:shadow-md ecommerce:transition-all ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800"/>
                   </button>
                 </div>
               </div>
@@ -92,7 +92,7 @@
             <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.category.info.parent_category</div>
             <div class="ecommerce-text-primary ecommerce:text-sm">
               <span data-if="{{!_global.selectedCategory?.parent_id || _global.selectedCategory?.parent_id === 0}}">$t:sirsoft-ecommerce.admin.category.form.parent_top_level</span>
-              <span data-if="{{_global.selectedCategory?.parent_id &amp;&amp; _global.selectedCategory?.parent_id !== 0}}">{{$localized(_global.selectedCategory?.parent?.name)}}</span>
+              <span data-if="{{_global.selectedCategory?.parent_id &amp;&amp; _global.selectedCategory?.parent_id !== 0}}">{{raw:$localized(_global.selectedCategory?.parent?.name)}}</span>
             </div>
           </div>
           <div>
@@ -106,11 +106,11 @@
         <div>
           <div data-if="{{_global.selectedCategory?.meta_title}}" class="ecommerce-flex-start">
             <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.meta_title</span>
-            <span class="ecommerce-text-primary ecommerce:text-sm">{{_global.selectedCategory?.meta_title}}</span>
+            <span class="ecommerce-text-primary ecommerce:text-sm">{{raw:_global.selectedCategory?.meta_title}}</span>
           </div>
           <div data-if="{{_global.selectedCategory?.meta_description}}" class="ecommerce-flex-start">
             <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.meta_description</span>
-            <p class="ecommerce-text-body">{{_global.selectedCategory?.meta_description}}</p>
+            <p class="ecommerce-text-body">{{raw:_global.selectedCategory?.meta_description}}</p>
           </div>
         </div>
       </div>

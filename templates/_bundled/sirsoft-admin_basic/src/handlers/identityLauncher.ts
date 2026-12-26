@@ -1,4 +1,5 @@
 import { sitePath } from '../support/apiUrl';
+import { requestErrorMessage } from '../support/requestErrorMessage';
 /**
  * IDV Modal Launcher (sirsoft-admin_basic)
  *
@@ -116,9 +117,7 @@ async function startChallenge(payload: VerificationPayload, target: IdentityVeri
     json = await api.post(url, body);
   } catch (err: any) {
     const status = err?.response?.status;
-    const msg = err?.response?.data?.message
-      ?? (status ? `${failedText()} (HTTP ${status})` : (err instanceof Error ? err.message : String(err)));
-    throw new Error(msg);
+    throw new Error(requestErrorMessage(err, status ? `${failedText()} (HTTP ${status})` : failedText()));
   }
   if (!json?.success) {
     throw new Error(json?.message ?? failedText());

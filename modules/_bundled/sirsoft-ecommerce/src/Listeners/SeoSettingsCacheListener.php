@@ -4,6 +4,8 @@ namespace Modules\Sirsoft\Ecommerce\Listeners;
 
 use App\Contracts\Extension\CacheInterface;
 use App\Contracts\Extension\HookListenerInterface;
+use App\Enums\SitemapGenerationMode;
+use App\Jobs\GenerateSitemapJob;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -59,6 +61,9 @@ class SeoSettingsCacheListener implements HookListenerInterface
         'seo_label',
     ];
 
+    /** @var array<string, bool>|null 저장 전 스위치 값 — 같은 요청의 저장 뒤 훅이 견주고 비운다 */
+    private static ?array $togglesBefore = null;
+
     /**
      * 구독할 훅 목록 반환
      *
@@ -67,12 +72,62 @@ class SeoSettingsCacheListener implements HookListenerInterface
     public static function getSubscribedHooks(): array
     {
         return [
+            'core.module_settings.before_save' => [
+                'method' => 'rememberSitemapToggles',
+                'priority' => 20,
+                'sync' => true,
+            ],
             'core.module_settings.after_save' => [
                 'method' => 'onModuleSettingsSave',
                 'priority' => 20,
                 'sync' => true,
             ],
         ];
+    }
+
+    /**
+     * 저장 전 검색엔진 제공 스위치 값을 기억합니다.
+     *
+     * @param  mixed  ...$args  훅 인자 ($identifier, $settings)
+     * @return void 반환값 없음
+     */
+    public function rememberSitemapToggles(...$args): void
+    {
+        if (($args[0] ?? null) === 'sirsoft-ecommerce') {
+            self::$togglesBefore = $this->sitemapToggles();
+        }
+    }
+
+    /**
+     * 스위치가 바뀌었으면 사이트맵을 전체 다시 만듭니다.
+     *
+     * 자동 생성은 저장된 주소 목록만 다시 쓰므로, 끈 종류의 주소가 계속 남고 켠 종류는 실리지 않는다.
+     *
+     * @return void 반환값 없음
+     */
+    private function rebuildSitemapWhenTogglesChanged(): void
+    {
+        $before = self::$togglesBefore;
+        self::$togglesBefore = null;
+
+        if ($before !== null && $before !== $this->sitemapToggles()) {
+            GenerateSitemapJob::dispatch(SitemapGenerationMode::Full);
+        }
+    }
+
+    /**
+     * 사이트맵에 영향을 주는 스위치의 지금 값을 반환합니다.
+     *
+     * @return array<string, bool> 스위치 이름 => 켜짐 여부
+     */
+    private function sitemapToggles(): array
+    {
+        $values = [];
+        foreach (self::SITEMAP_TOGGLE_KEYS as $key) {
+            $values[$key] = (bool) g7_module_settings('sirsoft-ecommerce', 'seo.'.$key, true);
+        }
+
+        return $values;
     }
 
     /**
@@ -132,6 +187,8 @@ class SeoSettingsCacheListener implements HookListenerInterface
                 if (! empty($invalidatedLayouts) || $sitemapAffected) {
                     app(CacheInterface::class)->forget('seo.sitemap');
                 }
+
+                $this->rebuildSitemapWhenTogglesChanged();
 
                 if (! empty($invalidatedLayouts)) {
                     Log::info('[SEO] Ecommerce SEO settings changed — selective cache cleared', [

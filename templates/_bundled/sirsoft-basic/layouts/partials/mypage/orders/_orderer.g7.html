@@ -21,7 +21,7 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_name
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
           {{raw:order.data.orderer_name ?? ''}}
         </span>
@@ -32,7 +32,7 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_phone
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
           {{raw:order.data.orderer_phone ?? ''}}
         </span>
@@ -43,7 +43,7 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_email
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
           {{raw:order.data.orderer_email ?? ''}}
         </span>

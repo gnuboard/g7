@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Http\Requests\Menu\UploadMenuIconRequest;
 use App\Services\MenuIconService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Ecommerce\Exceptions\MemberGradeException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\AssignMemberGradeRequest;
@@ -24,6 +25,7 @@ use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeAdminService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradePolicy;
 use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradeUserService;
 use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\ZeroPriceDiscountChecker;
 
 /**
  * 관리자 회원등급 API
@@ -34,9 +36,12 @@ class MemberGradeController extends AdminBaseController
 {
     /**
      * @param  MemberGradeAdminService  $service  회원등급 관리 서비스
+     * @param  ZeroPriceDiscountChecker  $zeroPriceChecker  0원 할인 판정
      */
-    public function __construct(private readonly MemberGradeAdminService $service)
-    {
+    public function __construct(
+        private readonly MemberGradeAdminService $service,
+        private readonly ZeroPriceDiscountChecker $zeroPriceChecker,
+    ) {
         parent::__construct();
     }
 
@@ -102,7 +107,8 @@ class MemberGradeController extends AdminBaseController
      */
     public function store(StoreMemberGradeRequest $request): JsonResponse
     {
-        return $this->guard(fn () => ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.member_grade.created', new MemberGradeResource($this->service->create($request->validated())), 201));
+        return $this->zeroPriceWarning($request)
+            ?? $this->guard(fn () => ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.member_grade.created', new MemberGradeResource($this->service->create(Arr::except($request->validated(), 'zero_price_check'))), 201));
     }
 
     /**
@@ -130,7 +136,8 @@ class MemberGradeController extends AdminBaseController
      */
     public function update(UpdateMemberGradeRequest $request, int $id): JsonResponse
     {
-        return $this->guard(fn () => ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.member_grade.updated', new MemberGradeResource($this->service->update($this->service->find($id), $request->validated()))));
+        return $this->zeroPriceWarning($request)
+            ?? $this->guard(fn () => ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.member_grade.updated', new MemberGradeResource($this->service->update($this->service->find($id), Arr::except($request->validated(), 'zero_price_check')))));
     }
 
     /**
@@ -337,5 +344,25 @@ class MemberGradeController extends AdminBaseController
         } catch (MemberGradeException $e) {
             return ResponseHelper::moduleError('sirsoft-ecommerce', 'exceptions.'.$e->getReason(), $e->getStatus(), null, $e->getParams());
         }
+    }
+
+    /**
+     * 할인으로 0원이 되는 상품이 있으면 저장하지 않고 알리는 응답을 만듭니다.
+     *
+     * 요청이 `zero_price_check` 를 켰을 때만 본다 — 켜지 않은 요청(기존 API 호출, 확인 창에서 다시 보낸 저장)은 그대로 저장한다.
+     *
+     * @param  StoreMemberGradeRequest  $request  저장 요청
+     * @return JsonResponse|null 409 응답 (`errors.zero_price`), 저장해도 되면 null
+     */
+    private function zeroPriceWarning(StoreMemberGradeRequest $request): ?JsonResponse
+    {
+        if (! $request->boolean('zero_price_check')) {
+            return null;
+        }
+        $result = $this->zeroPriceChecker->forGradeRules((array) $request->validated('discount_rules', []));
+
+        return $result['count'] > 0
+            ? ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.zero_price_discount_found', 409, ['zero_price' => $result])
+            : null;
     }
 }

@@ -86,6 +86,17 @@
             },
             "children": [
                 {
+                    "comment": "상품 쿠폰의 정액 할인은 수량만큼 깎인다",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'fixed' && coupon.target_type === 'product_amount'}}",
+                    "props": {
+                        "data-testid": "coupon-per-item",
+                        "className": "text-sm font-semibold"
+                    },
+                    "text": "$t:shop.coupon_download.per_item"
+                },
+                {
                     "type": "basic",
                     "name": "Span",
                     "if": "{{coupon.discount_type === 'rate'}}",

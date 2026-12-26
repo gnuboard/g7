@@ -192,11 +192,11 @@
   <computed name="filterBrandId">{{_local.filter.brandId ?? query.brand_id ?? ''}}</computed>
   <computed name="filterCategoryId">{{_local.filter.category4 || _local.filter.category3 || _local.filter.category2 || _local.filter.category1 || ''}}</computed>
   <computed name="brandOptions">{{(brands?.data?.data || []).map(b => ({ value: b.id, label: b.localized_name }))}}</computed>
-  <computed name="category1Options">{{[{ value: '', label: '$t:common.all' }, ...((categories?.data?.data || []).filter(c => c.depth === 0).map(c => ({ value: String(c.id), label: c.localized_name })))]}}</computed>
-  <computed name="category2Options">{{_local.filter.category1 ? [{ value: '', label: '$t:common.all' }, ...((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: '$t:sirsoft-ecommerce.admin.product.category.select_prev' }]}}</computed>
-  <computed name="category3Options">{{_local.filter.category2 ? [{ value: '', label: '$t:common.all' }, ...(((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: '$t:sirsoft-ecommerce.admin.product.category.select_prev' }]}}</computed>
-  <computed name="category4Options">{{_local.filter.category3 ? [{ value: '', label: '$t:common.all' }, ...((((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).find(c => String(c.id) === _local.filter.category3)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: '$t:sirsoft-ecommerce.admin.product.category.select_prev' }]}}</computed>
-  <computed name="shippingPolicyOptions">{{[{ value: '', label: '$t:common.all' }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}</computed>
+  <computed name="category1Options">{{[{ value: '', label: $t('common.all') }, ...((categories?.data?.data || []).filter(c => c.depth === 0).map(c => ({ value: String(c.id), label: c.localized_name })))]}}</computed>
+  <computed name="category2Options">{{_local.filter.category1 ? [{ value: '', label: $t('common.all') }, ...((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: $t('sirsoft-ecommerce.admin.product.category.select_prev') }]}}</computed>
+  <computed name="category3Options">{{_local.filter.category2 ? [{ value: '', label: $t('common.all') }, ...(((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: $t('sirsoft-ecommerce.admin.product.category.select_prev') }]}}</computed>
+  <computed name="category4Options">{{_local.filter.category3 ? [{ value: '', label: $t('common.all') }, ...((((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).find(c => String(c.id) === _local.filter.category3)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : [{ value: '', label: $t('sirsoft-ecommerce.admin.product.category.select_prev') }]}}</computed>
+  <computed name="shippingPolicyOptions">{{[{ value: '', label: $t('common.all') }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}</computed>
   <permissions>
     <permission>sirsoft-ecommerce.products.read</permission>
   </permissions>
@@ -315,6 +315,7 @@
                 <option value="on_sale">$t:sirsoft-ecommerce.enums.sales_status.on_sale</option>
                 <option value="suspended">$t:sirsoft-ecommerce.enums.sales_status.suspended</option>
                 <option value="sold_out">$t:sirsoft-ecommerce.enums.sales_status.sold_out</option>
+                <option value="coming_soon">$t:sirsoft-ecommerce.enums.sales_status.coming_soon</option>
               </options>
               <on type="change">
                 <!-- 고르기만 하고 보내지 않는다 — 실제 반영은 오른쪽 「일괄적용」이 확인 창을 거쳐 한다 -->

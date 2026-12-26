@@ -320,7 +320,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
                     $t:common.cancel
                   </button>
                   <!-- 확인 — 고른 처리를 처리 API 로 보낸다. 「장부만 확정」은 PG 를 부르지 않고, 「다시 환불」은 표식을 지워 다음 환급이 PG 를 다시 부르게 한다. -->
-                  <button data-ref="cst_007g_resolution_submit_{{cpIdx}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm" disabled="{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}">
+                  <button :lockRepeatClick="true" data-ref="cst_007g_resolution_submit_{{cpIdx}}" type="button" class="ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm" disabled="{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}">
                     <on type="click">
                       <action handler="sirsoft-ecommerce.resolveClaimPaymentRefundResult" paymentNumber="{{claimPayment.payment_number}}" resolution="{{_local.claimPaymentResolution?.resolution ?? ''}}"/>
                     </on>
@@ -361,7 +361,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
           <!-- 환불신청서 수동 접수 (F5). 라우트·컨트롤러·서비스는 처음부터 완비돼 있었고 상세는 접수 **불가 사유**까지 보여 주는데, 정작 접수 버튼만 없었다 — 완료 모달에서 '환불신청서 생성'을 끈 건은 그 뒤로 환불을 접수할 경로가 화면 어디에도 없었다. 접수 가능한 상태(불가 사유 없음)에서만 선다. -->
           <div data-ref="cst_007_file_refund_request" data-if="{{['exchange', 'return'].includes(claim?.data?.claim?.claim_type ?? '') &amp;&amp; (claim?.data?.settlement?.blocked_reason ?? '') === ''}}" class="ecommerce:flex ecommerce:justify-end">
             <!-- 금액을 싣지 않고 접수만 요청한다 — 무엇을 얼마나 환불할지는 서버가 이 신청서를 보고 정하고, 화면은 성공 뒤 상세와 활동 로그를 다시 읽는다. -->
-            <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{claim?.data?.abilities?.can_update_status !== true || _local.isFilingRefundRequest === true}}">
+            <button :lockRepeatClick="true" type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{claim?.data?.abilities?.can_update_status !== true || _local.isFilingRefundRequest === true}}">
               <on type="click">
                 <action handler="sirsoft-ecommerce.storeClaimRefundRequest" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimType="{{claim?.data?.claim?.claim_type ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}">
                   <fail>
@@ -407,7 +407,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
               <span data-ref="cst_012a_restored_coupons_none" data-if="{{(claim?.data?.settlement?.restored_coupons ?? []).length === 0}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_none</span>
             </div>
             <div data-each="coupon, couponIdx in claim?.data?.settlement?.restored_coupons ?? []" class="ecommerce:flex ecommerce:justify-between ecommerce:gap-3 ecommerce:mt-1">
-              <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce-text-secondary">{{coupon.coupon_name ?? ''}}</span>
+              <span class="ecommerce:min-w-0 ecommerce:break-words ecommerce-text-secondary">{{raw:coupon.coupon_name ?? ''}}</span>
               <span class="ecommerce:shrink-0 ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{coupon.discount_amount_formatted ?? ''}}</span>
             </div>
             <p data-ref="cst_012b_restored_coupons_notice" data-if="{{(claim?.data?.settlement?.restored_coupons ?? []).length > 0}}" class="ecommerce-text-hint ecommerce:mt-1">$t:sirsoft-ecommerce.admin.claim.detail.settlement.restored_coupons_notice</p>
@@ -516,6 +516,8 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
             <div data-ref="cre_013c_pg_settled_pending_ledger_notice" data-if="{{claim?.data?.claim?.pg_settled_pending_ledger === true}}" class="ecommerce:rounded-md ecommerce:border ecommerce:border-amber-300 ecommerce:bg-amber-50 ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:border-amber-700 ecommerce:dark:bg-amber-900/20 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.pg_settled_pending_ledger_notice</div>
             <!-- PG 가 환불 결과를 알려 주지 않아 롤백된 승인 신청서(결과 불명 표식, Q3) — PG 가 취소했는지 모른다. 운영자가 PG 관리 화면에서 확인한 뒤 아래 두 처리 중 하나를 고른다. 모르고 [환불하기]를 다시 누르면 이중 환불일 수 있다. -->
             <div data-ref="cre_013d_pg_result_unknown_notice" data-if="{{claim?.data?.claim?.pg_result_unknown === true}}" data-testid="refund-pg-result-unknown-notice" class="ecommerce:rounded-md ecommerce:border ecommerce:border-amber-300 ecommerce:bg-amber-50 ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:border-amber-700 ecommerce:dark:bg-amber-900/20 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.pg_result_unknown_notice</div>
+            <!-- 권한이 없거나 권한 범위 밖 주문이면 [환불하기]가 잠긴다 — 왜 잠겼는지 단추 위에 적는다 -->
+            <p data-ref="cre_013e_no_permission" data-if="{{claim?.data?.abilities?.can_execute_refund === false && (claim?.data?.claim?.status ?? '') === 'approved'}}" class="ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400 ecommerce:text-right">$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.no_permission</p>
             <div class="ecommerce:flex ecommerce:justify-end ecommerce:gap-2 ecommerce:pt-2">
               <button data-ref="cre_013_save_amounts" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_amounts !== true || _local.isSavingAmounts === true}}">
                 <on type="click">

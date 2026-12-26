@@ -463,7 +463,7 @@
                                         "aria-label": "$t:sirsoft-board.admin.posts.form.post_template.label",
                                         "value": "{{_local.selectedTemplateId ?? ''}}",
                                         "disabled": "{{_computed.isReadOnly}}",
-                                        "options": "{{[{value: '', label: $t('sirsoft-board.admin.posts.form.post_template.placeholder')}, ...(form_data?.data?.post_templates ?? []).map(t => ({value: String(t.id), label: t.localized_name ?? t.name}))]}}",
+                                        "options": "{{raw:[{value: '', label: $t('sirsoft-board.admin.posts.form.post_template.placeholder')}, ...(form_data?.data?.post_templates ?? []).map(t => ({value: String(t.id), label: t.localized_name ?? t.name}))]}}",
                                         "className": "board:w-full board:rounded-lg board:border board:border-gray-300 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-3 board:py-2 board:focus:border-blue-500 board:focus:outline-none board:focus:ring-1 board:focus:ring-blue-500 board:dark:focus:ring-blue-400 board:disabled:opacity-50 board:disabled:cursor-not-allowed"
                                     }
                                 },

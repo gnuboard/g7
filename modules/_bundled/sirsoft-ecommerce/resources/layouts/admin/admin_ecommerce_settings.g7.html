@@ -365,7 +365,8 @@
           </conditions>
         </on>
       </tab-navigation>
-      <div data-ref="ecommerce_settings_tab_content" class="ecommerce-tab-content">
+      <!-- 저장 요청이 도는 동안 탭 본문을 잠근다(inert) — 응답 처리가 요청을 보낼 때의 폼을 기준으로 다시 쓰여, 그 사이 고친 칸이 조용히 옛값으로 돌아가고 저장 단추도 꺼졌다 -->
+      <div data-ref="ecommerce_settings_tab_content" inert="{{_local.isSaving === true}}" class="ecommerce-tab-content">
         <on listen="sirsoft-ecommerce:settings-switch-tab">
           <!-- 탭 전환의 단일 처리처 — 탭 줄(변경 없음)과 확인 창 [이동] 이 이 이벤트만 보낸다. 정리 목록은 여기 한 곳(새 인라인 폼이 생기면 여기에만 더한다). 페이지 [저장] 가드는 인라인 추가 폼 플래그를 탭과 무관하게 읽으므로, 남겨 두면 폼을 연 채 다른 탭으로 간 운영자는 어느 탭에서도 저장하지 못한다(S10 17차). 각 폼의 '취소' 가 비우는 범위(플래그 + 입력 버퍼 + 그 폼의 오류)와 「변경 있음」·오류를 비운다. 이 받기는 페이지 문맥이라 target=local 이 페이지 폼 렌더러 상태에 닿는다(모달 문맥의 local 은 닿지 않아 옮긴 뒤 첫 입력에 옛 값이 되살아났다 — 실측 C7) -->
           <sequence>
@@ -433,9 +434,11 @@
               <set-state if="{{!(_local.isAddingMileageCurrency === true || _local.isAddingCurrency === true || _local.isAddingExchangeReason === true || _local.isAddingReturnReason === true || _local.isAddingRefundReason === true || _local.isAddingCarrier === true || _local.isAddingShippingType === true || _local.isAddingCountry === true)}}" target="local" :isSaving="true" :errors="null"/>
               <api-call if="{{!(_local.isAddingMileageCurrency === true || _local.isAddingCurrency === true || _local.isAddingExchangeReason === true || _local.isAddingReturnReason === true || _local.isAddingRefundReason === true || _local.isAddingCarrier === true || _local.isAddingShippingType === true || _local.isAddingCountry === true)}}" :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/settings" method="PUT" body="{{(function() { const tab = _global.activeEcommerceSettingsTab || query.tab || 'basic_info'; const form = _local.form ?? {}; if (tab === 'notification_definitions') { return { _tab: 'notifications', notifications: { channels: form.notifications?.channels || [] } }; } if (tab === 'mileage') { return { _tab: 'mileage', mileage: form.mileage ?? {} }; } if (tab === 'personal_payment') { return { _tab: 'order_settings', order_settings: form.order_settings ?? {}, inquiry: form.inquiry ?? {} }; } if (tab === 'language_currency') { const managed = _computed.managedRateCodes ?? []; const savedCodes = (settings?.data?.language_currency?.currencies ?? []).map(c => c?.code); const lc = form.language_currency ?? {}; const currencies = Array.isArray(lc.currencies) ? lc.currencies.map(c => (c && managed.includes(c.code) && savedCodes.includes(c.code)) ? Object.keys(c).filter(k => k !== 'exchange_rate').reduce((o, k) => ({ ...o, [k]: c[k] }), {}) : c) : lc.currencies; return { _tab: tab, language_currency: { ...lc, currencies }, inquiry: form.inquiry ?? {} }; } return (tab === 'review_settings' || tab === 'basic_info') &amp;&amp; form.display_name ? { _tab: tab, [tab]: form[tab] ?? {}, inquiry: form.inquiry ?? {}, display_name: { review: form.display_name.review ?? null, inquiry: form.display_name.inquiry ?? null } } : { _tab: tab, [tab]: form[tab] ?? {}, inquiry: form.inquiry ?? {} }; })()}}">
                 <success>
-                  <!-- 쓸 수 없게 된 공개 자산 디스크 안내는 저장 응답값으로 덮는다 — 설정 재조회는 폼에 없는 키를 지우지 않아, 새 디스크를 골라 저장해도 옛 안내가 남았다. 다른 탭을 저장하면 응답이 여전히 옛 이름을 실어 안내가 유지된다 -->
+                  <!-- 쓸 수 없게 된 공개 자산 디스크 안내는 저장 응답값으로 덮는다 — 설정 재조회는 폼에 없는 키를 지우지 않아, 새 디스크를 골라 저장해도 옛 안내가 남았다. 다른 탭을 저장하면 응답이 여전히 옛 이름을 실어 안내가 유지된다  -->
                   <set-state target="local" :isSaving="false" :hasChanges="false" :isAddingCurrency="false" :form.newCurrency="null" :isAddingMileageCurrency="false" :form.newMileageCurrency="null" form.basic_info.public_asset_disk_unavailable="{{response.data?.basic_info?.public_asset_disk_unavailable ?? null}}"/>
-                  <refetch-data-source dataSourceId="settings" :sync="true"/>
+                  <!-- 설정을 다시 받지 않는다 — 도착한 값(initLocal)이 폼을 통째로 덮어, 그 사이 고친 칸이 사라지고 다음 저장이 앞서 저장한 값을 옛값으로 되돌렸다. 저장 응답이 전체 설정이라 그 값으로 폼과 데이터소스를 바로 맞춘다(응답에 없는 권한·입력 한도는 받아 둔 값). 폼은 통째로 간다(shallow) — 깊은 병합이면 저장으로 사라진 키가 남는다 -->
+                  <set-state target="local" merge="shallow" form="{{Object.assign({}, settings?.data ?? {}, response.data ?? {})}}"/>
+                  <update-data-source dataSourceId="settings" data="{{Object.assign({}, settings ?? {}, { data: Object.assign({}, settings?.data ?? {}, response.data ?? {}) })}}"/>
                   <refetch-data-source if="{{(_global.activeEcommerceSettingsTab || query.tab) === 'privacy_retention'}}" dataSourceId="ecommercePrivacyRetentionPreview"/>
                   <toast type="success" message="$t:sirsoft-ecommerce.admin.settings.save_success"/>
                 </success>

@@ -420,6 +420,15 @@
                                         "name": "SearchBar",
                                         "actions": [
                                             {
+                                                "comment": "친 글자를 상태에 담는다 — 주소에만 묶으면 아직 검색하지 않은 글자를 [초기화]가 비우지 못한다(주소 값이 그대로라 칸이 다시 그려지지 않음)",
+                                                "type": "change",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.search": "{{$event.target.value}}"
+                                                }
+                                            },
+                                            {
                                                 "comment": "검색은 URL 로 남긴다 — 다른 query(per_page 등)는 두고 검색어만 갈아 끼우되 페이지는 1 로 되돌린다(3페이지에서 검색하면 결과가 없는 페이지에 떨어지므로)",
                                                 "type": "submit",
                                                 "handler": "navigate",
@@ -432,12 +441,22 @@
                                                         "group": "{{_local.filter?.group ?? query.group ?? ''}}"
                                                     }
                                                 }
+                                            },
+                                            {
+                                                "comment": "보낸 뒤에는 칸이 다시 주소를 따른다 — 상태에 남기면 뒤로 가기 뒤에도 앞 검색어가 보인다",
+                                                "type": "submit",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.group": null,
+                                                    "filter.search": null
+                                                }
                                             }
                                         ],
                                         "props": {
                                             "name": "search",
                                             "placeholder": "$t:sirsoft-board.admin.board.index.search_placeholder",
-                                            "value": "{{raw:query.search || ''}}",
+                                            "value": "{{raw:_local.filter?.search ?? query.search ?? ''}}",
                                             "className": "board:w-64",
                                             "showButton": true
                                         }
@@ -468,6 +487,45 @@
                                             "options": "{{[{value: '', label: $t('sirsoft-board.admin.board.index.group_all')}, {value: 'none', label: $t('sirsoft-board.admin.board.index.no_group')}, ...(boards?.data?.available_groups ?? []).map(g => ({value: String(g.id), label: g.name}))]}}",
                                             "className": "board:w-44"
                                         }
+                                    },
+                                    {
+                                        "id": "reset_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "초기화 ①  아직 적용하지 않은 검색어와 그룹 선택을 비운다 — 주소만 비우면 친 글자와 고른 값이 칸에 남는다. null 이면 칸이 다시 주소를 따른다",
+                                                "type": "click",
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.group": null,
+                                                    "filter.search": null
+                                                }
+                                            },
+                                            {
+                                                "comment": "audit:allow layout-list-context-navigate-merge-query 초기화 버튼 — 목록 상태를 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다.",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards",
+                                                    "mergeQuery": false,
+                                                    "replace": true
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "data-testid": "board-index-reset",
+                                            "className": "board-btn board-btn-outline"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:sirsoft-board.admin.posts.reset"
+                                            }
+                                        ]
                                     },
                                     {
                                         "id": "group_grouped_toggle",
@@ -617,7 +675,7 @@
                                         "props": {
                                             "className": "board:leading-relaxed board:flex-1"
                                         },
-                                        "text": "{{$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}"
+                                        "text": "{{raw:$t(failedJob.target_left_behind === true ? 'sirsoft-board.admin.board.index.copy_failed_band_left_behind' : 'sirsoft-board.admin.board.index.copy_failed_band', { name: failedJob.source_board_name, reason: $t('sirsoft-board.admin.board.index.copy_failed_reason.' + (failedJob.error_code ?? 'copy_error')) })}}"
                                     },
                                     {
                                         "comment": "[닫기]는 만들기 권한(닫기 API 와 같은 권한)이 있을 때만 — 조회 권한만 있는 관리자에게 누르면 403 인 단추를 보이지 않는다(띠는 72시간이 지나면 저절로 빠진다)",
@@ -720,7 +778,7 @@
                                                                         "props": {
                                                                             "className": "board-text-heading board:truncate"
                                                                         },
-                                                                        "text": "{{section.group ? section.group.name : $t('sirsoft-board.admin.board.index.no_group')}}"
+                                                                        "text": "{{raw:section.group ? section.group.name : $t('sirsoft-board.admin.board.index.no_group')}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
@@ -851,7 +909,7 @@
                                         "props": {
                                             "pageHref": "/admin/boards?page={page}",
                                             "pageHrefMergeQuery": true,
-                                            "data": "{{boards.data.data}}",
+                                            "data": "{{raw:boards?.data?.data}}",
                                             "gridColumns": 1,
                                             "gap": 4,
                                             "pagination": true,
@@ -1865,7 +1923,7 @@
                                                         "props": {
                                                             "className": "board:truncate board:font-medium"
                                                         },
-                                                        "text": "{{row.name}}"
+                                                        "text": "{{raw:row.name}}"
                                                     },
                                                     {
                                                         "type": "basic",

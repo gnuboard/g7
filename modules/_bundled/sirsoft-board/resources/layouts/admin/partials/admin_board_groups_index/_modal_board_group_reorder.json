@@ -298,7 +298,7 @@
                                                 "props": {
                                                     "className": "board:truncate board:font-medium"
                                                 },
-                                                "text": "{{row.name}}"
+                                                "text": "{{raw:row.name}}"
                                             },
                                             {
                                                 "type": "basic",

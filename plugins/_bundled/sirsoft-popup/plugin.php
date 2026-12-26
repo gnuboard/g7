@@ -6,6 +6,7 @@ use App\Enums\ExtensionOwnerType;
 use App\Extension\AbstractPlugin;
 use App\Extension\Helpers\ExtensionMenuSyncHelper;
 use Plugins\Sirsoft\Popup\Listeners\ActivityLogDescriptionResolver;
+use Plugins\Sirsoft\Popup\Listeners\Ckeditor5ReferenceSourcesListener;
 use Plugins\Sirsoft\Popup\Listeners\PluginLifecycleListener;
 use Plugins\Sirsoft\Popup\Listeners\PopupActivityLogListener;
 use Plugins\Sirsoft\Popup\Listeners\PopupCacheListener;
@@ -35,6 +36,7 @@ class Plugin extends AbstractPlugin
     {
         return [
             ActivityLogDescriptionResolver::class,
+            Ckeditor5ReferenceSourcesListener::class,
             PopupActivityLogListener::class,
             PopupCacheListener::class,
             PluginLifecycleListener::class,

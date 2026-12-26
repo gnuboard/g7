@@ -162,6 +162,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "lockRepeatClick": true,
                                         "type": "button",
                                         "className": "board:inline-flex board:items-center board:gap-1.5 board:px-3 board:py-1.5 board:text-xs board:font-medium board:text-blue-600 board:dark:text-blue-400 board:bg-white board:dark:bg-gray-900 board:border board:border-blue-500 board:dark:border-blue-400 board:rounded board:hover:bg-blue-50 board:dark:hover:bg-blue-900/20 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed",
                                         "disabled": "{{_local.isCreatingInquiryBoard === true}}"

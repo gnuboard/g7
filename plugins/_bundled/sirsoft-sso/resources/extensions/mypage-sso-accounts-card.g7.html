@@ -16,7 +16,7 @@
         <li data-each="account in {{ssoMyAccounts?.data?.accounts ?? []}}" data-key="{{account.id}}" class="sso:py-3 sso:flex sso:flex-col sso:gap-2">
           <responsive on="640-" class="sso:py-3 sso:flex sso:flex-row sso:items-center sso:gap-3"/>
           <div class="sso:flex-1 sso:min-w-0">
-            <p class="sso:text-sm sso:font-medium sso:text-gray-900 sso:dark:text-white">{{account.idp_label}}</p>
+            <p class="sso:text-sm sso:font-medium sso:text-gray-900 sso:dark:text-white">{{raw:account.idp_label}}</p>
             <p class="sso:text-xs sso-text-muted">
               <span>$t:sirsoft-sso.mypage.linked_at</span>
               <span> {{account.linked_at | date}}</span>

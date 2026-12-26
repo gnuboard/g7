@@ -264,11 +264,17 @@ class BoardRepository implements BoardRepositoryInterface
             ->when($boardIds !== null, fn ($q) => $q->whereIn('id', $boardIds))
             ->orderBy('display_order')
             ->orderBy('id')
-            ->get(['id', 'slug', 'name', 'use_reaction', 'active_reaction_types']);
+            ->get(['id', 'slug', 'name', 'use_reaction', 'active_reaction_types', 'new_secret_visibility']);
 
         if ($boards->isEmpty()) {
             return [];
         }
+
+        // 새글 모음에서 비밀글을 빼는 게시판은 홈 최근글에서도 뺀다 — 두 화면 모두 여러 게시판을 모아 보이는 공개 목록이다
+        $hideSecretIds = $boards
+            ->filter(fn (Board $board) => $board->new_secret_visibility?->hidesRow() ?? false)
+            ->map(fn (Board $board) => (int) $board->id)
+            ->all();
 
         // 권한 필터로 줄어들 몫을 메우는 뽑기 수 — 상한을 두어 묶음 요청이 쿼리 비용을 키우지 않게 한다
         $fetchLimit = min($limit * self::RECENT_PERMISSION_FILL_FACTOR, self::RECENT_PERMISSION_FILL_CAP);
@@ -277,13 +283,13 @@ class BoardRepository implements BoardRepositoryInterface
             return $boards->map(fn ($board) => [
                 'board' => ['slug' => $board->slug, 'name' => $board->getLocalizedName()],
                 'posts' => $this->mapRecentPosts(
-                    $this->fetchRecentPostModels([(int) $board->id], $fetchLimit, $fetchLimit, $extensions)
+                    $this->fetchRecentPostModels([(int) $board->id], $fetchLimit, $fetchLimit, $extensions, $hideSecretIds)
                 ),
             ])->values()->all();
         }
 
         return $this->mapRecentPosts(
-            $this->fetchRecentPostModels($boards->pluck('id')->map(fn ($id) => (int) $id)->all(), $fetchLimit, $fetchLimit, $extensions)
+            $this->fetchRecentPostModels($boards->pluck('id')->map(fn ($id) => (int) $id)->all(), $fetchLimit, $fetchLimit, $extensions, $hideSecretIds)
         );
     }
 
@@ -297,9 +303,10 @@ class BoardRepository implements BoardRepositoryInterface
      * @param  int  $perBoardLimit  게시판별 하위 쿼리에서 뽑을 개수
      * @param  int  $totalLimit  합친 뒤 남길 개수
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건
+     * @param  array<int, int>  $hideSecretIds  비밀글을 빼는 게시판 ID
      * @return \Illuminate\Support\Collection<int, Post> 게시글 모델 컬렉션 (최신순)
      */
-    private function fetchRecentPostModels(array $boardIds, int $perBoardLimit, int $totalLimit, ?PostQueryExtensions $extensions)
+    private function fetchRecentPostModels(array $boardIds, int $perBoardLimit, int $totalLimit, ?PostQueryExtensions $extensions, array $hideSecretIds = [])
     {
         // 반응 합계는 이 캐시 컬럼에서 나온다 — 빼면 위젯에서만 반응이 항상 0/누락된다.
         // status·content_thumbnail_url 은 썸네일 판정에 쓴다.
@@ -312,7 +319,8 @@ class BoardRepository implements BoardRepositoryInterface
                 ->whereNull('deleted_at')
                 ->whereNull('parent_id')
                 ->where('status', 'published')
-                // 비밀글도 제목은 공개한다(본문만 보호) — 2026-02-04 확정 정책. 목록/검색/홈과 동일.
+                // 비밀글도 제목은 공개한다(본문만 보호) — 2026-02-04 확정 정책. 게시판 설정이 「목록에서 제외」면 뺀다.
+                ->when(in_array((int) $boardId, $hideSecretIds, true), fn ($q) => $q->where('is_secret', false))
                 // 확장 조건은 합치기(unionAll) 전 게시판별 하위 쿼리에 건다 — 걸러진 뒤의 최신 N건을 고른다.
                 ->tap(fn ($q) => $extensions?->apply('recent', $q))
                 ->orderBy('created_at', 'desc')

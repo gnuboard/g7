@@ -7,6 +7,8 @@ return [
     'install_success' => '言語パックをインストールしました。',
     'install_failed' => '言語パックのインストールに失敗しました。',
     'activate_success' => '言語パックを有効化しました。',
+    'bulk_activate_success' => '言語パックを再度有効にしました。',
+    'locales_fetched' => '有効な言語の一覧を取得しました。',
     'activate_failed' => '言語パックの有効化に失敗しました。',
     'deactivate_success' => '言語パックを無効化しました。',
     'deactivate_failed' => '言語パックの無効化に失敗しました。',

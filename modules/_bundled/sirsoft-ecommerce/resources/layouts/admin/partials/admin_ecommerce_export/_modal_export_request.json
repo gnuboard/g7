@@ -187,6 +187,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_global.ecommerceExportCatalog || _global.ecommerceExportIsRequesting || _global.ecommerceExportIsEstimating === true || _global.ecommerceExportEstimate === 0 || _global.ecommerceExportEstimateFailed === true}}"
@@ -1773,7 +1774,7 @@
                                         "aria-invalid": "{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder",
                                         "className": "ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}",
-                                        "value": "{{_global.ecommerceExportForm?.reason ?? ''}}"
+                                        "value": "{{raw:_global.ecommerceExportForm?.reason ?? ''}}"
                                     }
                                 },
                                 {

@@ -197,6 +197,8 @@ class CouponBulkDownloadTest extends ModuleTestCase
 
         $response->assertOk()->assertJsonPath('data.issued_count', 1);
         $this->assertSame(['issued', null], $this->byCoupon($response->json('data.results'))[$older->id] ?? null);
+        // 이미 받은 49장을 「받지 못했습니다」로 세지 않는다
+        $this->assertSame(trans_choice('sirsoft-ecommerce::messages.coupon.bulk_download_all', 1, ['issued' => 1]), $response->json('message'));
     }
 
     /**

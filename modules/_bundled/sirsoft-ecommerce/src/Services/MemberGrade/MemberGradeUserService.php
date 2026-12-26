@@ -145,15 +145,18 @@ class MemberGradeUserService
      */
     private function progress(MemberGrade $next, array $metrics): array
     {
-        $purchase = (float) $metrics['purchase_amount'];
-        $remainingAmount = $this->remaining($next, 'purchase_amount', $purchase);
+        $conditions = (array) $next->conditions;
+        $remainingAmount = $this->remaining($next, 'purchase_amount', (float) $metrics['purchase_amount']);
+        $remainingCount = $this->remaining($next, 'order_count', (float) $metrics['order_count']);
 
         return [
             'next_grade' => $this->gradeCard($next),
             'remaining_amount' => $remainingAmount,
             'remaining_amount_formatted' => $remainingAmount !== null ? ecommerce_format_price($remainingAmount) : null,
-            'target_amount_formatted' => $remainingAmount !== null ? ecommerce_format_price($purchase + $remainingAmount) : null,
-            'remaining_count' => $this->remaining($next, 'order_count', (float) $metrics['order_count']),
+            'target_amount_formatted' => $remainingAmount !== null ? ecommerce_format_price((float) ($conditions['purchase_amount']['min'] ?? 0)) : null,
+            'remaining_count' => $remainingCount,
+            // 목표는 조건 값 그대로 — 실적 + 남은 값으로 되짚으면 이미 넘은 회원에게 실적이 목표로 보인다
+            'target_count' => $remainingCount !== null ? (int) ($conditions['order_count']['min'] ?? 0) : null,
             // 다음 등급이 승인제면 조건을 채워도 관리자 확인 뒤 바뀐다 — 「관리자 확인 뒤 바뀌어요」(V10)
             'requires_approval' => $next->transition_mode === 'approval',
         ];

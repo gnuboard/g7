@@ -195,7 +195,7 @@
                                 "maxLength": 500,
                                 "autoBinding": false,
                                 "placeholder": "$t:sirsoft-ecommerce.admin.product_review.modal.status_change.reason_placeholder",
-                                "value": "{{_global.reviewRejectReason ?? ''}}",
+                                "value": "{{raw:_global.reviewRejectReason ?? ''}}",
                                 "className": "ecommerce-input ecommerce:w-full"
                             }
                         },

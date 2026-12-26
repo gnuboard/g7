@@ -75,9 +75,15 @@ class CouponRepository implements CouponRepositoryInterface
                 // 직접 넣는다. 종전에는 매칭 ID 전량을 PHP 로 끌어와 whereIn 으로 되먹여,
                 // 매칭이 많을수록 메모리와 IN(...) 목록이 함께 커졌다.
                 $query->where(function ($group) use ($keyword) {
-                    // 정제는 코어 헬퍼가 단독 수행 — BOOLEAN MODE 연산자 입력이 500 이 되지 않는다.
-                    // 쿠폰 테이블도 컬럼별 단일 FULLTEXT 인덱스다 — 복합 MATCH 는 쓸 수 없다.
-                    KeywordSearch::applyAny($group, ['name', 'description'], $keyword);
+                    if (preg_match('/[^\p{L}\p{N}\s]/u', (string) $keyword) === 1) {
+                        // 전문 검색은 붙임표 같은 글자에서 낱말을 나눠 하나만 맞아도 싣는다 — 그 결과로 일괄 변경을 하면
+                        // 찾지 않은 쿠폰까지 바뀌므로, 그런 검색어는 낱말마다 글자 그대로 찾는다.
+                        $this->whereEveryWordLiteral($group, ['name', 'description'], (string) $keyword);
+                    } else {
+                        // 정제는 코어 헬퍼가 단독 수행 — BOOLEAN MODE 연산자 입력이 500 이 되지 않는다.
+                        // 쿠폰 테이블도 컬럼별 단일 FULLTEXT 인덱스다 — 복합 MATCH 는 쓸 수 없다.
+                        KeywordSearch::applyAny($group, ['name', 'description'], $keyword);
+                    }
 
                     // 등록자는 이름과 닉네임을 모두 찾는다(관리자 화면의 회원 검색 공통 규칙). 이메일도 종전대로 찾는다.
                     $group->orWhereHas('creator', fn ($creatorQuery) => MemberDisplayName::constrainUsersForAdmin($creatorQuery, (string) $keyword, withEmail: true));
@@ -93,6 +99,32 @@ class CouponRepository implements CouponRepositoryInterface
         }
 
         return $this->finalizeListQuery($query, $filters, $with, $perPage);
+    }
+
+    /**
+     * 빈칸으로 나눈 낱말이 모두 글자 그대로 들어 있는 쿠폰만 남깁니다.
+     *
+     * 낱말마다 어느 컬럼에 있어도 된다. 와일드카드 글자(`%`·`_`)도 글자로 찾는다.
+     *
+     * @param  Builder  $query  조건을 붙일 쿼리
+     * @param  array<int, string>  $columns  검색 대상 컬럼
+     * @param  string  $keyword  검색어
+     * @return void
+     */
+    private function whereEveryWordLiteral(Builder $query, array $columns, string $keyword): void
+    {
+        $words = preg_split('/\s+/u', trim($keyword), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $query->where(function (Builder $all) use ($columns, $words) {
+            foreach ($words as $word) {
+                $like = '%'.KeywordSearch::escapeLikeWildcards($word).'%';
+                $all->where(function (Builder $any) use ($columns, $like) {
+                    foreach ($columns as $column) {
+                        $any->orWhere($column, 'like', $like);
+                    }
+                });
+            }
+        });
     }
 
     /**
@@ -215,8 +247,8 @@ class CouponRepository implements CouponRepositoryInterface
                 ['column' => 'id', 'direction' => 'desc'],
             ],
             perPage: $perPage,
-            // 관계 로드 (사용처 주문번호 표시를 위해 order 도 로드)
-            relations: ['user:'.User::displayColumns(), 'order:id,order_number'],
+            // 관계 로드 (사용처 주문번호 표시를 위해 order 도, 앞당겨진 유효기간으로 만료를 보려고 coupon 도 로드)
+            relations: ['user:'.User::displayColumns(), 'order:id,order_number', 'coupon:id,valid_to'],
             resultCap: PaginationLimits::resultCap('ecommerce.coupon_issues'),
         );
     }
@@ -300,6 +332,16 @@ class CouponRepository implements CouponRepositoryInterface
         return $this->downloadableQuery($viewerGradeId)->whereIn('id', $ids)->get()
             ->sortBy(fn (Coupon $coupon) => $order[$coupon->id] ?? PHP_INT_MAX)
             ->values();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countReceivableCoupons(int $userId, ?int $viewerGradeId = null): int
+    {
+        return $this->downloadableQuery($viewerGradeId)
+            ->whereDoesntHave('issues', fn ($q) => $q->where('user_id', $userId))
+            ->count();
     }
 
     /**

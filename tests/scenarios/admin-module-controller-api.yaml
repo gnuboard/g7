@@ -25,6 +25,7 @@ effects:
   - invalid_identifier_format_rejected_422
   - install_without_create_permission_forbidden_403
   - install_success_returns_201_with_identifier
+  - install_zip_without_entry_file_returns_422  # 진입 파일이 없는 ZIP 은 500 이 아니라 422 와 빠진 파일 이름으로 답한다
   - domain_install_failure_returns_422_with_resolved_message
   - unexpected_install_failure_returns_500
   - unmet_dependency_activation_returns_409_warning

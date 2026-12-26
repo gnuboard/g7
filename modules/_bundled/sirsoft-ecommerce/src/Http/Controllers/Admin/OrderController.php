@@ -44,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Services\OrderCancellationService;
 use Modules\Sirsoft\Ecommerce\Services\OrderOptionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
+use Modules\Sirsoft\Ecommerce\Services\OrderStatementService;
 use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentMethodPolicy;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -113,10 +114,10 @@ class OrderController extends AdminBaseController
      * 거래명세서 — 관리자 주문 상세의 [거래명세서].
      *
      * @param  Order  $order  주문
-     * @param  \Modules\Sirsoft\Ecommerce\Services\OrderStatementService  $statements  명세서 서비스
+     * @param  OrderStatementService  $statements  명세서 서비스
      * @return JsonResponse 명세서
      */
-    public function statement(Order $order, \Modules\Sirsoft\Ecommerce\Services\OrderStatementService $statements): JsonResponse
+    public function statement(Order $order, OrderStatementService $statements): JsonResponse
     {
         try {
             $detail = $this->orderService->getDetail($order->id);
@@ -509,6 +510,9 @@ class OrderController extends AdminBaseController
     public function estimateRefund(EstimateRefundRequest $request, Order $order): JsonResponse
     {
         try {
+            // 라우트 권한(`claims.create`)은 주문 조회 범위를 보지 않는다 — 접수 창의 다른 경로와 같은 가드를 거친다
+            app(ClaimScopeGuard::class)->assertOrderAccessible($order, 'sirsoft-ecommerce.claims.create');
+
             $result = $this->cancellationService->previewRefund(
                 $order,
                 $request->getCancelItems(),

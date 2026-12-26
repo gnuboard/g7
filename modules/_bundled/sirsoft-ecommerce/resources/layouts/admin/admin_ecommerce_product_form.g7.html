@@ -424,13 +424,13 @@
             </div>
             <div class="ecommerce-flex-start ecommerce:gap-4">
               <responsive on="portable" class="ecommerce-flex-center ecommerce:flex-col ecommerce:gap-3"/>
-              <img data-if="{{copy_source?.data?.thumbnail_url}}" src="{{copy_source?.data?.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$localized(copy_source?.data?.name)}}" class="ecommerce:w-16 ecommerce:h-16 ecommerce:object-cover ecommerce:rounded-lg ecommerce:flex-shrink-0"/>
+              <img data-if="{{copy_source?.data?.thumbnail_url}}" src="{{copy_source?.data?.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$localized(copy_source?.data?.name)}}" class="ecommerce:w-16 ecommerce:h-16 ecommerce:object-cover ecommerce:rounded-lg ecommerce:flex-shrink-0"/>
               <div data-if="{{!copy_source?.data?.thumbnail_url}}" class="ecommerce-flex-center ecommerce:w-16 ecommerce:h-16 ecommerce:rounded-lg ecommerce:bg-gray-200 ecommerce:dark:bg-gray-700 ecommerce:justify-center ecommerce:flex-shrink-0">
                 <icon name="image" class="ecommerce:text-2xl ecommerce-text-muted"/>
               </div>
               <div class="ecommerce:flex-1 ecommerce:min-w-0">
                 <responsive on="portable" class="ecommerce:w-full ecommerce:text-center"/>
-                <p class="ecommerce-text-primary ecommerce:font-medium ecommerce:truncate">{{$localized(copy_source?.data?.name) || '-'}}</p>
+                <p class="ecommerce-text-primary ecommerce:font-medium ecommerce:truncate">{{raw:$localized(copy_source?.data?.name) || '-'}}</p>
                 <!-- 원본 코드는 진입 주소의 copy_id 에서 — 복사 데이터의 product_code 는 새 상품용으로 미리 채번한 코드다 -->
                 <p class="ecommerce-text-label">$t:sirsoft-ecommerce.admin.product.fields.product_code: {{raw:query.copy_id ?? '-'}}</p>
                 <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400">{{(copy_source?.data?.selling_price ?? 0) | number}}{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies ?? []).find(c => c.is_default)?.symbol ?? (_global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency)}}</p>
@@ -496,7 +496,7 @@
             </on>
             $t:sirsoft-ecommerce.common.delete
           </button>
-          <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5" data-testid="product-save">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5" data-testid="product-save">
             <on type="click">
               <!-- 저장 — 보내기 전에 이미지 업로드부터 끝낸다. 업로드 구획이 아직 서버에 올리지 않은
                 파일을 들고 있을 수 있고, 그 결과 목록으로 폼의 이미지 항목을 갈아 끼운 뒤에야

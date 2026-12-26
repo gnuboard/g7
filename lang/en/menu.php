@@ -4,6 +4,7 @@ return [
     // Menu related messages
     'fetch_success' => 'Menu retrieved successfully.',
     'fetch_failed' => 'Failed to retrieve menu.',
+    'invalid_extension_type' => 'The extension type is invalid.',
     'active_fetch_failed' => 'Failed to retrieve active menus.',
     'create_success' => 'Menu created successfully.',
     'create_failed' => 'Failed to create menu.',

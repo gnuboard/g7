@@ -166,4 +166,7 @@ return [
         'too_many_requests' => 'Too many requests. Please try again later.',
         'vbank_session_failed' => 'Failed to prepare the virtual account payment. Please try again later.',
     ],
+    'settings_validation' => [
+        'live_site_cd_required' => 'Enter the live site code to use live mode.',
+    ],
 ];

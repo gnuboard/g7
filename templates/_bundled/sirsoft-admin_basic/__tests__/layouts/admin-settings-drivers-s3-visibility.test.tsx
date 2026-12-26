@@ -133,8 +133,6 @@ const BASE_DRIVERS = {
   s3_url: '',
 };
 
-// @scenario consumer=product, disk_setting=s3_without_url, e2e=drivers_tab_card, hook=unregistered, override=follow_core, row_state=new_remote_row
-// @effects s3_credentials_visible_when_public_asset_disk_is_s3
 describe('S3 접속 정보 블록 노출 조건', () => {
   let registry: ComponentRegistry;
 
@@ -160,6 +158,8 @@ describe('S3 접속 정보 블록 노출 조건', () => {
     testUtils.cleanup();
   });
 
+  // @scenario consumer=product, disk_setting=s3_without_url, e2e=drivers_tab_card, hook=unregistered, override=follow_core, row_state=new_remote_row
+  // @effects s3_credentials_visible_when_public_asset_disk_is_s3
   it('파일 스토리지가 로컬이어도 공개 자산 디스크가 s3 면 접속 필드가 렌더된다', async () => {
     const testUtils = renderS3Block({
       ...BASE_DRIVERS,
@@ -232,6 +232,28 @@ describe('저장 게이트의 S3 연결 테스트 요구 조건', () => {
     expect(expression).toContain(
       "(_local.form?.drivers?.storage_driver === 's3' || _local.form?.drivers?.public_asset_disk === 's3')"
     );
+  });
+
+  // @effects s3_connection_test_gates_save_when_assets_move_to_s3
+  it('공개 자산만 s3 로 새로 바꿔도 연결 시험 전에는 저장이 잠기고, s3 에서 빠져나올 때는 잠기지 않는다', () => {
+    const expression = findSaveDisabledExpression(settingsLayout)!.replace(/^\{\{|\}\}$/g, '');
+    const locked = (form: object, original: object, driverTestResults: object = {}) =>
+      Boolean(
+        new Function('_local', '_global', 'query', '_computed', `return (${expression});`)(
+          { hasChanges: true, isSaving: false, form: { drivers: form }, originalDrivers: original, driverTestResults },
+          { activeSettingsTab: 'drivers' },
+          {},
+          {}
+        )
+      );
+    const local = { storage_driver: 'local', public_asset_disk: 'public' };
+    const assetsOnS3 = { storage_driver: 'local', public_asset_disk: 's3' };
+
+    expect(locked(assetsOnS3, local)).toBe(true);
+    expect(locked(assetsOnS3, local, { s3: { success: true } })).toBe(false);
+    // 이미 저장된 s3 접속을 그대로 쓰거나 s3 에서 빠져나오는 전환은 다시 시험하지 않는다
+    expect(locked({ storage_driver: 's3', public_asset_disk: 's3' }, { storage_driver: 's3', public_asset_disk: 'public' })).toBe(false);
+    expect(locked({ storage_driver: 's3', public_asset_disk: 'public' }, { storage_driver: 's3', public_asset_disk: 's3' })).toBe(false);
   });
 
   it('재검증 트리거는 S3 접속 설정 변경으로 한정된다 (공개 자산 디스크 전환 자체는 트리거 아님)', () => {

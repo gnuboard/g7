@@ -100,8 +100,8 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 6개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 30개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 19개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 31개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 20개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 5개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -182,10 +182,10 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 78개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
+| PHPUnit | 79개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
 | Vitest | 36개 | `vitest.config.ts` |
 | Playwright | 2개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 75개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 76개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

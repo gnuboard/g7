@@ -9,7 +9,7 @@
     "name": "Modal",
     "props": {
         "title": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.title",
-        "width": "920px"
+        "width": "1080px"
     },
     "children": [
         {
@@ -36,7 +36,7 @@
                     "props": {
                         "className": "ecommerce:min-w-0 ecommerce:break-words ecommerce:font-medium ecommerce-text-primary"
                     },
-                    "text": "{{_global.issueHistoryCoupon?.name ?? ''}}"
+                    "text": "{{raw:_global.issueHistoryCoupon?.name ?? ''}}"
                 },
                 {
                     "type": "basic",
@@ -207,6 +207,22 @@
                         "field": "issued_at",
                         "header": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.issued_at",
                         "width": "180px"
+                    },
+                    {
+                        "comment": "만료일 — 발급 뒤 쿠폰 유효기간을 앞당기면 앞당긴 날짜가 나온다(서버의 실효 만료 시각). 기한이 없으면 「무기한」",
+                        "field": "expired_at",
+                        "header": "$t:sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.columns.expired_at",
+                        "width": "180px",
+                        "cellChildren": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "{{row.expired_at ? '' : 'ecommerce-text-muted'}}"
+                                },
+                                "text": "{{row.expired_at ?? $t('sirsoft-ecommerce.admin.promotion_coupon.modal.issue_history.no_expiry')}}"
+                            }
+                        ]
                     },
                     {
                         "comment": "발급 경로(가입·첫구매·생일·직접발급·다운로드)와 쿠폰 코드 — 자동발급은 AU- 로 시작한다",

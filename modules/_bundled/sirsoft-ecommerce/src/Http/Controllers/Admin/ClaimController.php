@@ -1077,6 +1077,27 @@ class ClaimController extends AdminBaseController
     }
 
     /**
+     * 이 신청서에서 쓸 수 있는 능력 맵을 만듭니다. (권한 보유 + 권한 범위)
+     *
+     * 범위 밖 신청서의 상태 변경·금액 수정·환불 실행은 서버가 403 으로 막으므로 단추도 미리 잠근다.
+     * 접수(`can_create`)는 주문에 묶인 동작이라 범위를 보지 않는다.
+     *
+     * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
+     * @return array<string, bool> 능력 불리언 맵
+     */
+    private function claimAbilities(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim): array
+    {
+        $abilities = ClaimAdminAbilities::forUser(Auth::user());
+        $permissions = ClaimAdminAbilities::map();
+
+        foreach (['can_update_status', 'can_update_amounts', 'can_execute_refund'] as $key) {
+            $abilities[$key] = $abilities[$key] && $this->claimScope->canAccess($claim, $permissions[$key]);
+        }
+
+        return $abilities;
+    }
+
+    /**
      * 상세 응답 페이로드를 조립합니다. (신청서 + 능력 + 완료 기본값 + 진행단계)
      *
      * `abilities` 와 `complete_defaults` 는 목록 응답이 이미 나르는 축이고, 상세 화면도
@@ -1099,7 +1120,7 @@ class ClaimController extends AdminBaseController
             // 유형 스코프 API 의 경로 세그먼트. 화면이 `claim_type + 's'` 로 조립하면 그 조립이
             // 세그먼트 규칙의 두 번째 출처가 된다 — 규칙이 바뀌어도 오류 없이 404 만 남는다.
             'claim_path_segment' => $claim->claimType()->adminPathSegment(),
-            'abilities' => ClaimAdminAbilities::forUser(Auth::user()),
+            'abilities' => $this->claimAbilities($claim),
             'complete_defaults' => $this->adminClaimService->completionDefaults(),
             'progress_steps' => $this->adminClaimService->progressSteps($claim),
             // 선교환의 「회수」 줄(수량 기준 회수 진행·반송 기한·지연) — 일반 교환·반품은 null.

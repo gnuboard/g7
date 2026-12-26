@@ -1031,9 +1031,14 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
      */
     public function handleImageAfterReorder(array $orders): void
     {
+        // 순서 묶음은 「이미지 ID => 순서」다 — 첫 이미지로 어느 상품인지 풀어 보인다
+        $first = reset($orders);
+        $imageId = is_array($first) ? ($first['id'] ?? null) : array_key_first($orders);
+
         $this->logActivity('product_image.reorder', [
 
             'description_key' => 'sirsoft-ecommerce::activity_log.description.product_image_reorder',
+            'description_params' => $imageId !== null ? ['image_id' => $imageId] : [],
             'properties' => ['count' => count($orders)],
         ]);
     }

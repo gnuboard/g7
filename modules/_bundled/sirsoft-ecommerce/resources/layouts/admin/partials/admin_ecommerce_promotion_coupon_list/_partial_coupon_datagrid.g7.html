@@ -88,7 +88,7 @@
       <column field="name" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.name" width="200px">
         <cell>
           <!-- 수정 화면은 쿠폰 수정 권한이 있어야 열린다 — 권한이 없으면 링크 대신 이름만 보인다(행 「수정」과 같은 키). -->
-          <span data-ref="coupon_name_text" data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{row.localized_name}}</span>
+          <span data-ref="coupon_name_text" data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:row.localized_name}}</span>
           <!-- 쿠폰 이름을 눌러 수정 화면으로. 보던 목록 상태를 이고 가므로 수정을 마치고 돌아오면 같은 자리가 열린다 -->
           <a data-ref="coupon_name_link" data-if="{{row.abilities?.can_update === true}}" href="/admin/ecommerce/promotion-coupons/{{row.id}}/edit" :mergeQuery="true" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:font-medium">
             <on type="click">
@@ -96,11 +96,11 @@
                 <query/>
               </navigate>
             </on>
-            {{row.localized_name}}
+            {{raw:row.localized_name}}
           </a>
           <!-- 등급 전용 쿠폰 -->
           <div data-if="{{(row.target_grade_badges ?? []).length > 0}}" data-testid="coupon-grade-only" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1">
-            <grade-emblem data-type="composite" data-each="gradeBadge in (row.target_grade_badges ?? [])" name="{{gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs" namePlacement="right"/>
+            <grade-emblem data-type="composite" data-each="gradeBadge in (row.target_grade_badges ?? [])" name="{{raw:gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs" namePlacement="right"/>
           </div>
         </cell>
       </column>

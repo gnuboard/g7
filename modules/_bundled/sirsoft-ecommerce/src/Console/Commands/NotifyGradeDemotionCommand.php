@@ -14,6 +14,7 @@ use Modules\Sirsoft\Ecommerce\Services\MemberGrade\MemberGradePolicy;
  *
  * 다음 정기 산정일이 예고 일수 뒤인 날 한 번, 지금 실적으로 산정하면 내려갈 활성 회원에게 액션
  * `sirsoft-ecommerce.member_grade.demotion_notice` 를 낸다(알림 member_grade_demotion_notice).
+ * 보낸 회원에게는 그 산정일을 `demotion_notified_for` 에 적어, 같은 산정일의 예고를 다시 돌려도 또 보내지 않는다.
  *
  * @example php artisan sirsoft-ecommerce:notify-grade-demotion --dry-run
  */
@@ -72,9 +73,11 @@ class NotifyGradeDemotionCommand extends Command
         $signup = $this->grades->signupDefault();
         $byId = $grades->keyBy('id');
         $at = $this->policy->evaluationCutoff($evaluationDate);
+        // audit:allow datetime-display-user-timezone reason: $evaluationDate 는 사이트 시간대 날짜(policy->nextEvaluationDate) — 재변환 불필요
+        $noticeFor = $evaluationDate->toDateString();
         $sent = 0;
 
-        $this->userGrades->chunkActiveUserIds(MemberGradeEvaluator::CHUNK, function (array $ids) use ($grades, $byId, $signup, $at, $evaluationDate, &$sent) {
+        $this->userGrades->chunkActiveUserIds(MemberGradeEvaluator::CHUNK, function (array $ids) use ($grades, $byId, $signup, $at, $noticeFor, &$sent) {
             $metrics = $this->evaluator->metricsFor($ids, $at);
             $rows = $this->userGrades->findManyByUsers($ids);
             foreach ($ids as $uid) {
@@ -88,14 +91,20 @@ class NotifyGradeDemotionCommand extends Command
                 if ($decision['direction'] !== 'down') {
                     continue;
                 }
+                // 같은 산정일의 예고는 회원마다 한 번 — 명령을 다시 돌려도 또 보내지 않는다
+                // audit:allow datetime-display-user-timezone reason: 날짜 칸끼리 견주는 기계값 — 화면에 내지 않는다
+                if ($row?->demotion_notified_for !== null && $row->demotion_notified_for->toDateString() === $noticeFor) {
+                    continue;
+                }
                 $sent++;
                 if (! $this->option('dry-run')) {
                     $keep = (array) (((array) $current->conditions)['purchase_amount'] ?? []);
                     HookManager::doAction('sirsoft-ecommerce.member_grade.demotion_notice', $uid, $current, $decision['to'], [
-                        // audit:allow datetime-display-user-timezone reason: $evaluationDate 는 사이트 시간대 날짜(policy->nextEvaluationDate) — 재변환 불필요
-                        'evaluation_date' => $evaluationDate->toDateString(),
+                        'evaluation_date' => $noticeFor,
                         'remaining_amount' => ! empty($keep['enabled']) ? max(0, (float) ($keep['min'] ?? 0) - (float) $metrics[$uid]['purchase_amount']) : null,
                     ]);
+                    // 행이 없는 회원은 가입 등급으로 읽는다 — 표시를 남길 행을 같은 등급으로 만든다
+                    $this->userGrades->upsert($uid, ($row === null ? ['grade_id' => (int) $current->id] : []) + ['demotion_notified_for' => $noticeFor]);
                 }
             }
         });

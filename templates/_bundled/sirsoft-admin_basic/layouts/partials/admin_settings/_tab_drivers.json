@@ -3967,11 +3967,20 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "if": "{{!!row.last_heartbeat_at}}",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale === 'ko'}}",
                                                                                     "props": {
                                                                                         "title": "{{row.last_heartbeat_at | datetime}}"
                                                                                     },
                                                                                     "text": "{{row.last_heartbeat_at | relativeTime}}"
+                                                                                },
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Span",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale !== 'ko'}}",
+                                                                                    "props": {
+                                                                                        "title": "{{row.last_heartbeat_at | datetime}}"
+                                                                                    },
+                                                                                    "text": "{{row.last_heartbeat_at | relativeTime('en')}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -4175,8 +4184,14 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "if": "{{!!row.last_heartbeat_at}}",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale === 'ko'}}",
                                                                                     "text": "{{row.last_heartbeat_at | relativeTime}}"
+                                                                                },
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Span",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale !== 'ko'}}",
+                                                                                    "text": "{{row.last_heartbeat_at | relativeTime('en')}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",

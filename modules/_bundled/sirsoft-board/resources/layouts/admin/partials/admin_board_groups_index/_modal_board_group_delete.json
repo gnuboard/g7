@@ -210,7 +210,7 @@
                                 "data-testid": "board-group-delete-board-names",
                                 "className": "board:text-sm board:text-gray-800 board:dark:text-gray-200"
                             },
-                            "text": "{{(_global.groupDelete?.preview?.boards ?? []).map(b => b.name).join(', ')}}"
+                            "text": "{{raw:(_global.groupDelete?.preview?.boards ?? []).map(b => b.name).join(', ')}}"
                         }
                     ]
                 },

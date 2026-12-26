@@ -7,6 +7,8 @@ return [
     'install_success' => 'Language pack installed.',
     'install_failed' => 'Failed to install language pack.',
     'activate_success' => 'Language pack activated.',
+    'bulk_activate_success' => 'Language packs have been turned back on.',
+    'locales_fetched' => 'Active languages retrieved successfully.',
     'activate_failed' => 'Failed to activate language pack.',
     'deactivate_success' => 'Language pack deactivated.',
     'deactivate_failed' => 'Failed to deactivate language pack.',

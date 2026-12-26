@@ -1007,7 +1007,7 @@
                                                         "target": "_blank",
                                                         "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:cursor-pointer ecommerce:hover:underline ecommerce:hover:text-blue-600 ecommerce:dark:hover:text-blue-400"
                                                     },
-                                                    "text": "{{row.product?.name}}"
+                                                    "text": "{{raw:row.product?.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1016,7 +1016,7 @@
                                                     "props": {
                                                         "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                     },
-                                                    "text": "{{row.product?.name ?? '-'}}"
+                                                    "text": "{{raw:row.product?.name ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",

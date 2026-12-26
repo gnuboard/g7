@@ -47,7 +47,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="section_channels_card" class="marketing:mt-6 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="section_channels_card" inert="{{_local.isSaving === true}}" class="marketing:mt-6 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700">
         <div data-ref="section_channels_header" class="marketing-panel-header-row">
           <h3 class="marketing-section-heading-md">$t:sirsoft-marketing.settings.section.channels</h3>
         </div>
@@ -132,7 +133,7 @@
                   </div>
                   <div class="marketing:col-span-4 marketing:flex marketing:justify-center">
                     <responsive on="640-" class="marketing:col-span-2 marketing:flex marketing:justify-center"/>
-                    <toggle data-type="composite" checked="{{channel.enabled}}" size="sm" disabled="{{_computed.isPluginReadOnly}}">
+                    <toggle data-type="composite" checked="{{channel.enabled}}" ariaLabel="{{channel.is_system ? $localized(channel.label, 'sirsoft-marketing.' + channel.key) : ($localized(channel.label) || channel.key)}}" size="sm" disabled="{{_computed.isPluginReadOnly}}">
                       <on type="change">
                         <!-- 채널 사용 여부 토글 — 목록을 통째로 다시 만들어 그 채널만 바꾸고, 저장 버튼이 열리도록 변경 표시를 세운다 -->
                         <sequence>
@@ -173,7 +174,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="section_legal_card" class="marketing:mt-4 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700">
+      <div data-ref="section_legal_card" inert="{{_local.isSaving === true}}" class="marketing:mt-4 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700">
         <div data-ref="section_legal_header" class="marketing-panel-header-row">
           <h3 class="marketing-section-heading-md">$t:sirsoft-marketing.settings.section.legal</h3>
         </div>
@@ -244,8 +245,10 @@
                 <success>
                   <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{{ marketing_consent_enabled: _local.form.marketing_consent_enabled, marketing_consent_terms_slug: _local.form.marketing_consent_terms_slug, third_party_consent_enabled: _local.form.third_party_consent_enabled, third_party_consent_terms_slug: _local.form.third_party_consent_terms_slug, info_disclosure_enabled: _local.form.info_disclosure_enabled, info_disclosure_terms_slug: _local.form.info_disclosure_terms_slug, channels: _global.channels ?? [] }}}">
                     <success>
-                      <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                      <set-state target="local" :hasChanges="false"/>
                       <refetch-data-source dataSourceId="settings"/>
+                      <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                      <set-state target="local" :isSaving="false"/>
                       <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                     </success>
                     <fail>
@@ -311,7 +314,7 @@
               <!-- 항목명 입력칸(언어 탭 포함)을 떠나면 그때부터 이름 필수 안내를 보인다 — 창을 막 연 입력 전에는 빨간 안내를 띄우지 않는다 -->
               <set-state target="global" :editingChannel._labelTouched="true"/>
             </on>
-            <multilingual-input data-type="composite" value="{{_global.editingChannel.label ?? {ko: '', en: ''}}}" layout="tabs" name="channel_label" placeholder="$t:sirsoft-marketing.settings.channel_modal.label_placeholder" disabled="{{_computed.isPluginReadOnly}}">
+            <multilingual-input data-type="composite" value="{{raw:_global.editingChannel.label ?? {ko: '', en: ''}}}" layout="tabs" name="channel_label" placeholder="$t:sirsoft-marketing.settings.channel_modal.label_placeholder" disabled="{{_computed.isPluginReadOnly}}">
               <on event="onChange">
                 <!-- 채널 이름 — 로케일별로 입력받아 객체 그대로 담는다 -->
                 <set-state target="global" editingChannel.label="{{$args[0]?.target?.value ?? _global.editingChannel.label}}"/>

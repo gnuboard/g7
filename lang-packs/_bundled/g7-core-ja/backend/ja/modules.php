@@ -240,6 +240,7 @@ return [
         'zip_open_failed' => 'ZIP ファイルを開くことができません: :error',
         'module_json_not_found' => 'module.json ファイルが見つかりません。',
         'module_json_invalid' => 'module.json ファイル形式が正しくありません。',
+        'entry_file_missing' => 'パッケージに :file ファイルがありません。圧縮ファイルの構成をご確認ください。',
         'identifier_missing' => 'モジュール識別子がありません。',
         'already_installed' => '既にインストールされているモジュールです。',
         'install_failed' => 'モジュールのインストールに失敗しました: :error',

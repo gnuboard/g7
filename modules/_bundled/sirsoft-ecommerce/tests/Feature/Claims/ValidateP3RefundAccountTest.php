@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Claims;
 
 use App\Contracts\Extension\StorageInterface;
+use App\Exceptions\IdentityVerificationRequiredException;
 use App\Extension\HookManager;
 use App\Models\User;
 use Mockery;
@@ -156,6 +157,40 @@ class ValidateP3RefundAccountTest extends ModuleTestCase
             ->assertOk();
 
         $this->assertSame(RefundMethodEnum::BANK, $refund->fresh()->refund_method);
+    }
+
+    /**
+     * 결제 취소 본인인증 정책이 켜져 있으면 접수된 환불의 [환불하기]도 인증(428)을 먼저 요구하는지 검증합니다.
+     *
+     * 수정 전: 즉시 취소 접수에만 정책이 걸려, 심사로 접수된 환불은 인증 없이 실행됐다.
+     *
+     * @scenario defect=refund_execution_honours_cancel_identity_policy
+     *
+     * @effects refund_execution_honours_cancel_identity_policy
+     *
+     * @return void 반환값 없음
+     */
+    public function test_refund_execution_honours_the_cancel_identity_policy(): void
+    {
+        $refund = $this->approvedRefund('card', RefundMethodEnum::PG);
+        $seen = [];
+        $guard = function ($order, $type, $items) use (&$seen): void {
+            $seen[] = [$order->id, $items];
+            throw new IdentityVerificationRequiredException('sirsoft-ecommerce.payment.cancel', 'sensitive_action');
+        };
+        HookManager::addAction('sirsoft-ecommerce.payment.before_cancel', $guard);
+
+        try {
+            $this->actingAs($this->refundExecutor())
+                ->postJson("/api/modules/sirsoft-ecommerce/admin/refunds/{$refund->id}/execute")
+                ->assertStatus(428);
+        } finally {
+            HookManager::removeAction('sirsoft-ecommerce.payment.before_cancel', $guard);
+        }
+
+        $this->assertCount(1, $seen);
+        $this->assertSame($refund->order_id, $seen[0][0]);
+        $this->assertSame(RefundStatusEnum::APPROVED, $refund->fresh()->refund_status);
     }
 
     /**

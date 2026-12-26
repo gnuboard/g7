@@ -138,6 +138,17 @@ interface CouponRepositoryInterface
     public function getDownloadableCouponsByIds(array $ids, ?int $viewerGradeId = null): Collection;
 
     /**
+     * 받을 수 있는 쿠폰 가운데 이 회원이 아직 한 장도 받지 않은 쿠폰 수를 셉니다.
+     *
+     * 조건은 {@see self::getDownloadableCoupons()} 와 같다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  int|null  $viewerGradeId  보는 회원의 지금 등급 ID (등급 없음 null)
+     * @return int 아직 받지 않은 쿠폰 수
+     */
+    public function countReceivableCoupons(int $userId, ?int $viewerGradeId = null): int;
+
+    /**
      * 잠금과 함께 쿠폰 조회 (동시성 처리용)
      *
      * @param  int  $id  쿠폰 ID

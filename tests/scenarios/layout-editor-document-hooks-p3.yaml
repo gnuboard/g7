@@ -12,6 +12,7 @@ axes:
   hook: [inline_edit_commit, layout_document, layout_preview, page_settings]
 
 effects:
+  - inline_commit_returns_changed_components_for_history   # 문구를 고친 뒤 되돌리기 한 번에 고침 하나만 돌아오고, 다시 하기로 모두 돌아온다
   - keyify_named_param_lang_node_after_chip_move_creates_key
   - keyify_chip_value_on_param_key_skips_rekeyify
   - keyify_chip_editor_change_posts_plain_base_and_buffers_sentence

@@ -48,7 +48,7 @@ $t:sirsoft-ecommerce.admin.shipping_policy.filter.shipping_method</span>
                 <set-state target="_local" filter.shipping_methods="{{$event.target.checked ? [...(_local.filter.shipping_methods || []).filter(m => m !== option.value), option.value] : (_local.filter.shipping_methods || []).filter(m => m !== option.value)}}"/>
               </on>
             </input>
-            <span class="ecommerce-text-label">{{option.label}}</span>
+            <span class="ecommerce-text-label">{{raw:option.label}}</span>
           </label>
         </div>
       </div>

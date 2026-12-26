@@ -97,7 +97,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.orderer_name ?? ''}}"
                         }
@@ -135,7 +135,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.orderer_phone ?? ''}}"
                         }
@@ -174,7 +174,7 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
                             "text": "{{raw:order.data.orderer_email ?? ''}}"
                         }

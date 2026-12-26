@@ -2238,7 +2238,7 @@
                                             "props": {
                                                 "className": "board:text-sm"
                                             },
-                                            "text": "{{row.board?.name}}"
+                                            "text": "{{raw:row.board?.name}}"
                                         }
                                     ]
                                 },
@@ -2836,7 +2836,7 @@
                                 "className": "board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800",
                                 "rows": 3,
                                 "placeholder": "$t:sirsoft-board.admin.reports.modals.reason_placeholder",
-                                "value": "{{_global.bulkActionReason || ''}}"
+                                "value": "{{raw:_global.bulkActionReason || ''}}"
                             }
                         }
                     ]

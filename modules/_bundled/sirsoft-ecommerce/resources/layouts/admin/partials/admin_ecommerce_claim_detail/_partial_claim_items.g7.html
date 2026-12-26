@@ -96,13 +96,13 @@
           </on>
         </select>
         <!-- 반려 사유는 반려를 고른 순간에만 요구한다 — 늘 띄워 두면 승인·보류에서도 빈 칸이 서서 필수로 오해된다. -->
-        <input data-ref="cts_002_reject_reason" data-if="{{(_local.claimBulkStatus ?? '') === 'rejected'}}" type="text" name="claimRejectReason" class="ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder" value="{{_local.claimRejectReason ?? ''}}">
+        <input data-ref="cts_002_reject_reason" data-if="{{(_local.claimBulkStatus ?? '') === 'rejected'}}" type="text" name="claimRejectReason" class="ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder" value="{{raw:_local.claimRejectReason ?? ''}}">
           <on type="change">
             <set-state target="local" claimRejectReason="{{$event.target.value}}"/>
           </on>
         </input>
         <!-- 고른 상태로 신청서 전체를 옮긴다(상품 하나하나는 아래 목록의 일괄 바가 맡는다). 선택지는 심사(결제 요청·승인·보류·반려)뿐이고 눌러도 거절될 값은 서버가 애초에 싣지 않는다 — 회수·발송 단계는 상품 칸, 완료는 아래 [완료 처리] 가 입구다. 반려는 사유가 비면 보내지 않는다. -->
-        <button data-ref="cts_003_apply" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{claim?.data?.abilities?.can_update_status !== true || (_local.claimBulkStatus ?? '') === '' || _local.isTransitioningClaim === true}}">
+        <button :lockRepeatClick="true" data-ref="cts_003_apply" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{claim?.data?.abilities?.can_update_status !== true || (_local.claimBulkStatus ?? '') === '' || _local.isTransitioningClaim === true}}">
           <on type="click">
             <action handler="sirsoft-ecommerce.executeClaimStatusTransition" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimType="{{claim?.data?.claim?.claim_type ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}" status="{{_local.claimBulkStatus ?? ''}}" rejectReason="{{_local.claimRejectReason ?? ''}}">
               <fail>
@@ -135,7 +135,7 @@
           <span data-ref="ci_003_no_common_transition" data-if="{{(_local.selectedClaimItems ?? []).length > 0 &amp;&amp; (_local.itemTransitionOptions ?? []).length === 0}}" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:whitespace-nowrap">$t:sirsoft-ecommerce.admin.claim.detail.items.no_common_transition</span>
         </div>
         <!-- 반려 사유 (후속 운영 결정). 상품 칸의 반려도 사유가 정본이다 — 상품을 모두 반려하면 신청서가 따라 반려되는데, 사유 없이 보내면 구매자 화면의 반려 사유가 빈 칸으로 남는다. 반려를 고른 순간에만 연다(위 신청서 칸과 같은 규칙). -->
-        <input data-ref="ci_005_reject_reason" data-if="{{(_local.itemBulkStatus ?? '') === 'rejected'}}" type="text" name="itemRejectReason" class="ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder" value="{{_local.itemRejectReason ?? ''}}">
+        <input data-ref="ci_005_reject_reason" data-if="{{(_local.itemBulkStatus ?? '') === 'rejected'}}" type="text" name="itemRejectReason" class="ecommerce:flex-1 ecommerce:min-w-[16rem] ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.transition.reject_reason_placeholder" value="{{raw:_local.itemRejectReason ?? ''}}">
           <on type="change">
             <set-state target="local" itemRejectReason="{{$event.target.value}}"/>
           </on>
@@ -199,13 +199,13 @@
         <column field="product_info" header="$t:sirsoft-ecommerce.admin.claim.detail.items.columns.product" width="auto" :sortable="false" :required="true">
           <cell>
             <div class="ecommerce:flex ecommerce:items-start ecommerce:gap-3">
-              <img data-if="{{!!row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{row.product_name ?? ''}}" class="ecommerce:w-12 ecommerce:h-12 ecommerce:rounded ecommerce:object-cover ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"/>
+              <img data-if="{{!!row.thumbnail_url}}" src="{{row.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:row.product_name ?? ''}}" class="ecommerce:w-12 ecommerce:h-12 ecommerce:rounded ecommerce:object-cover ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700"/>
               <div data-if="{{!row.thumbnail_url}}" class="ecommerce:w-12 ecommerce:h-12 ecommerce:rounded ecommerce:flex-shrink-0 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex ecommerce:items-center ecommerce:justify-center">
                 <icon name="image" class="ecommerce-text-muted"/>
               </div>
               <div class="ecommerce:min-w-0">
-                <div class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{row.product_name ?? '-'}}</div>
-                <div class="ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5">{{row.option_name ?? row.product_option_name ?? ''}}</div>
+                <div class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:row.product_name ?? '-'}}</div>
+                <div class="ecommerce:text-xs ecommerce-text-secondary ecommerce:mt-0.5">{{raw:row.option_name ?? row.product_option_name ?? ''}}</div>
                 <!-- 교환 대상은 `is_option_change` 가 근거다 — 서버는 옵션 변경이 아닌 행에도 `new_*` 를 원 값으로 채워 내려주므로(폴백), 값의 존재로 분기하면 동일 옵션 교환에도 교환 대상이 지정된 것처럼 보인다. -->
                 <div data-if="{{row.is_option_change === true &amp;&amp; !!row.new_option_label}}" class="ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-300 ecommerce:mt-0.5">→ {{row.new_option_label}}</div>
                 <!-- 이 교환에 얹은 추가옵션 — 신청 시점 동결값이라 운영자가 나중에 선택지를 고쳐도 표기는 바뀌지 않는다. 재발송 담당자가 새겨 보낼 문구(custom_text)를 여기서만 확인할 수 있다. 추가금은 아래 차액 줄에 이미 합산돼 있어 이름만 나열한다 — 구매자 화면(_detail_items.json)과 같은 형태다. -->
@@ -236,14 +236,14 @@
             <div class="ecommerce:space-y-1 ecommerce:text-xs">
               <div data-if="{{row.collection_tracking_number !== undefined}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:flex-wrap">
                 <span class="ecommerce-text-muted">$t:defer:sirsoft-ecommerce.admin.claim.detail.items.collection_short</span>
-                <span data-if="{{!!row.collection_tracking_number}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}</span>
+                <span data-if="{{!!row.collection_tracking_number}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:(row.collection_carrier_name ?? '') + ' ' + row.collection_tracking_number}}</span>
                 <a data-if="{{!!row.collection_tracking_url}}" href="{{row.collection_tracking_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">$t:defer:sirsoft-ecommerce.admin.claim.detail.shipping.track</a>
                 <span data-if="{{!row.collection_tracking_number}}" class="ecommerce-text-muted">-</span>
                 <span data-if="{{!!row.collected_at_formatted}}" class="ecommerce:text-green-700 ecommerce:dark:text-green-400">$t:defer:sirsoft-ecommerce.admin.claim.detail.items.arrived_at|at={{row.collected_at_formatted}}</span>
               </div>
               <div data-if="{{row.redelivery_tracking_number !== undefined}}" class="ecommerce-flex-center ecommerce:gap-1 ecommerce:flex-wrap">
                 <span class="ecommerce-text-muted">$t:defer:sirsoft-ecommerce.admin.claim.detail.items.redelivery_short</span>
-                <span data-if="{{!!row.redelivery_tracking_number}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}</span>
+                <span data-if="{{!!row.redelivery_tracking_number}}" class="ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:(row.redelivery_carrier_name ?? '') + ' ' + row.redelivery_tracking_number}}</span>
                 <a data-if="{{!!row.redelivery_tracking_url}}" href="{{row.redelivery_tracking_url}}" target="_blank" rel="noopener noreferrer" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline">$t:defer:sirsoft-ecommerce.admin.claim.detail.shipping.track</a>
                 <span data-if="{{!row.redelivery_tracking_number}}" class="ecommerce-text-muted">-</span>
                 <span data-if="{{!!row.redelivered_at_formatted}}" class="ecommerce:text-green-700 ecommerce:dark:text-green-400">$t:defer:sirsoft-ecommerce.admin.claim.detail.items.arrived_at|at={{row.redelivered_at_formatted}}</span>
@@ -285,7 +285,7 @@
           <p data-ref="cmpl_005_stock_unrestored" data-if="{{(claim?.data?.claim?.items ?? []).some(i => i.is_stock_restorable === true)}}" class="ecommerce:text-sm ecommerce-text-secondary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.claim.detail.completion.stock_unrestored|count={{(claim?.data?.claim?.items ?? []).filter(i => i.is_stock_restorable === true).length}}</p>
         </div>
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-wrap">
-          <button data-ref="cmpl_006_pending_refund_button" data-if="{{!!claim?.data?.pending_refund}}" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true}}">
+          <button :lockRepeatClick="true" data-ref="cmpl_006_pending_refund_button" data-if="{{!!claim?.data?.pending_refund}}" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true}}">
             <on type="click">
               <!-- 기존 수동 접수 경로(`storeClaimRefundRequest`)를 그대로 쓴다 — 입구가 늘어도 접수 규칙은 하나다. -->
               <action handler="sirsoft-ecommerce.storeClaimRefundRequest" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}">
@@ -296,7 +296,7 @@
             </on>
             $t:sirsoft-ecommerce.admin.claim.detail.pending_refund.action
           </button>
-          <button data-ref="cmpl_007_restore_stock_button" data-if="{{(claim?.data?.claim?.items ?? []).some(i => i.is_stock_restorable === true)}}" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true || _local.isRestoringStock === true}}">
+          <button :lockRepeatClick="true" data-ref="cmpl_007_restore_stock_button" data-if="{{(claim?.data?.claim?.items ?? []).some(i => i.is_stock_restorable === true)}}" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true || _local.isRestoringStock === true}}">
             <on type="click">
               <!-- 재고 복원이 가능한 상품만 골라 재고를 되돌린다 — 실패 안내는 핸들러가 띄우므로 기본 오류 정책은 막는다 -->
               <action handler="sirsoft-ecommerce.restoreClaimStock" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}" itemIds="{{(claim?.data?.claim?.items ?? []).filter(i => i.is_stock_restorable === true).map(i => i.id)}}">

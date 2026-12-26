@@ -35,7 +35,7 @@
           <blur-until-loaded sources="gdprNoticeLog"/>
           $t:sirsoft-gdpr.admin.list_tools.total_count|count={{gdprNoticeLog?.data?.pagination?.total ?? 0}}
         </span>
-        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gdpr:w-32 gdpr:text-sm" value="{{query.per_page || '20'}}">
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="gdpr:w-36 gdpr:text-sm" value="{{query.per_page || '20'}}">
           <options>
             <option value="10">$t:sirsoft-gdpr.admin.list_tools.per_page|count=10</option>
             <option value="20">$t:sirsoft-gdpr.admin.list_tools.per_page|count=20</option>

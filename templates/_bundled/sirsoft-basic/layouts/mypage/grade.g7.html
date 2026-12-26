@@ -46,10 +46,10 @@
               <!-- 배지(고정 원) 옆에 이름, 이름 아래에 단계·고정·변경 확인 중 — 표시가 늘어도 이름 줄이 밀리지 않는다 -->
               <div class="flex min-w-0 items-center gap-4">
                 <div data-testid="my-grade-badge" class="shrink-0">
-                  <grade-emblem data-type="composite" name="{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}" color="{{memberGrade?.data?.grade?.badge_color}}" iconSpec="{{memberGrade?.data?.grade?.badge_icon_spec}}" size="xl"/>
+                  <grade-emblem data-type="composite" name="{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}" color="{{memberGrade?.data?.grade?.badge_color}}" iconSpec="{{memberGrade?.data?.grade?.badge_icon_spec}}" size="xl"/>
                 </div>
                 <div class="min-w-0">
-                  <p data-testid="my-grade-name" class="text-2xl font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}</p>
+                  <p data-testid="my-grade-name" class="text-2xl font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}</p>
                   <div class="mt-1 flex flex-wrap items-center gap-2">
                     <span data-if="{{(_computed.gradeSteps ?? []).length > 1 &amp;&amp; _computed.myGradeStage > 0}}" data-testid="my-grade-stage" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">$t:mypage.grade.stage_of|n={{_computed.myGradeStage}}|total={{(_computed.gradeSteps ?? []).length}}</span>
                     <span data-if="{{memberGrade?.data?.locked}}" class="inline-flex items-center gap-1 text-xs text-muted">
@@ -70,6 +70,8 @@
               <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'free'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_free</span>
               <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_threshold|amount={{memberGrade?.data?.grade?.shipping_benefit_threshold_formatted ?? ''}}</span>
             </div>
+            <!-- 금액 기준 무료배송은 조건부 무료배송 상품에만 듣는다 — 내 등급이나 아래 표의 어느 등급에 있으면 한 줄로 알린다 -->
+            <p data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold' || (memberGrade?.data?.grades ?? []).some(g => g.shipping_benefit_type === 'threshold')}}" data-testid="my-grade-shipping-note" class="mt-2 text-xs text-muted">$t:mypage.grade.shipping_threshold_note</p>
             <!-- 등급 단계 줄 — 낮은 등급부터 순서대로, 지나온 구간은 진한 선. 배지는 등급마다 같은 크기의 원이고 내 등급은 테두리로 가른다.
                  넓은 화면은 가로로 같은 폭, 좁은 화면은 세로로 늘어놓아 등급이 몇 개든 옆으로 밀지 않고 내 등급이 보인다 -->
             <div data-if="{{(_computed.gradeSteps ?? []).length > 1}}" data-ref="my_grade_steps" class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
@@ -83,12 +85,12 @@
                   </span>
                   <!-- 바탕을 깐 원 — 흐리게 그린 다음 단계 배지 뒤로 선이 비치지 않게 한다 -->
                   <span data-testid="grade-step-badge" class="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800 ring-2 ring-offset-2 ring-gray-900 ring-offset-white dark:ring-white dark:ring-offset-gray-800' : 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800'}}">
-                    <grade-emblem data-type="composite" name="{{stepGrade.name}}" color="{{stepGrade.badge_color}}" iconSpec="{{stepGrade.badge_icon_spec}}" size="md" class="{{_computed.myGradeStage > 0 &amp;&amp; stepIdx + 1 > _computed.myGradeStage ? 'opacity-60' : ''}}"/>
+                    <grade-emblem data-type="composite" name="{{raw:stepGrade.name}}" color="{{stepGrade.badge_color}}" iconSpec="{{stepGrade.badge_icon_spec}}" size="md" class="{{_computed.myGradeStage > 0 &amp;&amp; stepIdx + 1 > _computed.myGradeStage ? 'opacity-60' : ''}}"/>
                   </span>
                   <span class="flex w-full min-w-0 flex-col items-center">
                     <responsive on="mobile" class-merge="w-auto flex-1 items-start"/>
                     <span class="text-xs text-muted">$t:mypage.grade.stage|n={{stepIdx + 1}}</span>
-                    <span class="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'max-w-full text-sm font-bold text-gray-900 dark:text-white break-keep wrap-anywhere' : 'max-w-full text-sm text-gray-600 dark:text-gray-400 break-keep wrap-anywhere'}}">{{stepGrade.name}}</span>
+                    <span class="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'max-w-full text-sm font-bold text-gray-900 dark:text-white break-keep wrap-anywhere' : 'max-w-full text-sm text-gray-600 dark:text-gray-400 break-keep wrap-anywhere'}}">{{raw:stepGrade.name}}</span>
                   </span>
                   <span data-if="{{stepGrade.id === memberGrade?.data?.grade?.id}}" class="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900">$t:mypage.grade.mine</span>
                 </li>
@@ -102,7 +104,7 @@
             <p data-if="{{!memberGrade?.data?.locked &amp;&amp; !memberGrade?.data?.progress}}" class="text-sm text-gray-700 dark:text-gray-300">$t:mypage.grade.top_grade</p>
             <div data-if="{{!memberGrade?.data?.locked &amp;&amp; !!memberGrade?.data?.progress}}" class="space-y-4">
               <div class="flex items-center gap-2">
-                <grade-emblem data-type="composite" name="{{memberGrade?.data?.progress?.next_grade?.name}}" color="{{memberGrade?.data?.progress?.next_grade?.badge_color}}" iconSpec="{{memberGrade?.data?.progress?.next_grade?.badge_icon_spec}}" size="md" class="shrink-0"/>
+                <grade-emblem data-type="composite" name="{{raw:memberGrade?.data?.progress?.next_grade?.name}}" color="{{memberGrade?.data?.progress?.next_grade?.badge_color}}" iconSpec="{{memberGrade?.data?.progress?.next_grade?.badge_icon_spec}}" size="md" class="shrink-0"/>
                 <h2 class="min-w-0 text-base font-semibold text-gray-900 dark:text-white wrap-anywhere">$t:mypage.grade.until_next|grade={{memberGrade?.data?.progress?.next_grade?.name ?? ''}}</h2>
               </div>
               <!-- 구매확정 금액 — 조건이 꺼져 있으면(남은 값 null) 줄을 그리지 않는다 -->
@@ -119,7 +121,7 @@
               <div data-if="{{memberGrade?.data?.progress?.remaining_count !== null &amp;&amp; memberGrade?.data?.progress?.remaining_count !== undefined}}">
                 <div class="flex flex-wrap justify-between gap-2 text-sm">
                   <span class="text-gray-700 dark:text-gray-300">$t:mypage.grade.order_count</span>
-                  <span class="text-gray-900 dark:text-white tabular-nums">$t:mypage.grade.count_progress|current={{Number(memberGrade?.data?.metrics?.order_count ?? 0)}}|target={{Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}|remaining={{Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}</span>
+                  <span class="text-gray-900 dark:text-white tabular-nums">$t:mypage.grade.count_progress|current={{Number(memberGrade?.data?.metrics?.order_count ?? 0)}}|target={{memberGrade?.data?.progress?.target_count ?? (Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0))}}|remaining={{Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}</span>
                 </div>
                 <div class="mt-1 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden" role="progressbar" aria-label="$t:mypage.grade.order_count" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.order_count ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)) * 100))}}">
                   <div class="h-full rounded-full bg-gray-900 dark:bg-white" style="width: {{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.order_count ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)) * 100))}}%"/>
@@ -175,9 +177,9 @@
                     <td class="py-3 pl-2 pr-4 align-middle">
                       <div class="flex items-center gap-3">
                         <span class="w-12 shrink-0 whitespace-nowrap text-xs text-muted">$t:mypage.grade.stage|n={{(_computed.gradeSteps ?? []).findIndex(g => g.id === gradeRow.id) + 1}}</span>
-                        <grade-emblem data-type="composite" name="{{gradeRow.name}}" color="{{gradeRow.badge_color}}" iconSpec="{{gradeRow.badge_icon_spec}}" size="md" class="shrink-0"/>
+                        <grade-emblem data-type="composite" name="{{raw:gradeRow.name}}" color="{{gradeRow.badge_color}}" iconSpec="{{gradeRow.badge_icon_spec}}" size="md" class="shrink-0"/>
                         <div class="flex w-32 shrink-0 flex-col items-start gap-1">
-                          <span data-testid="grade-row-name" class="max-w-full text-sm font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{gradeRow.name}}</span>
+                          <span data-testid="grade-row-name" class="max-w-full text-sm font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{raw:gradeRow.name}}</span>
                           <span data-if="{{gradeRow.id === memberGrade?.data?.grade?.id}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900">$t:mypage.grade.mine</span>
                         </div>
                       </div>
@@ -195,7 +197,7 @@
             <h2 class="mb-3 text-base font-semibold text-gray-900 dark:text-white">$t:mypage.grade.history_title</h2>
             <ul data-if="{{[...(memberGradeHistory?.data?.data ?? []), ...(_local.gradeHistoryExtra ?? [])].length > 0}}" class="divide-y divide-gray-100 dark:divide-gray-700">
               <li data-each="historyRow in {{[...(memberGradeHistory?.data?.data ?? []), ...(_local.gradeHistoryExtra ?? [])]}}" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                <span class="min-w-0 wrap-anywhere text-gray-900 dark:text-white">{{historyRow.from_grade_name ? $localized(historyRow.from_grade_name) + ' → ' + $localized(historyRow.to_grade_name) : $localized(historyRow.to_grade_name)}}</span>
+                <span class="min-w-0 wrap-anywhere text-gray-900 dark:text-white">{{raw:historyRow.from_grade_name ? $localized(historyRow.from_grade_name) + ' → ' + $localized(historyRow.to_grade_name) : $localized(historyRow.to_grade_name)}}</span>
                 <span class="shrink-0 text-xs text-muted">{{historyRow.created_date_formatted ?? ''}} · {{$t('mypage.grade.reason_' + (historyRow.reason_type ?? 'manual'))}}</span>
               </li>
             </ul>

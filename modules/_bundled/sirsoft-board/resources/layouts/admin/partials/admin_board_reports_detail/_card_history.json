@@ -100,7 +100,7 @@
                                         "props": {
                                             "className": "board:text-xs board:text-gray-600 board:dark:text-gray-400 board:leading-relaxed board:whitespace-pre-line board:break-words board-break-words board:max-w-md"
                                         },
-                                        "text": "{{row.reason}}"
+                                        "text": "{{raw:row.reason}}"
                                     }
                                 ]
                             }

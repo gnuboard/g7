@@ -44,7 +44,7 @@
             <set-state target="local" form.shipping_policy_id="{{policy.id}}"/>
           </on>
           <span data-if="{{policy.is_default}}" class="{{_local.form.shipping_policy_id === policy.id ? 'ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft ecommerce:text-xs'}} ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:rounded">$t:sirsoft-ecommerce.admin.product.shipping.default_badge</span>
-          <span>{{$localized(policy.name)}}</span>
+          <span>{{raw:$localized(policy.name)}}</span>
         </button>
       </div>
       <div data-ref="shipping_policy_buttons_mobile" class="{{_local.errors?.shipping_policy_id ? 'ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2 ecommerce:p-2 ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-lg' : 'ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-2'}}">
@@ -55,7 +55,7 @@
             <set-state target="local" form.shipping_policy_id="{{policy.id}}"/>
           </on>
           <span data-if="{{policy.is_default}}" class="{{_local.form.shipping_policy_id === policy.id ? 'ecommerce:bg-blue-600 ecommerce:text-white' : 'ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft ecommerce:text-xs'}} ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:rounded">$t:sirsoft-ecommerce.admin.product.shipping.default_badge</span>
-          <span class="ecommerce:truncate">{{$localized(policy.name)}}</span>
+          <span class="ecommerce:truncate">{{raw:$localized(policy.name)}}</span>
         </button>
       </div>
       <span data-if="{{_local.errors?.shipping_policy_id}}" class="ecommerce-form-error-xs ecommerce:mt-1">{{_local.errors?.shipping_policy_id?.[0]}}</span>
@@ -70,8 +70,8 @@
             <set-state target="local" ui.shippingDetailExpanded="{{!_local.ui.shippingDetailExpanded}}"/>
           </on>
           <span class="ecommerce:flex ecommerce:flex-col">
-            <span class="ecommerce-text-primary ecommerce:font-medium">{{$localized((_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.name)}}</span>
-            <span class="ecommerce-text-label-subtle ecommerce:mt-0.5">{{(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? ''}}</span>
+            <span class="ecommerce-text-primary ecommerce:font-medium">{{raw:$localized((_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.name)}}</span>
+            <span class="ecommerce-text-label-subtle ecommerce:mt-0.5">{{raw:(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? ''}}</span>
           </span>
           <icon name="chevron-down" class="ecommerce:text-xl ecommerce:text-gray-500 ecommerce:dark:text-gray-500 ecommerce:transition-transform ecommerce:duration-200 {{_local.ui.shippingDetailExpanded ? 'ecommerce:rotate-180' : ''}}"/>
         </button>
@@ -81,7 +81,7 @@
               <span class="ecommerce-text-tertiary ecommerce:mr-1">$t:sirsoft-ecommerce.admin.product.shipping.detail.countries</span>
               <span data-each="csFlag in (_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.country_settings ?? []" class="ecommerce-flag ecommerce-flag-{{csFlag.country_code?.toLowerCase()}} ecommerce-flag--square ecommerce:rounded" title="{{csFlag.country_code}}"/>
             </div>
-            <span class="ecommerce-text-heading">{{(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? '-'}}</span>
+            <span class="ecommerce-text-heading">{{raw:(_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.fee_summary ?? '-'}}</span>
           </div>
           <div class="ecommerce-stack-flush">
             <div data-if="{{((_computed.shippingPolicyOptions ?? []).find(p => p.id === _local.form.shipping_policy_id)?.country_settings ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.shipping_policy.table.no_country_settings</div>

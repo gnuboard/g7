@@ -30,6 +30,7 @@ axes:
     - auto_confirm_order_transaction_isolation
     - auto_confirm_notice_days_zero
     - auto_confirm_notice_boundary_day
+    - auto_confirm_notice_skips_overdue
     - confirm_path_keeps_existing_source
     - auto_confirm_split_delivery_uses_last_delivered_at
     - auto_confirm_shipping_rows_use_last_delivered_at
@@ -59,6 +60,7 @@ effects:
   - auto_confirm_order_transaction_isolation
   - auto_confirm_notice_days_zero
   - auto_confirm_notice_boundary_day
+  - auto_confirm_notice_skips_overdue
   - confirm_path_keeps_existing_source
   - auto_confirm_split_delivery_uses_last_delivered_at
   - auto_confirm_shipping_rows_use_last_delivered_at

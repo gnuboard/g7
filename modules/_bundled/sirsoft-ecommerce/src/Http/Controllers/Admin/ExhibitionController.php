@@ -18,6 +18,7 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\ExhibitionResource;
 use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Services\ExhibitionImageService;
 use Modules\Sirsoft\Ecommerce\Services\ExhibitionService;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\ZeroPriceDiscountChecker;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -30,10 +31,12 @@ class ExhibitionController extends AdminBaseController
      *
      * @param  ExhibitionService  $exhibitionService  기획전 서비스
      * @param  ExhibitionImageService  $imageService  기획전 이미지 서비스
+     * @param  ZeroPriceDiscountChecker  $zeroPriceChecker  0원 할인 판정
      */
     public function __construct(
         private ExhibitionService $exhibitionService,
         private ExhibitionImageService $imageService,
+        private ZeroPriceDiscountChecker $zeroPriceChecker,
     ) {
         parent::__construct();
     }
@@ -86,6 +89,10 @@ class ExhibitionController extends AdminBaseController
     public function store(StoreExhibitionRequest $request): JsonResponse
     {
         try {
+            if (($warning = $this->zeroPriceWarning($request)) !== null) {
+                return $warning;
+            }
+
             $result = $this->exhibitionService->create($request->toServiceData());
 
             return $this->saved($result, 'messages.exhibitions.created', 201);
@@ -111,6 +118,10 @@ class ExhibitionController extends AdminBaseController
             $model = $this->exhibitionService->findForAdmin($exhibition);
             if ($model === null) {
                 return ResponseHelper::notFound('messages.exhibitions.not_found', [], 'sirsoft-ecommerce');
+            }
+
+            if (($warning = $this->zeroPriceWarning($request)) !== null) {
+                return $warning;
             }
 
             $result = $this->exhibitionService->update($model, $request->toServiceData());
@@ -268,5 +279,25 @@ class ExhibitionController extends AdminBaseController
             : null;
 
         return ResponseHelper::moduleSuccess('sirsoft-ecommerce', $messageKey, $data, $status);
+    }
+
+    /**
+     * 할인으로 0원이 되는 상품이 있으면 저장하지 않고 알리는 응답을 만듭니다.
+     *
+     * 요청이 `zero_price_check` 를 켰을 때만 본다 — 켜지 않은 요청(기존 API 호출, 확인 창에서 다시 보낸 저장)은 그대로 저장한다.
+     *
+     * @param  StoreExhibitionRequest  $request  저장 요청
+     * @return JsonResponse|null 409 응답 (`errors.zero_price`), 저장해도 되면 null
+     */
+    private function zeroPriceWarning(StoreExhibitionRequest $request): ?JsonResponse
+    {
+        if (! $request->boolean('zero_price_check')) {
+            return null;
+        }
+        $result = $this->zeroPriceChecker->forExhibition($request->validated('discount'), (array) $request->validated('sections', []));
+
+        return $result['count'] > 0
+            ? ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.zero_price_discount_found', 409, ['zero_price' => $result])
+            : null;
     }
 }

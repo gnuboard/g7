@@ -204,6 +204,7 @@ class Plugin extends AbstractPlugin
     {
         return [
             Listeners\ValidateRedirectUrlSettingsListener::class,
+            Listeners\RequireLiveMerchantIdListener::class,
             Listeners\RegisterPgProviderListener::class,
             Listeners\PaymentRefundListener::class,
             Listeners\VbankCloseListener::class,

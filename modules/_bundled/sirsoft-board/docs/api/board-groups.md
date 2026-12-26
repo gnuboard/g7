@@ -68,7 +68,7 @@
 | defaults | object\|null | 새 그룹 폼 기본값 (`slug`·`name`·`description`·`is_active`·`use_access_restriction`·명단·관리자 빈 배열). `mode=edit` 이면 null — 수정 화면이 다시 받아도 폼을 덮지 않는다 |
 | roles | array | 접근 명단에 고를 수 있는 사용 중 역할 (`id`·`identifier`·`name`) — 비회원 역할 제외 |
 | board_options | array | 「소속 게시판」 카드 선택지 — 모든 게시판(`id`·`slug`·`name`·`is_active`·`board_group_id`·`group_name` 지금 소속 그룹 이름). 게시판의 소속 그룹을 바꿀 수 없는 액터에게는 빈 배열 |
-| abilities | object | `can_manage_admins` — 그룹 관리자를 지정할 수 있는가, `can_change_boards` — 게시판의 소속 그룹을 바꿀 수 있는가(`board_groups.update` 전체 범위) |
+| abilities | object | `can_manage_admins` — 그룹 관리자를 지정할 수 있는가, `can_change_boards` — 게시판의 소속 그룹을 바꿀 수 있는가(`board_groups.update` 전체 범위), `can_search_users` — 명단·관리자 칸에서 회원을 찾을 수 있는가(`core.users.read`) |
 
 <!-- @generated:end -->
 

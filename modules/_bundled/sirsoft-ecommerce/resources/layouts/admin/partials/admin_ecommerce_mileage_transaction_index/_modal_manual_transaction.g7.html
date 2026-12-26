@@ -146,7 +146,7 @@
       </div>
       <div>
         <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.mileage_transactions.modal_manual.reason</label>
-        <input type="text" value="{{_global.mileageManual?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.mileage_transactions.modal_manual.reason_placeholder" class="{{_global.mileageManual?.errors?.errors?.memo ? 'ecommerce-input ecommerce:w-full ecommerce-input-error ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:border-red-500' : 'ecommerce-input ecommerce:w-full'}}">
+        <input type="text" value="{{raw:_global.mileageManual?.reason ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.mileage_transactions.modal_manual.reason_placeholder" class="{{_global.mileageManual?.errors?.errors?.memo ? 'ecommerce-input ecommerce:w-full ecommerce-input-error ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:border-red-500' : 'ecommerce-input ecommerce:w-full'}}">
           <on type="input">
             <!-- 사유 — 필수다(공백만 있으면 실행 버튼이 잠긴다). 화면 이름은 '사유' 이지만 서버로는 `memo` 로 나가고, 오류 표시도 그 이름으로 돌아온다. -->
             <set-state target="global" mileageManual.reason="{{$event.target.value}}"/>
@@ -166,7 +166,7 @@
         </on>
         <span>$t:sirsoft-ecommerce.admin.mileage_transactions.cancel</span>
       </button>
-      <button data-ref="manual_submit_button" type="button" disabled="{{_global.mileageManual?.isSaving || !_global.mileageManual?.selectedMember || !(Number(_global.mileageManual?.amount ?? 0) > 0) || !(_global.mileageManual?.reason ?? '').trim() || (_global.mileageManual?.action === 'deduct' &amp;&amp; _global.mileageManual?.selectedMember?.balance !== null &amp;&amp; Number(_global.mileageManual?.amount ?? 0) > Number(_global.mileageManual?.selectedMember?.balance ?? 0))}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce-btn ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700">
+      <button :lockRepeatClick="true" data-ref="manual_submit_button" type="button" disabled="{{_global.mileageManual?.isSaving || !_global.mileageManual?.selectedMember || !(Number(_global.mileageManual?.amount ?? 0) > 0) || !(_global.mileageManual?.reason ?? '').trim() || (_global.mileageManual?.action === 'deduct' &amp;&amp; _global.mileageManual?.selectedMember?.balance !== null &amp;&amp; Number(_global.mileageManual?.amount ?? 0) > Number(_global.mileageManual?.selectedMember?.balance ?? 0))}}" class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce-btn ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700">
         <on type="click">
           <!-- 지급·차감 실행. 화면에 흩어져 있던 값들을 여기서 서버 형태로 맞춘다 — 금액은 숫자로,
             사유는 `memo` 로, 만료일은 '직접 지정' 일 때만 실어 보내고 아니면 비운다.

@@ -46,7 +46,7 @@
                                     "props": {
                                         "className": "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded text-xs min-w-0 truncate max-w-32"
                                     },
-                                    "text": "{{post.board_name}}"
+                                    "text": "{{raw:post.board_name}}"
                                 },
                                 {
                                     "type": "basic",

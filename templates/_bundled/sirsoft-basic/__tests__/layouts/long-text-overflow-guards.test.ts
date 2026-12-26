@@ -134,7 +134,7 @@ describe('U1·U10 사용자 기본 레이아웃(_user_base)', () => {
    * @effects narrow_label_ellipsis_with_cap
    */
   it('모바일 서랍 게시판 메뉴: 이름 min-w-0 truncate, 글 수 shrink-0', () => {
-    const name = findOne(layout, (n) => n.text === '{{board.name}}', '서랍 게시판 이름');
+    const name = findOne(layout, (n) => n.text === '{{raw:board.name}}', '서랍 게시판 이름');
     expectTokens(name, ['min-w-0', 'truncate'], '서랍 게시판 이름');
     const count = findOne(layout, (n) => n.text === '{{board.post_count}}', '서랍 게시판 글 수');
     expectTokens(count, ['shrink-0'], '서랍 게시판 글 수');
@@ -223,7 +223,7 @@ describe.each(['partials/search/posts/_list.json', 'partials/search/posts/_secti
   it('제목 HtmlContent min-w-0 wrap-anywhere, 게시판 배지 truncate max-w-32', () => {
     const title = findOne(layout, (n) => n.name === 'HtmlContent' && String(n.props?.content ?? '').includes('title_highlighted'), '검색 제목');
     expectTokens(title, ['min-w-0', 'wrap-anywhere'], '검색 제목');
-    expectTokens(findOne(layout, (n) => n.text === '{{post?.board_name}}', '검색 게시판 배지'), ['truncate', 'max-w-32'], '검색 게시판 배지');
+    expectTokens(findOne(layout, (n) => n.text === '{{raw:post?.board_name}}', '검색 게시판 배지'), ['truncate', 'max-w-32'], '검색 게시판 배지');
   });
 });
 
@@ -237,7 +237,7 @@ describe('U7 쇼핑 카테고리', () => {
   it('이름·설명 min-w-0 wrap-anywhere, 경로 줄 flex-wrap, 경로 이름 truncate max-w-32', () => {
     expectTokens(findOne(layout, (n) => n.name === 'Span' && textHas('category?.data?.name_localized')(n), '카테고리 이름'), ['min-w-0', 'wrap-anywhere'], '카테고리 이름');
     expectTokens(findOne(layout, textHas('description_localized'), '카테고리 설명'), ['min-w-0', 'wrap-anywhere'], '카테고리 설명');
-    const crumbs = findAll(layout, (n) => n.text === '{{crumb.name}}');
+    const crumbs = findAll(layout, (n) => n.text === '{{raw:crumb.name}}');
     expect(crumbs.length).toBe(2);
     crumbs.forEach((c, i) => expectTokens(c, ['truncate', 'max-w-32'], `경로 이름 ${i + 1}`));
     const row = findOne(layout, (n) => (n.children ?? []).some((c: Node) => c.iteration?.source?.includes('breadcrumb') || String(c.iteration?.source ?? '').includes('breadcrumb')), '경로 줄');
@@ -253,8 +253,8 @@ describe('U8 게시판 목록 카드', () => {
    * @effects flex_text_shrinks_and_wraps
    */
   it('게시판 이름 H3 와 감싼 칸 min-w-0, 이름 wrap-anywhere, 글 수 배지 shrink-0', () => {
-    expectTokens(findOne(layout, (n) => n.text === '{{board.name}}', '카드 게시판 이름'), ['min-w-0', 'wrap-anywhere'], '카드 게시판 이름');
-    const wrap = findOne(layout, (n) => (n.children ?? []).some((c: Node) => c.text === '{{board.name}}'), '카드 이름 칸');
+    expectTokens(findOne(layout, (n) => n.text === '{{raw:board.name}}', '카드 게시판 이름'), ['min-w-0', 'wrap-anywhere'], '카드 게시판 이름');
+    const wrap = findOne(layout, (n) => (n.children ?? []).some((c: Node) => c.text === '{{raw:board.name}}'), '카드 이름 칸');
     expectTokens(wrap, ['min-w-0'], '카드 이름 칸');
     expectTokens(findOne(layout, textHas('board.posts_count'), '카드 글 수'), ['shrink-0'], '카드 글 수');
   });
@@ -268,7 +268,7 @@ describe('U9 홈 게시판 요약', () => {
    * @effects flex_text_shrinks_and_wraps
    */
   it('게시판 이름 Button min-w-0 wrap-anywhere, 글 수 배지 shrink-0', () => {
-    expectTokens(findOne(layout, (n) => n.text === '{{item.name}}', '요약 게시판 이름'), ['min-w-0', 'wrap-anywhere'], '요약 게시판 이름');
+    expectTokens(findOne(layout, (n) => n.text === '{{raw:item.name}}', '요약 게시판 이름'), ['min-w-0', 'wrap-anywhere'], '요약 게시판 이름');
     expectTokens(findOne(layout, textHas('item.posts_count'), '요약 글 수'), ['shrink-0'], '요약 글 수');
   });
 });
@@ -354,7 +354,7 @@ describe('U16·U17 홈 인기 게시판·최근 글', () => {
    */
   it('인기 게시판 이름 truncate, 글 수 배지 shrink-0', () => {
     const layout = loadLayout('partials/home/_popular_boards.json');
-    expectTokens(findOne(layout, (n) => n.text === '{{board.name}}', '인기 게시판 이름'), ['truncate'], '인기 게시판 이름');
+    expectTokens(findOne(layout, (n) => n.text === '{{raw:board.name}}', '인기 게시판 이름'), ['truncate'], '인기 게시판 이름');
     expectTokens(findOne(layout, textHas('board.posts_count'), '인기 글 수'), ['shrink-0'], '인기 글 수');
   });
 
@@ -518,7 +518,7 @@ describe('실측 발견 — 하위 카테고리 칩 (2026-10-13 Chrome MCP)', ()
     // 가로로 넘기는 줄 안에서는 줄 폭이 칩들의 합이라 max-w-full 이 상한 구실을 하지 못한다.
     // 긴 이름이 화면을 넘기지 않는다는 보장은 그대로다: 칩은 16rem 을 넘지 않고, 넘치는 줄은 ChipRows 가 안에서 넘긴다.
     const layout = loadLayout('shop/category.json');
-    const name = findOne(layout, (n) => n.text === '{{sub?.name_localized}}', '하위 카테고리 칩 이름');
+    const name = findOne(layout, (n) => n.text === '{{raw:sub?.name_localized}}', '하위 카테고리 칩 이름');
     expectTokens(name, ['min-w-0', 'truncate'], '하위 카테고리 칩 이름');
     const chip = findOne(layout, (n) => ['A', 'Button'].includes(n.name) && (n.children ?? []).includes(name), '하위 카테고리 칩');
     expectTokens(chip, ['max-w-[16rem]'], '하위 카테고리 칩');
@@ -539,9 +539,9 @@ describe.each(['partials/search/posts/_list.json', 'partials/search/posts/_secti
    */
   it('배지·제목 한 줄(flex-wrap 없음), 배지 truncate max-w-32', () => {
     const layout = loadLayout(file);
-    const row = findOne(layout, (n) => (n.children ?? []).some((c: Node) => c.text === '{{post?.board_name}}'), '검색 제목 줄');
+    const row = findOne(layout, (n) => (n.children ?? []).some((c: Node) => c.text === '{{raw:post?.board_name}}'), '검색 제목 줄');
     expect(tokens(row)).not.toContain('flex-wrap');
-    expectTokens(findOne(row.children ?? [], (c: Node) => c.text === '{{post?.board_name}}', '검색 배지'), ['truncate', 'max-w-32'], '검색 배지');
+    expectTokens(findOne(row.children ?? [], (c: Node) => c.text === '{{raw:post?.board_name}}', '검색 배지'), ['truncate', 'max-w-32'], '검색 배지');
   });
 });
 
@@ -589,7 +589,7 @@ describe('실측 발견 — 인기글·내 글·내 댓글 목록 (2026-10-13 Ch
     // 기준 폭 8rem(basis-32)이면 320px 에서도 시각이 같은 줄에 남아 제목이 79px(4~5자)였다 — 10rem 이면 320px 에서 시각이 내려가고 제목 122px (7.1.1 실측)
     expectTokens(group, ['min-w-0', 'flex-1', 'basis-40'], '인기글 배지·제목 묶음');
     expect(tokens(group)).not.toContain('flex-wrap');
-    const badge = findOne(group.children ?? [], (c: Node) => c.text === '{{post.board_name}}', '인기글 배지');
+    const badge = findOne(group.children ?? [], (c: Node) => c.text === '{{raw:post.board_name}}', '인기글 배지');
     expectTokens(badge, ['min-w-0', 'truncate', 'max-w-32'], '인기글 배지');
     expect(tokens(badge)).not.toContain('flex-shrink-0');
     const row = findOne(layout, (n) => (n.children ?? []).includes(group), '인기글 제목 줄');
@@ -678,5 +678,51 @@ describe('게시글 분류 배지 전수 — 모집단을 레이아웃에서 파
     // 글 보기 2(본문·원글) · 일반 목록 2 · 카드 · 갤러리 · 홈 요약 · 회원 작성글 2 · 문의 2
     expect(seen.length).toBeGreaterThanOrEqual(11);
     expect(seen).toContain('partials/board/types/basic/show.json');
+  });
+});
+
+describe('실측 발견 — 주문 상세·상품평·배송 정책의 긴 값 (2026-12-24 응답 변종 390px)', () => {
+  const classesOf = (node: Node): string[] => [
+    node.props?.className ?? '',
+    ...Object.values((node.responsive ?? {}) as Node).map((r) => r?.props?.className).filter((c) => typeof c === 'string'),
+  ];
+  const valueNodes = (file: string, match: RegExp) =>
+    findAll(loadLayout(file), (n) => n.name === 'Span' && /^\{\{/.test(String(n.text ?? '').trim()) && /text-gray-900/.test(n.props?.className ?? '') && match.test(n.text));
+
+  // @scenario case=order_detail_long_contact
+  // @effects flex_text_shrinks_and_wraps
+  it.each([
+    ['partials/mypage/orders/_orderer.json', /orderer_(name|phone|email)/, 3],
+    ['partials/mypage/orders/_shipping.json', /shipping_address\?*\.(recipient_name|recipient_phone|full_address|delivery_memo)/, 4],
+    ['partials/shop/detail/_info_summary.json', /shipping_policy/, 2],
+  ])('%s 의 값은 칸 안에서 줄바꿈한다', (file, match, min) => {
+    const nodes = valueNodes(file as string, match as RegExp);
+    expect(nodes.length).toBeGreaterThanOrEqual(min as number);
+    nodes.flatMap(classesOf).forEach((c) => {
+      expect(c).toContain('min-w-0');
+      expect(c).toContain('wrap-anywhere');
+    });
+  });
+
+  // @scenario case=review_card_long_author
+  // @effects flex_text_shrinks_and_wraps
+  it('상품평 작성자 이름은 줄바꿈하고 별점은 제자리에 남는다', () => {
+    const [name] = valueNodes('partials/shop/detail/_review_card.json', /review\.author_name/);
+    expect(classesOf(name).join(' ')).toContain('wrap-anywhere');
+    const shrinkers = findAll(loadLayout('partials/shop/detail/_review_card.json'), (n) => n.name === 'Div' && /\bmin-w-0\b/.test(n.props?.className ?? ''));
+    expect(shrinkers.length).toBeGreaterThanOrEqual(2);
+  });
+
+  // @scenario case=order_line_long_option_text
+  // @effects block_text_wraps_within_box
+  it.each([
+    ['shop/order_complete.json'],
+    ['partials/shop/_cart_item.json'],
+    ['partials/shop/_checkout_items.json'],
+    ['partials/mypage/orders/_items.json'],
+  ])('%s 의 추가옵션 이름·손님이 적은 문구는 줄바꿈한다', (file) => {
+    const nodes = findAll(loadLayout(file), (n) => /addOpt\.name/.test(String(n.text ?? '')));
+    expect(nodes.length).toBeGreaterThanOrEqual(1);
+    nodes.flatMap(classesOf).forEach((c) => expect(c).toContain('wrap-anywhere'));
   });
 });

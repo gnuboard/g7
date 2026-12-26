@@ -40,6 +40,15 @@
                             "name": "Input",
                             "actions": [
                                 {
+                                    "comment": "친 글자를 상태에 담는다 — 주소에만 묶으면 아직 보내지 않은 글자를 [초기화]가 비우지 못한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": "{{$event.target.value}}"
+                                    }
+                                },
+                                {
                                     "comment": "라벨 부분 검색. Enter 로만 보낸다 — 타이핑마다 다녀오면 표가 깜박인다.",
                                     "type": "keydown",
                                     "key": "Enter",
@@ -53,6 +62,16 @@
                                             "page": 1
                                         }
                                     }
+                                },
+                                {
+                                    "comment": "보낸 뒤에는 칸이 다시 주소를 따른다 — 상태에 남기면 뒤로 가기 뒤에도 앞 검색어가 보인다",
+                                    "type": "keydown",
+                                    "key": "Enter",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": null
+                                    }
                                 }
                             ],
                             "props": {
@@ -60,7 +79,7 @@
                                 "type": "text",
                                 "placeholder": "$t:admin.analytics.common.search_placeholder",
                                 "className": "input pl-10",
-                                "value": "{{raw:query.q || ''}}"
+                                "value": "{{raw:_local.reportSearch ?? query.q ?? ''}}"
                             }
                         }
                     ]
@@ -146,6 +165,16 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "아직 보내지 않은 글자도 비운다 — 주소만 걷으면 칸에 친 글자가 남는다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": null
+                                    }
+                                },
+                                {
+                                    "comment": "주소에서 검색어·정렬을 걷고 1쪽으로 돌린다",
                                     "type": "click",
                                     "handler": "navigate",
                                     "params": {
@@ -163,7 +192,7 @@
                             "props": {
                                 "type": "button",
                                 "className": "btn btn-secondary flex-center gap-1.5",
-                                "disabled": "{{!query.q && !query.sort}}"
+                                "disabled": "{{!query.q && !query.sort && !_local.reportSearch}}"
                             },
                             "children": [
                                 {

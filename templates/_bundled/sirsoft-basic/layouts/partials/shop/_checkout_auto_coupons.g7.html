@@ -25,7 +25,7 @@
       <li data-each="autoCoupon in {{[...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].filter(c => c.auto_applied).filter((c, i, arr) => arr.findIndex(x => x.coupon_id === c.coupon_id) === i)}}" data-testid="checkout-auto-coupon-{{autoCoupon.coupon_id}}" class="flex items-center justify-between gap-3 py-2">
         <span class="flex min-w-0 flex-1 items-start gap-1 text-sm text-gray-900 dark:text-white wrap-anywhere">
           <icon name="{{autoCoupon.target_type === 'shipping_fee' ? 'truck' : (autoCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{autoCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (autoCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-          <span class="min-w-0 wrap-anywhere">{{autoCoupon.name}}</span>
+          <span class="min-w-0 wrap-anywhere">{{raw:autoCoupon.name}}</span>
         </span>
         <span class="shrink-0 text-sm font-medium text-red-600 dark:text-red-400">-{{autoCoupon.total_discount_formatted ?? ''}}</span>
         <button type="button" role="switch" aria-checked="true" aria-label="$t:shop.sale.auto_coupon_use|name={{autoCoupon.name}}" disabled="{{!!_local.checkoutRecalculating}}" class="relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-blue-600 dark:bg-blue-500 cursor-pointer disabled:opacity-50">
@@ -35,6 +35,8 @@
               <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: [...(_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== autoCoupon.coupon_id), autoCoupon.coupon_id] })}}" autoCouponOffList="{{[...(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== autoCoupon.coupon_id), { coupon_id: autoCoupon.coupon_id, name: autoCoupon.name, target_type: autoCoupon.target_type }]}}" :checkoutRecalculating="true"/>
               <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
                 <success>
+                  <!-- 주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다 -->
+                  <toast if="{{((before, after) =&gt; !!before &amp;&amp; !!after &amp;&amp; Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) &gt; Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}" type="warning" message="$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"/>
                   <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
                   <set-state target="local" :checkoutRecalculating="false"/>
                 </success>
@@ -56,7 +58,7 @@
       <li data-each="offCoupon in {{(_local.autoCouponOffList ?? []).filter(o => ![...(checkoutData?.data?.calculation?.promotions?.product_promotions?.coupons ?? []), ...(checkoutData?.data?.calculation?.promotions?.order_promotions?.coupons ?? [])].some(c => c.auto_applied &amp;&amp; c.coupon_id === o.coupon_id))}}" data-testid="checkout-auto-coupon-off-{{offCoupon.coupon_id}}" class="flex items-center justify-between gap-3 py-2">
         <span class="flex min-w-0 flex-1 items-start gap-1 text-sm text-muted wrap-anywhere line-through">
           <icon name="{{offCoupon.target_type === 'shipping_fee' ? 'truck' : (offCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{offCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (offCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-          <span class="min-w-0 wrap-anywhere">{{offCoupon.name}}</span>
+          <span class="min-w-0 wrap-anywhere">{{raw:offCoupon.name}}</span>
         </span>
         <span class="shrink-0 text-xs text-muted">$t:shop.sale.auto_coupon_off</span>
         <button type="button" role="switch" aria-checked="false" aria-label="$t:shop.sale.auto_coupon_use|name={{offCoupon.name}}" disabled="{{!!_local.checkoutRecalculating}}" class="relative inline-flex h-6 w-11 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors bg-gray-300 dark:bg-gray-600 cursor-pointer disabled:opacity-50">
@@ -66,6 +68,8 @@
               <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { auto_coupon_opt_outs: (_local.checkout?.auto_coupon_opt_outs ?? []).filter(id => id !== offCoupon.coupon_id) })}}" autoCouponOffList="{{(_local.autoCouponOffList ?? []).filter(o => o.coupon_id !== offCoupon.coupon_id)}}" :checkoutRecalculating="true"/>
               <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
                 <success>
+                  <!-- 주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다 -->
+                  <toast if="{{((before, after) =&gt; !!before &amp;&amp; !!after &amp;&amp; Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) &gt; Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}" type="warning" message="$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"/>
                   <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
                   <set-state target="local" :checkoutRecalculating="false"/>
                 </success>

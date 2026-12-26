@@ -15,6 +15,7 @@ axes:
 
 effects:
   - user_target_contract_shape
+  - target_limit_not_shared_with_page_loads
   - admin_target_contract_shape
   - form_meta_alias_same_value
   - guest_target_with_upload_permission

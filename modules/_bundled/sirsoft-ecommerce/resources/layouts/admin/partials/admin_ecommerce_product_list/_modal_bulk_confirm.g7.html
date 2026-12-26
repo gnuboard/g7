@@ -21,7 +21,7 @@
         <h4 class="ecommerce:font-semibold ecommerce-text-body ecommerce:mb-2">$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.products_section|count={{_global.bulkConfirmData.products.length}}</h4>
         <ul class="ecommerce:space-y-1 ecommerce-text-label">
           <li data-each="product in _global.bulkConfirmData.products" class="ecommerce:flex ecommerce:justify-between">
-            <span>{{product.name}}</span>
+            <span>{{raw:product.name}}</span>
             <span class="ecommerce:text-xs ecommerce-text-muted">{{product.changes}}</span>
           </li>
         </ul>

@@ -246,6 +246,41 @@ class CouponPriceMatrixTest extends ModuleTestCase
     }
 
     /**
+     * 적용 대상이 「특정 상품」인 주문·배송비 쿠폰은 대상 상품이 없는 주문에 저절로 고르지 않고, 상품 화면의 쿠폰 적용가에도 넣지 않는다.
+     *
+     * 주문서의 쿠폰 목록은 이런 쿠폰을 숨긴다 — 미리 고르면 「적용할 수 없는 쿠폰」이 적용된 채 결제된다.
+     *
+     * @scenario case=checkout_preselect_target_scope
+     *
+     * @effects checkout_preselects_best_coupons
+     *
+     * @return void 반환값 없음
+     */
+    public function test_checkout_preselection_skips_order_and_shipping_coupons_for_other_products(): void
+    {
+        $member = $this->scenarioMember();
+        $policy = $this->scenarioShippingPolicy(baseFee: 3000);
+        [$target, $targetOption] = $this->scenarioProduct(10000, policy: $policy);
+        [$other, $otherOption] = $this->scenarioProduct(10000, policy: $policy);
+        $issues = $this->issue($member, [['o', 'fixed', 4000, ['target_scope' => 'products']], ['s', 'fixed', 3000, ['target_scope' => 'products']]]);
+        foreach ($issues as $issue) {
+            $issue->coupon->includedProducts()->attach($target->id, ['type' => 'include']);
+        }
+        [$order, $shipping] = array_map(fn (CouponIssue $i) => (int) $i->id, $issues);
+
+        $promotions = $this->openCheckout($otherOption, $member)->calculation_input['promotions'];
+        $this->assertNull($promotions['order_coupon_issue_id']);
+        $this->assertNull($promotions['shipping_coupon_issue_id']);
+        $this->assertSame(10000, $this->checkoutAmount($otherOption, $member));
+        $this->assertNotSame(6000, (int) ($this->quote($other, (int) $member->id)['coupon_price'] ?? 0));
+
+        // 대상 상품을 사면 전처럼 고른다
+        $promotions = $this->openCheckout($targetOption, $member)->calculation_input['promotions'];
+        $this->assertSame([$order, $shipping], [$promotions['order_coupon_issue_id'], $promotions['shipping_coupon_issue_id']]);
+        $this->assertSame(6000, (int) $this->quote($target, (int) $member->id)['coupon_price']);
+    }
+
+    /**
      * 전화 문의 상품의 응답에는 쿠폰 적용가·결제수단별 금액처럼 판매가를 짐작할 수 있는 값이 없다.
      *
      * @scenario case=coupon_price_masked_for_phone_inquiry

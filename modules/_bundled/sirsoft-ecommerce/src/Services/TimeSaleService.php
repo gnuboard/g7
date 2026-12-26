@@ -313,6 +313,22 @@ class TimeSaleService
     }
 
     /**
+     * 보일 상품이 하나도 없는 진행 중 세일을 목록에서 뺍니다 — `preparePublic()` 뒤에 부릅니다.
+     *
+     * 상품이 모두 팔려 숨겨지면 이름과 남은 시간만 있는 빈 묶음이 남는다. 예정 세일은 시작 알림 신청·취소 자리라 두고,
+     * 상세(한 건 조회)는 거르지 않는다.
+     *
+     * @param  Collection<int, TimeSale>  $sales  `public_products` 가 붙은 세일
+     * @return Collection<int, TimeSale> 보일 세일
+     */
+    public function withoutEmptyOngoing(Collection $sales): Collection
+    {
+        return $sales
+            ->reject(fn (TimeSale $sale) => $sale->status() === TimeSale::STATUS_ONGOING && $sale->getAttribute('public_products') === [])
+            ->values();
+    }
+
+    /**
      * 한정 수량이 다 팔려 공개 목록에서 뺄 (세일, 상품) 쌍 — 소진 동작이 「목록에서 숨김」(`end_sale`)인 세일만.
      *
      * 「정가로 판매」(`regular_price`)는 목록에 두고 원래 가격으로 견적한다(세일가는 두 동작 모두 소진 뒤 붙지 않는다 —

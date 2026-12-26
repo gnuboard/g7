@@ -70,14 +70,14 @@
     <div data-ref="product_picker_body" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
       <div data-ref="product_picker_filter_row" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
-        <select data-ref="product_picker_category_select" aria-label="$t:sirsoft-ecommerce.admin.product_picker.filter.category" :autoBinding="false" class="ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" value="{{_global.productPicker?.lockedCategoryId != null ? String(_global.productPicker.lockedCategoryId) : String(_global.productPicker?.draft?.category_id ?? '')}}" disabled="{{_global.productPicker?.lockedCategoryId != null}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.category_all') }, ...(() =&gt; { const out = []; const walk = (nodes, path) =&gt; (nodes ?? []).forEach(n =&gt; { const label = path ? path + ' › ' + ($localized(n.name) || n.localized_name || '') : ($localized(n.name) || n.localized_name || ''); out.push({ value: String(n.id), label }); walk(n.children, label); }); walk(_global.productPickerCategoryTree?.data ?? _global.productPickerCategoryTree ?? [], ''); return out; })()]}}">
+        <select data-ref="product_picker_category_select" aria-label="$t:sirsoft-ecommerce.admin.product_picker.filter.category" :autoBinding="false" class="ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" value="{{_global.productPicker?.lockedCategoryId != null ? String(_global.productPicker.lockedCategoryId) : String(_global.productPicker?.draft?.category_id ?? '')}}" disabled="{{_global.productPicker?.lockedCategoryId != null}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.category_all') }, ...(() =&gt; { const out = []; const walk = (nodes, path) =&gt; (nodes ?? []).forEach(n =&gt; { const label = path ? path + ' › ' + ($localized(n.name) || n.localized_name || '') : ($localized(n.name) || n.localized_name || ''); out.push({ value: String(n.id), label }); walk(n.children, label); }); walk(_global.productPickerCategoryTree?.data ?? _global.productPickerCategoryTree ?? [], ''); return out; })()]}}">
           <responsive on="768-" class="ecommerce:w-56 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed"/>
           <on type="change">
             <!-- 분류 필터 — 담아 두기만 하고 조회는 [검색] 이 한다 -->
             <set-state target="global" productPicker.draft.category_id="{{$event.target.value}}"/>
           </on>
         </select>
-        <select data-ref="product_picker_brand_select" aria-label="$t:sirsoft-ecommerce.admin.product_picker.filter.brand" :autoBinding="false" class="ecommerce:w-full" value="{{String(_global.productPicker?.draft?.brand_id ?? '')}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.brand_all') }, ...((_global.productPickerBrandList?.data ?? []).map(b =&gt; ({ value: String(b.id), label: $localized(b.name) || b.name_localized || String(b.id) })))]}}">
+        <select data-ref="product_picker_brand_select" aria-label="$t:sirsoft-ecommerce.admin.product_picker.filter.brand" :autoBinding="false" class="ecommerce:w-full" value="{{String(_global.productPicker?.draft?.brand_id ?? '')}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.product_picker.filter.brand_all') }, ...((_global.productPickerBrandList?.data ?? []).map(b =&gt; ({ value: String(b.id), label: $localized(b.name) || b.name_localized || String(b.id) })))]}}">
           <responsive on="768-" class="ecommerce:w-48"/>
           <on type="change">
             <!-- 브랜드 필터 — 담아 두기만 한다 -->
@@ -119,8 +119,8 @@
             <set-state target="global" productPicker.draft.search_keyword="{{$event.target.value}}"/>
           </on>
           <on type="keydown" key="Enter">
-            <!-- 엔터로 바로 검색 — 방금 친 글자를 먼저 담고 1쪽부터 다시 받는다 -->
-            <sequence>
+            <!-- 엔터로 바로 검색 — 방금 친 글자를 먼저 담고 1쪽부터 다시 받는다. 첫 목록을 받는 동안은 [검색]·[초기화] 와 함께 잠근다: 늦게 온 첫 목록이 검색 결과를 덮는다 -->
+            <sequence if="{{_global.productPickerResult != null || !!_global.productPickerError}}">
               <set-state target="global">
                 <field name="productPicker">
                   <field name="draft">
@@ -134,7 +134,7 @@
             </sequence>
           </on>
         </input>
-        <button data-ref="product_picker_search_button" type="button" class="ecommerce-btn ecommerce-btn-primary">
+        <button data-ref="product_picker_search_button" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.productPickerResult == null &amp;&amp; !_global.productPickerError}}">
           <on type="click">
             <!-- 검색 — 담아 둔 필터를 조회 조건으로 옮기고 1쪽부터 다시 받는다. 고른 것은 그대로 남는다 -->
             <sequence>
@@ -149,7 +149,7 @@
           </on>
           $t:common.search
         </button>
-        <button data-ref="product_picker_reset_button" type="button" class="ecommerce-btn ecommerce-btn-outline">
+        <button data-ref="product_picker_reset_button" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{_global.productPickerResult == null &amp;&amp; !_global.productPickerError}}">
           <on type="click">
             <!-- 초기화 — 필터·검색어만 비우고 다시 받는다. 고른 것은 비우지 않는다(쪽을 오가며 고른 것을 잃지 않게) -->
             <sequence>
@@ -225,7 +225,7 @@
                 <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.select" class="ecommerce:px-3 ecommerce:py-2">
                   <span data-if="{{(_global.productPicker?.excludeIds ?? []).includes(row.id)}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_picker.already_added</span>
                   <span data-if="{{row.id === _global.productPicker?.excludeSelfId}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.product_picker.self_product</span>
-                  <input data-if="{{!(_global.productPicker?.excludeIds ?? []).includes(row.id) &amp;&amp; row.id !== _global.productPicker?.excludeSelfId}}" type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" aria-label="{{$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}" checked="{{(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id)}}" disabled="{{!(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id) &amp;&amp; (_global.productPicker?.selected ?? []).length &gt;= (_global.productPicker?.remaining ?? 0)}}">
+                  <input data-if="{{!(_global.productPicker?.excludeIds ?? []).includes(row.id) &amp;&amp; row.id !== _global.productPicker?.excludeSelfId}}" type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product_picker.select_row', { name: row.name_localized ?? row.product_code })}}" checked="{{(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id)}}" disabled="{{!(_global.productPicker?.selected ?? []).some(s =&gt; s.product_id === row.id) &amp;&amp; (_global.productPicker?.selected ?? []).length &gt;= (_global.productPicker?.remaining ?? 0)}}">
                     <on type="change">
                       <!-- 한 줄 체크 — 켜면 체크한 순서대로 끝에 붙이고(이 순서가 [선택 추가] 뒤 목록 순서다), 끄면 뺀다 -->
                       <set-state target="global" productPicker.selected="{{$event.target.checked ? [...(_global.productPicker?.selected ?? []).filter(s =&gt; s.product_id !== row.id), { product_id: row.id, product_code: row.product_code, name: row.name_localized, thumbnail_url: row.thumbnail_url ?? null, selling_price: row.selling_price ?? null, selling_price_formatted: row.selling_price_formatted ?? '', sales_status: row.sales_status, sales_status_label: row.sales_status_label, display_status: row.display_status, is_listable: row.display_status === 'visible' &amp;&amp; row.sales_status !== 'suspended' }] : (_global.productPicker?.selected ?? []).filter(s =&gt; s.product_id !== row.id)}}"/>
@@ -238,7 +238,7 @@
                     <div data-if="{{!row.thumbnail_url}}" class="ecommerce-flex-center ecommerce:justify-center ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">
                       <icon name="image" class="ecommerce-text-muted"/>
                     </div>
-                    <span class="ecommerce-text-primary ecommerce:truncate">{{row.name_localized}}</span>
+                    <span class="ecommerce-text-primary ecommerce:truncate">{{raw:row.name_localized}}</span>
                   </div>
                 </td>
                 <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.product_code" class="ecommerce:px-3 ecommerce:py-2 ecommerce:font-mono ecommerce-text-secondary">{{row.product_code}}</td>
@@ -246,7 +246,7 @@
                 <td data-label="$t:sirsoft-ecommerce.admin.product_picker.columns.sales_status" class="ecommerce:px-3 ecommerce:py-2">
                   <span class="ecommerce-text-body">{{row.sales_status_label}}</span>
                   <span data-if="{{row.display_status !== 'visible' || row.sales_status === 'suspended'}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product_picker.hidden_from_users</span>
-                  <span data-if="{{(_global.productPicker?.overlaps ?? []).some(o =&gt; o.product_id === row.id)}}" data-ref="product_picker_overlap_badge_{{rowIndex}}" title="{{((_global.productPicker?.overlaps ?? []).find(o =&gt; o.product_id === row.id) ?? {}).time_sale_name ?? ''}}" class="ecommerce:mt-1 ecommerce:inline-flex ecommerce:items-center ecommerce:rounded ecommerce:bg-amber-100 ecommerce:dark:bg-amber-900/30 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product_picker.overlap_badge</span>
+                  <span data-if="{{(_global.productPicker?.overlaps ?? []).some(o =&gt; o.product_id === row.id)}}" data-ref="product_picker_overlap_badge_{{rowIndex}}" title="{{raw:((_global.productPicker?.overlaps ?? []).find(o =&gt; o.product_id === row.id) ?? {}).time_sale_name ?? ''}}" class="ecommerce:mt-1 ecommerce:inline-flex ecommerce:items-center ecommerce:rounded ecommerce:bg-amber-100 ecommerce:dark:bg-amber-900/30 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:font-medium ecommerce:text-amber-800 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product_picker.overlap_badge</span>
                 </td>
               </tr>
             </tbody>

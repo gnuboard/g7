@@ -107,6 +107,25 @@ class ZipInstallHelper
     }
 
     /**
+     * 설치할 패키지에 진입 파일(module.php·plugin.php)이 있는지 확인합니다.
+     *
+     * 없는 채로 설치 단계에 들어가면 확장을 찾지 못했다는 서버 오류로 끝나 원인을 알 수 없다 (7.2.3).
+     *
+     * @param  string  $sourcePath  manifest 가 있는 폴더 (`extractAndValidate` 의 `sourcePath`)
+     * @param  string  $entryFile  진입 파일 이름
+     * @param  string  $extensionType  확장 타입 (modules, plugins)
+     * @return void 반환값 없음
+     *
+     * @throws \RuntimeException 진입 파일이 없을 때
+     */
+    public static function assertEntryFile(string $sourcePath, string $entryFile, string $extensionType): void
+    {
+        if (! File::isFile($sourcePath.'/'.$entryFile)) {
+            throw new \RuntimeException(__("{$extensionType}.errors.entry_file_missing", ['file' => $entryFile]));
+        }
+    }
+
+    /**
      * manifest 파일을 디렉토리에서 찾습니다 (루트 + 1단계 하위).
      *
      * GitHub 아카이브는 owner-repo-hash/ 구조이므로 1단계 하위 검색이 필수입니다.

@@ -43,7 +43,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
         <div class="paynicepayments:p-6">
           <div data-ref="field_test_mode" class="paynicepayments:flex paynicepayments:items-center paynicepayments:justify-between">
             <div>
@@ -63,7 +64,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
         <div class="pay-nicepayments-panel-header-row">
           <h3 class="pay-nicepayments-section-heading-md">$t:sirsoft-pay_nicepayments.settings.section_live_keys</h3>
         </div>
@@ -82,6 +83,7 @@
                 <input type="text" name="live_mid" placeholder="paytestm" class="paynicepayments:flex-1 paynicepayments:font-mono paynicepayments:outline-none paynicepayments:border-0" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
               <p class="paynicepayments:mt-1.5 pay-nicepayments-text-tertiary">$t:sirsoft-pay_nicepayments.settings.live_mid_example</p>
+              <span data-if="{{_local.errors?.live_mid}}" class="pay-nicepayments-text-error-soft">{{_local.errors?.live_mid?.[0]}}</span>
             </div>
           </div>
           <div data-ref="field_live_merchant_key" class="paynicepayments:grid paynicepayments:grid-cols-1 paynicepayments:gap-4 paynicepayments:items-start">
@@ -98,7 +100,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="redirect_section" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
+      <div data-ref="redirect_section" inert="{{_local.isSaving === true}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
         <div class="pay-nicepayments-panel-header-row">
           <h3 class="pay-nicepayments-section-heading-md">$t:sirsoft-pay_nicepayments.settings.section_redirect</h3>
         </div>
@@ -129,7 +131,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="vbank_notify_section" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-blue-200 paynicepayments:dark:border-blue-800">
+      <div data-ref="vbank_notify_section" inert="{{_local.isSaving === true}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-blue-200 paynicepayments:dark:border-blue-800">
         <div class="paynicepayments:px-6 paynicepayments:py-4 paynicepayments:border-b paynicepayments:border-blue-200 paynicepayments:dark:border-blue-800 paynicepayments:bg-blue-50 paynicepayments:dark:bg-blue-900/20 paynicepayments:rounded-t-lg">
           <div class="pay-nicepayments-flex-center paynicepayments:gap-2">
             <icon name="bell" class="paynicepayments:text-base paynicepayments:leading-none paynicepayments:text-blue-600 paynicepayments:dark:text-blue-400"/>
@@ -154,7 +156,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="escrow_section" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
+      <div data-ref="escrow_section" inert="{{_local.isSaving === true}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
         <div class="paynicepayments:p-6">
           <div data-ref="field_use_escrow" class="paynicepayments:flex paynicepayments:items-center paynicepayments:justify-between">
             <div>
@@ -165,7 +167,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="easy_pay_section" data-if="{{false}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
+      <div data-ref="easy_pay_section" inert="{{_local.isSaving === true}}" data-if="{{false}}" class="paynicepayments:mt-6 paynicepayments:bg-white paynicepayments:dark:bg-gray-800 paynicepayments:rounded-lg paynicepayments:shadow-sm paynicepayments:border paynicepayments:border-gray-200 paynicepayments:dark:border-gray-700">
         <div class="pay-nicepayments-panel-header-row">
           <h3 class="pay-nicepayments-section-heading-md">$t:sirsoft-pay_nicepayments.settings.section_easy_pay</h3>
           <p class="pay-nicepayments-form-hint">$t:sirsoft-pay_nicepayments.settings.section_easy_pay_hint</p>
@@ -232,9 +234,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

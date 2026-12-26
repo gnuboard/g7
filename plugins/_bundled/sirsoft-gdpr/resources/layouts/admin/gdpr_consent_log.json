@@ -1231,7 +1231,7 @@
                                 ],
                                 "props": {
                                     "aria-label": "$t:common.per_page",
-                                    "className": "gdpr:w-32 gdpr:text-sm",
+                                    "className": "gdpr:w-36 gdpr:text-sm",
                                     "value": "{{query.per_page || '20'}}",
                                     "options": [
                                         {

@@ -8,6 +8,7 @@ use Illuminate\Cache\ArrayStore;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Rules\CooldownRule;
+use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -195,6 +196,39 @@ class PostCooldownTest extends BoardTestCase
     }
 
     /**
+     * 쿨다운 안내는 설정값이 아니라 남은 시간이다 — 설정값을 보여 주면 필요보다 오래 기다린다 (7.2.3 실측 X3-D4)
+     *
+     * @scenario concern=write_cooldown, condition=cooldown_active
+     *
+     * @effects cooldown_message_shows_remaining_time
+     *
+     * @return void 반환값 없음
+     */
+    public function test_cooldown_message_shows_remaining_time(): void
+    {
+        $this->mockSettings['spam_security']['post_cooldown_seconds'] = 45;
+        $this->applySettings();
+        $this->freezeSecond();
+        $user = $this->createUser();
+        $this->actingAs($user)->postJson($this->postUrl(), $this->validPostData())->assertStatus(201);
+
+        $this->travel(8)->seconds();
+        $response = $this->actingAs($user)->withHeaders(['Accept-Language' => 'ko'])->postJson($this->postUrl(), $this->validPostData())->assertStatus(422);
+        $this->assertStringContainsString('37초 후에', json_encode($response->json('errors'), JSON_UNESCAPED_UNICODE));
+
+        // 댓글도 같은 규칙이다
+        app(CommentService::class)->recordCommentCooldown($this->board->slug, $user->id, 30);
+        $this->travel(3)->seconds();
+        $messages = [];
+        app()->setLocale('ko');
+        (new CooldownRule('comment', 30, $this->board->slug))->validate('content', '댓글', function (string $message) use (&$messages): void {
+            $messages[] = $message;
+        });
+        $this->assertCount(1, $messages);
+        $this->assertStringContainsString('27초 후에', $messages[0]);
+    }
+
+    /**
      * 쿨다운 활성: 다른 사용자는 영향 없음 (user_id 격리)
      *
      * @scenario concern=write_cooldown, condition=cooldown_active
@@ -329,7 +363,7 @@ class PostCooldownTest extends BoardTestCase
             ->assertStatus(201);
 
         // 성공한 작성은 쿨다운을 남긴다(반납 콜백이 Service 의 기록을 지우지 않는다)
-        $this->assertTrue(Cache::get($this->postCooldownKey($user->id)));
+        $this->assertGreaterThan(now()->getTimestamp(), Cache::get($this->postCooldownKey($user->id)));
         $this->actingAs($user)->postJson($this->postUrl(), $this->validPostData())
             ->assertStatus(422)
             ->assertJsonValidationErrors(['title']);

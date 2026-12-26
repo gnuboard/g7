@@ -283,7 +283,7 @@
           <div data-ref="koreaexim_template_variables_own" data-if="{{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="koreaexim:flex koreaexim:flex-wrap koreaexim:gap-2">
             <span data-each="v in {{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="koreaexim:inline-flex koreaexim:items-center koreaexim:gap-1 koreaexim:text-xs koreaexim:px-2 koreaexim:py-1 koreaexim:bg-white koreaexim:dark:bg-gray-800 koreaexim:border koreaexim:border-gray-200 koreaexim:dark:border-gray-600 koreaexim:rounded koreaexim:text-gray-700 koreaexim:dark:text-gray-300">
               <span class="koreaexim:font-mono">{</span>
-              <span class="koreaexim:font-mono">{{v.key}}</span>
+              <span class="koreaexim:font-mono koreaexim:wrap-anywhere">{{v.key}}</span>
               <span class="koreaexim:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -303,7 +303,7 @@
             <div data-ref="koreaexim_template_variables_member_list" data-if="{{_global.koreaexim_notification_template_form_modal?.memberVariablesOpen === true}}" class="koreaexim:flex koreaexim:flex-wrap koreaexim:gap-2">
               <span data-each="mv in {{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="koreaexim:inline-flex koreaexim:items-center koreaexim:gap-1 koreaexim:text-xs koreaexim:px-2 koreaexim:py-1 koreaexim:bg-white koreaexim:dark:bg-gray-800 koreaexim:border koreaexim:border-gray-200 koreaexim:dark:border-gray-600 koreaexim:rounded koreaexim:text-gray-700 koreaexim:dark:text-gray-300">
                 <span class="koreaexim:font-mono">{</span>
-                <span class="koreaexim:font-mono">{{mv.key}}</span>
+                <span class="koreaexim:font-mono koreaexim:wrap-anywhere">{{mv.key}}</span>
                 <span class="koreaexim:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

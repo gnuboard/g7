@@ -105,4 +105,47 @@ describe('게시판 환경설정 — 설정 본체를 받기 전 저장 잠금',
     expect(source.loading_strategy).toBe('blocking');
     expect(source.initLocal).toBe('form');
   });
+
+  // 저장 뒤 설정을 다시 받으면 도착한 값(initLocal)이 폼을 통째로 덮어, 그 사이 고친 칸이 사라지거나 다음 저장이
+  // 앞서 저장한 구획을 옛값으로 되돌렸다. 저장 응답에는 서버가 새로 매긴 값(반응 유형)만 폼에 옮긴다.
+  // @scenario settings_loaded=true, has_changes=true
+  // @effects settings_save_does_not_refill_the_form
+  it('저장한 뒤 폼을 다시 받은 설정으로 덮지 않고, 서버가 매긴 반응 유형만 옮긴다', () => {
+    const calls: any[] = [];
+    const collect = (node: any): void => {
+      if (!node || typeof node !== 'object') return;
+      if (node.handler === 'apiCall' && node.params?.method === 'PUT') calls.push(node);
+      Object.values(node).forEach(collect);
+    };
+    collect(button);
+    expect(calls).toHaveLength(1);
+
+    const success = [calls[0].onSuccess].flat();
+    const formSources = (layout as any).data_sources.filter((source: any) => source.initLocal).map((source: any) => source.id);
+    expect(formSources).toContain('settings');
+    expect(success.filter((a) => a.handler === 'refetchDataSource' && formSources.includes(a.params.dataSourceId))).toEqual([]);
+
+    const types = [{ id: 7, code: 'like' }];
+    const state = success[0].params;
+    const context = {
+      response: { data: { basic_defaults: { reaction_types: types, active_reaction_types: ['like'] } } },
+      _local: { form: {} },
+    };
+    expect(evaluate(state['form.basic_defaults.reaction_types'], context)).toEqual(types);
+    expect(evaluate(state['form.basic_defaults.active_reaction_types'], context)).toEqual(['like']);
+    // 응답에 값이 없으면 화면의 값을 지킨다
+    const kept = { response: {}, _local: { form: { basic_defaults: { reaction_types: types, active_reaction_types: ['like'] } } } };
+    expect(evaluate(state['form.basic_defaults.reaction_types'], kept)).toEqual(types);
+    expect(evaluate(state['form.basic_defaults.active_reaction_types'], kept)).toEqual(['like']);
+  });
+
+  // 응답 처리는 요청을 보낼 때의 폼으로 다시 쓰인다 — 도는 동안의 입력을 막지 않으면 고친 칸이 조용히 옛값으로 돌아간다
+  // @scenario settings_loaded=true, has_changes=true
+  // @effects settings_inputs_locked_while_saving
+  it('저장 요청이 도는 동안 탭 본문을 잠그고, 끝나면 푼다', () => {
+    const inert = findById(layout, 'tab_content').props.inert;
+    expect(evaluate(inert, { _local: { isSaving: true } })).toBe(true);
+    expect(evaluate(inert, { _local: { isSaving: false } })).toBe(false);
+    expect(evaluate(inert, { _local: {} })).toBe(false);
+  });
 });

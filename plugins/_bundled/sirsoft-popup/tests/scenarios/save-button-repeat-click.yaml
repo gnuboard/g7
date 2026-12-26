@@ -1,0 +1,15 @@
+feature: 저장·발송 단추 연타 잠금
+
+description: |
+  등록과 수정을 겸하는 저장 단추와 돈·발송 단추는 첫 클릭 즉시 스스로 잠가, 처리 중 표시가 그려지기 전의
+  두 번째 클릭이 요청을 한 번 더 보내지 않게 한다.
+
+axes:
+  button: [create_or_update, money_or_send]
+
+effects:
+  - create_or_update_save_buttons_lock_repeat_click
+  - money_and_send_buttons_lock_repeat_click
+
+test_files:
+  - plugins/_bundled/sirsoft-popup/resources/js/__tests__/layouts/save-button-repeat-click.test.ts

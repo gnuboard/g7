@@ -55,6 +55,7 @@ effects:
   - cannot_update_other_users_comment
   - guest_can_update_comment_with_correct_password
   - guest_cannot_update_comment_with_wrong_password
+  - wrong_guest_comment_password_reported
   - comment_author_can_delete_own_comment
   - cannot_delete_other_users_comment
   - manager_can_update_other_users_comment

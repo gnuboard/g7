@@ -415,6 +415,10 @@ class OrderActivityLogListener implements HookListenerInterface
         ?OrderOption $split,
         ?array $snapshot = null,
     ): void {
+        if ($split === null && $this->isSameOptionStatus($snapshot, $newStatus)) {
+            return;
+        }
+
         $changes = $snapshot !== null ? ChangeDetector::detect($split ?? $original, $snapshot) : null;
 
         $this->logActivity('order_option.status_change', [
@@ -528,6 +532,11 @@ class OrderActivityLogListener implements HookListenerInterface
                     }
 
                     $snapshot = $snapshots[$originalId] ?? null;
+
+                    if ($targetId === $originalId && $this->isSameOptionStatus($snapshot, $newStatus)) {
+                        continue;
+                    }
+
                     $changes = $snapshot ? ChangeDetector::detect($option, $snapshot) : null;
 
                     $properties = [
@@ -555,6 +564,20 @@ class OrderActivityLogListener implements HookListenerInterface
         } catch (\Throwable $e) {
             Log::error('활동 로그 일괄 기록 실패 — 묶음 전체를 되돌렸습니다', ['handler' => __METHOD__, 'error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * 변경 전 스냅샷의 상태가 목표 상태와 같은지 확인합니다 — 같으면 바뀐 것이 없어 「상태 변경」 줄을 남기지 않는다.
+     *
+     * @param  array|null  $snapshot  변경 전 스냅샷 (없으면 판정하지 않는다)
+     * @param  OrderStatusEnum  $newStatus  목표 상태
+     * @return bool 같으면 true
+     */
+    private function isSameOptionStatus(?array $snapshot, OrderStatusEnum $newStatus): bool
+    {
+        $previous = $snapshot['option_status'] ?? null;
+
+        return ($previous instanceof OrderStatusEnum ? $previous->value : $previous) === $newStatus->value;
     }
 
     /**

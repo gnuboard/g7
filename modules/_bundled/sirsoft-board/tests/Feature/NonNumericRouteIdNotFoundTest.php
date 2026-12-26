@@ -68,6 +68,26 @@ class NonNumericRouteIdNotFoundTest extends BoardTestCase
     }
 
     /**
+     * 없는 글의 댓글 목록은 404 이고, 문구가 번역 키가 아니다.
+     *
+     * @scenario case=missing_post_comments
+     *
+     * @effects missing_post_message_is_translated
+     *
+     * @return void 반환값 없음
+     */
+    public function test_missing_post_comment_list_message_is_translated(): void
+    {
+        $this->setGuestPermissions(['posts.read', 'comments.read']);
+
+        $message = $this->getJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/999999999/comments")
+            ->assertNotFound()
+            ->json('message');
+
+        $this->assertStringNotContainsString('::', $message);
+    }
+
+    /**
      * 주어진 URI 접두의 라우트 중, 컨트롤러가 int 로 받는 라우트 인자에 숫자 제약이 없는 것을 모읍니다.
      *
      * 라라벨은 라우트 인자를 클래스가 아닌 메서드 인자에 **순서대로** 채운다 — 그 순서로 짝짓는다.

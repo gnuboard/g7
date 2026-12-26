@@ -426,7 +426,7 @@
                                         "props": {
                                             "type": "checkbox",
                                             "autoBinding": false,
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.check_row', { name: tsp.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.check_row', { name: tsp.name })}}",
                                             "className": "ecommerce-checkbox",
                                             "checked": "{{(_local.ui?.productChecks ?? []).includes(tsp.product_id)}}",
                                             "disabled": "{{_computed.isReadOnly}}"
@@ -476,7 +476,7 @@
                                                 "props": {
                                                     "className": "ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm"
                                                 },
-                                                "text": "{{tsp.name}}"
+                                                "text": "{{raw:tsp.name}}"
                                             },
                                             {
                                                 "comment": "판매가와 할인 뒤 예상 금액(→ 약 …)은 같은 줄에 둔다 — 값 칸 아래에 두면 그 칸만 높아져 옆 최대 할인액·수량 칸과 세로 정렬이 어긋난다",
@@ -500,7 +500,7 @@
                                                         "props": {
                                                             "className": "ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                         },
-                                                        "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.floor(Number(tsp.selling_price) * (1 - Number(tsp.discount_rate) / 100)).toLocaleString()}}"
+                                                        "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.floor(Number(tsp.selling_price) - Math.min(Number(tsp.selling_price) * Number(tsp.discount_rate) / 100, Number(tsp.max_discount_amount) > 0 ? Number(tsp.max_discount_amount) : Number(tsp.selling_price))).toLocaleString()}}"
                                                     },
                                                     {
                                                         "id": "time_sale_fixed_preview_{{tsp._pi}}",
@@ -510,9 +510,30 @@
                                                         "props": {
                                                             "className": "ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                                         },
-                                                        "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.max(0, Math.floor(Number(tsp.selling_price) - Number(tsp.discount_amount))).toLocaleString()}}"
+                                                        "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.rate_preview|amount={{Math.max(0, Math.floor(Number(tsp.selling_price) - Math.min(Number(tsp.discount_amount), Number(tsp.max_discount_amount) > 0 ? Number(tsp.max_discount_amount) : Number(tsp.selling_price)))).toLocaleString()}}"
                                                     }
                                                 ]
+                                            },
+                                            {
+                                                "comment": "0원 판매·할인 없음 안내 — 저장은 막지 않는다(0원은 저장 때 확인 창이 한 번 더 묻는다)",
+                                                "id": "time_sale_zero_price_notice_{{tsp._pi}}",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{(_computed.zeroPriceProducts ?? []).some(p => p.product_id === tsp.product_id)}}",
+                                                "props": {
+                                                    "className": "ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.zero_price_notice"
+                                            },
+                                            {
+                                                "id": "time_sale_no_discount_notice_{{tsp._pi}}",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{tsp._lt === 'price' && tsp.selling_price != null && tsp.sale_price != null && Number(tsp.sale_price) >= Number(tsp.selling_price) && Number(tsp.selling_price) > 0}}",
+                                                "props": {
+                                                    "className": "ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                                                },
+                                                "text": "$t:sirsoft-ecommerce.admin.time_sale.form.products.no_discount_notice"
                                             },
                                             {
                                                 "type": "basic",
@@ -791,7 +812,7 @@
                                         "name": "Div",
                                         "props": {
                                             "role": "group",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.order_group', { name: tsp.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.order_group', { name: tsp.name })}}",
                                             "className": "ecommerce-btn-group ecommerce:shrink-0"
                                         },
                                         "children": [
@@ -813,8 +834,8 @@
                                                 ],
                                                 "props": {
                                                     "type": "button",
-                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}",
-                                                    "title": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}",
+                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}",
+                                                    "title": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_up', { name: tsp.name })}}",
                                                     "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                     "disabled": "{{_computed.isReadOnly || tsp._pi === 0}}"
                                                 },
@@ -847,8 +868,8 @@
                                                 ],
                                                 "props": {
                                                     "type": "button",
-                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}",
-                                                    "title": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}",
+                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}",
+                                                    "title": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.move_down', { name: tsp.name })}}",
                                                     "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                     "disabled": "{{_computed.isReadOnly || tsp._pi === (_local.form?.products ?? []).length - 1}}"
                                                 },
@@ -884,8 +905,8 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}",
-                                            "title": "{{$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}",
+                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}",
+                                            "title": "{{raw:$t('sirsoft-ecommerce.admin.time_sale.form.products.remove', { name: tsp.name })}}",
                                             "className": "ecommerce-btn ecommerce-btn-icon",
                                             "disabled": "{{_computed.isReadOnly}}"
                                         },

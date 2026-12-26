@@ -143,7 +143,7 @@
         <column field="board" :sortable="false" header="$t:sirsoft-board.admin.scraps.columns.board_name">
           <cell>
             <div class="board-flex-center board:gap-2 board:flex-wrap">
-              <span data-if="{{!!row.board}}" class="board:text-sm">{{row.board?.name}}</span>
+              <span data-if="{{!!row.board}}" class="board:text-sm">{{raw:row.board?.name}}</span>
               <badge data-type="composite" data-if="{{!row.board}}" color="gray" size="sm">$t:sirsoft-board.admin.scraps.badges.board_deleted</badge>
               <badge data-type="composite" data-if="{{row.board &amp;&amp; (!row.board.use_scrap || !row.board.is_active)}}" color="yellow" size="sm">$t:sirsoft-board.admin.scraps.badges.scrap_off</badge>
             </div>
@@ -175,7 +175,7 @@
                 </prop>
                 <span title="{{raw:row.author_real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author_real_name }) : ''}}" class="board-text-heading board:whitespace-nowrap board:cursor-pointer board:hover:underline">{{raw:row.author_name}}</span>
               </action-menu>
-              <span data-if="{{!row.author_uuid}}" class="board-text-heading">{{raw:row.author_name ?? ''}}</span>
+              <span data-if="{{!row.author_uuid}}" class="board-text-heading">{{raw:row.author_name || '—'}}</span>
               <!-- 실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다 -->
               <span data-testid="author-real-name" data-if="{{!!row.author_real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}">{{raw:row.author_real_name}}</span>
             </div>

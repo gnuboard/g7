@@ -32,7 +32,7 @@
             <set-state target="_local" userFilterExtraQuery="{{$prev}}"/>
           </sequence>
         </on>
-        {{g.localized_name}}
+        {{raw:g.localized_name}}
       </button>
       <span data-if="{{ecommerceUserFilterGrades !== undefined &amp;&amp; (ecommerceUserFilterGrades?.data?.data ?? []).length === 0}}" class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.user_filter.unavailable</span>
       <!-- 「고정만」 (V4) — 켜면 `sirsoft-ecommerce.grade_locked=1` 원소를 넣어 지금 등급이 고정된 회원만 남긴다(칩과 함께 쓰면 둘 다 맞는 회원). 끄면 원소를 지운다 -->

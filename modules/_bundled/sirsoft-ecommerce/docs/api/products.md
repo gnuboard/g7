@@ -71,7 +71,7 @@
 | multi_currency_sale_discount_amount | object | `{"KRW":{"price":4000,…}}` | 통화별 1개당 할인액 맵(1.5.0) |
 | sale_badges | array | `[{"type":"timesale","label":"주말 세일","ends_at":"…"}]` | 적용된 할인 배지 — `type` 은 `timesale`·`exhibition`·`grade`(1.5.0) |
 | multi_currency_sale_price | object | `{"KRW":{"price":16000,…}}` | 통화별 할인가 맵(1.5.0) |
-| grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`, 아니면 `null`(1.5.0) |
+| grade_restriction | object\|null | `null` | 등급 전용 상품이면 `{min_grade_name, min_grade_badge, mode, purchasable}`, 아니면 `null`(1.5.0). 상세에서 `mode=hidden`·`purchasable=false` 면 가격 키와 재고 수량(`stock_quantity`·`safe_stock_quantity`·`time_sale_quota`)이 모두 `null` 이고 품절 여부 `is_sold_out` 만 남는다 |
 | base_price | number | `20000` | 할인 전 금액 — 판매가에 기본 옵션 추가금을 더한 값(1.5.0). `sale_price`·`coupon_price` 도 기본 옵션 1개 기준이다 |
 | coupon_price | number | `15300` | 가진 쿠폰과 자동 적용 쿠폰을 가장 유리하게 쓴 1개 금액(1.5.0). 쓸 쿠폰이 없으면 `sale_price` 와 같다. 배송비 쿠폰과 「상품 화면 표시」를 끈 쿠폰은 넣지 않는다 |
 | coupon_discount_amount | number | `700` | `sale_price` − `coupon_price` (1.5.0) |
@@ -926,7 +926,7 @@ HTTP/1.1 200
 | items | body | array | 아니오 | — | 처리 대상 항목 배열 (각 항목: id + 개별 수정할 상품 필드 — name/list_price/selling_price/sales_status/display_status. bulk_changes 로 지정된 필드는 제외됨) |
 | option_bulk_changes | body | array | 아니오 | — | 옵션 조건 기반 일괄 변경값 (price_adjustment/stock_quantity 를 method+value 로 일괄 조정) |
 | option_bulk_changes.price_adjustment | body | array | 아니오 | — | 대상 상품들의 모든 옵션에 적용할 옵션 추가금 일괄 변경 블록 (method + value 쌍) |
-| option_bulk_changes.price_adjustment.method | body | string | 아니오 | `set`, `add`, `subtract`, `percent` | 옵션 추가금 변경 방식 (set 지정값으로 설정 / add 기존값에 가산 / percent 옵션 판매가(상품 판매가 + 추가금)에 비율을 적용한 뒤 추가금으로 저장 — 판매가 하한 0) |
+| option_bulk_changes.price_adjustment.method | body | string | 아니오 | `set`, `set_price`, `add`, `subtract`, `percent` | 옵션 추가금 변경 방식 (set 지정값으로 설정 / set_price 옵션 판매가(상품 판매가 + 추가금)가 지정값이 되도록 설정 / add 기존값에 가산 / percent 옵션 판매가(상품 판매가 + 추가금)에 비율을 적용한 뒤 추가금으로 저장 — 판매가 하한 0) |
 | option_bulk_changes.price_adjustment.value | body | number | 아니오 | — | 옵션 추가금 변경 값 (method 에 따라 설정값·가산값·비율로 해석) |
 | option_bulk_changes.stock_quantity | body | array | 아니오 | — | 대상 상품들의 모든 옵션에 적용할 옵션 재고 일괄 변경 블록 (method + value 쌍) |
 | option_bulk_changes.stock_quantity.method | body | string | 아니오 | `set`, `add`, `subtract` | 옵션 재고 변경 방식 (set 지정값으로 설정 / add 증가 / subtract 감소) |

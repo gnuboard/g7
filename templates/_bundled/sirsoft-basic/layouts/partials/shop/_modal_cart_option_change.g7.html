@@ -19,14 +19,14 @@
       <!-- 상품 정보 -->
       <div class="flex gap-4 mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
         <div class="w-20 h-20 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
-          <img data-if="{{$parent._local.optionModal.targetItem?.thumbnail}}" src="{{$parent._local.optionModal.targetItem?.thumbnail}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$parent._local.optionModal.targetItem?.product_name}}" class="w-full h-full object-cover"/>
+          <img data-if="{{$parent._local.optionModal.targetItem?.thumbnail}}" src="{{$parent._local.optionModal.targetItem?.thumbnail}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$parent._local.optionModal.targetItem?.product_name}}" class="w-full h-full object-cover"/>
           <div data-if="{{!$parent._local.optionModal.targetItem?.thumbnail}}" class="w-full h-full flex items-center justify-center">
             <icon name="image" size="lg" class="text-muted"/>
           </div>
         </div>
         <div class="flex-1 min-w-0">
-          <h4 class="font-medium text-gray-900 dark:text-white truncate">{{$parent._local.optionModal.targetItem?.product_name}}</h4>
-          <p data-if="{{$parent._local.optionModal.targetItem?.option_name}}" class="text-sm text-muted mt-1">{{$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}</p>
+          <h4 class="font-medium text-gray-900 dark:text-white truncate">{{raw:$parent._local.optionModal.targetItem?.product_name}}</h4>
+          <p data-if="{{$parent._local.optionModal.targetItem?.option_name}}" class="text-sm text-muted mt-1">{{raw:$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}</p>
           <div class="mt-2">
             <p class="text-sm font-medium text-gray-900 dark:text-white">{{$parent._local.optionModal.targetItem?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.optionModal.targetItem?.unit_price_formatted ?? (($parent._local.optionProduct?.is_phone_inquiry || $parent._local.optionModal.targetItem?.unavailable_reason === 'phone_inquiry') ? $t('shop.phone_inquiry.label') : '')}}</p>
             <!-- 보조 통화들 -->
@@ -41,8 +41,8 @@
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">$t:shop.cart.option_modal.select_option</label>
         <div data-each="group, groupIndex in {{$parent._local.optionProduct?.option_groups ?? []}}">
           <div class="mb-3">
-            <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">{{group.name_localized ?? group.name}}</label>
-            <select aria-label="{{group.name_localized ?? group.name}}" class="{{$parent._local.optionErrors?.product_option_id ? 'w-full border-red-500 focus:ring-red-500 focus:border-red-500' : 'w-full'}}" value="{{$parent._local.selectedOptions?.[group.name_localized] ?? ''}}" placeholder="$t:shop.select" disabled="{{groupIndex > 0 &amp;&amp; !$parent._local.selectedOptions?.[$parent._local.optionProduct?.option_groups[groupIndex - 1]?.name_localized]}}" options="{{(group.values_localized ?? group.values ?? []).map(v => ({ value: v, label: v }))}}">
+            <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">{{raw:group.name_localized ?? group.name}}</label>
+            <select aria-label="{{raw:group.name_localized ?? group.name}}" class="{{$parent._local.optionErrors?.product_option_id ? 'w-full border-red-500 focus:ring-red-500 focus:border-red-500' : 'w-full'}}" value="{{$parent._local.selectedOptions?.[group.name_localized] ?? ''}}" placeholder="$t:shop.select" disabled="{{groupIndex > 0 &amp;&amp; !$parent._local.selectedOptions?.[$parent._local.optionProduct?.option_groups[groupIndex - 1]?.name_localized]}}" options="{{(group.values_localized ?? group.values ?? []).map(v => ({ value: v, label: v }))}}">
               <on type="change">
                 <!-- 옵션을 한 칸 고를 때마다 조합을 다시 찾는다. 방금 고른 값을 상태에서 읽지 않고 그 자리에서
                      합쳐 넘기는 이유는, 바로 위 `set-state` 가 아직 반영되기 전이라 상태를 읽으면 한 박자 뒤진
@@ -68,10 +68,10 @@
         <div data-each="addGroup in {{$parent._local.optionProduct?.additional_options ?? []}}">
           <div class="mb-2">
             <label class="block text-sm text-gray-600 dark:text-gray-400 mb-1">
-              <span>{{addGroup.name}}</span>
+              <span>{{raw:addGroup.name}}</span>
               <span data-if="{{addGroup.is_required}}" class="text-red-600 dark:text-red-400 ml-0.5">*</span>
             </label>
-            <select data-testid="modal-add-option-{{addGroup.id}}" aria-label="{{addGroup.name}}" class="w-full" value="{{$parent._local.additionalSelections?.[addGroup.id] ?? ''}}" placeholder="$t:shop.additional_option_placeholder" options="{{[{ value: '', label: $t('shop.additional_option_placeholder') }, ...(addGroup.values ?? []).map(v => ({ value: v.id, label: v.price_adjustment > 0 ? v.name + ' (' + (v.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? v.price_adjustment_formatted ?? ('+' + v.price_adjustment.toLocaleString())) + ')' : v.name }))]}}">
+            <select data-testid="modal-add-option-{{addGroup.id}}" aria-label="{{raw:addGroup.name}}" class="w-full" value="{{$parent._local.additionalSelections?.[addGroup.id] ?? ''}}" placeholder="$t:shop.additional_option_placeholder" options="{{[{ value: '', label: $t('shop.additional_option_placeholder') }, ...(addGroup.values ?? []).map(v => ({ value: v.id, label: v.price_adjustment > 0 ? v.name + ' (' + (v.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? v.price_adjustment_formatted ?? ('+' + v.price_adjustment.toLocaleString())) + ')' : v.name }))]}}">
               <on type="change">
                 <!-- 추가옵션을 비우면 그 그룹의 선택과 직접입력 글자를 함께 지운다 — 선택을 지웠는데 딸린
                      문구만 남아 주문에 실려 가는 것을 막는다. 지우는 것은 그 키를 «뺀» 객체가 아니라 그 키를 null 로 쓴 객체다 — 기본(deep)
@@ -96,7 +96,7 @@
       <!-- 선택된 옵션 정보 -->
       <div data-if="{{$parent._local.matchedOption}}" class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 mb-4">
         <div class="flex justify-between items-start">
-          <span class="text-sm text-gray-700 dark:text-gray-300">{{$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}</span>
+          <span class="text-sm text-gray-700 dark:text-gray-300">{{raw:$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}</span>
           <div class="text-right">
             <div class="text-sm font-bold text-gray-900 dark:text-white">{{$parent._local.matchedOption?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.matchedOption?.selling_price_formatted ?? (($parent._local.optionProduct?.is_phone_inquiry || $parent._local.optionModal.targetItem?.unavailable_reason === 'phone_inquiry') ? $t('shop.phone_inquiry.label') : '')}}</div>
             <!-- 보조 통화들 -->

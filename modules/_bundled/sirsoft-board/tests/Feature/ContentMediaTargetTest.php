@@ -7,6 +7,7 @@ require_once __DIR__.'/../ModuleTestCase.php';
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Cache\RateLimiter;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 
 /**
@@ -257,5 +258,28 @@ class ContentMediaTargetTest extends BoardTestCase
     private function postsUrl(): string
     {
         return "/api/modules/sirsoft-board/boards/{$this->getTestBoardSlug()}/posts";
+    }
+
+    /**
+     * 화면을 여는 다른 요청이 횟수를 60번 넘게 써도 글쓰기의 본문 미디어 계약은 막히지 않는다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario surface=user, permission=granted
+     *
+     * @effects target_limit_not_shared_with_page_loads
+     */
+    public function test_target_limit_is_not_shared_with_page_loads(): void
+    {
+        $this->grantUserRolePermissions(['posts.read', 'posts.write', 'attachments.upload']);
+        $member = $this->member('target-throttle@test.com');
+
+        // 접두사 없는 제한이 함께 쓰는 회원 키 — 화면 요청 61번
+        $limiter = app(RateLimiter::class);
+        foreach (range(1, 61) as $ignored) {
+            $limiter->hit(sha1((string) $member->getAuthIdentifier()), 60);
+        }
+
+        $this->actingAs($member, 'sanctum')->getJson($this->userTargetUrl())->assertStatus(200);
     }
 }

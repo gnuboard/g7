@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\UserStatus;
 use App\Http\Resources\Traits\ExposesMemberContact;
+use App\Support\SecretLinkMasker;
 use Illuminate\Http\Request;
 
 /**
@@ -74,9 +75,10 @@ class MemberNotificationResource extends BaseApiResource
             'member' => $member,
             'type' => $type,
             'type_label' => $this->typeLabelMap[$type] ?? $type,
-            'subject' => $data['subject'] ?? null,
-            'body_excerpt' => $this->excerpt($data['body'] ?? null),
-            'url' => $data['click_url'] ?? null,
+            // 회원 본인만 써야 하는 링크(비밀번호 재설정 등)는 관리자에게 싣지 않는다 — 이동 주소는 비우고 글 안의 값은 가린다
+            'subject' => SecretLinkMasker::mask($data['subject'] ?? null),
+            'body_excerpt' => $this->excerpt(SecretLinkMasker::mask($data['body'] ?? null)),
+            'url' => SecretLinkMasker::hasSecret($data['click_url'] ?? null) ? null : ($data['click_url'] ?? null),
             'read_at' => $this->formatDateTimeStringForUser($this->read_at),
             'is_read' => $this->read_at !== null,
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),

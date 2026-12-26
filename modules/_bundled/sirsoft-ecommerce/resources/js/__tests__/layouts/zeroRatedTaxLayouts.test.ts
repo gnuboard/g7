@@ -107,14 +107,14 @@ describe('관리자 영세율·옵션별 과세 종류 레이아웃', () => {
         nameInputs.forEach((input) => {
             expect(input.props?.layout).toBe('compact');
             expect(input.props?.stacked).toBe(true);
-            expect(input.props?.value).toBe('{{opt.option_name ?? {}}}');
+            expect(input.props?.value).toBe('{{raw:opt.option_name ?? {}}}');
         });
 
         // 카드 머리의 이름은 입력이 고치는 option_name 을 먼저 읽는다 — 서버가 준 option_name_localized 를 먼저 읽으면
         // 카드에서 이름을 고쳐도 저장 전까지 머리에 옛 이름이 남는다
         const cardTitles = findAll(productOptions, (n) => typeof n.text === 'string' && n.text.includes('option_name_localized'));
         expect(cardTitles).toHaveLength(1);
-        expect(cardTitles[0].text).toBe('{{$localized(opt.option_name) || opt.option_name_localized}}');
+        expect(cardTitles[0].text).toBe('{{raw:$localized(opt.option_name) || opt.option_name_localized}}');
     });
 
     // @scenario surface=admin_product_list

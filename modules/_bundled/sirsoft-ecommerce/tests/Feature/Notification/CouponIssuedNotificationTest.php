@@ -393,6 +393,33 @@ class CouponIssuedNotificationTest extends ModuleTestCase
     }
 
     /**
+     * 쿠폰을 만들기 전에 떠 있던 큐 작업자도 새 쿠폰의 발급 알림을 보낸다.
+     *
+     * 발급 알림 리스너는 큐 작업자 안에서 쿠폰 훅을 발화한다. 작업자는 시작할 때 있던 알림 정의만 구독하므로,
+     * 그 뒤에 만든 쿠폰의 훅은 작업자에 없다 — 웹 요청이 등록한 훅을 지워 그 상태를 만든다. 두 번 발급해도 알림은 한 건씩이다.
+     *
+     * @scenario case=worker_started_before_coupon
+     *
+     * @effects coupon_notification_hook_per_coupon
+     *
+     * @return void 반환값 없음
+     */
+    public function test_worker_started_before_the_coupon_still_sends_the_notification(): void
+    {
+        $this->resetRequestRegistrations();
+        Notification::fake();
+        $coupon = $this->makeAutoCoupon(CouponIssueCondition::SIGNUP, ['notify_enabled' => true]);
+        $this->definitions()->sync($coupon);
+        HookManager::clearAction($coupon->notificationHook());
+        $notifier = app(CouponIssueNotifier::class);
+
+        foreach ([$this->issue($coupon), $this->issue($coupon)] as $issue) {
+            $notifier->notify($issue, CouponIssueSource::DIRECT);
+            Notification::assertSentToTimes($issue->user, GenericNotification::class, 1);
+        }
+    }
+
+    /**
      * 템플릿을 끈 채널로는 보내지 않는다 — 기본(메일 꺼짐)이면 사이트 알림만, 메일 템플릿을 켜면 메일도 함께 보낸다.
      *
      * @scenario case=inactive_channel_not_sent

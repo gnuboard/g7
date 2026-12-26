@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Exceptions\CouponNotIssuableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CouponOperationException;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
@@ -146,6 +148,8 @@ class CouponService
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.coupon.filter_create_data', $data);
 
+        $data = $this->forceOrderLevelScope($data, null);
+
         // 생성자 정보 추가
         $data['created_by'] = Auth::id();
 
@@ -187,6 +191,32 @@ class CouponService
     }
 
     /**
+     * 주문금액·배송비 쿠폰의 적용 범위를 전체 상품으로 고정합니다.
+     *
+     * 이 종류는 할인이 주문 전체에 걸려 상품·분류를 골라도 계산에 쓰이지 않는다. 종류도 적용 범위도 보내지 않은 수정은
+     * 건드리지 않는다 — 예전에 특정 상품으로 저장된 쿠폰을 쓸 수 있는 주문이, 이름만 고쳤는데 넓어지지 않게 한다.
+     *
+     * @param  array<string, mixed>  $data  저장할 데이터
+     * @param  Coupon|null  $coupon  수정하는 쿠폰 (생성이면 null)
+     * @return array<string, mixed> 적용 범위를 맞춘 데이터
+     */
+    private function forceOrderLevelScope(array $data, ?Coupon $coupon): array
+    {
+        if ($coupon !== null && ! array_key_exists('target_type', $data) && ! array_key_exists('target_scope', $data)) {
+            return $data;
+        }
+
+        $type = $data['target_type'] ?? $coupon?->target_type;
+        $type = $type instanceof CouponTargetType ? $type : CouponTargetType::tryFrom((string) $type);
+
+        if ($type === null || $type->supportsItemScope()) {
+            return $data;
+        }
+
+        return ['target_scope' => CouponTargetScope::ALL->value, 'products' => [], 'categories' => []] + $data;
+    }
+
+    /**
      * 쿠폰 수정
      *
      * @param  int  $id  쿠폰 ID
@@ -211,6 +241,7 @@ class CouponService
 
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.coupon.filter_update_data', $data, $id);
+        $data = $this->forceOrderLevelScope($data, $coupon);
 
         // 상품/카테고리 데이터 분리
         $products = $data['products'] ?? null;

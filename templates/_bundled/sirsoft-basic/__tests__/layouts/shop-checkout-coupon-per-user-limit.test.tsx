@@ -63,7 +63,7 @@ describe('상품 쿠폰 per_user_limit 중복 비활성화/안내 (_checkout_ite
 
     return ['item_coupon_1', 'item_coupon_2'].map((name) => {
       const select = collectNodes(checkoutItemsJson, (n) => n.name === 'Select' && n.props?.name === name)[0];
-      const options = new DataBindingEngine().evaluateExpression(select.props.options.slice(2, -2), context, { skipCache: true }) as any[];
+      const options = new DataBindingEngine().evaluateExpression(select.props.options.slice(2, -2).replace(/^raw:/, ''), context, { skipCache: true }) as any[];
 
       return options.filter((option) => option.disabled).map((option) => option.value);
     });
@@ -93,7 +93,7 @@ describe('상품 쿠폰 per_user_limit 중복 비활성화/안내 (_checkout_ite
    * @effects coupon_already_used_label_shown
    */
   it('비활성화된 쿠폰 라벨에 coupon_already_used 안내를 표시해야 한다', () => {
-    expect(serialized).toContain('$t:shop.checkout.coupon_already_used');
+    expect(serialized).toContain("$t('shop.checkout.coupon_already_used')");
   });
 
   /**

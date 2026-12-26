@@ -18,7 +18,8 @@ use Modules\Sirsoft\Ecommerce\Models\Product;
  * 「전체」 범위는 바뀌지 않는다(이미 전부 본다). 「소유 역할」 범위도 넓히지 않는다(코어 훅이 「본인만」 갈래에서만 부른다).
  *
  * 넓히는 권한은 보기와 수정뿐이다(`READ_UPDATE`). 삭제·등록은 넓히지 않는다 — 담당자에게 남의 상품을 지울 권한까지 주지 않는다.
- * 클레임은 주문 권한 범위를 따라가므로 같이 넓어진다.
+ * 클레임은 클레임 권한 범위와 주문 조회 범위의 교집합으로 거르므로(`ClaimScopePermissions`) 클레임 권한도 같은 기준으로 넓힌다 —
+ * 보기·상태 변경·금액 수정까지다. 접수(등록)와 환불 실행은 넓히지 않는다.
  *
  * 목록 범위(`core.permission.filter_self_scope_query`)와 행 판정(`core.permission.filter_self_scope_access`)이 같은 기준을 쓴다 —
  * 하나만 넓히면 목록에 보이는 상품을 열 수 없거나, 목록에 없는 상품을 주소로 열 수 있게 된다.
@@ -31,10 +32,13 @@ class CategoryManagerScope
         'sirsoft-ecommerce.products.update',
     ];
 
-    /** 넓히는 주문 권한 */
+    /** 넓히는 주문 권한 — 클레임 권한도 주문을 대상으로 판정한다 */
     public const ORDER_PERMISSIONS = [
         'sirsoft-ecommerce.orders.read',
         'sirsoft-ecommerce.orders.update',
+        'sirsoft-ecommerce.claims.read',
+        'sirsoft-ecommerce.claims.update-status',
+        'sirsoft-ecommerce.claims.update-amounts',
     ];
 
     /** 담당 회원을 바꿀 수 있는 사람의 기준 권한 — 이 권한을 「전체」 범위로 가진 관리자만 담당자를 지정한다 */

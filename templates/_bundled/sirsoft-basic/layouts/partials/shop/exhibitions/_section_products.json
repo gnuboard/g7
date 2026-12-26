@@ -20,7 +20,7 @@
             "props": {
                 "className": "mb-4 text-xl font-bold text-center text-gray-900 dark:text-white break-words"
             },
-            "text": "{{section.title}}"
+            "text": "{{raw:section.title}}"
         },
         {
             "comment": "그 묶음 할인 안내 — 보는 사람 기준 이 묶음에 걸리는 기획전 할인율(구역 덮어쓰기, 없으면 기획전 기본). 할인 없으면 줄 없음",
@@ -76,7 +76,7 @@
                             "type": "composite",
                             "name": "ProductCard",
                             "props": {
-                                "product": "{{product}}",
+                                "product": "{{raw:product}}",
                                 "shopBase": "{{_global.shopBase ?? '/shop'}}"
                             }
                         }

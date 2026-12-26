@@ -46,6 +46,15 @@
         "ongoing_warning": "진행 중인 세일입니다. 지우는 즉시 상품 가격이 원래대로 돌아갑니다.",
         "warning": "상품 목록·알림 신청도 함께 지워지며 되돌릴 수 없습니다. 이미 주문된 할인 기록은 주문에 남습니다."
     },
+    "zero_price_modal": {
+        "title": "판매 금액 0으로 저장할까요?",
+        "message": "할인 뒤 판매 금액이 0이 되는 상품이 {{count}}개 있습니다.",
+        "message_more": "할인 뒤 판매 금액이 0이 되는 상품이 {{count}}개가 넘습니다.",
+        "more": "그 밖에 {{count}}개",
+        "warning": "세일 기간에는 고객이 이 상품을 무료로 주문할 수 있습니다.",
+        "warning_discount": "이 할인을 받는 고객은 이 상품을 무료로 주문할 수 있습니다.",
+        "confirm": "0으로 저장"
+    },
     "messages": {
         "created": "타임세일을 등록했습니다.",
         "updated": "타임세일을 저장했습니다.",
@@ -145,7 +154,9 @@
             "line_type": "할인 방식",
             "line_type_inherit": "기본 방식 따름",
             "bulk_type": "일괄 할인 방식",
-            "bulk_type_keep": "방식 그대로"
+            "bulk_type_keep": "방식 그대로",
+            "zero_price_notice": "할인 뒤 판매 금액이 0입니다.",
+            "no_discount_notice": "세일가가 판매가보다 낮지 않아 할인이 적용되지 않습니다."
         },
         "grade_rates": {
             "grade": "등급",

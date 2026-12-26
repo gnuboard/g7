@@ -7,6 +7,8 @@ return [
     'install_success' => '언어팩을 설치했습니다.',
     'install_failed' => '언어팩 설치에 실패했습니다.',
     'activate_success' => '언어팩을 활성화했습니다.',
+    'bulk_activate_success' => '언어팩을 다시 켰습니다.',
+    'locales_fetched' => '사용 중인 언어 목록을 가져왔습니다.',
     'activate_failed' => '언어팩 활성화에 실패했습니다.',
     'deactivate_success' => '언어팩을 비활성화했습니다.',
     'deactivate_failed' => '언어팩 비활성화에 실패했습니다.',

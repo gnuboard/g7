@@ -179,7 +179,7 @@
                                         }
                                     ],
                                     "props": {
-                                        "value": "{{_local.shippingTypeForm?.name ?? {}}}",
+                                        "value": "{{raw:_local.shippingTypeForm?.name ?? {}}}",
                                         "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.shipping.types.form.name",
                                         "layout": "inline",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.settings.shipping.types.form.name_ko_placeholder",
@@ -515,7 +515,7 @@
                                                     }
                                                 ],
                                                 "props": {
-                                                    "value": "{{$type.name ?? {}}}",
+                                                    "value": "{{raw:$type.name ?? {}}}",
                                                     "ariaLabel": "$t:common.row_cell|row={{$type.code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.settings.shipping.types.columns.name')}}",
                                                     "layout": "compact",
                                                     "placeholder": "$t:sirsoft-ecommerce.admin.settings.shipping.types.form.name_ko_placeholder",

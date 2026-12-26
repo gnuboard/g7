@@ -55,6 +55,7 @@ axes:
     - claim_response_carries_refund_priority_and_requester_uuid
     - claim_comparison_formats_earned_points
     - outstanding_and_cancel_items_have_single_sources
+    - refund_execution_honours_cancel_identity_policy
   save_path:
     - single_key
     - bulk
@@ -69,6 +70,7 @@ axes:
     - auto_approve_refund_payment_methods
 
 effects:
+  - refund_execution_honours_cancel_identity_policy  # 심사 뒤 [환불 실행]도 「결제 취소」 본인인증 정책을 따른다
   - claims_permission_inherits_order_scope_axis
   - claim_list_is_filtered_by_order_scope
   - claim_detail_is_guarded_by_order_scope

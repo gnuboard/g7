@@ -46,6 +46,17 @@
         "ongoing_warning": "This sale is ongoing. Product prices return to normal as soon as it is deleted.",
         "warning": "Its product list and notification requests are also deleted and cannot be restored. Discounts already in orders remain on those orders."
     },
+    "zero_price_modal": {
+        "title": "Save with a price of 0?",
+        "message": "{{count}} products will cost 0 after the discount.",
+        "message_more": "More than {{count}} products will cost 0 after the discount.",
+        "message_more_one": "More than {{count}} product will cost 0 after the discount.",
+        "message_one": "{{count}} product will cost 0 after the discount.",
+        "more": "and {{count}} more",
+        "warning": "Customers can order these products for free during the sale.",
+        "warning_discount": "Customers who get this discount can order these products for free.",
+        "confirm": "Save at 0"
+    },
     "messages": {
         "created": "Time sale created.",
         "updated": "Time sale saved.",
@@ -146,7 +157,9 @@
             "line_type": "Discount type",
             "line_type_inherit": "Use default",
             "bulk_type": "Bulk discount type",
-            "bulk_type_keep": "Keep type"
+            "bulk_type_keep": "Keep type",
+            "zero_price_notice": "The price after the discount is 0.",
+            "no_discount_notice": "The sale price is not lower than the regular price, so no discount applies."
         },
         "grade_rates": {
             "grade": "Grade",

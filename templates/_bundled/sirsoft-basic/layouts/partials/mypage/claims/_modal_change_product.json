@@ -177,7 +177,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-600 dark:text-gray-400 mb-1"
                                             },
-                                            "text": "{{claimOptionGroup.name_localized ?? claimOptionGroup.name}}"
+                                            "text": "{{raw:claimOptionGroup.name_localized ?? claimOptionGroup.name}}"
                                         },
                                         {
                                             "comment": "옵션 그룹은 차례로 고른다 — 앞 그룹을 골라야 다음 그룹이 풀리고, 고를 때마다 지금까지의 선택 조합으로 실제 옵션을 다시 찾아 아래 요약(가격·재고)에 세운다.",
@@ -215,7 +215,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "aria-label": "{{claimOptionGroup.name_localized ?? claimOptionGroup.name}}",
+                                                "aria-label": "{{raw:claimOptionGroup.name_localized ?? claimOptionGroup.name}}",
                                                 "className": "w-full",
                                                 "value": "{{_local.changeProductSelections?.[claimOptionGroup.name_localized] ?? ''}}",
                                                 "placeholder": "$t:shop.select",
@@ -267,7 +267,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-600 dark:text-gray-400 mb-1"
                                             },
-                                            "text": "{{claimAddGroup.name}}"
+                                            "text": "{{raw:claimAddGroup.name}}"
                                         },
                                         {
                                             "comment": "추가옵션 — 빈 값을 고르면 그 그룹을 선택에서 빼고, 값을 바꿀 때마다 그 그룹의 직접입력 글을 비워 앞 값에 쓴 글이 새 값에 따라붙지 않게 한다.\n                 빼는 것은 그 키를 «뺀» 객체가 아니라 그 키를 null 로 쓴 객체다 — 기본(deep) 병합은 이번 객체에 없는 키를 남겨 비운 선택이 그대로 신청서에\n                 실렸다(7.1.1). 적용 핸들러(applyClaimChangeProduct)가 null 을 거른다.",
@@ -285,7 +285,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "aria-label": "{{claimAddGroup.name}}",
+                                                "aria-label": "{{raw:claimAddGroup.name}}",
                                                 "className": "w-full",
                                                 "value": "{{_local.changeProductAdditionalSelections?.[claimAddGroup.id] ?? ''}}",
                                                 "placeholder": "$t:shop.additional_option_placeholder",
@@ -372,7 +372,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-700 dark:text-gray-300"
                                     },
-                                    "text": "{{_local.changeProductMatched?.option_name_localized ?? ''}}"
+                                    "text": "{{raw:_local.changeProductMatched?.option_name_localized ?? ''}}"
                                 },
                                 {
                                     "type": "basic",

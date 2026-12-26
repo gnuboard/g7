@@ -59,7 +59,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myReactionsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -785,7 +785,7 @@
                                                             "props": {
                                                                 "className": "text-sm text-gray-700 dark:text-gray-200"
                                                             },
-                                                            "text": "{{reaction.reaction_type?.name ?? ''}}"
+                                                            "text": "{{raw:reaction.reaction_type?.name ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -864,7 +864,7 @@
                                                     "props": {
                                                         "className": "text-sm text-muted"
                                                     },
-                                                    "text": "{{reaction.board_name ?? ''}}"
+                                                    "text": "{{raw:reaction.board_name ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -1013,7 +1013,7 @@
                                                             "props": {
                                                                 "className": "text-sm text-gray-700 dark:text-gray-200"
                                                             },
-                                                            "text": "{{reaction.reaction_type?.name ?? ''}}"
+                                                            "text": "{{raw:reaction.reaction_type?.name ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1093,7 +1093,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-700 dark:text-gray-300"
                                                     },
-                                                    "text": "{{reaction.board_name ?? ''}}"
+                                                    "text": "{{raw:reaction.board_name ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -1242,7 +1242,7 @@
                                                             "props": {
                                                                 "className": "text-sm text-gray-700 dark:text-gray-200"
                                                             },
-                                                            "text": "{{reaction.reaction_type?.name ?? ''}}"
+                                                            "text": "{{raw:reaction.reaction_type?.name ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1312,7 +1312,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-700 dark:text-gray-300"
                                                     },
-                                                    "text": "{{reaction.board_name ?? ''}}"
+                                                    "text": "{{raw:reaction.board_name ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -1493,7 +1493,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{reaction.reaction_type?.name ?? ''}}"
+                                                            "text": "{{raw:reaction.reaction_type?.name ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1574,7 +1574,7 @@
                                                     "props": {
                                                         "className": "min-w-0 wrap-anywhere text-xs text-gray-700 dark:text-gray-300"
                                                     },
-                                                    "text": "{{reaction.board_name ?? ''}} · {{reaction.reacted_at ?? ''}}"
+                                                    "text": "{{raw:reaction.board_name ?? ''}} · {{reaction.reacted_at ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",

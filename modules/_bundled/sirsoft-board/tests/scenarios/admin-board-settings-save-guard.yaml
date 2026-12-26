@@ -20,6 +20,8 @@ axes:
 effects:
   - settings_save_locked_until_loaded
   - settings_inputs_wait_for_loaded_settings
+  - settings_save_does_not_refill_the_form          # 저장 뒤 다시 받은 설정이 그 사이 고친 칸을 덮지 않는다 (7.2.3 실측 X3-D2)
+  - settings_inputs_locked_while_saving   # 저장 요청이 도는 동안 탭 본문을 잠가, 그 사이 입력이 응답 처리에 묻혀 사라지지 않게 한다
 
 test_files:
   - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-settings-save-guard.test.ts

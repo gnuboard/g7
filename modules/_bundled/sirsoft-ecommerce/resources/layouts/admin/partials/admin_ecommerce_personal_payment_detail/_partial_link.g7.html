@@ -29,7 +29,7 @@
         <icon name="arrow-up-right-from-square" size="sm"/>
         <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.link.open</span>
       </a>
-      <button data-ref="link_regenerate_button" data-if="{{personalPayment?.data?.abilities?.can_regenerate_link === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_local.isBusy === true}}">
+      <button :lockRepeatClick="true" data-ref="link_regenerate_button" data-if="{{personalPayment?.data?.abilities?.can_regenerate_link === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_local.isBusy === true}}">
         <on type="click">
           <!-- 링크 다시 만들기 — 옛 토큰이 무효가 되므로 확인 뒤 부르고, 새 주소를 보이도록 상세를 다시 받는다 -->
           <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.regenerate_link">

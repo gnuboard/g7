@@ -38,7 +38,7 @@
       </div>
       <div>
         <label class="form-label">$t:admin.settings.security.ip_restriction.modal.memo</label>
-        <input data-ref="ip_rule_memo_input" type="text" value="{{_global.ip_restriction_rule_form_modal?.form?.memo ?? ''}}" placeholder="$t:admin.settings.security.ip_restriction.modal.memo_placeholder" :maxLength="255">
+        <input data-ref="ip_rule_memo_input" type="text" value="{{raw:_global.ip_restriction_rule_form_modal?.form?.memo ?? ''}}" placeholder="$t:admin.settings.security.ip_restriction.modal.memo_placeholder" :maxLength="255">
           <on type="change">
             <!-- 메모 — 운영자끼리 이 규칙을 왜 뒀는지 남기는 칸이다. 판정에는 쓰이지 않는다 -->
             <set-state target="global" ip_restriction_rule_form_modal.form.memo="{{$event.target.value}}"/>

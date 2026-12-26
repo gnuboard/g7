@@ -4,7 +4,7 @@
     "layout_name": "shop/category",
     "extends": "_user_base",
     "meta": {
-        "title": "{{category?.data?.name_localized ?? $t:shop.categories}}",
+        "title": "{{raw:category?.data?.name_localized ?? $t('shop.categories')}}",
         "description": "{{category?.data?.description_localized ?? ''}}",
         "seo": {
             "enabled": true,
@@ -30,12 +30,12 @@
             },
             "og": {
                 "type": "website",
-                "title": "{{_seo.category.title ?? category.data.name ?? ''}}",
+                "title": "{{raw:_seo.category.title ?? category.data.name ?? ''}}",
                 "description": "{{_seo.category.description ?? category.data.description ?? ''}}"
             },
             "structured_data": {
                 "@type": "ItemList",
-                "name": "{{_seo.category.title ?? category.data.name ?? ''}}"
+                "name": "{{raw:_seo.category.title ?? category.data.name ?? ''}}"
             }
         }
     },
@@ -179,7 +179,7 @@
                                         "props": {
                                             "className": "min-w-0 wrap-anywhere"
                                         },
-                                        "text": "{{category?.data?.name_localized ?? $t:shop.categories}}"
+                                        "text": "{{raw:category?.data?.name_localized ?? $t('shop.categories')}}"
                                     }
                                 ]
                             },
@@ -248,7 +248,7 @@
                                                                     "href": "{{_global.shopBase}}/category/{{crumb.slug}}",
                                                                     "className": "truncate max-w-32 hover:text-gray-700 dark:hover:text-gray-300"
                                                                 },
-                                                                "text": "{{crumb.name}}"
+                                                                "text": "{{raw:crumb.name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -257,7 +257,7 @@
                                                                 "props": {
                                                                     "className": "truncate max-w-32 text-gray-900 dark:text-white font-medium"
                                                                 },
-                                                                "text": "{{crumb.name}}"
+                                                                "text": "{{raw:crumb.name}}"
                                                             }
                                                         ]
                                                     }
@@ -285,7 +285,7 @@
                                     "src": "{{category?.data?.images?.[0]?.preview_url ?? category?.data?.images?.[0]?.download_url ?? ''}}",
                                     "thumbPreset": "lg",
                                     "loading": "eager",
-                                    "alt": "{{category?.data?.images?.[0]?.alt_text ?? category?.data?.name_localized ?? ''}}",
+                                    "alt": "{{raw:category?.data?.images?.[0]?.alt_text ?? category?.data?.name_localized ?? ''}}",
                                     "className": "w-full h-auto object-cover max-h-64"
                                 }
                             }
@@ -375,7 +375,7 @@
                                                 "props": {
                                                     "className": "min-w-0 truncate"
                                                 },
-                                                "text": "{{sub?.name_localized}}"
+                                                "text": "{{raw:sub?.name_localized}}"
                                             }
                                         ]
                                     }

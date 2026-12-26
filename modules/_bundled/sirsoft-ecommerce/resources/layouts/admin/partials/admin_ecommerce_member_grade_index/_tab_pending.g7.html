@@ -121,10 +121,10 @@
         <column field="change" header="$t:sirsoft-ecommerce.admin.member_grade.pending.columns.change" :sortable="false">
           <cell>
             <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1.5 ecommerce:text-sm">
-              <grade-emblem data-type="composite" data-if="{{!!row.grade}}" name="{{$localized(row.grade?.name)}}" color="{{row.grade?.badge_color}}" iconSpec="{{row.grade?.badge_icon}}" size="sm" namePlacement="right"/>
+              <grade-emblem data-type="composite" data-if="{{!!row.grade}}" name="{{raw:$localized(row.grade?.name)}}" color="{{row.grade?.badge_color}}" iconSpec="{{row.grade?.badge_icon}}" size="sm" namePlacement="right"/>
               <span data-if="{{!row.grade}}" class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">-</span>
               <icon name="arrow-right" class="ecommerce:text-xs ecommerce-text-muted"/>
-              <grade-emblem data-type="composite" data-if="{{!!row.pending_grade}}" name="{{$localized(row.pending_grade?.name)}}" color="{{row.pending_grade?.badge_color}}" iconSpec="{{row.pending_grade?.badge_icon}}" size="sm" namePlacement="right"/>
+              <grade-emblem data-type="composite" data-if="{{!!row.pending_grade}}" name="{{raw:$localized(row.pending_grade?.name)}}" color="{{row.pending_grade?.badge_color}}" iconSpec="{{row.pending_grade?.badge_icon}}" size="sm" namePlacement="right"/>
               <span data-if="{{!row.pending_grade}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">-</span>
               <span class="{{row.pending_direction === 'down' ? 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-amber-100 ecommerce:text-amber-800 ecommerce:dark:bg-amber-900/30 ecommerce:dark:text-amber-300' : 'ecommerce:inline-flex ecommerce:items-center ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:whitespace-nowrap ecommerce:text-xs ecommerce:font-medium ecommerce:bg-green-100 ecommerce:text-green-800 ecommerce:dark:bg-green-900/30 ecommerce:dark:text-green-300'}}">{{row.pending_direction === 'down' ? $t('sirsoft-ecommerce.admin.member_grade.pending.direction.down') : $t('sirsoft-ecommerce.admin.member_grade.pending.direction.up')}}</span>
             </div>
@@ -137,7 +137,7 @@
         </column>
         <column field="pending_since" header="$t:sirsoft-ecommerce.admin.member_grade.pending.columns.since" width="120px" :sortable="false">
           <cell>
-            <span class="ecommerce:text-sm ecommerce-text-muted">{{row.pending_since ? String(row.pending_since).slice(0, 10) : '-'}}</span>
+            <span class="ecommerce:text-sm ecommerce-text-muted">{{row.pending_since_formatted ?? '-'}}</span>
           </cell>
         </column>
         <column field="actions" header="$t:common.actions" width="150px" :sortable="false">

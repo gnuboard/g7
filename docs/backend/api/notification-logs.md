@@ -30,7 +30,7 @@
 | sender_user_id | query | integer | 아니오 | — | sender user 식별자 |
 | recipient_user_id | query | integer | 아니오 | — | recipient user 식별자 |
 | search | query | string | 아니오 | max 255 | 검색어 (지정한 검색 대상 필드에서 부분 일치) |
-| search_type | query | string | 아니오 | `all`, `recipient`, `subject` | 검색 대상 (all: 수신자명·수신자 식별자·제목·알림 타입 / recipient: 수신자명·수신자 식별자 / subject: 제목, 생략 시 all) |
+| search_type | query | string | 아니오 | `all`, `recipient`, `subject` | 검색 대상 (all: 수신자명·수신자 식별자·제목·알림 타입 / recipient: 수신자명·수신자 식별자 / subject: 제목, 생략 시 all). 비밀 링크 값은 가린 글에서 찾는다 |
 | channel | query | string | 아니오 | max 50 | 발송 채널 필터 (해당 채널로 발송된 이력만 조회 — mail, database, fcm 등) |
 | notification_type | query | string | 아니오 | max 100 | 알림 타입 필터 (해당 타입의 이력만 조회 — welcome, order_confirmed 등) |
 | extension_type | query | array | 아니오 | 각 항목 `core`, `module`, `plugin` | 확장 유형 다중 선택 (`extension_type[]=core&extension_type[]=module` — 고른 유형 중 하나에 해당하는 이력, 스칼라 한 값도 받는다) |
@@ -69,8 +69,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | sender_user_id | integer | `1240` | sender user 식별자 (연관 리소스 참조) |
 | sender | object | `{"uuid":"a2640dae-e87c-4a28-b4f1-481fd961dc02","name":"AP…` | 발신자 사용자 객체 (uuid/name/email, 조건부 real_name — senderUser 관계 파생). `name` 은 관리자 화면 영역의 표시 이름, `real_name` 은 회원 조회 권한이 있는 관리자에게만 실명이 표시 이름과 다를 때 실린다 |
 | recipient | object | `{"uuid":"a2640dae-e87c-4a28-b4f1-481fd961dc02","name":"AP…` | 수신자 사용자 객체 (uuid/name/email, 조건부 real_name — recipientUser 관계 파생). `name` 은 지금의 관리자 화면 영역 표시 이름, `real_name` 은 회원 조회 권한이 있는 관리자에게만 실명이 표시 이름과 다를 때 실린다 |
-| subject | string | `API 문서 샘플 알림` | 렌더링된 제목 |
-| body | string | `문서 실측용 알림 본문입니다.` | 렌더링된 본문 |
+| subject | string | `API 문서 샘플 알림` | 렌더링된 제목 (비밀번호 재설정·개인결제처럼 회원 본인만 써야 하는 링크 값은 가린다) |
+| body | string | `문서 실측용 알림 본문입니다.` | 렌더링된 본문 (비밀번호 재설정·개인결제처럼 회원 본인만 써야 하는 링크 값은 가린다) |
 | status | string | `sent` | 상태: sent, failed, skipped |
 | error_message | string | `SMTP 호스트가 설정되지 않았습니다.` | 에러 메시지 |
 | source | string | `apidoc` | 발송 출처: notification, test_mail 등 |

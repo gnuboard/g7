@@ -8,7 +8,7 @@
         <!-- 신청 내용 수정(S15) — 고객이 사유를 잘못 골라 귀책·배송비가 틀렸을 때 운영자가 고친다. 단계는 고객 수정과 같고(서버 `on_behalf.can_edit`), 판매자 귀책 사유도 고를 수 있다. -->
         <button data-ref="cr_000_edit_request" data-if="{{claim?.data?.on_behalf?.can_edit === true &amp;&amp; claim?.data?.abilities?.can_update_status === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm">
           <on type="click">
-            <action handler="sirsoft-ecommerce.openClaimRequestEdit" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}" reasonCode="{{claim?.data?.claim?.reason_code ?? ''}}" reasonDetail="{{claim?.data?.claim?.reason_detail ?? ''}}" reasonOptions="{{claim?.data?.reason_options ?? []}}"/>
+            <action handler="sirsoft-ecommerce.openClaimRequestEdit" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}" reasonCode="{{claim?.data?.claim?.reason_code ?? ''}}" reasonDetail="{{claim?.data?.claim?.reason_detail ?? ''}}" reasonOptions="{{claim?.data?.reason_options ?? []}}" chargeMethodOptions="{{claim?.data?.claim?.charge_method ? [] : (claim?.data?.charge_methods ?? [])}}"/>
           </on>
           $t:sirsoft-ecommerce.admin.claim.detail.request_edit.button
         </button>
@@ -166,7 +166,7 @@ partial 안의 partial 은 같은 디렉터리 기준 상대 경로여야 한다
       <p data-ref="cm_001b_memo_unavailable_cancel" data-if="{{(claim?.data?.claim?.claim_type ?? '') === 'cancel'}}" class="ecommerce:text-sm ecommerce-text-secondary">$t:sirsoft-ecommerce.admin.claim.detail.memo.not_supported_cancel</p>
       <div data-ref="cm_002_memo_editor" data-if="{{['exchange', 'return'].includes(claim?.data?.claim?.claim_type ?? '')}}">
         <!-- 적는 동안은 화면에만 있고 아래 [메모 저장] 을 눌러야 서버에 간다. 저장하지 않고 떠나면 적던 내용은 버려지고, 다시 열면 서버에 마지막으로 저장된 메모가 채워진다. -->
-        <textarea data-ref="cm_003_memo_textarea" name="adminMemo" :rows="6" :maxLength="2000" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.memo.placeholder" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" value="{{_local.adminMemo ?? ''}}" disabled="{{claim?.data?.abilities?.can_update_amounts !== true}}">
+        <textarea data-ref="cm_003_memo_textarea" name="adminMemo" :rows="6" :maxLength="2000" placeholder="$t:sirsoft-ecommerce.admin.claim.detail.memo.placeholder" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" value="{{raw:_local.adminMemo ?? ''}}" disabled="{{claim?.data?.abilities?.can_update_amounts !== true}}">
           <on type="change">
             <set-state target="_local" adminMemo="{{$event.target.value}}"/>
           </on>

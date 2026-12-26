@@ -126,6 +126,7 @@ return [
         'zip_open_failed' => 'Unable to open ZIP file: :error',
         'plugin_json_not_found' => 'plugin.json file not found.',
         'plugin_json_invalid' => 'Invalid plugin.json file format.',
+        'entry_file_missing' => 'The package does not contain :file. Please check the contents of the archive.',
         'identifier_missing' => 'Plugin identifier is missing.',
         'already_installed' => 'Plugin ":plugin" is already installed.',
         'install_failed' => 'Plugin installation failed: :error',

@@ -47,6 +47,8 @@ effects:
   - reference_invalid_source_skipped
   - reference_invalid_source_warns
   - reference_map_batch
+  # 참조 소스를 등록하는 확장이 꺼져 있으면(미설치 제외) 판정이 불완전하다고 본다
+  - reference_sources_inactive_plugin_detected
   - reference_source_listener_subscribes_as_filter
   - reference_source_listener_appends_without_dropping
   - reference_source_listener_schema_contract

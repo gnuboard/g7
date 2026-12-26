@@ -299,6 +299,11 @@ function hasSelectionLinkInside(n: any, a: any): boolean {
  * 쓰이지 않게 된 항목은 시험이 알린다(아래 「제외 목록이 낡지 않았다」).
  */
 const EXCLUDE: { file: string; reason: string; match: (n: any, a: any) => boolean }[] = [
+    {
+        file: 'layouts/admin/partials/admin_ecommerce_product_notice_index/_panel_view.json',
+        reason: '상품정보고시 복사 — 서버가 사본을 만든 뒤에야 옮길 주소(사본 id)가 정해져 링크가 될 수 없다',
+        match: (n) => n.id === 'notice_template_copy_button',
+    },
     // 저장 안 한 변경 확인 창의 「떠나기」는 이동을 직접 하지 않고 탭 전환 이벤트만 보낸다(이동은
     // 탭 본문 틀의 이벤트 받기가 한다). 판정식이 잡을 칸이 없어져 제외 항목을 두지 않는다.
     {

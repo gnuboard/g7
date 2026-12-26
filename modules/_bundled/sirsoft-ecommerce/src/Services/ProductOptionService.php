@@ -423,7 +423,7 @@ class ProductOptionService
      * 옵션 판매가를 0 아래로 끌어내리지 않도록 조정액 하한을 `-상품 판매가` 로 둔다.
      *
      * @param  int  $optionId  옵션 ID
-     * @param  string  $method  변경 방식 (set, add, subtract, percent)
+     * @param  string  $method  변경 방식 (set, set_price, add, subtract, percent)
      * @param  float  $value  변경 값 (소수 통화 대응)
      * @return void
      */
@@ -439,8 +439,10 @@ class ProductOptionService
         // 소수 통화 대응: 정수 절사 대신 소수 2자리로 반올림 보존.
         // 비율(percent)은 옵션 판매가(상품 판매가 + 조정액)를 기준으로 계산한 뒤 조정액으로 되돌린다 —
         // 조정액에만 곱하면 조정액 0 인 옵션은 「판매가 10% 인하」 를 해도 값이 그대로였다(EC-699).
+        // set 은 조정액을, set_price 는 옵션 판매가를 입력값으로 맞춘다(판매가 일괄 변경 창의 「으로 변경」).
         $newValue = match ($method) {
             'set' => $value,
+            'set_price' => round($value - $productSellingPrice, 2),
             'add' => (float) $option->price_adjustment + $value,
             'subtract' => (float) $option->price_adjustment - $value,
             'percent' => round(($productSellingPrice + (float) $option->price_adjustment) * (1 + $value / 100) - $productSellingPrice, 2),

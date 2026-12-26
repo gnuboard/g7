@@ -355,7 +355,7 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null): Collection
+    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null, ?CarbonImmutable $dueAfter = null): Collection
     {
         // 기산점(S36) = 주문상품 delivered_at → 배송 행의 마지막 delivered_at. 둘 다 비면 대상이 아니다(updated_at 을 쓰지 않는다).
         $due = $dueBefore->setTimezone(config('app.timezone'))->toDateTimeString();
@@ -372,6 +372,7 @@ class OrderOptionRepository implements OrderOptionRepositoryInterface
             ->whereHas('order', fn (Builder $q) => $q->whereNotIn('order_status', OrderStatusEnum::syncExcludedValues()))
             ->whereRaw('COALESCE('.$deliveredColumn.', '.$shippingDelivered.') IS NOT NULL')
             ->whereRaw('COALESCE('.$deliveredColumn.', '.$shippingDelivered.') <= ?', [$due])
+            ->when($dueAfter !== null, fn (Builder $q) => $q->whereRaw('COALESCE('.$deliveredColumn.', '.$shippingDelivered.') > ?', [$dueAfter->setTimezone(config('app.timezone'))->toDateTimeString()]))
             ->when($onlyUnnotified, fn (Builder $q) => $q->whereNull('auto_confirm_notified_at'))
             ->when($after !== null, fn (Builder $q) => $q->where(fn (Builder $q2) => $q2->where('order_id', '>', $after->order_id)
                 ->orWhere(fn (Builder $q3) => $q3->where('order_id', $after->order_id)->where('id', '>', $after->id))))

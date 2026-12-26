@@ -12,6 +12,7 @@ import type { ActionContext } from '../types';
 import { localizedText } from '../utils/localizedText';
 import { formatAmountInCurrency } from './calculateCurrencyPrices';
 import { reloadExpandedOptions } from './expandedOptionsHandlers';
+import { thrownMessage } from '../utils/thrownMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:BulkUpdate')) ?? {
@@ -36,7 +37,7 @@ interface ActionWithParams {
  * 일괄 변경 조건 인터페이스
  */
 interface BulkChangeCondition {
-    method: 'set' | 'add' | 'subtract' | 'percent';
+    method: 'set' | 'set_price' | 'add' | 'subtract' | 'percent';
     value: number;
 }
 
@@ -148,7 +149,7 @@ interface G7CoreInterface {
  * 기존에는 catch 에서 error 를 버리고 고정 t 문자열만 토스트로 띄워
  * "왜 실패했는지" 를 확인할 수 없었다 (모달에도 상세 미표시).
  *
- * - 토스트: 서버 message → error.message → 폴백 t 문자열 순으로 정확한 문구 표시
+ * - 토스트: 서버 message → 우리 코드가 던진 문구(통신 오류 원문 제외) → 폴백 t 문자열 순으로 정확한 문구 표시
  * - 모달: validation errors 를 평탄화하여 `_global.bulkUpdateErrors` 에 저장하고
  *   모달을 닫지 않아 사용자가 어떤 필드가 거부됐는지 확인 가능
  *
@@ -159,7 +160,7 @@ interface G7CoreInterface {
  */
 function handleBulkUpdateError(G7Core: G7CoreInterface, error: any, fallbackKey: string): void {
     const data = error?.response?.data ?? {};
-    const serverMessage: string = data?.message || error?.message || '';
+    const serverMessage: string = data?.message || thrownMessage(error) || '';
 
     // validation errors 평탄화 (필드별 첫 메시지 목록)
     const errorsObj = data?.errors;
@@ -286,8 +287,8 @@ function bulkUpdateProductsInternal(
     const optionBulkChanges: OptionBulkChanges = {};
     // bulkPriceCondition은 표시용 문자열("+100원")이므로, bulkPriceMethod/Value/Unit로 객체 생성
     if (globalState.bulkPriceMethod && globalState.bulkPriceValue !== undefined && globalState.bulkPriceValue !== null && globalState.bulkPriceValue !== '') {
-        const priceMethodMap: Record<string, 'set' | 'add' | 'subtract' | 'percent'> = {
-            'fixed': 'set',
+        const priceMethodMap: Record<string, 'set' | 'set_price' | 'add' | 'subtract' | 'percent'> = {
+            'fixed': 'set_price',
             'increase': 'add',
             'decrease': 'subtract',
         };
@@ -531,8 +532,8 @@ function bulkUpdateOptionsInternal(
     const bulkChanges: OptionBulkChanges = {};
     // bulkPriceCondition은 표시용 문자열("+100원")이므로, bulkPriceMethod/Value/Unit로 객체 생성
     if (globalState.bulkPriceMethod && globalState.bulkPriceValue !== undefined && globalState.bulkPriceValue !== null && globalState.bulkPriceValue !== '') {
-        const priceMethodMap: Record<string, 'set' | 'add' | 'subtract' | 'percent'> = {
-            'fixed': 'set',
+        const priceMethodMap: Record<string, 'set' | 'set_price' | 'add' | 'subtract' | 'percent'> = {
+            'fixed': 'set_price',
             'increase': 'add',
             'decrease': 'subtract',
         };

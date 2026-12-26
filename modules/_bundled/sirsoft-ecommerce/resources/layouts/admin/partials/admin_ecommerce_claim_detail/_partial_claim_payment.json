@@ -1700,6 +1700,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
+                                                                        "lockRepeatClick": true,
                                                                         "type": "button",
                                                                         "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm",
                                                                         "disabled": "{{!(claim?.data?.abilities?.can_execute_refund === true) || _local.isResolvingClaimPayment === true}}"
@@ -1886,6 +1887,7 @@
                                                 }
                                             ],
                                             "props": {
+                                                "lockRepeatClick": true,
                                                 "type": "button",
                                                 "className": "ecommerce-btn ecommerce-btn-secondary",
                                                 "disabled": "{{claim?.data?.abilities?.can_update_status !== true || _local.isFilingRefundRequest === true}}"
@@ -2120,7 +2122,7 @@
                                                     "props": {
                                                         "className": "ecommerce:min-w-0 ecommerce:break-words ecommerce-text-secondary"
                                                     },
-                                                    "text": "{{coupon.coupon_name ?? ''}}"
+                                                    "text": "{{raw:coupon.coupon_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -2718,6 +2720,17 @@
                                                 "className": "ecommerce:rounded-md ecommerce:border ecommerce:border-amber-300 ecommerce:bg-amber-50 ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-amber-800 ecommerce:dark:border-amber-700 ecommerce:dark:bg-amber-900/20 ecommerce:dark:text-amber-300"
                                             },
                                             "text": "$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.pg_result_unknown_notice"
+                                        },
+                                        {
+                                            "comment": "권한이 없거나 권한 범위 밖 주문이면 [환불하기]가 잠긴다 — 왜 잠겼는지 단추 위에 적는다",
+                                            "id": "cre_013e_no_permission",
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{claim?.data?.abilities?.can_execute_refund === false && (claim?.data?.claim?.status ?? '') === 'approved'}}",
+                                            "props": {
+                                                "className": "ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-400 ecommerce:text-right"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.claim.detail.refund_execute.no_permission"
                                         },
                                         {
                                             "type": "basic",

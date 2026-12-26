@@ -7,6 +7,7 @@
  */
 
 import { addCalendarDays, calendarDateIn, formatCalendarDate, resolveAccountTimezone, resolveSiteTimezone } from '../utils/timezoneDate';
+import { thrownMessage } from '../utils/thrownMessage';
 
 /**
  * 커스텀 핸들러에 전달되는 액션 객체 인터페이스
@@ -381,7 +382,7 @@ export const deleteLabelHandler = async (
     } catch (error: any) {
         G7Core?.toast?.error?.(
             error?.response?.data?.message
-            || error?.message
+            || thrownMessage(error)
             || G7Core.t?.('sirsoft-ecommerce.admin.product.labels.delete_error')
             || 'Failed to delete label.'
         );
@@ -491,7 +492,7 @@ export const saveLabelSettingsHandler = async (
     } catch (error: any) {
         G7Core?.toast?.error?.(
             error?.response?.data?.message
-            || error?.message
+            || thrownMessage(error)
             || G7Core.t?.('sirsoft-ecommerce.admin.product.labels.save_error')
             || 'Failed to save label.'
         );

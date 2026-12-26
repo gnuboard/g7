@@ -66,11 +66,11 @@
             <on type="click">
               <navigate/>
             </on>
-            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{report_detail?.data?.board?.name}}</span>
+            <span class="board:border-b board:border-transparent board-link-underline board:transition-all">{{raw:report_detail?.data?.board?.name}}</span>
             <icon name="arrow-up-right-from-square" class="board:text-xs"/>
           </a>
           <span data-if="{{report_detail !== undefined &amp;&amp; report_detail !== null &amp;&amp; (!report_detail?.data?.board?.slug)}}" class="board:inline-flex board:items-center board:gap-1.5 board-text-label-subtle">
-            <span>{{report_detail?.data?.board?.name}}</span>
+            <span>{{raw:report_detail?.data?.board?.name}}</span>
             <span class="board:text-xs board-muted-note">($t:sirsoft-board.admin.reports.detail.board_deleted)</span>
           </span>
         </div>

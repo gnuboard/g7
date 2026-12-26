@@ -575,6 +575,7 @@
     "coupons": {
         "tabs": {
             "available": "사용가능",
+            "upcoming": "사용예정",
             "used": "사용완료",
             "expired": "만료"
         },
@@ -587,12 +588,14 @@
         "scope_categories": "특정 분류: {{names}}",
         "and_more": "외 {{count}}",
         "combinable": "중복사용 가능",
+        "starts_from": "사용 시작 {{date}} 부터",
         "expires_until": "사용기한 {{date}} 까지",
         "no_expiry": "기한 없음",
         "used_info": "사용일 {{date}} · 주문번호 {{order}}",
         "dday_today": "오늘까지",
         "empty": {
             "available": "사용할 수 있는 쿠폰이 없습니다",
+            "upcoming": "사용 예정인 쿠폰이 없습니다",
             "used": "사용한 쿠폰이 없습니다",
             "expired": "만료된 쿠폰이 없습니다"
         },
@@ -677,6 +680,7 @@
         "earn_bonus_fixed": "추가 적립 {{value}}",
         "shipping_free": "무료배송",
         "shipping_threshold": "{{amount}} 이상 무료배송",
+        "shipping_threshold_note": "금액 기준 무료배송은 조건부 무료배송 상품에만 적용돼요. 고정 배송비 상품은 배송비가 그대로 붙어요.",
         "locked_notice": "관리자가 지정한 등급이라 실적과 관계없이 유지돼요.",
         "top_grade": "지금 받을 수 있는 가장 높은 등급이에요.",
         "until_next": "{{grade}} 등급까지",

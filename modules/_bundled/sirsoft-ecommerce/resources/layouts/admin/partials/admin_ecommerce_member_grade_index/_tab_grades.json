@@ -159,7 +159,7 @@
                                 },
                                 "props": {
                                     "role": "group",
-                                    "aria-label": "{{row.localized_name}}",
+                                    "aria-label": "{{raw:row.localized_name}}",
                                     "data-testid": "member-grade-row-{{row.id}}",
                                     "className": "ecommerce:grid ecommerce:grid-cols-[6.5rem_3rem_minmax(8rem,1.2fr)_minmax(10rem,2fr)_5.5rem_4.5rem_8.5rem] ecommerce:items-center ecommerce:gap-3 ecommerce:px-4 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:py-3 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-200"
                                 },
@@ -215,7 +215,7 @@
                                                 "name": "Div",
                                                 "props": {
                                                     "role": "group",
-                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: row.localized_name })}}",
+                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: row.localized_name })}}",
                                                     "className": "ecommerce-btn-group ecommerce:shrink-0"
                                                 },
                                                 "children": [
@@ -235,8 +235,8 @@
                                                         ],
                                                         "props": {
                                                             "type": "button",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
-                                                            "title": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
+                                                            "title": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: row.localized_name })}}",
                                                             "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                             "disabled": "{{!_computed.canUpdateGrade || row._idx === 0}}"
                                                         },
@@ -267,8 +267,8 @@
                                                         ],
                                                         "props": {
                                                             "type": "button",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
-                                                            "title": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
+                                                            "title": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: row.localized_name })}}",
                                                             "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                             "disabled": "{{!_computed.canUpdateGrade || row._idx === (_computed.gradeRows ?? []).length - 1}}"
                                                         },
@@ -323,7 +323,7 @@
                                                         "type": "composite",
                                                         "name": "GradeEmblem",
                                                         "props": {
-                                                            "name": "{{row.localized_name}}",
+                                                            "name": "{{raw:row.localized_name}}",
                                                             "color": "{{row.badge_color}}",
                                                             "iconSpec": "{{row.badge_icon}}",
                                                             "size": "md"
@@ -370,7 +370,7 @@
                                                         "props": {
                                                             "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                         },
-                                                        "text": "{{row.localized_name}}"
+                                                        "text": "{{raw:row.localized_name}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -538,7 +538,7 @@
                                                 "props": {
                                                     "type": "button",
                                                     "aria-haspopup": "dialog",
-                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.open_members', { name: row.localized_name, count: Number(row.member_count ?? 0).toLocaleString() })}}",
+                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.open_members', { name: row.localized_name, count: Number(row.member_count ?? 0).toLocaleString() })}}",
                                                     "className": "ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:underline ecommerce:cursor-pointer"
                                                 },
                                                 "text": "{{Number(row.member_count ?? 0).toLocaleString()}}"
@@ -585,7 +585,7 @@
                                                         ],
                                                         "props": {
                                                             "href": "/admin/ecommerce/member-grades/{{row.id}}/edit",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: row.localized_name })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: row.localized_name })}}",
                                                             "className": "{{_computed.canUpdateGrade ? 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap' : 'ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:opacity-50 ecommerce:pointer-events-none'}}"
                                                         },
                                                         "text": "$t:common.edit"
@@ -617,7 +617,7 @@
                                                         ],
                                                         "props": {
                                                             "type": "button",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: row.localized_name })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: row.localized_name })}}",
                                                             "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30",
                                                             "disabled": "{{!_computed.canUpdateGrade}}"
                                                         },

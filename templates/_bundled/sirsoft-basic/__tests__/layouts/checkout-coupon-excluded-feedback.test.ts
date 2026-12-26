@@ -27,14 +27,16 @@ function walk(node: unknown, visit: (found: Node) => void): void {
 
 /** `{{식}}` 하나를 response·$event 로 평가한다 */
 function evaluate(expr: string, scope: Record<string, unknown>): unknown {
-  const m = /^\{\{([\s\S]*)\}\}$/.exec(expr.trim());
+  const m = /^\{\{(?:raw:)?([\s\S]*)\}\}$/.exec(expr.trim());
   if (!m) return expr;
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), `return (${m[1]});`)(...Object.values(scope));
 }
 
 /** 성공 처리 목록을 돌려 뜨는 알림(type·message 키)을 모은다 */
-function toastsOf(actions: Node[], scope: Record<string, unknown>): Array<{ type: string; message: string }> {
+function toastsOf(actions: Node[], given: Record<string, unknown>): Array<{ type: string; message: string }> {
+  // 금액 비교 안내가 읽는 주문서 값 — 여기서는 금액이 그대로다
+  const scope = { checkoutData: { data: {} }, _local: {}, _global: {}, ...given };
   const out: Array<{ type: string; message: string }> = [];
   const run = (a: Node) => {
     if (a.if !== undefined && !evaluate(a.if, scope)) return;
@@ -98,5 +100,85 @@ describe.each([
       $event: { target: { value: '' } },
     });
     expect(toasts).toEqual([{ type: 'success', message: `$t:shop.checkout.${appliedKey.replace('applied', 'removed')}` }]);
+  });
+});
+
+describe('쿠폰 칸이 아닌 곳에서 다시 계산해 쿠폰이 빠질 때', () => {
+  const read = (file: string) => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../layouts/partials/shop', file), 'utf8'));
+
+  // @scenario check=excluded
+  // @effects checkout_payment_change_warns_excluded_coupon
+  it('결제수단을 바꿔 쿠폰이 빠지면 제외 안내를 띄우고, 빠지지 않으면 띄우지 않는다', () => {
+    let api: Node | null = null;
+    walk(read('_checkout_payment.json'), (n) => {
+      if (n.handler === 'apiCall' && String(n.target).endsWith('/checkout')) api = n;
+    });
+    const success = (api as unknown as Node).onSuccess as Node[];
+    expect(toastsOf(success, { response: { data: { validation_errors: [{ code: 'min_amount' }] } } }))
+      .toEqual([{ type: 'warning', message: '$t:shop.checkout.coupon_not_applied' }]);
+    expect(toastsOf(success, { response: { data: { validation_errors: [] } } })).toEqual([]);
+  });
+
+  // @scenario check=excluded
+  // @effects checkout_excluded_coupon_notice_stays_in_section
+  it('할인 칸에 제외 안내가 남는다 — 배송지·마일리지 변경과 새로고침 뒤에도 보인다', () => {
+    let notice: Node | null = null;
+    walk(read('_checkout_discount.json'), (n) => {
+      if (n.props?.['data-testid'] === 'checkout-coupons-excluded') notice = n;
+    });
+    expect(notice).not.toBeNull();
+    const shown = (errors: unknown) => evaluate((notice as unknown as Node).if, { checkoutData: { data: { validation_errors: errors } } });
+    expect(shown([{ code: 'min_amount' }])).toBe(true);
+    expect(shown([])).toBe(false);
+    expect(shown(undefined)).toBe(false);
+    expect(JSON.stringify(notice)).toContain('$t:shop.checkout.coupon_not_applied');
+  });
+
+  // @scenario check=excluded
+  // @effects checkout_preselected_notice_hidden_while_excluded
+  it('쿠폰이 빠져 있는 동안 「할인이 가장 큰 쿠폰을 골라 두었어요」는 보이지 않는다', () => {
+    let notice: Node | null = null;
+    walk(read('_checkout_discount.json'), (n) => {
+      if (n.props?.['data-testid'] === 'checkout-coupons-preselected') notice = n;
+    });
+    const shown = (errors: unknown) => evaluate((notice as unknown as Node).if, { checkoutData: { data: { coupons_preselected: true, validation_errors: errors } } });
+    expect(shown([])).toBe(true);
+    expect(shown(undefined)).toBe(true);
+    expect(shown([{ code: 'min_amount' }])).toBe(false);
+  });
+});
+
+describe('선택지에 없는 쿠폰이 담겨 있으면 칸에 보여 뺄 수 있게 한다', () => {
+  const UNUSABLE = '$t:shop.checkout.coupon_unusable_selected';
+  const shopDir = path.dirname(FILE);
+  const selectOf = (file: string, name: string): Node => {
+    let found: Node | null = null;
+    walk(JSON.parse(fs.readFileSync(path.join(shopDir, file), 'utf8')), (n) => {
+      if (n.props?.name === name) found = n;
+    });
+    expect(found, `${name} 칸`).not.toBeNull();
+    return found!;
+  };
+  const coupon = (id: number, target_type: string) => ({ id, target_type, target_type_short_label: 't', localized_name: 'c', benefit_formatted: '1' });
+
+  // @effects unusable_stored_coupon_is_shown_and_removable
+  it.each([
+    ['_checkout_items.json', 'item_coupon_1', (id: number) => ({ item_coupons: { 7: [id] } })],
+    ['_checkout_items.json', 'item_coupon_2', (id: number) => ({ item_coupons: { 7: [1, id] } })],
+    ['_checkout_discount.json', 'order_coupon_issue_id', (id: number) => ({ order_coupon_issue_id: id })],
+    ['_checkout_discount.json', 'shipping_coupon_issue_id', (id: number) => ({ shipping_coupon_issue_id: id })],
+  ])('%s %s', (file, name, stored) => {
+    const options = (id: number) =>
+      evaluate(selectOf(file, name).props.options, {
+        $t: (key: string) => `$t:${key}`,
+        _global: {},
+        _local: { checkout: stored(id) },
+        item: { product_option_id: 7, available_coupons: [coupon(1, 'product_amount'), coupon(2, 'product_amount')] },
+        checkoutData: { data: { available_coupons: [coupon(2, 'order_amount'), coupon(2, 'shipping_fee')] } },
+      }) as Array<{ value: string; label: string }>;
+
+    expect(options(99).filter((o) => o.label === UNUSABLE)).toEqual([{ value: '99', label: UNUSABLE }]);
+    expect(options(99)[0].value).toBe('');
+    expect(options(2).some((o) => o.label === UNUSABLE)).toBe(false);
   });
 });

@@ -57,7 +57,12 @@ class PublicCouponController extends PublicBaseController
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.coupon.zone_fetched',
-                $coupons
+                // 받을 수 있는 쿠폰 수 — 회원이면 이미 받은 쿠폰을 뺀 수, 비로그인이면 전체 수
+                array_merge($coupons->toArray(), [
+                    'receivable_count' => $userId !== null
+                        ? $this->userCouponService->countReceivableCoupons((int) $userId)
+                        : $coupons->total(),
+                ])
             );
         } catch (Exception $e) {
             Log::error('coupons.downloadable failed', [

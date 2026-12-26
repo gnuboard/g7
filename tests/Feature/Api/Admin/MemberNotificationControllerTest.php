@@ -127,6 +127,60 @@ class MemberNotificationControllerTest extends TestCase
     }
 
     /**
+     * 비밀번호 재설정 알림의 이동 주소는 관리자 화면에 싣지 않는다 — 조회 권한만으로 남의 계정을 열 수 있게 된다.
+     * 저장된 알림(회원이 받는 값)은 그대로다.
+     *
+     * @effects admin_member_notifications_hides_secret_links
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_hides_links_that_carry_a_token(): void
+    {
+        $secret = 'https://example.test/reset-password?token=INBOXTOKEN42&email=a%40b.test';
+        $id = $this->seedNotification($this->memberA, ['type' => 'reset_password', 'click_url' => $secret, 'body' => "재설정: {$secret}"]);
+        $plain = $this->seedNotification($this->memberA, ['click_url' => '/mypage/orders?page=2']);
+
+        $response = $this->actingAs($this->readOnlyAdmin)->getJson($this->apiBase.'?user_uuid='.$this->memberA->uuid)->assertOk();
+
+        $this->assertStringNotContainsString('INBOXTOKEN42', $response->getContent());
+        $rows = collect($response->json('data.data'))->keyBy('id');
+        $this->assertNull($rows[$id]['url']);
+        $this->assertSame('/mypage/orders?page=2', $rows[$plain]['url']);
+        $this->assertStringContainsString('INBOXTOKEN42', (string) DB::table('notifications')->where('id', $id)->value('data'));
+    }
+
+    /**
+     * 경로에 토큰이 실린 결제 링크도 본문·이동 주소에서 가리고, 가린 값은 검색으로도 찾히지 않는다.
+     * 가려지지 않은 나머지 글자는 그대로 찾힌다.
+     *
+     * @effects admin_member_notifications_hides_secret_links, admin_member_notifications_search_ignores_masked_values
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_masks_path_tokens_and_search_does_not_find_them(): void
+    {
+        $token = 'aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6kM9nP2q';
+        $link = "https://example.test/shop/personal-payment/{$token}";
+        $id = $this->seedNotification($this->memberA, ['subject' => '개인결제 안내', 'click_url' => $link, 'body' => "결제하기: {$link}. 재설정: https://example.test/reset?token=QUERYSECRET7"]);
+
+        $rows = fn (string $type, string $search) => collect($this->actingAs($this->readOnlyAdmin)
+            ->getJson($this->apiBase."?user_uuid={$this->memberA->uuid}&search_type={$type}&search=".urlencode($search))
+            ->assertOk()->json('data.data'))->pluck('id')->all();
+
+        $response = $this->actingAs($this->readOnlyAdmin)->getJson($this->apiBase.'?user_uuid='.$this->memberA->uuid)->assertOk();
+        $this->assertStringNotContainsString($token, $response->getContent());
+        $this->assertNull(collect($response->json('data.data'))->firstWhere('id', $id)['url']);
+
+        foreach (['body', 'all'] as $type) {
+            foreach ([$token, substr($token, 0, 6), 'QUERYSECRET7'] as $secret) {
+                $this->assertSame([], $rows($type, $secret), "{$type} 검색이 가린 값을 찾았다");
+            }
+            $this->assertSame([$id], $rows($type, 'personal-payment'));
+            $this->assertSame([$id], $rows($type, '결제하기'));
+        }
+    }
+
+    /**
      * 전 회원의 알림이 최신순으로 한 목록에 나온다.
      *
      * @effects admin_member_notifications_lists_all_members

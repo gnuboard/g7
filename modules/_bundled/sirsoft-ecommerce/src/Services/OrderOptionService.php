@@ -402,7 +402,8 @@ class OrderOptionService
         // 구매확정 전이는 유저 셀프 확정(OrderService::confirmOption)과 동일하게 order-option.after_confirm 을 발화한다.
         // (즉시 적립·구매확정 활동로그 등 확정 전용 부수효과가 관리자 경로에서도 대칭 동작하도록)
         // 즉시 적립·로그 대상은 CONFIRMED 를 보유한 (병합 후) 생존 레코드 → merged_into > split > original 순으로 선택.
-        if ($newStatus === OrderStatusEnum::CONFIRMED) {
+        // 이미 확정인 행을 같은 상태로 다시 저장한 것은 전이가 아니다 — 구매확인 기록과 확정 부수효과를 되풀이하지 않는다.
+        if ($newStatus === OrderStatusEnum::CONFIRMED && $oldStatusValue !== OrderStatusEnum::CONFIRMED->value) {
             $confirmTarget = $result['merged_into'] ?? $result['split'] ?? $result['original'];
             // 변경 전 스냅샷을 함께 넘긴다 — 빼면 활동 로그의 구매확정 줄에 전/후 표가
             // 통째로 비어, 유저 셀프 확정(3인자 발화)과 같은 사건인데 관리자 경로에서만

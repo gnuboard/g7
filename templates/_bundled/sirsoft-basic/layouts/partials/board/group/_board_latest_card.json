@@ -24,7 +24,7 @@
                     "props": {
                         "className": "text-lg font-semibold text-gray-900 dark:text-white truncate"
                     },
-                    "text": "{{groupBoard.name}}"
+                    "text": "{{raw:groupBoard.name}}"
                 },
                 {
                     "type": "basic",
@@ -70,7 +70,7 @@
                 "showBoardName": false,
                 "showDate": true,
                 "showCommentCount": true,
-                "emptyText": "$t:board.group.no_posts",
+                "emptyText": "{{groupBoard.recent_included === false ? $t('board.group.recent_not_included') : $t('board.group.no_posts')}}",
                 "className": "flex-grow",
                 "labels": {
                     "new": "$t:sirsoft-board.latest_posts.badge_new",

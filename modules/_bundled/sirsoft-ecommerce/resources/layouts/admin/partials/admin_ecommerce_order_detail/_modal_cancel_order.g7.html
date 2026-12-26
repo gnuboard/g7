@@ -82,8 +82,8 @@
               <icon name="image" class="ecommerce-text-muted"/>
             </div>
             <div class="ecommerce:min-w-0">
-              <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate">{{cancelItem.product_name ?? ''}}</p>
-              <p data-if="{{cancelItem.product_option_name}}" class="ecommerce-text-tertiary ecommerce:truncate">{{cancelItem.product_option_name}}</p>
+              <p class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate">{{raw:cancelItem.product_name ?? ''}}</p>
+              <p data-if="{{cancelItem.product_option_name}}" class="ecommerce-text-tertiary ecommerce:truncate">{{raw:cancelItem.product_option_name}}</p>
             </div>
           </div>
           <!-- 단가 + 소계 -->
@@ -115,7 +115,7 @@
       <!-- 취소 사유 드롭다운 -->
       <div>
         <span class="ecommerce-text-body ecommerce:font-medium ecommerce:block ecommerce:mb-2">$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_type_label</span>
-        <select aria-label="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_type_label" class="{{_local.cancelValidationErrors?.reason ? 'ecommerce:w-full ecommerce:px-4 ecommerce:py-2.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-xl ecommerce:text-sm ecommerce:font-medium ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:outline-none' : 'ecommerce:w-full ecommerce:text-sm'}}" value="{{_local.cancelReason ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}">
+        <select aria-label="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_type_label" class="{{_local.cancelValidationErrors?.reason ? 'ecommerce:w-full ecommerce:px-4 ecommerce:py-2.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-xl ecommerce:text-sm ecommerce:font-medium ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:outline-none' : 'ecommerce:w-full ecommerce:text-sm'}}" value="{{_local.cancelReason ?? ''}}" options="{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}">
           <on type="change">
             <!-- 취소 사유. 사유를 고치는 순간 이전 검증 오류와 실행 오류를 함께 지운다 — 방금 고친 값에 대한 빨간 표시가 남아 있으면 무엇이 문제인지 읽을 수 없다. 선택지는 환불 사유 설정에서 온다. -->
             <set-state target="local" cancelReason="{{$event.target.value}}" :cancelValidationErrors="null" :cancelError="null"/>
@@ -124,7 +124,7 @@
         <!-- 취소 사유 필드 에러 -->
         <span data-if="{{_local.cancelValidationErrors?.reason}}" class="ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block">{{Array.isArray(_local.cancelValidationErrors?.reason) ? _local.cancelValidationErrors.reason[0] : _local.cancelValidationErrors?.reason}}</span>
         <!-- 기타 선택 시 상세 사유 입력 -->
-        <textarea data-if="{{_local.cancelReason === 'etc'}}" class="{{_local.cancelValidationErrors?.reason_detail ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2'}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_detail_placeholder" value="{{_local.cancelReasonDetail ?? ''}}">
+        <textarea data-if="{{_local.cancelReason === 'etc'}}" class="{{_local.cancelValidationErrors?.reason_detail ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2'}}" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_detail_placeholder" value="{{raw:_local.cancelReasonDetail ?? ''}}">
           <on type="input">
             <!-- 상세 사유 — 사유가 '기타' 일 때만 나타난다. 위 선택과 같은 이유로 오류 표시를 함께 지운다. -->
             <set-state target="local" cancelReasonDetail="{{$event.target.value}}" :cancelValidationErrors="null" :cancelError="null"/>
@@ -284,10 +284,10 @@
             <div data-if="{{(_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'product_amount' || c.target_type === 'category_amount').length > 0}}" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:mt-0.5">
               <span/>
               <div class="ecommerce:text-right">
-                <p data-each="pc, pcIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'product_amount' || c.target_type === 'category_amount')" class="ecommerce-text-hint">{{pc.name}} -{{pc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="pc, pcIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'product_amount' || c.target_type === 'category_amount')" class="ecommerce-text-hint">{{raw:pc.name}} -{{pc.discount_amount_formatted ?? ''}}</p>
               </div>
               <div class="ecommerce:text-right">
-                <p data-each="rpc, rpcIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'product_amount' || c.target_type === 'category_amount')" class="ecommerce-text-hint">{{rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="rpc, rpcIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'product_amount' || c.target_type === 'category_amount')" class="ecommerce-text-hint">{{raw:rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}</p>
               </div>
             </div>
           </div>
@@ -305,10 +305,10 @@
             <div data-if="{{(_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'order_amount').length > 0}}" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:mt-0.5">
               <span/>
               <div class="ecommerce:text-right">
-                <p data-each="oc, ocIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'order_amount')" class="ecommerce-text-hint">{{oc.name}} -{{oc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="oc, ocIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'order_amount')" class="ecommerce-text-hint">{{raw:oc.name}} -{{oc.discount_amount_formatted ?? ''}}</p>
               </div>
               <div class="ecommerce:text-right">
-                <p data-each="roc, rocIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'order_amount')" class="ecommerce-text-hint">{{roc.name}} -{{roc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="roc, rocIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'order_amount')" class="ecommerce-text-hint">{{raw:roc.name}} -{{roc.discount_amount_formatted ?? ''}}</p>
               </div>
             </div>
           </div>
@@ -332,10 +332,10 @@
             <div data-if="{{(_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}" class="ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:mt-0.5">
               <span/>
               <div class="ecommerce:text-right">
-                <p data-each="sc, scIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'shipping_fee')" class="ecommerce-text-hint">{{sc.name}} -{{sc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="sc, scIdx in (_local.refundEstimate?.original_coupons ?? []).filter(c => c.target_type === 'shipping_fee')" class="ecommerce-text-hint">{{raw:sc.name}} -{{sc.discount_amount_formatted ?? ''}}</p>
               </div>
               <div class="ecommerce:text-right">
-                <p data-each="rsc, rscIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'shipping_fee')" class="ecommerce-text-hint">{{rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}</p>
+                <p data-each="rsc, rscIdx in (_local.refundEstimate?.recalculated_coupons ?? []).filter(c => c.target_type === 'shipping_fee')" class="ecommerce-text-hint">{{raw:rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}</p>
               </div>
             </div>
           </div>
@@ -428,7 +428,7 @@
             <div data-each="coupon, couponIdx in _local.refundEstimate?.restored_coupons ?? []" class="ecommerce:flex ecommerce:justify-between ecommerce:text-xs ecommerce:py-0.5">
               <span class="ecommerce:flex ecommerce:min-w-0 ecommerce:items-start ecommerce:gap-1 ecommerce-text-secondary">
                 <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"/>
-                <span class="ecommerce:min-w-0">{{coupon.coupon_name ?? ''}}</span>
+                <span class="ecommerce:min-w-0">{{raw:coupon.coupon_name ?? ''}}</span>
               </span>
               <span class="ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{coupon.discount_amount_formatted ?? ''}}</span>
             </div>
@@ -448,7 +448,7 @@
         </on>
         <span>$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.close_btn</span>
       </button>
-      <button type="button" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_local.isCancelling || _local.refundLoading || _local.refundEstimate?.cancel_blocked}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_local.isCancelling || _local.refundLoading || _local.refundEstimate?.cancel_blocked}}">
         <on type="click">
           <!-- 취소 실행 — 화면에 흩어진 여섯 값을 그대로 핸들러에 넘긴다. 클레임 열람 가능 여부(`canViewClaims`)도 함께 넘긴다 — 셸의 orderClaims 가 403 이면 unavailable 이고, 그 운영자를 방금 만든 신청서 상세로 보내면 403 화면에 떨어진다. 재고 복원·마일리지 회수·PG 취소가 한 흐름으로 얽혀 있어 화면에서 조립하지 않고, 검증 오류 표시와 창 닫기도 핸들러 몫이다. -->
           <action handler="sirsoft-ecommerce.executeCancelOrder" orderId="{{route.orderNumber}}" cancelItems="{{_local.cancelItems}}" cancelReason="{{_local.cancelReason ?? ''}}" cancelReasonDetail="{{_local.cancelReasonDetail ?? ''}}" autoAdvanceRefund="{{_local.autoAdvanceRefund === true &amp;&amp; order.data?.abilities?.can_execute_refund === true}}" refundPriority="{{_local.refundPriority ?? 'pg_first'}}" canViewClaims="{{orderClaims?.data?.unavailable !== true}}"/>

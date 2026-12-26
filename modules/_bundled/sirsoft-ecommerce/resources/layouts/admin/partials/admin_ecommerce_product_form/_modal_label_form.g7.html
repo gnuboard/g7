@@ -9,14 +9,14 @@
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.labels.preview</label>
           <div class="ecommerce-flex-center ecommerce:justify-center ecommerce:py-4 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:rounded-lg">
             <!-- 미리보기 칩 — 상품 목록의 라벨 칩(ChipCheckbox)과 같은 규칙: 운영자 색은 바탕에만, 글자색은 바탕과 4.5 이상이 되도록 계산 -->
-            <badge data-type="composite" size="lg" customColor="{{_global.labelFormData?.color ?? '#6B7280'}}">{{$localized(_global.labelFormData?.name) || $t('sirsoft-ecommerce.admin.product.labels.preview')}}</badge>
+            <badge data-type="composite" size="lg" customColor="{{_global.labelFormData?.color ?? '#6B7280'}}">{{raw:$localized(_global.labelFormData?.name) || $t('sirsoft-ecommerce.admin.product.labels.preview')}}</badge>
           </div>
         </div>
       </div>
       <div data-ref="label_name_section">
         <div>
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.labels.name</label>
-          <multilingual-input data-type="composite" name="label_name" value="{{_global.labelFormData?.name ?? { ko: '', en: '' }}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.name" layout="tabs">
+          <multilingual-input data-type="composite" name="label_name" value="{{raw:_global.labelFormData?.name ?? { ko: '', en: '' }}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.name" layout="tabs">
             <on type="change">
               <!-- 라벨 이름(다국어 한 덩어리) — 한국어가 비면 저장 버튼이 잠긴다 -->
               <set-state target="global" labelFormData.name="{{$event.target.value}}"/>

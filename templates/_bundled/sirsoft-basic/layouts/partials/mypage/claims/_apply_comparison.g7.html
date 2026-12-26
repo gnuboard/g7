@@ -203,13 +203,13 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
           <div class="text-right">
             <span data-each="coupon in {{_local.claimEstimate?.adjustment?.original_coupons ?? []}}" class="flex items-start gap-1 text-gray-900 dark:text-white">
               <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-              <span class="min-w-0 break-keep">{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+              <span class="min-w-0 break-keep">{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
             </span>
           </div>
           <div class="text-right">
             <span data-each="coupon in {{_local.claimEstimate?.adjustment?.recalculated_coupons ?? []}}" class="flex items-start gap-1 text-gray-900 dark:text-white">
               <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-              <span class="min-w-0 break-keep">{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+              <span class="min-w-0 break-keep">{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
             </span>
           </div>
         </div>
@@ -287,7 +287,7 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
           <div data-each="coupon in {{_local.claimEstimate?.adjustment?.restored_coupons ?? []}}" class="flex justify-between gap-2 text-xs py-0.5">
             <span class="flex min-w-0 items-start gap-1 text-gray-600 dark:text-gray-400">
               <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
-              <span class="min-w-0 break-keep">{{coupon.coupon_name ?? ''}}</span>
+              <span class="min-w-0 break-keep">{{raw:coupon.coupon_name ?? ''}}</span>
             </span>
             <span class="text-gray-700 dark:text-gray-300 whitespace-nowrap">{{coupon.discount_amount_formatted ?? ''}}</span>
           </div>

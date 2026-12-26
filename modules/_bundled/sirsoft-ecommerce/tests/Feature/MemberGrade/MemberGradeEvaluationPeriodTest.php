@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\MemberGrade;
 
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -261,5 +262,41 @@ class MemberGradeEvaluationPeriodTest extends ModuleTestCase
         $this->assertSame((int) $basic->id, app(MemberGradeUserService::class)->summary((int) $user->id)['demotion_forecast']['grade']['id'] ?? null);
         $this->artisan('sirsoft-ecommerce:evaluate-member-grades', ['--date' => '2027-01-01'])->assertSuccessful();
         $this->assertSame((int) $basic->id, (int) UserGrade::query()->where('user_id', $user->id)->value('grade_id'));
+    }
+
+    /**
+     * 강등 예고는 같은 산정일에 회원마다 한 번만 보낸다 (행이 없던 회원 포함).
+     *
+     * @scenario case=grade_demotion_notice_once
+     *
+     * @effects grade_demotion_notice_is_sent_once_per_evaluation_date
+     *
+     * @return void 반환값 없음
+     */
+    public function test_demotion_notice_is_sent_once_per_evaluation_date(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-25 12:00:00', TimezoneHelper::getSiteTimezone()));
+        $this->policy(['period.type' => 'calendar', 'period.calendar_unit' => 'year']);
+        $basic = $this->grade('basic', 1);
+        $silver = $this->grade('silver', 2, ['purchase_amount' => ['enabled' => true, 'min' => 50000]]);
+        $falling = $this->member($silver);
+
+        $sent = [];
+        HookManager::addAction('sirsoft-ecommerce.member_grade.demotion_notice', function ($uid) use (&$sent) {
+            $sent[] = (int) $uid;
+        }, 1);
+
+        $this->artisan('sirsoft-ecommerce:notify-grade-demotion', ['--force' => true, '--dry-run' => true])->assertSuccessful();
+        $this->assertSame([], $sent);
+        $this->artisan('sirsoft-ecommerce:notify-grade-demotion', ['--force' => true])->assertSuccessful();
+        $this->artisan('sirsoft-ecommerce:notify-grade-demotion', ['--force' => true])->assertSuccessful();
+        $this->assertSame([(int) $falling->id], $sent);
+        $row = UserGrade::query()->find($falling->id);
+        $this->assertSame([(int) $silver->id, '2027-01-01'], [(int) $row->grade_id, $row->demotion_notified_for->toDateString()]);
+
+        // 다음 산정일의 예고는 다시 나간다
+        $this->travelTo(CarbonImmutable::parse('2027-12-25 12:00:00', TimezoneHelper::getSiteTimezone()));
+        $this->artisan('sirsoft-ecommerce:notify-grade-demotion', ['--force' => true])->assertSuccessful();
+        $this->assertCount(2, $sent);
     }
 }

@@ -306,8 +306,8 @@ class QueueWorkerRegistryTest extends TestCase
         // 전용 큐(사이트맵) 명령은 같은 연결로 따로 나온다 — 운영자 등록 연결의 명령만 연결별로 본다.
         $commands = collect($this->make()->statusReport()['commands'])->reject(fn (array $c): bool => $c['dedicated'] ?? false)->keyBy('connection');
 
-        $this->assertSame(PHP_BINARY.' artisan queue:work database --queue=default,mail --sleep=3 --tries=3 --max-time=3600', $commands['database']['command']);
-        $this->assertSame(PHP_BINARY.' artisan queue:work database-long --queue=long --sleep=3 --tries=3 --max-time=3600 --timeout=3600', $commands['database-long']['command']);
+        $this->assertSame(PHP_BINARY.' artisan queue:work database --queue=default,mail --sleep=3 --tries=3 --max-time=3600 --memory=512', $commands['database']['command']);
+        $this->assertSame(PHP_BINARY.' artisan queue:work database-long --queue=long --sleep=3 --tries=3 --max-time=3600 --memory=512 --timeout=3600', $commands['database-long']['command']);
         $this->assertSame('registered', $this->make()->statusReport()['long_worker']['status']);
     }
 
@@ -341,7 +341,7 @@ class QueueWorkerRegistryTest extends TestCase
 
         $sitemapCommands = collect($report['commands'])->where('queues', 'sitemap')->values();
         $this->assertCount(1, $sitemapCommands, '사이트맵 워커 명령이 없다');
-        $this->assertSame(PHP_BINARY.' artisan queue:work database --queue=sitemap --sleep=3 --tries=3 --max-time=3600 --timeout=1800', $sitemapCommands[0]['command']);
+        $this->assertSame(PHP_BINARY.' artisan queue:work database --queue=sitemap --sleep=3 --tries=3 --max-time=3600 --memory=512 --timeout=1800', $sitemapCommands[0]['command']);
         $this->assertTrue($sitemapCommands[0]['dedicated']);
 
         // 운영자가 기본 연결에 sitemap 을 직접 등록했으면 행·명령을 겹쳐 내지 않는다.

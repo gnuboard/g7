@@ -37,7 +37,7 @@
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.content-media.upload -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.content-media.upload`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Admin\ContentMediaController@upload`
-- **인증/권한**: `auth:sanctum` + `admin` + 상품·공통 정보 등록·수정 중 하나(OR), 소유 종류별 재판정 · `throttle:60,1`
+- **인증/권한**: `auth:sanctum` + `admin` + 상품·공통 정보 등록·수정 중 하나(OR), 소유 종류별 재판정 · `throttle:60,1,sirsoft-ecommerce.content-media-upload`
 
 **요청 파라미터**
 

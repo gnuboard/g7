@@ -5,6 +5,8 @@
  * 카테고리 관리 페이지에서 URL로 직접 접근할 때 해당 카테고리를 선택 상태로 표시합니다.
  */
 
+import { watchPanelSelection } from '../utils/panelSelectionGuard';
+
 const logger = ((window as any).G7Core?.createLogger?.('Handler:InitCategory')) ?? {
     log: (...args: unknown[]) => console.log('[Handler:InitCategory]', ...args),
     warn: (...args: unknown[]) => console.warn('[Handler:InitCategory]', ...args),
@@ -81,6 +83,8 @@ export async function initCategoryFromUrlHandler(
         return;
     }
 
+    const selectionMoved = watchPanelSelection();
+
     const data = await waitForDataSource('categories', (ds) => ds?.data?.data);
 
     if (!data) {
@@ -93,6 +97,11 @@ export async function initCategoryFromUrlHandler(
 
     if (!found) {
         logger.warn('[initCategoryFromUrl] Category not found with id:', categoryId);
+        return;
+    }
+
+    // 기다리는 동안 운영자가 다른 항목을 고르거나 등록을 눌렀으면 그 선택을 지킨다
+    if (selectionMoved()) {
         return;
     }
 

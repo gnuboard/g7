@@ -141,7 +141,7 @@
         <!-- 환불 미접수(D9) — 완료됐는데 환불신청서가 없고 환불액이 0 보다 크다. 예전에는 완료 모달에서 접수를 끄면 그 뒤로 운영자가 그 사실을 알 길이 없었다. 금액·건수는 서버(`pending_refund`)가 정하고, 버튼은 기존 수동 접수 경로다. -->
         <div data-ref="cd_012_pending_refund_banner" data-if="{{!!claim?.data?.pending_refund}}" class="ecommerce:mt-4 ecommerce-flex-between ecommerce:gap-3 ecommerce:flex-wrap ecommerce:p-4 ecommerce:rounded-lg ecommerce:border ecommerce:border-orange-200 ecommerce:dark:border-orange-800 ecommerce:bg-orange-50 ecommerce:dark:bg-orange-900/20">
           <span class="ecommerce:text-sm ecommerce:text-orange-800 ecommerce:dark:text-orange-300">$t:sirsoft-ecommerce.admin.claim.detail.pending_refund.banner|amount={{claim?.data?.pending_refund?.amount_formatted ?? ''}}</span>
-          <button data-ref="cd_012b_pending_refund_action" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true}}">
+          <button :lockRepeatClick="true" data-ref="cd_012b_pending_refund_action" type="button" class="ecommerce-btn ecommerce-btn-outline" disabled="{{claim?.data?.abilities?.can_update_status !== true}}">
             <on type="click">
               <!-- 미처리 환불이 남은 신청서에서 환불 요청서를 새로 만든다 — 실패 안내는 핸들러가 띄우므로 기본 오류 정책은 막는다 -->
               <action handler="sirsoft-ecommerce.storeClaimRefundRequest" pathSegment="{{claim?.data?.claim_path_segment ?? ''}}" claimId="{{claim?.data?.claim?.id ?? null}}">

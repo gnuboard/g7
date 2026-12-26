@@ -5,7 +5,7 @@
       <p data-ref="group_delete_heading" class="board-text-primary board:font-semibold">$t:sirsoft-board.admin.groups.delete.confirm|name={{_global.groupDelete?.preview?.group?.name ?? ''}}</p>
       <div data-ref="group_delete_boards" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0}}" class="board:rounded-lg board:border board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800 board:px-4 board:py-3">
         <p class="board-text-label board:mb-1">$t:sirsoft-board.admin.groups.delete.boards_count|count={{(_global.groupDelete?.preview?.boards ?? []).length}}</p>
-        <p data-testid="board-group-delete-board-names" class="board:text-sm board:text-gray-800 board:dark:text-gray-200">{{(_global.groupDelete?.preview?.boards ?? []).map(b =&gt; b.name).join(', ')}}</p>
+        <p data-testid="board-group-delete-board-names" class="board:text-sm board:text-gray-800 board:dark:text-gray-200">{{raw:(_global.groupDelete?.preview?.boards ?? []).map(b =&gt; b.name).join(', ')}}</p>
       </div>
       <p data-ref="group_delete_no_boards" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length === 0}}" class="board-text-label">$t:sirsoft-board.admin.groups.delete.no_boards</p>
       <div data-ref="group_delete_choices" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0}}" role="radiogroup" class="board:flex board:flex-col board:gap-3">

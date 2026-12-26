@@ -259,7 +259,7 @@
                                                         "name": "Div",
                                                         "props": {
                                                             "role": "group",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.order_group', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                             "className": "ecommerce-btn-group"
                                                         },
                                                         "children": [
@@ -280,7 +280,7 @@
                                                                 ],
                                                                 "props": {
                                                                     "type": "button",
-                                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_up', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                                     "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40",
                                                                     "disabled": "{{_computed.isReadOnly || ri === 0}}"
                                                                 },
@@ -312,7 +312,7 @@
                                                                 ],
                                                                 "props": {
                                                                     "type": "button",
-                                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.move_down', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                                     "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1 ecommerce:disabled:opacity-40",
                                                                     "disabled": "{{_computed.isReadOnly || ri === (_local.form?.discount_rules ?? []).length - 1}}"
                                                                 },
@@ -345,7 +345,7 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
-                                                "text": "{{$localized(rule.name) || '-'}}"
+                                                "text": "{{raw:$localized(rule.name) || '-'}}"
                                             },
                                             {
                                                 "type": "basic",
@@ -400,7 +400,7 @@
                                                     }
                                                 ],
                                                 "props": {
-                                                    "ariaLabel": "{{$t('sirsoft-ecommerce.admin.member_grade.form.rule_active_label', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                    "ariaLabel": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.form.rule_active_label', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                     "value": "{{rule.is_active !== false}}",
                                                     "disabled": "{{_computed.isReadOnly}}"
                                                 }
@@ -448,7 +448,7 @@
                                                         ],
                                                         "props": {
                                                             "type": "button",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.edit_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                             "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap",
                                                             "disabled": "{{_computed.isReadOnly}}"
                                                         },
@@ -471,7 +471,7 @@
                                                         ],
                                                         "props": {
                                                             "type": "button",
-                                                            "aria-label": "{{$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.member_grade.delete_row', { name: $localized(rule.name) || ('#' + (ri + 1)) })}}",
                                                             "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:dark:text-red-400",
                                                             "disabled": "{{_computed.isReadOnly}}"
                                                         },

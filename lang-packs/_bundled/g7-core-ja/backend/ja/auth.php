@@ -22,6 +22,7 @@ return [
     'super_admin_required' => 'この操作は最高管理者のみ実行できます。',
     'admin_required_dormancy_restored' => '管理者権限が必要です。休眠状態だったアカウントは解除されましたので、通常のログイン画面をご利用ください。',
     'unauthenticated' => '認証が必要です。',
+    'unauthorized' => 'この操作を行う権限がありません。',
     'permission_denied' => '該当する権限がありません。',
     'layout_permission_denied' => 'レイアウトへのアクセス権限がありません。(必要な権限: :required_permissions)',
     'layout_guest_permission_denied' => 'ログインが必要なレイアウトです。(必要な権限: :required_permissions)',

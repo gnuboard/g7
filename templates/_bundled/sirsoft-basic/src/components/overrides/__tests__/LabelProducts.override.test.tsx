@@ -146,6 +146,19 @@ describe('세 형태', () => {
   });
 });
 
+describe('이미지가 없는 상품', () => {
+  // 주소 없이 img 를 그리면 깨진 이미지로 보인다 — 상품 카드·장바구니와 같은 자리 그림을 쓴다
+  // @scenario case=override_no_image
+  // @effects override_list_row_shows_placeholder_without_image
+  it('목록 줄도 자리 그림을 보인다', () => {
+    draw({ view: 'list', products: [product(1, { thumbnail_url: null }), product(2)] as never });
+    const [none, has] = screen.getAllByTestId('lb-row');
+    expect(none.querySelector('img')).toBeNull();
+    expect(none.querySelector('.fa-image')).not.toBeNull();
+    expect(has.querySelector('img')).not.toBeNull();
+  });
+});
+
 describe('판매가 할인', () => {
   // @scenario case=sale_price
   // @effects widget_shows_sale_price

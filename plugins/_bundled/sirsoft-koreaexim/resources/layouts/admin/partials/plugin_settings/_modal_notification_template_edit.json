@@ -1332,7 +1332,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "koreaexim:font-mono"
+                                                        "className": "koreaexim:font-mono koreaexim:wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1441,7 +1441,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "koreaexim:font-mono"
+                                                                "className": "koreaexim:font-mono koreaexim:wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

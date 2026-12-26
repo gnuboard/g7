@@ -15,7 +15,7 @@
         <div class="flex-1">
           <div class="flex items-center gap-2">
             <h1 class="text-xl font-bold">{{route.id ? '$t:board.edit' : '$t:board.write'}}</h1>
-            <span class="text-sm text-muted">{{form_meta?.data?.board?.name}}</span>
+            <span class="text-sm text-muted">{{raw:form_meta?.data?.board?.name}}</span>
           </div>
         </div>
       </div>

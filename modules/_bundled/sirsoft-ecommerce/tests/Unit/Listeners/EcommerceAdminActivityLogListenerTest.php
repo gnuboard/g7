@@ -1335,7 +1335,8 @@ class EcommerceAdminActivityLogListenerTest extends ModuleTestCase
      */
     public function test_handle_image_after_reorder_logs_activity(): void
     {
-        $orders = [['id' => 1, 'sort' => 0], ['id' => 2, 'sort' => 1]];
+        // 서비스가 넘기는 모양 — 이미지 ID => 순서
+        $orders = [11 => 1, 12 => 2];
 
         $this->logChannel->shouldReceive('info')
             ->once()
@@ -1343,6 +1344,7 @@ class EcommerceAdminActivityLogListenerTest extends ModuleTestCase
                 return $action === 'product_image.reorder'
                     && $context['log_type'] === ActivityLogType::Admin
                     && $context['description_key'] === 'sirsoft-ecommerce::activity_log.description.product_image_reorder'
+                    && $context['description_params'] === ['image_id' => 11]
                     && $context['properties']['count'] === 2
                     && ! isset($context['loggable']);
             });

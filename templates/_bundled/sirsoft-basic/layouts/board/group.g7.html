@@ -77,7 +77,7 @@
           <span>$t:board.all_boards.title</span>
         </a>
         <icon name="chevron-right" class="text-xs"/>
-        <span class="text-gray-700 dark:text-gray-300">{{boardGroup?.data?.name ?? ''}}</span>
+        <span class="text-gray-700 dark:text-gray-300">{{raw:boardGroup?.data?.name ?? ''}}</span>
       </div>
       <!-- 그룹 머리 — 폴더 아이콘 + 이름 + 설명 -->
       <div data-testid="board-group-header" class="mb-6">
@@ -88,10 +88,10 @@
           </icon>
           <h1 data-testid="board-group-title" class="text-2xl font-bold text-gray-900 dark:text-white">
             <responsive on="portable" class="text-xl font-bold text-gray-900 dark:text-white"/>
-            {{boardGroup?.data?.name ?? ''}}
+            {{raw:boardGroup?.data?.name ?? ''}}
           </h1>
         </div>
-        <p data-if="{{!!boardGroup?.data?.description}}" class="text-gray-600 dark:text-gray-400 whitespace-pre-line">{{boardGroup?.data?.description}}</p>
+        <p data-if="{{!!boardGroup?.data?.description}}" class="text-gray-600 dark:text-gray-400 whitespace-pre-line">{{raw:boardGroup?.data?.description}}</p>
       </div>
       <!-- 게시판 카드 — 768 이상 2열, 그 아래 1열 -->
       <div data-testid="board-group-cards" class="grid grid-cols-1 gap-4">

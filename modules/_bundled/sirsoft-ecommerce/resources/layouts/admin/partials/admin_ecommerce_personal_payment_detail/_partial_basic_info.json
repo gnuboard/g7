@@ -49,7 +49,7 @@
                             "props": {
                                 "className": "ecommerce:text-base ecommerce:font-semibold ecommerce-text-heading ecommerce:min-w-0 ecommerce:break-words"
                             },
-                            "text": "{{personalPayment?.data?.title ?? ''}}"
+                            "text": "{{raw:personalPayment?.data?.title ?? ''}}"
                         },
                         {
                             "id": "basic_amount",

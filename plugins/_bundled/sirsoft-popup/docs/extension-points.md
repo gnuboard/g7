@@ -56,6 +56,7 @@
 | `core.settings.after_save` | action (미선언) | `PopupCacheListener` | `onCoreSettingsSaved` | 5 |
 | `core.thumbnail.filter_source_providers` | filter | `ThumbnailRegistrationListener` | `addSourceProvider` | 10 |
 | `core.thumbnail.filter_url_patterns` | filter | `ThumbnailRegistrationListener` | `addUrlPattern` | 10 |
+| `sirsoft-ckeditor5.image.filter_reference_sources` | filter | `Ckeditor5ReferenceSourcesListener` | `addPopupSources` | 10 |
 | `sirsoft-gdpr.necessary_storage.filter_provided_keys` | filter | `ProvideNecessaryStorageKeysListener` | `provide` | 10 |
 | `sirsoft-popup.popup.after_bulk_copy` | action (미선언) | `PopupActivityLogListener` | `handleBulkCopy` | 20 |
 | `sirsoft-popup.popup.after_bulk_copy` | action (미선언) | `PopupCacheListener` | - | - |
@@ -85,6 +86,7 @@
 | 리스너 | 구독 훅 | 등록 방식 | HookListenerInterface | 파일 |
 |---|---|---|---|---|
 | `ActivityLogDescriptionResolver` | 1개 | 명시 등록 | ✅ | `src/Listeners/ActivityLogDescriptionResolver.php` |
+| `Ckeditor5ReferenceSourcesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/Ckeditor5ReferenceSourcesListener.php` |
 | `PluginLifecycleListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/PluginLifecycleListener.php` |
 | `PopupActivityLogListener` | 8개 | 명시 등록 | ✅ | `src/Listeners/PopupActivityLogListener.php` |
 | `PopupCacheListener` | 11개 | 명시 등록 | ✅ | `src/Listeners/PopupCacheListener.php` |

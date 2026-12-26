@@ -805,7 +805,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | post_id | integer | `99999` | 이동 대상 글 ID (댓글 신고도 부모 글로 갑니다) |
 | comment_id | integer | `306` | 댓글 신고일 때의 댓글 ID |
 | title | string | `삭제된 게시판의 게시글` | 신고 시점 스냅샷 제목 |
-| excerpt | string | `게시판이 삭제되어 원본을 확인할 수 없는 신고 케이스입니다.` | 신고 시점 스냅샷 본문 발췌 |
+| excerpt | string | `게시판이 삭제되어 원본을 확인할 수 없는 신고 케이스입니다.` | 신고 시점 스냅샷 본문 발췌. 글 읽기 권한이 없거나, 지금 볼 수 없는 비밀글·비밀 댓글(신고 뒤 비밀글이 된 글과 그 댓글 포함)이면 null |
 | reason_type | string | `spam` | 신고 사유 구분 (`abuse`, `hate_speech`, `spam`, `copyright`, `privacy`, `misinformation`, `sexual`, `violence`, `other`) |
 | reason_type_label | string | `스팸/광고` | `reason_type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | reason_detail | string | `광고성 스팸 게시글입니다. 동일한 내용이 반복적으로 게시되고 있습니다.` | 신고자가 적은 사유 설명 |
@@ -942,7 +942,7 @@ HTTP/1.1 200
 | post_id | integer\|null | 이동 대상 글 ID (댓글 신고도 부모 글로 갑니다) |
 | comment_id | integer\|null | 댓글 신고일 때의 댓글 ID |
 | title | string\|null | 신고 시점 스냅샷 제목 |
-| excerpt | string\|null | 신고 시점 스냅샷 본문 발췌 |
+| excerpt | string\|null | 신고 시점 스냅샷 본문 발췌. 글 읽기 권한이 없거나, 지금 볼 수 없는 비밀글·비밀 댓글(신고 뒤 비밀글이 된 글과 그 댓글 포함)이면 null |
 | reason_type / reason_type_label | string\|null | 신고 사유 구분과 그 라벨 |
 | reason_detail | string\|null | 신고자가 적은 사유 설명 |
 | status / status_label | string\|null | 처리 상태와 그 라벨 |

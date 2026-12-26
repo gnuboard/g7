@@ -39,6 +39,8 @@
             </on>
           </select>
         </div>
+        <!-- 상품금액 + 정액은 수량만큼 깎인다 — 적은 금액이 한 번만 빠진다고 읽지 않게 알린다 -->
+        <span data-ref="fixed_per_item_hint" data-if="{{_local.form?.target_type === 'product_amount' &amp;&amp; _local.form?.discount_type !== 'rate'}}" class="ecommerce:block ecommerce-text-tertiary ecommerce:mt-1">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.fixed_per_item</span>
       </form-field>
       <!-- 최대할인금액 — 정율·정액 공통(정액은 1개당 × 수량이라 상품금액 쿠폰에서 상한이 걸릴 수 있다), 비우면 무제한 -->
       <form-field data-type="composite" data-ref="field_discount_max_amount" label="$t:sirsoft-ecommerce.admin.promotion_coupon.form.field.max_discount" error="{{_local.errors?.discount_max_amount?.[0] ?? ''}}">

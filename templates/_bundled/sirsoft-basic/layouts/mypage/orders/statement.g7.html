@@ -9,8 +9,8 @@
     <seo :enabled="false"/>
   </meta>
   <!-- 거래명세서 본문 — 회원/비회원을 주소로 가른다. 비회원 토큰은 비회원 주소일 때만 싣는다(회원 요청에 토큰을 보내지 않는다) -->
-  <data-source id="statement" label_key="$t:editor.data_source.statement" type="api" endpoint="/api/modules/sirsoft-ecommerce/{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? 'guest' : 'user'}}/orders/{{route.order_number}}/statement" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive" :cache="false">
-    <headers X-Guest-Order-Token="{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? (_global.guestOrderToken ?? '') : ''}}"/>
+  <data-source id="statement" label_key="$t:editor.data_source.statement" type="api" endpoint="/api/modules/sirsoft-ecommerce/{{_global.statementOrderScope === 'guest' ? 'guest' : 'user'}}/orders/{{route.order_number}}/statement" method="GET" :auto_fetch="true" auth_mode="optional" loading_strategy="progressive" :cache="false">
+    <headers X-Guest-Order-Token="{{_global.statementOrderScope === 'guest' ? (_global.guestOrderToken ?? '') : ''}}"/>
     <fallback :data="null"/>
     <error-handling>
       <default>
@@ -20,6 +20,8 @@
     </error-handling>
   </data-source>
   <init>
+    <!-- 회원/비회원 가름 — 데이터 요청의 route 에는 주소 매개변수만 있고 path 가 없어, path 가 있는 이 자리에서 갈라 _global 로 넘긴다 -->
+    <set-state target="global" statementOrderScope="{{String(route.path ?? '').indexOf('/guest/orders/') >= 0 ? 'guest' : 'user'}}"/>
     <!-- 비회원 조회 토큰을 _global 에 세운다 — 상속원(_user_base)이 하던 일을 이 독립 화면이 직접 한다 -->
     <action handler="initGuestOrderToken"/>
   </init>
@@ -82,7 +84,7 @@
             </thead>
             <tbody>
               <tr data-each="line in {{statement?.data?.lines ?? []}}" class="border-b border-gray-200">
-                <td class="px-2 py-2 break-words">{{line.product_name}}{{line.option_name ? ' (' + line.option_name + ')' : ''}}</td>
+                <td class="px-2 py-2 break-words">{{raw:line.product_name + (line.option_name ? ' (' + line.option_name + ')' : '')}}</td>
                 <td class="px-2 py-2 text-right tabular-nums">{{Number(line.quantity ?? 0).toLocaleString()}}</td>
                 <td class="px-2 py-2 text-right tabular-nums">{{Number(line.unit_price ?? 0).toLocaleString()}}</td>
                 <td class="px-2 py-2 text-right tabular-nums">{{Number(line.sale_discount ?? 0) > 0 ? '-' + Number(line.sale_discount).toLocaleString() : '0'}}</td>

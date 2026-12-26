@@ -6,14 +6,14 @@
       <!-- 상품 정보 -->
       <div class="flex gap-3">
         <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
-          <img data-if="{{$parent._local.confirmTarget?.thumbnail_url}}" src="{{$parent._local.confirmTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$parent._local.confirmTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
+          <img data-if="{{$parent._local.confirmTarget?.thumbnail_url}}" src="{{$parent._local.confirmTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$parent._local.confirmTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
           <div data-if="{{!$parent._local.confirmTarget?.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
             <icon name="image" size="lg" class="text-muted"/>
           </div>
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">{{$parent._local.confirmTarget?.product_name ?? ''}}</p>
-          <p data-if="{{$parent._local.confirmTarget?.option_name}}" class="text-xs text-muted mt-0.5">$t:mypage.order_detail.confirm_modal.option_label: {{$parent._local.confirmTarget?.option_name ?? ''}}</p>
+          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">{{raw:$parent._local.confirmTarget?.product_name ?? ''}}</p>
+          <p data-if="{{$parent._local.confirmTarget?.option_name}}" class="text-xs text-muted mt-0.5">$t:mypage.order_detail.confirm_modal.option_label: {{raw:$parent._local.confirmTarget?.option_name ?? ''}}</p>
         </div>
       </div>
       <!-- 적립 예정 포인트 -->

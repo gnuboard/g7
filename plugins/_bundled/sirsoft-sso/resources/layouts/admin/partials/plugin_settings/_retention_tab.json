@@ -15,10 +15,12 @@
     },
     "children": [
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "retention_section",
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -117,6 +119,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -446,7 +449,7 @@
                     "props": {
                         "type": "button",
                         "className": "sso-btn sso-btn-primary sso:text-sm",
-                        "disabled": "{{!_computed.canUpdate || _local.isSavingPolicy}}"
+                        "disabled": "{{!_computed.canUpdate || !_computed.policyChanged || _local.isSavingPolicy}}"
                     },
                     "children": [
                         {

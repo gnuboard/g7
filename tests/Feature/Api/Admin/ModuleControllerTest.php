@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Admin;
 use App\Enums\ExtensionOwnerType;
 use App\Enums\PermissionType;
 use App\Exceptions\ModuleOperationException;
+use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
@@ -787,6 +788,39 @@ class ModuleControllerTest extends TestCase
     }
 
     /**
+     * manifest 는 있는데 진입 파일(module.php)이 없는 ZIP 은 서버 오류(500)가 아니라 422 와 빠진 파일 이름으로 답한다.
+     *
+     * 종전에는 설치 단계까지 들어가 「찾을 수 없습니다」 500 이 나가, 방금 올린 패키지가 없다는 말로 읽혔다 (7.2.3 실측 X5-D5).
+     *
+     * @scenario case=install_service_outcome
+     *
+     * @effects install_zip_without_entry_file_returns_422
+     *
+     * @return void 반환값 없음
+     */
+    public function test_install_from_file_with_zip_missing_entry_file_returns_422(): void
+    {
+        $zipPath = tempnam(sys_get_temp_dir(), 'g7zip').'.zip';
+        $zip = new \ZipArchive;
+        $zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        $zip->addFromString('module.json', (string) json_encode(['identifier' => 'test-noentry', 'version' => '1.0.0', 'name' => ['ko' => '시험']]));
+        $zip->close();
+
+        try {
+            $response = $this->authRequest()->postJson('/api/admin/modules/install-from-file', [
+                'file' => new UploadedFile($zipPath, 'module.zip', 'application/zip', null, true),
+                'allow_unsigned' => true,
+            ]);
+
+            $this->assertSame(422, $response->status(), (string) $response->json('message'));
+            $this->assertStringContainsString(__('modules.errors.entry_file_missing', ['file' => 'module.php']), (string) $response->json('message'));
+            $this->assertDirectoryDoesNotExist(base_path('modules/_pending/test-noentry'));
+        } finally {
+            @unlink($zipPath);
+        }
+    }
+
+    /**
      * ModuleService에서 일반 Exception 발생 시 500 반환
      *
      * @scenario case=install_service_outcome
@@ -830,7 +864,7 @@ class ModuleControllerTest extends TestCase
         $moduleServiceMock = \Mockery::mock(ModuleService::class);
         $moduleServiceMock->shouldReceive('installFromGithub')
             ->once()
-            ->with('https://github.com/sirsoft/sample-module', \Mockery::type(\App\Extension\Integrity\PackageIntegrityOptions::class))
+            ->with('https://github.com/sirsoft/sample-module', \Mockery::type(PackageIntegrityOptions::class))
             ->andReturn([
                 'identifier' => 'sirsoft-samplemodule',
                 'name' => 'Sample Module',

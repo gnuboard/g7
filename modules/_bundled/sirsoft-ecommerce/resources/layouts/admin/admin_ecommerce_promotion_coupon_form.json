@@ -593,7 +593,7 @@
                                                         "auth_mode": "required",
                                                         "params": {
                                                             "method": "{{route.id ? 'PUT' : 'POST'}}",
-                                                            "body": "{{(() => { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' && (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' && f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false, show_in_product_price: f.show_in_product_price !== false }, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}"
+                                                            "body": "{{(() => { const f = _local.form ?? {}; const isAutoApply = f.issue_method === 'auto_apply'; const isDownload = f.issue_method === 'download'; const isGrade = f.issue_method === 'auto' && (f.issue_condition === 'grade_periodic' || f.issue_condition === 'grade_promotion'); return Object.assign({}, f, { target_grade_ids: (isAutoApply || isDownload || isGrade) ? (f.target_grade_ids ?? []).map(Number) : [], periodic_cycle: (f.issue_method === 'auto' && f.issue_condition === 'grade_periodic') ? (f.periodic_cycle ?? null) : null, conditions: f.conditions ?? null, allow_on_sale_discounted: f.allow_on_sale_discounted !== false, show_in_product_price: f.show_in_product_price !== false }, ['order_amount', 'shipping_fee'].includes(f.target_type) ? { target_scope: 'all', products: [], categories: [] } : {}, isAutoApply ? { valid_type: 'period', valid_from: null, valid_to: null, valid_days: null, notify_enabled: false } : {}); })()}}"
                                                         },
                                                         "onSuccess": [
                                                             {
@@ -642,6 +642,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
                                             "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5"

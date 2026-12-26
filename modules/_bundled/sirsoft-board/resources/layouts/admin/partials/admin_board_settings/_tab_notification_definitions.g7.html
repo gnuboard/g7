@@ -98,7 +98,7 @@
                   <div data-if="{{(def.variables ?? []).length > 0}}" class="board:flex board:flex-wrap board:gap-1 board:mt-2">
                     <span data-each="v in {{def.variables ?? []}}" class="board-text-body board:px-1.5 board:py-0.5 board:bg-gray-100 board:dark:bg-gray-700 board:rounded board:font-mono">
                       <span>{</span>
-                      <span>{{v.key}}</span>
+                      <span class="board:wrap-anywhere">{{v.key}}</span>
                       <span>}</span>
                     </span>
                   </div>

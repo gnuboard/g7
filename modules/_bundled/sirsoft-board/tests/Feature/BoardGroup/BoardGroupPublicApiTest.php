@@ -299,6 +299,12 @@ class BoardGroupPublicApiTest extends ModuleTestCase
             array_column(array_column($capped, 'board'), 'slug'),
             '상한(group_main_boards_max) 을 넘는 게시판은 표시 순서 뒤쪽부터 빠져야 한다'
         );
+
+        // 빠진 게시판은 그룹 응답이 알려 준다 — 모르면 화면이 글이 있는 게시판을 「글 없음」으로 그린다
+        $this->assertSame(
+            ['gr941-pub-first' => true, 'gr941-pub-free' => true, 'gr941-pub-late' => false],
+            array_column($this->getJson(self::BASE.'/groups/gr941-pub-open')->assertOk()->json('data.boards'), 'recent_included', 'slug')
+        );
     }
 
     /**

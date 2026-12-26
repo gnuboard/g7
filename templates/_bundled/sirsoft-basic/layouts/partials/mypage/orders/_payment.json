@@ -192,7 +192,7 @@
                                                             "name": "GradeEmblem",
                                                             "if": "{{!!order.data.user_grade?.name}}",
                                                             "props": {
-                                                                "name": "{{order.data.user_grade?.name}}",
+                                                                "name": "{{raw:order.data.user_grade?.name}}",
                                                                 "color": "{{order.data.user_grade?.color}}",
                                                                 "iconSpec": "{{order.data.user_grade?.icon_spec}}",
                                                                 "size": "xs",
@@ -346,7 +346,7 @@
                                                             "name": "GradeEmblem",
                                                             "if": "{{!!order.data.user_grade?.name}}",
                                                             "props": {
-                                                                "name": "{{order.data.user_grade?.name}}",
+                                                                "name": "{{raw:order.data.user_grade?.name}}",
                                                                 "color": "{{order.data.user_grade?.color}}",
                                                                 "iconSpec": "{{order.data.user_grade?.icon_spec}}",
                                                                 "size": "xs",
@@ -460,7 +460,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{pCoupon.name ?? ''}}"
+                                                            "text": "{{raw:pCoupon.name ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -561,7 +561,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{oCoupon.name ?? ''}}"
+                                                            "text": "{{raw:oCoupon.name ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -662,7 +662,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{dCode.code ?? ''}} ({{dCode.name ?? ''}})"
+                                                            "text": "{{dCode.code ?? ''}} ({{raw:dCode.name ?? ''}})"
                                                         }
                                                     ]
                                                 },
@@ -776,7 +776,7 @@
                                             "props": {
                                                 "className": "text-xs text-muted"
                                             },
-                                            "text": "{{sCoupon.name ?? ''}}"
+                                            "text": "{{raw:sCoupon.name ?? ''}}"
                                         }
                                     ]
                                 },

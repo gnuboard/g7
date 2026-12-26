@@ -11,6 +11,7 @@ return [
     'delete_success' => '역할이 성공적으로 삭제되었습니다.',
     'delete_failed' => '역할 삭제에 실패했습니다.',
     'system_role_delete_error' => '시스템 역할은 삭제할 수 없습니다.',
+    'extension_owned_role_delete_error' => '확장(모듈/플러그인)이 소유한 역할은 삭제할 수 없습니다. 해당 확장을 제거하면 자동으로 정리됩니다.',
 
     // 검증 메시지
     'validation' => [

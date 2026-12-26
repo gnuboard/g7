@@ -70,6 +70,21 @@ describe('공용 상품 찾기 창', () => {
 
     // @scenario case=product_picker_modal
     // @effects product_picker_selection_added
+    it('첫 목록을 받는 동안은 [검색]·[초기화]·엔터 검색이 잠긴다 — 늦게 온 첫 목록이 검색 결과를 덮지 않게', () => {
+        const buttons = ['product_picker_search_button', 'product_picker_reset_button'].map((id) => byId(root, id));
+        const locked = (global: Json) => buttons.map((b) => ev(b.props.disabled ?? 'false', { _global: global }));
+        const enter = actionsFor(byId(root, 'product_picker_keyword'), 'keydown')[0];
+        const enterRuns = (global: Json) => (enter.if === undefined ? true : ev(enter.if, { _global: global }));
+        expect(locked({ productPickerResult: null })).toEqual([true, true]);
+        expect(enterRuns({ productPickerResult: null })).toBe(false);
+        for (const global of [{ productPickerResult: { data: [] } }, { productPickerResult: null, productPickerError: { forbidden: false } }]) {
+            expect(locked(global)).toEqual([false, false]);
+            expect(enterRuns(global)).toBe(true);
+        }
+    });
+
+    // @scenario case=product_picker_modal
+    // @effects product_picker_selection_added
     it('분류가 고정되면(분류 상품 순서) 분류 칸이 잠기고 요청은 그 분류로 나간다', () => {
         const select = byId(root, 'product_picker_category_select');
         const ctx = { ...helpers(), _global: { productPicker: { lockedCategoryId: 7, applied: { category_id: '11' } }, productPickerCategoryTree: { data: [{ id: 7, name: { ko: '의류' }, children: [{ id: 11, name: { ko: '상의' } }] }] } } };

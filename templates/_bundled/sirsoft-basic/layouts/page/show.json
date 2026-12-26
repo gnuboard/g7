@@ -4,7 +4,7 @@
     "layout_name": "page/show",
     "extends": "_user_base",
     "meta": {
-        "title": "{{page?.data?.seo_meta?.title ?? page?.data?.title ?? '$t:user.page.page_title'}}",
+        "title": "{{raw:page?.data?.seo_meta?.title ?? page?.data?.title ?? $t('user.page.page_title')}}",
         "description": "{{page?.data?.seo_meta?.description ?? ''}}",
         "keywords": "{{page?.data?.seo_meta?.keywords ?? ''}}",
         "seo": {
@@ -16,13 +16,13 @@
             ],
             "og": {
                 "type": "website",
-                "title": "{{page.data.title ?? ''}}",
+                "title": "{{raw:page.data.title ?? ''}}",
                 "description": "{{page.data.seo_meta?.description ?? ''}}",
                 "image": "{{page.data.content_thumbnail_url ?? ''}}"
             },
             "structured_data": {
                 "@type": "WebPage",
-                "name": "{{page.data.title ?? ''}}",
+                "name": "{{raw:page.data.title ?? ''}}",
                 "description": "{{page.data.seo_meta?.description ?? ''}}",
                 "image": "{{page.data.content_thumbnail_url ?? ''}}",
                 "datePublished": "{{page.data.created_at ?? ''}}",
@@ -62,6 +62,31 @@
                             "then": {
                                 "handler": "showErrorPage",
                                 "params": {
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(403·500·네트워크 끊김) — 없는 페이지로 읽히지 않게 까닭에 맞는 오류 화면을 연다. 다시 받기 실패는 받아 둔 화면을 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
                                     "target": "content"
                                 }
                             }
@@ -165,7 +190,7 @@
                                                         "props": {
                                                             "className": "text-2xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                                                         },
-                                                        "text": "{{page?.data?.title ?? ''}}"
+                                                        "text": "{{raw:page?.data?.title ?? ''}}"
                                                     },
                                                     {
                                                         "type": "basic",

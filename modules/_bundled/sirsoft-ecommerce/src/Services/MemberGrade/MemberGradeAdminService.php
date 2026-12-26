@@ -338,6 +338,9 @@ class MemberGradeAdminService
             $row->purchase_amount = $m !== null ? (float) $m['purchase_amount'] : 0.0;
             $row->purchase_amount_formatted = ecommerce_format_price($row->purchase_amount);
             $row->order_count = $m !== null ? (int) $m['order_count'] : 0;
+            // 조회 행의 시각은 UTC 원본 문자열이다 — 화면은 보는 관리자 시간대의 날짜를 쓴다
+            $row->assigned_at_formatted = $row->assigned_at ? TimezoneHelper::toUserDateString(Carbon::parse($row->assigned_at, config('app.timezone'))) : null;
+            $row->created_at_formatted = $row->created_at ? TimezoneHelper::toUserDateString(Carbon::parse($row->created_at, config('app.timezone'))) : null;
 
             return $row;
         });
@@ -399,6 +402,7 @@ class MemberGradeAdminService
         $page->getCollection()->each(function ($row): void {
             $row->grade?->setAttribute('badge_icon', $row->grade->badgeIcon());
             $row->pendingGrade?->setAttribute('badge_icon', $row->pendingGrade->badgeIcon());
+            $row->setAttribute('pending_since_formatted', TimezoneHelper::toUserDateString($row->pending_since));
         });
 
         return $page;

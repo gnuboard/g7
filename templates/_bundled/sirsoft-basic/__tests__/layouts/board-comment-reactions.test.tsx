@@ -147,13 +147,13 @@ describe('댓글 반응 클릭 흐름', () => {
         // 이미지를 올리지 않은 유형은 전부 같은 기본 글리프(fa-thumbs-up)로 떨어진다.
         // 그때 이름이 없으면 회원은 두 버튼을 구분할 수 없다.
         // 이름을 그리는 식은 형제 표면(글 상세)에서 파생한다 — 모집단이 비면 red.
-        const namePattern = /\{\{\s*(\w+)\.name \?\? ''\s*\}\}/;
+        const namePattern = /\{\{\s*raw:(\w+)\.name \?\? ''\s*\}\}/;
         const siblingUsesName = namePattern.test(postJson);
         expect(siblingUsesName).toBe(true);
 
         // 댓글 버튼도 같은 식으로 이름을 그리되, 이미지가 없을 때로 한정한다.
         expect(/commentReactionType\.name \?\? ''/.test(json)).toBe(true);
-        expect(/"if":"\{\{!commentReactionType\.icon_url\}\}","text":"\{\{commentReactionType\.name \?\? ''\}\}"/.test(json)).toBe(true);
+        expect(/"if":"\{\{!commentReactionType\.icon_url\}\}","text":"\{\{raw:commentReactionType\.name \?\? ''\}\}"/.test(json)).toBe(true);
     });
 
     // @scenario case=comment_buttons_key_state_by_comment_id

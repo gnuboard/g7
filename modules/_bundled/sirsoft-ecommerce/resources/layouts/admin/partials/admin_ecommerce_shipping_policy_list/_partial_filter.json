@@ -193,7 +193,7 @@
                                             "props": {
                                                 "className": "ecommerce-text-label"
                                             },
-                                            "text": "{{option.label}}"
+                                            "text": "{{raw:option.label}}"
                                         }
                                     ]
                                 }

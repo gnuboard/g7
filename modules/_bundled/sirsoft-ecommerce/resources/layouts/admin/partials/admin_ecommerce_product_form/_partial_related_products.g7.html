@@ -51,12 +51,12 @@
             <icon name="image" class="ecommerce-text-muted"/>
           </div>
           <div class="ecommerce:flex-1 ecommerce:min-w-0">
-            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{rel.name}}</span>
+            <span class="ecommerce:block ecommerce:truncate ecommerce-text-primary ecommerce:text-sm">{{raw:rel.name}}</span>
             <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted">{{rel.product_code}} · {{rel.sales_status_label}}</span>
             <span data-if="{{rel.is_listable === false}}" class="ecommerce:block ecommerce:text-xs ecommerce:text-amber-700 ecommerce:dark:text-amber-300">$t:sirsoft-ecommerce.admin.product.related_products.hidden_from_users</span>
           </div>
           <label class="ecommerce-flex-center ecommerce:gap-1.5 ecommerce:cursor-pointer ecommerce:text-sm">
-            <input type="checkbox" :autoBinding="false" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}" class="ecommerce-checkbox" checked="{{rel.is_mutual === true}}" disabled="{{_computed.isReadOnly}}">
+            <input type="checkbox" :autoBinding="false" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product.related_products.mutual_row', { name: rel.name })}}" class="ecommerce-checkbox" checked="{{rel.is_mutual === true}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 서로 연결 — 이 줄만 바꾼다. 저장하면 상대 상품에도 이 상품이 붙고, 끄고 저장하면 그렇게 붙은 상대 줄만 지워진다 -->
                 <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map(r =&gt; r.product_id === rel.product_id ? { ...r, is_mutual: $event.target.checked } : r)}}" :hasChanges="true"/>
@@ -64,21 +64,21 @@
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product.related_products.mutual</span>
           </label>
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === 0}}">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product.related_products.move_up', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === 0}}">
             <on type="click">
               <!-- 한 칸 위로 — 위 줄과 자리를 맞바꾼다 -->
               <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map((r, i, a) =&gt; i === rel._idx - 1 ? a[rel._idx] : (i === rel._idx ? a[rel._idx - 1] : r))}}" :hasChanges="true"/>
             </on>
             <icon name="chevron-up" class="ecommerce:text-xs"/>
           </button>
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === (_local.form?.related_products ?? []).length - 1}}">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product.related_products.move_down', { name: rel.name })}}" class="ecommerce-btn-icon ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly || rel._idx === (_local.form?.related_products ?? []).length - 1}}">
             <on type="click">
               <!-- 한 칸 아래로 — 아래 줄과 자리를 맞바꾼다 -->
               <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).map((r, i, a) =&gt; i === rel._idx ? a[rel._idx + 1] : (i === rel._idx + 1 ? a[rel._idx] : r))}}" :hasChanges="true"/>
             </on>
             <icon name="chevron-down" class="ecommerce:text-xs"/>
           </button>
-          <button type="button" aria-label="{{$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
+          <button type="button" aria-label="{{raw:$t('sirsoft-ecommerce.admin.product.related_products.remove', { name: rel.name })}}" class="ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm" disabled="{{_computed.isReadOnly}}">
             <on type="click">
               <!-- 빼기 — 목록에서만 뺀다(저장해야 반영). 「서로 연결」 로 붙은 상대 줄은 저장 때 서버가 지운다 -->
               <set-state target="local" form.related_products="{{(_local.form?.related_products ?? []).filter(r =&gt; r.product_id !== rel.product_id)}}" :hasChanges="true"/>

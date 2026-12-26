@@ -36,7 +36,7 @@
             "id": "realtime_pages",
             "type": "basic",
             "name": "Span",
-            "if": "{{(analytics_realtime?.data?.visitors ?? []).length > 0}}",
+            "if": "{{(analytics_realtime?.data?.visitors ?? []).some(v => !!v.page)}}",
             "props": {
                 "className": "text-label-subtle truncate"
             },

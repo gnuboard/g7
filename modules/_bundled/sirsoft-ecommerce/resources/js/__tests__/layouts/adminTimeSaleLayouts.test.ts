@@ -28,6 +28,7 @@ import optionsPartial from '../../../layouts/admin/partials/admin_ecommerce_time
 import basicPartial from '../../../layouts/admin/partials/admin_ecommerce_time_sale_form/_partial_basic_info.json';
 import limitsPartial from '../../../layouts/admin/partials/admin_ecommerce_time_sale_form/_partial_limits.json';
 import conditionsPartial from '../../../layouts/admin/partials/common/_discount_conditions.json';
+import zeroPriceModal from '../../../layouts/admin/partials/admin_ecommerce_time_sale_form/_modal_zero_price_confirm.json';
 import { actionsFor, byId, ev, findAll, listenersFor, run, type Json, type RunState } from '../utils/layoutActionRunner';
 
 /** 수정 진입 응답(관리자 형식) */
@@ -39,6 +40,9 @@ const detail = {
     notify_enabled: true, rounding: { KRW: { unit: '10', method: 'floor' } },
     products: [{ product_id: 5, name: '양말', product_code: 'P5', thumbnail_url: null, selling_price: 10000, sale_price: null, discount_rate: 20, quota: 50, sort_order: 0 }],
 };
+
+/** 저장 요청을 보내는 자리 — [저장] 과 0원 확인 창이 같은 사건을 보낸다 */
+const saveListeners = (root: Json): Json[] => findAll(root, (n) => Array.isArray(n.onComponentEvent)).flatMap((n) => listenersFor(n, 'sirsoft-ecommerce:time-sale-save'));
 
 describe('타임세일 관리자 라우트', () => {
     /**
@@ -285,7 +289,7 @@ describe('타임세일 폼 상품·저장', () => {
      * @effects time_sale_admin_screen_14
      */
     it('저장 본문은 할인 방식 칸만, 한정 수량일 때만 수량을, 배열 순서로 정렬을 싣는다', () => {
-        const save = byId(layout, 'footer_save_button');
+        const save = saveListeners(layout);
         const s: RunState = {
             local: {
                 form: {
@@ -296,7 +300,7 @@ describe('타임세일 폼 상품·저장', () => {
             },
             global: {},
         };
-        const log = run(actionsFor(save, 'click'), s, { route: {} }, undefined, () => ({ ok: true, response: { message: 'ok', data: { id: 77 } } }));
+        const log = run(save, s, { route: {} }, undefined, () => ({ ok: true, response: { message: 'ok', data: { id: 77 } } }));
         expect(log.requests[0]).toMatchObject({ target: '/api/modules/sirsoft-ecommerce/admin/time-sales', method: 'POST' });
         const body = log.requests[0].body;
         expect(body.products).toEqual([
@@ -309,14 +313,50 @@ describe('타임세일 폼 상품·저장', () => {
     });
 
     /**
+     * @scenario case=time_sale_zero_price
+     *
+     * @effects time_sale_zero_price_asks_before_saving, time_sale_zero_price_can_be_saved, time_sale_no_discount_notice
+     */
+    it('할인 뒤 0원이 되는 상품이 있으면 저장 전에 확인 창을 열고, 판매가보다 낮지 않은 세일가는 줄 아래에 알린다', () => {
+        const zero = (form: Json) => ev((formLayout as Json).computed.zeroPriceProducts, { _local: { form } });
+        const line = (extra: Json) => ({ product_id: 1, name: '양말', selling_price: 10000, discount_type: null, ...extra });
+        expect(zero({ discount_type: 'fixed', products: [line({ discount_amount: 15000 })] })).toHaveLength(1);
+        expect(zero({ discount_type: 'fixed', products: [line({ discount_amount: 15000, max_discount_amount: 3000 })] })).toHaveLength(0);
+        expect(zero({ discount_type: 'rate', products: [line({ discount_rate: 100 })] })).toHaveLength(1);
+        expect(zero({ discount_type: 'price', products: [line({ sale_price: 0 })] })).toHaveLength(1);
+        // 아직 적지 않은 칸과 정상 할인, 판매가를 모르는 상품은 묻지 않는다
+        expect(zero({ discount_type: 'price', products: [line({ sale_price: null }), line({ sale_price: 9000 }), line({ sale_price: 0, selling_price: null })] })).toHaveLength(0);
+        // 줄에서 고른 방식이 기본 방식보다 앞선다
+        expect(zero({ discount_type: 'rate', products: [line({ discount_type: 'price', sale_price: 0, discount_rate: 10 })] })).toHaveLength(1);
+
+        const click = actionsFor(byId(layout, 'footer_save_button'), 'click');
+        const asked = run(click, { local: { form: {} }, global: {} }, { _computed: { zeroPriceProducts: [line({}), { product_id: 2, product_code: 'P2' }] } });
+        expect(asked.modals).toEqual([{ op: 'open', target: 'time_sale_zero_price_modal' }]);
+        expect(asked.events).toEqual([]);
+        expect(JSON.stringify((formLayout as Json).modals)).toContain('_modal_zero_price_confirm.json');
+        const direct = run(click, { local: { form: {} }, global: {} }, { _computed: { zeroPriceProducts: [] } });
+        expect(direct.modals).toEqual([]);
+        expect(direct.events.map((e: any) => e.event ?? e)).toEqual(['sirsoft-ecommerce:time-sale-save']);
+        const confirmed = run(actionsFor(byId(zeroPriceModal, 'time_sale_zero_price_confirm_button'), 'click'), { local: {}, global: {} });
+        expect(confirmed.events.map((e: any) => e.event ?? e)).toEqual(['sirsoft-ecommerce:time-sale-save']);
+
+        const notice = byId(productsPartial, 'time_sale_no_discount_notice_{{tsp._pi}}');
+        const tsp = (sale_price: number | null) => ({ tsp: { _lt: 'price', selling_price: 10000, sale_price } });
+        expect(ev(notice.if, tsp(12000))).toBe(true);
+        expect(ev(notice.if, tsp(10000))).toBe(true);
+        expect(ev(notice.if, tsp(9000))).toBe(false);
+        expect(ev(notice.if, tsp(null))).toBe(false);
+    });
+
+    /**
      * @scenario case=time_sale_admin_screen_15
      *
      * @effects time_sale_admin_screen_15
      */
     it('한정 수량·할인율 방식이면 수량과 할인율만 싣고, 수정은 PUT 뒤 다시 받는다', () => {
-        const save = byId(layout, 'footer_save_button');
+        const save = saveListeners(layout);
         const s: RunState = { local: { form: { discount_type: 'rate', quota_mode: 'limited', products: [{ product_id: 9, sale_price: 8000, discount_rate: '15', quota: '4' }] } }, global: {} };
-        const log = run(actionsFor(save, 'click'), s, { route: { id: '31' } }, undefined, () => ({ ok: true, response: { data: { id: 31 } } }));
+        const log = run(save, s, { route: { id: '31' } }, undefined, () => ({ ok: true, response: { data: { id: 31 } } }));
         expect(log.requests[0].method).toBe('PUT');
         expect(log.requests[0].body.products).toEqual([{ product_id: 9, discount_type: null, sale_price: null, discount_rate: 15, discount_amount: null, max_discount_amount: null, quota: 4, sort_order: 0 }]);
         expect(log.refetches).toEqual(['timeSale']);
@@ -328,7 +368,7 @@ describe('타임세일 폼 상품·저장', () => {
      * @effects time_sale_admin_screen_15
      */
     it('정액 방식이면 1개당 금액과 최대 할인액만 싣고, 등급 줄은 율·정액을 섞어 싣는다', () => {
-        const save = byId(layout, 'footer_save_button');
+        const save = saveListeners(layout);
         const s: RunState = {
             local: {
                 form: {
@@ -339,7 +379,7 @@ describe('타임세일 폼 상품·저장', () => {
             },
             global: {},
         };
-        const log = run(actionsFor(save, 'click'), s, { route: {} }, undefined, () => ({ ok: true, response: { data: { id: 31 } } }));
+        const log = run(save, s, { route: {} }, undefined, () => ({ ok: true, response: { data: { id: 31 } } }));
         expect(log.requests[0].body.products).toEqual([{ product_id: 9, discount_type: null, sale_price: null, discount_rate: null, discount_amount: 1500, max_discount_amount: null, quota: null, sort_order: 0 }]);
         expect(log.requests[0].body.grade_rates).toEqual([
             { grade_id: 3, discount_type: 'fixed', amount: 300, max_discount_amount: 900 },
@@ -353,9 +393,9 @@ describe('타임세일 폼 상품·저장', () => {
      * @effects time_sale_admin_screen_16
      */
     it('기간이 겹치는 422 는 오류 상자에 서버 문구를 남긴다', () => {
-        const save = byId(layout, 'footer_save_button');
+        const save = saveListeners(layout);
         const s: RunState = { local: { form: { products: [] } }, global: {} };
-        const log = run(actionsFor(save, 'click'), s, { route: {} }, undefined, () => ({ ok: false, error: { message: '주말 세일 타임세일과 기간이 겹치는 상품이 있습니다.' } }));
+        const log = run(save, s, { route: {} }, undefined, () => ({ ok: false, error: { message: '주말 세일 타임세일과 기간이 겹치는 상품이 있습니다.' } }));
         expect(s.local.errors).toEqual({ overlap: ['주말 세일 타임세일과 기간이 겹치는 상품이 있습니다.'] });
         expect(s.local.isSaving).toBe(false);
         expect(log.toasts[0].type).toBe('error');
@@ -477,8 +517,8 @@ describe('상품별 할인 방식', () => {
         expect(shown('fixed')).toEqual(['discount_amount']);
         expect(shown('price')).toEqual(['sale_price']);
 
-        const save = byId(layout, 'footer_save_button');
-        const body = run(actionsFor(save, 'click'), {
+        const save = saveListeners(layout);
+        const body = run(save, {
             local: { form: { discount_type: 'rate', quota_mode: 'none', products: [
                 { product_id: 1, discount_rate: '10', discount_amount: 99, max_discount_amount: '3000' },
                 { product_id: 2, discount_type: 'fixed', discount_rate: 50, discount_amount: '1500' },
@@ -588,6 +628,11 @@ describe('줄 방식 유도·미리보기·등급 줄 방식 전환·읽기 전�
         expect(preview({ selling_price: 19900, discount_rate: 15, discount_amount: 3000 }, 'rate')).toEqual([['rate', '16,915']]);
         expect(preview({ selling_price: 19900, discount_rate: 15, discount_amount: 3000, discount_type: 'fixed' }, 'rate')).toEqual([['fixed', '16,900']]);
         expect(preview({ selling_price: 2000, discount_amount: 3000 }, 'fixed')).toEqual([['fixed', '0']]);
+        // 최대 할인액이 있으면 그만큼만 깎인다(비우거나 0 이면 무제한) — 저장 뒤 실제 판매가와 같은 셈
+        expect(preview({ selling_price: 20000, discount_rate: 15, max_discount_amount: 2500 }, 'rate')).toEqual([['rate', '17,500']]);
+        expect(preview({ selling_price: 20000, discount_rate: 15, max_discount_amount: 5000 }, 'rate')).toEqual([['rate', '17,000']]);
+        expect(preview({ selling_price: 20000, discount_rate: 15, max_discount_amount: 0 }, 'rate')).toEqual([['rate', '17,000']]);
+        expect(preview({ selling_price: 20000, discount_amount: 3000, max_discount_amount: '1000.00' }, 'fixed')).toEqual([['fixed', '19,000']]);
         // 세일가 줄·값 없는 줄·판매가를 모르는 줄에는 없다
         expect(preview({ selling_price: 19900, discount_rate: 15, discount_type: 'price' }, 'rate')).toEqual([]);
         expect(preview({ selling_price: 19900, discount_rate: null }, 'rate')).toEqual([]);

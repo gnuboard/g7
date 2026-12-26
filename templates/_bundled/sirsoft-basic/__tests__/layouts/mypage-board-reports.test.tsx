@@ -160,6 +160,8 @@ describe('내 신고 — 상태 표시', () => {
         expect(/report\.target_type === 'comment'/.test(json)).toBe(true);
         expect(/report\.target_type_label/.test(json)).toBe(true);
         expect(/report\.board_name/.test(json)).toBe(true);
+        // 게시판째 지워졌으면 이름 자리에 빈 조각 대신 그 사실을 적는다
+        expect(json).toContain("raw:report.board_name || $t('mypage.board_activities.reactions.board_deleted')");
     });
 
     // @scenario case=subtab_lists_reports_with_status_badges

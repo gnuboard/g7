@@ -82,7 +82,7 @@
                                     "props": {
                                         "className": "text-sm font-medium text-gray-700 dark:text-gray-300"
                                     },
-                                    "text": "{{product.data?.notice?.template_name}}"
+                                    "text": "{{raw:product.data?.notice?.template_name}}"
                                 }
                             ]
                         },
@@ -110,7 +110,7 @@
                                             "props": {
                                                 "className": "w-1/3 bg-gray-100 dark:bg-gray-700/50 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300"
                                             },
-                                            "text": "{{noticeItem.label ?? noticeItem.key ?? ''}}"
+                                            "text": "{{raw:noticeItem.label ?? noticeItem.key ?? ''}}"
                                         },
                                         {
                                             "type": "basic",

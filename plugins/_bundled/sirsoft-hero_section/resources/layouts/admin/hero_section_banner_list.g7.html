@@ -227,7 +227,7 @@
       <!-- 위치 탭 — 위치 레지스트리 순서(정적 → 동적 → 제3 확장)대로, 배너가 남은 등록되지 않은 위치는 끝에 붙는다. 다른 위치로 가는 것은 화면 이동이라
         링크다(가운데 클릭·새 탭 가능). 건수는 서버 통계. 위치를 옮기면 대상(`target`)을 떼어 낸다 — 대상은 위치마다 다르다 -->
       <nav data-ref="position_tabs" aria-label="$t:sirsoft-hero_section.admin.position.tabs_label" class="hs:flex hs:flex-wrap hs:items-center hs:gap-2 hs:mb-2">
-        <a data-ref="position_tab_{{tab.key}}" data-each="tab in {{_computed.positionDefs}}" href="/admin/plugins/sirsoft-hero_section/banners?position={{tab.key}}" aria-current="{{_computed.currentPosition === tab.key ? 'page' : undefined}}" class="hs:px-4 hs:py-2 hs:rounded-lg hs:text-sm hs:font-medium hs:border {{_computed.currentPosition === tab.key ? 'hs:bg-blue-600 hs:text-white hs:border-blue-600 hs:dark:bg-blue-500 hs:dark:border-blue-500' : (tab.registered === false ? 'hs:bg-white hs:text-amber-700 hs:border-amber-300 hs:border-dashed hs:dark:bg-gray-800 hs:dark:text-amber-300 hs:dark:border-amber-600' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600')}}">
+        <a data-ref="position_tab_{{tab.key}}" data-each="tab in {{_computed.positionDefs}}" href="/admin/plugins/sirsoft-hero_section/banners?position={{tab.key}}" aria-current="{{_computed.currentPosition === tab.key ? 'page' : undefined}}" class="hs:px-4 hs:py-2 hs:rounded-lg hs:text-sm hs:font-medium hs:border {{_computed.currentPosition === tab.key ? 'hs:bg-blue-600 hs:text-white hs:border-blue-600 hs:dark:border-blue-500' : (tab.registered === false ? 'hs:bg-white hs:text-amber-700 hs:border-amber-300 hs:border-dashed hs:dark:bg-gray-800 hs:dark:text-amber-300 hs:dark:border-amber-600' : 'hs:bg-white hs:text-gray-700 hs:border-gray-300 hs:dark:bg-gray-800 hs:dark:text-gray-300 hs:dark:border-gray-600')}}">
           <on type="click">
             <!-- 그 위치로 — 앞 위치에서 고른 배너가 새 위치 목록의 일괄 작업에 섞이지 않게 선택을 비우고 링크 주소로 옮긴다 -->
             <sequence>
@@ -913,7 +913,7 @@
               </sequence>
             </on>
           </select>
-          <select data-ref="per_page_select" aria-label="$t:common.per_page" class="hs:w-32 hs:text-sm" value="{{query.per_page || '20'}}">
+          <select data-ref="per_page_select" aria-label="$t:common.per_page" class="hs:w-36 hs:text-sm" value="{{query.per_page || '20'}}">
             <options>
               <option value="10">$t:sirsoft-hero_section.admin.list_tools.per_page|count=10</option>
               <option value="20">$t:sirsoft-hero_section.admin.list_tools.per_page|count=20</option>

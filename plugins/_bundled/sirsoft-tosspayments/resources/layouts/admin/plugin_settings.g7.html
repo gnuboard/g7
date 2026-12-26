@@ -43,7 +43,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="paytosspayments:p-6">
           <div data-ref="field_test_mode" class="pay-tosspayments-flex-between">
             <div>
@@ -54,7 +55,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_keys_section" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <div data-ref="test_keys_section" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="pay-tosspayments-panel-header-row">
           <h3 class="pay-tosspayments-section-heading-md">$t:sirsoft-tosspayments.settings.section_test_keys</h3>
         </div>
@@ -85,7 +86,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="pay-tosspayments-panel-header-row">
           <h3 class="pay-tosspayments-section-heading-md">$t:sirsoft-tosspayments.settings.section_live_keys</h3>
         </div>
@@ -99,6 +100,7 @@
             <div>
               <responsive on="desktop" class="paytosspayments:col-span-2"/>
               <input type="text" name="live_client_key" placeholder="live_ck_..." class="paytosspayments:focus:border-transparent paytosspayments:font-mono" disabled="{{_computed.isPluginReadOnly}}"/>
+              <span data-if="{{_local.errors?.live_client_key}}" class="pay-tosspayments-text-error-soft">{{_local.errors?.live_client_key?.[0]}}</span>
             </div>
           </div>
           <div data-ref="field_live_secret_key" class="paytosspayments:grid paytosspayments:grid-cols-1 paytosspayments:gap-4 paytosspayments:items-start">
@@ -115,7 +117,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="redirect_section" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <div data-ref="redirect_section" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="pay-tosspayments-panel-header-row">
           <h3 class="pay-tosspayments-section-heading-md">$t:sirsoft-tosspayments.settings.section_redirect</h3>
         </div>
@@ -146,7 +148,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="payment_methods_section" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <div data-ref="payment_methods_section" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="pay-tosspayments-panel-header-row">
           <h3 class="pay-tosspayments-section-heading-md">$t:sirsoft-tosspayments.settings.section_payment_methods</h3>
         </div>
@@ -279,7 +281,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="virtual_account_section" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
+      <div data-ref="virtual_account_section" inert="{{_local.isSaving === true}}" class="paytosspayments:mt-6 paytosspayments:bg-white paytosspayments:dark:bg-gray-800 paytosspayments:rounded-lg paytosspayments:shadow-sm paytosspayments:border paytosspayments:border-gray-200 paytosspayments:dark:border-gray-700">
         <div class="pay-tosspayments-panel-header-row">
           <h3 class="pay-tosspayments-section-heading-md">$t:sirsoft-tosspayments.settings.section_virtual_account</h3>
         </div>
@@ -362,9 +364,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

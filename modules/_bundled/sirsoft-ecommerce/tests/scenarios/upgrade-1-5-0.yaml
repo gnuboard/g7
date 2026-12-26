@@ -10,6 +10,7 @@ axes:
     - backfill_timestamps
     - sitemap_screens
     - redistribute_duplicate_option_lines
+    - report_item_scoped_order_coupons
 
 effects:
   - seed_basic_grade_into_empty_table
@@ -33,6 +34,7 @@ effects:
   - redistribute_recalculates_pending_points
   - redistribute_excludes_orders_with_claim_or_split
   - redistribute_skips_failed_order_and_continues
+  - upgrade_reports_item_scoped_order_coupons_without_change
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SeedGradeTest.php
@@ -40,3 +42,4 @@ test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150BackfillNoRetroEarnTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade150SitemapScreensTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/RedistributeDuplicateOptionLinesTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/ReportItemScopedOrderCouponsTest.php

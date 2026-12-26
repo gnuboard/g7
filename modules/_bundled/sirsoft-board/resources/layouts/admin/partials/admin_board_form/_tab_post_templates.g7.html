@@ -38,7 +38,7 @@
                   <icon data-if="{{tpl.is_default}}" name="circle-check" size="sm" class="board:text-blue-600 board:dark:text-blue-400"/>
                   <span data-if="{{!tpl.is_default}}" class="board-text-tertiary">-</span>
                 </td>
-                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.name" data-ref="post_template_row_name_{{tplIdx}}" class="board:py-2 board:px-2 board-text-heading">{{tpl.localized_name}}</td>
+                <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.name" data-ref="post_template_row_name_{{tplIdx}}" class="board:py-2 board:px-2 board-text-heading">{{raw:tpl.localized_name}}</td>
                 <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.content_mode" class="board:py-2 board:px-2 board-text-tertiary">{{tpl.content_mode === 'html' ? '$t:sirsoft-board.admin.form.post_templates.content_mode.html' : '$t:sirsoft-board.admin.form.post_templates.content_mode.text'}}</td>
                 <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.sort_order" class="board:py-2 board:px-2 board-text-tertiary">{{tpl.sort_order}}</td>
                 <td data-label="$t:sirsoft-board.admin.form.post_templates.columns.actions" class="board:py-2 board:px-2 board:text-right">

@@ -68,7 +68,7 @@
           </on>
           $t:sirsoft-ecommerce.admin.order.detail.cash_receipt.cancel
         </button>
-        <button data-ref="modal_cash_receipt_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!(_global.adminCashReceiptForm?.identifier ?? '') || _global.isCashReceiptBusy === true || order?.data?.abilities?.can_update !== true}}">
+        <button :lockRepeatClick="true" data-ref="modal_cash_receipt_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{!(_global.adminCashReceiptForm?.identifier ?? '') || _global.isCashReceiptBusy === true || order?.data?.abilities?.can_update !== true}}">
           <on type="click">
             <!-- 요청 중에는 잠근다 — 두 번 누르면 결제사 발급이 두 번 나간다(S3-D22). -->
             <sequence>

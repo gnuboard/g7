@@ -12,7 +12,7 @@
       <!-- 상품 줄 — 수량은 가용 수량(다른 신청서가 잡은 수량을 뺀 값)까지. 교환은 줄마다 교환 옵션을 고른다(비우면 같은 옵션). -->
       <div data-ref="acr_002_rows" class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
         <div data-each="reqRow, reqRowIdx in {{_global.adminClaimRequest?.rows ?? []}}" class="ecommerce-flex-between ecommerce:gap-3 ecommerce:p-3 ecommerce:flex-wrap">
-          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate">{{reqRow.label}}</span>
+          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate">{{raw:reqRow.label}}</span>
           <select data-if="{{_global.adminClaimRequest?.type === 'exchange'}}" aria-label="$t:common.row_cell|row={{reqRow.label ?? ''}}|column={{$t('sirsoft-ecommerce.admin.order.claim_request.exchange_option_label')}}" class="ecommerce:w-56 ecommerce:px-2 ecommerce:py-1 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" value="{{reqRow.newProductOptionId ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-ecommerce.admin.order.claim_request.same_option') }].concat(reqRow.optionChoices ?? [])}}">
             <on type="change">
               <!-- 교환 신청 행의 교환 옵션을 고른다 — 행 단위 값은 전용 핸들러가 행 배열 안에서 고친다 -->
@@ -51,7 +51,7 @@
           </select>
         </div>
       </div>
-      <textarea data-ref="acr_005_reason_detail" :rows="2" :maxLength="1000" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.reason_detail_placeholder" value="{{_global.adminClaimRequest?.reasonDetail ?? ''}}">
+      <textarea data-ref="acr_005_reason_detail" :rows="2" :maxLength="1000" class="ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-white ecommerce:dark:bg-gray-700 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg" placeholder="$t:sirsoft-ecommerce.admin.order.claim_request.reason_detail_placeholder" value="{{raw:_global.adminClaimRequest?.reasonDetail ?? ''}}">
         <on type="change">
           <!-- 직권 신청 사유 상세 -->
           <action handler="sirsoft-ecommerce.setAdminClaimRequestField" field="reasonDetail" value="{{$event.target.value}}"/>
@@ -177,6 +177,7 @@
           <!-- 금액 표기는 핸들러가 주문 통화로 만든 `previewFormatted` 다(구매자 신청 화면과 같은 포맷터) — 응답에는 표기 문자열이 없다. -->
           <div data-ref="acr_014_total_charge" data-if="{{_global.adminClaimRequest?.type === 'exchange'}}">$t:sirsoft-ecommerce.admin.order.claim_request.total_charge|amount={{_global.adminClaimRequest?.previewFormatted?.total_charge_amount ?? ''}}</div>
           <div data-ref="acr_015_refund_estimate" data-if="{{_global.adminClaimRequest?.type === 'return' &amp;&amp; !!_global.adminClaimRequest?.previewFormatted?.refund_total}}">$t:sirsoft-ecommerce.admin.order.claim_request.refund_estimate|amount={{_global.adminClaimRequest?.previewFormatted?.refund_total ?? ''}}</div>
+          <div data-ref="acr_016_refund_split" data-if="{{_global.adminClaimRequest?.type === 'return' &amp;&amp; Number(_global.adminClaimRequest?.preview?.adjustment?.refund_points_amount ?? 0) > 0}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.claim_request.refund_split|amount={{_global.adminClaimRequest?.previewFormatted?.refund_amount ?? ''}}|points={{_global.adminClaimRequest?.previewFormatted?.refund_points_amount ?? ''}}</div>
         </div>
         <p data-if="{{!!_global.adminClaimRequest?.previewError}}" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400">{{_global.adminClaimRequest?.previewError}}</p>
         <p data-if="{{(_global.adminClaimRequest?.reasonCode ?? '') === ''}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.order.claim_request.preview_needs_reason</p>
@@ -206,7 +207,7 @@
         </on>
         $t:common.cancel
       </button>
-      <button data-ref="acr_011_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.adminClaimRequest?.submitting === true || (_global.adminClaimRequest?.reasonCode ?? '') === ''}}">
+      <button :lockRepeatClick="true" data-ref="acr_011_submit" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_global.adminClaimRequest?.submitting === true || (_global.adminClaimRequest?.reasonCode ?? '') === ''}}">
         <on type="click">
           <!-- 직권 신청서를 제출한다 — 입력값은 창을 여는 핸들러가 채운 _global.adminClaimRequest 에서 모은다 -->
           <action handler="sirsoft-ecommerce.submitAdminClaimRequest" canApprove="{{claimRequestContext?.data?.abilities?.can_update_status === true}}">

@@ -236,7 +236,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:text-sm"
                                                     },
-                                                    "text": "{{$localized(_local.form.name)}}"
+                                                    "text": "{{raw:$localized(_local.form.name)}}"
                                                 },
                                                 {
                                                     "type": "basic",

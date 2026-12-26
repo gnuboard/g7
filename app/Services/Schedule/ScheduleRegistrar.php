@@ -12,6 +12,7 @@ use App\Extension\Cache\CacheScope;
 use App\Models\Schedule as ScheduleModel;
 use App\Support\RuntimeRole;
 use App\Support\ScheduleCommandValidator;
+use Cron\CronExpression;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
@@ -19,6 +20,7 @@ use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -332,10 +334,17 @@ class ScheduleRegistrar
      * @param  Schedule  $schedule  Laravel 스케줄러
      * @param  ScheduleModel  $row  스케줄 행
      * @return void 반환값 없음
+     *
+     * @throws InvalidArgumentException Cron 식을 해석할 수 없을 때 (호출부가 그 행만 건너뛴다)
      */
     private function registerRow(Schedule $schedule, ScheduleModel $row): void
     {
         $id = (int) $row->id;
+
+        // 깨진 식은 등록 때가 아니라 실행 시각을 판정할 때 예외가 되어 그 분의 예약 작업 전체를 멈춘다 — 이벤트를 만들기 전에 거른다
+        if ($row->frequency !== ScheduleFrequency::EveryThirtySeconds && ! CronExpression::isValidExpression((string) $row->expression)) {
+            throw new InvalidArgumentException(__('schedule.validation.expression_invalid').' ['.$row->expression.']');
+        }
 
         // 계기·실행자는 실행 문맥에서 읽는다 — 서버 크론에서는 늘 예약 실행이고, 웹 러너가 관리자의
         // [지금 실행]으로 돌릴 때만 수동 실행과 누른 사람이 실린다. 결과는 문맥에 돌려줘 러너 요약이

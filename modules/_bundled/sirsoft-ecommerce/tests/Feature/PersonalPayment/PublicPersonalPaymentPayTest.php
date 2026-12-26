@@ -113,6 +113,32 @@ class PublicPersonalPaymentPayTest extends ModuleTestCase
     }
 
     /**
+     * 고른 입금 계좌를 그 사이 상점이 지웠으면 다른 계좌로 바꿔 접수하지 않고 422 로 거절한다 — 주문서와 같다 (7.2.3 실측 X1-D5)
+     *
+     * @scenario pay_guard=bank_account_removed
+     *
+     * @effects pay_start_rejects_removed_bank_account
+     *
+     * @return void 반환값 없음
+     */
+    public function test_bank_account_removed_meanwhile(): void
+    {
+        [$payment, $token] = $this->makePersonalPayment();
+        $body = ['payment_method' => 'dbank', 'expected_amount' => 5000];
+
+        $response = $this->postJson(self::PUBLIC.$token.'/pay', $body + ['bank_account' => '999-999-999'])
+            ->assertStatus(422)
+            ->assertJsonPath('data.code', 'bank_account_not_available');
+        $this->assertSame(__('sirsoft-ecommerce::validation.order.dbank_account_not_registered'), $response->json('errors.bank_account.0'));
+        $this->assertSame(0, $payment->transactions()->count());
+        $this->assertSame(PersonalPaymentStatusEnum::PENDING, $payment->refresh()->status);
+
+        // 고르지 않았으면(빈 값) 종전처럼 기본 계좌다
+        $this->postJson(self::PUBLIC.$token.'/pay', $body + ['bank_account' => ''])->assertOk();
+        $this->assertSame('123-456-789', $payment->transactions()->first()->deposit_bank_account['account_number']);
+    }
+
+    /**
      * 최소 주문 금액에 못 미치는 수단은 조회 목록에서 빠지고 그 수단으로 시작하면 422 (S8)
      *
      * @scenario pay_guard=below_min_order_amount

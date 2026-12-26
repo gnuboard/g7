@@ -131,6 +131,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "disabled": "{{(_global.directIssueSelectedUsers ?? []).length === 0 || _global.directIssueSubmitting}}",
                     "className": "ecommerce:flex ecommerce-btn ecommerce-btn-primary"

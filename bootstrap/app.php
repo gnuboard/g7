@@ -53,6 +53,7 @@ use App\Support\TrustedHosts;
 use App\Support\UmaskHelper;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -385,6 +386,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson() || $request->is('api/*')) {
                 $status = $e->getStatusCode();
                 $message = $e->getMessage();
+
+                // 라우트 모델 바인딩·findOrFail 의 기본 문구는 내부 모델 클래스 이름을 담는다 — 화면이 그대로 보여 주므로 번역 안내로 바꾼다
+                if ($e->getPrevious() instanceof ModelNotFoundException && str_starts_with($message, 'No query results for model')) {
+                    $message = __('common.not_found');
+                }
 
                 if ($message === '') {
                     $message = trans()->has("errors.{$status}.message")

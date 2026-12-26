@@ -169,7 +169,7 @@
                                     "props": {
                                         "className": "ecommerce-text-primary ecommerce:font-medium"
                                     },
-                                    "text": "{{_global.targetDefaultPolicy?.name_localized}}"
+                                    "text": "{{raw:_global.targetDefaultPolicy?.name_localized}}"
                                 }
                             ]
                         }

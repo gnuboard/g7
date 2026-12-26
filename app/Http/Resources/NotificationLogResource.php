@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\SecretLinkMasker;
 use Illuminate\Http\Request;
 
 class NotificationLogResource extends BaseApiResource
@@ -42,8 +43,9 @@ class NotificationLogResource extends BaseApiResource
                     'email' => $this->canExposeMemberEmail(null, $user->id) ? $user->email : null,
                 ] : null;
             }),
-            'subject' => $this->getValue('subject'),
-            'body' => $this->getValue('body'),
+            // 기록할 때 이미 가리지만, 그 전에 원문으로 저장된 이력이 있어 내보낼 때도 가린다
+            'subject' => SecretLinkMasker::mask($this->getValue('subject')),
+            'body' => SecretLinkMasker::mask($this->getValue('body')),
             'status' => $this->getValue('status')?->value ?? $this->getValue('status'),
             'error_message' => $this->getValue('error_message'),
             'source' => $this->getValue('source'),

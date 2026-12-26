@@ -285,7 +285,7 @@ HTTP/1.1 200
 ```json
 {
     "success": true,
-    "message": "language_packs.bulk_activate_success",
+    "message": "언어팩을 다시 켰습니다.",
     "data": {
         "succeeded": [
             3,
@@ -301,7 +301,6 @@ HTTP/1.1 200
 }
 ```
 
-> `message` 는 `language_packs.bulk_activate_success` 키로 응답하지만, 현재 `lang/ko/language_packs.php` 에 해당 키가 정의되어 있지 않아 번역되지 않은 키 문자열이 그대로 내려갑니다.
 
 **에러 응답**
 

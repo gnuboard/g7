@@ -153,7 +153,8 @@
             </div>
           </div>
         </div>
-        <div data-ref="test_mode_card" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
+        <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+        <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
           <div class="bizppurio:p-6">
             <div class="bizppurio-flex-between">
               <div>
@@ -174,7 +175,7 @@
             </div>
           </div>
         </div>
-        <div data-ref="section_api" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
+        <div data-ref="section_api" inert="{{_local.isSaving === true}}" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
           <div class="bizppurio-panel-header-row">
             <h3 class="bizppurio-section-heading-md">$t:sirsoft-message_bizppurio.settings.sections.api.title</h3>
             <p class="bizppurio-form-hint bizppurio:mt-1">$t:sirsoft-message_bizppurio.settings.sections.api.description</p>
@@ -255,7 +256,7 @@
             </div>
           </div>
         </div>
-        <div data-ref="section_sending" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
+        <div data-ref="section_sending" inert="{{_local.isSaving === true}}" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-gray-200 bizppurio:dark:border-gray-700">
           <div class="bizppurio-panel-header-row">
             <h3 class="bizppurio-section-heading-md">$t:sirsoft-message_bizppurio.settings.sections.sending.title</h3>
             <p class="bizppurio-form-hint bizppurio:mt-1">$t:sirsoft-message_bizppurio.settings.sections.sending.description</p>
@@ -289,7 +290,7 @@
             </div>
           </div>
         </div>
-        <div data-ref="report_section" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-blue-200 bizppurio:dark:border-blue-800">
+        <div data-ref="report_section" inert="{{_local.isSaving === true}}" class="bizppurio:mt-6 bizppurio:bg-white bizppurio:dark:bg-gray-800 bizppurio:rounded-lg bizppurio:shadow-sm bizppurio:border bizppurio:border-blue-200 bizppurio:dark:border-blue-800">
           <div class="bizppurio:px-6 bizppurio:py-4 bizppurio:border-b bizppurio:border-blue-200 bizppurio:dark:border-blue-800 bizppurio:bg-blue-50 bizppurio:dark:bg-blue-900/20 bizppurio:rounded-t-lg">
             <div class="bizppurio-flex-center bizppurio:gap-2">
               <icon name="bell" size="sm" class="bizppurio:text-blue-600 bizppurio:dark:text-blue-400"/>
@@ -331,9 +332,11 @@
                 <set-state target="local" :isSaving="true" :errors="null"/>
                 <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                   <success>
-                    <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                    <set-state target="local" :hasChanges="false"/>
                     <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                     <refetch-data-source dataSourceId="settings"/>
+                    <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                    <set-state target="local" :isSaving="false"/>
                   </success>
                   <fail>
                     <set-state target="local" :isSaving="false" errors="{{error.errors ?? { _general: error.message }}}"/>

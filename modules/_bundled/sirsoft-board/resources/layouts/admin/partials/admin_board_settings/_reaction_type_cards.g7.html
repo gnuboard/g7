@@ -46,7 +46,7 @@
         <div class="board-excel-card-row">
           <span class="board-excel-card-label">$t:sirsoft-board.admin.settings.reaction_types.columns.name</span>
           <div class="board-excel-card-value board:flex-1">
-            <multilingual-input data-type="composite" value="{{row.name ?? {}}}" ariaLabel="$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name.' + (_global.appConfig?.siteLocale ?? $locale ?? 'ko')]?.[0] ?? _local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}">
+            <multilingual-input data-type="composite" value="{{raw:row.name ?? {}}}" ariaLabel="$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name.' + (_global.appConfig?.siteLocale ?? $locale ?? 'ko')]?.[0] ?? _local.errors?.['basic_defaults.reaction_types.' + row._idx + '.name']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 유형 이름(언어별). 회원 화면의 반응 버튼 문구가 된다. -->
                 <set-state target="local" form.basic_defaults.reaction_types="{{(_local.form?.basic_defaults?.reaction_types ?? []).map((r, i) => i === row._idx ? {...r, name: $event.target.value} : r)}}" :hasChanges="true"/>
@@ -195,7 +195,7 @@
         <div class="board-excel-card-row">
           <div class="board-excel-card-label">$t:sirsoft-board.admin.settings.reaction_types.columns.name</div>
           <div class="board-excel-card-value">
-            <multilingual-input data-type="composite" value="{{_local.reactionTypeForm?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.settings.reaction_types.columns.name" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.reactionTypeFormErrors?.name ? '$t:sirsoft-board.admin.settings.reaction_types.validation.name_required' : ''}}" disabled="{{_computed.isReadOnly}}">
+            <multilingual-input data-type="composite" value="{{raw:_local.reactionTypeForm?.name ?? {}}}" ariaLabel="$t:sirsoft-board.admin.settings.reaction_types.columns.name" layout="compact" placeholder="$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder" error="{{_local.reactionTypeFormErrors?.name ? '$t:sirsoft-board.admin.settings.reaction_types.validation.name_required' : ''}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 이름 입력 — 로케일 맵을 통째로 폼에 둔다. 기본 언어(ko) 필수 검증은 확인 버튼에서 한다 -->
                 <set-state target="local" reactionTypeForm.name="{{$event.target.value}}"/>

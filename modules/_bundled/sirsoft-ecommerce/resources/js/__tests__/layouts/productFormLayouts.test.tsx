@@ -759,6 +759,17 @@ describe('productFormLayouts', () => {
         });
 
         // @scenario section=layout_semantics
+        // @effects product_form_option_card_shows_currency_preview
+        it('좁은 화면 카드에도 판매가 아래에 같은 환산값이 보인다 (7.2.3 실측 X6-D3)', () => {
+            const wide = asArray(findNodeById(productOptionsPartial, 'option_currency_preview_{{optIdx}}')?.children)[0];
+            const card = findNodeById(productOptionsPartial, 'option_card_{{optIdx}}_currency_preview');
+            expect(card).not.toBeNull();
+            const span = asArray(card?.children)[0];
+            expect(span?.iteration?.source).toBe(wide.iteration.source);
+            expect(span?.text).toBe(wide.text);
+        });
+
+        // @scenario section=layout_semantics
         // @effects product_form_layout_semantics_intact
         it('옵션 행(Tr)이 align-top 으로 상단 정렬된다 (판매가 하단 환산값이 입력칸 라인을 밀지 않음)', () => {
             // 회귀 가드: 판매가 셀에 다통화 환산값이 세로로 쌓여 셀 높이가 커져도,

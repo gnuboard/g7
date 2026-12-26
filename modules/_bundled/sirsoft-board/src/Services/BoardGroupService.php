@@ -198,9 +198,17 @@ class BoardGroupService
             return [];
         }
 
-        $max = (int) config('sirsoft-board.limits.group_main_boards_max', 30);
+        return $resolved['boards']->take($this->groupMainBoardsMax())->pluck('slug')->map(fn ($s) => (string) $s)->values()->all();
+    }
 
-        return $resolved['boards']->take(max(1, $max))->pluck('slug')->map(fn ($s) => (string) $s)->values()->all();
+    /**
+     * 그룹 메인 최근글이 한 번에 묶는 게시판 수 상한 (S11).
+     *
+     * @return int 상한 (1 이상)
+     */
+    public function groupMainBoardsMax(): int
+    {
+        return max(1, (int) config('sirsoft-board.limits.group_main_boards_max', 30));
     }
 
     /**

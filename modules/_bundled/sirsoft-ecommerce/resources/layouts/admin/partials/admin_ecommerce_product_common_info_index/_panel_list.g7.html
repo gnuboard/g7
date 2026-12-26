@@ -95,7 +95,7 @@
                     </switch>
                   </sequence>
                 </on>
-                {{$localized(item.name)}}
+                {{raw:$localized(item.name)}}
               </a>
               <span data-if="{{item.is_default}}" class="ecommerce-text-secondary ecommerce:dark:text-gray-300 ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:text-xs ecommerce:rounded ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:flex-shrink-0">$t:sirsoft-ecommerce.admin.common_info.list.default</span>
             </div>

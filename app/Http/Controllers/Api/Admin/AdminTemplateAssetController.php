@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Public\PublicLayoutController;
 use App\Services\ExtensionStaticCacheService;
 use App\Services\LayoutService;
 use App\Services\PermissionService;
+use App\Services\TemplatePreviewGrantService;
 use App\Services\TemplateService;
 use App\Support\AssetUrl;
 use App\Support\CssLayerFlattener;
@@ -37,14 +38,12 @@ use Symfony\Component\HttpFoundation\Response;
  *  - serveLanguage: 다국어 데이터 (활성 상태 무관)
  *  - servePermissionCandidates·serveEditorCss: 편집기 보조 (활성 상태 무관)
  *
- * **정의 파일은 활성/비활성 무관 200 이다. 다만 `getEditorAssets` 가 내주는 부품 번들(JS) 주소는
- * 꺼진 템플릿에서 빈 목록이다** (공개 #167 묶음 D3). 그 주소가 가리키는 공개 자산 라우트는 꺼진 템플릿에
- * 규약 2파일만 내주고 `templates/{식별자}/dist/js/components.iife.js` 는 반드시 404 이기 때문이다
- * ({@see TemplateService::getAssetFilePath()}). 종전에는 그 404 날 주소를 내주어, 편집기가
- * `<script src>` 로 주입하고 실패해 캔버스에 원인과 무관한 네트워크 오류가 떴다. `<script src>` 는
- * Authorization 헤더를 실을 수 없어 JS 를 관리자 인증 경로로 옮길 수는 없다.
+ * **정의 파일은 활성/비활성 무관 200 이다. 부품 번들(JS)은 공개 자산 라우트로 받는다.** `<script src>` 는
+ * Authorization 헤더를 실을 수 없어 관리자 인증 경로로 옮길 수 없다. 그래서 꺼진 템플릿이면 `getEditorAssets` 가
+ * 편집 권한을 확인한 이 응답에 그 템플릿만의 짧은 허가 쿠키를 굽고, 공개 자산 라우트가 그 쿠키를 보고 내준다
+ * ({@see TemplatePreviewGrantService::editorCookie()}, 7.2.3 — 종전에는 번들 주소를 내지 않아 캔버스가 비었다).
  *
- * public 경로(`PublicTemplateController`) 는 종전대로 활성만 허용한다(일반 사이트 보안 유지).
+ * public 경로(`PublicTemplateController`) 는 그 허가가 없으면 종전대로 활성만 허용한다(일반 사이트 보안 유지).
  */
 class AdminTemplateAssetController extends AdminBaseController
 {
@@ -57,11 +56,13 @@ class AdminTemplateAssetController extends AdminBaseController
      * @param  TemplateService  $templateService  템플릿 라우트 병합 서비스
      * @param  PermissionService  $permissionService  표시 권한 후보 조회 서비스
      * @param  LayoutService  $layoutService  레이아웃 병합·출처 메타 서비스 (공개 경로와 같은 산출)
+     * @param  TemplatePreviewGrantService  $previewGrants  꺼진 템플릿 자원 허가 서비스
      */
     public function __construct(
         private TemplateService $templateService,
         private PermissionService $permissionService,
         private LayoutService $layoutService,
+        private TemplatePreviewGrantService $previewGrants,
     ) {
         parent::__construct();
     }
@@ -69,9 +70,8 @@ class AdminTemplateAssetController extends AdminBaseController
     /**
      * 편집 자산 매니페스트 — IIFE / CSS URL 목록 반환.
      *
-     * 편집기(`useEditorTemplateAssets`)가 받아 CSS 는 런타임 시트로 주입하고, **JS 는 꺼진 템플릿에서
-     * 빈 목록**이라 주입할 것이 없다(아래 공개 #167 묶음 D3 설명). 활성 템플릿은 코어 일반 부팅이
-     * 이미 자산을 로드하므로 본 엔드포인트는 비활성 템플릿 케이스에서 주로 쓰인다.
+     * 편집기(`useEditorTemplateAssets`)가 받아 CSS 는 런타임 시트로, JS 는 `<script src>` 로 주입한다.
+     * 꺼진 템플릿이면 그 스크립트 요청이 막히지 않게 자원 허가 쿠키를 함께 굽는다.
      * `bootstrap.ts` 는 이 응답을 쓰지 않는다 — 소비자는 편집기 훅 하나다.
      *
      * 빌드 산출물은 설치본(`templates/{id}/dist/`)에서만 찾는다. 설치본에 IIFE 가 없으면
@@ -88,27 +88,14 @@ class AdminTemplateAssetController extends AdminBaseController
         // `dist/css/components.css` 에 산출하며, JS 는 `/api/templates/assets/{id}/...`
         // 라우트(설치본 `dist/` 만 서빙)로, CSS 는 편집기 전용 엔드포인트로 내려간다.
         //
-        // **꺼진 템플릿의 JS 주소는 내지 않는다** (공개 #167 묶음 D3).
-        //
-        // 그 공개 자산 라우트는 꺼진 템플릿에 규약 2파일(`settings/settings.{css,iife.js}`)만 내주고
-        // `templates/{식별자}/dist/js/components.iife.js` 는 **반드시 404** 다({@see \App\Services\TemplateService::getAssetFilePath()}).
-        // 그런데 여기서 그 주소를 만들어 주어, 편집기가 받아 `<script src>` 로 주입하고 404 로 실패했다.
-        // 실패는 편집기 캔버스에 **원인과 무관한 영문 네트워크 오류**로 떴다(실측 2026-12-01:
-        // 「Failed to load the page / Your network connection may be unstable」).
-        //
-        // 주소를 내지 않아도 편집기는 멈추지 않는다 — 아래 성공 응답 주석대로 정의 파일(관리자 인증 경로의
-        // `components.json`·`lang`·`editor-spec`·`config`)로 화면을 그린다. 빌드가 **있는** 꺼진 템플릿은
-        // `manifest_present` 가 그대로 `true` 이고 `js` 만 빈 목록이다(`manifest_present=false` 는 빌드 자체가
-        // 없을 때의 「편집기 자산 없음」 분기다 — 아래 `! $jsBuilt` 참조).
-        // `<script src>` 는 Authorization 헤더를 실을 수 없어 JS 는 관리자 인증 경로로 옮길 수 없다 — 그래서
-        // 「내주지 않는다」가 이 통로의 결론이다(2026-12-01 프로젝트 결정). 정의 파일(components.json·lang·editor-spec)은
-        // 관리자 인증 경로가 내주고 편집기가 그쪽으로 폴백한다.
+        // 꺼진 템플릿의 공개 자산 라우트는 허가 없이는 404 다({@see \App\Services\TemplateService::getAssetFilePath()}) —
+        // 아래에서 이 응답에 허가 쿠키를 굽는다.
         $template = $this->templateService->findByIdentifier($identifier);
-        $scriptServable = $template !== null && $template->status === ExtensionStatus::Active->value;
+        $inactive = $template?->status === ExtensionStatus::Inactive->value;
 
         $jsBuilt = file_exists($this->installedTemplatePath($identifier, 'dist/js/components.iife.js'));
         $cssAvailable = file_exists($this->installedTemplatePath($identifier, 'dist/css/components.css'));
-        $jsAvailable = $jsBuilt && $scriptServable;
+        $jsAvailable = $jsBuilt && ($inactive || $template?->status === ExtensionStatus::Active->value);
 
         if (! $jsBuilt) {
             return $this->success(
@@ -122,15 +109,13 @@ class AdminTemplateAssetController extends AdminBaseController
         // 게터는 키 부재 시 재생성하므로 항상 유효 버전이다 (`AssetUrl::staticExtBase` 와 동형).
         $version = ExtensionStaticCacheService::getExtensionCacheVersion();
 
-        return $this->success(
+        $response = $this->success(
             __('templates.messages.editor_assets_retrieved'),
             [
                 'identifier' => $identifier,
-                // 꺼진 템플릿에는 빈 목록 — 그 주소는 반드시 404 라 편집기가 받아도 쓸 수 없다(공개 #167 묶음 D3).
-                // 편집기는 부품 번들 없이도 정의 파일(관리자 인증 경로의 components.json·lang·editor-spec)로
-                // 화면을 그린다. CSS 는 관리자 전용 엔드포인트라 꺼진 템플릿도 그대로 내준다.
+                // 꺼진 템플릿은 정적 게시본이 없고 허가 쿠키가 실리는 자산 라우트로만 받는다
                 'js' => $jsAvailable
-                    ? [AssetUrl::templateAsset($identifier, 'js/components.iife.js', $version)]
+                    ? [AssetUrl::templateAsset($identifier, 'js/components.iife.js', $version, allowStatic: ! $inactive)]
                     : [],
                 // CSS 는 편집기 전용 엔드포인트로 — 다크 셀렉터를 프리뷰 마커로 치환해 서빙
                 // 일반 자산 서빙은 원본.
@@ -142,6 +127,10 @@ class AdminTemplateAssetController extends AdminBaseController
                 'manifest_present' => true,
             ],
         );
+
+        return $inactive
+            ? $response->withCookie($this->previewGrants->editorCookie(request(), $identifier))
+            : $response;
     }
 
     /**

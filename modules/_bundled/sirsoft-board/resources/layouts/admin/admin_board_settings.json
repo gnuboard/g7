@@ -696,7 +696,7 @@
                                     }
                                 },
                                 "props": {
-                                    "className": "board:bg-white board:dark:bg-gray-800 board:flex board:gap-1 board:px-6",
+                                    "className": "board:bg-white board:dark:bg-gray-800 board:flex board:flex-wrap board:gap-1 board:px-6",
                                     "sectionIdPrefix": "",
                                     "enableScrollSpy": true,
                                     "scrollContainerId": "right_content_area",
@@ -749,10 +749,12 @@
                         ]
                     },
                     {
+                        "comment": "저장 요청이 도는 동안 탭 본문을 잠근다(inert) — 응답 처리가 요청을 보낼 때의 폼을 기준으로 다시 쓰여, 그 사이 고친 칸이 조용히 옛값으로 돌아가고 저장 단추도 꺼졌다",
                         "id": "tab_content",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "board-tab-content"
                         },
                         "children": [
@@ -969,17 +971,14 @@
                                                         },
                                                         "onSuccess": [
                                                             {
+                                                                "comment": "저장 뒤 설정(settings)은 다시 받지 않는다 — 도착한 값(initLocal)이 폼을 통째로 덮어, 그 사이 고친 칸이 사라지고 다음 저장이 앞서 저장한 구획을 옛값으로 되돌렸다. 폼은 이미 저장한 값이므로 서버가 저장하며 바꾼 반응 유형(번호·지워진 유형)만 응답에서 옮긴다 — 번호 없이 다시 보내면 서버가 새 유형으로 보고 지웠다 만든다",
                                                                 "handler": "setState",
                                                                 "params": {
                                                                     "target": "local",
                                                                     "isSaving": false,
-                                                                    "hasChanges": false
-                                                                }
-                                                            },
-                                                            {
-                                                                "handler": "refetchDataSource",
-                                                                "params": {
-                                                                    "dataSourceId": "settings"
+                                                                    "hasChanges": false,
+                                                                    "form.basic_defaults.reaction_types": "{{response.data?.basic_defaults?.reaction_types ?? _local.form?.basic_defaults?.reaction_types}}",
+                                                                    "form.basic_defaults.active_reaction_types": "{{response.data?.basic_defaults?.active_reaction_types ?? _local.form?.basic_defaults?.active_reaction_types}}"
                                                                 }
                                                             },
                                                             {

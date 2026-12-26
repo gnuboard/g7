@@ -8,6 +8,7 @@ use App\Repositories\Concerns\FiltersByDateRange;
 use App\Repositories\Concerns\PaginatesWithDeferredJoin;
 use App\Search\KeywordSearch;
 use App\Support\Query\PaginationLimits;
+use App\Support\SecretLinkMasker;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
@@ -103,21 +104,42 @@ class MemberNotificationRepository implements MemberNotificationRepositoryInterf
         $subject = "JSON_UNQUOTE(JSON_EXTRACT({$table}.data, '$.subject'))";
         $body = "JSON_UNQUOTE(JSON_EXTRACT({$table}.data, '$.body'))";
 
+        // 화면에서 가리는 비밀 값(재설정 토큰·결제 링크)은 검색으로도 찾히지 않게 가린 글에서 찾는다
+        [$subjectSql, $subjectBindings] = $this->maskedLike($subject, $needle);
+        [$bodySql, $bodyBindings] = $this->maskedLike($body, $needle);
+
         match ($type) {
             // 수신 회원은 이름과 닉네임을 모두 찾는다 — 화면의 회원 칸이 표시 이름이라 닉네임으로 보이는 회원도 찾을 수 있어야 한다.
             'recipient' => $query->where(fn (Builder $w) => $w
                 ->where('recipient.name', 'like', $needle)
                 ->orWhere('recipient.nickname', 'like', $needle)
                 ->orWhere('recipient.email', 'like', $needle)),
-            'subject' => $query->whereRaw("{$subject} LIKE ?", [$needle]),
-            'body' => $query->whereRaw("{$body} LIKE ?", [$needle]),
+            'subject' => $query->whereRaw($subjectSql, $subjectBindings),
+            'body' => $query->whereRaw($bodySql, $bodyBindings),
             default => $query->where(fn (Builder $w) => $w
                 ->where('recipient.name', 'like', $needle)
                 ->orWhere('recipient.nickname', 'like', $needle)
                 ->orWhere('recipient.email', 'like', $needle)
-                ->orWhereRaw("{$subject} LIKE ?", [$needle])
-                ->orWhereRaw("{$body} LIKE ?", [$needle])),
+                ->orWhereRaw($subjectSql, $subjectBindings)
+                ->orWhereRaw($bodySql, $bodyBindings)),
         };
+    }
+
+    /**
+     * 비밀 값을 가린 글에서 찾는 SQL 조건을 만듭니다.
+     *
+     * 원문에서 찾은 행만 정규식으로 다시 본다 — 검색어가 없는 행에는 정규식 비용이 들지 않는다.
+     *
+     * @param  string  $column  검색할 SQL 식 (이 클래스가 만든 고정 문자열만)
+     * @param  string  $needle  LIKE 검색어 (와일드카드 처리를 마친 값)
+     * @return array{0: string, 1: array<int, string>} SQL 조건과 바인딩
+     */
+    private function maskedLike(string $column, string $needle): array
+    {
+        return [
+            "({$column} LIKE ? AND REGEXP_REPLACE({$column}, ?, ?) LIKE ?)",
+            [$needle, SecretLinkMasker::sqlPattern(), SecretLinkMasker::MASK, $needle],
+        ];
     }
 
     /**

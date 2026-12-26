@@ -32,6 +32,8 @@ effects:
   - bulk_create_logs_per_created_model
   - bulk_create_without_collection_logs_single_entry
   - image_reorder_logs_count_without_loggable
+  - seeded_descriptions_leave_no_placeholder  # 샘플 시더가 만드는 로그의 문구에도 치환자 원문이 남지 않는다
+  - listener_descriptions_leave_no_placeholder  # 기록 문구에 치환자 원문이 남지 않는다
   - option_bulk_change_logs_per_option
   - option_bulk_price_update_records_changes_from_snapshot
   - option_bulk_update_skips_when_nothing_updated
@@ -39,4 +41,5 @@ effects:
   - default_handle_is_noop
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Seeders/ActivityLogDescriptionParamsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/EcommerceAdminActivityLogListenerTest.php

@@ -46,6 +46,15 @@
     "ongoing_warning": "開催中のセールです。削除すると、商品価格はすぐに元に戻ります。",
     "warning": "商品一覧・通知申込も一緒に削除され、元に戻せません。すでに注文された割引の記録は注文に残ります。"
   },
+  "zero_price_modal": {
+    "title": "販売金額0で保存しますか？",
+    "message": "割引後の販売金額が0になる商品が{{count}}個あります。",
+    "message_more": "割引後の販売金額が0になる商品が{{count}}個を超えています。",
+    "more": "ほか{{count}}個",
+    "warning": "セール期間中、お客様はこの商品を無料で注文できます。",
+    "warning_discount": "この割引を受けるお客様は、これらの商品を無料で注文できます。",
+    "confirm": "0で保存"
+  },
   "messages": {
     "created": "タイムセールを登録しました。",
     "updated": "タイムセールを保存しました。",
@@ -145,7 +154,9 @@
       "line_type": "割引方式",
       "line_type_inherit": "基本の方式に従う",
       "bulk_type": "一括割引方式",
-      "bulk_type_keep": "方式を変更しない"
+      "bulk_type_keep": "方式を変更しない",
+      "zero_price_notice": "割引後の販売金額が0です。",
+      "no_discount_notice": "セール価格が販売価格より低くないため、割引は適用されません。"
     },
     "grade_rates": {
       "grade": "ランク",

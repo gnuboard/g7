@@ -1,0 +1,14 @@
+feature: 코어 코드가 부르는 번역 키는 언어 파일에 있다
+
+description: |
+  코어 코드에 글자로 적힌 번역 키와 활동 로그 항목 이름 키를 코드에서 뽑아 한국어·영어 언어 파일과 대조한다.
+  빠진 키는 화면에 번역 키 글자 그대로 나온다.
+
+axes:
+  source: [core_code]
+
+effects:
+  - every_literal_key_is_translated
+
+test_files:
+  - tests/Unit/Lang/CodeTranslationKeysExistTest.php

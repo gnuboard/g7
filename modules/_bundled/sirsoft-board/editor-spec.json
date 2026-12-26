@@ -3084,6 +3084,7 @@
             }
           ],
           "abilities": {
+            "can_search_users": true,
             "can_manage_admins": true,
             "can_change_boards": true
           }

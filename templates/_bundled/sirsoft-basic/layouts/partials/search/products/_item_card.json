@@ -7,7 +7,7 @@
     "type": "composite",
     "name": "ProductCard",
     "props": {
-        "product": "{{product}}",
+        "product": "{{raw:product}}",
         "shopBase": "{{_global.shopBase ?? '/shop'}}"
     }
 }

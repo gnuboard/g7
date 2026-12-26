@@ -14,6 +14,7 @@ import { initCartKeyHandler } from './storageHandlers';
 import { buildSelectedItemFromOption, buildSelectedItemsTotal } from './productOptions';
 import { GUEST_PURCHASE_BLOCK_CODES, GUEST_PURCHASE_LOGIN_MODAL_ID, isGuestCartBlocked, openGuestPurchaseLogin } from '../support/guestPurchase';
 import { setWishlistOverride } from '../support/wishlistOverrides';
+import { requestErrorMessage } from '../support/requestErrorMessage';
 
 const API_BASE = '/api/modules/sirsoft-ecommerce';
 
@@ -107,7 +108,7 @@ async function callApi(target: string, authMode: 'required' | 'optional', params
     ok: false,
     status: error?.status,
     response,
-    message: response?.errors?.message ?? response?.message ?? error?.message ?? '',
+    message: response?.errors?.message ?? response?.message ?? (error ? requestErrorMessage(error, t('common.error_occurred')) : ''),
     pending: response?.error_code === REQUIRED_FIELDS_PENDING || GUEST_PURCHASE_BLOCK_CODES.includes(response?.errors?.code),
   };
 }

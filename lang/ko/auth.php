@@ -37,6 +37,7 @@ return [
     // 휴면은 이미 해제됐다. 그 사실을 알리지 않으면 회원은 로그인이 실패한 줄로만 안다.
     'admin_required_dormancy_restored' => '관리자 권한이 필요합니다. 휴면 상태였던 계정은 해제되었으니 일반 로그인 화면을 이용해 주세요.',
     'unauthenticated' => '인증이 필요합니다.',
+    'unauthorized' => '이 작업을 수행할 권한이 없습니다.',
     'permission_denied' => '해당 권한이 없습니다.',
     'layout_permission_denied' => '레이아웃 접근 권한이 없습니다. (필요 권한: :required_permissions)',
     'layout_guest_permission_denied' => '로그인이 필요한 레이아웃입니다. (필요 권한: :required_permissions)',

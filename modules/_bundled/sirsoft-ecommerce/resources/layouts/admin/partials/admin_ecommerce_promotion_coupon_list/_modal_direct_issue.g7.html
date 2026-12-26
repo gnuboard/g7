@@ -76,7 +76,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button type="button" disabled="{{(_global.directIssueSelectedUsers ?? []).length === 0 || _global.directIssueSubmitting}}" class="ecommerce:flex ecommerce-btn ecommerce-btn-primary">
+      <button :lockRepeatClick="true" type="button" disabled="{{(_global.directIssueSelectedUsers ?? []).length === 0 || _global.directIssueSubmitting}}" class="ecommerce:flex ecommerce-btn ecommerce-btn-primary">
         <on type="click">
           <!-- 발급. 고른 회원이 하나도 없으면 버튼이 잠긴다. 성공하면 창을 닫고 쿠폰 목록을 다시 불러 발급 수를 갱신한다. -->
           <sequence>

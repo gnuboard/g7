@@ -123,7 +123,7 @@
               <span>$t:sirsoft-ecommerce.admin.personal_payment_detail.actions.edit</span>
             </a>
           </span>
-          <button data-ref="cancel_button" data-if="{{personalPayment?.data?.abilities?.can_cancel === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap" disabled="{{_local.isBusy === true}}">
+          <button :lockRepeatClick="true" data-ref="cancel_button" data-if="{{personalPayment?.data?.abilities?.can_cancel === true}}" type="button" class="ecommerce-btn ecommerce-btn-outline ecommerce:whitespace-nowrap" disabled="{{_local.isBusy === true}}">
             <on type="click">
               <!-- 결제 전 취소 — 가상계좌 입금 대기면 서버가 PG 계좌 닫기를 함께 한다. 되돌릴 수 없어 확인을 받는다 -->
               <sequence confirm="$t:sirsoft-ecommerce.admin.personal_payment_detail.confirm.cancel">

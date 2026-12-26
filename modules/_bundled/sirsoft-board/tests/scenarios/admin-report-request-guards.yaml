@@ -8,16 +8,23 @@ description: |
       target_status 는 422, 정상 요청은 200 이다. 신고자 목록 per_page 는 1~100 으로 묶는다.
 
 axes:
-  endpoint: [update_status, status_counts, index, reporters]
-  input: [valid, invalid]
+  endpoint: [update_status, bulk_update_status, status_counts, index, reporters]
+  input: [valid, invalid, same_status_mixed]  # same_status_mixed — 일괄 변경에만 있는 입력(이미 그 상태인 신고가 섞임)
 
 exclusions:
   - { endpoint: index, input: invalid, reason: "목록 조회는 이 변경에서 새로 막는 입력이 없다 — 정상 조회 유지만 잰다" }
+  - { endpoint: bulk_update_status, input: valid, reason: "정상 일괄 변경은 ReportTest 가 잰다" }
+  - { endpoint: bulk_update_status, input: invalid, reason: "잘못된 입력 거절은 ReportTest 가 잰다" }
+  - { endpoint: update_status, input: same_status_mixed, reason: "단건에는 섞인 입력이 없다 — 같은 상태는 invalid 로 잰다" }
+  - { endpoint: status_counts, input: same_status_mixed, reason: "일괄 변경에만 있는 입력" }
+  - { endpoint: index, input: same_status_mixed, reason: "일괄 변경에만 있는 입력" }
+  - { endpoint: reporters, input: same_status_mixed, reason: "일괄 변경에만 있는 입력" }
 
 effects:
   - deleted_report_status_change_rejected_422
   - deleted_report_status_unchanged
   - same_status_transition_rejected_422
+  - bulk_skips_reports_already_in_target_status
   - valid_status_transition_saved
   - status_counts_rejects_missing_or_empty_ids
   - status_counts_rejects_unknown_target_status

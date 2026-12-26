@@ -16,12 +16,17 @@ use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
  * CouponController::issues() Feature 테스트
  *
  * 쿠폰 발급 내역 조회 API 엔드포인트 테스트
-* CouponIssuesListRequest의 Rule::exists(User::class, 'id') 검증
+ * CouponIssuesListRequest의 Rule::exists(User::class, 'id') 검증
  */
 class CouponIssuesListTest extends ModuleTestCase
 {
     protected User $adminUser;
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,14 +40,14 @@ class CouponIssuesListTest extends ModuleTestCase
     /**
      * 테스트용 쿠폰 생성 헬퍼
      *
-     * @param array $attributes 오버라이드할 속성
-     * @return Coupon
+     * @param  array  $attributes  오버라이드할 속성
+     * @return Coupon 만든 값
      */
     private function createCoupon(array $attributes = []): Coupon
     {
         return Coupon::create(array_merge([
             'name' => ['ko' => '테스트 쿠폰', 'en' => 'Test Coupon'],
-            'code' => 'TEST' . uniqid(),
+            'code' => 'TEST'.uniqid(),
             'discount_type' => CouponDiscountType::FIXED->value,
             'discount_value' => 1000,
             'min_order_amount' => 0,
@@ -61,10 +66,10 @@ class CouponIssuesListTest extends ModuleTestCase
     /**
      * 테스트용 쿠폰 발급 내역 생성 헬퍼
      *
-     * @param Coupon $coupon 쿠폰
-     * @param User $user 사용자
-     * @param array $attributes 오버라이드할 속성
-     * @return CouponIssue
+     * @param  Coupon  $coupon  쿠폰
+     * @param  User  $user  사용자
+     * @param  array  $attributes  오버라이드할 속성
+     * @return CouponIssue 만든 값
      */
     private function createCouponIssue(Coupon $coupon, User $user, array $attributes = []): CouponIssue
     {
@@ -82,6 +87,8 @@ class CouponIssuesListTest extends ModuleTestCase
 
     /**
      * 쿠폰 발급 내역 조회 성공 테스트
+     *
+     * @return void 없음
      */
     public function test_issues_returns_paginated_list(): void
     {
@@ -98,6 +105,8 @@ class CouponIssuesListTest extends ModuleTestCase
     /**
      * user_id 필터 검증 - 존재하는 사용자 ID 필터링
      * (Rule::exists(User::class, 'id') 검증)
+     *
+     * @return void 없음
      */
     public function test_issues_filters_by_valid_user_id(): void
     {
@@ -117,6 +126,8 @@ class CouponIssuesListTest extends ModuleTestCase
     /**
      * 존재하지 않는 user_id로 필터링 시 검증 실패 테스트
      * (Rule::exists(User::class, 'id')가 올바르게 동작하는지 검증)
+     *
+     * @return void 없음
      */
     public function test_issues_fails_with_nonexistent_user_id(): void
     {
@@ -131,6 +142,8 @@ class CouponIssuesListTest extends ModuleTestCase
 
     /**
      * status 필터 검증
+     *
+     * @return void 없음
      */
     public function test_issues_filters_by_status(): void
     {
@@ -141,13 +154,42 @@ class CouponIssuesListTest extends ModuleTestCase
         ]);
 
         $response = $this->actingAs($this->adminUser)
-            ->getJson("/api/modules/sirsoft-ecommerce/admin/promotion-coupons/{$coupon->id}/issues?status=" . CouponIssueRecordStatus::AVAILABLE->value);
+            ->getJson("/api/modules/sirsoft-ecommerce/admin/promotion-coupons/{$coupon->id}/issues?status=".CouponIssueRecordStatus::AVAILABLE->value);
 
         $response->assertStatus(200);
     }
 
     /**
+     * 발급 뒤 쿠폰의 유효기간 끝이 앞당겨지면 발급 내역도 그 날짜로 만료를 보인다.
+     *
+     * @scenario case=shortened_period
+     *
+     * @effects issue_list_follows_shortened_coupon_period
+     *
+     * @return void 반환값 없음
+     */
+    public function test_issues_show_expired_when_coupon_period_is_shortened(): void
+    {
+        $coupon = $this->createCoupon(['valid_to' => now()->subDay()]);
+        $this->createCouponIssue($coupon, $this->createUser(), [
+            'status' => CouponIssueRecordStatus::AVAILABLE->value,
+            'expired_at' => now()->addMonth(),
+        ]);
+
+        $row = $this->actingAs($this->adminUser)
+            ->getJson("/api/modules/sirsoft-ecommerce/admin/promotion-coupons/{$coupon->id}/issues")
+            ->assertOk()
+            ->json('data.data.0');
+
+        $this->assertTrue($row['is_expired']);
+        $this->assertFalse($row['is_cancellable']);
+        $this->assertSame(CouponIssueRecordStatus::EXPIRED->label(), $row['status_label']);
+    }
+
+    /**
      * per_page 파라미터 검증 - 범위 초과
+     *
+     * @return void 없음
      */
     public function test_issues_fails_with_invalid_per_page(): void
     {
@@ -164,6 +206,8 @@ class CouponIssuesListTest extends ModuleTestCase
      * 발급 내역 응답에 사용처·취소가능·사용여부 필드가 노출되는지 검증
      *
      * 미사용(available) 발급 건은 is_cancellable=true, is_used=false, order_number=null.
+     *
+     * @return void 없음
      */
     public function test_issues_response_exposes_usage_and_cancellable_fields(): void
     {
@@ -190,6 +234,8 @@ class CouponIssuesListTest extends ModuleTestCase
 
     /**
      * 사용완료(used) 발급 건은 is_cancellable=false, is_used=true
+     *
+     * @return void 없음
      */
     public function test_used_issue_is_not_cancellable(): void
     {
@@ -216,6 +262,8 @@ class CouponIssuesListTest extends ModuleTestCase
 
     /**
      * 미인증 사용자 접근 거부 테스트
+     *
+     * @return void 없음
      */
     public function test_unauthenticated_user_gets_401(): void
     {

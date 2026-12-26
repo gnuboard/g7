@@ -331,7 +331,7 @@
                                                     },
                                                     "props": {
                                                         "role": "group",
-                                                        "aria-label": "{{$localized(label.name)}}",
+                                                        "aria-label": "{{raw:$localized(label.name)}}",
                                                         "className": "ecommerce:grid ecommerce:grid-cols-[2.5rem_minmax(8rem,1fr)_minmax(8rem,1fr)_5rem_7rem_24rem] ecommerce:items-center ecommerce:gap-3 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm"
                                                     },
                                                     "children": [
@@ -389,7 +389,7 @@
                                                                         "size": "md",
                                                                         "customColor": "{{label.color ?? '#6B7280'}}"
                                                                     },
-                                                                    "text": "{{$localized(label.name) ?? ''}}"
+                                                                    "text": "{{raw:$localized(label.name) ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -512,7 +512,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "size": "sm",
-                                                                        "ariaLabel": "{{$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}",
+                                                                        "ariaLabel": "{{raw:$t('sirsoft-ecommerce.admin.product_label.active_row', { name: $localized(label.name) })}}",
                                                                         "checked": "{{label.is_active === true}}",
                                                                         "awaitConfirmation": true,
                                                                         "pending": "{{_local.labelTogglingId === label.id}}",
@@ -573,7 +573,7 @@
                                                                     "name": "Div",
                                                                     "props": {
                                                                         "role": "group",
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.order_group', { name: $localized(label.name) })}}",
                                                                         "className": "ecommerce-btn-group ecommerce:shrink-0"
                                                                     },
                                                                     "children": [
@@ -593,8 +593,8 @@
                                                                             ],
                                                                             "props": {
                                                                                 "type": "button",
-                                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
-                                                                                "title": "{{$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
+                                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
+                                                                                "title": "{{raw:$t('sirsoft-ecommerce.admin.product_label.move_up', { name: $localized(label.name) })}}",
                                                                                 "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                                                 "disabled": "{{!_computed.canUpdateLabel || label._idx === 0}}"
                                                                             },
@@ -625,8 +625,8 @@
                                                                             ],
                                                                             "props": {
                                                                                 "type": "button",
-                                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
-                                                                                "title": "{{$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
+                                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
+                                                                                "title": "{{raw:$t('sirsoft-ecommerce.admin.product_label.move_down', { name: $localized(label.name) })}}",
                                                                                 "className": "ecommerce-btn-group-item ecommerce:px-2 ecommerce:py-1.5 ecommerce:disabled:opacity-40 ecommerce:disabled:cursor-not-allowed",
                                                                                 "disabled": "{{!_computed.canUpdateLabel || label._idx === (_computed.labelRows ?? []).length - 1}}"
                                                                             },
@@ -682,7 +682,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "type": "button",
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.copy_url_row', { name: $localized(label.name) })}}",
                                                                         "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap",
                                                                         "disabled": "{{!label.site_url}}"
                                                                     },
@@ -716,7 +716,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "type": "button",
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.edit_row', { name: $localized(label.name) })}}",
                                                                         "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap",
                                                                         "disabled": "{{!_computed.canUpdateLabel}}"
                                                                     },
@@ -750,7 +750,7 @@
                                                                     ],
                                                                     "props": {
                                                                         "type": "button",
-                                                                        "aria-label": "{{$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}",
+                                                                        "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.product_label.delete_row', { name: $localized(label.name) })}}",
                                                                         "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap ecommerce:text-red-600 ecommerce:border-red-300 ecommerce:hover:bg-red-50 ecommerce:dark:text-red-400 ecommerce:dark:border-red-800 ecommerce:dark:hover:bg-red-900/30",
                                                                         "disabled": "{{product_labels_admin?.data?.abilities?.can_delete !== true}}"
                                                                     },

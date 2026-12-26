@@ -97,6 +97,34 @@ class OrderStatementTest extends ModuleTestCase
     }
 
     /**
+     * 추가옵션이 있는 줄은 옵션 칸에 추가옵션 이름·직접 입력 글·1개당 추가금이 실려 단가 × 수량과 금액의 차이를 읽을 수 있다.
+     *
+     * @scenario case=statement_line_lists_additional_options
+     *
+     * @effects statement_line_lists_additional_options
+     *
+     * @return void 반환값 없음
+     */
+    public function test_statement_line_lists_additional_options(): void
+    {
+        $user = $this->createUser();
+        $order = $this->seedOrder($user);
+        OrderOption::where('order_id', $order->id)->where('quantity', 2)->firstOrFail()->update([
+            'option_value' => ['ko' => '색상: 빨강', 'en' => 'Color: Red'], 'unit_price' => 10000, 'additional_options_total' => 1500, 'subtotal_price' => 23000,
+            'additional_options_snapshot' => [
+                ['additional_option_id' => 1, 'value_id' => 1, 'name' => ['ko' => '각인', 'en' => 'Engrave'], 'price_adjustment' => 1500, 'custom_text' => "생일\n<b>축하</b>"],
+                ['additional_option_id' => 2, 'value_id' => 2, 'name' => ['ko' => '리본', 'en' => 'Ribbon'], 'price_adjustment' => 0],
+            ],
+        ]);
+
+        $line = $this->actingAs($user)->withHeader('Accept-Language', 'ko')
+            ->getJson('/api/modules/sirsoft-ecommerce/user/orders/'.$order->order_number.'/statement')->assertOk()->json('data.lines.0');
+
+        $this->assertSame('색상: 빨강, 각인: 생일 축하 (+1,500), 리본', $line['option_name']);
+        $this->assertEquals(10000, $line['unit_price']);
+    }
+
+    /**
      * 다른 회원이나 조회 토큰 없는 비회원이 거래명세서를 요청하면 404 를 받는지 확인한다.
      *
      * @scenario case=other_member_and_guest_without_token_get_404

@@ -1949,18 +1949,18 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
       if (!editing) return;
       void (async () => {
         const result = await inlineEdit.commit(editing.path, value);
-        // 키 생성으로 노드 text 가 치환된 경우(patchLayout 발생) 이력에 기록.
-        if (result.kind === 'created' && docCtx) {
-          const next = (docCtx.document?.raw?.components as EditorNode[] | undefined) ?? [];
+        // 화면 트리가 바뀐 경우에만 이력에 기록한다. 바뀐 뒤의 트리는 확정 결과가 돌려준다 —
+        // 여기서 `docCtx.document` 를 읽으면 await 전의 문서라 고치기 전 화면이 들어간다.
+        if (result.nextComponents) {
           history.push({
             actionKind: 'inline_text_edit',
             label: 'inline_create_key',
-            snapshot: next,
+            snapshot: result.nextComponents,
           });
         }
       })();
     },
-    [inlineEditing, inlineEdit, docCtx, history],
+    [inlineEditing, inlineEdit, history],
   );
 
   const handleInlineCancel = useCallback((): void => {
@@ -1986,12 +1986,13 @@ export function EditorCanvasOverlay(props: EditorCanvasOverlayProps): React.Reac
       if (!editing) return null;
       const result = await inlineEdit.keyifyChipValue(editing.path, editedKeyValue);
       if (result.kind !== 'created' || !result.translationKey) return null;
-      // node.text 가 param 형태로 치환됨(레이아웃 변경) → 이력에 기록.
-      const next = (docCtx?.document?.raw?.components as EditorNode[] | undefined) ?? [];
-      history.push({ actionKind: 'inline_text_edit', label: 'inline_keyify_chip', snapshot: next });
+      // node.text 가 param 형태로 치환됨(레이아웃 변경) → 바뀐 뒤의 트리를 이력에 기록.
+      if (result.nextComponents) {
+        history.push({ actionKind: 'inline_text_edit', label: 'inline_keyify_chip', snapshot: result.nextComponents });
+      }
       return result.translationKey;
     },
-    [inlineEditing, inlineEdit, docCtx, history],
+    [inlineEditing, inlineEdit, history],
   );
 
   // 인라인 편집 힌트 배지 클릭 → 이 노드의 속성 모달 [번역] 탭 열기.

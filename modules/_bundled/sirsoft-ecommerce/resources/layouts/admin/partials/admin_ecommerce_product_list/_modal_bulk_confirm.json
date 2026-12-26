@@ -160,7 +160,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{product.name}}"
+                                            "text": "{{raw:product.name}}"
                                         },
                                         {
                                             "type": "basic",

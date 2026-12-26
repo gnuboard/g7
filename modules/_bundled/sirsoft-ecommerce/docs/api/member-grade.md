@@ -44,7 +44,7 @@ _단건 응답: `data` 객체의 필드._
 | grade | object | `{"id":1,"name":"일반","rank":1,"badge_color":"#6B7280","bad…` | 지금 등급(`id`·`name`·`badge_color`·`badge_icon_spec`·`benefit_text`·혜택 요약, `earn_bonus_value_formatted`(포인트 표기)·`shipping_benefit_threshold_formatted`(기본 통화 표기)) |
 | grades | array | `[{"id":1,"name":"일반","rank":1,"badge_color":"#6B7280","ba…` | 등급표(초대 전용 등급은 빼되, 본인이 속한 초대 전용 등급은 넣는다) — 행마다 `conditions`·`condition_logic`·`purchase_amount_min_formatted`(구매확정 금액 조건 하한, 기본 통화 표기) |
 | metrics | object | `{"purchase_amount":0,"order_count":0,"review_count":0,"ph…` | 실적 기간·금액·횟수, `purchase_amount_formatted`(기본 통화 표기) |
-| progress | null | `null` | `next_grade`(없으면 null — 최고 등급)·남은 금액·남은 횟수, `remaining_amount_formatted`·`target_amount_formatted`(기본 통화 표기, 금액 조건이 꺼져 있으면 null), `requires_approval`(다음 등급이 승인제면 true — 화면 「관리자 확인 뒤 바뀌어요」) |
+| progress | null | `null` | `next_grade`(없으면 null — 최고 등급)·남은 금액·남은 횟수, `remaining_amount_formatted`·`target_amount_formatted`(기본 통화 표기, 금액 조건이 꺼져 있으면 null)·`target_count`(주문 횟수 조건, 꺼져 있으면 null), `requires_approval`(다음 등급이 승인제면 true — 화면 「관리자 확인 뒤 바뀌어요」) |
 | demotion_forecast | null | `null` | 강등 예고 `{grade, date, requires_approval}` — 정기 산정과 같은 규칙(최소 유지 기간·step 강등·고정)으로 다음 산정일에 내려가면 그 등급. 승인제면 `requires_approval: true`(운영자 승인 뒤 바뀜) |
 | locked | boolean | `false` | 지금 고정 중인지(고정 끝 날짜가 지났으면 false) |
 | pending | boolean | `false` | 운영자 승인을 기다리는 등급 변경이 있는지(화면 「승인 대기」 배지) |
@@ -136,7 +136,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | grade | object | 지금 등급(`id`·`name`·`badge_color`·`badge_icon_spec`·`benefit_text`·혜택 요약, `earn_bonus_value_formatted`(포인트 표기)·`shipping_benefit_threshold_formatted`(기본 통화 표기)) |
 | metrics | object | 실적 기간·금액·횟수, `purchase_amount_formatted`(기본 통화 표기) |
-| progress | object\|null | `next_grade`(없으면 null — 최고 등급)·남은 금액·남은 횟수, `remaining_amount_formatted`·`target_amount_formatted`(기본 통화 표기, 금액 조건이 꺼져 있으면 null), `requires_approval`(다음 등급이 승인제면 true — 화면 「관리자 확인 뒤 바뀌어요」) |
+| progress | object\|null | `next_grade`(없으면 null — 최고 등급)·남은 금액·남은 횟수, `remaining_amount_formatted`·`target_amount_formatted`(기본 통화 표기, 금액 조건이 꺼져 있으면 null)·`target_count`(주문 횟수 조건, 꺼져 있으면 null), `requires_approval`(다음 등급이 승인제면 true — 화면 「관리자 확인 뒤 바뀌어요」) |
 | demotion_forecast | object\|null | 강등 예고 `{grade, date, requires_approval}` — 정기 산정과 같은 규칙(최소 유지 기간·step 강등·고정)으로 다음 산정일에 내려가면 그 등급. 승인제면 `requires_approval: true`(운영자 승인 뒤 바뀜) |
 | locked | boolean | 지금 고정 중인지(고정 끝 날짜가 지났으면 false) |
 | pending | boolean | 운영자 승인을 기다리는 등급 변경이 있는지(화면 「승인 대기」 배지) |

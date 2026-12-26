@@ -4,6 +4,7 @@
     "layout_name": "plugin_settings",
     "extends": "_admin_base",
     "meta": {
+        "leave_guard": "{{_local.settingsChanged === true}}",
         "title": "$t:sirsoft-totp.admin.security.title",
         "description": "$t:sirsoft-totp.admin.security.description"
     },
