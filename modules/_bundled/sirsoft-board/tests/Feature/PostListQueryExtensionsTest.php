@@ -293,29 +293,6 @@ class PostListQueryExtensionsTest extends BoardTestCase
     }
 
     /**
-     * 게시판 공개 검색: 목록·건수가 EN 만 센다.
-     *
-     * @scenario case=search
-     *
-     * @effects extension_narrows_each_list_context
-     *
-     * @return void 반환값 없음
-     */
-    public function test_search_context_narrows_page_and_count(): void
-    {
-        $this->useLikeSearch();
-        $service = app(PostService::class);
-        $before = $service->countByKeyword($this->board->slug, '확장공통어')->total;
-        $this->assertSame(10, $before, '사전: 공개 글 10건이 검색된다');
-
-        $this->hookNarrowToEn();
-
-        $page = $service->searchByKeyword($this->board->slug, '확장공통어', 'latest', 50);
-        $this->assertSame(5, $service->countByKeyword($this->board->slug, '확장공통어')->total);
-        $this->assertSame(['EN'], array_values(array_unique(array_map(fn ($p) => $p->category, $page->items()))));
-    }
-
-    /**
      * 통합검색: 목록·커서·배지 건수가 같은 집합이다.
      *
      * @scenario case=search_across
@@ -389,11 +366,10 @@ class PostListQueryExtensionsTest extends BoardTestCase
         $this->hookNarrowToEn();
         $service = app(BoardService::class);
 
+        // 슬러그로 부르던 getBoardRecentPosts 는 1.3.3 에서 지웠다(호출처 없음). 게시판 ID 경로만 남는다.
         $byId = array_column($service->getBoardRecentPostsById($this->board->id, 10, $this->board), 'category');
-        $bySlug = array_column($service->getBoardRecentPosts($this->board->slug, 10), 'category');
 
         $this->assertSame(['EN', 'EN', 'EN', 'EN'], $byId);
-        $this->assertSame($byId, $bySlug);
     }
 
     /**

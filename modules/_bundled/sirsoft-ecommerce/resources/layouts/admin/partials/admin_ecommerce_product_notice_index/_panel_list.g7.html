@@ -17,7 +17,7 @@
       </div>
     </div>
     <div data-ref="search_area" class="ecommerce:px-4 ecommerce-panel-header">
-      <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.product_notice_template.list.search_placeholder" value="{{query.search || ''}}" class="ecommerce:w-full">
+      <search-bar data-type="composite" placeholder="$t:sirsoft-ecommerce.admin.product_notice_template.list.search_placeholder" value="{{raw:query.search || ''}}" class="ecommerce:w-full" :showButton="true">
         <on type="submit">
           <!-- 검색 — 조건을 URL 에 실어 다시 들어간다. 화면이 다시 뜨면서 무한 스크롤 상태도 처음으로 돌아간다. -->
           <navigate path="/admin/ecommerce/product-notices" :mergeQuery="true">
@@ -91,7 +91,7 @@
                   </switch>
                 </sequence>
               </on>
-              {{$localized(template.name)}}
+              {{raw:$localized(template.name)}}
             </a>
             <div class="ecommerce-flex-center ecommerce:gap-2">
               <span class="ecommerce-text-secondary ecommerce:dark:text-gray-300 ecommerce:px-2 ecommerce:py-0.5 ecommerce:text-xs ecommerce:rounded-full ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700">{{template.fields_count ?? 0}}</span>

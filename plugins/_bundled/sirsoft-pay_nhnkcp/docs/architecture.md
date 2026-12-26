@@ -36,7 +36,8 @@ Listener (RegisterPgProviderListener 등)
 이커머스 내부 클래스(Model 정적 조회·Service·Repository·테이블 이름)는 쓰지 않습니다. 재시도 가능 판정
 (KCP 가 남긴 실패인지, 승인 흔적이 없는지)은 이 플러그인이 하고, 실패 주문을 결제대기로 되돌리는 일은 계약의
 `restoreForRetry` 가 합니다 — 결제완료·부분취소 이력이 있으면 거부하고, 정상 상태 전이(전이 훅·활동 로그)와
-함께 결제 실패 처리가 취소로 바꾼 주문 상품도 주문 대기로 되돌립니다. 주문 meta 의 `nhnkcp_retry_failures`
+함께 결제 실패 처리가 취소로 바꾼 주문 상품도 주문 대기로 되돌립니다. 계약이 고객이 할 일이 있는 사유(쿠폰 사용 불가·
+할인 한도 소진)로 거부하면 그 안내 문구(`InvalidPaymentTransition::customerMessage()`)를 재결제 준비 응답에 그대로 싣습니다. 주문 meta 의 `nhnkcp_retry_failures`
 (최근 5건)·`nhnkcp_retry_count`·`nhnkcp_retry_started_at` 과 결제 meta 의 `retry_count`·`retry_started_at` 은
 종전과 같은 값으로 남습니다.
 
@@ -45,6 +46,35 @@ Listener (RegisterPgProviderListener 등)
 `assertSafeCliValue()`(CLI 인자 안전성)와 `PreventsReplayCallback`(중복 콜백 방지)이
 담당합니다. 일반 CRUD 플러그인의 "Controller → FormRequest → Service → Repository → Model"
 5단 계층과 다른 이유가 여기 있습니다.
+
+**REST API 전환(1.2.0 도입)**: KCP 는 실행파일 없이 HTTPS JSON 으로 승인·취소·거래등록을
+받는 REST API 를 제공하고, 새 구축에는 이쪽을 권장합니다. 1.x 동안은 운영자가 연동 방식을
+고르고(기존 CLI·SOAP 또는 REST), 기존 방식은 2.0.0 에서 제거합니다. REST 쪽 부품은 다음과
+같습니다.
+
+- `RestKcpTransport` — 고정 주소(승인 `gw/enc/v1/payment`, 취소·상태변경 `gw/mod/v1/cancel`, 모바일
+  거래등록 `trade/register.do`)로 JSON 을 보낸다. 형식이 어긋난 요청은 보내기 전에 거절하고, 보낸 뒤
+  HTTP 200 아님·리다이렉트·JSON 아님·결과 코드 형식 위반·연결 실패, 그리고 취소 성공 응답의 거래번호·
+  부분취소 금액(취소 후 남은 금액 = 취소 가능액 − 취소액)이 요청과 맞지 않으면 결과 불명
+  (`KcpResultUnknownException`)으로 다룬다. 상태변경 요청에는 요청 IP(`mod_ip`)를 싣는다.
+- `KcpCredentialService` — 설정에 저장한 서비스 인증서·PKCS8 개인키·비밀번호를 검사하고
+  (누락·비밀번호·RSA·짝·유효기간), 요청의 `kcp_cert_info` 와 취소류 서명
+  `kcp_sign_data`(`site_cd^tno^mod_type`, SHA256withRSA)를 만든다. 개인키는 승인에는 쓰이지
+  않고 취소·환불·에스크로 상태변경에만 쓰인다. 검사 결과와 예외에는 PEM·비밀번호를 담지 않는다.
+  테스트 모드는 `KcpPublicTestCredentials`(KCP 공개 테스트 인증서·개인키, 2031-06-28
+  만료)를 쓴다 — 라이브에는 대체값이 없다. 시스템 점검 요약의 `rest_credentials.source` 가
+  `stored`·`public_test` 로 출처를 알린다.
+- `KcpPayType` — 주문·클레임에 저장된 결제수단을 승인 `pay_type`(PACA·PABK·PAVC·PAMC)으로
+  바꾼다. 브라우저가 보낸 결제수단 값은 쓰지 않는다 — KCP 가 이 값을 결제창에서 인증된
+  수단과 대조하기 때문이다.
+- 승인 site_cd — 에스크로 결제창은 에스크로 site_cd(`escrow_test_site_cd`, 라이브는 일반 site_cd)로
+  인증하므로 승인도 그 site_cd 로 보내야 한다(일반 site_cd 로 보내면 KCP 8014). 콜백의 `site_cd` 는
+  브라우저 값이라 `NhnKcpApiService::resolveApprovalSiteCd()` 가 설정이 정한 에스크로 site_cd·기존 방식
+  테스트 모드의 PAYCO 전용 site_cd(`easy_pay_test_site_cd`, 기본 S6729)와 같을 때만 따르고, 그 밖은 일반
+  site_cd 다. 승인한 값은 주문 결제 meta·클레임 결제 보관 응답의 `site_cd` 로 남아 입금 통보 대조와
+  취소·환급 자격 복원에 쓰인다. 서버 승인이 없는 모바일 평문 가상계좌 발급은 승인키 발급 때 서버가
+  `mobile_vbank_state` 에 남긴 `escrow`·`site_cd` 를 근거로 에스크로 표식과 발급 site_cd 를 정한다.
+  입금 전 에스크로 가상계좌는 STE5 로 닫는다.
 <!-- @intent END -->
 
 ## 디렉토리

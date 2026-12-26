@@ -51,6 +51,12 @@ effects:
   - guest_merge_limit_counts_existing_lines     # 병합 판정에 회원 기존 라인 합산(옵션 분할 우회 차단)
   - guest_merge_reports_clamp_adjustments       # 조용한 클램프 금지 — 조정 내역을 응답으로 전달
   - reorder_skips_items_over_limit_with_reason  # 재주문 초과 항목 skip + 사유, 장바구니 진입 0건
+  - cart_line_quantity_limit_blocks_over_setting  # 장바구니 수량 상한(설정값) 초과 담기·누적 합산 차단(E7)
+  - cart_line_quantity_at_setting_is_accepted   # 상한과 같은 수량은 통과
+  - cart_line_quantity_message_states_setting   # 안내 문구가 실제 상한을 말한다
+  - guest_merge_clamps_to_cart_quantity_setting # 병합은 상한까지 줄이고 내역을 남긴다
+  - change_option_within_limit_is_accepted      # 한도 안의 옵션 변경은 통과
+  - reorder_adds_items_within_limit             # 한도 안의 재주문은 담긴다
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/CartServiceTest.php

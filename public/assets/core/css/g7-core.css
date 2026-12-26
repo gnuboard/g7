@@ -45,15 +45,25 @@ html.g7-shell-ok #g7-shell-stall{display:none}
 .g7-error__button{display:inline-flex;align-items:center;padding:0.75rem 1.5rem;background-color:#2563eb;color:#ffffff;font-weight:500;border-radius:0.375rem;border:none;cursor:pointer;transition:background-color 0.2s}
 .g7-error__button:hover{background-color:#1d4ed8}
 .g7-error__button-icon{margin-right:0.5rem}
+/* 다크 — 템플릿이 선언한 방식을 옮긴 중립 표식을 따른다. 시스템 설정을 바로 보면 사이트와 반대 밝기로 그려진다(공개 #166) */
+.g7-error:is([data-g7-color-scheme="dark"] *){background-color:#111827}
+.g7-error__card:is([data-g7-color-scheme="dark"] *){background-color:#1f2937}
+.g7-error__title:is([data-g7-color-scheme="dark"] *){color:#ffffff}
+.g7-error__message:is([data-g7-color-scheme="dark"] *){color:#d1d5db}
+.g7-error__detail:is([data-g7-color-scheme="dark"] *){color:#9ca3af;background-color:#374151}
+.g7-error__stack:is([data-g7-color-scheme="dark"] *){background-color:#374151}
+.g7-error__stack-title:is([data-g7-color-scheme="dark"] *){color:#e5e7eb}
+.g7-error__stack-trace:is([data-g7-color-scheme="dark"] *){color:#d1d5db}
+/* 엔진이 표식을 달기 전에 난 오류 — 사이트 다크를 알 수 없어 시스템 설정을 본다 */
 @media (prefers-color-scheme: dark){
-.g7-error{background-color:#111827}
-.g7-error__card{background-color:#1f2937}
-.g7-error__title{color:#ffffff}
-.g7-error__message{color:#d1d5db}
-.g7-error__detail{color:#9ca3af;background-color:#374151}
-.g7-error__stack{background-color:#374151}
-.g7-error__stack-title{color:#e5e7eb}
-.g7-error__stack-trace{color:#d1d5db}
+.g7-error:not([data-g7-color-scheme] *){background-color:#111827}
+.g7-error__card:not([data-g7-color-scheme] *){background-color:#1f2937}
+.g7-error__title:not([data-g7-color-scheme] *){color:#ffffff}
+.g7-error__message:not([data-g7-color-scheme] *){color:#d1d5db}
+.g7-error__detail:not([data-g7-color-scheme] *){color:#9ca3af;background-color:#374151}
+.g7-error__stack:not([data-g7-color-scheme] *){background-color:#374151}
+.g7-error__stack-title:not([data-g7-color-scheme] *){color:#e5e7eb}
+.g7-error__stack-trace:not([data-g7-color-scheme] *){color:#d1d5db}
 }
 
 /* ── 레이아웃 로더의 자리표시·오류 UI (LayoutLoader) ────────────────── */

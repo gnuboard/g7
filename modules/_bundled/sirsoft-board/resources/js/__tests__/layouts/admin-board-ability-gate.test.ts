@@ -112,19 +112,38 @@ describe('게시판 환경설정 — 응답 abilities 로 계산하는 잠금 �
 
 describe('게시판 환경설정 SEO 탭', () => {
   /**
-   * 읽기 전용이면 메타 입력 6칸·체크 3칸이 모두 잠긴다.
+   * 읽기 전용이면 메타 입력 8칸(그룹 메인 2칸 포함)·체크 3칸이 모두 잠긴다.
    *
    * @scenario case=seo_tab_read_only
    *
    * @effects seo_inputs_locked_when_read_only
    */
-  it('읽기 전용이면 seo.* 입력 9칸이 모두 disabled', () => {
+  it('읽기 전용이면 seo.* 입력 11칸이 모두 disabled', () => {
     const inputs = collect(seoTab, (n) => typeof n.props?.name === 'string' && n.props.name.startsWith('seo.'));
-    expect(inputs.length).toBe(9);
+    expect(inputs.length).toBe(11);
     for (const input of inputs) {
       expect(evaluate(input.props.disabled, { _computed: { isReadOnly: true } }), input.props.name).toBe(true);
       expect(evaluate(input.props.disabled, { _computed: { isReadOnly: false } }), input.props.name).toBe(false);
     }
+  });
+
+  /**
+   * 그룹 메인 페이지 카드가 메타 제목·설명 두 칸과 다국어 제목·안내를 갖는다.
+   *
+   * @scenario case=seo_tab_read_only
+   *
+   * @effects seo_inputs_locked_when_read_only
+   */
+  it('그룹 메인 페이지 카드에 seo.meta_board_group_title·seo.meta_board_group_description 두 칸이 있다', () => {
+    const card = byId(seoTab, 'board_group_page_card');
+    const fields = collect(card, (n) => typeof n.props?.name === 'string' && n.props.name.startsWith('seo.'));
+    expect(fields.map((f) => [f.name, f.props.name])).toEqual([
+      ['Input', 'seo.meta_board_group_title'],
+      ['Textarea', 'seo.meta_board_group_description'],
+    ]);
+    const text = JSON.stringify(card);
+    expect(text).toContain('$t:sirsoft-board.admin.settings.seo.board_group_page.title');
+    expect(text).toContain('$t:sirsoft-board.admin.settings.seo.board_group_page.title_placeholder');
   });
 
   /**
@@ -161,7 +180,8 @@ describe('게시판 환경설정 일괄 적용 (제품 결정: 환경설정 수�
     // 45 = 40 + 새글 모음·RSS 5개(new_secret_visibility·use_rss·rss_include_content·rss_item_count·rss_content_length)
     // 56 = 45 + 게시판 설정 소항목 11개(기본 7: content_tail·use_signature·use_ip_view·ip_view_mask_octets·ip_view_targets·use_search·allow_post_template_choice,
     //      글 3: reply_order·comment_lock_modify_count·comment_lock_delete_count, 목록 1: use_list_view)
-    expect(boxes.length).toBe(56);
+    // 57 = 56 + 이동·복사 기록 표시(show_relocation_history)
+    expect(boxes.length).toBe(57);
     for (const box of boxes) {
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: false } })).toBe(true);
       expect(evaluate(box.props.disabled, { _computed: { canBulkApply: true } })).toBe(false);
@@ -177,13 +197,14 @@ describe('게시판 환경설정 일괄 적용 (제품 결정: 환경설정 수�
    */
   it('대상 카드·라디오·적용 버튼이 잠기고 이유 문구가 보인다', () => {
     const locked = { _computed: { canBulkApply: false, isReadOnly: false }, boards_list: { data: { data: [{ id: 1 }] } } };
-    for (const id of ['bulk_apply_target_all', 'bulk_apply_target_selected']) {
+    for (const id of ['bulk_apply_target_all', 'bulk_apply_target_selected', 'bulk_apply_target_groups']) {
       const card = byId(bulkApplyTab, id);
       const click = actionsOf(card).find((a: Node) => a.type === 'click');
       expect(evaluate(click.if, locked), id).toBe(false);
     }
     const radios = collect(bulkApplyTab, (n) => n.props?.type === 'radio');
-    expect(radios.length).toBe(2);
+    // 전체·선택·그룹(1.3.3) 세 대상
+    expect(radios.length).toBe(3);
     radios.forEach((r) => expect(evaluate(r.props.disabled, locked)).toBe(true));
     const tagInput = collect(bulkApplyTab, (n) => n.name === 'TagInput')[0];
     expect(evaluate(tagInput.props.disabled, locked)).toBe(true);

@@ -59,7 +59,7 @@ const byId = (tree: any, id: string): Json | undefined => flatten(tree).find((no
 
 /** 표현식({{ }})을 주어진 변수로 계산한다. */
 function evaluate(expression: string, scope: Record<string, unknown>): any {
-  const body = String(expression).replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = String(expression).replace(/^\{\{(?:raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), 'return (' + body + ');')(...Object.values(scope));
 }
@@ -494,8 +494,14 @@ describe('회원 항목 보기 조각 (관리자, 상세)', () => {
     expect(viewRow.id).toBe('field_{{field.key}}');
 
     const value = viewNodes.find((node) => node.id === 'mf_view_value_{{field.key}}')!;
-    expect(evaluate(value.text, { field: { display_value: '직장인' } })).toBe('직장인');
-    expect(evaluate(value.text, { field: { display_value: null } })).toBe('-');
+    const [flag, text] = value.children;
+    expect(evaluate(text.text, { field: { display_value: '직장인' } })).toBe('직장인');
+    expect(evaluate(text.text, { field: { display_value: null } })).toBe('-');
+    // 국가 값은 국기를, 확장이 선택지에 실은 그림은 그 그림을 앞에 그린다. 그 밖의 항목에는 없다
+    expect(evaluate(flag.if, { field: { display_value: '직장인' } })).toBe(false);
+    expect(evaluate(flag.if, { field: { display_country: 'KR' } })).toBe(true);
+    expect(evaluate(flag.props.className, { field: { display_country: 'KR' } })).toBe('fi fi-kr mr-1.5');
+    expect(evaluate(flag.props.className, { field: { display_icon_class: 'shop-flag shop-flag-us' } })).toBe('shop-flag shop-flag-us mr-1.5');
     expect(evaluate(value.if, { field: { renderer: 'file' } })).toBe(false);
     expect(evaluate(value.props.className, { field: { type: 'textarea' } })).toContain('whitespace-pre-line');
     expect(evaluate(value.props.className, { field: { type: 'text' } })).not.toContain('whitespace-pre-line');
@@ -702,8 +708,8 @@ describe('회원 폼과 상세의 항목 데이터소스, 묶음, 구획', () =>
     // 정의 버전은 회원 항목을 그리는 화면이라는 표식이다(없으면 서버가 옛 화면으로 보고 운영자 추가 필수 항목을 건너뛴다).
     const save = flatten(actionsOf(byId(form.slots, 'footer_save_button')!)).find((node) => node.handler === 'apiCall')!;
     const sent = { name: '홍길동', custom_fields: { job: 'dev' } };
-    expect(evaluate(save.params.body, { _local: { form: sent }, memberFields: { data: { fields_version: 'v916' } } })).toEqual({ ...sent, fields_version: 'v916' });
-    expect(evaluate(save.params.body, { _local: { form: sent }, memberFields: undefined })).toEqual(sent);
+    expect(evaluate(save.params.body, { _local: { form: sent }, route: {}, memberFields: { data: { fields_version: 'v916' } } })).toEqual({ ...sent, fields_version: 'v916' });
+    expect(evaluate(save.params.body, { _local: { form: sent }, route: {}, memberFields: undefined })).toEqual(sent);
     // 조각에 넘기는 문맥: 폼 상태 이름은 form, 오류가 글자로 오면 빈 객체
     expect(computed(form, 'memberFieldCtx', { _local: { errors: { name: ['x'] } } })).toEqual({ formKey: 'form', errors: { name: ['x'] }, disabled: false });
     expect(computed(form, 'memberFieldCtx', { _local: { errors: '서버 오류' } }).errors).toEqual({});

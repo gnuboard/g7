@@ -30,6 +30,11 @@ class PageSettingsEditorEndpointsTest extends TestCase
 
     private string $adminToken;
 
+    /**
+     * 레이아웃 편집 권한을 가진 관리자 토큰을 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -54,6 +59,11 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->adminToken = $admin->createToken('admin')->plainTextToken;
     }
 
+    /**
+     * 편집 권한 관리자의 인증 헤더를 돌려줍니다.
+     *
+     * @return array<string, string> 요청 헤더
+     */
     private function authHeaders(): array
     {
         return [
@@ -62,6 +72,11 @@ class PageSettingsEditorEndpointsTest extends TestCase
         ];
     }
 
+    /**
+     * 편집 권한이 없는 사용자의 토큰을 만듭니다.
+     *
+     * @return string Bearer 토큰
+     */
     private function noPermToken(): string
     {
         return User::factory()->create()->createToken('noperm')->plainTextToken;
@@ -69,6 +84,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
 
     // ── SEO 후보 ──
 
+    /**
+     * SEO 후보 엔드포인트가 200 과 후보 목록 모양(page_type·toggle·vars)을 돌려줍니다.
+     *
+     * @effects editor_endpoint_seo_candidates_shape
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_candidates_returns_200_with_candidate_shape(): void
     {
         $response = $this->withHeaders($this->authHeaders())
@@ -85,6 +107,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->assertIsArray($response->json('data.extensions'));
     }
 
+    /**
+     * SEO 후보의 확장 항목이 종류·식별자·이름을 함께 싣습니다.
+     *
+     * @effects editor_endpoint_seo_candidates_extension_identity
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_candidates_extensions_carry_type_id_and_label(): void
     {
         // 확장 SEO 연동 칩(`g7le-seo-extensions`)의 활성 모듈/플러그인 후보 shape.
@@ -108,6 +137,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         }
     }
 
+    /**
+     * 레이아웃 편집 권한이 없으면 SEO 후보 엔드포인트가 403 입니다.
+     *
+     * @effects editor_endpoints_require_edit_permission
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_candidates_requires_edit_permission(): void
     {
         $response = $this->withHeaders([
@@ -120,6 +156,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
 
     // ── OG 미리보기 ──
 
+    /**
+     * OG 미리보기가 키별 출처 cascade 와 확장·페이지 종류 누락 표기를 계산합니다.
+     *
+     * @effects og_preview_cascade_and_missing
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_og_preview_computes_cascade_and_missing(): void
     {
         // extensions/page_type 둘 다 비면 defaultsAvailable=false + missing 표기.
@@ -147,6 +190,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         }
     }
 
+    /**
+     * 레이아웃이 직접 선언한 OG 키는 출처가 layout 이고 덮어씀 표시가 켜집니다.
+     *
+     * @effects og_preview_layout_override_source
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_og_preview_layout_override_source(): void
     {
         // 레이아웃이 og.title 을 직접 선언 → 그 키 source=layout, overriddenByLayout=true.
@@ -162,6 +212,34 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->assertSame('layout', $titleRow['source']);
     }
 
+    /**
+     * OG 제목에 계산하지 못하는 식이 있어도 OG 미리보기는 200 이고 다른 키는 그대로 나갑니다 (공개 #168, 7.2.3).
+     *
+     * 종전에는 같은 식이 평가기 밖으로 예외를 내 HTTP 500 이었다. 식 하나의 오류는 그 값(빈 글자)에만 갇힌다.
+     *
+     * @effects og_preview_survives_failing_expression
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seo_og_preview_survives_failing_expression(): void
+    {
+        $response = $this->withHeaders($this->authHeaders())
+            ->postJson('/api/admin/templates/sirsoft-basic/editor/seo-og-preview', [
+                'seo' => ['enabled' => true, 'og' => ['title' => "{{'a'.repeat(-1)}}", 'description' => '설명은 그대로']],
+            ]);
+
+        $response->assertStatus(200);
+        $description = collect($response->json('data.og'))->firstWhere('key', 'description');
+        $this->assertSame('설명은 그대로', $description['effectiveValue'] ?? null);
+    }
+
+    /**
+     * 레이아웃 편집 권한이 없으면 OG 미리보기가 403 입니다.
+     *
+     * @effects editor_endpoints_require_edit_permission
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_og_preview_requires_edit_permission(): void
     {
         $response = $this->withHeaders([
@@ -172,6 +250,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $response->assertStatus(403);
     }
 
+    /**
+     * OG 미리보기는 seo 입력이 없으면 422 입니다.
+     *
+     * @effects editor_endpoints_validate_required_input
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_og_preview_validates_required_seo(): void
     {
         $response = $this->withHeaders($this->authHeaders())
@@ -182,6 +267,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
 
     // ── 봇 HTML 미리보기 ──
 
+    /**
+     * SEO 비활성 레이아웃의 봇 미리보기는 enabled=false·html=null 입니다.
+     *
+     * @effects bot_preview_endpoint_disabled_returns_null_html
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_bot_preview_disabled_returns_null_html(): void
     {
         // meta.seo.enabled=false → renderFromResolved null → enabled=false.
@@ -198,6 +290,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->assertNull($response->json('data.html'));
     }
 
+    /**
+     * SEO 활성 레이아웃의 봇 미리보기는 봇 HTML 을 돌려줍니다.
+     *
+     * @effects bot_preview_endpoint_enabled_returns_html
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_bot_preview_enabled_returns_html(): void
     {
         $response = $this->withHeaders($this->authHeaders())
@@ -226,6 +325,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->assertStringNotContainsString('charset', $html);
     }
 
+    /**
+     * 봇 미리보기는 layout 입력이 없으면 422 입니다.
+     *
+     * @effects editor_endpoints_validate_required_input
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_bot_preview_validates_required_layout(): void
     {
         $response = $this->withHeaders($this->authHeaders())
@@ -234,6 +340,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $response->assertStatus(422);
     }
 
+    /**
+     * 레이아웃 편집 권한이 없으면 봇 미리보기가 403 입니다.
+     *
+     * @effects editor_endpoints_require_edit_permission
+     *
+     * @return void 반환값 없음
+     */
     public function test_seo_bot_preview_requires_edit_permission(): void
     {
         $response = $this->withHeaders([
@@ -248,6 +361,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
 
     // ── 웹소켓 카탈로그 ──
 
+    /**
+     * 방송 카탈로그가 코어 채널을 포함한 채널 목록을 돌려줍니다.
+     *
+     * @effects broadcast_catalog_lists_core_channels
+     *
+     * @return void 반환값 없음
+     */
     public function test_broadcast_catalog_returns_channels_with_core(): void
     {
         $response = $this->withHeaders($this->authHeaders())
@@ -266,6 +386,13 @@ class PageSettingsEditorEndpointsTest extends TestCase
         $this->assertSame([], $response->json('data.events'));
     }
 
+    /**
+     * 레이아웃 편집 권한이 없으면 방송 카탈로그가 403 입니다.
+     *
+     * @effects editor_endpoints_require_edit_permission
+     *
+     * @return void 반환값 없음
+     */
     public function test_broadcast_catalog_requires_edit_permission(): void
     {
         $response = $this->withHeaders([

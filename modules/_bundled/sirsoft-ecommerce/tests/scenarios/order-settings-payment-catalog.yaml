@@ -37,7 +37,7 @@ effects:
   - order_settings_and_bank_accounts_persist_round_trip
   - all_settings_expose_order_fields_and_bank_accounts
   - public_payment_settings_resolve_bank_name
-  - frontend_settings_exclude_order_settings
+  - frontend_settings_expose_only_guest_switches  # 비회원 구매 스위치 2개만 화면에 나가고 계좌 등은 나가지 않는다
   - stock_deduction_timing_resolved_per_method_with_default
 
 test_files:

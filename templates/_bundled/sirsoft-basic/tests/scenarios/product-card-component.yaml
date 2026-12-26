@@ -7,9 +7,10 @@ description: |
 # axis 의미:
 #   section — 카드에서 확인하는 표시 영역.
 axes:
-  section: [basic, discount, sold_out, new_badge, wishlist, review, link, sales_status, labels, brand, rating, multi_currency, search_highlight]
+  section: [basic, no_image, discount, sold_out, new_badge, wishlist, review, link, sales_status, labels, brand, rating, multi_currency, search_highlight]
 
 effects:
+  - missing_image_shows_placeholder             # 이미지 주소가 없으면 깨진 img 대신 자리 그림을 보인다
   - product_card_renders_core_info             # 카드, 상품명, 가격, 상품 이미지가 보인다
   - discount_badge_and_prices_shown            # 할인 상품은 할인율 뱃지와 원래 가격, 할인된 가격을 보인다
   - sold_out_badge_shown                       # 품절 상품은 품절 뱃지를 보인다
@@ -25,4 +26,5 @@ effects:
   - search_highlight_rendered_as_html          # 검색 하이라이트가 있으면 HTML 로, 없으면 일반 텍스트로 보인다
 
 test_files:
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ProductCard.noImage.test.tsx
   - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ProductCard.test.tsx

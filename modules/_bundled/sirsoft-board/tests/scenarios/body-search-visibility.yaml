@@ -1,0 +1,72 @@
+feature: 볼 수 없는 글의 본문이 검색으로 새지 않는다 (KVE-2026-3719)
+
+description: |
+  응답이 본문을 가려도 검색 결과에 그 글이 나오는지만으로 본문을 한 글자씩 맞혀 볼 수 있다.
+  게시판 목록·내 스크랩·내 반응과 관리자 스크랩·반응 목록이 같은 범위(PostBodySearchScope)로 본문 매칭을 좁힌다.
+  제목 검색과 행 노출은 바뀌지 않고, 내 글·게시판 관리자는 본문으로도 걸린다.
+  게시판 목록의 비밀글 쪽은 board-search-secret-content.yaml 이 잠근다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다.
+axes:
+  case:
+    - board_list_hides_blinded_body
+    - author_matches_own_blinded_body
+    - only_manager_matches_blinded_body
+    - my_scraps_hide_unreadable_body
+    - my_reactions_hide_unreadable_body
+    - my_reactions_match_own_content
+    - admin_scraps_follow_admin_body_permission
+    - admin_reactions_follow_admin_body_permission
+    - scoped_admin_secret_reader_is_not_board_wide
+    - my_reactions_hide_unreadable_excerpt
+    - admin_reactions_hide_unreadable_excerpt
+    - admin_body_scope_reads_boards_once
+    - my_reactions_hide_body_of_unreadable_board
+    - admin_without_board_read_matches_no_body
+    - role_scoped_admin_reader_matches_role_peers_only
+    - board_list_role_read_scope_guest_post
+
+effects:
+  - guest_title_matched_with_role_read_scope
+  - blinded_body_not_matched_in_board_list
+  - blinded_title_still_matched
+  - list_total_matches_rows
+  - own_blinded_body_matched
+  - secret_reader_does_not_match_blinded_body
+  - manager_matches_blinded_body
+  - unreadable_body_not_matched_in_my_scraps
+  - unreadable_title_still_matched_in_my_scraps
+  - manager_matches_body_in_my_scraps
+  - unreadable_body_not_matched_in_my_reactions
+  - unreadable_title_still_matched_in_my_reactions
+  - unreadable_comment_not_matched_in_my_reactions
+  - manager_matches_body_in_my_reactions
+  - own_body_matched_in_my_reactions
+  - post_author_matches_secret_comment_in_my_reactions
+  - post_author_does_not_match_blinded_comment
+  - unreadable_body_not_matched_in_admin_scraps
+  - unreadable_title_still_matched_in_admin_scraps
+  - secret_reader_matches_only_secret_body_in_admin_scraps
+  - manager_matches_body_in_admin_scraps
+  - unreadable_body_not_matched_in_admin_reactions
+  - unreadable_title_still_matched_in_admin_reactions
+  - unreadable_comment_not_matched_in_admin_reactions
+  - secret_reader_matches_only_secret_body_in_admin_reactions
+  - manager_matches_body_in_admin_reactions
+  - scoped_secret_reader_does_not_match_others_secret_body
+  # 2026-12-16 브라우저 실측 — 검색과 무관하게 목록의 댓글 발췌가 볼 수 없는 댓글 본문을 내던 누출
+  - unreadable_comment_excerpt_hidden_in_my_reactions
+  - manager_sees_comment_excerpt_in_my_reactions
+  - unreadable_comment_excerpt_hidden_in_admin_reactions
+  - permitted_admin_sees_comment_excerpt
+  - body_scope_does_not_query_each_board
+  # 글 읽기 권한이 없는 게시판은 공개 글도 본문으로 걸리지 않는다(행·제목 검색은 그대로)
+  - unreadable_board_body_not_matched_in_my_reactions
+  - unreadable_board_title_still_matched_in_my_reactions
+  - unreadable_board_body_not_matched_in_admin_lists
+  - unreadable_board_title_still_matched_in_admin_lists
+  - role_scoped_reader_matches_only_role_peer_body
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/BodySearchVisibilityTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminScrapReactionBodySearchTest.php

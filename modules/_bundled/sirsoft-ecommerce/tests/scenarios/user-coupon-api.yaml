@@ -15,6 +15,7 @@ axes:
   endpoint: [index, available, downloadable, download, checkout]
 
 effects:
+  - coupon_box_follows_shortened_coupon_period     # 받은 뒤 쿠폰 유효기간 끝이 앞당겨지면 쿠폰함도 만료로 본다
   - coupon_box_lists_own_issues                    # 쿠폰함은 내 발급 내역만 싣는다
   - coupon_box_filters_by_status                   # 쿠폰함 상태 필터
   - guest_is_rejected_with_401                     # 비로그인은 401

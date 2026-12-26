@@ -82,7 +82,9 @@
       "all": "All"
     },
     "detail_filter_label": "Detail Search Filter",
-    "category_step": "Category step {{n}}"
+    "category_step": "Category step {{n}}",
+    "label": "Label",
+    "label_all_hint": "With several selected, only products that carry all of them are shown (up to 10)"
   },
   "action": {
     "edit": "Edit",
@@ -108,7 +110,6 @@
   "stock_mismatch_warning": "Stock mismatch with option totals",
   "selected_count": "{count} selected",
   "total_count": "Total {count}",
-  "excel_download": "Excel Download",
   "sort": {
     "latest": "Latest",
     "oldest": "Oldest",
@@ -117,7 +118,8 @@
     "price_asc": "Price Low to High",
     "price_desc": "Price High to Low",
     "stock_asc": "Stock Low to High",
-    "stock_desc": "Stock High to Low"
+    "stock_desc": "Stock High to Low",
+    "views_desc": "Most Viewed"
   },
   "table": {
     "selected_count": "{{count}} selected",
@@ -128,7 +130,8 @@
       "price": "Change Price",
       "price_bulk": "Bulk Change Price",
       "stock_bulk": "Bulk Change Stock",
-      "apply": "Apply Changes"
+      "apply": "Apply Changes",
+      "label": "Labels"
     },
     "sort": {
       "label": "Sort",
@@ -141,7 +144,6 @@
     },
     "per_page": "{{count}} items",
     "per_page_one": "{{count}} item",
-    "excel_download": "Excel Download",
     "column": {
       "image": "Image",
       "product_name": "Product Name",
@@ -154,6 +156,7 @@
       "shipping_policy": "Shipping Policy",
       "created_at": "Created At",
       "updated_at": "Updated At",
+      "view_count": "Views",
       "actions": "Actions",
       "default": "Default",
       "usd": "USD ($)",
@@ -227,7 +230,15 @@
       "unit": "units",
       "options": "Options"
     },
-    "no_data": "No products found"
+    "no_data": "No products found",
+    "phone_inquiry": "Phone inquiry",
+    "memo_mark": "Store memo: {{memo}}",
+    "label_filter": "Filter by the {{name}} label",
+    "grade_badge": {
+      "min_grade": "{{name}} and above",
+      "hidden": "Hidden (grade)",
+      "exclude_discount": "No grade discount"
+    }
   },
   "validation": {
     "selling_price_exceeds_list_price": "Selling price cannot exceed list price"
@@ -250,8 +261,7 @@
       "languages": {
         "ko": "Korean",
         "en": "English"
-      },
-      "add_language": "Add Language"
+      }
     },
     "description_edit": "Edit product information",
     "basic_info": {
@@ -508,9 +518,6 @@
       }
     },
     "modal": {
-      "add_language": {
-        "title": "Add Language"
-      },
       "label_period": {
         "title": "Label Period Settings",
         "description": "Set the display period for the label.",
@@ -604,21 +611,12 @@
       "no_changes": "No items to change.",
       "error_section": "Change failed",
       "options_aggregate": "{{product}} > all {{count}} options",
-      "options_aggregate_one": "{{product}} > {{count}} option"
+      "options_aggregate_one": "{{product}} > {{count}} option",
+      "label_change": "Change labels: {{value}}"
     },
     "bulk_placeholder": {
       "sales_status": "Select Sales Status",
       "display_status": "Select Display Status"
-    },
-    "excel_download": {
-      "title": "Excel Download",
-      "option_search": "Download by search condition",
-      "option_search_desc": "{{count}} products will be downloaded.",
-      "option_search_desc_one": "{{count}} product will be downloaded.",
-      "option_selected": "Download selected only",
-      "option_selected_desc": "Only {{count}} products will be downloaded.",
-      "option_selected_desc_one": "Only {{count}} product will be downloaded.",
-      "download": "Download"
     },
     "common": {
       "cancel": "Cancel",
@@ -679,6 +677,20 @@
       "more_fields": "more fields",
       "info": "Templates can be quickly loaded when entering product notice information.",
       "save_button": "Save Template"
+    },
+    "bulk_label": {
+      "title": "Bulk change labels — {{count}} products",
+      "editor_label": "Bulk label change",
+      "title_one": "Bulk change labels — {{count}} product",
+      "attach": "Attach",
+      "detach": "Detach",
+      "labels": "Labels ({{count}}/{{max}})",
+      "period": "Period",
+      "always": "Always",
+      "overwrite_notice": "Products that already have this label will have their period replaced with this one.",
+      "condition_attach": "Attach {{labels}} ({{period}})",
+      "condition_detach": "Detach {{labels}}",
+      "deferred_notice": "[Change] only sets the condition. It is saved after you press [Apply] in the list and confirm."
     }
   },
   "description": {
@@ -719,7 +731,8 @@
     "bulk_summary_is_active": "Active: {value}",
     "bulk_summary_option_name": "Option Name: {name}",
     "bulk_summary_sku": "SKU: {sku}",
-    "bulk_summary_selected": "Selected"
+    "bulk_summary_selected": "Selected",
+    "bulk_summary_label": "Labels: {value}"
   },
   "buttons": {
     "auto_generate": "Auto Generate",
@@ -788,8 +801,12 @@
     "barcode": "Barcode",
     "hs_code": "HS Code",
     "description": "Description",
-    "short_description": "Short Description",
-    "short_description_hint": "A brief description shown in product lists",
+    "short_description": "Short description",
+    "short_description_hint": "Shown as one line under the product name and in product lists. Leave it blank to hide it.",
+    "manufacturer": "Manufacturer",
+    "origin": "Origin",
+    "model_name": "Model",
+    "maker_origin_model_hint": "Manufacturer, origin and model appear on the product page, and products can be searched by manufacturer and model. They are also included in the product data sent to search engines. Leave blank to hide.",
     "summary_description": "Summary Description",
     "characteristics": "Characteristics",
     "labels": "Labels",
@@ -808,9 +825,19 @@
     "meta_keywords": "SEO Keywords",
     "use_main_image_for_og": "Use main image for OG image",
     "created_at": "Created At",
-    "updated_at": "Updated At"
+    "updated_at": "Updated At",
+    "is_phone_inquiry": "Phone inquiry product",
+    "is_phone_inquiry_hint": "Shown as 'Call for price' instead of a price, and cannot be added to the cart. Customers do not see the selling price.",
+    "seller_email": "Seller email",
+    "seller_email_hint": "Order notifications for this product are sent to this address. Leave it blank to use the seller email of the primary category.",
+    "seller_email_hint_with_category": "Order notifications for this product are sent to this address. Leave it blank to use the primary category address ({{email}}).",
+    "admin_memo": "Store memo",
+    "admin_memo_hint": "Only administrators can see this."
   },
   "placeholders": {
+    "manufacturer": "e.g. Acme Electronics",
+    "origin": "e.g. Korea, China",
+    "model_name": "e.g. GX-100",
     "name": "Enter product name",
     "alternative_name": "Enter English product name",
     "alternative_name_en": "Enter product name in English",
@@ -823,7 +850,7 @@
     "description_en": "Enter detailed description",
     "description_mobile": "Enter mobile description",
     "description_mobile_en": "Enter mobile description",
-    "short_description": "Enter short description",
+    "short_description": "One-line description shown under the product name",
     "summary_description": "Enter summary description",
     "common_info": "Select common info",
     "notice_template": "Select notice template",
@@ -831,7 +858,8 @@
     "meta_description": "Enter SEO description",
     "meta_keywords": "Enter SEO keywords",
     "select_roles": "Select allowed roles",
-    "search_roles": "Search roles..."
+    "search_roles": "Search roles...",
+    "admin_memo": "Write anything you want to note about this product"
   },
   "options": {
     "use_options": "Use Options",
@@ -1066,6 +1094,7 @@
   },
   "common_info": {
     "use_default": "Use default product common info",
+    "use_default_hint": "When on, this product follows the default common info — changing the default in Common Info also changes it here.",
     "badge_default": "Default",
     "none": "None",
     "empty": "No common info",
@@ -1169,6 +1198,8 @@
     "unassign": "Unassign",
     "delete": "Delete Label",
     "no_period": "No period set",
+    "period_scheduled": "Scheduled",
+    "period_ended": "Ended",
     "modal_title": "Label Settings",
     "modal_title_create": "Create Label",
     "modal_title_edit": "Edit Label",
@@ -1207,7 +1238,8 @@
       "preset_14d": "14 Days",
       "preset_30d": "30 Days",
       "preset_permanent": "Permanent"
-    }
+    },
+    "inactive": "off"
   },
   "roles": {
     "system": "System Roles",
@@ -1239,5 +1271,33 @@
     "shipping_policies": "You do not have permission to view shipping policies, so no policy can be selected. If you save without choosing one, the policy already assigned is kept, or the default shipping policy applies if none is assigned.",
     "product_labels": "You do not have permission to view product labels, so no label can be selected.",
     "roles": "You do not have permission to load the member role list, so no role can be selected."
+  },
+  "related_products": {
+    "title": "Manual related products ({{count}}/20)",
+    "find": "Find products",
+    "empty": "No manually chosen related products. Automatically chosen products are shown.",
+    "mutual": "Link both ways",
+    "mutual_row": "Link {{name}} both ways",
+    "hidden_from_users": "Suspended or hidden — not shown to customers",
+    "move_up": "Move {{name}} up",
+    "move_down": "Move {{name}} down",
+    "remove": "Remove {{name}}",
+    "remove_short": "Remove",
+    "help": "Manually chosen products come first. The remaining slots follow Settings > Product display \"Related product fill\". \"Link both ways\" also adds this product to the other product."
+  },
+  "grade_restriction": {
+    "min_grade": "Purchasable Grade",
+    "none": "No restriction",
+    "min_grade_hint": "Only members of the selected grade or higher can buy. Leave empty to allow everyone.",
+    "forbidden": "You do not have permission to view member grades, so a grade cannot be selected.",
+    "mode": "For lower grades",
+    "visible_locked": "Show but block purchase",
+    "hidden": "Hide",
+    "visible_locked_hint": "Shown in lists and detail, but adding to cart and buying are blocked with a \"Available from grade X\" notice.",
+    "hidden_hint": "Hidden from lists, search and exhibitions for lower grades and guests. Opening the product URL shows a notice instead of the price."
+  },
+  "grade_discount": {
+    "exclude": "Exclude from grade discounts",
+    "exclude_hint": "When on, this product does not receive member grade discounts. Time sale and exhibition discounts still apply."
   }
 }

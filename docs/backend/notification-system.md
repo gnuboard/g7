@@ -178,6 +178,8 @@ NotificationSyncHelper::syncDefinition() — DB upsert
   컨텍스트는 `['extension_type' => 'core'|'module'|'plugin', 'extension_identifier' => 식별자]`.
 - 문자·알림톡처럼 채널을 제공하는 확장은 도메인 이름을 모른 채 이 훅 하나에 답해 회원 대상 정의에 자기 채널 template 을
   더합니다. 도메인별 `seed.{id}.notifications.translations` 는 언어팩 병합 전용이라 채널 확장이 구독하지 않습니다.
+- 수신자가 이메일 주소뿐인 정의(전화번호가 없는 비회원 수신자 — 판매자 주문 알림 등)는 `'mail_only' => true` 를 선언합니다.
+  채널 확장은 이 정의에 문자·알림톡 template 을 더하지 않습니다(비즈뿌리오 1.2.3+).
 - 훅이 더한 template 은 시딩 주체가 자기 선언처럼 저장하므로 `cleanupStaleTemplates` 에서 지워지지 않습니다.
 - 리스너가 빈 목록이나 배열이 아닌 값을 돌려주면 원본으로 시딩합니다(소유자 정의 전량 삭제 방어). 소유자 필드는
   시딩 주체가 다시 채우므로 리스너가 바꿀 수 없습니다.
@@ -406,6 +408,26 @@ HookManager::addFilter('core.notification.filter_member_variable_keys', function
 - 메일·사이트 알림의 제목·본문·`click_url`, 사이트 알림에 저장되는 `data`, 확장 채널 필터(`to_{채널}`)로 넘어가는 `data` 가 모두 같은 값을 씁니다.
 - 키가 로케일 모양(`ko`, `en`, `ja`, `zh-CN` …)이고 값이 문자열·숫자인 배열만 언어별 값으로 봅니다. 그 밖의 배열은 치환하지 않고 `{key}` 를 그대로 둡니다.
 - 문자열·숫자 변수는 종전과 같습니다.
+
+### 메일 본문의 변수 이스케이프 (7.2.3)
+
+메일 본문은 HTML 입니다. 7.2.2 까지는 치환이 값을 그대로 끼워 넣어, 고객이 주문자 이름·주소·문의 내용에 적은 태그(`<a href=…>`·`<img>`·`<div style=…>`)가 메일에서 링크·이미지·서식으로 해석됐습니다. 7.2.3 부터 **메일 본문**에 넣는 변수 값은 `e()` 로 이스케이프합니다 — 메일에는 고객이 친 글자가 그대로 보입니다.
+
+- 이스케이프는 메일 본문 치환(`GenericNotification::toMail`, 발송 기록의 본문)에만 걸립니다. 제목(메일 머리글)·사이트 알림·문자·알림톡·확장 채널로 넘기는 `data` 는 HTML 이 아니라 그대로입니다.
+- **일부러 HTML 을 넣는 변수**(표·링크 문단·`nl2br` 결과)는 값을 `Illuminate\Support\HtmlString` 으로 감쌉니다. 감싼 값은 이스케이프하지 않고 그대로 들어가므로, 그 안의 사용자 글은 감싸는 쪽이 `e()` 로 이스케이프해야 합니다.
+
+```php
+use Illuminate\Support\HtmlString;
+
+'data' => [
+    'customer_name' => $order->getOrdererName(),            // 글자 — 메일에서 이스케이프된다
+    'message' => new HtmlString(nl2br(e($message))),         // HTML — 안의 글은 직접 e()
+],
+```
+
+- `HtmlString` 값은 사이트 알림의 저장 `data`·확장 채널 `data` 로 넘어갈 때 글자(HTML 원문)로 바뀝니다(JSON 으로 저장 가능). 여러 수신자로 나눠 큐로 보낼 때도 표시가 지켜집니다(`HookArgumentSerializer`).
+- 옛 코어(7.2.2 이하)는 `HtmlString` 을 글자로 바꿔 그대로 넣으므로, 확장이 감싸 두면 옛 코어와 새 코어에서 같은 메일이 됩니다. 반대로 이미 `e()` 로 이스케이프한 글자를 감싸지 않고 넘기면 7.2.3 에서 두 번 이스케이프되어 `&amp;lt;` 가 보입니다.
+- 블록 HTML 자리표시자의 문단 걷기(`<p>{notice_sections}</p>`)는 `HtmlString` 값에만 일어납니다 — 이스케이프한 글자에는 블록 태그가 없습니다.
 
 ### 알림 변수의 번역 문구 (7.1.5)
 
@@ -1026,15 +1048,15 @@ GenericNotification의 `__call()`이 `toFcm()` 호출을 `{hookPrefix}.notificat
 
 ## 비회원(게스트) 알림 발송
 
-user_id 없는 비회원(주문자 이메일/이름만 보유)도 회원과 동일한 발송 경로로 알림(이메일)을 받습니다. 비회원을 위한 별도 발송 흐름을 만들지 않고, **1급 수신자 값 객체**로 승격하여 기존 파이프라인을 그대로 탑니다.
+user_id 없는 비회원(주문자 이메일/이름만 보유)도 회원과 동일한 발송 경로로 알림(이메일)을 받습니다. 7.2.3 부터는 이메일 없이 휴대폰만 있는 비회원도 수신자가 되어 문자·알림톡을 받습니다 — 아래 [휴대폰만 있는 비회원](#휴대폰만-있는-비회원-723). 비회원을 위한 별도 발송 흐름을 만들지 않고, **1급 수신자 값 객체**로 승격하여 기존 파이프라인을 그대로 탑니다.
 
 ### 핵심 구성
 
 | 구성 | 위치 | 역할 |
 |------|------|------|
-| `GuestNotifiable` | `app/Notifications/GuestNotifiable.php` | 비회원 1급 수신자. Laravel `Notifiable` 트레잇 + `HasLocalePreference` 구현 (User 와 동일 계약). email/name/locale 보유 |
+| `GuestNotifiable` | `app/Notifications/GuestNotifiable.php` | 비회원 1급 수신자. Laravel `Notifiable` 트레잇 + `HasLocalePreference` 구현 (User 와 동일 계약). email/name/locale/phone 보유 — 생성자 `(?string $email, ?string $name = null, ?string $locale = null, ?string $phone = null)`, phone 은 4번째 인자(7.2.3) |
 | `GuestRecipientInterface` | `app/Contracts/Notifications/GuestRecipientInterface.php` | 게스트 판별 코어 계약 (`isGuest()`). 게이트가 구체 타입(User) 검사 대신 이 계약 사용 |
-| 표준 context 키 `guest_recipient` | `{email, name, locale}` | resolver 의 `trigger_user` 규칙이 user_id 없을 때 이 키로 GuestNotifiable 생성 |
+| 표준 context 키 `guest_recipient` | `{email, phone, name, locale}` | resolver 의 `trigger_user` 규칙이 user_id 없을 때 이 키로 GuestNotifiable 생성. `phone` 은 7.2.3 부터 읽는다(선택) |
 | 표준 data 키 `GenericNotification::RECIPIENT_PHONE_KEY` | `'_recipient_phone'` | 수신자 객체에 전화번호가 없을 때 도메인이 extract_data 의 data 에 싣는 수신 번호. 문자·알림톡 채널은 이 키만 읽는다(번호 없으면 키 생략) |
 | 예약 data 키 `GenericNotification::MARKETING_KEY` | `'_marketing'` | 광고성 메일 표시(7.2.2). 회원 수신자에게만 수신거부 헤더와 본문 안내가 붙는다 — [광고성 메일과 원클릭 수신거부](#광고성-메일과-원클릭-수신거부-722) |
 
@@ -1048,6 +1070,7 @@ user_id 없는 비회원(주문자 이메일/이름만 보유)도 회원과 동�
     'trigger_user_id' => null,                    // 비회원이므로 null
     'guest_recipient' => [                         // 코어 표준 키
         'email' => $ordererEmail,
+        'phone' => $ordererPhone,                 // 선택 (7.2.3) — 이메일이 없어도 휴대폰이 있으면 수신자가 된다
         'name' => $ordererName,
         'locale' => $ordererLocale,               // 없으면 null → app locale 폴백
     ],
@@ -1056,7 +1079,7 @@ user_id 없는 비회원(주문자 이메일/이름만 보유)도 회원과 동�
 
 - `trigger_user_id` 가 있으면 User, 없고 `guest_recipient` 가 있으면 GuestNotifiable 을 수신자로 반환합니다.
 - **삭제 회원은 폴백하지 않습니다.** `trigger_user_id` 가 있는데 그 계정이 삭제되어 없으면 `guest_recipient` 가 함께 실려 있어도 그 주소(주문서 연락처 등)로 대신 보내지 않고 0명이 되며, 발송 이력에 `notification.skipped.member_account_missing` 사유로 남습니다. 탈퇴 회원(행은 남고 연락처가 익명화됨)은 그 회원 자신으로 해석되어 알림함(`database`)은 받고 바깥 채널만 건너뜁니다(`withdrawn_recipient`). 두 판정은 `NotificationWithdrawnRecipientPolicy` 한 곳이 소유합니다 — 수신자 해석과 발송 루프가 같은 객체를 씁니다.
-- 중복 제거 키는 네임스페이스 분리: 회원 `user:{id}` / 비회원 `guest:{이메일 해시}` — null-id 게스트가 하나로 뭉개지지 않습니다.
+- 중복 제거 키는 네임스페이스 분리: 회원 `user:{id}` / 비회원 `guest:{이메일 해시}`, 이메일 없는 비회원 `guest:phone:{휴대폰 해시}` — null-id 게스트가 하나로 뭉개지지 않습니다.
 - `exclude_trigger_user` 는 회원(user_id) 기준이라 게스트 수신자를 깨뜨리지 않습니다.
 
 ### 채널 메타의 화면 표시 키 (hidden_tab · tab_channels · tab_label_key · hidden_template_editor)
@@ -1132,6 +1155,21 @@ via()
 ```
 
 게스트 + database → 게이트 제외 → 발송 안 됨. database 가 차단되므로 `notifications` morph 테이블에 null-id 행이 생기지 않습니다.
+
+### 휴대폰만 있는 비회원 (7.2.3)
+
+`GuestNotifiable::fromContext()` 는 이메일(형식이 맞는 것)과 휴대폰(숫자만 남겨 9~15자리, `GuestNotifiable::normalizePhone()`) 중 **하나만 있어도** 수신자를 만듭니다. 형식이 틀린 이메일은 버리고 휴대폰만으로 만듭니다. 종전에는 이메일이 없으면 수신자를 만들지 않아 문자·알림톡까지 나가지 않았습니다.
+
+| 상황 | 결과 | 발송 이력 사유 |
+| --- | --- | --- |
+| 이메일 없음 + 휴대폰 있음 | 메일 채널만 건너뛰고(`routeNotificationForMail()` 이 null, `GenericNotification` 이 메일을 「건너뜀」으로 기록) 문자·알림톡은 그 휴대폰으로 보낸다 | `notification.channel_guest_email_empty` |
+| 이메일·휴대폰 모두 없음 (`guest_recipient` 에 `phone` 키를 실은 경우) | 수신자 0명 — 보내지 않음 | `notification.skipped.guest_contact_empty` |
+| 이메일 없음 (`phone` 키를 싣지 않는 종전 확장) | 수신자 0명 — 보내지 않음 | `notification.skipped.guest_email_empty` (종전과 같음) |
+
+- 사유 분기는 `NotificationHookListener` 가 `guest_recipient` 에 `phone` 키가 **있는지**로 가릅니다 — 휴대폰을 싣는 확장은 둘 다 없을 때만 0명이 되므로 `guest_contact_empty`, 종전 확장은 `guest_email_empty` 를 그대로 받습니다.
+- `GuestNotifiable::hasEmail()` 이 메일 채널 판정의 단일 진입점입니다. `toContext()` 는 `phone` 을 함께 돌려줍니다(큐 직렬화 복원).
+- 문자·알림톡 채널 드라이버는 비회원이면 알림 data 의 `GenericNotification::RECIPIENT_PHONE_KEY` 를 먼저 읽고, 없으면 `GuestNotifiable->phone` 으로 넘어가도록 구현합니다(번들 `sirsoft-message_bizppurio`). 그래서 도메인은 `guest_recipient.phone` 만 실어도 됩니다.
+- 이 경로를 처음 쓰는 도메인은 이커머스 개인결제입니다(받는 사람 휴대폰 필수·이메일 선택).
 
 ## 수신자 분할 발송과 중복 방지 (공개 #139)
 

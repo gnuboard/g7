@@ -22,10 +22,12 @@ axes:
     - matches_name_only   # 이름에만 있는 단어
     - matches_desc_only   # 설명에만 있는 단어
     - matches_creator     # 등록자 name/email
+    - punctuated          # 붙임표·밑줄이 든 낱말
 
 effects:
   - name_field_excludes_description_match   # name 선택 + 설명 단어 → 0건(핵심)
   - description_field_excludes_name_match   # description 선택 + 이름 단어 → 0건(핵심)
+  - all_search_keeps_punctuated_keyword_literal   # 붙임표가 든 검색어는 all 에서도 글자 그대로 좁힌다
   - all_field_matches_both                  # all → name/description 둘 다 매칭
   - created_by_field_matches_creator        # created_by → creator 매칭
 

@@ -43,6 +43,7 @@ effects:
   - diagnostics_sources_and_filters
   - diagnostics_values_wait_for_response
   - stats_values_wait_for_response
+  - admin_tables_pass_rows_untranslated
   - settings_limit_waits_for_providers
   - stats_period_in_query
   - stats_period_pressed_state

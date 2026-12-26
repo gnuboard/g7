@@ -75,7 +75,8 @@
                                                 "form": null,
                                                 "errors": null,
                                                 "isSaving": false,
-                                                "showPreview": false
+                                                "showPreview": false,
+                                                "contentMediaTempKey": "{{$uuid()}}"
                                             }
                                         },
                                         {
@@ -159,7 +160,8 @@
                                                     "params": {
                                                         "target": "local",
                                                         "form": null,
-                                                        "isSaving": false
+                                                        "isSaving": false,
+                                                        "contentMediaTempKey": "{{$uuid()}}"
                                                     }
                                                 },
                                                 {
@@ -211,6 +213,7 @@
                                 }
                             ],
                             "props": {
+                                "lockRepeatClick": true,
                                 "type": "button",
                                 "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm",
                                 "disabled": "{{_local.isSaving || (_global.panelMode === 'edit' && _global.selectedItem?.abilities?.can_update !== true)}}"
@@ -336,7 +339,7 @@
                                     "props": {
                                         "name": "content",
                                         "multilingual": true,
-                                        "value": "{{_local.form?.content ?? ''}}",
+                                        "value": "{{raw:_local.form?.content ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.common_info.form.placeholder_html",
                                         "rows": 10,
                                         "disabled": "{{_global.panelMode === 'edit' && _global.selectedItem?.abilities?.can_update !== true}}",

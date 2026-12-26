@@ -1,0 +1,181 @@
+{
+    "comment": "상품 라벨 삭제 확인 창. 목록의 [삭제] 가 대상(`_global.productLabelDeleteTarget` = {id, name, products_count})을 담고 연다.\n  상품에 붙어 있는 라벨은 서버가 지우지 않는다(400) — 그때는 사유와 [상품 보기](그 라벨로 거른 상품 목록)를 보이고\n  [삭제] 를 거둔다. 상품 목록에서 체크한 뒤 [라벨] → 떼기로 떼면 지울 수 있다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Product Label Delete Confirm Modal"
+    },
+    "id": "product_label_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.product_label.delete_modal.title",
+        "size": "sm",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-outline",
+                    "disabled": "{{_global.productLabelDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.productLabelDeleteError ? $t('common.close') : $t('common.cancel')}}"
+                    }
+                ]
+            },
+            {
+                "id": "product_label_delete_confirm",
+                "type": "basic",
+                "name": "Button",
+                "if": "{{!_global.productLabelDeleteError}}",
+                "actions": [
+                    {
+                        "comment": "삭제 실행 — 거부되면 창을 닫지 않고 사유를 남긴다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "productLabelDeleting": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/product-labels/{{_global.productLabelDeleteTarget?.id}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "productLabelDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "product_labels_admin"
+                                        }
+                                    }
+                                ],
+                                "onError": {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "productLabelDeleting": false,
+                                        "productLabelDeleteError": "{{error.message}}"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-danger",
+                    "disabled": "{{_global.productLabelDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.delete"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.product_label.delete_modal.message|name={{_global.productLabelDeleteTarget?.name ?? ''}}"
+                },
+                {
+                    "id": "product_label_delete_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.productLabelDeleteError}}",
+                    "props": {
+                        "role": "alert",
+                        "className": "ecommerce:rounded-lg ecommerce:border ecommerce:border-red-200 ecommerce:dark:border-red-800 ecommerce:bg-red-50 ecommerce:dark:bg-red-900/20 ecommerce:px-4 ecommerce:py-3 ecommerce:text-sm ecommerce:text-red-700 ecommerce:dark:text-red-300"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{_global.productLabelDeleteError}}"
+                        },
+                        {
+                            "id": "product_label_view_products",
+                            "type": "basic",
+                            "name": "A",
+                            "if": "{{(_global.productLabelDeleteTarget?.products_count ?? 0) > 0}}",
+                            "actions": [
+                                {
+                                    "comment": "그 라벨이 붙은 상품 목록으로 — 창을 먼저 닫는다",
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "closeModal"
+                                        },
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "/admin/ecommerce/products",
+                                                "query": {
+                                                    "label_id": "{{_global.productLabelDeleteTarget?.id}}"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "href": "/admin/ecommerce/products?label_id={{_global.productLabelDeleteTarget?.id}}",
+                                "className": "ecommerce:ml-1 ecommerce:font-semibold ecommerce:underline"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.product_label.delete_modal.view_products"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -2,6 +2,7 @@
 
 namespace App\Helpers;
 
+use App\Extension\HookManager;
 use App\Models\Permission;
 use App\Models\User;
 use App\Providers\AuthServiceProvider;
@@ -120,6 +121,10 @@ class PermissionHelper
      *
      * 비회원은 필터 없이 지나간다 — 비회원은 권한 범위를 가질 수 없다(7.1.1). 보유 여부는 호출 전에 판정한다.
      *
+     * 「본인만」 범위는 `core.permission.filter_self_scope_query` 필터로 넓힐 수 있다(7.2.3). 리스너는 「본인 소유」 조건과
+     * 같은 괄호 묶음 안에서 받으므로 `orWhere…` 로 더한 조건이 바깥의 다른 조건을 풀지 않는다. 행 단위 판정
+     * (`checkScopeAccess`)은 짝 필터 `core.permission.filter_self_scope_access` 가 넓힌다 — 둘을 함께 걸어야 목록과 상세가 어긋나지 않는다.
+     *
      * @param  Builder  $query  Eloquent 쿼리 빌더
      * @param  string  $permission  권한 식별자
      * @param  User|null  $user  사용자 (null이면 현재 인증 사용자)
@@ -146,7 +151,12 @@ class PermissionHelper
         }
 
         if ($effectiveScope === 'self') {
-            $query->where($ownerKey, $user->id);
+            $query->where(function (Builder $scoped) use ($ownerKey, $user, $permission): void {
+                $scoped->where($ownerKey, $user->id);
+                // 확장이 「본인만」 범위를 넓힌다(예: 쇼핑몰 분류 담당자의 담당 분류 상품) — 더한 조건은 이 묶음 안에만 든다.
+                // 빌더를 제자리에서 고쳐야 하므로 큐로 가지 않는 필터로 발화한다(돌려준 값은 쓰지 않는다)
+                HookManager::applyFilters('core.permission.filter_self_scope_query', $scoped, $permission, $user);
+            });
         } elseif ($effectiveScope === 'role') {
             $myRoleIds = $user->roles()->pluck('roles.id');
             $query->whereIn($ownerKey, function ($sub) use ($myRoleIds) {
@@ -195,7 +205,12 @@ class PermissionHelper
         $resourceOwnerId = $model->{$ownerKey};
 
         if ($effectiveScope === 'self') {
-            return $resourceOwnerId !== null && (int) $resourceOwnerId === (int) $user->id;
+            if ($resourceOwnerId !== null && (int) $resourceOwnerId === (int) $user->id) {
+                return true;
+            }
+
+            // 목록 범위를 넓힌 확장이 행 단위 판정도 같은 기준으로 넓힌다(`core.permission.filter_self_scope_query` 의 짝)
+            return HookManager::applyFilters('core.permission.filter_self_scope_access', false, $model, $permission, $user) === true;
         }
 
         if ($effectiveScope === 'role') {

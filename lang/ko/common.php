@@ -28,6 +28,9 @@ return [
     'unknown' => '알 수 없음',
 
     // 공통 에러 메시지
+    // 안내 명령의 실행 파일이 `php` 그대로일 때 붙이는 꼬리표 (PhpBinaryResolver::artisanCommandNote)
+    'php_binary_note' => '(php 는 이 서버의 PHP 8.2+ 경로로 바꿔 실행하세요)',
+
     'errors' => [
         'github_url_empty' => 'GitHub URL이 비어있습니다.',
         'github_url_invalid' => '유효하지 않은 GitHub URL 형식입니다.',
@@ -38,6 +41,9 @@ return [
         'zip_file_not_found' => 'ZIP 파일을 찾을 수 없습니다.',
         'archive_php_extension_missing' => '압축을 풀려면 서버에 PHP 확장 :extensions 이(가) 필요합니다. 서버 관리자에게 설치를 요청하세요.',
         'zip_open_failed' => 'ZIP 파일을 열 수 없습니다.',
+        'disk_space_insufficient' => '공간이 부족합니다 — 필요 약 :required, 여유 :free. 정리할 수 있는 임시 파일: :reclaimable. 먼저 확인: :command',
+        'zip_write_failed' => '압축을 푸는 중 파일을 쓰지 못했습니다 (:path): :error',
+        'file_write_failed' => '파일을 쓰지 못했습니다 (:path): :error',
     ],
 
     // 공통 검증 에러 라벨
@@ -208,8 +214,11 @@ return [
                 'legacy_browser_log' => '레거시 브라우저 로그',
                 'carried_class_files' => '확장 교체가 남긴 옛 클래스 파일',
             ],
-            'group_count' => ':label: :count건',
+            'group_count' => ':label: :count건 (:size)',
             'dry_run_total' => '삭제 대상 합계 :count건 (dry-run — 실제 삭제 없음)',
+            'dry_run_total_bytes' => '정리하면 생기는 공간: 약 :size (dry-run — 실제 삭제 없음)',
+            'done_total_bytes' => '정리한 공간: 약 :size',
+            'latest_core_backup' => '보존 중인 최신 코어 백업: :path (:size) — 업데이트가 정상이면 직접 지워도 됩니다.',
             'done' => '합계 :count건이 삭제되었습니다. (임시 보존일: :days일, 백업 보존일: :backup_days일)',
         ],
         'g7_bench' => [
@@ -362,6 +371,59 @@ return [
             'user_not_found' => '--user 에 해당하는 회원이 없습니다: :user',
         ],
         // `core:check-updates` 명령 출력
+        // core:doctor — 코어 업데이트 전 서버 진단 (7.2.3)
+        'core_doctor' => [
+            'items' => [
+                'php' => 'PHP',
+                'signature' => '서명 확인',
+                'update' => '업데이트 확인',
+                'disk' => '공간',
+                'writable' => '쓰기 권한',
+                'layout' => '배치',
+                'last_failure' => '마지막 실패',
+            ],
+            'yes' => '있음',
+            'no' => '없음',
+            'on' => '켜짐',
+            'off' => '꺼짐',
+            'php' => [
+                'summary' => ':path (:version, :sapi)',
+                'child' => '자식 프로세스 실행 파일: :path',
+                'configured' => '.env PHP_BINARY: :value (판 :version)',
+                'auto' => '자동',
+                'mismatch' => '.env PHP_BINARY 의 판이 지금 실행 중인 PHP 와 계열이 다릅니다 — 자식 프로세스가 다른 PHP 로 뜹니다.',
+            ],
+            'signature' => [
+                'sodium' => 'sodium 확장: :state',
+                'block_unsigned' => '미서명 패키지 차단: :state',
+            ],
+            'update' => [
+                'summary' => '현재 :current · 최신 :latest',
+                'signed' => '최신 배포본 서명 파일: :state',
+                'check_failed' => 'GitHub 에서 최신 판을 확인하지 못했습니다',
+            ],
+            'disk' => [
+                'summary' => '여유 :free · 업데이트 필요 약 :required (:source)',
+                'source_budget' => '사이트 용량 예산 기준',
+                'source_disk' => '디스크 여유 공간 기준',
+                'reclaimable' => '정리할 수 있는 임시 파일: :size',
+            ],
+            'writable' => [
+                'ok' => '쓰기 가능 (:count곳 확인)',
+                'blocked' => '쓸 수 없는 경로 :count곳 — 파일 소유자나 권한을 확인하세요',
+            ],
+            'layout' => [
+                'summary' => '앱 루트 :path',
+                'base_path' => '진입 파일이 앱 루트 밖(G7_BASE_PATH): :state',
+            ],
+            'last_failure' => [
+                'none' => '실패 기록 없음',
+                'found' => ':path (:at)',
+            ],
+            'next_steps' => '다음에 할 일:',
+            'result_ok' => '업데이트를 막는 항목이 없습니다.',
+            'result_blocked' => '업데이트를 막는 항목이 있습니다 — 위 ❌ 항목을 먼저 해결하세요.',
+        ],
         'core_check_updates' => [
             'checking' => '코어 업데이트를 확인 중...',
             'current_version' => '현재 버전: :version',
@@ -369,7 +431,7 @@ return [
             'failed' => '업데이트 확인 실패: :error',
             'unknown_error' => '알 수 없는 오류',
             'update_available' => '새로운 업데이트가 있습니다!',
-            'update_hint' => '업데이트하려면: php artisan core:update',
+            'update_hint' => '업데이트하려면: :command',
             'up_to_date' => '현재 최신 버전입니다.',
         ],
         // `core:build` 명령 출력
@@ -403,10 +465,10 @@ return [
             'direction' => '운영 레이아웃을 검수 서버로 복사합니다(운영 → 검수 서버). 검수 서버에서 고친 레이아웃을 운영으로 올리는 명령이 아닙니다.',
             'discard_summary' => '지워질 검수 서버 편집본: 운영과 다른 레이아웃 :layouts건 · 조각 :extensions건 · 검수 서버 버전 기록 :versions건',
             'live_refused' => '운영 서버(G7_RUNTIME_ROLE=live)에서는 실행하지 않습니다 — 검수 서버에서만 씁니다.',
-            'tables_missing' => '검수용 레이아웃 테이블이 없습니다 — 먼저 php artisan migrate 를 실행하세요.',
+            'tables_missing' => '검수용 레이아웃 테이블이 없습니다 — 먼저 :command 를 실행하세요.',
             'confirm_question' => '검수 서버의 레이아웃 편집본을 지우고 운영 레이아웃으로 다시 채울까요?',
             'confirm_unavailable' => '확인에 답할 수 없는 실행이라 시작하지 않았습니다.',
-            'confirm_hint' => '확인 없이 진행하려면 --yes 를 붙여 다시 실행하세요. 예: php artisan stage-layouts:reset-from-live --yes',
+            'confirm_hint' => '확인 없이 진행하려면 --yes 를 붙여 다시 실행하세요. 예: :command',
             'aborted' => '취소했습니다.',
             'copied' => '복사: 레이아웃 :layouts건 · 조각 :extensions건',
             'checksum_ok' => '운영 테이블과 본문·원본 해시가 같습니다.',
@@ -423,7 +485,7 @@ return [
             'stage_refused' => '검수 서버(G7_RUNTIME_ROLE=stage)에서는 실행하지 않습니다 — 운영 서버에서 실행하세요.',
             'direction' => '방향: 이 서버의 번들 파일 → 이 서버의 활성 폴더·이 서버의 레이아웃 표.',
             'not_copy' => '검수 서버에서 가져오는 것은 없습니다 — 검수 서버에서 고친 레이아웃·설정은 운영으로 옮겨지지 않습니다.',
-            'core_first' => '코어가 바뀌었으면 이 명령 전에 이 운영 서버에서 php artisan core:update 를 먼저 실행하세요.',
+            'core_first' => '코어가 바뀌었으면 이 명령 전에 이 운영 서버에서 :command 를 먼저 실행하세요.',
             'steps_header' => '단계 (실패한 단계에서 멈춤):',
             'step' => [
                 'files' => '파일 맞추기 (extension:reset-files-from-bundled — 모듈·플러그인·템플릿·언어팩, 새 판 기본 설정 병합 포함)',
@@ -433,7 +495,7 @@ return [
             'dry_run_notice' => '미리보기 — 각 단계를 미리보기로 실행합니다. 레이아웃 미리보기는 지금 활성 폴더를 읽으므로 1단계가 바꿀 파일은 반영되지 않습니다.',
             'confirm_question' => '이 서버의 파일·레이아웃을 번들 파일 기준으로 맞추고 미뤄 둔 정리를 실행할까요?',
             'confirm_unavailable' => '확인에 답할 수 없는 실행이라 시작하지 않았습니다.',
-            'confirm_hint' => '확인 없이 진행하려면 --yes 를 붙여 다시 실행하세요. 예: php artisan stage:apply-to-live --yes',
+            'confirm_hint' => '확인 없이 진행하려면 --yes 를 붙여 다시 실행하세요. 예: :command',
             'aborted' => '취소했습니다.',
             'col_step' => '단계',
             'col_status' => '상태',
@@ -452,7 +514,7 @@ return [
             'done' => '운영 서버 마무리를 끝냈습니다.',
             'dry_run_done' => '미리보기를 끝냈습니다 — 아무것도 바꾸지 않았습니다.',
             'stopped' => '「:step」 단계에서 멈췄습니다 — 뒤 단계는 실행하지 않았습니다.',
-            'cleanup_failed_hint' => '파일 맞추기를 먼저 끝냈는지 확인하세요(이 서버의 파일 판이 공유 DB 판과 같아야 합니다). 확인한 뒤 php artisan extension:apply-deferred-cleanup 을 다시 실행하세요.',
+            'cleanup_failed_hint' => '파일 맞추기를 먼저 끝냈는지 확인하세요(이 서버의 파일 판이 공유 DB 판과 같아야 합니다). 확인한 뒤 :command 을 다시 실행하세요.',
         ],
         'runtime_role' => [
             'invalid' => 'G7_RUNTIME_ROLE 값이 올바르지 않습니다: :role (live|stage)',
@@ -513,7 +575,7 @@ return [
             'backup_not_found' => '지정된 백업 디렉토리가 존재하지 않습니다: :path',
             'manifest_missing' => '_new_files_manifest.json 부재 — 보수적 진단 모드로 진행합니다.',
             'manifest_missing_detail' => 'manifest 가 없으면 신 파일 vs 사용자 추가 파일을 정확히 구분할 수 없습니다.',
-            'manifest_missing_hint' => 'beta.5 이전 사용자: beta.6 업그레이드 스텝이 manifest 를 사후 작성하므로 먼저 `php artisan core:execute-upgrade-steps --from=<버전> --to=7.0.0-beta.6 --force` 를 실행한 뒤 본 커맨드를 재실행하는 것을 권장합니다.',
+            'manifest_missing_hint' => 'beta.5 이전 사용자: beta.6 업그레이드 스텝이 manifest 를 사후 작성하므로 먼저 `:command --from=<버전> --to=7.0.0-beta.6 --force` 를 실행한 뒤 본 커맨드를 재실행하는 것을 권장합니다.',
             'no_candidates' => '잔존 후보 없음 — 활성 디렉토리가 정상 상태입니다.',
             'candidates' => '잔존 후보: 파일 :files개, 디렉토리 :dirs개',
             'candidate_file' => '파일: :path',
@@ -525,7 +587,7 @@ return [
             'confirm_prune' => '위 후보를 활성 디렉토리에서 정리하시겠습니까?',
             'cancelled' => '취소되었습니다.',
             'confirm_unavailable' => '확인 질문에 답할 수 없는 실행(터미널 없음 또는 --no-interaction)이라 잔존 파일을 정리하지 않았습니다. (파일은 지워지지 않았습니다)',
-            'confirm_unavailable_hint' => '서버 터미널에서 php artisan hotfix:rollback-stale-files --prune 을 실행하고 질문에 답하거나, cron, CI, 원격 명령처럼 확인 없이 정리해야 하면 --yes 를 함께 붙여 다시 실행하세요. 예: php artisan hotfix:rollback-stale-files --prune --yes. --prune 없이 실행하면 진단만 합니다.',
+            'confirm_unavailable_hint' => '서버 터미널에서 :command 을 실행하고 질문에 답하거나, cron, CI, 원격 명령처럼 확인 없이 정리해야 하면 --yes 를 함께 붙여 다시 실행하세요. 예: :command2. --prune 없이 실행하면 진단만 합니다.',
             'done' => '정리 완료: 파일 :files개, 디렉토리 :dirs개 제거. 보호 :protected건, symlink skip :symlinks건, 실패 :failed건.',
             'log_path' => '로그: :path',
         ],

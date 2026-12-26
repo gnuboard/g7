@@ -1,0 +1,61 @@
+<!-- 개인결제 한 건 카드 — 마이페이지 「개인결제」 탭 목록과 주문 상세 「추가 결제」 칸이 같은 조각을 쓴다(두 벌로 두면 단추 규칙이 한쪽만 낡는다).
+     반복 변수 `pp` 하나만 읽는다 — 회원·비회원을 스스로 판단하지 않는다. 단추는 상태로 갈린다: 결제 대기 [결제하기] · 입금 대기 [입금 안내 보기](둘 다 결제 링크 화면) ·
+     결제 완료·부분 환불 [영수증](결제사 영수증 주소가 있을 때만). 별도 상세 화면은 없다(S19) — 결제 링크 화면이 곧 상세다. -->
+<partial description="개인결제 한 건 카드 (마이페이지 개인결제 탭 · 주문 상세 추가 결제 공용)">
+  <div data-ref="pp_row_{{pp.payment_number}}" class="card-plain p-5">
+    <responsive on="portable" class="card-plain p-4"/>
+    <!-- 머리 줄 — 요청일·번호 · 상태 배지 -->
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2 min-w-0 text-xs text-muted">
+        <span class="whitespace-nowrap">{{pp.created_at | date}}</span>
+        <span class="min-w-0 truncate">{{pp.payment_number ?? ''}}</span>
+      </div>
+      <span class="shrink-0">
+        <class-map base="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap max-w-32 truncate" key="{{pp.status_variant}}" default="bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+          <variant when="success">bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400</variant>
+          <variant when="warning">bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400</variant>
+          <variant when="info">bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400</variant>
+          <variant when="primary">bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300</variant>
+          <variant when="secondary">bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300</variant>
+        </class-map>
+        {{pp.status_label ?? ''}}
+      </span>
+    </div>
+    <!-- 내용 · 금액 -->
+    <div class="flex items-start justify-between gap-3">
+      <p class="min-w-0 text-sm font-medium text-gray-900 dark:text-white wrap-anywhere">{{raw:pp.title ?? ''}}</p>
+      <span class="shrink-0 text-base font-bold text-gray-900 dark:text-white whitespace-nowrap">{{pp.amount_formatted ?? ''}}</span>
+    </div>
+    <!-- 기한(결제 대기·입금 대기) · 결제일(결제 완료 뒤) · 결제수단 -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-muted">
+      <span data-ref="pp_row_due_{{pp.payment_number}}" data-if="{{['pending', 'waiting_deposit'].includes(pp.status) &amp;&amp; !!pp.expires_at}}">$t:mypage.personal_payments.due|date={{pp.expires_at | datetime}}</span>
+      <span data-if="{{!!pp.paid_at}}">$t:mypage.personal_payments.paid_at|date={{pp.paid_at | datetime}}</span>
+      <span data-if="{{!!pp.payment_method_label}}" class="wrap-anywhere">{{pp.payment_method_label ?? ''}}</span>
+    </div>
+    <!-- 마일리지 사용·적립 — 둘 중 하나라도 있을 때만 -->
+    <p data-ref="pp_row_mileage_{{pp.payment_number}}" data-if="{{Number(pp.mileage_used ?? 0) &gt; 0 || Number(pp.mileage_earned ?? 0) &gt; 0}}" class="mt-1 text-xs text-green-700 dark:text-green-400">{{[Number(pp.mileage_used ?? 0) &gt; 0 ? $t('mypage.personal_payments.mileage_used', { amount: Number(pp.mileage_used ?? 0).toLocaleString() }) : '', Number(pp.mileage_earned ?? 0) &gt; 0 ? $t('mypage.personal_payments.mileage_earned', { amount: Number(pp.mileage_earned ?? 0).toLocaleString() }) : ''].filter(v => v !== '').join(' · ')}}</p>
+    <!-- 환불액 — 부분 환불·환불 완료 -->
+    <p data-if="{{Number(pp.refunded_amount ?? 0) &gt; 0}}" class="mt-1 text-xs text-red-600 dark:text-red-400">$t:mypage.personal_payments.refunded|amount={{Number(pp.refunded_amount ?? 0).toLocaleString()}}</p>
+    <!-- 단추 -->
+    <div data-if="{{(['pending', 'waiting_deposit'].includes(pp.status) &amp;&amp; !!pp.link_url) || (['paid', 'partial_refunded'].includes(pp.status) &amp;&amp; !!pp.receipt_url)}}" class="flex justify-end gap-2 mt-3">
+      <a data-ref="pp_row_pay_{{pp.payment_number}}" data-if="{{pp.status === 'pending' &amp;&amp; !!pp.link_url}}" href="{{pp.link_url}}" class="inline-flex items-center justify-center px-4 py-2 text-sm btn-primary rounded-lg font-medium cursor-pointer">
+        <on type="click">
+          <!-- audit:allow layout-list-context-navigate-merge-query 결제 링크 화면으로 — 목록을 떠나 결제하는 화면이라 목록의 쪽·필터를 물려주지 않는다 -->
+          <navigate path="{{pp.link_url}}"/>
+        </on>
+        $t:mypage.personal_payments.pay
+      </a>
+      <a data-ref="pp_row_deposit_{{pp.payment_number}}" data-if="{{pp.status === 'waiting_deposit' &amp;&amp; !!pp.link_url}}" href="{{pp.link_url}}" class="inline-flex items-center justify-center px-4 py-2 text-sm btn btn-outline cursor-pointer">
+        <on type="click">
+          <!-- audit:allow layout-list-context-navigate-merge-query 입금 안내(결제 링크 화면)로 — 목록을 떠나는 이동이다 -->
+          <navigate path="{{pp.link_url}}"/>
+        </on>
+        $t:mypage.personal_payments.deposit_guide
+      </a>
+      <a data-ref="pp_row_receipt_{{pp.payment_number}}" data-if="{{['paid', 'partial_refunded'].includes(pp.status) &amp;&amp; !!pp.receipt_url}}" href="{{pp.receipt_url}}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1 px-4 py-2 text-sm btn btn-outline cursor-pointer">
+        <icon name="receipt" class="text-sm"/>
+        <span>$t:mypage.personal_payments.receipt</span>
+      </a>
+    </div>
+  </div>
+</partial>

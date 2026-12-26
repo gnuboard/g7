@@ -73,14 +73,37 @@ export function getDefaultTheme(): ThemeMode {
 }
 
 /**
+ * 저장된 모드를 읽는다 — 없거나 모르는 값이면 기본 모드.
+ *
+ * @returns 첫 화면에 쓸 테마 모드
+ */
+function getInitialTheme(): ThemeMode {
+  const savedTheme = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
+
+  return savedTheme && VALID_THEMES.includes(savedTheme) ? savedTheme : getDefaultTheme();
+}
+
+/**
+ * 번들이 실릴 때 저장된 테마를 먼저 입힌다.
+ *
+ * 레이아웃의 `initTheme` 은 레이아웃을 받은 뒤에야 돌아, 그 전에 엔진이 그리는 받는 중 덮개와 오류 화면이 밝게 번쩍였다.
+ */
+export function applyInitialTheme(): void {
+  try {
+    applyTheme(getInitialTheme());
+  } catch (error) {
+    logger.warn('Failed to apply the saved theme before the first paint:', error);
+  }
+}
+
+/**
  * 저장된 테마를 로드하여 적용합니다.
  *
  * 템플릿 초기화 시 호출되어 localStorage에 저장된 테마를 즉시 적용합니다.
  */
 export function initTheme(): void {
   try {
-    const savedTheme = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    const theme = savedTheme && VALID_THEMES.includes(savedTheme) ? savedTheme : getDefaultTheme();
+    const theme = getInitialTheme();
     applyTheme(theme);
     // _global.theme에 저장하여 Segmented Control 활성 상태 반영
     try {

@@ -195,7 +195,7 @@ describe('D9 — 마이페이지 결제 통화: 회원정보 통합저장 (확�
       const row = flatten(fieldViewPartial).find((n) => n.iteration?.item_var === 'field')!;
       const drawn = engineExpression(row.iteration.source, { memberFieldGroup: groups[0] }) as Node[];
       expect(drawn.map((field) => field.display_value)).toEqual(['원 (KRW)', '대한민국']);
-      expect(flatten(row).some((n) => n.text === "{{field.display_value || '-'}}")).toBe(true);
+      expect(flatten(row).some((n) => n.text === "{{raw:field.display_value || '-'}}")).toBe(true);
 
       // 설치 게이트: 이커머스가 없거나 꺼져 있으면 계약에 항목이 없어 묶음이 없고, 카드도 돌지 않는다
       expect(extensionGroups(viewLayout, withoutEcommerce)).toEqual([]);

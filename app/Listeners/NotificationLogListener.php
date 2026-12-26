@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Notifications\Identity\IdentityNotificationType;
 use App\Services\NotificationLogService;
+use App\Support\SecretLinkMasker;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -155,27 +156,34 @@ class NotificationLogListener implements HookListenerInterface
     }
 
     /**
-     * 본인인증 알림의 인증번호·검증 링크를 발송 로그에서 가립니다.
+     * 본인인증 알림의 인증번호·검증 링크와 비밀번호 재설정 링크를 발송 로그에서 가립니다.
      *
      * 본인인증 알림(category=identity)은 인증번호와 검증 링크(토큰 포함) 자체가 인증 수단이다 —
      * 관리자 발송 로그 화면에 평문으로 남으면 로그를 볼 수 있는 사람이 남의 인증을 대신 완료할 수 있다.
      * 렌더된 제목·본문에서 민감 변수의 실제 값(빈 값 제외)을 `******` 로 바꿔 기록한다.
+     * 비밀번호 재설정 링크도 같다. 그 밖의 알림은 주소에 실린 토큰·서명 값만 가린다({@see SecretLinkMasker}).
      * 훅 컨텍스트 원본은 건드리지 않는다 — 같은 훅을 구독해 직접 기록하는 확장은 스스로 가려야 한다.
      *
      * @param  string|null  $text  렌더된 제목 또는 본문
      * @param  array  $context  NotificationDispatcher 컨텍스트 (category, data 포함)
-     * @return string|null 가린 문자열 (본인인증 알림이 아니면 원문 그대로)
+     * @return string|null 가린 문자열 (비밀 값이 없으면 원문 그대로)
      */
     private function maskSensitive(?string $text, array $context): ?string
     {
-        if ($text === null || $text === '' || ($context['category'] ?? null) !== IdentityNotificationType::CATEGORY) {
+        if ($text === null || $text === '') {
             return $text;
         }
+
+        $sensitiveKeys = match (true) {
+            ($context['category'] ?? null) === IdentityNotificationType::CATEGORY => IdentityNotificationType::sensitiveVariables(),
+            ($context['notification_type'] ?? null) === 'reset_password' => ['action_url'],
+            default => [],
+        };
 
         $data = is_array($context['data'] ?? null) ? $context['data'] : [];
         $secrets = [];
 
-        foreach (IdentityNotificationType::sensitiveVariables() as $key) {
+        foreach ($sensitiveKeys as $key) {
             $value = $data[$key] ?? null;
 
             if (is_scalar($value) && (string) $value !== '') {
@@ -186,14 +194,14 @@ class NotificationLogListener implements HookListenerInterface
         }
 
         if ($secrets === []) {
-            return $text;
+            return SecretLinkMasker::mask($text);
         }
 
         // 긴 값부터 바꿔 짧은 값(인증번호)이 링크 일부를 먼저 망가뜨리지 않게 한다.
         $secrets = array_values(array_unique($secrets));
         usort($secrets, static fn (string $a, string $b) => strlen($b) <=> strlen($a));
 
-        return str_replace($secrets, '******', $text);
+        return SecretLinkMasker::mask(str_replace($secrets, SecretLinkMasker::MASK, $text));
     }
 
     /**

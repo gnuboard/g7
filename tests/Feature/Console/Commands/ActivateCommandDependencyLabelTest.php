@@ -9,6 +9,7 @@ use App\Extension\TemplateManager;
 use App\Models\Module;
 use App\Models\Plugin;
 use App\Models\Template;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
 use Tests\TestCase;
@@ -97,7 +98,7 @@ class ActivateCommandDependencyLabelTest extends TestCase
         });
 
         $this->artisan('template:activate', ['identifier' => 'test-dep152-adm'])
-            ->expectsOutputToContain('php artisan template:activate sirsoft-admin_basic')
+            ->expectsOutputToContain(PhpBinaryResolver::artisanCommand('template:activate sirsoft-admin_basic'))
             ->assertExitCode(1);
     }
 

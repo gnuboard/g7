@@ -108,6 +108,12 @@ effects:
   - detail_scrap_state_not_inherited_by_sibling
   # K2 실측(2026-10-06) — 게시판 삭제 스크랩 표시·좁은 화면 검색 줄·창 버튼 커서·일괄 버튼 문구
   - mypage_list_board_deleted_row_shows_board_deleted_flag
+  # 2026-12-16 KVE-2026-3719 — 본문을 볼 수 없는 글은 담을 수 없고, 이미 담은 글은 해제할 수 있다
+  - scrap_rejected_when_body_unreadable
+  - scrap_allowed_when_body_readable
+  - locked_scrap_can_be_removed
+  - locked_scrap_body_search_gives_no_oracle
+  - detail_button_hidden_when_body_unreadable
   - mypage_list_search_input_shrinks_on_narrow_screen
   - mypage_scrap_modal_buttons_show_pointer
   - mypage_scrap_bulk_button_says_remove

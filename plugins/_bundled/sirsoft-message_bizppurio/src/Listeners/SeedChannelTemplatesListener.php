@@ -33,7 +33,9 @@ use App\Contracts\Extension\HookListenerInterface;
  * 형태가 다른 배열(키가 type 인 연관 배열)이 와도 각 정의 값에 동일하게 증강하고 키/순서는 보존한다.
  *
  * 증강 대상 = 회원(사용자) 대상 알림(결정 E). 관리자 전용(수신자가 role:admin 뿐인) 알림은
- * 문자/알림톡 대상이 아니므로 건너뛴다. 기본 body 는 그 알림의 database 채널 body(짧은 평문)를
+ * 문자/알림톡 대상이 아니므로 건너뛴다. 정의가 `mail_only => true` 를 선언한 알림(수신자가 이메일 주소뿐이라
+ * 전화번호가 없는 알림 — 이커머스 판매자 주문 알림 등)도 건너뛴다. 메일 본문에서 만든 문자 문구는
+ * 「본 메일은…」을 그대로 담아 어색하고, 받을 번호도 없다. 기본 body 는 그 알림의 database 채널 body(짧은 평문)를
  * 재활용하고, 없으면 mail body 의 HTML 을 제거해 만든다.
  *
  * 알림톡 템플릿 개편 이후에도 이 시딩은 존치한다. 발송 본문의 SSoT 는 bizppurio_templates 로 옮겨졌지만
@@ -96,7 +98,7 @@ class SeedChannelTemplatesListener implements HookListenerInterface
     public function augment(array $definitions, array $context = []): array
     {
         foreach ($definitions as $key => $definition) {
-            if (! is_array($definition) || ! $this->isMemberFacing($definition)) {
+            if (! is_array($definition) || ($definition['mail_only'] ?? false) === true || ! $this->isMemberFacing($definition)) {
                 continue;
             }
 

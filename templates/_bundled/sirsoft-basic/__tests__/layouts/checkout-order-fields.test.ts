@@ -30,7 +30,7 @@ const engine = new DataBindingEngine();
 /** 식({{ }})을 식 엔진으로 계산한다 */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /** 주문서 레이아웃의 계산값 전부를 엔진의 평가기로 계산한다. 풀지 못한 식이 있으면 실패다. */
@@ -115,6 +115,7 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
         orderer_email: { enabled: true, required: true },
         address_detail: { enabled: true, required: true },
         shipping_memo: { enabled: true, required: false },
+        desired_delivery_date: { enabled: false, required: false, min_date: '', max_date: '' },
         orderer: [],
         shipping: [],
       });
@@ -125,6 +126,7 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
         orderer_email: { enabled: true, required: false },
         address_detail: { enabled: true, required: true },
         shipping_memo: { enabled: true, required: false },
+        desired_delivery_date: { enabled: false, required: false, min_date: '', max_date: '' },
         orderer: [],
         shipping: [],
       });
@@ -626,7 +628,7 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
         expect(evaluate(line.iteration.source, without)).toEqual([]);
         const [label, value] = line.children as Node[];
         expect(label.text).toBe('{{extraField.label}}:');
-        expect(value.text).toBe('{{extraField.display_value}}');
+        expect(value.text).toBe('{{raw:extraField.display_value}}');
         for (const part of [label, value]) {
           expect(part.props.className).toMatch(/dark:text-/);
           expect(part.props.className).toContain('break-words');
@@ -634,5 +636,15 @@ describe('주문서 — 운영자 설정을 따르는 항목', () => {
       }
       expect(collect(ordererBlock).some((node) => node.text === '$t:shop.checkout_fields.orderer_extra')).toBe(true);
     });
+  });
+});
+
+describe('결제 실패 안내 — 주소로 들어온 문구', () => {
+  // @scenario case=payment_failure
+  // @effects payment_failure_message_is_raw
+  it('주소의 message 를 옮긴 문구를 raw: 로 묶는다', () => {
+    const values = [...JSON.stringify(checkoutLayout).matchAll(/"text":"([^"]*orderErrorMessage[^"]*)"/g)].map((match) => match[1]);
+
+    expect(values).toEqual(['{{raw:_local.orderErrorMessage}}']);
   });
 });

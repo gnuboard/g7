@@ -69,7 +69,7 @@
         </select>
       </div>
     </div>
-    <data-grid data-type="composite" pageHref="/admin/ecommerce/promotion-coupons?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" data-ref="pc_data_table" data="{{coupons?.data?.data || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{coupons?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{coupons?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{coupons?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{+(query.per_page || 10)}}" :alwaysShowPagination="true" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" visibleColumns="{{_local.visibleColumns}}" selectedCountText="" emptyMessage="{{coupons === undefined ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.actions">
+    <data-grid data-type="composite" pageHref="/admin/ecommerce/promotion-coupons?page={page}" :pageHrefMergeQuery="true" rowLabelField="localized_name" data-ref="pc_data_table" data="{{raw:coupons?.data?.data || []}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{coupons?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{coupons?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{coupons?.data?.pagination?.has_more_pages ?? false}}" pageSize="{{+(query.per_page || 10)}}" :alwaysShowPagination="true" :selectable="true" selectionScope="page" selectedIds="{{_local.selectedItems || []}}" visibleColumns="{{_local.visibleColumns}}" selectedCountText="" emptyMessage="{{coupons === undefined ? '' : $t('sirsoft-ecommerce.admin.promotion_coupon.table.empty')}}" actionsColumnHeader="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.actions">
       <blur-until-loaded sources="coupons"/>
       <prop name="rowActions">
         <item id="edit" href="/admin/ecommerce/promotion-coupons/{{row.id}}/edit" :mergeQuery="true" label="$t:sirsoft-ecommerce.admin.promotion_coupon.action.edit" iconName="fa-regular fa-pen-to-square" disabledField="abilities.can_update"/>
@@ -79,15 +79,16 @@
         <item id="delete" label="$t:sirsoft-ecommerce.admin.promotion_coupon.action.delete" iconName="fa-regular fa-trash-can" variant="danger" disabledField="abilities.can_delete"/>
       </prop>
       <column field="checkbox" header="" width="40px" :selectable="true"/>
-      <column field="target_type_label" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.target_type" width="80px">
+      <column field="target_type_label" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.target_type" width="110px">
         <cell>
-          <badge data-type="composite" color="{{row.target_type_badge_color}}" text="{{row.target_type_label}}"/>
+          <!-- 혜택 종류 — 고객 쿠폰 화면과 같은 색·아이콘 -->
+          <badge data-type="composite" color="{{row.target_type_badge_color}}" icon="{{row.target_type === 'shipping_fee' ? 'truck' : (row.target_type === 'order_amount' ? 'receipt' : 'tag')}}" text="{{row.target_type_label}}"/>
         </cell>
       </column>
       <column field="name" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.name" width="200px">
         <cell>
           <!-- 수정 화면은 쿠폰 수정 권한이 있어야 열린다 — 권한이 없으면 링크 대신 이름만 보인다(행 「수정」과 같은 키). -->
-          <span data-ref="coupon_name_text" data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{row.localized_name}}</span>
+          <span data-ref="coupon_name_text" data-if="{{row.abilities?.can_update !== true}}" class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:row.localized_name}}</span>
           <!-- 쿠폰 이름을 눌러 수정 화면으로. 보던 목록 상태를 이고 가므로 수정을 마치고 돌아오면 같은 자리가 열린다 -->
           <a data-ref="coupon_name_link" data-if="{{row.abilities?.can_update === true}}" href="/admin/ecommerce/promotion-coupons/{{row.id}}/edit" :mergeQuery="true" class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:font-medium">
             <on type="click">
@@ -95,15 +96,23 @@
                 <query/>
               </navigate>
             </on>
-            {{row.localized_name}}
+            {{raw:row.localized_name}}
           </a>
+          <!-- 등급 전용 쿠폰 -->
+          <div data-if="{{(row.target_grade_badges ?? []).length > 0}}" data-testid="coupon-grade-only" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1 ecommerce:mt-1">
+            <grade-emblem data-type="composite" data-each="gradeBadge in (row.target_grade_badges ?? [])" name="{{raw:gradeBadge.name}}" color="{{gradeBadge.badge_color}}" iconSpec="{{gradeBadge.badge_icon_spec}}" size="xs" namePlacement="right"/>
+          </div>
         </cell>
       </column>
       <column field="benefit_formatted" header="$t:sirsoft-ecommerce.admin.promotion_coupon.table.columns.benefit_amount" width="150px">
         <cell>
-          <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
-            <badge data-type="composite" color="{{row.discount_type === 'fixed' ? 'blue' : 'teal'}}" text="{{row.discount_type_label}}" size="sm"/>
-            <span>{{row.benefit_formatted}}</span>
+          <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-1">
+            <!-- 할인 형태 — 정율은 둥근 칩, 정액은 네모 칩. 종류 색과 헷갈리지 않게 무채색 -->
+            <span data-testid="coupon-discount-type" class="{{row.discount_type === 'fixed' ? 'ecommerce:inline-flex ecommerce:shrink-0 ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:rounded' : 'ecommerce:inline-flex ecommerce:shrink-0 ecommerce:items-center ecommerce:gap-1 ecommerce:px-2 ecommerce:py-0.5 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:text-xs ecommerce:font-medium ecommerce:whitespace-nowrap ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:rounded-full'}}">
+              <icon name="{{row.discount_type === 'fixed' ? 'coins' : 'percent'}}" class="ecommerce:text-[10px]"/>
+              <span>{{row.discount_type_label}}</span>
+            </span>
+            <span class="ecommerce:font-semibold">{{row.benefit_formatted}}</span>
           </div>
         </cell>
       </column>
@@ -118,6 +127,8 @@
                 <field name="issueHistoryCoupon">
                   <field name="id" value="{{row.id}}"/>
                   <field name="name" value="{{row.localized_name}}"/>
+                  <field name="target_type" value="{{row.target_type}}"/>
+                  <field name="benefit_formatted" value="{{row.benefit_formatted}}"/>
                   <field name="can_update" value="{{row.abilities?.can_update === true}}"/>
                 </field>
               </set-state>
@@ -172,8 +183,8 @@
             <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors">
               <icon name="fa-regular fa-user" class="ecommerce-text-muted ecommerce:flex-shrink-0"/>
               <div class="ecommerce:min-w-0 ecommerce:flex-1">
-                <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{row.created_by_name}}</span>
-                <span data-if="{{!!row.created_by_email}}" class="ecommerce-text-tertiary ecommerce:truncate ecommerce:block">({{row.created_by_email}})</span>
+                <span class="ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block">{{raw:row.created_by_name}}</span>
+                <span data-if="{{!!row.created_by_email}}" class="ecommerce-text-tertiary ecommerce:truncate ecommerce:block">({{raw:row.created_by_email}})</span>
               </div>
             </div>
           </action-menu>
@@ -202,6 +213,8 @@
               <field name="issueHistoryCoupon">
                 <field name="id" value="{{$args[1].id}}"/>
                 <field name="name" value="{{$args[1].localized_name}}"/>
+                <field name="target_type" value="{{$args[1].target_type}}"/>
+                <field name="benefit_formatted" value="{{$args[1].benefit_formatted}}"/>
                 <field name="can_update" value="{{$args[1].abilities?.can_update === true}}"/>
               </field>
             </set-state>

@@ -21,6 +21,12 @@
             "default": "md",
             "description": "버튼 크기 (sm | md | lg) — sm 은 btn-sm, lg 는 btn-lg 를 붙인다. md 는 붙이지 않는다"
           },
+          "lockRepeatClick": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "연타 잠금 — 첫 클릭 즉시 잠가 처리 중 표시(disabled)가 그려지기 전의 두 번째 클릭을 무시"
+          },
           "className": {
             "type": "string",
             "required": false,
@@ -574,6 +580,26 @@
             "type": "string",
             "required": false,
             "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
+        "name": "Fragment",
+        "type": "basic",
+        "description": "감싸는 DOM 요소 없이 자식만 그린다 — 조각 뿌리·반복에서 감싸개 div 를 두지 않을 때",
+        "path": "src/components/basic/Fragment.tsx",
+        "props": {}
+      },
+      {
+        "name": "ScopedStylesheet",
+        "type": "basic",
+        "description": "같은 출처의 스타일 파일을 문서 머리에 <link rel=\"stylesheet\"> 로 붙이고 사라지면 뗀다 — 페이지 안 <style> 요소를 만들지 않는다(CSP)",
+        "path": "src/components/basic/ScopedStylesheet.tsx",
+        "props": {
+          "href": {
+            "type": "string",
+            "required": false,
+            "description": "스타일 파일 주소 (같은 출처만 붙인다). 비우면 아무것도 붙이지 않는다"
           }
         }
       }
@@ -1627,6 +1653,90 @@
         }
       },
       {
+        "name": "SaleCountdown",
+        "type": "composite",
+        "description": "타임세일 카운트다운 — 서버 시각(server_time)으로 시차를 보정해 1초마다 줄이고, 0 이 되면 종료 글을 보이며 onExpire 를 한 번 부른다",
+        "path": "src/components/composite/SaleCountdown.tsx",
+        "props": {
+          "endsAt": {
+            "type": "string",
+            "required": false,
+            "description": "끝나는 시각 (ISO 8601)"
+          },
+          "serverTime": {
+            "type": "string",
+            "required": false,
+            "description": "응답의 server_time (ISO 8601) — 브라우저 시계와의 차이를 보정"
+          },
+          "label": {
+            "type": "string",
+            "required": false,
+            "description": "앞에 붙는 글"
+          },
+          "expiredText": {
+            "type": "string",
+            "required": false,
+            "description": "0 이 된 뒤 보이는 글"
+          },
+          "showIcon": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "시계 아이콘 표시"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
+        "name": "GradeEmblem",
+        "type": "composite",
+        "description": "회원등급 엠블럼 — 등급 색을 바탕으로 한 고정 크기 원. 안에 아이콘을, 없거나 깨지면 이름 첫 글자를 그린다",
+        "path": "src/components/composite/GradeEmblem.tsx",
+        "props": {
+          "name": {
+            "type": "string",
+            "required": false,
+            "description": "등급 이름 (현재 언어)"
+          },
+          "color": {
+            "type": "string",
+            "required": false,
+            "description": "등급 색 (#RRGGBB)"
+          },
+          "iconSpec": {
+            "type": "object",
+            "required": false,
+            "description": "등급 배지 아이콘 badge_icon_spec ({type:'class',value} | {type:'image',url} | {type:'svg',value})"
+          },
+          "size": {
+            "type": "string",
+            "required": false,
+            "default": "md",
+            "description": "원 지름 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
+          },
+          "namePlacement": {
+            "type": "string",
+            "required": false,
+            "default": "none",
+            "description": "등급 이름 자리 — none | right | below. none 이면 배지 옆에 이름을 글자로 따로 둔다"
+          },
+          "nameClassName": {
+            "type": "string",
+            "required": false,
+            "description": "이름 글자 클래스"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "HtmlEditor",
         "type": "composite",
         "description": "HTML/텍스트 에디터 (WYSIWYG, 미리보기, Form 자동 바인딩)",
@@ -2033,10 +2143,71 @@
             "default": "Next",
             "description": "다음 단추 이름"
           },
+          "moreHref": {
+            "type": "string",
+            "required": false,
+            "description": "머리 줄 끝의 「더보기」 주소 — 없으면 그리지 않는다"
+          },
+          "moreLabel": {
+            "type": "string",
+            "required": false,
+            "description": "「더보기」 글자"
+          },
           "roleDescription": {
             "type": "string",
             "required": false,
             "description": "스크린리더가 읽는 영역 종류"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
+        "name": "ExhibitionNav",
+        "type": "composite",
+        "description": "기획전 상세의 따라오는 이동 줄 — 1단 탭(있을 때만)·2단 상품 묶음 이동 단추, 사이트 헤더 아래에 붙는다. 편집기 팔레트에는 올리지 않는다",
+        "path": "src/components/composite/ExhibitionNav.tsx",
+        "autoBinding": false,
+        "props": {
+          "tabs": {
+            "type": "array",
+            "required": false,
+            "description": "탭 목록 [{id, name}] — 비면 탭 줄을 그리지 않는다"
+          },
+          "activeTabId": {
+            "type": "number",
+            "required": false,
+            "description": "지금 보이는 탭 id"
+          },
+          "items": {
+            "type": "array",
+            "required": false,
+            "description": "이동 항목 [{section_id, title}] — 제목 있는 상품 묶음"
+          },
+          "show": {
+            "type": "boolean",
+            "required": false,
+            "default": true,
+            "description": "그릴지 (응답 nav.show). 거짓이거나 탭 없이 항목이 1개 이하면 그리지 않는다"
+          },
+          "sectionIdPrefix": {
+            "type": "string",
+            "required": false,
+            "default": "exhibition_section_",
+            "description": "구역 요소 id 의 앞머리 — 레이아웃이 구역마다 data-ref 로 단다"
+          },
+          "ariaLabel": {
+            "type": "string",
+            "required": false,
+            "description": "이동 줄 이름 (스크린리더가 읽는다)"
+          },
+          "onTabChange": {
+            "type": "function",
+            "required": false,
+            "description": "탭을 눌렀을 때 — 인자는 탭 id ($args[0])"
           },
           "className": {
             "type": "string",
@@ -2127,6 +2298,17 @@
             "required": false,
             "default": false,
             "description": "진행 중 — 모든 단추를 잠근다"
+          },
+          "phoneInquiry": {
+            "type": "boolean",
+            "required": false,
+            "default": false,
+            "description": "전화 문의 상품 — 장바구니·바로구매 대신 「전화 걸기」를 보인다 (상품 바)"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "required": false,
+            "description": "전화 걸기로 걸 번호 — 비면 그리지 않는다 (상품 바)"
           },
           "soldOutLabel": {
             "type": "string",
@@ -2345,6 +2527,13 @@
       "type": "composite",
       "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-board/LatestPosts.tsx",
       "description": "최신글 — 게시판 모듈 컴포넌트를 이 템플릿의 디자인 토큰으로 대체한 판본. props 계약은 모듈 판본과 같다."
+    },
+    {
+      "target": "sirsoft-ecommerce",
+      "name": "LabelProducts",
+      "type": "composite",
+      "path": "templates/_bundled/sirsoft-basic/src/components/overrides/sirsoft-ecommerce/LabelProducts.tsx",
+      "description": "라벨 상품 진열 — 이커머스 모듈 컴포넌트를 이 템플릿의 상품 카드·가로 줄로 대체한 판본. props 계약은 모듈 판본과 같다."
     }
   ]
 }

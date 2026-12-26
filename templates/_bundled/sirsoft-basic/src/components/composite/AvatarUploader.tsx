@@ -24,6 +24,7 @@ import { Input } from '../basic/Input';
 import { Img } from '../basic/Img';
 import { Avatar } from './Avatar';
 import type { EditorAttrs } from '../../types';
+import { requestErrorMessage } from '../../support/requestErrorMessage';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const G7Core = (window as any).G7Core;
@@ -209,11 +210,7 @@ export function AvatarUploader({
   // API 오류에서 사용자에게 보일 메시지 추출 — 서버 응답이 있으면 그 message, 없으면 기본 문구,
   // 응답 자체가 없으면(네트워크 오류 등) 원래 오류 메시지
   const toErrorMessage = useCallback((error: unknown, fallbackKey: string): string => {
-    const response = (error as { response?: { data?: { message?: string } } })?.response;
-    if (response) {
-      return response.data?.message || t(fallbackKey);
-    }
-    return error instanceof Error ? error.message : String(error);
+    return requestErrorMessage(error, t(fallbackKey));
   }, [t]);
 
   // 실제 업로드 실행 함수

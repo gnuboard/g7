@@ -648,4 +648,24 @@ class CommentCrudScenarioTest extends BoardTestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['content']);
     }
+
+    /**
+     * 비회원 댓글의 수정·삭제에서 비밀번호를 틀리면 비밀번호가 다르다고 알린다. 보내지 않으면 종전 권한 안내다.
+     *
+     * @effects wrong_guest_comment_password_reported
+     *
+     * @return void 반환값 없음
+     */
+    public function test_wrong_guest_comment_password_is_reported_as_wrong_password(): void
+    {
+        $this->withHeader('Accept-Language', 'ko');
+        $postId = $this->createTestPost();
+        $commentId = $this->createTestComment($postId, ['user_id' => null, 'password' => bcrypt('correct_password')]);
+        $url = "/api/modules/sirsoft-board/boards/{$this->board->slug}/posts/{$postId}/comments/{$commentId}";
+        $wrong = __('sirsoft-board::messages.comment.invalid_password', [], 'ko');
+
+        $this->putJson($url, ['content' => '고친 댓글', 'password' => 'wrong_password'])->assertStatus(403)->assertJsonPath('message', $wrong);
+        $this->deleteJson($url, ['password' => 'wrong_password'])->assertStatus(403)->assertJsonPath('message', $wrong);
+        $this->deleteJson($url)->assertStatus(403)->assertJsonPath('message', __('sirsoft-board::messages.comment.delete_forbidden', [], 'ko'));
+    }
 }

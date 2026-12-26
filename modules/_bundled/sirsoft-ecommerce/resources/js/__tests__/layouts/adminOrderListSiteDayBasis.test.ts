@@ -74,7 +74,10 @@ describe('대시보드 배지로 연 주문 목록 — 사이트 하루 기준 �
     const paths: string[] = collect(
       extension,
       // 배지는 링크다 — 주소는 A 의 href 한 곳에 있고 클릭 navigate 는 path 없이 그 href 로 간다
-      (n) => n.name === 'A' && typeof n.props?.href === 'string' && n.props.href.includes('start_date='),
+      // 「오늘 개인결제」 배지는 주문 목록이 아니라 개인결제 목록으로 간다 — 주문 배지 대조에서 뺀다
+      // (PHP DashboardBadgeOrderCountTest 의 `$m[1] !== 'personal_payment'` 제외와 같은 기준)
+      (n) => n.name === 'A' && typeof n.props?.href === 'string' && n.props.href.includes('start_date=')
+        && n.props.href.startsWith('/admin/ecommerce/orders'),
     ).map((n) => n.props.href);
 
     expect(paths.length).toBe(7);

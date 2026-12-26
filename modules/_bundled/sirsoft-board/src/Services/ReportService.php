@@ -26,6 +26,8 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 
@@ -407,7 +409,7 @@ class ReportService
         $manualBlindRestored = 0;
         $processedTargets = []; // 이미 처리한 대상 추적 (중복 게시글/댓글 상태 변경 방지)
 
-        // 케이스별로 처리 (deleted 상태 항목은 스킵)
+        // 케이스별로 처리 (deleted 상태·이미 그 상태인 항목은 스킵)
         foreach ($ids as $id) {
             try {
                 $report = $this->reportRepository->findOrFail($id);
@@ -418,6 +420,11 @@ class ReportService
                 }
 
                 $oldStatus = $report->status;
+
+                // 이미 그 상태인 항목도 스킵 — 단건 변경은 422 로 막고, 확인 창도 「변경할 수 없습니다」로 안내한다
+                if ($oldStatus->value === ($data['status'] ?? null)) {
+                    continue;
+                }
 
                 $existingHistories = $report->process_histories ?? [];
                 $existingHistories[] = $historyEntry;
@@ -1293,7 +1300,7 @@ class ReportService
      * 신고 대상이 신고 가능한 상태인지 확인합니다.
      *
      * 블라인드 또는 삭제된 대상은 신고할 수 없습니다.
-     * 열람 권한이 없는 비밀글과 그 비밀글에 달린 댓글도 신고할 수 없습니다.
+     * 열람 권한이 없는 비밀글과, 내용을 볼 수 없는 댓글(비밀 댓글, 볼 수 없는 글에 달린 댓글)도 신고할 수 없습니다.
      *
      * @param  int  $boardId  게시판 ID
      * @param  string  $targetType  신고 대상 타입 (post/comment)
@@ -1320,24 +1327,22 @@ class ReportService
             return false;
         }
 
+        // 신고하면 본문 사본이 「내 신고」에 남는다 — 화면에서 가려진 댓글을 신고로 읽어 낼 수 없게 상세와 같은 판정을 쓴다
+        if ($targetType !== 'post') {
+            $post = $this->postRepository->findByBoardId($boardId, (int) $target->post_id)?->loadMissing('board');
+
+            return app(PostContentGate::class)->canReadCommentBody($target, $post, request(), $post?->board?->slug);
+        }
+
         // 비밀글 하위 쓰기 게이트 (KVE-2026-2044)
         // 신고도 대상 게시글에 딸린 생성형 쓰기이므로, 원문을 볼 수 없는 사용자는
-        // 그 게시글(또는 그 게시글의 댓글)을 신고할 수 없다. 판정은 읽기 게이트와
-        // 같은 SecretContentGate(SSoT)를 쓴다.
-        $parentPost = $targetType === 'post'
-            ? $target
-            : $this->postRepository->findByBoardId($boardId, (int) $target->post_id);
-
+        // 그 게시글을 신고할 수 없다. 판정은 읽기 게이트와 같은 SecretContentGate(SSoT)를 쓴다.
         // 비밀글일 때만 board 를 붙인다 — 게이트의 슬러그 해석이 라우트에 없으면 관계로
         // 폴백하고, 미로딩이면 fail-closed 다. 비밀글이 아니면 게이트는 언제나 통과한다.
-        if ($parentPost && $parentPost->is_secret) {
-            if (! $parentPost->relationLoaded('board')) {
-                $parentPost->load('board');
-            }
+        if ($target->is_secret) {
+            $target->loadMissing('board');
 
-            if (! app(SecretContentGate::class)->canWriteChild($parentPost)) {
-                return false;
-            }
+            return app(SecretContentGate::class)->canWriteChild($target);
         }
 
         return true;
@@ -1574,12 +1579,18 @@ class ReportService
     /**
      * 신고자 본인이 남긴 신고 수를 반환합니다 (마이페이지 게시판 활동 카드).
      *
+     * 「내 신고」 목록(paginateMyReports)과 같은 기준으로 지금 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의
+     * 신고는 세지 않는다 — 카드 숫자와 목록 건수가 같아야 한다(계획 D7).
+     *
      * @param  int  $reporterId  신고자 ID
      * @return int 신고 로그 수
      */
     public function countMyReports(int $reporterId): int
     {
-        return $this->reportRepository->countLogsByReporter($reporterId);
+        return $this->reportRepository->countLogsByReporter(
+            $reporterId,
+            app(BoardService::class)->getUnlistableActiveBoardIds()
+        );
     }
 
     /**
@@ -1596,7 +1607,19 @@ class ReportService
 
         HookManager::doAction('sirsoft-board.report.before_user_list', $hookContext);
 
-        $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage);
+        $bodyScope = null;
+        if (trim((string) ($filters['search'] ?? '')) !== '') {
+            // 사본 본문 검색은 지금 그 글을 읽을 수 있는 게시판에서만 — 댓글 신고는 댓글 조회 권한도 본다(1.3.3 B-3 「본문 검색=읽기」)
+            $bodyScope = app(BoardService::class)->myListBodySearchScope();
+            $filters['comment_body_board_ids'] = $this->boardRepository->all()
+                ->filter(fn ($board) => BoardReadGate::can($board, 'comments.read'))
+                ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+        }
+
+        // 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의 신고는 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7)
+        $filters['exclude_board_ids'] = app(BoardService::class)->getUnlistableActiveBoardIds();
+
+        $reports = $this->reportRepository->paginateLogsByReporter($reporterId, $filters, $perPage, $bodyScope);
 
         $reports = HookManager::applyFilters('sirsoft-board.report.filter_user_list_result', $reports, $hookContext);
 

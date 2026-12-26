@@ -8,6 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Modules\Sirsoft\Board\Exceptions\DuplicateReportException;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 신고 Repository 인터페이스
@@ -242,17 +243,19 @@ interface ReportRepositoryInterface
      * @param  int  $reporterId  신고자 ID
      * @param  array<string, mixed>  $filters  필터 (status·target_type·board_slug·search·search_field·sort)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  비밀 댓글 본문까지 걸려도 되는 범위 (null = 내가 쓴 댓글과 내 글의 댓글만)
      * @return LengthAwarePaginator 신고 로그 목록
      */
-    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage): LengthAwarePaginator;
+    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator;
 
     /**
      * 신고자가 남긴 신고 로그 수를 셉니다 (마이페이지 활동 통계).
      *
      * @param  int  $reporterId  신고자 ID
+     * @param  array<int, int>  $excludeBoardIds  열람자가 읽을 수 없어 「내 신고」 목록에서도 빼는 게시판 ID (게시판이 지워진 신고는 남김)
      * @return int 신고 건수
      */
-    public function countLogsByReporter(int $reporterId): int;
+    public function countLogsByReporter(int $reporterId, array $excludeBoardIds = []): int;
 
     /**
      * 신고 로그 1건을 신고자 소유 조건으로 조회합니다.
@@ -331,4 +334,27 @@ interface ReportRepositoryInterface
      * @return ReportLog|null 최근 로그 (없으면 null)
      */
     public function findLatestLogByReport(int $reportId): ?ReportLog;
+
+    /**
+     * 대상(글·댓글)들의 신고가 가리키는 게시판을 바꿉니다 (글 이동 — 신고 처리가 이 값으로 대상을 찾는다).
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int;
+
+    /**
+     * 대상(글·댓글)들 가운데 신고가 있는 것의 수를 셉니다.
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @return int 신고 건수
+     *
+     * @since 1.3.3
+     */
+    public function countTargets(string $targetType, array $targetIds): int;
 }

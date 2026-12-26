@@ -21,39 +21,48 @@
     </div>
     <!-- 마일리지 입력 영역 -->
     <div>
-      <!-- 상품 합계가 운영자가 정한 기준에 못 미치면 마일리지를 쓸 수 없다 — 그 기준을 알려 준다 -->
-      <div data-ref="mileage_min_product_total_notice" data-if="{{(checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0) > 0 &amp;&amp; (checkoutData.data.calculation?.summary?.subtotal ?? 0) < (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0)}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.checkout.mileage_min_product_total|amount={{(checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0).toLocaleString()}}</div>
+      <!-- 상품 합계가 운영자가 정한 기준에 못 미치면 마일리지를 쓸 수 없다 — 그 기준을 알려 준다. 합계를 알 수 없는 주문서(전화 문의로 바뀐 상품이 들어 합계가 null)는 기준 미달이 아니므로 안내하지 않는다 -->
+      <div data-ref="mileage_min_product_total_notice" data-if="{{(checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0) > 0 &amp;&amp; checkoutData.data.calculation?.summary?.subtotal != null &amp;&amp; checkoutData.data.calculation.summary.subtotal < (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0)}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.checkout.mileage_min_product_total|amount={{checkoutData.data.mileage?.usage_policy?.min_product_total_for_use_formatted || (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0).toLocaleString()}}</div>
+      <!-- 최소 사용액에 못 미쳐 칸이 잠겼을 때 — 까닭을 적지 않으면 고장처럼 보인다. 상품 합계 기준 안내가 나오면 그쪽만 보인다 -->
+      <div data-ref="mileage_min_use_notice" data-if="{{(checkoutData.data.mileage?.max_usable ?? 0) === 0 &amp;&amp; (checkoutData.data.mileage?.available ?? 0) > 0 &amp;&amp; (checkoutData.data.mileage?.usage_policy?.min_use_amount ?? 0) > 0 &amp;&amp; !((checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0) > 0 &amp;&amp; checkoutData.data.calculation?.summary?.subtotal != null &amp;&amp; checkoutData.data.calculation.summary.subtotal &lt; (checkoutData.data.mileage?.usage_policy?.min_product_total_for_use ?? 0))}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.checkout.mileage_min_use|amount={{(checkoutData.data.mileage?.usage_policy?.min_use_amount ?? 0).toLocaleString()}}</div>
       <!-- 최대 사용 가능 안내 -->
       <div data-if="{{(checkoutData.data.mileage?.max_usable ?? 0) > 0}}" class="text-xs text-muted mb-2">$t:shop.checkout.mileage_max_usable|amount={{(checkoutData.data.mileage?.max_usable ?? 0).toLocaleString()}}</div>
-      <!-- 입력 필드 + 전액사용 + 적용 버튼 -->
+      <!-- 입력 필드 + 전액사용 + 적용 버튼. 쓸 수 있는 금액이 0 이면 칸을 잠근다 — 이미 적용한 금액이 있으면 0 으로 되돌릴 수 있게 열어 둔다 -->
       <div class="flex gap-2">
-        <input type="number" name="use_points" value="{{_local.checkout?.use_points ?? 0}}" placeholder="$t:shop.checkout.mileage_input_placeholder" min="0" max="{{checkoutData.data.mileage?.max_usable ?? 0}}" class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" disabled="{{(checkoutData.data.mileage?.available ?? 0) === 0}}">
+        <input type="number" name="use_points" value="{{(_local.mileageInput ?? _local.checkout?.use_points ?? 0)}}" placeholder="$t:shop.checkout.mileage_input_placeholder" min="0" max="{{checkoutData.data.mileage?.max_usable ?? 0}}" class="flex-1 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500" disabled="{{(checkoutData.data.mileage?.available ?? 0) === 0 || ((checkoutData.data.mileage?.max_usable ?? 0) === 0 &amp;&amp; !_local.checkout?.use_points &amp;&amp; !checkoutData.data.calculation?.summary?.points_used)}}">
           <responsive on="portable" class-merge="px-3 text-sm"/>
           <on type="change">
-            <!-- 담기만 하고 실제 반영은 옆 「적용」이 한다 — 한 글자마다 서버 계산을 부르지 않기 위해서다 -->
-            <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { use_points: parseInt($event.target.value) || 0 })}}"/>
+            <!-- 입력 칸 값(mileageInput)에만 담고 실제 반영은 옆 「적용」이 한다 — 한 글자마다 서버 계산을 부르지 않기 위해서다.
+                 주문서에 보내는 값(_local.checkout.use_points)에 바로 넣으면 적용하지 않은 금액이 결제수단·쿠폰·배송지를 바꾸는 요청에 함께 실려 적용된다 -->
+            <set-state target="local" mileageInput="{{parseInt($event.target.value) || 0}}"/>
           </on>
         </input>
         <!-- 전액 사용 버튼 -->
         <button type="button" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-sm whitespace-nowrap" disabled="{{(checkoutData.data.mileage?.max_usable ?? 0) === 0}}">
           <on type="click">
-            <set-state target="local" checkout="{{Object.assign({}, _local.checkout, { use_points: checkoutData.data.mileage?.max_usable ?? 0 })}}"/>
+            <set-state target="local" mileageInput="{{checkoutData.data.mileage?.max_usable ?? 0}}"/>
           </on>
           $t:shop.checkout.mileage_use_all
         </button>
         <!-- 적용 버튼 -->
-        <button type="button" class="px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50" disabled="{{(_local.checkout?.use_points ?? 0) === 0 &amp;&amp; (checkoutData.data.calculation?.summary?.points_used ?? 0) === 0}}">
+        <button type="button" class="px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50" disabled="{{(_local.mileageInput ?? _local.checkout?.use_points ?? 0) === 0 &amp;&amp; (checkoutData.data.calculation?.summary?.points_used ?? 0) === 0}}">
           <responsive on="portable" class-merge="px-3 text-sm"/>
           <on type="click">
-            <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{_local.checkout}}">
+            <api-call target="/api/modules/sirsoft-ecommerce/checkout" auth_mode="optional" method="PUT" body="{{Object.assign({}, _local.checkout, { use_points: (_local.mileageInput ?? _local.checkout?.use_points ?? 0) })}}">
               <success>
+                <!-- 주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다 -->
+                <toast if="{{((before, after) =&gt; !!before &amp;&amp; !!after &amp;&amp; Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) &gt; Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}" type="warning" message="$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"/>
                 <update-data-source dataSourceId="checkoutData" data="{{response}}"/>
+                <!-- 적용된 금액만 주문서 값으로 옮긴다 — 그 뒤 다른 변경 요청도 이 금액을 보낸다 -->
+                <set-state target="local" checkout.use_points="{{response?.data?.calculation?.summary?.points_used ?? (_local.mileageInput ?? _local.checkout?.use_points ?? 0)}}" mileageInput="{{null}}"/>
                 <toast type="success" message="$t:shop.checkout.mileage_applied"/>
               </success>
               <fail>
                 <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                 <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
+                <!-- 비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다 -->
+                <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
+                <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
               </fail>
             </api-call>
           </on>

@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '../../../..');
 const scope: { G7ExtensionResolver?: any } = {};
 new Function('window', fs.readFileSync(path.join(root, 'public/install/assets/js/installer-extension-resolver.js'), 'utf8'))(scope);
 const resolver = scope.G7ExtensionResolver;
-const fixture = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/installer/extension-resolver-cases.json'), 'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(root, 'tests/Fixtures/installer/extension-resolver-cases.json'), 'utf8'));
 
 describe('installer-extension-resolver (JS ≡ PHP 공용 픽스처)', () => {
     for (const testCase of fixture.cases) {

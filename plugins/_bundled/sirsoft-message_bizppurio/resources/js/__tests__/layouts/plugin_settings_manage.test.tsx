@@ -98,18 +98,16 @@ describe('manage — 필터·검색·페이지 (mergeQuery 왕복 규약)', () =
     /**
      * @effects manage_screen_lists_db_rows_with_merge_query_round_trip
      */
-    it('상태 필터 Select: value=query.bz_status, 옵션은 template.status.* 어휘, 변경 시 bz_page 리셋 + refetch', () => {
+    it('상태 필터 Select: 옵션은 template.status.* 어휘, 고르면 초안(bzStatusDraft)에 담기만 한다', () => {
         const select = findAllByName(manageView, 'Select')
-            .find((s) => (s.props as { value?: string })?.value === "{{query.bz_status ?? ''}}");
+            .find((s) => (s.props as { value?: string })?.value === "{{_local.bzStatusDraft ?? (query.bz_status ?? '')}}");
         expect(select).toBeTruthy();
         const options = String((select?.props as { options?: string })?.options ?? '');
         expect(options).toContain("template.status.' + s");
         expect(options).toContain("'draft','requested','approved','rejected','stopped','blocked','dormant'");
-        const raw = JSON.stringify(select);
-        expect(raw).toContain('"mergeQuery":true');
-        expect(raw).toContain('"bz_status":"{{$event.target.value}}"');
-        expect(raw).toContain('"bz_page":""');
-        expect(raw).toContain('bizppurio_templates_list');
+        const raw = JSON.stringify(select?.actions);
+        expect(raw).toContain('"bzStatusDraft":"{{$event.target.value}}"');
+        expect(raw).not.toContain('"handler":"navigate"');
     });
 
     /**
@@ -123,7 +121,8 @@ describe('manage — 필터·검색·페이지 (mergeQuery 왕복 규약)', () =
             .find((b) => b.text === '$t:sirsoft-message_bizppurio.manage.btn_search');
         const raw = JSON.stringify(searchBtn);
         expect(raw).toContain('"mergeQuery":true');
-        expect(raw).toContain('"bz_search":"{{_local.bzSearchDraft ?? \'\'}}"');
+        expect(raw).toContain('"bz_search":"{{_local.bzSearchDraft ?? query.bz_search ?? \'\'}}"');
+        expect(raw).toContain('"bz_status":"{{_local.bzStatusDraft ?? query.bz_status ?? \'\'}}"');
         expect(raw).toContain('"bz_page":""');
         expect(raw).toContain('bizppurio_templates_list');
     });
@@ -678,7 +677,7 @@ describe('manage — 목록 모바일 카드 전환 + 도구줄 버튼 일관성
             .find((i) => String((i.props as { value?: string })?.value ?? '').includes('bzSearchDraft')) as AnyNode;
         expect(portableClass(input)).toContain('w-full');
         const select = findAllByName(manageView, 'Select')
-            .find((sel) => (sel.props as { value?: string })?.value === "{{query.bz_status ?? ''}}") as AnyNode;
+            .find((sel) => (sel.props as { value?: string })?.value === "{{_local.bzStatusDraft ?? (query.bz_status ?? '')}}") as AnyNode;
         expect(portableClass(select)).toContain('flex-1');
     });
 });

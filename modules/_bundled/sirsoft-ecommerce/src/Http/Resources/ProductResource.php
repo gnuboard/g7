@@ -30,6 +30,8 @@ class ProductResource extends BaseApiResource
             'name_localized' => $this->getLocalizedName(),
             'product_code' => $this->product_code,
             'sku' => $this->sku,
+            // 기본설명 — 한 줄 요약 (다국어)
+            'short_description' => $this->short_description,
 
             // 카테고리 (다대다)
             'categories' => $this->whenLoaded('categories', fn () => $this->categories->map(fn ($cat) => [
@@ -63,6 +65,7 @@ class ProductResource extends BaseApiResource
             'sales_status_label' => $this->sales_status->label(),
             'display_status' => $this->display_status->value,
             'display_status_label' => $this->display_status->label(),
+            'is_phone_inquiry' => (bool) $this->is_phone_inquiry,
             'tax_status' => $this->tax_status->value,
             'tax_status_label' => $this->tax_status->label(),
             'tax_rate' => $this->tax_rate,
@@ -79,8 +82,9 @@ class ProductResource extends BaseApiResource
                 'country_settings' => $this->shippingPolicy->country_settings,
             ] : null),
 
-            // 공통정보
-            'common_info_id' => $this->common_info_id,
+            // 공통정보 — 「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보 번호를 싣는다(수정 화면이 지금 걸린 것을 표시한다)
+            'common_info_id' => $this->use_default_common_info ? $this->resource->effectiveCommonInfo()?->id : $this->common_info_id,
+            'use_default_common_info' => (bool) $this->use_default_common_info,
 
             // 설명 (다국어)
             // 본문 미디어 — 전시 중 상품은 정식 주소, 아니면 서명 주소(관리자 화면·미리보기의 <img>·<video> 는 인증 헤더가 없다).
@@ -102,10 +106,20 @@ class ProductResource extends BaseApiResource
 
             // 기타정보
             'barcode' => $this->barcode,
+            // 회원등급
+            'exclude_grade_discount' => (bool) $this->exclude_grade_discount,
+            'min_grade_id' => $this->min_grade_id !== null ? (int) $this->min_grade_id : null,
+            'grade_restriction_mode' => $this->grade_restriction_mode instanceof \BackedEnum ? $this->grade_restriction_mode->value : $this->grade_restriction_mode,
             'hs_code' => $this->hs_code,
+            'manufacturer' => $this->manufacturer,
+            'origin' => $this->origin,
+            'model_name' => $this->model_name,
+            // 판매자 주문 알림 수신 주소와 상점 메모 — 관리자 전용 (이 리소스는 관리자 상세에서만 쓴다)
+            'seller_email' => $this->seller_email,
+            'admin_memo' => $this->admin_memo,
 
-            // 라벨
-            'label_assignments' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments->map(fn ($assignment) => [
+            // 라벨 — 상품 수정 화면이 이 값을 그대로 되보내 저장하므로 예정·만료 연결까지 전부 싣는다(빠지면 저장 때 지워진다)
+            'label_assignments' => $this->whenLoaded('labelAssignments', fn () => $this->labelAssignments->map(fn ($assignment) => [
                 'id' => $assignment->id,
                 'label_id' => $assignment->label_id,
                 'label' => $assignment->label ? [
@@ -114,9 +128,25 @@ class ProductResource extends BaseApiResource
                     'name_localized' => $assignment->label->getLocalizedName(),
                     'color' => $assignment->label->color,
                 ] : null,
-                'started_at' => $assignment->started_at,
-                'ended_at' => $assignment->ended_at,
-            ])),
+                'start_date' => $assignment->start_date?->toDateString(),
+                'end_date' => $assignment->end_date?->toDateString(),
+                'period_status' => $assignment->periodStatus(),
+            ])->values()),
+
+            // 관련상품 직접 지정 — 진열 순서대로. 관리자 상세 응답에서만 실린다
+            'related_products' => $this->whenLoaded('manualRelations', fn () => $this->manualRelations
+                ->filter(fn ($row) => $row->relatedProduct !== null)
+                ->map(fn ($row) => [
+                    'product_id' => (int) $row->related_product_id,
+                    'product_code' => $row->relatedProduct->product_code,
+                    'name' => $row->relatedProduct->getLocalizedName(),
+                    'thumbnail_url' => $row->relatedProduct->getThumbnailUrl(),
+                    'sales_status' => $row->relatedProduct->sales_status?->value,
+                    'sales_status_label' => $row->relatedProduct->sales_status?->label(),
+                    'display_status' => $row->relatedProduct->display_status?->value,
+                    'is_listable' => $row->relatedProduct->isListable(),
+                    'is_mutual' => (bool) $row->is_mutual,
+                ])->values()->all()),
 
             // 상품정보제공고시
             'notice_items' => $this->whenLoaded('notice', fn () => collect($this->notice->values ?? [])->map(fn ($item, $index) => array_merge($item, [
@@ -173,6 +203,7 @@ class ProductResource extends BaseApiResource
             // 시스템
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),
             'updated_at' => $this->formatDateTimeStringForUser($this->updated_at),
+            'view_count' => (int) $this->view_count,
 
             ...$this->resourceMeta($request),
         ];

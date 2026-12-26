@@ -47,7 +47,7 @@ class ExtensionCompatibilityAlertService
      *
      * 확장 토글이 메모리 여유 부족·굽기 실패로 캐시를 만들지 못한 상태를 실행 상태 API 와 같은 원천에서 읽는다.
      *
-     * @return array{unavailable: list<array{cache: string, at: string|null, reason: string, limit: string|null, command: string}>} 요약
+     * @return array{unavailable: list<array{cache: string, at: string|null, reason: string, limit: string|null, command: string}>, php_note: string|null} 요약
      */
     public function bootstrapCacheStatus(): array
     {

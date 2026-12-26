@@ -28,6 +28,11 @@ enum BoardOrderBy: string
     case Author = 'author';
 
     /**
+     * 글 추가 항목 (어느 항목인지는 boards.order_field_key)
+     */
+    case Field = 'field';
+
+    /**
      * 모든 값 배열 반환
      *
      * @return array<string>

@@ -17,7 +17,8 @@ use Plugins\Sirsoft\SocialLogin\Services\ProviderAdminService;
 /**
  * 관리자 제공자 설정 — 목록·수정·일반 OIDC 추가·삭제·정렬·discovery·영향.
  *
- * 비밀값은 응답에 싣지 않는다(마스크 또는 null). 화면이 저장·테스트 버튼을 잠글 수 있게 `abilities.can_update` 를 함께 준다.
+ * 비밀값은 응답에 싣지 않는다(마스크 또는 null). 화면이 저장·테스트 버튼을 잠글 수 있게 `abilities.can_update` 를, 최고관리자
+ * 전용 칸을 잠글 수 있게 `abilities.is_super` 와 제공자별 `identity_locked` 를 함께 준다.
  *
  * @since 1.0.0
  */
@@ -44,7 +45,10 @@ class ProviderController extends AdminBaseController
     public function index(): JsonResponse
     {
         return ResponseHelper::pluginSuccess('sirsoft-social_login', 'messages.admin.providers.listed', $this->service->list() + [
-            'abilities' => ['can_update' => PermissionHelper::check(self::UPDATE_PERMISSION)],
+            'abilities' => [
+                'can_update' => PermissionHelper::check(self::UPDATE_PERMISSION),
+                'is_super' => $this->getCurrentUser()->isSuperAdmin(),
+            ],
         ]);
     }
 
@@ -53,12 +57,12 @@ class ProviderController extends AdminBaseController
      *
      * @param  UpdateProviderRequest  $request  검증된 요청
      * @param  string  $key  제공자 키
-     * @return JsonResponse 바뀐 제공자 또는 404·422
+     * @return JsonResponse 바뀐 제공자 또는 403·404·422
      */
     public function update(UpdateProviderRequest $request, string $key): JsonResponse
     {
         try {
-            $provider = $this->service->update($key, $request->validated());
+            $provider = $this->service->update($key, $request->validated(), $request->user());
         } catch (SocialFlowException $e) {
             return $this->flowError($e);
         }

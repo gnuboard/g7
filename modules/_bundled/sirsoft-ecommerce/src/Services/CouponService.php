@@ -3,17 +3,22 @@
 namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Extension\HookManager;
+use App\Helpers\TimezoneHelper;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Exceptions\CouponNotIssuableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CouponOperationException;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\ConcurrencyErrors;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 
@@ -23,6 +28,9 @@ use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 class CouponService
 {
     use ReappliesPermissionScope;
+
+    /** 대시보드 카드에 이름을 보일 소진 임박 쿠폰 수 */
+    private const RUNNING_OUT_LIMIT = 3;
 
     /**
      * 쿠폰 서비스를 생성합니다.
@@ -38,6 +46,34 @@ class CouponService
         protected CouponIssueRepositoryInterface $issueRepository,
         protected CouponNotificationDefinitionService $notificationDefinitions
     ) {}
+
+    /**
+     * 대시보드 「쿠폰 현황」 카드 값.
+     *
+     * 쿠폰 목록과 같은 조회 권한 범위(본인·역할)의 쿠폰만 센다. 「오늘」은 사이트 표준시의 하루다(대시보드 배지와 같다).
+     *
+     * @return array{active_count: int, issued_today: int, used_today: int, running_out_count: int, running_out: array<int, array{id: int, name: string, remaining: int, total: int}>} 진행 중 쿠폰 수·오늘 발급·사용 수·소진 임박 쿠폰
+     */
+    public function getDashboardSummary(): array
+    {
+        $now = CarbonImmutable::now();
+        $dayStart = CarbonImmutable::now(TimezoneHelper::getSiteTimezone() ?: 'UTC')->startOfDay();
+        [$from, $to] = [$dayStart->utc(), $dayStart->addDay()->utc()];
+
+        return [
+            'active_count' => $this->repository->countOngoing($now),
+            'issued_today' => $this->issueRepository->countIssuedBetween($from, $to),
+            'used_today' => $this->issueRepository->countUsedBetween($from, $to),
+            'running_out_count' => $this->repository->countRunningOut($now),
+            'running_out' => $this->repository->getRunningOut($now, self::RUNNING_OUT_LIMIT)
+                ->map(fn (Coupon $coupon) => [
+                    'id' => (int) $coupon->id,
+                    'name' => $coupon->getLocalizedName(),
+                    'remaining' => (int) $coupon->total_quantity - (int) $coupon->issued_count,
+                    'total' => (int) $coupon->total_quantity,
+                ])->values()->all(),
+        ];
+    }
 
     /**
      * 쿠폰 목록 조회
@@ -112,6 +148,8 @@ class CouponService
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.coupon.filter_create_data', $data);
 
+        $data = $this->forceOrderLevelScope($data, null);
+
         // 생성자 정보 추가
         $data['created_by'] = Auth::id();
 
@@ -153,6 +191,32 @@ class CouponService
     }
 
     /**
+     * 주문금액·배송비 쿠폰의 적용 범위를 전체 상품으로 고정합니다.
+     *
+     * 이 종류는 할인이 주문 전체에 걸려 상품·분류를 골라도 계산에 쓰이지 않는다. 종류도 적용 범위도 보내지 않은 수정은
+     * 건드리지 않는다 — 예전에 특정 상품으로 저장된 쿠폰을 쓸 수 있는 주문이, 이름만 고쳤는데 넓어지지 않게 한다.
+     *
+     * @param  array<string, mixed>  $data  저장할 데이터
+     * @param  Coupon|null  $coupon  수정하는 쿠폰 (생성이면 null)
+     * @return array<string, mixed> 적용 범위를 맞춘 데이터
+     */
+    private function forceOrderLevelScope(array $data, ?Coupon $coupon): array
+    {
+        if ($coupon !== null && ! array_key_exists('target_type', $data) && ! array_key_exists('target_scope', $data)) {
+            return $data;
+        }
+
+        $type = $data['target_type'] ?? $coupon?->target_type;
+        $type = $type instanceof CouponTargetType ? $type : CouponTargetType::tryFrom((string) $type);
+
+        if ($type === null || $type->supportsItemScope()) {
+            return $data;
+        }
+
+        return ['target_scope' => CouponTargetScope::ALL->value, 'products' => [], 'categories' => []] + $data;
+    }
+
+    /**
      * 쿠폰 수정
      *
      * @param  int  $id  쿠폰 ID
@@ -177,6 +241,7 @@ class CouponService
 
         // 필터 훅 - 데이터 변형
         $data = HookManager::applyFilters('sirsoft-ecommerce.coupon.filter_update_data', $data, $id);
+        $data = $this->forceOrderLevelScope($data, $coupon);
 
         // 상품/카테고리 데이터 분리
         $products = $data['products'] ?? null;
@@ -238,6 +303,9 @@ class CouponService
             // 연결된 상품/카테고리 관계 제거
             $coupon->products()->detach();
             $coupon->categories()->detach();
+
+            // 기획전 쿠폰 구역에서 이 쿠폰 연결 삭제
+            app(ExhibitionSectionRepositoryInterface::class)->deleteCouponLinksByCouponId((int) $coupon->id);
 
             // 쿠폰 삭제 (SoftDelete)
             $this->repository->delete($coupon->id);

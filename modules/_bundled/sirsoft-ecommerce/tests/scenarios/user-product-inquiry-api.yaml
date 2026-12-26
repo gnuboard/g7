@@ -25,6 +25,7 @@ exclusions:
 
 effects:
   - user_inquiry_list_links_product_by_code
+  - user_inquiry_list_times_follow_board_post
   - user_inquiry_write_requires_authentication
   - user_inquiry_owner_can_update
   - user_inquiry_other_member_cannot_update

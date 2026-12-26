@@ -19,7 +19,7 @@ interface User {
 /**
  * 헤더 메뉴 항목 — 템플릿 설정 `header.menu`. 레이아웃 계산값 `siteMenu` 가 보이기 조건·꺼진 항목을 이미 걸러서 넘긴다.
  *
- * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`popular`·`shop`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
+ * `kind` 가 `link` 면 운영자가 적은 주소, 그 밖(`home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`time_sales`·`boards`)은 이 컴포넌트가 그 자리에 그리는 자동 항목이다.
  */
 export interface HeaderMenuItem {
     id?: string;

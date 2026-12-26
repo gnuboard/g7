@@ -9,10 +9,11 @@ description: |
   - 값이 없으면(키가 없는 응답, 빈 목록, 다른 구획의 값만 있을 때) 묶음도 줄도 그리지 않는다.
   - 묶음의 id 는 order_detail_extra_fields_orderer, order_detail_extra_fields_shipping 이고 줄의 id 는
     order_detail_extra_field_{키} 다.
+  - 배송 전 주문이면 회원과 비회원이 같은 조각(order_extra_fields_edit)에서 값을 고친다. 저장된 값으로 열고, 비운 칸은 null 로 보낸다.
 
 # 축은 하나(case)로 편다 — 조각의 어느 성질을 재는지다.
 axes:
-  case: [section_lines, hidden_without_values, row_style, placement]
+  case: [section_lines, hidden_without_values, row_style, placement, edit_visible, edit_prefill, edit_submit]
 
 effects:
   - order_detail_lists_extra_fields_of_its_section
@@ -20,9 +21,15 @@ effects:
   - order_detail_extra_block_hidden_without_values
   - order_detail_extra_rows_match_card_rows_with_dark_pairs
   - order_detail_extra_block_follows_builtin_rows
+  - order_extra_fields_edit_shown_only_when_editable
+  - order_extra_fields_edit_opens_with_saved_values
+  - order_extra_fields_edit_ignores_field_default
+  - order_extra_fields_edit_sends_null_for_cleared_fields
+  - order_extra_fields_edit_is_on_member_and_guest_detail
 
 test_files:
   - templates/_bundled/sirsoft-basic/__tests__/layouts/order-detail-extra-fields.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/order-extra-fields-edit.test.ts
 
 notes: |
   E2E: 주문 상세에 실제 값이 보이는지는 주문서에서 추가 항목을 입력한 주문으로 브라우저에서 확인한다

@@ -24,7 +24,7 @@
             <!-- 접힘 상태 요약 ① 현재 통화 코드 -->
             <span class="ecommerce:font-medium">{{_global.preferredCurrency ?? _global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency}}</span>
             <!-- 접힘 상태 요약 ② 현재 배송국가명 (해외배송 활성 + 국가 2개 이상일 때만). -->
-            <span data-if="{{(_global.availableShippingCountries ?? []).length > 1 &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" class="ecommerce:text-gray-600 ecommerce:dark:text-gray-300">· {{(_global.availableShippingCountries ?? []).find(c => c.code === (_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'))?.name ?? (_global.preferredShippingCountry ?? 'KR')}}</span>
+            <span data-if="{{(_global.availableShippingCountries ?? []).length > 1 &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" class="ecommerce:text-gray-600 ecommerce:dark:text-gray-300"><span>· </span><span class="ecommerce-flag ecommerce-flag-{{(_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? '').toLowerCase()}} ecommerce:mr-1"/><span>{{(_global.availableShippingCountries ?? []).find(c => c.code === (_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'))?.name ?? (_global.preferredShippingCountry ?? 'KR')}}</span></span>
             <icon name="chevron-down" class="{{_local.showCurrencyDropdown ? 'ecommerce:rotate-180' : ''}} ecommerce:text-xs ecommerce-text-muted ecommerce:transition-transform ecommerce:duration-200"/>
           </span>
         </responsive>
@@ -49,6 +49,7 @@
           </conditions>
         </on>
         <!-- 트리거 배송국가 코드 (해외배송 활성 시) — 관리자 헤더는 flag 없이 코드 병기 -->
+        <span data-if="{{(_global.availableShippingCountries ?? []).length > 1 &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" class="ecommerce-flag ecommerce-flag-{{(_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? '').toLowerCase()}} ecommerce:flex-shrink-0"/>
         <span data-if="{{(_global.availableShippingCountries ?? []).length > 1 &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}" class="ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'}}</span>
         <icon name="coins" class="ecommerce:text-base"/>
         <span class="ecommerce:font-medium">{{_global.preferredCurrency ?? _global.modules?.['sirsoft-ecommerce']?.language_currency?.default_currency}}</span>
@@ -86,7 +87,7 @@
                   <set-state target="local" :showCurrencyDropdown="false"/>
                 </sequence>
               </on>
-              <span class="ecommerce:text-base">{{currency.flag}}</span>
+              <span data-if="{{!!currency.flag_code}}" class="ecommerce-flag ecommerce-flag-{{currency.flag_code}} ecommerce:flex-shrink-0"/>
               <span class="ecommerce:flex-1">
                 <responsive on="portable" class=""/>
                 <span class="ecommerce:font-medium">{{currency.code}}</span>
@@ -123,6 +124,7 @@
                     <set-state target="local" :showCurrencyDropdown="false"/>
                   </sequence>
                 </on>
+                <span class="ecommerce-flag ecommerce-flag-{{(shipCountry.code ?? '').toLowerCase()}} ecommerce:flex-shrink-0"/>
                 <span class="ecommerce:flex-1 ecommerce:font-medium">
                   <responsive on="portable" class="ecommerce:font-medium"/>
                   {{shipCountry.name ?? shipCountry.code}}

@@ -68,7 +68,31 @@ _`getSettingsSchema()` 선언이 없습니다._
 | 게시판마다 다른 화면 문구·배치(스킨이 읽던 값) | 게시판 설명(`description`, 다국어) 또는 게시판 유형(관리자 › 게시판 유형) + 그 유형의 레이아웃 조각 | `{{post.data.board.description}}`, 유형별 레이아웃 |
 | 사이트 공통 값 | 템플릿 설정 | `{{_global.templateSettings?.섹션?.키}}` ([템플릿 설정](../../../../docs/extension/template-settings.md)) |
 | 개발자 코드가 읽던 값 | `config/custom.php`(업데이트가 덮지 않는 예약 자리) | `config('custom.키')` ([개발자 커스텀 개발](../../../../docs/custom-development.md)) |
-| 글마다 받던 값(`wr_1~10`) | 아직 대체 기능이 없습니다 — 게시판 추가 입력 항목으로 다룰 예정입니다 | - |
+| 글마다 받던 값(`wr_1~10`) | 게시판별 글 추가 항목(관리자 › 게시판 수정 › 「추가 항목」 탭) | 글 응답의 `extra_fields` ([글 추가 항목](#글-추가-항목-133)) |
+
+### 글 추가 항목 (1.3.3)
+
+글쓰기에서 게시판마다 다르게 받을 입력 항목(행사일, 지역, 참가비 등)입니다. 관리자 › 게시판 수정 › 「추가 항목」 탭의 위쪽 표에서 만듭니다.
+같은 탭 아래쪽의 「비회원 작성자 항목」(이메일 등 작성자의 정보)과는 다른 기능입니다. 글 추가 항목은 글의 정보라 회원 글과 비회원 글이 같이 받습니다.
+
+| 무엇 | 규칙 |
+|---|---|
+| 저장 시점 | 표의 조작(추가·수정·삭제·스위치·순서)은 누르는 즉시 저장됩니다. 화면 아래 「저장」과 무관합니다. 항목을 만들려면 게시판이 먼저 저장돼 있어야 합니다 |
+| 유형 | 한 줄 글, 여러 줄 글, 숫자, 예/아니오, 날짜, 날짜+시간, 기간, 하나 선택, 여러 개 선택, 전화번호, 이메일, URL, 파일, 이미지. 만든 뒤에는 유형과 키를 바꿀 수 없습니다 |
+| 개수 | 게시판마다 20개, 「목록 표시」는 3개까지(`config/board.php` 의 `limits.post_fields_max`·`limits.post_fields_list_max`) |
+| 필수 | 글쓰기·수정 요청을 서버가 검사합니다. 나중에 필수로 바꿔도 이미 있는 글은 그대로이고, 그 글을 수정할 때 값을 채워야 저장됩니다 |
+| 목록 표시 | 여러 줄 글처럼 목록에 맞지 않는 유형은 켤 수 없습니다 |
+| 검색 대상 | 켠 항목이 게시판 검색의 대상 고르기에 나옵니다. 「제목+내용」 같은 다른 대상의 검색에는 섞이지 않습니다 |
+| 기본 정렬 | 목록 탭의 기본 정렬에서 항목을 고를 수 있습니다(여러 줄 글·URL·여러 개 선택·기간은 순서를 정할 수 없어 제외). 값이 없는 글은 방향과 무관하게 뒤에 놓입니다. 기준 항목을 지우거나 끄면 작성일 최신순으로 보입니다 |
+| 파일·이미지 | 그 게시판의 첨부 업로드 권한이 있는 사람이 올립니다(비회원 포함). 권한이 없는 사람에게는 칸이 보이지 않고 필수로도 요구하지 않습니다. 확장자·개수·크기는 항목에서 정하고, 게시판의 「첨부파일 사용」·첨부 개수와는 무관합니다. 목록 표시·검색·정렬에는 쓸 수 없습니다. 비회원은 비밀번호를 확인한 뒤 자기 글의 항목 파일을 지우고 바꿀 수 있습니다(일반 첨부는 지울 수 없습니다) |
+| 열람 | 본문을 볼 수 있는 사람에게만 값이 나갑니다. 볼 수 없는 글은 값으로 검색되지 않고 정렬에서는 값 없는 글로 놓입니다 |
+| 싣지 않는 곳 | 통합 검색, 최신글·인기글·새글 모음, RSS, 마이페이지 목록, 신고 사본, 알림, 활동 로그 |
+| 복사·삭제 | 게시판을 복사하면 항목 설정만 복사됩니다. 항목을 지우면 글에 입력된 그 항목의 값도 지워집니다. 게시판 삭제는 항목과 값을 모두 지웁니다 |
+| 보유기간 | 비회원 보유기간의 「익명화」는 값을 남기고(글 내용), 「삭제」는 글과 함께 지웁니다 |
+
+- 글을 읽을 수 있는 모든 사람에게 보이는 값입니다. 연락처 같은 개인정보를 받는 자리로 쓰지 않습니다.
+- 상품 문의처럼 서비스 계층이 만드는 글에는 필수 검사가 걸리지 않고 값 없이 저장됩니다. 검사는 글쓰기 요청(FormRequest)이 맡습니다.
+- 권한은 게시판 설정과 같습니다. 조회 `sirsoft-board.boards.read`, 변경 `sirsoft-board.boards.update` 이고, 범위가 제한된 관리자는 자기 범위 밖 게시판의 항목을 볼 수 없습니다(404).
 
 ### 개인정보 보유기간 (`privacy_retention`)
 
@@ -131,6 +155,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 | 카테고리 | 이름 | 액션 | 라우트 키 |
 |---|---|---|---|
 | `boards` | 게시판 관리 | `read`, `create`, `update`, `delete` | `board` |
+| `board_groups` | 게시판 그룹 관리 | `read`, `create`, `update`, `delete` | `board_group` |
 | `settings` | 환경설정 | `read`, `update` | - |
 | `identity.policies` | 게시판 본인인증 정책 | `read`, `update` | - |
 | `dashboard` | 게시판 대시보드 | `view` | - |
@@ -155,7 +180,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 기반으로 추가 생성됩니다(admin.posts.read/write, posts.read-secret 등 — 게시판마다 독립적인
 권한 묶음). 그 동적 권한은 이 표에 나타나지 않으며 `getDynamicPermissionIdentifiers()` 로만
 전수를 확인할 수 있습니다.
-`boards`/`scraps`/`reactions` 카테고리와 게시판별 `manager`·`admin.manage`·`posts.read`·`comments.read`·
+`boards`/`scraps`/`reactions` 카테고리와 게시판별 `manager`·`admin.manage`·`posts.list`·`posts.read`·`comments.read`·
 첨부 권한에는 `resource_route_key`/`owner_key` 가 붙어 있어 역할 화면에서 범위(전체·소유역할·본인만)를 고를 수 있습니다.
 게시판 라우트는 `{slug}`·`{id}` 를 써서 코어 미들웨어의 범위 검사(라우트가 그 모델을 바인딩할 때만 동작)가 돌지 않으므로,
 범위는 모두 코드 안에서 다시 판정합니다 — 게시판 관리 권한은 `ChecksBoardPermission`(게시판의 `created_by` 기준),
@@ -176,6 +201,22 @@ _`getSettingsSchema()` 선언이 없습니다._
 게시판의 권한 행과 저장된 기본 권한 설정(`basic_defaults.default_board_permissions`)을 함께 채웁니다
 — 설정이 통째로 저장되는 구조라 기본값 병합만으로는 새 키가 들어가지 않기 때문입니다.
 
+**목록 보기·글 읽기 분리와 답변·HTML 권한 (1.3.3)** — 「게시글 조회」 한 권한을 둘로 나누고 두 권한을 더해, 게시판 권한은 21개입니다.
+
+| 키 | 이름 | 판정 |
+|---|---|---|
+| `posts.list` | 목록 보기 | 목록·검색 행(제목·작성자·날짜). 여러 게시판을 모으는 경로(새글 모음·최근글·통합 검색·RSS·사이트맵·메뉴)의 「게시판이 보이는가」도 이 키다 — `BoardReadGate::canList`·`filterListable` |
+| `posts.read` | 글 읽기 | 상세·이전/다음·댓글 목록(`comments.read` 와 AND)·첨부 내려받기(`attachments.download` 와 AND)·본문 미리보기 — `canRead`·`canOpen`·`canReadBodyOf` |
+| `posts.write-reply` | 답변글 작성 | `parent_id` 가 있는 저장·폼 데이터. 회원인 원글 작성자는 없어도 자기 글 묶음에 답변한다 — `canWriteReplyTo` |
+| `posts.use-html` | HTML 사용 | `content_mode=html` 저장(없으면 422). 수정은 요청의 `content_mode` 를 먼저 보고, 보내지 않으면 저장된 글의 모드로 판정 — `canUseHtml` |
+
+목록 보기만 있으면 목록 행의 `content_preview`·`thumbnail`·`extra_fields` 가 비고(첨부 표시·비밀글 처리는 그대로) 검색은 제목과 작성자로만 찾습니다.
+기존 설치본은 1.3.3 업그레이드 스텝이 게시판 권한 행(역할·범위 그대로: `posts.list ← posts.read`, `posts.write-reply ← posts.write`,
+`posts.use-html ← posts.write`)과 저장된 기본 권한 설정을 함께 채웁니다 — 업그레이드 직후 동작은 전과 같습니다. 범위(본인만·소유역할)가
+붙은 `posts.list` 는 「본인 글만 목록」으로 걸립니다(원장 `BoardScopeLedgerListener`).
+새 게시판의 기본 역할은 `posts.list`·`posts.read` 가 `admin`·`user`·`guest`, `posts.write-reply`·`posts.use-html` 이 `admin`·`user` 입니다(`config/settings/defaults.json`).
+21개 전체 표, 경로별 목록/읽기 판정표, 원글 작성자 예외, 글 포함 복사와 알려진 한계는 [permissions.md](permissions.md)에 있습니다.
+
 `posts.write-link`(링크 입력, 1.3.2)도 같은 모양의 필드 설정 권한입니다 — 게시판 「링크 사용」이 켜졌을 때 글에 링크를 넣을 수 있는 사람을
 가립니다. 판정은 `ChecksBoardPermission::canWriteLink()`(게시판 관리 권한 또는 이 권한)이고 폼 메타의 `user_abilities.can_write_link` 가
 같은 결과를 내려 줍니다. 기본값은 `admin`·`user` 이고(비회원은 스팸 경로라 운영자가 직접 줄 때만) 게시판 생성 시 그 게시판의 관리자·스텝
@@ -187,7 +228,7 @@ _`getSettingsSchema()` 선언이 없습니다._
 <!-- @generated:menus START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 구분 | slug | 이름 | URL | 하위 |
 |---|---|---|---|---|
-| 관리자 | `sirsoft-board` | 게시판 관리 | - | 6개 |
+| 관리자 | `sirsoft-board` | 게시판 관리 | - | 7개 |
 <!-- @generated:menus END -->
 
 <!-- @intent START -->
@@ -240,7 +281,7 @@ board 의 라우트가 20개 안팎으로 한 파일에서 관리 가능한 규�
 | `sirsoft-ecommerce` | 모듈 | `*` |
 | `sirsoft-hero_section` | 플러그인 | `>=1.3.0` |
 | `sirsoft-message_bizppurio` | 플러그인 | `*` |
-| `sirsoft-basic` | 템플릿 | `>=1.3.2` |
+| `sirsoft-basic` | 템플릿 | `>=1.3.3` |
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->
@@ -275,6 +316,7 @@ board 를 자기 도메인으로 대체할 뿐 board API 계약에 실제로 묶
 | `ip_view_targets` | `["post","reply","comment"]` | IP 를 보일 자리 |
 | `use_search` | `true` | 사이트 통합검색에 이 게시판 글을 포함한다 |
 | `allow_post_template_choice` | `false` | 회원이 글을 쓸 때 양식을 골라 부를 수 있다(운영자는 늘 가능) |
+| `show_relocation_history` | `false` | 글 보기에 이동·복사 기록(어디에서·언제·누가)을 방문자에게도 보인다(1.3.3). 게시판 관리 권한자에게는 늘 보인다 |
 
 세 가지가 범위를 좁힙니다.
 

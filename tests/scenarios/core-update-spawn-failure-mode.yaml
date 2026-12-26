@@ -124,6 +124,7 @@ effects:
   - upgrade_step_vone_safety_skips_when_audit_allow_inline_present
   # §8 핸드오프 재실행 권한 안내 (sudo/root × 웹서버 계정 식별성 4분기)
   - renderResumeGuidance_non_root_prints_command_verbatim_without_permission_warning
+  - resume_command_uses_the_running_php_binary                  # 7.2.3 — 재개 명령은 PATH 의 php 가 아니라 실행 중인 PHP 경로(공유 호스팅의 옛 판 php 회피)
   - renderResumeGuidance_app_version_prefix_adds_powershell_form  # APP_VERSION 접두 명령은 PowerShell 형식도 함께
   - renderResumeGuidance_root_web_known_prefixes_sudo_u_and_warns_with_account_name
   - renderResumeGuidance_root_web_symmetric_prints_command_verbatim

@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'board_group' => [
+        'slug_required' => 'The group address is required.',
+        'slug_format' => 'The group address may contain only lowercase letters, numbers and hyphens, and must start with a lowercase letter.',
+        'slug_unique' => 'This group address is already in use.',
+        'name_required' => 'The group name is required.',
+        'description_no_html' => 'HTML is not allowed in the group description.',
+        'access_users_max' => 'Up to 500 members can be on the access list.',
+        'access_role_invalid' => 'Only active roles can be selected (the guest role is excluded).',
+        'board_invalid' => 'That board does not exist. Reload the list and choose again.',
+        'reorder_stale' => 'The group list has changed. Close the window and open it again.',
+        'boards_action_invalid' => 'Choose what to do with the boards in this group.',
+        'target_group_required' => 'Choose the group to move the boards to.',
+        'target_group_invalid' => 'The target group must be different from the group being deleted.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Board Validation Messages
@@ -55,7 +70,19 @@ return [
     // sort settings validation messages
     'order_by' => [
         'required' => 'Sort order is required.',
-        'in' => 'Sort order must be one of: created_at, view_count, title, author.',
+        'in' => 'This value cannot be used as a sort option.',
+    ],
+    'order_field_key' => [
+        'required_if' => 'Choose a field to sort by.',
+        'in' => 'This field cannot be used for sorting. Choose an enabled field.',
+    ],
+
+    // Extra post field management messages
+    'post_fields' => [
+        'max_files' => 'You can upload up to :max file.|You can upload up to :max files.',
+        'not_file_field' => 'This field does not accept files.',
+        'max_fields' => 'Each board can have up to :max extra post fields.',
+        'max_list_fields' => 'Up to :max fields can be shown in the post list.',
     ],
     'order_direction' => [
         'required' => 'Sort direction is required.',
@@ -248,6 +275,10 @@ return [
 
     // Post validation
     'post' => [
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'You do not have permission to use HTML',
+        ],
         'search_field' => [
             'in' => 'Invalid search target.',
         ],
@@ -262,6 +293,19 @@ return [
             ],
             'reason' => [
                 'max' => 'Reason cannot exceed :max characters.',
+            ],
+        ],
+        'relocate' => [
+            'action' => 'Choose move or copy.',
+            'targets' => [
+                'required' => 'Choose a target board.',
+                'move_one' => 'Posts can be moved to one board only.',
+                'copy_max' => 'You can choose up to :max target boards.',
+                'distinct' => 'The same board cannot be chosen twice.',
+                'same_board' => 'The current board cannot be the target.',
+            ],
+            'missing_category' => [
+                'not_in_board' => 'Choose a category that exists on the target board.',
             ],
         ],
         'title' => [
@@ -361,10 +405,12 @@ return [
         'use_ip_view' => 'Show Author IP',
         'ip_view_mask_octets' => 'Masked IP Octets',
         'ip_view_targets' => 'IP Display Targets',
+        'show_relocation_history' => 'Show Move/Copy History',
         'use_search' => 'Include in Site Search',
         'allow_post_template_choice' => 'Allow Members to Pick a Template',
         // Source board id echoed back by the copy form (used to clone templates)
         'copy_from_board_id' => 'Source Board to Copy',
+        'copy_mode' => 'Copy Scope',
     ],
 
     // Board post templates
@@ -382,6 +428,30 @@ return [
     ],
 
     'attributes' => [
+        // Board group (1.3.3)
+        'board_group' => [
+            'slug' => 'group address',
+            'name' => 'group name',
+            'description' => 'group description',
+            'display_order' => 'order',
+            'access_users' => 'access list members',
+            'access_roles' => 'access list roles',
+            'admins' => 'group admins',
+            'boards' => 'group boards',
+            'is_active' => 'active',
+            'use_access_restriction' => 'access restriction',
+            'search' => 'search term',
+            'boards_action' => 'member board handling',
+            'target_group_id' => 'target group',
+            'group_ids' => 'group order',
+        ],
+        // 글 이동·복사 요청
+        'post_relocate' => [
+            'action' => 'action',
+            'ids' => 'selected posts',
+            'targets' => 'target board',
+            'missing_category' => 'category handling',
+        ],
         // New posts list and bulk delete query fields
         'board_new' => [
             'view' => 'Type',
@@ -443,6 +513,7 @@ return [
             'basic_defaults.per_page' => 'Posts Per Page',
             'basic_defaults.per_page_mobile' => 'Posts Per Page (Mobile)',
             'basic_defaults.order_by' => 'Sort By',
+            'basic_defaults.order_field_key' => 'Sort Field',
             'basic_defaults.order_direction' => 'Sort Direction',
             'basic_defaults.secret_mode' => 'Secret Mode',
             'basic_defaults.use_comment' => 'Use Comment',
@@ -495,6 +566,7 @@ return [
             'basic_defaults.use_ip_view' => 'Show Author IP',
             'basic_defaults.ip_view_mask_octets' => 'Masked IP Octets',
             'basic_defaults.ip_view_targets' => 'IP Display Targets',
+            'basic_defaults.show_relocation_history' => 'Show Move/Copy History',
             'basic_defaults.use_search' => 'Include in Site Search',
             'basic_defaults.allow_post_template_choice' => 'Allow Members to Pick a Template',
             'basic_defaults.show_download_count' => 'Show Download Count',
@@ -542,6 +614,8 @@ return [
             'seo.meta_boards_description' => 'Board List Page Meta Description',
             'seo.meta_board_title' => 'Board Posts Page Meta Title',
             'seo.meta_board_description' => 'Board Posts Page Meta Description',
+            'seo.meta_board_group_title' => 'Board Group Main Page Meta Title',
+            'seo.meta_board_group_description' => 'Board Group Main Page Meta Description',
             'seo.meta_post_title' => 'Post Detail Page Meta Title',
             'seo.meta_post_description' => 'Post Detail Page Meta Description',
             'seo.seo_boards' => 'Board List Page SEO',
@@ -620,6 +694,8 @@ return [
             'apply_all' => 'Apply to All Boards',
             'board_ids' => 'Target Boards',
             'board_ids.*' => 'Target Boards',
+            'group_ids' => 'Target Groups',
+            'group_ids.*' => 'Target Groups',
             'override_values' => 'Override Values',
             // Column labels for override values — mirror the settings group (shown on range errors)
             'override_values.per_page' => 'Posts Per Page',
@@ -799,11 +875,14 @@ return [
             ],
         ],
         'posts' => [
-            'read' => 'View Posts',
+            'list' => 'View List',
+            'read' => 'Read Posts',
             'write' => 'Create Posts',
+            'write-reply' => 'Write Replies',
             'read-secret' => 'View Secret Posts',
             'write-notice' => 'Create Notice Posts',
             'write-link' => 'Add Links',
+            'use-html' => 'Use HTML',
         ],
         'comments' => [
             'read' => 'View Comments',
@@ -960,6 +1039,11 @@ return [
     // Shared field names for board requests (Concerns\ProvidesFallbackRuleMessages) — used for fields the
     // request does not name in attributes(). Array items (key.*) inherit the parent field name.
     'fallback_attributes' => [
+        'board_group' => 'board group',
+        'action' => 'Action',
+        'targets' => 'Target Boards',
+        'target_board_ids' => 'Target Boards',
+        'missing_category' => 'Missing Category Handling',
         'ids' => 'Selected Items',
         'reason' => 'Reason',
         'limit' => 'Number Of Items',

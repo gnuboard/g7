@@ -5,14 +5,14 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 86개 (루트: `src/components`).
+컴포넌트 92개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
-| `basic` | 38개 |
-| `composite` | 42개 |
+| `basic` | 40개 |
+| `composite` | 45개 |
 | `layout` | 5개 |
-| `overrides` | 1개 |
+| `overrides` | 2개 |
 <!-- @generated:components END -->
 
 ## 상태 의미 토큰 (`status-*`)
@@ -21,7 +21,7 @@
 쇼핑몰 모듈의 클레임·주문 상태 Enum)는 특정 아이콘 글꼴을 알지 않고 `status-request` · `status-pickup`
 같은 의미 토큰만 내보내며, 그 토큰을 이 템플릿의 글리프로 바꾸는 표는
 `templates/_bundled/sirsoft-basic/src/components/basic/IconTypes.ts` 의 `iconNameMap` 한 곳이다. 어휘(21종 — 클레임 15 + 주문 전용 6)와 각 토큰의 뜻은
-쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/admin-claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
+쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
 
 표에 없는 토큰은 `fa-status-…` 로 떨어져 오류 없이 빈 네모가 그려진다 — 어휘가 늘면 이 표에
 먼저 더한다. 다른 아이콘 세트를 쓰는 템플릿은 같은 토큰을 자기 글리프로 해석하면 된다.
@@ -139,7 +139,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | 컴포넌트 | 설명 | 주요 Props | 바인딩 |
 |----------|------|-----------|--------|
 | `Input` | 텍스트 입력 | label, error | checkable |
-| `Select` | 선택 박스. `searchable` 이면 펼침 목록 위에 검색칸이 생기고, 검색칸 안내·화면 읽기 이름·「결과 없음」 문구는 `searchPlaceholder` 가 없으면 화면 언어(`common.search_placeholder`·`common.search`·`common.no_results`)를 따른다. `options` 로 그리는 목록형은 `aria-label`(또는 `aria-labelledby`)을 단추에 이어 「{이름} {현재 값}」으로 읽힌다 — `placeholder`·`title` 은 단추 이름이 되지 않는다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable, searchPlaceholder, aria-label, aria-labelledby | - |
+| `Select` | 선택 박스. 선택지의 `iconClass` 는 라벨 앞 그림(국기 등)으로 목록과 닫힌 상자에 그린다. `searchable` 이면 펼침 목록 위에 검색칸이 생기고, 검색칸 안내·화면 읽기 이름·「결과 없음」 문구는 `searchPlaceholder` 가 없으면 화면 언어(`common.search_placeholder`·`common.search`·`common.no_results`)를 따른다. `options` 로 그리는 펼침 목록은 트리거 폭을 하한으로 항목이 한 줄에 들어갈 만큼 넓어지고(상한 320px·펼치는 쪽 화면 여유), 오른쪽 여유가 좁은 트리거는 오른쪽 끝을 맞춰 왼쪽으로 펼친다 — 관리자 템플릿 Select 와 같은 계약(회귀 테스트 `Select.dropdownWidth.test.tsx`). `options` 로 그리는 목록형은 `aria-label`(또는 `aria-labelledby`)을 단추에 이어 「{이름} {현재 값}」으로 읽힌다 — `placeholder`·`title` 은 단추 이름이 되지 않는다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable, searchPlaceholder, aria-label, aria-labelledby | - |
 | `Option` | Select 내부 옵션 | value, disabled | - |
 | `Textarea` | 텍스트 영역 | label, error | - |
 | `Checkbox` | 체크박스 | label | checked |
@@ -181,7 +181,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `Header` | 사이트 헤더 (로고, 네비게이션, 검색, 사용자 메뉴). 탭 줄은 `menu`(템플릿 설정 `header.menu` 를 `_user_base` 계산값 `siteMenu` 로 거른 값) 순서대로 그리고, 하위 메뉴가 있는 링크는 펼침 메뉴(Esc·바깥 누르기로 닫힘), 자동 항목 `home`·`popular`·`shop`·`coupons`(쿠폰존 — 쇼핑 주소 아래 `/coupons`, 쇼핑몰 모듈이 꺼지면 숨김, 1.4.1)·`boards` 는 그 자리에서 편다. `coupons` 는 헤더 메뉴 편집기의 자동 항목에만 있고 기본 메뉴에는 들어 있지 않다 | siteName, menu, boards, maxVisibleBoards, boardEnabled, shopEnabled, searchEnabled, seoMenuLinks(봇 화면 전용) |
+| `Header` | 사이트 헤더 (로고, 네비게이션, 검색, 사용자 메뉴). 탭 줄은 `menu`(템플릿 설정 `header.menu` 를 `_user_base` 계산값 `siteMenu` 로 거른 값) 순서대로 그리고, 하위 메뉴가 있는 링크는 펼침 메뉴(Esc·바깥 누르기로 닫힘), 자동 항목 `home`·`new`·`popular`·`shop`·`coupons`(쿠폰존 — 쇼핑 주소 아래 `/coupons`, 쇼핑몰 모듈이 꺼지면 숨김, 1.4.1)·`exhibitions`(기획전 — 쇼핑 주소 아래 `/exhibitions`, 쇼핑몰 모듈이 꺼지면 숨김, 1.5.1)·`boards` 는 그 자리에서 편다. 기본 메뉴는 `home`·`new`·`popular`·`shop`·`coupons`·`exhibitions`·`boards` 순서다 | siteName, menu, boards, maxVisibleBoards, boardEnabled, shopEnabled, searchEnabled, seoMenuLinks(봇 화면 전용) |
 | `Footer` | 사이트 푸터 (저작권, 링크, 소셜, 사업자 정보) — `businessInfo` 의 값 있는 항목만 「라벨: 값」 줄로, 모두 비거나 `null` 이면 블록째 숨김 | siteName, boardEnabled, pageEnabled, documentLinks, documentAvailability, businessInfo |
 | `MobileNav` | 모바일 네비게이션 드로어 — 번들 레이아웃은 쓰지 않는다(모바일 서랍은 `_user_base` 레이아웃 노드). 상점 링크가 `/shop` 고정이고 모듈 활성 props 가 없다 | - |
 
@@ -204,8 +204,10 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 
 | 컴포넌트 | 설명 | 주요 Props |
 |----------|------|-----------|
-| `ProductCard` | 상품 카드 (이미지, 제목, 가격) — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만) | product, onClick, shopBase, preserveListQuery, showActions |
-| `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription |
+| `GradeEmblem` | 회원등급 배지. 어느 등급이든 `size` 별로 같은 크기의 원이고 바탕은 등급 색 그대로다. 안에는 아이콘(클래스·이미지·SVG)을, 없거나 못 불러오면 이름 첫 글자를 그린다. 원은 장식이라 화면 낭독기가 읽지 않으므로 이름은 `namePlacement` 나 부르는 쪽 글자로 옆에 둔다 | name, color, iconSpec, size(xs 20·sm 28·md 40·lg 56·xl 80px), namePlacement(none·right·below) |
+| `ProductCard` | 상품 카드 (이미지, 제목, 가격). 할인 배지는 화면에 보이는 두 가격의 차이다 — 취소선이 정가면 정액 할인 배지도 정가 − 할인가로 적고, 선택한 통화의 값끼리 뺀다 — `onClick` 이 없으면 카드 전체가 상세 주소 링크(`preserveListQuery` 면 현재 쿼리도 href 에). 링크 밖 형제로 장바구니·찜 단추(`showActions`, 기본 켬 — 찜은 `is_wishlisted` 가 참/거짓일 때만, 담기는 판매 중이고 옵션이 있을 때만). 라벨 뱃지도 링크 밖 형제이며, `slug` 가 있는 라벨은 라벨별 상품 목록으로 가는 링크(누르는 높이 24px)다 | product, onClick, shopBase, preserveListQuery, showActions |
+| `ProductRail` | 가로 상품 줄 컨테이너 — 레이아웃이 넘긴 자식 카드를 감싸 손가락 넘김·이전/다음 단추(카드 한 장씩, 끝에서 잠김)를 맡는다. 한 화면 2·3·4장. `moreHref` 가 있으면 머리 줄 끝에 「더보기」 링크를 둔다 | title, icon, iconClassName, prevLabel, nextLabel, roleDescription, moreHref, moreLabel |
+| `LabelProducts` (`overrides`) | 이커머스 모듈 「라벨 상품 진열」 블록의 이 템플릿 판본 — 격자·가로 줄은 `ProductCard`·`ProductRail`, 목록은 사진 64px 한 줄. 속성은 모듈 판본과 같다 | label, products, view, showTitle, showMore, loading, shopBase, labels, emptyText |
 | `ChipRows` | 분류 칩 줄 — 자식 칩을 그대로 두고 폭을 재어 많으면 두 줄 가로 스크롤, 두 줄로도 넘치면 칩 여백·글자를 조금씩 줄인다 | ariaLabel |
 | `MobileBuyBar` | 좁은 화면(768 미만) 하단 고정 구매바 — 상품 상세(`variant="product"`: 찜·장바구니·바로구매)와 장바구니(`variant="cart"`: 주문하기) | variant, priceText, wished, showWish, cartDisabled, buyDisabled, primaryLabel, primaryDisabled |
 | `BottomSheet` | 좁은 화면 아래에서 올라오는 시트 — 레이아웃이 넘긴 자식(구매 옵션)을 그대로 그린다. 배경·Esc·닫기로 닫힘, 초점 가둠, 본문 스크롤 잠금 | open, title |
@@ -251,6 +253,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 | `FileUploader` | 파일 업로드 | accept, maxSize, multiple, enableDescription, descriptionMaxLength, descriptionPlaceholder |
 
 - **파일 설명 칸(`enableDescription`)**: 켜면 항목마다 한 줄 설명 칸을 둔다(`descriptionMaxLength` 기본 255, `descriptionPlaceholder` 기본 `$t:attachment.description_placeholder`). 처음 값은 `initialFiles[i].description`, 결과(`uploadedAttachments`·`existingFiles`·`allFiles`)와 변경 콜백 항목에 `.description`(앞뒤 공백 제거, 비면 `null`)이 실린다. 대기 파일 설명은 업로드 뒤 그 첨부로 옮기고 업로드 요청에는 싣지 않는다. 꺼져 있으면 칸이 없고 결과 모양도 종전 그대로다. 계약 선택 키 `ui.description` 과 같다 — 코어 문서 `docs/extension/attachment-uploader.md`. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDescription.test.tsx`.
+- **삭제 요청 헤더(`deleteHeaders`)**: 저장된 첨부를 지우는 요청에 함께 보낼 헤더(값이 빈 헤더는 보내지 않는다). 비회원 글 수정처럼 본인 확인 토큰이 있어야 지울 수 있는 화면이 쓴다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDeleteHeaders.test.tsx`.
 - **키보드 초점 자리**: 항목의 「삭제」로 항목이 사라지면 초점은 다음 항목(없으면 이전 항목, 둘 다 없으면 「추가」 타일, 목록이 비면 드롭존)의 같은 단추로 간다. 빈 드롭존이나 「추가」 타일로 파일을 고른 뒤 그 요소가 사라지면 「추가」 타일(한도가 차서 없으면 새로 추가된 첫 항목)로 간다. 삭제 확인 창을 거친 삭제도 같다. 초점이 업로더 밖으로 나간 뒤에는 끌어오지 않는다. 자리 판정은 항목 루트의 `data-uploader-item` 과 단추의 `data-uploader-action`(`pick`·`add`·`primary`·`drag`·`download`·`retry`·`remove`)으로 하므로 이 표식을 지우지 않는다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderFocusRecovery.test.tsx`.
 - **언어 전환 인계**: 화면 언어를 바꾸면 엔진이 같은 화면을 새로 마운트한다. 업로더는 언어 전환 중에 내려갈 때만 아직 올리지 않은 대기 파일과 끌어 놓은 순서를 `G7Core.locale.handoff` 에 맡기고(키: 경로 + collection + 업로드 시점), 새 인스턴스가 마운트 때 한 번 꺼내 이어 쓴다. 올리던 항목은 대기 상태로 되돌린다. 일반 화면 이동에서는 맡기지 않는다(engine-v1.79.0). 회귀 테스트: `src/components/composite/__tests__/FileUploaderLocaleHandoff.test.tsx`.
 - **생략한 배열 속성의 기본값**: `initialFiles`·`roleIds` 를 생략하면 모듈 상수인 얼린 빈 배열을 쓴다(렌더마다 새 배열을 기본값으로 만들면 `initialFiles` 동기화 effect 가 끝없이 돈다). 훅은 같은 ID 목록이 새 배열로 들어와도 이전 참조를 쓴다. 회귀 테스트: `src/components/composite/__tests__/FileUploaderDefaultInitialFiles.test.tsx`.
@@ -287,6 +290,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다.
 - `Modal` 의 `footer` 는 본문 스크롤 밖 고정 하단에 그린다. 레이아웃 편집기에서는 엔진이 준 Modal 노드 경로(`__componentContext.componentPath`)로 footer 단추마다 `{경로}.props.footer.{i}` 를 넘겨, 본문 children 과 같게 고르고 고칠 수 있다(경로가 없는 일반 화면에서는 넘기지 않음). 회귀 테스트: `src/components/composite/__tests__/Modal.footer.test.tsx`.
 - `Modal` 의 `footer` 는 `components.json` 의 `skipBindingKeys` 로 선언한다 — 엔진이 Modal 노드에서 그 안의 `{{…}}` 를 미리 풀지 않고 원문 정의를 넘겨, 고정 하단 렌더러가 본문 children 과 같은 데이터 문맥(`__componentContext.parentDataContext`, 상태 범위 `__componentContext`)과 같은 격리 범위에서 평가한다. 종전에는 Modal 노드 렌더러가 미리 풀어 Modal 자신의 `isolatedState` 처럼 본문만 보는 값이 고정 하단에서 비었다. 회귀 테스트: `__tests__/layouts/modalFooterContextParity.test.tsx`
 - `Modal` 의 Esc 는 **창 안에 펼친 팝업이 있으면 팝업만 닫는다**(관리자 템플릿과 같은 규칙). 펼친 팝업은 `aria-haspopup` 과 `aria-expanded="true"` 를 함께 단 요소로 판정하므로, 창 안 드롭다운·메뉴는 이 두 속성을 트리거에 달고 자기 Esc 처리로 닫아야 한다. 키를 누른 순간(캡처 단계)의 펼침 여부로 판정하고, `aria-haspopup` 없는 펼침과 창 밖 팝업은 창 닫기를 막지 않는다. 회귀 테스트: `src/components/composite/__tests__/Modal.popupEscape.test.tsx`.
+- `ConfirmDialog` 의 [취소]·[확인]과 `Modal` 의 닫기 단추는 `type="button"` 이다. 폼 안에서 연 창(첨부 업로더의 삭제 확인)의 단추가 바깥 폼을 제출하지 않는다. 회귀 테스트: `src/components/composite/__tests__/ConfirmDialog.test.tsx`.
 - `Toast` 는 항목의 만든 시각(`createdAt`, 엔진 toast 핸들러가 넣음)부터 표시 시간(`duration`, 항목의 `duration` 이 우선)을 센다. 화면이 바뀌어 Toast 가 새로 마운트돼도 남은 시간만 보이고, 이미 지난 항목은 그리지 않고 `_global.toasts` 에서 지운다. 떠나는 Toast 는 타이머를 거둔다. 만든 시각이 없는 항목은 처음 받은 시각부터 센다. 회귀 테스트: `src/components/composite/__tests__/Toast.lifetime.test.tsx`.
 - **아이콘 단추와 상태 영역의 접근 이름**: `ThemeToggle` 단추는 `common.theme_select`(펼침 여부는 `aria-expanded`), `NotificationCenter` 항목 삭제 단추는 `common.delete_notification`, `PageSkeleton` 상태 영역은 `common.loading` 을 이름으로 단다. 번역이 없거나 엔진 밖(단위 테스트)이면 대체 문구를 쓴다. 이 이름을 영문 문자열로 되돌려 박지 않는다(한국어, 일본어 화면에서 영어로 읽힌다). 회귀 테스트: `src/components/composite/__tests__/AccessibleNameI18n.test.tsx`.
 - **최근 검색어 검색창 `RecentSearchCombobox` (1.3.1)**: 빈 칸에 초점을 두면 같은 범위(`scope`)의 최근 검색어가 펼쳐진다 — 항목별 삭제(× 단추 `search.history.delete`)·전체 삭제·자동 저장 끄기/켜기, 끈 상태에서는 목록 대신 안내(`search.history.auto_save_off_notice`). 목록·기록은 코어 엔진 `G7Core.useSearchHistory(scope)`(engine-v1.87.0, 코어 7.1.5)가 맡아 같은 범위의 검색창끼리 목록을 공유하고, 회원은 서버·비회원은 브라우저에 둔다. **기록은 검색창이 맡는다** — 제출(Enter·검색 단추·항목 선택)할 때 기록을 기다리지 않고 바로 `onSearch` 를 부르므로(회원 기록은 서버 응답을 기다리기 때문) 레이아웃은 `<on event="onSearch">` 에서 이동만 적고 `<record-search-keyword>` 를 같이 두지 않는다(이중 기록). `value`(주소의 q 등)는 보이기만 하고 기록하지 않는다. 엔진이 범위를 쓸 수 없다고 답하면(기능 꺼짐·미선언 범위·옛 엔진), 레이아웃 편집 모드(`editorAttrs`)·편집기 미리보기 화면(`_global.__isPreview`)이면 펼치지 않고 기록하지 않는 평범한 검색창이다. 접근성: 입력칸 `role="combobox"`·`aria-expanded`·`aria-controls`(목록 `listbox` 가 보일 때만 — 최근 검색어 0건·자동 저장 꺼짐으로 안내 상자만 보일 때는 팝업이 없으므로 `aria-expanded=false` 이고 없는 id 를 가리키지 않는다, 안내는 `role="status"`)·`aria-activedescendant`, 목록 `listbox`/`option`(이름 = 검색어). 키보드 ↑/↓ 이동, Enter 고른 항목 또는 입력한 검색어, Esc 닫고 초점 유지, Delete 고른 항목 삭제. 항목·단추 누름 영역 44px. `Header` 는 데스크톱 검색칸을 이 컴포넌트로 그리고 범위는 `searchHistoryScope`(기본 `core.site`)로 받는다. 회귀 테스트: `src/components/composite/__tests__/RecentSearchCombobox.test.tsx`, `__tests__/components/HeaderRecentSearch.test.tsx`, `__tests__/layouts/user-base-mobile-search.test.tsx`, E2E `tests/Playwright/specs/recent-search-combobox.spec.ts`. **주소 따라가기** — 화면을 옮겨도 다시 마운트되지 않는 머리글·모바일 서랍 검색창은 `resultPath="/search"` 를 받아, 통합검색 화면이면 주소의 `q` 를 보이고 다른 화면으로 옮기면 빈칸이 된다(주소가 바뀔 때만 맞추므로 입력 중인 글자는 건드리지 않는다). 현재 경로는 `src/support/navigationLink.ts` 의 `useLocationPath` 로 구독하며, 이 값은 사이트 마운트 접두사를 벗긴 라우트 기준 경로다. 사이트를 하위 폴더(예: `/g7`)에 설치해도 `/g7/search` 가 `/search` 로 읽혀 `resultPath` 와 그대로 맞는다. 화면이 다시 그리는 통합검색 화면 검색줄은 `value="{{query?.q}}"` 로 받는다. **목록 화면 검색칸** — 상품 목록(`partials/shop/list/_search_filter_bar`)·분류(`shop/category`) 검색줄은 상품 검색 범위 `sirsoft-ecommerce.products`(`name="keyword"`), 게시판 목록 세 유형(`partials/board/types/{basic,card,gallery}/index`) 검색칸은 게시글 검색 범위 `sirsoft-board.posts`(`name="search"`)를 쓴다. 주소의 검색어를 `value` 로 보이고, `onSearch` 는 `:mergeQuery` 이동으로 다른 조건(분류·정렬·삭제글 보기·찾을 곳)을 둔 채 검색어만 바꾸고 1쪽으로 간다. `submitEmpty` 를 켜 칸을 비우고 제출하면 검색어 조건이 풀린다. 게시판 목록 검색칸은 `showClear` 로 종전 검색 입력칸의 × 를 잇는다 — 글자가 있을 때만 보이는 「검색어 지우기」(`search.clear`) 단추와 Esc 가 칸만 비우고 초점을 남기며 검색·기록하지 않는다(회귀 테스트 `RecentSearchCombobox.clear.test.tsx`). 범위를 선언한 모듈이 꺼지면 셸의 범위 목록에서 빠져 평범한 검색칸이다. 회귀 테스트 `__tests__/layouts/list-search-recent-scope.test.tsx`.

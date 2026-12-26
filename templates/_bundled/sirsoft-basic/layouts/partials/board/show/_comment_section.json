@@ -4,8 +4,22 @@
         "is_partial": true,
         "description": "댓글 섹션 전체"
     },
+    "id": "board_comment_section",
     "type": "basic",
     "name": "Div",
+    "onComponentEvent": [
+        {
+            "comment": "비회원이 비밀번호를 맞히고 자기 댓글 수정으로 들어올 때 작성자 항목 칸을 저장값으로 채운다. 값은 확인 창이 알린다(창은 이 화면의 폼 상태를 직접 고치지 못한다).\n        칸이 서는 순간(mount)에 옮기지 않는 이유: 그 액션은 조건으로 가려진 채 화면에 처음 들어올 때 이미 한 번 돌아 값을 받지 못한다. 앞서 고치던 댓글의 값과 오류가 남지 않게 통째로 바꾼다",
+            "event": "sirsoft-basic:board-comment-verified",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "merge": "shallow",
+                "commentEditGuestForm": "{{({ guest_fields: _eventData.values ?? {} })}}",
+                "commentEditErrors": null
+            }
+        }
+    ],
     "props": {
         "className": "bg-white dark:bg-gray-800 rounded-lg shadow"
     },

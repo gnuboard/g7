@@ -1,0 +1,34 @@
+feature: 교환으로 받은 상품의 환불·재교환 금액
+
+description: |
+  교환품 행은 처음 산 상품의 금액을 이어받는다. 그대로 쓰면 돌려받은 차액이 또 환불되거나, 재교환에서 차액을 받지 못한다.
+  지금까지 오간 차액을 처음 교환부터 차례로 반영한 금액을 쓴다.
+
+axes:
+  case:
+    - removed_additional_option_is_not_refunded_twice
+    - changed_additional_option_counts_in_accounting_amount
+    - re_exchange_charges_the_refunded_difference
+    - unrefunded_difference_is_not_charged
+    - split_piece_of_exchanged_item_keeps_accounting_amount
+    - paid_difference_is_not_charged_again
+    - paid_difference_survives_re_exchange
+    - mixed_exchange_history_refunds_exactly_what_was_paid
+    - audit_finds_exchange_over_refund
+    - exchanged_item_claim_shows_same_amount_in_every_currency
+
+effects:
+  - removed_additional_option_is_not_refunded_twice # 빠진 추가옵션 몫을 또 돌려주지 않음
+  - changed_additional_option_counts_in_accounting_amount # 바꾼 추가옵션도 금액에 포함
+  - re_exchange_charges_the_refunded_difference # 돌려준 차액은 재교환 때 다시 받음
+  - unrefunded_difference_is_not_charged # 돌려주지 않은 차액은 받지 않음
+  - split_piece_of_exchanged_item_keeps_accounting_amount # 나눈 조각도 같은 금액
+  - paid_difference_is_not_charged_again # 낸 차액을 또 받지 않음
+  - paid_difference_survives_re_exchange # 처음 낸 차액도 반품 때 환불
+  - mixed_exchange_history_refunds_exactly_what_was_paid # 낸 만큼만 환불
+  - audit_finds_exchange_over_refund # 점검 명령이 과거 과다 환불을 찾음
+  - exchanged_item_claim_shows_same_amount_in_every_currency # 교환품의 반품·환불 행은 통화가 달라도 같은 금액
+  - cancel_after_changed_additional_option_refunds_what_remains # 추가옵션을 바꾼 교환품 취소
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Claims/ExchangeAccountingAmountsTest.php

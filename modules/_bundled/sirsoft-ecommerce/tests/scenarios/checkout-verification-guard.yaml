@@ -1,0 +1,20 @@
+feature: 결제 직전 본인확인 정책
+
+description: |
+  주문 생성이 결제 직전 훅을 발동하고, 본인확인 정책이 켜져 있으면 확인하지 않은 회원의 주문을 428 로 멈춘다.
+  정책이 꺼져 있거나 관리자가 하는 작업이면 그대로 지나간다. 정책 동기화는 훅을 한 번만 등록한다.
+
+axes:
+  case: [order_fires_hook, http_order_unverified, policy_off, policy_on_unverified, admin_actor, hook_subscription]
+
+effects:
+  - checkout_fires_for_self_member                                     # 회원 주문이 결제 직전 훅을 발동한다
+  - http_order_create_blocked_with_428_when_checkout_policy_enabled    # 정책이 켜지면 주문 요청이 428
+  - disabled_checkout_policy_lets_order_through                        # 꺼진 정책은 막지 않는다
+  - enabled_checkout_policy_requires_verification                      # 켜진 정책은 확인을 요구한다
+  - checkout_bypassed_for_admin_actor                                  # 관리자는 우회
+  - checkout_policy_hooks_are_subscribed                               # 모듈의 훅에 실제로 등록된다
+  - repeated_sync_registers_hook_once                                  # 다시 동기화해도 한 번만 등록된다
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Identity/CheckoutVerificationGuardTest.php

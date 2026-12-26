@@ -90,7 +90,7 @@
         "pageHref": "/admin/ecommerce/shipping-policies?page={page}",
         "pageHrefMergeQuery": true,
         "rowLabelField": "name_localized",
-        "data": "{{shipping_policies?.data?.data || []}}",
+        "data": "{{raw:shipping_policies?.data?.data || []}}",
         "idField": "id",
         "selectable": true,
         "selectionScope": "page",

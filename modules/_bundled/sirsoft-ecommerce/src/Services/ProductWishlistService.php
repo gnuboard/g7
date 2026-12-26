@@ -54,7 +54,15 @@ class ProductWishlistService
      */
     public function getByUser(int $userId, int $perPage = 20): LengthAwarePaginator
     {
-        return $this->repository->getByUser($userId, $perPage);
+        $page = $this->repository->getByUser($userId, $perPage);
+
+        // 찜 카드도 목록 카드처럼 판매가 할인 후 가격·등급 제한을 싣는다 (찜은 본인 기준)
+        $products = collect($page->items())->map(fn ($wishlist) => $wishlist->product)->filter()->values();
+        if ($products->isNotEmpty()) {
+            app(PriceQuoteService::class)->attach($products, $userId);
+        }
+
+        return $page;
     }
 
     /**

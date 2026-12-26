@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Models;
 use App\Casts\AsUnicodeJson;
 use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
+use App\Models\User;
 use App\Search\Contracts\FulltextSearchable;
 use App\Support\LocalizedValue;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Scout\Searchable;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 
 class Category extends Model implements FulltextSearchable
 {
@@ -27,6 +29,10 @@ class Category extends Model implements FulltextSearchable
         'slug' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.slug', 'type' => 'text'],
         'meta_title' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.meta_title', 'type' => 'text'],
         'meta_description' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.meta_description', 'type' => 'text'],
+        'seller_email' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.seller_email', 'type' => 'text'],
+        'default_stock_quantity' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.default_stock_quantity', 'type' => 'number'],
+        // 담당 회원 — 관계에서 만든 비교용 글(이메일을 정렬해 쉼표로 이음). 데이터 범위를 넓히는 변경이라 감사 기록에 남긴다
+        'managers_label' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.category_managers', 'type' => 'text'],
     ];
 
     protected $table = 'ecommerce_categories';
@@ -40,6 +46,8 @@ class Category extends Model implements FulltextSearchable
         'sort_order',
         'is_active',
         'slug',
+        'seller_email',
+        'default_stock_quantity',
         'meta_title',
         'meta_description',
     ];
@@ -51,6 +59,7 @@ class Category extends Model implements FulltextSearchable
         'depth' => 'integer',
         'sort_order' => 'integer',
         'is_active' => 'boolean',
+        'default_stock_quantity' => 'integer',
     ];
 
     /**
@@ -146,6 +155,30 @@ class Category extends Model implements FulltextSearchable
     }
 
     /**
+     * 이 분류의 담당 회원들 (그누보드5 분류 담당 회원 대응, 여러 명)
+     *
+     * 상품·주문 권한을 「본인만」 범위로 받은 담당 회원은 이 분류(와 하위 분류)의 상품과 그 상품이 든 주문을 보고 고친다
+     * — `Support\CategoryManagerScope`.
+     *
+     * @return BelongsToMany 담당 회원 관계
+     */
+    public function managers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'ecommerce_category_managers', 'category_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * 담당 회원의 비교용 글 — 이메일을 정렬해 쉼표로 잇는다(활동 로그 변경 감지용).
+     *
+     * @return string 담당 회원 이메일 목록 (없으면 빈 글자)
+     */
+    public function getManagersLabelAttribute(): string
+    {
+        return $this->managers->pluck('email')->filter()->sort()->values()->implode(', ');
+    }
+
+    /**
      * 현재 로케일의 카테고리명 반환
      *
      * @param  string|null  $locale  로케일 (기본값: 현재 앱 로케일)
@@ -192,6 +225,15 @@ class Category extends Model implements FulltextSearchable
      * 정상 경로의 무효화는 훅이 담당하므로 이 값은 훅이 닿지 않는 변경에 대한 안전망이다.
      */
     private const TREE_CACHE_TTL = 600;
+
+    /** 보는 사람 등급별 공개 트리 캐시의 세대 키 — 무효화 때 올린다 */
+    private const TREE_GENERATION_KEY = 'sirsoft-ecommerce.category.tree.generation';
+
+    /** 세대 키 보존 시간 — 트리 캐시 TTL 보다 훨씬 길어, 세대가 만료로 되돌아가 옛 세대 캐시를 다시 읽는 일이 없게 한다 */
+    private const TREE_GENERATION_TTL = 2592000;
+
+    /** 기본 재고 상한 — 상품 재고 컬럼(부호 있는 정수)이 담을 수 있는 최댓값 */
+    public const DEFAULT_STOCK_MAX = 2147483647;
 
     /**
      * 조상 카테고리들 조회
@@ -423,12 +465,12 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  부모 ID (null이면 루트부터)
      * @param  bool  $onlyActive  활성 카테고리만 조회할지 여부
-     * @param  bool  $visibleProductsOnly  상품 수에 전시 상품만 셀지 여부 (공개 응답용)
+     * @param  bool  $visibleProductsOnly  상품 수에 목록 대상 상품(전시 중·판매중지 아님)만 셀지 여부 (공개 응답용)
      * @return Collection 트리 구조 카테고리 컬렉션
      */
     public static function getTree(?int $parentId = null, bool $onlyActive = false, bool $visibleProductsOnly = false): Collection
     {
-        $key = self::treeCacheKey($parentId, $onlyActive, $visibleProductsOnly);
+        $key = self::treeCacheKey($parentId, $onlyActive, $visibleProductsOnly, $visibleProductsOnly ? app(MemberGradeService::class)->viewerScopeKey(auth()->id() !== null ? (int) auth()->id() : null) : null);
 
         $cached = app(CacheInterface::class)->get($key);
 
@@ -457,6 +499,9 @@ class Category extends Model implements FulltextSearchable
     {
         $cache = app(CacheInterface::class);
 
+        // 보는 사람 등급별 공개 트리는 키를 열거할 수 없어 세대를 올려 한꺼번에 무효화한다
+        $cache->put(self::TREE_GENERATION_KEY, (int) $cache->get(self::TREE_GENERATION_KEY, 0) + 1, self::TREE_GENERATION_TTL);
+
         foreach ([true, false] as $onlyActive) {
             foreach ([true, false] as $visibleProductsOnly) {
                 $cache->forget(self::treeCacheKey(null, $onlyActive, $visibleProductsOnly));
@@ -479,16 +524,20 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  부모 ID
      * @param  bool  $onlyActive  활성만 여부
-     * @param  bool  $visibleProductsOnly  전시 상품만 센 트리 여부
+     * @param  bool  $visibleProductsOnly  목록 대상 상품만 센 트리 여부
+     * @param  string|null  $viewerScope  보는 사람 등급 집합 조각 (공개 트리만, null 이면 등급 무관)
      * @return string 캐시 키
      */
-    private static function treeCacheKey(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false): string
+    private static function treeCacheKey(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false, ?string $viewerScope = null): string
     {
         return sprintf(
-            'sirsoft-ecommerce.category.tree.%s.%s%s',
+            'sirsoft-ecommerce.category.tree.%s.%s%s%s',
             $parentId === null ? 'root' : $parentId,
             $onlyActive ? 'active' : 'all',
-            $visibleProductsOnly ? '.visible' : ''
+            // 판매중지까지 빼고 센다(1.4.3) — 접미사를 바꿔 배포 직후 옛 기준으로 센 캐시가 남지 않게 한다
+            $visibleProductsOnly ? '.listable' : '',
+            // 목록 대상 상품 수는 보는 사람 등급에 따라 다르다(「숨기기」 등급 전용 상품) — 등급 집합과 세대로 키를 가른다
+            $viewerScope !== null ? '.'.$viewerScope.'.v'.(int) app(CacheInterface::class)->get(self::TREE_GENERATION_KEY, 0) : ''
         );
     }
 
@@ -497,7 +546,7 @@ class Category extends Model implements FulltextSearchable
      *
      * @param  int|null  $parentId  루트로 삼을 부모 ID
      * @param  bool  $onlyActive  활성 카테고리만 포함할지 여부
-     * @param  bool  $visibleProductsOnly  상품 수에 전시 상품만 셀지 여부
+     * @param  bool  $visibleProductsOnly  상품 수에 목록 대상 상품(전시 중·판매중지 아님)만 셀지 여부
      * @return Collection 트리 구조 카테고리 컬렉션
      */
     private static function buildTree(?int $parentId, bool $onlyActive, bool $visibleProductsOnly = false): Collection
@@ -507,7 +556,7 @@ class Category extends Model implements FulltextSearchable
             'parent:id,name,slug', // parent에서 필요한 필드만 선택
         ])
             ->withCount($visibleProductsOnly
-                ? ['products' => fn ($products) => $products->visible()]
+                ? ['products' => fn ($products) => $products->listable()]
                 : 'products')
             ->orderBy('sort_order')
             ->orderBy('id');
@@ -627,5 +676,15 @@ class Category extends Model implements FulltextSearchable
             'name' => $this->name,
             'description' => $this->description,
         ];
+    }
+
+    /**
+     * 추가 항목 값의 소유자 종류를 반환합니다 (공용 값 테이블의 `owner_type`).
+     *
+     * @return string 소유자 종류 (`ecommerce_category`)
+     */
+    public function fieldOwnerType(): string
+    {
+        return 'ecommerce_category';
     }
 }

@@ -22,6 +22,31 @@
                     "params": {
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·끊김) — 처음 받기는 본문 오류 화면(빈 목록 문구로 보이지 않게), 다시 받기 실패는 받아 둔 목록을 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "params": {
@@ -122,7 +147,7 @@
     },
     "computed": {
         "userStatusOptions": "{{(_defines?.userStatusList ?? []).map(d => ({ code: d.code, name: d.name }))}}",
-        "countryOptions": "{{(_defines?.countryList ?? []).map(c => ({ value: c.code, label: c.name }))}}",
+        "countryOptions": "{{(_defines?.countryList ?? []).map(c => ({ value: c.code, label: c.name, iconClass: 'fi fi-' + c.code.toLowerCase() }))}}",
         "memberFieldColumns": "{{(users?.data?.member_fields?.columns ?? []).map(c => ({ field: c.field, header: c.header, sortable: false, emptyText: '-' }))}}"
     },
     "permissions": [
@@ -593,7 +618,7 @@
                                 "name": "Span",
                                 "if": "{{!users?.data?.statistics?.periods}}",
                                 "props": {
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                                 },
                                 "text": "$t:admin.users.summary.total|count=-"
                             },
@@ -610,7 +635,7 @@
                                 ],
                                 "props": {
                                     "href": "/admin/users",
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                                 },
                                 "text": "$t:admin.users.summary.total|count={{users?.data?.statistics?.total_users ?? 0}}"
                             },
@@ -620,7 +645,7 @@
                                 "name": "Span",
                                 "if": "{{!users?.data?.statistics?.periods}}",
                                 "props": {
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                                 },
                                 "text": "$t:admin.users.summary.today|count=-"
                             },
@@ -637,7 +662,7 @@
                                 ],
                                 "props": {
                                     "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.today?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.today?.end_date ?? ''}}",
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                                 },
                                 "text": "$t:admin.users.summary.today|count={{users?.data?.statistics?.users_today ?? 0}}"
                             },
@@ -647,7 +672,7 @@
                                 "name": "Span",
                                 "if": "{{!users?.data?.statistics?.periods}}",
                                 "props": {
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                                 },
                                 "text": "$t:admin.users.summary.this_week|count=-"
                             },
@@ -664,7 +689,7 @@
                                 ],
                                 "props": {
                                     "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}",
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                                 },
                                 "text": "$t:admin.users.summary.this_week|count={{users?.data?.statistics?.users_this_week ?? 0}}"
                             },
@@ -674,7 +699,7 @@
                                 "name": "Span",
                                 "if": "{{!users?.data?.statistics?.periods}}",
                                 "props": {
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                                 },
                                 "text": "$t:admin.users.summary.this_month|count=-"
                             },
@@ -691,7 +716,7 @@
                                 ],
                                 "props": {
                                     "href": "/admin/users?start_date={{users?.data?.statistics?.periods?.month?.start_date ?? ''}}&end_date={{users?.data?.statistics?.periods?.month?.end_date ?? ''}}",
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                                 },
                                 "text": "$t:admin.users.summary.this_month|count={{users?.data?.statistics?.users_this_month ?? 0}}"
                             },
@@ -701,7 +726,7 @@
                                 "name": "Span",
                                 "if": "{{!users?.data?.statistics?.periods}}",
                                 "props": {
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200"
                                 },
                                 "text": "$t:admin.users.summary.active_this_week|count=-"
                             },
@@ -718,7 +743,7 @@
                                 ],
                                 "props": {
                                     "href": "/admin/users?last_login_start={{users?.data?.statistics?.periods?.week?.start_date ?? ''}}&last_login_end={{users?.data?.statistics?.periods?.week?.end_date ?? ''}}",
-                                    "className": "px-2 py-1 text-xs font-medium rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                                    "className": "px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
                                 },
                                 "text": "$t:admin.users.summary.active_this_week|count={{users?.data?.statistics?.active_users_this_week ?? 0}}"
                             },
@@ -1349,7 +1374,7 @@
                             "pageHrefMergeQuery": true,
                             "selectedCountText": "",
                             "rowLabelField": "name",
-                            "data": "{{users?.data?.data}}",
+                            "data": "{{raw:users?.data?.data}}",
                             "sortable": true,
                             "sortField": "{{query.sort_by}}",
                             "sortDirection": "{{query.sort_order || 'asc'}}",
@@ -1414,7 +1439,7 @@
                                                     "props": {
                                                         "className": "font-medium text-gray-900 dark:text-white"
                                                     },
-                                                    "text": "{{row.name}}"
+                                                    "text": "{{raw:row.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1423,7 +1448,7 @@
                                                     "props": {
                                                         "className": "text-tertiary"
                                                     },
-                                                    "text": "{{row.nickname}}"
+                                                    "text": "{{raw:row.nickname}}"
                                                 }
                                             ]
                                         }
@@ -1450,7 +1475,7 @@
                                                         "item_var": "role"
                                                     },
                                                     "props": {
-                                                        "className": "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                                        "className": "inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
                                                     },
                                                     "text": "{{role.name}}"
                                                 }
@@ -1476,7 +1501,7 @@
                                             "props": {
                                                 "className": "display-name-cell break-words"
                                             },
-                                            "text": "{{row.display_name ?? '-'}}"
+                                            "text": "{{raw:row.display_name ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1488,7 +1513,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{row.nickname ?? ''}}"
+                                            "text": "{{raw:row.nickname ?? ''}}"
                                         }
                                     ]
                                 },
@@ -1504,7 +1529,7 @@
                                             "if": "{{(row.pending_required_fields ?? []).length > 0}}",
                                             "props": {
                                                 "title": "{{(row.pending_required_fields ?? []).map(f => f.label).join(', ')}}",
-                                                "className": "pending-required-badge inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 cursor-help"
+                                                "className": "pending-required-badge inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200 cursor-help"
                                             },
                                             "text": "{{$t('admin.users.list_member_fields.pending_count', { count: (row.pending_required_fields ?? []).length })}}"
                                         },
@@ -1566,7 +1591,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{({success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', secondary: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200', danger: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200', info: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'})[row.status_variant] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}}"
+                                                "className": "inline-flex items-center px-2.5 py-0.5 rounded-full whitespace-nowrap text-xs font-medium {{({success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', secondary: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200', danger: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200', warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200', info: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'})[row.status_variant] ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200'}}"
                                             },
                                             "text": "{{row.status_label}}"
                                         }
@@ -1698,7 +1723,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_activate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -1852,7 +1877,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_deactivate_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -2214,7 +2239,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_status_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_status_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_block_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_status_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_status_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],
@@ -2368,7 +2393,7 @@
                                                 "handler": "toast",
                                                 "params": {
                                                     "type": "{{(response.data?.failed_count ?? 0) === 0 ? 'success' : ((response.data?.updated_count ?? 0) === 0 ? 'error' : 'warning')}}",
-                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_all_failed|reason=' + (response.data?.failed_reasons ?? []).join(' / ') : '$t:admin.users.modals.bulk_withdraw_partial|updated=' + (response.data?.updated_count ?? 0) + '|count=' + (response.data?.updated_count ?? 0) + '|failed=' + (response.data?.failed_count ?? 0) + '|reason=' + (response.data?.failed_reasons ?? []).join(' / '))}}"
+                                                    "message": "{{(response.data?.failed_count ?? 0) === 0 ? '$t:admin.users.modals.bulk_withdraw_success' : ((response.data?.updated_count ?? 0) === 0 ? $t('admin.users.modals.bulk_withdraw_all_failed', { reason: (response.data?.failed_reasons ?? []).join(' / ') }) : $t('admin.users.modals.bulk_withdraw_partial', { updated: response.data?.updated_count ?? 0, count: response.data?.updated_count ?? 0, failed: response.data?.failed_count ?? 0, reason: (response.data?.failed_reasons ?? []).join(' / ') }))}}"
                                                 }
                                             }
                                         ],

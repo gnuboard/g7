@@ -44,7 +44,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{$parent._local.confirmTarget?.product_name ?? ''}}",
+                                        "alt": "{{raw:$parent._local.confirmTarget?.product_name ?? ''}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 },
@@ -82,7 +82,7 @@
                                     "props": {
                                         "className": "text-sm font-medium text-gray-900 dark:text-white line-clamp-2"
                                     },
-                                    "text": "{{$parent._local.confirmTarget?.product_name ?? ''}}"
+                                    "text": "{{raw:$parent._local.confirmTarget?.product_name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -91,7 +91,7 @@
                                     "props": {
                                         "className": "text-xs text-muted mt-0.5"
                                     },
-                                    "text": "$t:mypage.order_detail.confirm_modal.option_label: {{$parent._local.confirmTarget?.option_name ?? ''}}"
+                                    "text": "$t:mypage.order_detail.confirm_modal.option_label: {{raw:$parent._local.confirmTarget?.option_name ?? ''}}"
                                 }
                             ]
                         }
@@ -101,7 +101,7 @@
                     "comment": "적립 예정 포인트",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{($parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}",
+                    "if": "{{($parent._local.confirmTarget?.remaining_earn_points_amount ?? $parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}",
                     "props": {
                         "className": "bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4"
                     },
@@ -137,7 +137,7 @@
                             "props": {
                                 "className": "text-lg font-bold text-blue-700 dark:text-blue-300 mt-1 ml-6"
                             },
-                            "text": "{{$parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}"
+                            "text": "{{$parent._local.confirmTarget?.remaining_earn_points_amount_formatted ?? $parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}"
                         }
                     ]
                 },

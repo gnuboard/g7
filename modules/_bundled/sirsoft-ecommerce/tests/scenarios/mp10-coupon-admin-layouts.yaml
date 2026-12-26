@@ -28,6 +28,8 @@ effects:
   - direct_issue_submit_shows_progress              # 발급 단추 제출 중 잠금·스피너·문구 전환
   - direct_issue_refreshes_coupon_list              # 발급 성공이 coupons 를 다시 불러 발급수량을 갱신
   - direct_issue_member_search_is_live              # 회원 검색이 디바운스 입력 검색이고 별도 검색 단추가 없다
+  - direct_issue_picked_member_name_is_raw          # 고른 회원의 이름은 쓴 글자 그대로
+  - coupon_list_grid_data_is_raw                    # 등록자 이름을 그리는 표는 data 도 번역 면제(칸만 붙이면 표가 먼저 번역한다)
   - issue_history_refetches_by_data_source_id       # couponIssues 재조회가 refetchDataSource + dataSourceId
   - issue_history_binds_paginated_rows              # 발급내역 표가 couponIssues.data.data 를 바인딩
   - issue_history_modal_layout_tidy                 # 창 너비 px·중복 부제 제거·상태 배지 셀 점유 방지

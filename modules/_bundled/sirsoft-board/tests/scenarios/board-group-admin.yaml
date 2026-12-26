@@ -1,0 +1,71 @@
+feature: 게시판 그룹 관리 — 만들기·고치기·순서·삭제·그룹 관리자 위임·일괄 적용
+
+description: |
+  게시판 모듈 1.3.3 가 더하는 「게시판 그룹」의 관리 축이다. 그룹을 만들면 그룹 관리자 역할
+  `sirsoft-board.groups.{slug}.admin` 이 함께 생기고, 그룹에 넣은 게시판의 권한 키 전부에 그 역할이 붙는다(S6).
+  그룹 관리자는 자기 그룹 게시판만 관리하고(S7), 접근 명단·제한만 저장한다. 그룹 정보·그룹 관리자·게시판 소속(D3)은
+  바꾸지 못한다. 권한 상한(S17)은 게시판 권한을 다 갖지 못한 액터의 관리자 지정을 막는다.
+  다른 확장이 사유를 돌려주면(상품 문의 게시판 등, S14) 제한 켜기는 422 다.
+  그룹 등록·수정 화면의 「소속 게시판」 카드(board_ids)는 그룹 저장과 한 트랜잭션으로 편입·이동·해제를 하고,
+  게시판 화면과 같은 서비스 경로로 S6·S14·S17·활동 로그·읽기 범위 알림을 따른다.
+
+axes:
+  surface: [group_crud, group_admin_list, group_delete, group_access_save, group_membership, group_delegation, bulk_apply, module_cleanup, upgrade, group_boards_card, notification]
+
+effects:
+  - group_create_makes_admin_role
+  - group_validation_422
+  - board_slug_groups_reserved
+  - admin_board_list_rows_carry_group
+  - admin_board_list_group_filter
+  - admin_board_list_grouped_view
+  - admin_board_form_group_field
+  - group_admin_screens_wired
+  - empty_access_list_warned
+  - group_admin_member_search_reason_shown
+  - group_reorder_full_set_only
+  - group_delete_release_or_move
+  - restriction_block_reason_422
+  - group_role_follows_board_membership
+  - group_admin_scoped_to_own_group
+  - group_admin_sees_board_menus
+  - group_admin_edits_access_only
+  - group_admin_cannot_change_board_group
+  - escalation_guard_blocks_partial_actor
+  - bulk_apply_group_target
+  - activity_logs_written
+  - access_rows_cleaned_on_member_role_delete
+  - upgrade_133_safe
+  - board_copy_keeps_group
+  - module_cleanup_keeps_group_roles
+  - group_admin_cannot_create_delete_copy_reorder
+  - update_route_cannot_bypass_access_ability
+  - bulk_apply_scope_filter
+  - bulk_apply_keeps_group_role
+  - bulk_apply_snapshot_carries_group_target
+  - group_admin_relocate_targets_own_group
+  - inquiry_board_restriction_blocked
+  - group_boards_card_add_move_release
+  - group_boards_card_create_atomic
+  - group_boards_card_escalation_blocks_whole_save
+  - group_boards_card_restriction_block_422
+  - board_admin_roles_can_view_site_notifications
+  - group_boards_card_group_admin_blocked
+  - group_boards_locked_while_copying
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupCrudTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Notification/BoardAdminNotificationPermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupAdminDelegationTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupBulkApplyTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupLifecycleTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupDeleteTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupRoleInjectionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupEscalationTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupBoardsCardTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Inquiry/InquiryBoardGroupRestrictionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade133BoardGroupTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-groups.test.ts
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-group-surfaces.test.ts
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/InquiryBoardGroupRestrictionTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-groups.spec.ts

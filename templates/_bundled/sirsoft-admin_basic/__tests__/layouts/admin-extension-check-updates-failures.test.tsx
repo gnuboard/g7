@@ -37,11 +37,14 @@ function checkUpdatesSuccessLists(tree: unknown): Json[][] {
   return found;
 }
 
+/** `$t(키, 인자)` 대역 — 고른 키와 인자를 그대로 적어 돌려준다. */
+const echoTranslation = (key: string, params: Record<string, unknown> = {}) => `$t:${key}${Object.entries(params).map(([name, value]) => `|${name}=${value}`).join('')}`;
+
 /** 바인딩 식을 평가한다(식이 없으면 그대로의 문자열). */
 function evalBinding(expr: string, response: Json): unknown {
   const m = /^\{\{([\s\S]*)\}\}$/.exec(expr.trim());
   // eslint-disable-next-line no-new-func
-  return new Function('response', `return (${m ? m[1] : JSON.stringify(expr)});`)(response);
+  return new Function('response', '$t', `return (${m ? m[1] : JSON.stringify(expr)});`)(response, echoTranslation);
 }
 
 /** 토스트의 표시 조건을 평가한다 — `if` 가 없으면 늘 뜬다. */

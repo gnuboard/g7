@@ -5,6 +5,7 @@ namespace App\Services\Queue;
 use App\Contracts\Extension\CacheInterface;
 use App\Contracts\Repositories\Analytics\QueueStatsRepositoryInterface;
 use App\Jobs\GenerateSitemapJob;
+use App\Support\PhpBinaryResolver;
 use App\Support\Queue\ThrottledQueueWarning;
 use Illuminate\Support\Carbon;
 use Throwable;
@@ -511,6 +512,8 @@ class QueueWorkerRegistry
             'rows' => $rows,
             'long_worker' => $this->longWorkerStatus(),
             'commands' => $this->supervisorCommands(),
+            // 명령이 `php` 그대로인 웹 안내의 꼬리표(실제 경로를 알면 null) — 화면이 명령 목록 아래 따로 보인다(7.2.3)
+            'php_note' => PhpBinaryResolver::artisanCommandNote(),
             'placement' => [
                 'timeout_clamped' => $this->counterSummary(self::CLAMP_PREFIX),
                 'fallback' => $this->counterSummary(self::FALLBACK_PREFIX),
@@ -609,6 +612,8 @@ class QueueWorkerRegistry
      * 등록된 연결마다 Supervisor 에 넣을 워커 실행 명령을 만듭니다.
      *
      * 코어 전용 큐(사이트맵)는 같은 연결이라도 워커 1개 전용 명령을 따로 싣는다(`dedicated: true`, `--timeout` = 잡 제한 시간).
+     * `--memory` 를 함께 적는다 — 기본값 128MB 로는 검색엔진 페이지 재생성 같은 작업 하나만 끝내도 워커가 내려가고, 재기동이
+     * 짧은 사이에 되풀이되면 Supervisor 가 띄우기를 포기해 큐가 멈춘다.
      *
      * @return list<array{connection: string, queues: string, command: string, dedicated: bool}> 연결별 명령
      */
@@ -619,10 +624,11 @@ class QueueWorkerRegistry
         }
 
         $commands = [];
+        $memory = (int) config('queue.worker_registry.worker_memory_mb', 512);
 
         foreach ($this->registeredConnections() as $connection) {
             $queues = implode(',', $this->queueNamesFor($connection));
-            $command = "php artisan queue:work {$connection} --queue={$queues} --sleep=3 --tries=3 --max-time=3600";
+            $command = PhpBinaryResolver::artisanCommand("queue:work {$connection} --queue={$queues} --sleep=3 --tries=3 --max-time=3600 --memory={$memory}");
 
             if ($this->isLongConnection($connection)) {
                 $command .= ' --timeout=3600';
@@ -636,7 +642,7 @@ class QueueWorkerRegistry
             $commands[] = [
                 'connection' => $default,
                 'queues' => $queue,
-                'command' => "php artisan queue:work {$default} --queue={$queue} --sleep=3 --tries=3 --max-time=3600 --timeout={$timeout}",
+                'command' => PhpBinaryResolver::artisanCommand("queue:work {$default} --queue={$queue} --sleep=3 --tries=3 --max-time=3600 --memory={$memory} --timeout={$timeout}"),
                 'dedicated' => true,
             ];
         }

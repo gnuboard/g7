@@ -153,7 +153,8 @@ class NotificationDispatcher extends NotificationSender
 
             $locale = BaseNotification::resolveNotifiableLocale($notifiable);
 
-            return $template->replaceVariables($notification->getData(), $locale);
+            // 기록하는 본문이 실제로 나간 본문과 같도록 메일은 같은 이스케이프로 그린다
+            return $template->replaceVariables($notification->getData(), $locale, escapeHtml: $channel === 'mail');
         } catch (\Throwable $e) {
             Log::debug('NotificationDispatcher: 렌더링된 콘텐츠 조회 실패', [
                 'type' => $notification->getType(),

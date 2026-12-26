@@ -393,8 +393,11 @@ class ProductInquiryService
                 'product_name' => $this->localizeProductName($inquiry->product_name_snapshot),
                 'is_answered' => $inquiry->is_answered,
                 'answered_at' => $inquiry->answered_at?->toIso8601String(),
-                'created_at' => $inquiry->created_at?->toIso8601String(),
-                'updated_at' => $inquiry->updated_at?->toIso8601String(),
+                // 작성·수정 시각은 게시판 원글 기준 — 화면의 「수정됨」 판정 근거다. 피벗 시각은 답변 표시
+                // (markAsAnswered) 때 올라가 회원이 고치지 않은 문의에도 「수정됨」을 붙이고, 회원의 실제
+                // 수정(원글만 바뀜)은 반영하지 못했다. 게시판 미연동 시에만 피벗 시각.
+                'created_at' => $post['created_at'] ?? $inquiry->created_at?->toIso8601String(),
+                'updated_at' => $post['updated_at'] ?? $inquiry->updated_at?->toIso8601String(),
                 // 게시판 Post 데이터 (게시판 미연동 시 null)
                 'title' => $post['title'] ?? null,
                 'category' => $post['category'] ?? null,
@@ -710,6 +713,11 @@ class ProductInquiryService
         // 클릭 경로를 막는다. 게시판 실데이터 기준 2차 방어는 리스너(createAndReturn)가 담당.
         if ($inquiry->is_answered) {
             throw new ProductInquiryOperationException('sirsoft-ecommerce::messages.inquiries.reply_already_exists');
+        }
+
+        // 답변한 회원을 글쓴이로 남긴다 — 비우면 게시판이 답변을 이름 없는 비회원 글로 보인다
+        if (Auth::check() && empty($data['user_id'])) {
+            $data['user_id'] = Auth::id();
         }
 
         // 클라이언트 IP 를 요청 경계(Service)에서 캡처해 게시판 훅 payload 로 전달한다.

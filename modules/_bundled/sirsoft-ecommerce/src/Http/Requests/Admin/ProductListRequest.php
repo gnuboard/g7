@@ -10,12 +10,16 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductPriceType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 
 /**
  * 상품 목록 조회 요청
  */
 class ProductListRequest extends FormRequest
 {
+    /** 라벨 조건으로 한 번에 고를 수 있는 라벨 수 — 사용자 목록의 라벨 칩(최대 10개)과 같다 */
+    public const MAX_LABEL_IDS = 10;
+
     /**
      * 권한 확인
      *
@@ -29,17 +33,19 @@ class ProductListRequest extends FormRequest
     /**
      * 검증 전 입력을 정규화합니다.
      *
-     * no_category / no_brand 를 boolean 으로 해석 가능한 문자열('true','1','false','0' 등)로
-     * 받아도 실제 boolean 으로 정규화하여 boolean rule 통과 + validated() 가 진짜 boolean 을
-     * 반환하도록 합니다. (레이아웃 외 직접 API 호출/북마크 URL ?no_category=true 도 안전 처리)
+     * no_category / no_brand / with_options / include_descendants 를 boolean 으로 해석 가능한
+     * 문자열('true','1','false','0' 등)로 받아도 실제 boolean 으로 정규화하여 boolean rule 통과 +
+     * validated() 가 진짜 boolean 을 반환하도록 합니다. (레이아웃 외 직접 API 호출/북마크 URL ?no_category=true 도 안전 처리)
      *
      * boolean 으로 해석 불가능한 값(예: 'banana')은 정규화하지 않고 원본을 그대로 두어
      * boolean rule 이 거부(422)하도록 합니다.
+     *
+     * @return void 반환값 없음
      */
     protected function prepareForValidation(): void
     {
         $merge = [];
-        foreach (['no_category', 'no_brand', 'with_options'] as $field) {
+        foreach (['no_category', 'no_brand', 'with_options', 'include_descendants'] as $field) {
             if (! $this->has($field)) {
                 continue;
             }
@@ -76,6 +82,8 @@ class ProductListRequest extends FormRequest
             // 카테고리 (다대다 관계)
             'category_id' => ['nullable', 'integer'],
             'no_category' => ['nullable', 'boolean'],
+            // 분류 필터에 하위 분류 상품까지 넣는다(분류 「상품 순서」 창의 상품 찾기 — 그 순서 규칙이 하위 분류 상품을 받는다)
+            'include_descendants' => ['nullable', 'boolean'],
 
             // 날짜
             'date_type' => ['nullable', Rule::in(ProductDateType::values())],
@@ -92,6 +100,12 @@ class ProductListRequest extends FormRequest
             // 브랜드
             'brand_id' => ['nullable', 'integer'],
             'no_brand' => ['nullable', 'boolean'],
+
+            // 라벨 (기간·사용 여부와 무관하게 붙어 있는 상품) — 여럿이면 고른 라벨이 모두 붙은 상품(사용자 목록의 라벨 칩과 같은 결합).
+            // `label_id` 하나짜리는 예전 주소(라벨 관리 화면의 「붙은 상품 수」 링크·저장된 즐겨찾기)를 위해 그대로 받는다
+            'label_id' => ['nullable', 'integer', Rule::exists(ProductLabel::class, 'id')],
+            'label_ids' => ['nullable', 'array', 'max:'.self::MAX_LABEL_IDS],
+            'label_ids.*' => ['integer', Rule::exists(ProductLabel::class, 'id')],
 
             // 과세여부
             'tax_status' => ['nullable', Rule::in(ProductTaxStatus::values())],
@@ -112,7 +126,7 @@ class ProductListRequest extends FormRequest
             'with_options' => ['nullable', 'boolean'],
 
             // 정렬 및 페이지네이션
-            'sort_by' => ['nullable', 'in:created_at,updated_at,selling_price,stock_quantity,name'],
+            'sort_by' => ['nullable', 'in:created_at,updated_at,selling_price,stock_quantity,name,view_count'],
             'sort_order' => ['nullable', 'in:asc,desc'],
             'per_page' => ['nullable', 'integer', 'min:10', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
@@ -120,6 +134,22 @@ class ProductListRequest extends FormRequest
 
         // 훅을 통한 validation rules 확장
         return HookManager::applyFilters('sirsoft-ecommerce.product.list_validation_rules', $rules, $this);
+    }
+
+    /**
+     * 검증 오류 문구에 쓰는 필드 이름 — 라벨 조건
+     *
+     * @return array<string, string> 필드 이름
+     */
+    public function attributes(): array
+    {
+        $label = __('sirsoft-ecommerce::validation.bulk_label_attributes.label_ids');
+
+        return [
+            'label_id' => $label,
+            'label_ids' => $label,
+            'label_ids.*' => $label,
+        ];
     }
 
     /**
@@ -135,6 +165,7 @@ class ProductListRequest extends FormRequest
             'search_keyword.max' => __('sirsoft-ecommerce::validation.list.search_keyword.max'),
             'category_id.integer' => __('sirsoft-ecommerce::validation.list.category_id.integer'),
             'no_category.boolean' => __('sirsoft-ecommerce::validation.list.no_category.boolean'),
+            'include_descendants.boolean' => __('sirsoft-ecommerce::validation.list.include_descendants.boolean'),
             'date_type.in' => __('sirsoft-ecommerce::validation.list.date_type.in'),
             'start_date.date' => __('sirsoft-ecommerce::validation.list.start_date.date'),
             'end_date.date' => __('sirsoft-ecommerce::validation.list.end_date.date'),
@@ -144,6 +175,12 @@ class ProductListRequest extends FormRequest
             'display_status.in' => __('sirsoft-ecommerce::validation.list.display_status.in'),
             'brand_id.integer' => __('sirsoft-ecommerce::validation.list.brand_id.integer'),
             'no_brand.boolean' => __('sirsoft-ecommerce::validation.list.no_brand.boolean'),
+            'label_id.integer' => __('sirsoft-ecommerce::validation.list.label_id.integer'),
+            'label_id.exists' => __('sirsoft-ecommerce::validation.list.label_id.exists'),
+            'label_ids.array' => __('sirsoft-ecommerce::validation.list.label_ids.array'),
+            'label_ids.max' => __('sirsoft-ecommerce::validation.list.label_ids.max'),
+            'label_ids.*.integer' => __('sirsoft-ecommerce::validation.list.label_ids.integer'),
+            'label_ids.*.exists' => __('sirsoft-ecommerce::validation.list.label_ids.exists'),
             'tax_status.in' => __('sirsoft-ecommerce::validation.list.tax_status.in'),
             'price_type.in' => __('sirsoft-ecommerce::validation.list.price_type.in'),
             'min_price.integer' => __('sirsoft-ecommerce::validation.list.min_price.integer'),

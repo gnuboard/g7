@@ -8,6 +8,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 
 /**
@@ -31,6 +32,9 @@ class ProductActivityLogListener implements HookListenerInterface
     ) {}
 
     /**
+     * 구독은 모두 동기(`'sync' => true`)다 — 상품 수정 화면이 처리 직후 자기 활동 기록 표를 다시 부르는데,
+     * 큐로 돌면 응답 뒤에 줄이 쓰여 방금 한 일이 표에 없다. 기록 실패는 `logActivity()` 가 삼킨다.
+     *
      * 구독할 훅 목록 반환
      *
      * @return array 훅 매핑 배열
@@ -42,36 +46,48 @@ class ProductActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.product.after_create' => [
                 'method' => 'handleProductAfterCreate',
                 'priority' => 20,
+                'sync' => true,
             ],
             // 수정 후 변경사항 로그
             'sirsoft-ecommerce.product.after_update' => [
                 'method' => 'handleProductAfterUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             // 삭제 후 로그
             'sirsoft-ecommerce.product.after_delete' => [
                 'method' => 'handleProductAfterDelete',
                 'priority' => 20,
+                'sync' => true,
             ],
 
             // ─── Bulk 로그 기록 ───
             'sirsoft-ecommerce.product.after_bulk_update' => [
                 'method' => 'handleProductAfterBulkUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             'sirsoft-ecommerce.product.after_bulk_price_update' => [
                 'method' => 'handleProductAfterBulkPriceUpdate',
                 'priority' => 20,
+                'sync' => true,
             ],
             'sirsoft-ecommerce.product.after_bulk_stock_update' => [
                 'method' => 'handleProductAfterBulkStockUpdate',
                 'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-ecommerce.product.after_bulk_label_update' => [
+                'method' => 'handleProductAfterBulkLabelUpdate',
+                'priority' => 20,
+                'sync' => true,
             ],
 
             // ─── 옵션 재고 동기화 후 상품 재고 변경 로그 ───
             'sirsoft-ecommerce.product.after_stock_sync' => [
                 'method' => 'handleProductAfterStockSync',
                 'priority' => 20,
+                'sync' => true,
             ],
         ];
     }
@@ -119,6 +135,20 @@ class ProductActivityLogListener implements HookListenerInterface
     public function handleProductAfterUpdate(Product $product, ?array $snapshot = null): void
     {
         $changes = ChangeDetector::detect($product, $snapshot);
+
+        // 관련상품 직접 지정은 상품 칸이 아니라 별도 표다 — 그 수정에서만 스냅샷에 요약이 실리므로 그때만 비교한다
+        if (is_array($snapshot) && array_key_exists('related_products', $snapshot)) {
+            $after = app(ProductRelationRepositoryInterface::class)->logSummaryForProduct((int) $product->id);
+            if ((string) $snapshot['related_products'] !== $after) {
+                $changes = [...($changes ?? []), [
+                    'field' => 'related_products',
+                    'label_key' => 'sirsoft-ecommerce::activity_log.fields.related_products',
+                    'old' => (string) $snapshot['related_products'],
+                    'new' => $after,
+                    'type' => 'text',
+                ]];
+            }
+        }
 
         $this->logActivity('product.update', [
             'loggable' => $product,
@@ -236,6 +266,41 @@ class ProductActivityLogListener implements HookListenerInterface
                         'description_params' => ['count' => 1],
                         'properties' => ['product_id' => $productId],
                         'changes' => $changes,
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::error('활동 로그 일괄 기록 실패 — 묶음 전체를 되돌렸습니다', ['handler' => __METHOD__, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * 상품 일괄 라벨 붙이기/떼기 후 per-item 로그 기록
+     *
+     * @param  array<int, int>  $ids  상품 ID 배열
+     * @param  string  $action  `attach` 또는 `detach`
+     * @param  array<int, int>  $labelIds  라벨 ID 배열
+     * @param  array<string, int>  $result  처리 건수
+     * @return void 반환값 없음
+     */
+    public function handleProductAfterBulkLabelUpdate(array $ids, string $action, array $labelIds, array $result = []): void
+    {
+        $products = $this->productRepository->findByIdsKeyed($ids);
+        $key = $action === 'detach' ? 'bulk_label_detach' : 'bulk_label_attach';
+
+        try {
+            DB::transaction(function () use ($ids, $products, $labelIds, $key) {
+                foreach ($ids as $productId) {
+                    $product = $products->get($productId);
+                    if (! $product) {
+                        continue;
+                    }
+
+                    $this->logActivity('product.'.$key, [
+                        'loggable' => $product,
+                        'description_key' => 'sirsoft-ecommerce::activity_log.description.product_'.$key,
+                        'description_params' => ['count' => count($labelIds)],
+                        'properties' => ['product_id' => $productId, 'label_ids' => $labelIds],
                     ]);
                 }
             });

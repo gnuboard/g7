@@ -35,6 +35,9 @@ axes:
     - color_decl_c01
     - color_decl_c02
     - color_decl_c03
+    - color_decl_c04   # 미선언 기본값은 .dark 클래스 방식 (공개 #166)
+    # tests/Feature/View/ColorSchemeShellConfigTest.php — 미선언 템플릿을 켠 두 셸의 G7Config.colorScheme
+    - color_decl_c05
     # resources/js/core/theme/__tests__/ColorSchemeSignal.test.ts — <html data-g7-color-scheme> 이 템플릿 다크 방식을 따라 갱신
     - color_signal_c01
     - color_signal_c02
@@ -44,6 +47,22 @@ axes:
     - color_signal_c06
     - color_signal_c07
     - color_signal_c08
+    - color_signal_c09   # 선언 없음(undefined·null) → .dark 클래스 방식, 명시한 none 은 그대로
+    - color_signal_c10   # G7Config.colorScheme 이 없어도 .dark 토글을 따라감
+    # resources/js/core/__tests__/TemplateApp.overlayColorScheme.test.ts — 전환·스켈레톤·스피너 덮개의 다크 판정
+    - overlay_scheme_c01   # media-query 선언 + 시스템 다크
+    - overlay_scheme_c02   # .theme-dark 선언
+    - overlay_scheme_c03   # 선언 없음 / 명시 none
+    # resources/js/core/__tests__/AssetFailureNotice.colorScheme.test.ts — 자산 실패 안내의 다크 판정
+    - overlay_scheme_c04
+    - overlay_scheme_c05   # 관찰 시작 전에는 서버가 내려준 선언으로 판정
+    # resources/js/core/__tests__/ErrorDisplay.colorScheme.test.ts — 엔진 기본 오류 화면의 다크 판정
+    - overlay_scheme_c06   # 표식이 있으면 시스템 설정과 무관
+    - overlay_scheme_c07   # 표식이 붙기 전에는 시스템 설정
+    # resources/js/core/template-engine/layout-editor/__tests__/hooks/usePreviewDarkIsolation.test.ts — 편집기 다크 격리 클래스
+    - preview_isolation_c01   # 단일 클래스 선택자 선언이면 그 클래스를 격리
+    - preview_isolation_c03   # 선언이 없을 때 .dark 제거·늦은 재부착 제거·복원
+    - preview_isolation_c02   # 복합 선택자·시스템 설정 선언이면 .dark
     # resources/js/core/template-engine/layout-editor/__tests__/components/PreviewCanvas.colorSchemeSignal.test.tsx — 편집기 프리뷰 프레임이 프리뷰 테마를 같은 표식으로 단다
     - preview_scheme_c01
     # resources/js/core/__tests__/ModuleAssetLoader.extensionCssOverrides.test.ts — 덮기 파일을 확장 번들 CSS 뒤·운영자 추가 자산 앞에 붙임
@@ -74,6 +93,10 @@ effects:
   - extension_css_layers_flattened_keeping_named_layers   # 남길 층(g7-extension 등)만 래퍼째 두고 나머지 층 래퍼·순서 선언을 걷는다(주석 속 @layer 무시)
   - template_css_override_resolved_by_compatibility   # 대상 활성·버전 호환만 포함, 비호환 제외, 중복 target 오류
   - color_scheme_declaration_validated   # features.color_scheme 세 전략 선언 검증·정규화
+  - color_scheme_undeclared_follows_dark_class   # 선언이 없는 템플릿은 .dark 클래스 방식 — 옛 기본 템플릿 복사본의 확장 화면이 다크를 따른다 (공개 #166)
+  - overlay_and_failure_notice_follow_declared_scheme   # 화면 덮개 3종과 자산 실패 안내가 템플릿이 선언한 다크 방식을 따른다 (공개 #166)
+  - engine_error_screen_follows_site_scheme   # 엔진 기본 오류 화면이 사이트 다크 표식을 따르고, 표식이 없을 때만 시스템 설정을 본다 (공개 #166)
+  - preview_isolation_uses_declared_dark_class   # 편집기가 걷는 다크 클래스는 관리자 템플릿 선언의 단일 클래스, 아니면 .dark
   - html_color_scheme_marker_follows_template   # <html data-g7-color-scheme> 이 템플릿 다크 방식을 따라 갱신
   - preview_frame_carries_preview_scheme_marker   # 편집기 프리뷰 프레임이 프리뷰 테마를 같은 표식으로 단다
   - css_overrides_loaded_after_bundles_before_custom   # 덮기 파일을 확장 번들 CSS 뒤·운영자 추가 자산 앞에 붙임
@@ -91,7 +114,12 @@ test_files:
   - tests/Unit/Support/CssLayerFlattenerTest.php
   - tests/Unit/Support/Template/ExtensionCssOverrideResolverTest.php
   - tests/Unit/Support/Template/ColorSchemeDeclarationTest.php
+  - tests/Feature/View/ColorSchemeShellConfigTest.php
   - resources/js/core/theme/__tests__/ColorSchemeSignal.test.ts
+  - resources/js/core/__tests__/TemplateApp.overlayColorScheme.test.ts
+  - resources/js/core/__tests__/AssetFailureNotice.colorScheme.test.ts
+  - resources/js/core/__tests__/ErrorDisplay.colorScheme.test.ts
+  - resources/js/core/template-engine/layout-editor/__tests__/hooks/usePreviewDarkIsolation.test.ts
   - resources/js/core/template-engine/layout-editor/__tests__/components/PreviewCanvas.colorSchemeSignal.test.tsx
   - resources/js/core/__tests__/ModuleAssetLoader.extensionCssOverrides.test.ts
   - resources/js/core/template-engine/helpers/__tests__/StyleHelpers.extensionPrefix.test.ts

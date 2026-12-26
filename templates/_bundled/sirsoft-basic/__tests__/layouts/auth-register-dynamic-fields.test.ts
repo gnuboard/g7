@@ -48,7 +48,7 @@ function collect(input: Node | Node[] | undefined, out: Node[] = []): Node[] {
 
 /** 표현식({{ }})을 주어진 변수로 계산한다 */
 function evaluate(expression: string, scope: Record<string, unknown>): any {
-  const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  const body = expression.replace(/^\{\{(raw:)?/, '').replace(/\}\}$/, '');
   // eslint-disable-next-line no-new-func
   return new Function(...Object.keys(scope), 'return (' + body + ');')(...Object.values(scope));
 }
@@ -108,8 +108,8 @@ describe('가입 화면 — 운영자 설정을 따르는 항목', () => {
         _local: { errors: { name: ['필수'] }, isRegistering: true },
       });
       // values·availability(7.2.2) — 공용 조각의 실시간 중복 확인이 지금 값과 확인 결과를 같은 문맥으로 읽는다
-      expect(ctx).toEqual({ fields: [{ key: 'name' }], formKey: 'registerForm', errors: { name: ['필수'] }, disabled: true, values: {}, availability: {} });
-      expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: {} })).toEqual({ fields: [], formKey: 'registerForm', errors: {}, disabled: false, values: {}, availability: {} });
+      expect(ctx).toEqual({ fields: [{ key: 'name' }], formKey: 'registerForm', errors: { name: ['필수'] }, disabled: true, values: {}, availability: {}, linkAvailability: {} });
+      expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: {} })).toEqual({ fields: [], formKey: 'registerForm', errors: {}, disabled: false, values: {}, availability: {}, linkAvailability: {} });
       expect(evaluate(layout.computed.memberFieldCtx, { registerFields: undefined, _local: { registerForm: { nickname: 'n' }, memberFieldAvailability: { nickname: { value: 'n' } } } })).toMatchObject({ values: { nickname: 'n' }, availability: { nickname: { value: 'n' } } });
     });
 
@@ -344,7 +344,8 @@ describe('가입 화면 — 운영자 설정을 따르는 항목', () => {
       expect(staleActions[1].params.dataSourceId).toBe('registerFields');
 
       const invalidActions = ran(invalid);
-      expect(invalidActions.map((action) => action.handler)).toEqual(['setState']);
+      // 칸 오류가 있으면 값을 담은 뒤 첫 오류 문구로 옮긴다
+      expect(invalidActions.map((action) => action.handler)).toEqual(['setState', 'scrollIntoView']);
       expect(invalidActions[0].params.errors).toContain('error.response?.errors');
     });
   });
@@ -478,7 +479,7 @@ describe('가입 화면 — 운영자 설정을 따르는 항목', () => {
 
     /** 식({{ }})을 실제 엔진의 평가기로 푼다 */
     const engineEval = (expression: string, context: Record<string, unknown>) =>
-      new DataBindingEngine().evaluateExpression(expression.replace(/^\{\{/, '').replace(/\}\}$/, ''), context as any, { skipCache: true } as any);
+      new DataBindingEngine().evaluateExpression(expression.replace(/^\{\{(raw:)?/, '').replace(/\}\}$/, ''), context as any, { skipCache: true } as any);
 
     /** 데이터소스 성공 처리가 받는 문맥(응답만 실린다) */
     const success = (data: Record<string, unknown>) => ({ response: { data: { success: true, data }, sourceId: 'registerFields' } });

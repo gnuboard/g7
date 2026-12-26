@@ -364,6 +364,15 @@ class AdminUserAddressControllerTest extends ModuleTestCase
             ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.id', $byRecipient);
 
+        // 화면은 「전체」를 빈 값으로 보내거나 아예 싣지 않는다 — 같은 결과여야 한다
+        foreach (['?search_field=&search_keyword=', '?search_keyword='] as $query) {
+            $this->actingAs($this->admin)
+                ->getJson($this->apiBase.$query.urlencode('고유수령인'))
+                ->assertStatus(200)
+                ->assertJsonCount(1, 'data.data')
+                ->assertJsonPath('data.data.0.id', $byRecipient);
+        }
+
         // 주소로도 같은 갈래가 찾는다
         $this->actingAs($this->admin)
             ->getJson($this->apiBase.'?search_field=all&search_keyword=고유대로')

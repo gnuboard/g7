@@ -69,8 +69,8 @@
           "if": "{{_global.activeModules?.includes('sirsoft-board') ?? true}}",
           "comment": "게시판 모듈이 꺼진 사이트에서는 **블록 자체를 그리지 않는다** — 데이터소스 게이트만으로는 목록만 비고 상자는 그대로 서서, 방문자가 「아직 글이 없습니다」 한 줄만 든 상자를 보고 운영자는 그것이 「글이 0건」인지 「기능이 꺼짐」인지 화면에서 가릴 수 없다. 홈 조각이 같은 목록에 거는 조건과 같은 자리다(14차 검증, 제품 결정 「편집기 블록도 꺼지면 숨기기」).\n\n`?? true` 는 편집기 캔버스를 지킨다 — 표본 전역에 활성 모듈 목록이 없어도 조건이 참이 되어, 운영자가 블록을 떨궈 놓는 순간 캔버스에서 사라지지 않는다. 형제 템플릿의 인기검색어는 설정 키를 쓰므로 그 키를 표본 전역에 켠 값으로 선언해야 했지만, 이 조건은 그 보정이 조건식 안에 들어 있다.",
           "props": {
-            "posts": "{{latest_posts?.data ?? []}}",
-            "groups": "{{latest_posts?.data ?? []}}",
+            "posts": "{{raw:latest_posts?.data ?? []}}",
+            "groups": "{{raw:latest_posts?.data ?? []}}",
             "view": "list",
             "grouped": false,
             "titleLength": 0,
@@ -642,8 +642,11 @@
             "has_more_pages": true
           },
           "abilities": {
+            "can_list": true,
             "can_read": true,
             "can_write": true,
+            "can_write_reply": true,
+            "can_use_html": true,
             "can_read_secret": true,
             "can_read_comments": true,
             "can_write_comments": true,
@@ -727,6 +730,9 @@
               }
             ]
           },
+          "relocation_history": [
+            { "action": "move", "from_board_name": "질문과 답변", "from_board_slug": "qna", "actor_name": "운영자", "created_at": "2026-06-03 15:10:00", "created_at_formatted": "5시간 전" }
+          ],
           "navigation": {
             "prev": {
               "id": 141,
@@ -914,8 +920,13 @@
           ],
           "is_owner": false,
           "abilities": {
+            "can_list": true,
             "can_read": true,
             "can_write": true,
+            "can_write_reply": true,
+            "can_use_html": true,
+            "can_modify": true,
+            "can_open": true,
             "can_read_secret": true,
             "can_read_comments": true,
             "can_write_comments": true,
@@ -1747,6 +1758,11 @@
               "admin.manage": [
                 "admin"
               ],
+              "posts.list": [
+                "admin",
+                "user",
+                "guest"
+              ],
               "posts.read": [
                 "admin",
                 "user",
@@ -1756,11 +1772,23 @@
                 "admin",
                 "user"
               ],
+              "posts.write-reply": [
+                "admin",
+                "user"
+              ],
               "posts.read-secret": [
                 "admin"
               ],
               "posts.write-notice": [
                 "admin"
+              ],
+              "posts.write-link": [
+                "admin",
+                "user"
+              ],
+              "posts.use-html": [
+                "admin",
+                "user"
               ],
               "comments.read": [
                 "admin",
@@ -2536,6 +2564,175 @@
           }
         }
       },
+      "post_field_defs": {
+        "data": {
+          "set": {
+            "key": "sirsoft-board.post_fields.1",
+            "label": "글 추가 항목",
+            "owner_type": "module",
+            "owner": "sirsoft-board",
+            "allows_custom": true,
+            "surfaces": [
+              "post_write"
+            ]
+          },
+          "fields": [
+            {
+              "id": 1,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "event_date",
+              "attribute": "post_fields.event_date",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "date",
+              "type_label": "날짜",
+              "label": "행사일",
+              "name": {
+                "ko": "행사일"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [],
+              "constraints": {},
+              "enabled": true,
+              "required": true,
+              "admin_list_column": true,
+              "admin_searchable": true,
+              "sort_order": 10,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "id": 2,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "region",
+              "attribute": "post_fields.region",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "choice",
+              "type_label": "하나 선택",
+              "label": "지역",
+              "name": {
+                "ko": "지역"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [
+                {
+                  "value": "seoul",
+                  "label": {
+                    "ko": "서울"
+                  }
+                },
+                {
+                  "value": "busan",
+                  "label": {
+                    "ko": "부산"
+                  }
+                }
+              ],
+              "constraints": {},
+              "enabled": true,
+              "required": false,
+              "admin_list_column": true,
+              "admin_searchable": true,
+              "sort_order": 20,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "id": 3,
+              "field_set": "sirsoft-board.post_fields.1",
+              "key": "detail",
+              "attribute": "post_fields.detail",
+              "source_type": "custom",
+              "is_custom": true,
+              "available": true,
+              "type": "textarea",
+              "type_label": "여러 줄 글",
+              "label": "상세 안내",
+              "name": {
+                "ko": "상세 안내"
+              },
+              "description": {},
+              "placeholder": {},
+              "options": [],
+              "constraints": {},
+              "enabled": true,
+              "required": false,
+              "admin_list_column": false,
+              "admin_searchable": false,
+              "sort_order": 30,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            }
+          ],
+          "fields_version": "sample000001",
+          "types": [
+            {
+              "key": "text",
+              "label": "한 줄 글",
+              "description": "이름, 직함처럼 짧은 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "textarea",
+              "label": "여러 줄 글",
+              "description": "소개, 메모처럼 긴 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            },
+            {
+              "key": "number",
+              "label": "숫자",
+              "description": "나이, 수량 같은 숫자를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "date",
+              "label": "날짜",
+              "description": "생년월일 같은 날짜를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "choice",
+              "label": "하나 선택",
+              "description": "선택지 가운데 하나를 고르게 합니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          }
+        }
+      },
       "postTemplates": {
         "data": {
           "items": [
@@ -2573,6 +2770,385 @@
             }
           ],
           "max": 20
+        }
+      },
+      "guest_author_field_defs": {
+        "data": {
+          "set": {
+            "key": "sirsoft-board.guest_author",
+            "label": "비회원 작성자 항목",
+            "owner_type": "module",
+            "owner": "sirsoft-board",
+            "allows_custom": true,
+            "surfaces": [
+              "post_create",
+              "comment_create"
+            ]
+          },
+          "fields": [],
+          "fields_version": "sample000001",
+          "types": [
+            {
+              "key": "text",
+              "label": "한 줄 글",
+              "description": "이름, 직함처럼 짧은 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "textarea",
+              "label": "여러 줄 글",
+              "description": "소개, 메모처럼 긴 글을 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": false,
+                "search": true
+              }
+            },
+            {
+              "key": "number",
+              "label": "숫자",
+              "description": "나이, 수량 같은 숫자를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "date",
+              "label": "날짜",
+              "description": "생년월일 같은 날짜를 받습니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            },
+            {
+              "key": "choice",
+              "label": "하나 선택",
+              "description": "선택지 가운데 하나를 고르게 합니다.",
+              "available": true,
+              "supports": {
+                "list_column": true,
+                "search": true
+              }
+            }
+          ],
+          "abilities": {
+            "can_update": true
+          }
+        }
+      },
+      "board_groups": {
+        "data": {
+          "data": [
+            {
+              "id": 1,
+              "slug": "community",
+              "name": {
+                "ko": "커뮤니티",
+                "en": "Community"
+              },
+              "localized_name": "커뮤니티",
+              "description": {
+                "ko": "커뮤니티 게시판 묶음",
+                "en": "Community boards"
+              },
+              "display_order": 1,
+              "is_active": true,
+              "use_access_restriction": false,
+              "boards_count": 2,
+              "access_entries_count": 0,
+              "admins_count": 1,
+              "main_url": "/boards/group/community",
+              "main_absolute_url": "https://example.com/boards/group/community",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            },
+            {
+              "id": 2,
+              "slug": "vip",
+              "name": {
+                "ko": "VIP 라운지",
+                "en": "VIP Lounge"
+              },
+              "localized_name": "VIP 라운지",
+              "description": {
+                "ko": "VIP 라운지 게시판 묶음",
+                "en": "VIP Lounge boards"
+              },
+              "display_order": 2,
+              "is_active": true,
+              "use_access_restriction": true,
+              "boards_count": 2,
+              "access_entries_count": 2,
+              "admins_count": 0,
+              "main_url": "/boards/group/vip",
+              "main_absolute_url": "https://example.com/boards/group/vip",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            },
+            {
+              "id": 3,
+              "slug": "archive",
+              "name": {
+                "ko": "보관",
+                "en": "Archive"
+              },
+              "localized_name": "보관",
+              "description": {
+                "ko": "보관 게시판 묶음",
+                "en": "Archive boards"
+              },
+              "display_order": 3,
+              "is_active": false,
+              "use_access_restriction": false,
+              "boards_count": 1,
+              "access_entries_count": 0,
+              "admins_count": 0,
+              "main_url": "/boards/group/archive",
+              "main_absolute_url": "https://example.com/boards/group/archive",
+              "created_at": "2026-12-19 10:00:00",
+              "updated_at": "2026-12-19 10:00:00",
+              "abilities": {
+                "can_update": true,
+                "can_delete": true,
+                "can_manage_access": true,
+                "can_manage_admins": true
+              }
+            }
+          ],
+          "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 50,
+            "total": 3,
+            "from": 1,
+            "to": 3,
+            "has_more_pages": false
+          },
+          "abilities": {
+            "can_create": true,
+            "can_reorder": true,
+            "can_manage_admins": true
+          }
+        }
+      },
+      "board_group": {
+        "data": {
+          "id": 2,
+          "slug": "vip",
+          "name": {
+            "ko": "VIP 라운지",
+            "en": "VIP Lounge"
+          },
+          "localized_name": "VIP 라운지",
+          "description": {
+            "ko": "VIP 라운지 게시판 묶음",
+            "en": "VIP Lounge boards"
+          },
+          "display_order": 2,
+          "is_active": true,
+          "use_access_restriction": true,
+          "boards_count": 2,
+          "access_entries_count": 2,
+          "admins_count": 1,
+          "main_url": "/boards/group/vip",
+          "main_absolute_url": "https://example.com/boards/group/vip",
+          "created_at": "2026-12-19 10:00:00",
+          "updated_at": "2026-12-19 10:00:00",
+          "abilities": {
+            "can_update": true,
+            "can_delete": true,
+            "can_manage_access": true,
+            "can_manage_admins": true,
+            "can_change_boards": true
+          },
+          "access_users": [
+            {
+              "uuid": "00000000-0000-0000-0000-000000000004",
+              "name": "최예나",
+              "email": "member@example.com"
+            }
+          ],
+          "access_user_uuids": [
+            "00000000-0000-0000-0000-000000000004"
+          ],
+          "access_role_ids": [
+            3
+          ],
+          "admins": [
+            {
+              "uuid": "00000000-0000-0000-0000-000000000002",
+              "name": "김운영",
+              "email": "manager@example.com"
+            }
+          ],
+          "admin_uuids": [
+            "00000000-0000-0000-0000-000000000002"
+          ],
+          "board_ids": [
+            5,
+            6
+          ],
+          "boards": [
+            {
+              "id": 5,
+              "slug": "vip-free",
+              "name": "VIP 자유",
+              "is_active": true
+            },
+            {
+              "id": 6,
+              "slug": "vip-notice",
+              "name": "VIP 공지",
+              "is_active": true
+            }
+          ]
+        }
+      },
+      "group_form_meta": {
+        "data": {
+          "defaults": {
+            "slug": "",
+            "name": {},
+            "description": {},
+            "is_active": true,
+            "use_access_restriction": false,
+            "access_user_uuids": [],
+            "access_role_ids": [],
+            "admin_uuids": [],
+            "board_ids": []
+          },
+          "roles": [
+            {
+              "id": 2,
+              "name": "일반 회원",
+              "identifier": "user"
+            },
+            {
+              "id": 3,
+              "name": "VIP 회원",
+              "identifier": "vip"
+            }
+          ],
+          "board_options": [
+            {
+              "id": 1,
+              "slug": "free",
+              "name": "자유게시판",
+              "is_active": true,
+              "board_group_id": null,
+              "group_name": null
+            },
+            {
+              "id": 5,
+              "slug": "vip-free",
+              "name": "VIP 자유",
+              "is_active": true,
+              "board_group_id": 2,
+              "group_name": "VIP 라운지"
+            },
+            {
+              "id": 6,
+              "slug": "vip-notice",
+              "name": "VIP 공지",
+              "is_active": true,
+              "board_group_id": 2,
+              "group_name": "VIP 라운지"
+            },
+            {
+              "id": 7,
+              "slug": "community-qna",
+              "name": "커뮤니티 질문",
+              "is_active": true,
+              "board_group_id": 3,
+              "group_name": "커뮤니티"
+            }
+          ],
+          "abilities": {
+            "can_search_users": true,
+            "can_manage_admins": true,
+            "can_change_boards": true
+          }
+        }
+      },
+      "board_copy_jobs": {
+        "data": {
+          "jobs": [
+            {
+              "id": 1,
+              "status": "running",
+              "is_active": true,
+              "source_board_name": "자유게시판",
+              "target_board_name": "자유게시판 복사본",
+              "target_board_id": 2,
+              "target_board_slug": "free-copy",
+              "total_roots": 120,
+              "processed_roots": 50,
+              "percent": 41,
+              "counts": {
+                "posts": 63,
+                "comments": 80,
+                "attachments": 4,
+                "skipped": 0
+              },
+              "error_code": null,
+              "started_at": "2026-12-21T10:00:00+09:00",
+              "finished_at": null
+            }
+          ],
+          "has_active": true
+        }
+      },
+      "board_form_copy_poll": {
+        "data": {
+          "copy_in_progress": false
+        }
+      },
+      "board_copy_jobs_poll": {
+        "data": {
+          "jobs": [
+            {
+              "id": 1,
+              "status": "running",
+              "is_active": true,
+              "source_board_name": "자유게시판",
+              "target_board_name": "자유게시판 복사본",
+              "target_board_id": 2,
+              "target_board_slug": "free-copy",
+              "total_roots": 120,
+              "processed_roots": 50,
+              "percent": 41,
+              "counts": {
+                "posts": 63,
+                "comments": 80,
+                "attachments": 4,
+                "skipped": 0
+              },
+              "error_code": null,
+              "started_at": "2026-12-21T10:00:00+09:00",
+              "finished_at": null
+            }
+          ],
+          "has_active": true
         }
       }
     },
@@ -2784,8 +3360,13 @@
                     "replies": [],
                     "is_owner": false,
                     "abilities": {
+                      "can_list": true,
                       "can_read": true,
                       "can_write": true,
+                      "can_write_reply": true,
+                      "can_use_html": true,
+                      "can_modify": true,
+                      "can_open": true,
                       "can_read_secret": false,
                       "can_read_comments": true,
                       "can_write_comments": true,
@@ -2871,8 +3452,11 @@
                       "has_more_pages": false
                     },
                     "abilities": {
+                      "can_list": true,
                       "can_read": true,
                       "can_write": true,
+                      "can_write_reply": true,
+                      "can_use_html": true,
                       "can_read_secret": true,
                       "can_read_comments": true,
                       "can_write_comments": true,
@@ -3551,6 +4135,93 @@
         ]
       },
       {
+        "comment": "이동·복사 창이 읽는 전역 상태 — 글 목록의 「이동」「복사」와 사전 점검 응답이 담는 값이라, 편집기에서는 이 상태로 담아야 빈 창으로 열리지 않는다. 점검 결과의 모양은 응답 targets 와 같다.",
+        "scope": {
+          "kind": "modal",
+          "match": "relocate_posts_modal"
+        },
+        "items": [
+          {
+            "id": "move",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "selectedIds_board_posts": [
+                  101,
+                  102,
+                  103
+                ],
+                "relocateAction": "move",
+                "relocateBoards": [
+                  {
+                    "id": 4,
+                    "slug": "notice",
+                    "name": "공지사항",
+                    "categories": [
+                      "안내"
+                    ],
+                    "secret_mode": "disabled"
+                  },
+                  {
+                    "id": 5,
+                    "slug": "qna",
+                    "name": "질문과 답변",
+                    "categories": [],
+                    "secret_mode": "enabled"
+                  }
+                ],
+                "relocateBoardsError": "",
+                "relocateTargetIds": [
+                  4
+                ],
+                "relocatePreflight": [
+                  {
+                    "board": {
+                      "id": 4,
+                      "slug": "notice",
+                      "name": "공지사항"
+                    },
+                    "processable_count": 2,
+                    "bundle": {
+                      "replies": 1,
+                      "comments": 4,
+                      "attachments": 2
+                    },
+                    "skipped": [
+                      {
+                        "id": 103,
+                        "title": "샘플 비밀글",
+                        "reason": "secret_not_allowed",
+                        "reason_label": "대상 게시판이 비밀글을 쓰지 않음"
+                      }
+                    ],
+                    "warnings": [
+                      {
+                        "code": "attachment_count_exceeded",
+                        "label": "첨부 개수 제한(1개)을 넘는 글 — 그대로 처리됩니다",
+                        "count": 1
+                      }
+                    ],
+                    "missing_categories": [
+                      "질문"
+                    ],
+                    "target_categories": [
+                      "안내"
+                    ]
+                  }
+                ],
+                "relocatePreflightError": "",
+                "relocateChecking": false,
+                "relocateCategories": [],
+                "relocateSubmitting": false,
+                "relocateError": ""
+              }
+            }
+          }
+        ]
+      },
+      {
         "comment": "모달 본문이 읽는 전역 상태(bulkPostSkipped) — 일괄 처리 응답의 건너뛴 글 목록이 담는 값이라, 편집기에서는 이 상태로 담아야 「0개 게시글」 빈 목록으로 열리지 않는다. 항목 모양은 응답 skipped 와 같다(id, title, reason, reason_label).",
         "scope": {
           "kind": "modal",
@@ -3596,12 +4267,55 @@
             "initialState": {
               "global": {
                 "modal_data": {
+                  "abilities": {
+                    "can_copy_with_posts": true
+                  },
                   "author": "홍길동",
                   "id": 1,
                   "name": "샘플 제목",
                   "posts_count": 3,
                   "slug": "sample-slug",
                   "type": "reply"
+                },
+                "boardCopy": {
+                  "mode": "settings",
+                  "summary": null,
+                  "loading": false,
+                  "error": false
+                }
+              }
+            }
+          },
+          {
+            "id": "copy_with_posts",
+            "label": "$t:editor.state.with_data",
+            "initialState": {
+              "global": {
+                "modal_data": {
+                  "abilities": {
+                    "can_copy_with_posts": true
+                  },
+                  "author": "홍길동",
+                  "id": 1,
+                  "name": "샘플 제목",
+                  "posts_count": 3,
+                  "slug": "sample-slug",
+                  "type": "reply"
+                },
+                "boardCopy": {
+                  "mode": "with_posts",
+                  "summary": {
+                    "posts": 3,
+                    "roots": 2,
+                    "comments": 5,
+                    "attachments": 1,
+                    "attachments_size": 2048,
+                    "attachments_size_formatted": "2 KB",
+                    "queue_sync": false,
+                    "can_copy_with_posts": true
+                  },
+                  "loading": false,
+                  "error": false
                 }
               }
             }
@@ -4442,6 +5156,294 @@
                 "postTemplateDelete": {
                   "id": 1,
                   "name": "상품 문의"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_field_form_modal) — 「추가 항목」 탭의 [항목 추가]와 행의 [수정] 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목(추가/수정)과 입력칸, 목록 표시 상한 안내가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_field_form_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postFieldForm": {
+                  "step": "form",
+                  "isNew": true,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "set": "sirsoft-board.post_fields.1",
+                  "listMax": 3,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": null,
+                    "key": "event_date",
+                    "type": "date",
+                    "name": {
+                      "ko": "행사일",
+                      "en": "Event Date"
+                    },
+                    "description": {},
+                    "placeholder": {},
+                    "options": [],
+                    "constraints": null,
+                    "enabled": true,
+                    "required": true,
+                    "admin_list_column": true,
+                    "admin_searchable": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "postFieldForm": {
+                  "step": "form",
+                  "isNew": false,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "set": "sirsoft-board.post_fields.1",
+                  "listMax": 3,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": 2,
+                    "field_set": "sirsoft-board.post_fields.1",
+                    "key": "region",
+                    "attribute": "post_fields.region",
+                    "source_type": "custom",
+                    "is_custom": true,
+                    "available": true,
+                    "type": "choice",
+                    "type_label": "하나 선택",
+                    "label": "지역",
+                    "name": {
+                      "ko": "지역"
+                    },
+                    "description": {},
+                    "placeholder": {},
+                    "options": [
+                      {
+                        "value": "seoul",
+                        "label": {
+                          "ko": "서울"
+                        }
+                      },
+                      {
+                        "value": "busan",
+                        "label": {
+                          "ko": "부산"
+                        }
+                      }
+                    ],
+                    "constraints": {},
+                    "enabled": true,
+                    "required": false,
+                    "admin_list_column": true,
+                    "admin_searchable": true,
+                    "sort_order": 20,
+                    "supports": {
+                      "list_column": true,
+                      "search": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(post_field_delete_modal) — 표 행의 삭제 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 확인 문구의 항목 이름과 값이 든 글 수가 자리표시 원문이나 0건으로 그려지지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "post_field_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "postFieldDelete": {
+                  "set": "sirsoft-board.post_fields.1",
+                  "id": 1,
+                  "label": "행사일",
+                  "usedForSort": true,
+                  "loading": false,
+                  "loadFailed": false,
+                  "values_count": 12,
+                  "isDeleting": false,
+                  "fieldsVersion": "sample000001"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "모달이 읽는 전역 상태(guest_author_field_form_modal) — 「비회원 작성자 항목」 표의 [항목 추가]와 행의 [수정] 단추 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목과 입력칸, 선택지 사용 수가 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "guest_author_field_form_modal"
+        },
+        "items": [
+          {
+            "id": "create_mode",
+            "label": "$t:editor.state.create_mode",
+            "default": true,
+            "initialState": {
+              "global": {
+                "guestAuthorFieldForm": {
+                  "step": "form",
+                  "isNew": true,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": null,
+                    "key": "guest_phone",
+                    "type": "phone",
+                    "name": {
+                      "ko": "연락처",
+                      "en": "Phone"
+                    },
+                    "options": [],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": false,
+                    "required": false
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "edit_existing",
+            "label": "$t:editor.state.edit_existing",
+            "initialState": {
+              "global": {
+                "guestAuthorFieldForm": {
+                  "step": "form",
+                  "isNew": false,
+                  "readOnly": false,
+                  "loading": false,
+                  "dirty": false,
+                  "confirmClose": false,
+                  "errors": null,
+                  "isSaving": false,
+                  "fieldsVersion": "sample000001",
+                  "form": {
+                    "id": 7,
+                    "key": "visit_route",
+                    "type": "choice",
+                    "type_label": "하나 선택",
+                    "name": {
+                      "ko": "방문 경로",
+                      "en": "How you found us"
+                    },
+                    "options": [
+                      {
+                        "value": "search",
+                        "label": {
+                          "ko": "검색",
+                          "en": "Search"
+                        },
+                        "usage": 4
+                      },
+                      {
+                        "value": "friend",
+                        "label": {
+                          "ko": "지인 소개",
+                          "en": "Friend"
+                        },
+                        "usage": 1
+                      }
+                    ],
+                    "description": {},
+                    "placeholder": {},
+                    "constraints": {},
+                    "enabled": false,
+                    "required": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "그룹 삭제 창이 읽는 전역 상태(groupDelete) — 목록 행의 삭제 단추가 삭제 미리보기를 받아 담는 값이라, 편집기에서는 이 상태로 담아야 창 제목·소속 게시판·옮길 그룹이 빈 채로 열리지 않는다.",
+        "scope": {
+          "kind": "modal",
+          "match": "board_group_delete_modal"
+        },
+        "items": [
+          {
+            "id": "modal_filled",
+            "label": "$t:editor.state.modal_filled",
+            "default": true,
+            "initialState": {
+              "global": {
+                "groupDeletePreviewLoading": false,
+                "groupDelete": {
+                  "id": 2,
+                  "preview": {
+                    "group": {
+                      "id": 2,
+                      "slug": "vip",
+                      "name": "VIP 라운지",
+                      "use_access_restriction": true
+                    },
+                    "boards": [
+                      {
+                        "id": 5,
+                        "slug": "vip-free",
+                        "name": "VIP 자유"
+                      },
+                      {
+                        "id": 6,
+                        "slug": "vip-notice",
+                        "name": "VIP 공지"
+                      }
+                    ],
+                    "targets": [
+                      {
+                        "id": 1,
+                        "name": "커뮤니티",
+                        "use_access_restriction": false
+                      }
+                    ]
+                  },
+                  "action": "move",
+                  "target": 1,
+                  "saving": false,
+                  "error": null
                 }
               }
             }

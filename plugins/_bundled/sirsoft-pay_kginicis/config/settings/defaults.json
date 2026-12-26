@@ -37,7 +37,8 @@
         "easy_pay_show_brand_button": true,
         "easy_pay_lpay": false,
         "easy_pay_kakaopay": false,
-        "use_credit_point": false
+        "use_credit_point": false,
+        "use_inipay_pro": true
     },
     "frontend_schema": {
         "is_test_mode": { "expose": false },
@@ -73,6 +74,7 @@
         "easy_pay_show_brand_button": { "expose": false },
         "easy_pay_lpay": { "expose": false },
         "easy_pay_kakaopay": { "expose": false },
-        "use_credit_point": { "expose": false }
+        "use_credit_point": { "expose": false },
+        "use_inipay_pro": { "expose": false }
     }
 }

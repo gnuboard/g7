@@ -395,9 +395,26 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-gray-600 dark:text-gray-400 break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400"
                                     },
-                                    "text": "$t:claim.apply.comparison.row_product_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "break-keep"
+                                            },
+                                            "text": "$t:claim.apply.comparison.row_product_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -448,9 +465,26 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-gray-600 dark:text-gray-400 break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400"
                                     },
-                                    "text": "$t:claim.apply.comparison.row_order_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "shrink-0 text-xs text-blue-600 dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "break-keep"
+                                            },
+                                            "text": "$t:claim.apply.comparison.row_order_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -489,9 +523,10 @@
                             ]
                         },
                         {
-                            "comment": "row_code_discount — total_code_discount_amount",
+                            "comment": "row_code_discount — total_code_discount_amount. 할인코드는 주문서에서 받지 않는다(Q7) — 비교 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다",
                             "type": "basic",
                             "name": "Div",
+                            "if": "{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}",
                             "props": {
                                 "className": "grid grid-cols-3 gap-x-3 gap-y-1 py-0.5",
                                 "data-row": "total_code_discount_amount"
@@ -554,9 +589,26 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-gray-600 dark:text-gray-400 break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400"
                                     },
-                                    "text": "$t:claim.apply.comparison.row_shipping_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "shrink-0 text-xs text-orange-600 dark:text-orange-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "break-keep"
+                                            },
+                                            "text": "$t:claim.apply.comparison.row_shipping_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -1042,9 +1094,26 @@
                                                 "item_var": "coupon"
                                             },
                                             "props": {
-                                                "className": "text-gray-900 dark:text-white block break-keep"
+                                                "className": "flex items-start gap-1 text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                        "className": "{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "min-w-0 break-keep"
+                                                    },
+                                                    "text": "{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
                                         }
                                     ]
                                 },
@@ -1063,9 +1132,26 @@
                                                 "item_var": "coupon"
                                             },
                                             "props": {
-                                                "className": "text-gray-900 dark:text-white block break-keep"
+                                                "className": "flex items-start gap-1 text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                        "className": "{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "min-w-0 break-keep"
+                                                    },
+                                                    "text": "{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}"
+                                                }
+                                            ]
                                         }
                                     ]
                                 }
@@ -1138,7 +1224,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-exclamation",
-                                "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0"
+                                "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
                             }
                         },
                         {
@@ -1495,9 +1581,26 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "text-gray-600 dark:text-gray-400 break-keep"
+                                                "className": "flex min-w-0 items-start gap-1 text-gray-600 dark:text-gray-400"
                                             },
-                                            "text": "{{coupon.coupon_name ?? ''}}"
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "props": {
+                                                        "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                        "className": "{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "props": {
+                                                        "className": "min-w-0 break-keep"
+                                                    },
+                                                    "text": "{{raw:coupon.coupon_name ?? ''}}"
+                                                }
+                                            ]
                                         },
                                         {
                                             "type": "basic",

@@ -81,8 +81,10 @@ function findNode(x: any, pred: (n: Node) => boolean): Node | null {
  */
 const optionSection = findNode(purchaseCard, (n) => n.props?.['data-testid'] === 'option-select')!;
 
-/** 실물 「선택한 상품」 줄 목록(줄 삭제·추가옵션·수량 조절) — 구매 카드에서 `selectedOptionItems.length > 0` 일 때 서는 블록 */
+/** 실물 「선택한 상품」 줄 목록(줄 삭제·추가옵션·수량 조절) — 구매 카드에서 `selectedOptionItems.length > 0` 일 때 서는 블록.
+ *  구매 카드는 부터 겉 감싸개(판매 중·전화 문의 아님) 안에 카드(등급 잠금 아님)와 잠김 카드를 형제로 둔다 — 한 단계 더 내려가 찾는다 */
 const selectedItemsSection = (purchaseCard as any).children
+    .flatMap((n: Node) => [n, ...(((n as any).children ?? []) as Node[])])
     .flatMap((n: Node) => [n, ...(((n as any).children ?? []) as Node[])])
     .find((n: Node) =>
     n.name === 'Div' && String(n.if ?? '').includes('_local.selectedOptionItems.length > 0'))!;

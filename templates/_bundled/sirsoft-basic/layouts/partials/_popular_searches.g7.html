@@ -6,7 +6,7 @@
   노출 금지어는 서버가 이미 걸러 보낸다 — 조각에서 다시 거르지 않는다(판정이 두 벌이면 갈린다). -->
 <partial description="홈 하단 인기검색어 (공개 API, 운영자가 켜야 보인다)">
   <div data-ref="popular_searches_section" data-if="{{_global.settings?.analytics?.public_popular_search_enabled === true &amp;&amp; !!popular_searches?.data}}" class="mt-4">
-    <popular-searches data-type="composite" data-ref="popular_searches" terms="{{popular_searches?.data ?? []}}" period="$t:user.popular_searches.period_today" :showCount="true" :linkToSearch="true" emptyText="$t:user.popular_searches.empty">
+    <popular-searches data-type="composite" data-ref="popular_searches" terms="{{raw:popular_searches?.data ?? []}}" period="$t:user.popular_searches.period_today" :showCount="true" :linkToSearch="true" emptyText="$t:user.popular_searches.empty">
       <prop name="labels">
         <field name="title" value="$t:user.popular_searches.title"/>
         <field name="rank" value="$t:user.popular_searches.rank"/>

@@ -9,6 +9,7 @@
   <data-source id="analytics_visitor" label_key="$t:editor.data_source.analytics_visitor" type="api" endpoint="/api/admin/analytics/visitors/{{route?.key}}" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params from="{{query.from}}" to="{{query.to}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="visitor" :value="null"/>
         <field name="visits" :value="[]"/>
@@ -66,7 +67,7 @@
       <div data-ref="page_header" class="flex-between flex-wrap gap-3 mb-4">
         <div>
           <h1 class="text-xl font-semibold text-gray-900 dark:text-white"><responsive on="640-" class="text-2xl font-semibold text-gray-900 dark:text-white"/>$t:admin.analytics.visitor_detail.title</h1>
-          <p class="text-label-subtle mt-1 font-mono break-all">{{route?.key ?? ''}}</p>
+          <p class="text-label-subtle mt-1 font-mono break-all">{{raw:route?.key ?? ''}}</p>
         </div>
         <div class="flex-center gap-2">
           <!-- 목록으로 — 다른 상세 화면(사용자·페이지 상세)처럼 오른쪽 버튼 줄 첫 자리. 질의를 병합해 돌아가므로
@@ -116,7 +117,20 @@
           <p class="text-info-soft">{{analytics_visitor?.data?.mode_notice ?? $t('admin.analytics.alerts.anonymous_mode')}}</p>
         </div>
       </div>
-      <div data-ref="detail_grid" class="grid grid-cols-1 gap-4">
+      <!-- 불러오기 실패는 「기록 없음」이 아니다 — 목록·리포트 화면과 같은 실패 카드로 말한다 -->
+      <div data-ref="visitor_load_failed" data-if="{{analytics_visitor?.unavailable === true}}" class="alert-danger mb-4">
+        <div class="flex-center gap-3">
+          <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+          <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+          <button data-ref="visitor_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+            <on type="click">
+              <refetch-data-source dataSourceId="analytics_visitor"/>
+            </on>
+            $t:admin.analytics.alerts.load_failed_retry
+          </button>
+        </div>
+      </div>
+      <div data-ref="detail_grid" data-if="{{analytics_visitor?.unavailable !== true}}" class="grid grid-cols-1 gap-4">
         <responsive on="desktop" class="grid grid-cols-3 gap-4"/>
         <blur-until-loaded sources="analytics_visitor"/>
         <div data-ref="visitor_card" class="admin-card">
@@ -138,8 +152,8 @@
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.member</span>
               <!-- 이름 아래 실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
               <div data-if="{{!!analytics_visitor?.data?.visitor?.user?.name}}" class="min-w-0 text-right">
-                <span class="text-body">{{analytics_visitor.data.visitor.user.name}}{{analytics_visitor?.data?.visitor?.user?.email ? ' (' + analytics_visitor.data.visitor.user.email + ')' : ''}}</span>
-                <span data-ref="card_member_real_name" data-if="{{!!analytics_visitor?.data?.visitor?.user?.real_name}}" title="$t:admin.common.real_name.label" class="block text-tertiary">{{analytics_visitor?.data?.visitor?.user?.real_name}}</span>
+                <span class="text-body">{{raw:analytics_visitor.data.visitor.user.name}}{{raw:analytics_visitor?.data?.visitor?.user?.email ? ' (' + analytics_visitor.data.visitor.user.email + ')' : ''}}</span>
+                <span data-ref="card_member_real_name" data-if="{{!!analytics_visitor?.data?.visitor?.user?.real_name}}" title="$t:admin.common.real_name.label" class="block text-tertiary">{{raw:analytics_visitor?.data?.visitor?.user?.real_name}}</span>
               </div>
               <span data-if="{{!analytics_visitor?.data?.visitor?.user?.name &amp;&amp; !!analytics_visitor?.data?.visitor?.user_hash}}" class="text-body font-mono text-sm">{{String(analytics_visitor.data.visitor.user_hash).slice(0, 12)}}</span>
               <span data-if="{{!analytics_visitor?.data?.visitor?.user?.name &amp;&amp; !analytics_visitor?.data?.visitor?.user_hash &amp;&amp; !!analytics_visitor?.data?.visitor?.user_id}}" class="text-body">#{{analytics_visitor.data.visitor.user_id}}</span>
@@ -155,7 +169,7 @@
                  오른쪽 방문 이력을 펼치면 방문별로 보인다). -->
             <div data-ref="card_country_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.country</span>
-              <span class="text-body text-right break-all">{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}</span>
+              <span class="text-body text-right break-all"><span data-if="{{(analytics_visitor?.data?.visitor?.country_code ?? '').length === 2}}" class="{{'fi fi-' + (analytics_visitor?.data?.visitor?.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{analytics_visitor?.data?.visitor?.country_name ?? analytics_visitor?.data?.visitor?.country_code ?? '-'}}</span></span>
             </div>
             <div data-ref="card_region_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.region</span>
@@ -167,7 +181,7 @@
             </div>
             <div data-ref="card_browser_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.browser</span>
-              <span class="text-body text-right break-all">{{([analytics_visitor?.data?.visitor?.browser_name, analytics_visitor?.data?.visitor?.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([analytics_visitor?.data?.visitor?.os_name, analytics_visitor?.data?.visitor?.os_version].filter(Boolean).join(' ') || '-')}}</span>
+              <span class="text-body text-right break-all">{{raw:([analytics_visitor?.data?.visitor?.browser_name, analytics_visitor?.data?.visitor?.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([analytics_visitor?.data?.visitor?.os_name, analytics_visitor?.data?.visitor?.os_version].filter(Boolean).join(' ') || '-')}}</span>
             </div>
             <div data-ref="card_resolution_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.resolution</span>
@@ -175,11 +189,11 @@
             </div>
             <div data-ref="card_browser_language_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.browser_language</span>
-              <span class="text-body text-right break-all">{{analytics_visitor?.data?.visitor?.browser_language_label ?? analytics_visitor?.data?.visitor?.browser_language ?? '-'}}</span>
+              <span class="text-body text-right break-all">{{raw:analytics_visitor?.data?.visitor?.browser_language_label ?? analytics_visitor?.data?.visitor?.browser_language ?? '-'}}</span>
             </div>
             <div data-ref="card_locale_row" class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.locale</span>
-              <span class="text-body text-right break-all">{{analytics_visitor?.data?.visitor?.locale_label ?? analytics_visitor?.data?.visitor?.locale ?? '-'}}</span>
+              <span class="text-body text-right break-all">{{raw:analytics_visitor?.data?.visitor?.locale_label ?? analytics_visitor?.data?.visitor?.locale ?? '-'}}</span>
             </div>
             <div class="flex-between gap-3">
               <span class="text-label-subtle">$t:admin.analytics.visitor_detail.card.ip</span>
@@ -219,7 +233,7 @@
               <div class="flex-center gap-3 flex-wrap">
                 <span class="text-heading">{{visit.first_action_at | datetime | default('-')}}</span>
                 <span class="text-label-subtle">· $t:defer:admin.analytics.visitor_detail.visit_summary|count={{visit.pageviews ?? 0}}|pages={{visit.pageviews ?? 0}}|minutes={{Math.floor((visit.total_time_seconds ?? 0) / 60)}}|seconds={{(visit.total_time_seconds ?? 0) % 60}}</span>
-                <badge data-type="composite" data-if="{{!!visit.referrer_name}}" color="gray" text="{{visit.referrer_name}}" size="sm"/>
+                <badge data-type="composite" data-if="{{!!visit.referrer_name}}" color="gray" text="{{raw:visit.referrer_name}}" size="sm"/>
                 <!-- 미룬 번역 토큰이 값의 **전부**이면 반복 서브트리에서 풀리지 않아 키가 그대로 보인다
                   (전환이 든 방문에서 `$t:defer:…conversions_badge|count=1` 노출).
                   바로 위 방문 요약(`· $t:defer:…`)처럼 앞에 고정 글자를 두면 값까지 채워 해소된다 —
@@ -238,14 +252,14 @@
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.last_seen</span><span class="text-body break-all">{{visit.last_seen_at | datetime | default('-')}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.source</span><span class="text-body break-all">{{visit.source === 'server' ? $t('admin.analytics.visitor_detail.visit_info.source_server') : (visit.source === 'beacon' ? $t('admin.analytics.visitor_detail.visit_info.source_beacon') : '-')}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.device</span><span class="text-body break-all">{{visit.device_type_label ?? visit.device_type ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.browser</span><span class="text-body break-all">{{([visit.browser_name, visit.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([visit.os_name, visit.os_version].filter(Boolean).join(' ') || '-')}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.browser</span><span class="text-body break-all">{{raw:([visit.browser_name, visit.browser_version].filter(Boolean).join(' ') || '-') + ' / ' + ([visit.os_name, visit.os_version].filter(Boolean).join(' ') || '-')}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.resolution</span><span class="text-body break-all">{{visit.screen_resolution ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.browser_language</span><span class="text-body break-all">{{visit.browser_language_label ?? visit.browser_language ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.locale</span><span class="text-body break-all">{{visit.locale_label ?? visit.locale ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.country</span><span class="text-body break-all">{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.referrer</span><span class="text-body break-all">{{[visit.referrer_type_label ?? visit.referrer_type, visit.referrer_name].filter(Boolean).join(' · ') || '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.keyword</span><span class="text-body break-all">{{visit.referrer_keyword ?? '-'}}</span></div>
-                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.campaign</span><span class="text-body break-all">{{[visit.campaign_name, visit.campaign_source, visit.campaign_medium].filter(Boolean).join(' · ') || '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.browser_language</span><span class="text-body break-all">{{raw:visit.browser_language_label ?? visit.browser_language ?? '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.locale</span><span class="text-body break-all">{{raw:visit.locale_label ?? visit.locale ?? '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.country</span><span class="text-body break-all"><span data-if="{{(visit.country_code ?? '').length === 2}}" class="{{'fi fi-' + (visit.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{[visit.country_name ?? visit.country_code, visit.region_code, visit.city].filter(Boolean).join(' · ') || '-'}}</span></span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.referrer</span><span class="text-body break-all">{{raw:[visit.referrer_type_label ?? visit.referrer_type, visit.referrer_name].filter(Boolean).join(' · ') || '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.keyword</span><span class="text-body break-all">{{raw:visit.referrer_keyword ?? '-'}}</span></div>
+                <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.campaign</span><span class="text-body break-all">{{raw:[visit.campaign_name, visit.campaign_source, visit.campaign_medium].filter(Boolean).join(' · ') || '-'}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.visit_info.bounce</span><span class="text-body break-all">{{visit.is_bounce === true ? $t('admin.analytics.visitor_detail.visit_info.bounce_yes') : (visit.is_bounce === false ? $t('admin.analytics.visitor_detail.visit_info.bounce_no') : '-')}}</span></div>
                 <div class="kv-row"><span class="text-hint whitespace-nowrap">$t:admin.analytics.visitor_detail.card.returning</span><span class="text-body break-all">{{visit.is_returning === true ? $t('admin.analytics.visitor_detail.card.returning_yes') : (visit.is_returning === false ? $t('admin.analytics.visitor_detail.card.returning_no') : '-')}}</span></div>
               </div>
@@ -255,12 +269,12 @@
                 바깥 주소라 `noopener noreferrer nofollow` 로 연다. -->
               <div data-ref="visit_referrer_{{$idx}}" data-if="{{!!visit.referrer_url}}" class="flex items-start gap-3 text-sm pb-2 border-b border-dashed border-gray-200 dark:border-gray-700">
                 <span class="text-hint whitespace-nowrap w-20">$t:admin.analytics.visitor_detail.referrer_label</span>
-                <a href="{{visit.referrer_url}}" target="_blank" rel="noopener noreferrer nofollow" class="text-link break-all flex-1" title="{{visit.referrer_url}}">{{visit.referrer_url}}</a>
+                <a href="{{visit.referrer_url}}" target="_blank" rel="noopener noreferrer nofollow" class="text-link break-all flex-1" title="{{raw:visit.referrer_url}}">{{raw:visit.referrer_url}}</a>
               </div>
               <div data-each="action, $aidx in {{visit.actions ?? []}}" class="flex items-start gap-3 text-sm">
                 <span class="text-hint font-mono whitespace-nowrap w-20">{{action.occurred_at | datetime('HH:mm:ss') | default('-')}}</span>
                 <badge data-type="composite" color="{{action.action_type === 'pageview' ? 'blue' : (action.action_type === 'download' ? 'indigo' : (action.action_type === 'outlink' ? 'cyan' : (action.action_type === 'site_search' ? 'yellow' : (action.action_type === 'goal' ? 'green' : 'gray'))))}}" text="{{$t('admin.analytics.visitor_detail.timeline.' + (action.action_type ?? 'event'))}}" size="sm"/>
-                <span class="text-body break-all flex-1" title="{{action.name ?? ''}}">{{action.name_display ?? action.name ?? '-'}}</span>
+                <span class="text-body break-all flex-1" title="{{raw:action.name ?? ''}}">{{raw:action.name_display ?? action.name ?? '-'}}</span>
                 <!-- 검색 액션만 결과 건수를 덧붙인다(§4.11 「검색 "그누보드" 결과 12건」). 0 건도 보여야
                      한다 — 빈손으로 돌아간 검색이 이 화면에서 가려낼 값이다. 검색이 아닌 액션은 응답에
                      null 이라 뜨지 않는다. -->
@@ -275,7 +289,7 @@
                   <!-- 목표 이름은 서버가 등록부에서 푼 `goal_label`(전환 탭과 같은 이름). `label` 은 목표
                        이름이 아니라 전환 속성(주문번호 등)이라 옆에 덧붙인다. -->
                   <span class="text-body flex-1 min-w-0 break-all">{{conv.goal_label ?? conv.goal_key ?? '-'}}</span>
-                  <span data-if="{{conv.label}}" class="text-hint min-w-0 break-all">{{conv.label}}</span>
+                  <span data-if="{{conv.label}}" class="text-hint min-w-0 break-all">{{raw:conv.label}}</span>
                   <span data-if="{{conv.revenue !== null &amp;&amp; conv.revenue !== undefined}}" class="text-heading whitespace-nowrap">{{conv.revenue | number}}</span>
                 </div>
               </div>

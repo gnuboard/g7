@@ -335,6 +335,39 @@ class BoardDeletionTest extends ModuleTestCase
     }
 
     /**
+     * 게시판 삭제는 글·댓글의 반응을 지우고, 그 글들의 이동 기록만 정리한다.
+     *
+     * 다른 게시판으로 옮겨 간 글의 기록은 그 글이 살아 있으므로 원 게시판 번호만 비운 채 남는다.
+     *
+     * @scenario child_type=reaction
+     *
+     * @effects board_deletion_removes_reactions, board_deletion_keeps_history_of_moved_posts
+     *
+     * @return void 반환값 없음
+     */
+    public function test_deleting_board_removes_reactions_and_only_its_own_relocation_history(): void
+    {
+        $board = $this->createTestBoard('del-test-react');
+        $other = $this->createTestBoard('del-test-react-to');
+        $now = ['created_at' => now(), 'updated_at' => now()];
+        $post = fn (int $boardId) => DB::table('board_posts')->insertGetId(['board_id' => $boardId, 'title' => '글', 'content' => '본문', 'ip_address' => '127.0.0.1', 'status' => 'published'] + $now);
+        $inside = $post($board->id);
+        $movedAway = $post($other->id);
+        $userId = User::factory()->create()->id;
+        $typeId = DB::table('board_reaction_types')->value('id') ?? DB::table('board_reaction_types')->insertGetId(['code' => 'like', 'name' => json_encode(['ko' => '좋아요']), 'is_active' => true] + $now);
+        DB::table('board_reactions')->insert(['user_id' => $userId, 'target_type' => 'post', 'target_id' => $inside, 'reaction_type_id' => $typeId, 'board_id' => $board->id] + $now);
+        foreach ([[$inside, $other->id, $board->id], [$movedAway, $board->id, $other->id]] as [$postId, $from, $to]) {
+            DB::table('board_post_relocations')->insert(['action' => 'move', 'post_id' => $postId, 'from_board_id' => $from, 'from_board_slug' => 's', 'from_board_name' => '{}', 'to_board_id' => $to, 'actor_name' => 'a', 'created_at' => now()]);
+        }
+
+        $this->boardService->deleteBoard($board->id);
+
+        $this->assertSame(0, DB::table('board_reactions')->where('target_type', 'post')->where('target_id', $inside)->count(), '지워진 글의 반응이 남으면 안 된다');
+        $this->assertSame(0, DB::table('board_post_relocations')->where('post_id', $inside)->count());
+        $this->assertSame([null], DB::table('board_post_relocations')->where('post_id', $movedAway)->pluck('from_board_id')->all());
+    }
+
+    /**
      * 테스트용 게시판을 생성합니다.
      *
      * @param  string  $slug  게시판 슬러그

@@ -33,13 +33,13 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
       </div>
       <div data-ref="notice_banner" class="ckeditor-alert-info">
         <div class="ckeditor-flex-center ckeditor:gap-3">
-          <icon name="circle-info" size="lg" class="ckeditor:text-blue-600 ckeditor:dark:text-blue-400 ckeditor:flex-shrink-0"/>
+          <icon name="circle-info" class="ckeditor:text-base ckeditor:self-start ckeditor:text-blue-600 ckeditor:dark:text-blue-400 ckeditor:flex-shrink-0"/>
           <p class="ckeditor:text-xs ckeditor:text-blue-700 ckeditor:dark:text-blue-300">$t:sirsoft-ckeditor5.settings.notice</p>
         </div>
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="ckeditor-alert-danger">
         <div class="ckeditor-flex-center ckeditor:gap-3">
-          <icon name="triangle-exclamation" size="lg" class="ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0"/>
+          <icon name="triangle-exclamation" class="ckeditor:text-base ckeditor:text-red-600 ckeditor:dark:text-red-400 ckeditor:flex-shrink-0 ckeditor:self-start ckeditor:mt-0.5"/>
           <div>
             <h3 class="ckeditor-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="ckeditor:mt-2 ckeditor:list-disc ckeditor:list-inside ckeditor:space-y-1">
@@ -48,7 +48,8 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
           </div>
         </div>
       </div>
-      <div data-ref="section_toolbar_card" class="ckeditor:mt-6 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="section_toolbar_card" inert="{{_local.isSaving === true}}" class="ckeditor:mt-6 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
         <div data-ref="section_toolbar_header" class="ckeditor-panel-header-row">
           <h3 class="ckeditor-section-heading-md">$t:sirsoft-ckeditor5.settings.section_toolbar</h3>
         </div>
@@ -80,12 +81,12 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
             </div>
             <div>
               <responsive on="desktop" class="ckeditor:col-span-2"/>
-              <input type="number" name="editorHeight" class="ckeditor:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}"/>
+              <input type="number" name="editorHeight" :min="100" :max="2000" class="ckeditor:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}"/>
             </div>
           </div>
         </div>
       </div>
-      <div data-ref="section_image_card" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
+      <div data-ref="section_image_card" inert="{{_local.isSaving === true}}" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
         <div data-ref="section_image_header" class="ckeditor-panel-header-row">
           <h3 class="ckeditor-section-heading-md">$t:sirsoft-ckeditor5.settings.section_image</h3>
         </div>
@@ -130,7 +131,7 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
           </div>
         </div>
       </div>
-      <div data-ref="section_cleanup_card" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
+      <div data-ref="section_cleanup_card" inert="{{_local.isSaving === true}}" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
         <div data-ref="section_cleanup_header" class="ckeditor-panel-header-row">
           <h3 class="ckeditor-section-heading-md">$t:sirsoft-ckeditor5.settings.section_cleanup</h3>
         </div>
@@ -180,7 +181,7 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
           <li class="ckeditor-text-label">$t:sirsoft-ckeditor5.settings.guide.step5</li>
         </ol>
       </div>
-      <div data-ref="section_preview_card" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
+      <div data-ref="section_preview_card" inert="{{_local.isSaving === true}}" class="ckeditor:mt-4 ckeditor:bg-white ckeditor:dark:bg-gray-800 ckeditor:rounded-lg ckeditor:shadow-sm ckeditor:border ckeditor:border-gray-200 ckeditor:dark:border-gray-700">
         <!-- 미리보기 머리 — 다른 구역처럼 제목(h3)으로 남기고, 그 안의 펼침 단추가 머리 줄 전체를 차지한다(7.1.1 — 종전 클릭만 받는 div 라 Tab 이 닿지 않았다). 단추 안에는 블록 요소를 두지 않아 제목·안내는 span 이다 -->
         <h3 data-ref="section_preview_heading">
           <button type="button" data-ref="section_preview_header" class="ckeditor:w-full ckeditor:text-left ckeditor:px-6 ckeditor:py-4 ckeditor-flex-between ckeditor:cursor-pointer ckeditor:hover:bg-gray-50 ckeditor:dark:hover:bg-gray-700/50 ckeditor:transition-colors" aria-expanded="{{!!_local.showPreview}}">
@@ -220,11 +221,13 @@ e2e:allow 의미 클래스 위치 교정(입력 줄 3열 그리드·섹션 제�
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{(function() { const form = _local.form || {}; return Object.fromEntries(Object.entries(form).filter(entry => entry[0] !== 'preview_content' &amp;&amp; entry[0] !== 'preview_content_mode')); })()}}">
                 <success>
                   <!-- 쓸 수 없게 된 디스크 안내는 응답값으로 덮는다 — 설정 재조회는 폼에 없는 키를 지우지 않아, 새 디스크를 골라 저장해도 옛 안내가 남았다 -->
-                  <set-state target="local" :isSaving="false" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
+                  <set-state target="local" :hasChanges="false" form.public_asset_disk_unavailable="{{response.data?.public_asset_disk_unavailable ?? null}}"/>
                   <!-- 전역 plugins 는 코어 소유 계약이다 — 자기 식별자 하위 키만 갱신한다(state_contracts) -->
                   <set-state target="global" plugins.sirsoft-ckeditor5="{{_local.form}}"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                   <remount componentId="preview_editor"/>
                 </success>
                 <fail>

@@ -91,7 +91,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{unavailableItem.name}}",
+                                                        "alt": "{{raw:unavailableItem.name}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -129,7 +129,7 @@
                                                     "props": {
                                                         "className": "text-sm font-medium text-gray-900 dark:text-white truncate"
                                                     },
-                                                    "text": "{{unavailableItem.name}}"
+                                                    "text": "{{raw:unavailableItem.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -161,6 +161,16 @@
                                                     "text": "$t:shop.cart.not_on_sale"
                                                 },
                                                 {
+                                                    "comment": "전화 문의 상품 표시",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{unavailableItem.reason === 'phone_inquiry'}}",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "$t:shop.phone_inquiry.cart_item"
+                                                },
+                                                {
                                                     "comment": "최대 구매수량 초과 표시",
                                                     "type": "basic",
                                                     "name": "P",
@@ -189,6 +199,16 @@
                                                         "className": "text-xs text-red-600 dark:text-red-400"
                                                     },
                                                     "text": "$t:shop.cart.restricted_item"
+                                                },
+                                                {
+                                                    "comment": "등급 전용 상품 — 회원 등급이 모자라 담거나 살 수 없다",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{unavailableItem.reason === 'grade_restricted'}}",
+                                                    "props": {
+                                                        "className": "text-xs text-red-600 dark:text-red-400"
+                                                    },
+                                                    "text": "{{raw:unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}"
                                                 }
                                             ]
                                         }

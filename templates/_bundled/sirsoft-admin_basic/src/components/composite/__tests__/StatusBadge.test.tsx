@@ -14,6 +14,18 @@ describe('StatusBadge', () => {
      * @scenario case=status_badge_regression
      * @effects status_badge_renders_translated_default_label_and_style
      */
+    it('좁은 표 칸에서도 글자가 두 줄로 꺾이지 않는다', () => {
+      const { container } = render(<StatusBadge status="success" label="처리 완료" />);
+
+      expect(container.querySelector('span')?.className).toContain('whitespace-nowrap');
+    });
+
+    /**
+     * StatusBadge 렌더 계약 회귀(기본 라벨은 번역 키, 상태별 스타일·아이콘·매니페스트 동기).
+     *
+     * @scenario case=status_badge_regression
+     * @effects status_badge_renders_translated_default_label_and_style
+     */
     it('status와 기본 라벨을 렌더링해야 함', () => {
       render(<StatusBadge status="success" />);
 

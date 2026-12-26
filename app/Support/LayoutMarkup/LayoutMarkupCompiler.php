@@ -31,6 +31,14 @@ final class LayoutMarkupCompiler
     private readonly LayoutLinter $linter;
 
     /**
+     * lint 실행 횟수 (시험 전용 — null 이면 세지 않는다).
+     *
+     * 설치 경로가 버려지는 lint·위치 재컴파일을 돌리지 않는다는 것({@see compileWithoutLint()})을 시험이 잰다 — lint 는
+     * 바깥에서 보이는 부수 효과가 없어 세지 않으면 되돌려도 알 수 없다.
+     */
+    private static ?int $lintRunsForTesting = null;
+
+    /**
      * 산출 JSON 은 템플릿과 무관하다 — 태그 이름·`data-type` 만으로 정한다. 레지스트리를 주면 그 템플릿
      * 기준 검사(미등록 컴포넌트 강검증·템플릿 기준 lint)를 더한다. 설치·업데이트·조각 주입 경로는 주지
      * 않는다(JSON 설치와 같이 템플릿을 보지 않는다).
@@ -60,6 +68,56 @@ final class LayoutMarkupCompiler
     {
         $context ??= new CompileContext;
 
+        [$json, $roots, $rootKind] = $this->compileValidated($source, $path, $context);
+
+        if (self::$lintRunsForTesting !== null) {
+            self::$lintRunsForTesting++;
+        }
+
+        $warnings = $this->linter->lint($json, $rootKind, $context, $path);
+
+        // lint 는 산출 JSON 을 보므로 소스 좌표를 모른다. 위치 없는 경고가 있을 때만 노드·액션에 소스 위치 표식을
+        // 붙여 한 번 더 컴파일하고 그 결과로 lint 를 다시 돈다 — 경고가 그 노드·액션의 줄·칸을 싣는다(7.1.0 P16).
+        // 표식 JSON 은 lint 에만 쓰고 버린다(반환 JSON 은 위의 표식 없는 산출).
+        if ($this->hasUnlocatedWarning($warnings)) {
+            $warnings = $this->lintWithSourcePositions($roots, $rootKind, $context, $path) ?? $warnings;
+        }
+
+        return new CompileResult($json, $this->locateWarnings($roots, $warnings));
+    }
+
+    /**
+     * `.g7.html` 소스를 검증된 JSON 레이아웃으로 컴파일하되 **lint 는 돌리지 않습니다** — 경고를 쓰지 않는 설치 경로용.
+     *
+     * 확장 설치·업데이트·레이아웃 갱신은 산출 JSON 만 등록하고 lint 경고는 버린다. 그런데 {@see compile()} 은 lint 를 끌 수
+     * 없었고, 위치 없는 경고가 하나라도 있으면 소스 위치를 붙여 **문서를 한 번 더 컴파일**했다(산출 두 벌을 동시에 든다).
+     * 버리는 경고를 위해 설치마다 그 비용을 냈다. 강검증(구조·엔드포인트·컴포넌트)과 주석 부착 검사는 그대로다 —
+     * 산출 JSON 은 {@see compile()} 의 것과 같다.
+     *
+     * @param  string  $source  `.g7.html` 소스
+     * @param  string|null  $path  소스 파일 경로 (오류 메시지용)
+     * @param  CompileContext|null  $context  검증 문맥 (없으면 기본 문맥)
+     * @return array<string, mixed> 산출 JSON
+     *
+     * @throws CompileError 토큰화·트리·노드·문서·강검증 어느 단계든 위반 시
+     */
+    public function compileWithoutLint(string $source, ?string $path = null, ?CompileContext $context = null): array
+    {
+        return $this->compileValidated($source, $path, $context ?? new CompileContext)[0];
+    }
+
+    /**
+     * 토큰화 → 트리 → 문서 → 주석 부착 검사 → 강검증까지 돕니다 (lint 앞까지 — 두 진입점의 공통 몸통).
+     *
+     * @param  string  $source  `.g7.html` 소스
+     * @param  string|null  $path  소스 파일 경로
+     * @param  CompileContext  $context  검증 문맥
+     * @return array{0: array<string, mixed>, 1: array<int, MarkupElement>, 2: string} 산출 JSON · 소스 트리 루트 · 루트 종류
+     *
+     * @throws CompileError 위반 시
+     */
+    private function compileValidated(string $source, ?string $path, CompileContext $context): array
+    {
         $tokens = $this->tokenizer->tokenize($source, $path);
         $roots = $this->treeBuilder->build($tokens, $path);
         $json = $this->document->compile($roots, $path);
@@ -75,16 +133,7 @@ final class LayoutMarkupCompiler
             throw $this->locateError($roots, $error, $context);
         }
 
-        $warnings = $this->linter->lint($json, $rootKind, $context, $path);
-
-        // lint 는 산출 JSON 을 보므로 소스 좌표를 모른다. 위치 없는 경고가 있을 때만 노드·액션에 소스 위치 표식을
-        // 붙여 한 번 더 컴파일하고 그 결과로 lint 를 다시 돈다 — 경고가 그 노드·액션의 줄·칸을 싣는다(7.1.0 P16).
-        // 표식 JSON 은 lint 에만 쓰고 버린다(반환 JSON 은 위의 표식 없는 산출).
-        if ($this->hasUnlocatedWarning($warnings)) {
-            $warnings = $this->lintWithSourcePositions($roots, $rootKind, $context, $path) ?? $warnings;
-        }
-
-        return new CompileResult($json, $this->locateWarnings($roots, $warnings));
+        return [$json, $roots, $rootKind];
     }
 
     /**
@@ -348,5 +397,35 @@ final class LayoutMarkupCompiler
             'on' => __('exceptions.layout_markup.comment_hint.on'),
             default => __('exceptions.layout_markup.comment_hint.default'),
         };
+    }
+
+    /**
+     * lint 실행 횟수를 0 부터 셉니다 (시험 전용).
+     *
+     * @return void 반환값 없음
+     */
+    public static function countLintRunsForTesting(): void
+    {
+        self::$lintRunsForTesting = 0;
+    }
+
+    /**
+     * 센 lint 실행 횟수 (시험 전용).
+     *
+     * @return int|null 횟수 (세지 않는 중이면 null)
+     */
+    public static function lintRunsForTesting(): ?int
+    {
+        return self::$lintRunsForTesting;
+    }
+
+    /**
+     * lint 실행 횟수 세기를 멈춥니다 (시험 전용).
+     *
+     * @return void 반환값 없음
+     */
+    public static function stopCountingLintRunsForTesting(): void
+    {
+        self::$lintRunsForTesting = null;
     }
 }

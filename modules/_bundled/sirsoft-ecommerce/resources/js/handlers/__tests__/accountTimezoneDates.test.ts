@@ -80,14 +80,14 @@ describe('이커머스 관리자 날짜 버튼 — 계정 시간대', () => {
         // 한국 계정 · 기준 순간 UTC 2026-10-07 20:00 = 한국 10-08 05:00 — UTC 날짜(10-07)로 만들면 어제가 된다.
         vi.setSystemTime(new Date(Date.UTC(2026, 9, 7, 20, 0, 0)));
         const g7Core = installG7Core('Asia/Seoul', 'Asia/Seoul', {
-            form: { label_assignments: [{ label_id: 5, started_at: null, ended_at: null }] },
+            form: { label_assignments: [{ label_id: 5, start_date: null, end_date: null }] },
             ui: { lastClickedLabelId: 5 },
         });
 
         setLabelDatePresetInlineHandler({ handler: 'x', params: { preset: '30d' } } as any, {} as any);
 
         expect(g7Core.state.setLocal).toHaveBeenCalledWith({
-            'form.label_assignments': [{ label_id: 5, started_at: '2026-10-08', ended_at: '2026-11-07' }],
+            'form.label_assignments': [{ label_id: 5, start_date: '2026-10-08', end_date: '2026-11-07' }],
             hasChanges: true,
         });
     });

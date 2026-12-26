@@ -123,6 +123,7 @@ class IdpAdminService
         $idp = $this->find($id);
         $driver = $this->driverOf($idp);
         $counts = $this->idps->accountCounts([(int) $idp->id])[(int) $idp->id] ?? ['active' => 0, 'total' => 0];
+        $locked = $this->isIdentityLocked($idp, $viewer);
 
         return $this->summary($idp, $counts) + [
             'button_style' => $idp->button_style,
@@ -156,7 +157,8 @@ class IdpAdminService
             'recent_attempts' => $this->logs->recentAttempts((int) $idp->id, 10),
             'abilities' => [
                 'is_super' => $viewer->isSuperAdmin(),
-                'role_rules_locked' => ! $viewer->isSuperAdmin() && $this->idps->hasPrivilegedLinkedUser((int) $idp->id),
+                'role_rules_locked' => $locked,
+                'identity_locked' => $locked,
             ],
         ];
     }
@@ -242,6 +244,7 @@ class IdpAdminService
         $merged = array_merge($idp->only(self::FIELDS), ['secrets' => $currentSecrets], $attributes);
         $this->assertActivatable($driver, $merged);
         $this->assertRoleRules($idp, $attributes, $actor);
+        $this->assertIdentityEditable($idp, $attributes, $actor);
         if (array_key_exists('owned_domains', $attributes)) {
             $this->assertDomainsUnowned((array) $attributes['owned_domains'], (int) $idp->id);
         }
@@ -338,13 +341,15 @@ class IdpAdminService
      * SAML SP 서명 키와 인증서를 만듭니다 — 이전 키는 30일 함께 둔다.
      *
      * @param  int  $id  IdP ID
+     * @param  User  $actor  관리자
      * @return array{certificate: string, expires_at: string|null} 새 인증서 (개인키는 응답에 싣지 않는다)
      *
-     * @throws SsoException SAML 이 아니거나 키를 만들지 못하면
+     * @throws SsoException SAML 이 아니거나 키를 만들지 못하면, 관리자 계정이 연결된 IdP 를 최고관리자가 아닌 사람이 다루면
      */
-    public function generateSpKeys(int $id): array
+    public function generateSpKeys(int $id, User $actor): array
     {
         $idp = $this->find($id);
+        $this->assertIdentityUnlocked($idp, 'sp_keys', $actor);
 
         if ($idp->protocol !== 'saml') {
             throw new SsoException('sp_keys_saml_only', $idp->protocol, 422);
@@ -378,13 +383,15 @@ class IdpAdminService
      * SCIM Bearer 토큰을 새로 발급합니다 — 응답에 한 번만 보이고 해시만 저장한다. 이전 토큰은 즉시 무효.
      *
      * @param  int  $id  IdP ID
+     * @param  User  $actor  관리자
      * @return array{token: string, issued_at: string, endpoint: string} 새 토큰
      *
-     * @throws SsoException 없으면 404
+     * @throws SsoException 없으면 404, 관리자 계정이 연결된 IdP 를 최고관리자가 아닌 사람이 다루면 403
      */
-    public function issueScimToken(int $id): array
+    public function issueScimToken(int $id, User $actor): array
     {
         $idp = $this->find($id);
+        $this->assertIdentityUnlocked($idp, 'scim_token', $actor);
         $token = Str::random(64);
         $issuedAt = now();
 
@@ -574,6 +581,76 @@ class IdpAdminService
                 }
             }
         }
+    }
+
+    /**
+     * 연결 정보, 비밀값, 2단계 인증 방식 변경의 최고관리자 검사.
+     *
+     * 관리자 계정이 연결된 IdP 의 주소나 키를 바꾸면 바꾼 사람이 그 관리자로 로그인할 수 있다. 그래서 최고관리자만 바꾼다.
+     * 화면이 폼 전체를 다시 보내므로 값이 실제로 달라진 칸만 본다.
+     *
+     * @param  IdentityProvider  $idp  수정 전 IdP
+     * @param  array<string, mixed>  $changes  바꿀 값 (비밀값은 합친 결과)
+     * @param  User  $actor  관리자
+     * @return void 반환값 없음
+     *
+     * @throws SsoException 최고관리자 전용 변경이면 `super_only` 403
+     */
+    private function assertIdentityEditable(IdentityProvider $idp, array $changes, User $actor): void
+    {
+        $changed = match (true) {
+            array_key_exists('config', $changes) && self::filledValues((array) $idp->config) !== self::filledValues((array) $changes['config']) => 'config',
+            array_key_exists('secrets', $changes) && self::filledValues($idp->readableSecrets()) !== self::filledValues((array) $changes['secrets']) => 'secrets',
+            array_key_exists('two_factor_mode', $changes) && $this->changedField($idp, 'two_factor_mode', $changes['two_factor_mode']) => 'two_factor_mode',
+            default => null,
+        };
+
+        if ($changed !== null) {
+            $this->assertIdentityUnlocked($idp, $changed, $actor);
+        }
+    }
+
+    /**
+     * 관리자 계정이 연결된 IdP 를 최고관리자가 아닌 사람이 다루면 거절합니다.
+     *
+     * @param  IdentityProvider  $idp  IdP
+     * @param  string  $field  바꾸려는 항목
+     * @param  User  $actor  관리자
+     * @return void 반환값 없음
+     *
+     * @throws SsoException `super_only` 403
+     */
+    private function assertIdentityUnlocked(IdentityProvider $idp, string $field, User $actor): void
+    {
+        if ($this->isIdentityLocked($idp, $actor)) {
+            throw new SsoException('super_only', $field, 403);
+        }
+    }
+
+    /**
+     * 이 관리자에게 IdP 의 신원 설정이 잠기는지 확인합니다.
+     *
+     * @param  IdentityProvider  $idp  IdP
+     * @param  User  $actor  관리자
+     * @return bool 최고관리자가 아니고 관리자 계정이 연결돼 있으면 true
+     */
+    private function isIdentityLocked(IdentityProvider $idp, User $actor): bool
+    {
+        return ! $actor->isSuperAdmin() && $this->idps->hasPrivilegedLinkedUser((int) $idp->id);
+    }
+
+    /**
+     * 값이 있는 칸만 키 순서로 남깁니다 — 빈 칸을 다시 보내면 null 로 오므로 「없음」과 같게 본다.
+     *
+     * @param  array<string, mixed>  $values  칸 값
+     * @return array<string, mixed> 비교용 값
+     */
+    private static function filledValues(array $values): array
+    {
+        $filled = array_filter($values, static fn ($value) => $value !== null && $value !== '');
+        ksort($filled);
+
+        return $filled;
     }
 
     /**

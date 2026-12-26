@@ -8,5 +8,9 @@
     "first_time_notice": "You are setting a password for the first time. Enter only the new password.",
     "reauth_unavailable": "This account cannot receive the verification email at its sign-up address, so a password cannot be set. Please contact the administrator.",
     "reauth_other": "This account cannot receive the verification email at its sign-up address. When you save the new password, you will verify your identity with another method available to this account (such as signing in again with your company account)."
+  },
+  "login_step_unsupported": {
+    "two_factor": "The login screen of this site does not support two-factor authentication, so you cannot finish logging in. Please contact the site administrator.",
+    "password_change": "The login screen of this site does not support the password change step, so you cannot finish logging in. Please contact the site administrator."
   }
 }

@@ -347,6 +347,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_card_{{feeItem._idx}}_zipcode",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_zipcode')}}",
                                                                                 "type": "text",
                                                                                 "className": "ecommerce-input",
@@ -389,6 +390,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_card_{{feeItem._idx}}_region",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_region')}}",
                                                                                 "type": "text",
                                                                                 "className": "ecommerce-input",
@@ -431,6 +433,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_card_{{feeItem._idx}}_fee",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_amount')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input",
@@ -544,6 +547,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_row_{{feeItem._idx}}_zipcode",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_zipcode')}}",
                                                                                 "type": "text",
                                                                                 "className": "ecommerce-input",
@@ -575,6 +579,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_row_{{feeItem._idx}}_region",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_region')}}",
                                                                                 "type": "text",
                                                                                 "className": "ecommerce-input",
@@ -606,6 +611,7 @@
                                                                                 }
                                                                             ],
                                                                             "props": {
+                                                                                "id": "extra_fee_row_{{feeItem._idx}}_fee",
                                                                                 "aria-label": "$t:common.row_cell|row={{feeItem.zipcode || $t('common.row_n', {n: feeIdx + 1})}}|column={{$t('sirsoft-ecommerce.admin.shipping_policy.form.extra_fee_amount')}}",
                                                                                 "type": "number",
                                                                                 "className": "ecommerce-input",

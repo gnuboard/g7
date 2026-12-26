@@ -1398,7 +1398,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0"
                                     }
                                 },
                                 {
@@ -1452,7 +1452,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"
+                                        "className": "text-base text-blue-500 dark:text-blue-400 flex-shrink-0"
                                     }
                                 },
                                 {
@@ -2904,7 +2904,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "alert-info"
+                                "className": "alert-info items-start"
                             },
                             "children": [
                                 {
@@ -3071,7 +3071,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "alert-info"
+                                "className": "alert-info items-start"
                             },
                             "children": [
                                 {
@@ -3967,11 +3967,20 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "if": "{{!!row.last_heartbeat_at}}",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale === 'ko'}}",
                                                                                     "props": {
                                                                                         "title": "{{row.last_heartbeat_at | datetime}}"
                                                                                     },
                                                                                     "text": "{{row.last_heartbeat_at | relativeTime}}"
+                                                                                },
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Span",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale !== 'ko'}}",
+                                                                                    "props": {
+                                                                                        "title": "{{row.last_heartbeat_at | datetime}}"
+                                                                                    },
+                                                                                    "text": "{{row.last_heartbeat_at | relativeTime('en')}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -4175,8 +4184,14 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "if": "{{!!row.last_heartbeat_at}}",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale === 'ko'}}",
                                                                                     "text": "{{row.last_heartbeat_at | relativeTime}}"
+                                                                                },
+                                                                                {
+                                                                                    "type": "basic",
+                                                                                    "name": "Span",
+                                                                                    "if": "{{!!row.last_heartbeat_at && $locale !== 'ko'}}",
+                                                                                    "text": "{{row.last_heartbeat_at | relativeTime('en')}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -4478,6 +4493,17 @@
                                                         "className": "block text-xs bg-gray-100 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 px-2 py-1 rounded font-mono break-all"
                                                     },
                                                     "text": "{{cmd.command}}"
+                                                },
+                                                {
+                                                    "id": "queue_supervisor_php_note",
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{!!queueStatus?.data?.php_note}}",
+                                                    "props": {
+                                                        "data-testid": "queue-supervisor-php-note",
+                                                        "className": "text-label-subtle"
+                                                    },
+                                                    "text": "{{queueStatus?.data?.php_note ?? ''}}"
                                                 }
                                             ]
                                         }
@@ -4628,7 +4654,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "circle-info",
-                                                        "className": "text-xl flex-shrink-0 mt-0.5"
+                                                        "className": "text-xl flex-shrink-0"
                                                     }
                                                 },
                                                 {
@@ -5527,7 +5553,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "flex-center gap-3 mt-4"
+                                        "className": "flex-start gap-3 mt-4"
                                     },
                                     "children": [
                                         {
@@ -5538,7 +5564,7 @@
                                                 "type": "checkbox",
                                                 "name": "drivers.websocket_verify_ssl",
                                                 "disabled": "{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}",
-                                                "className": "h-4 w-4 text-blue-600 rounded"
+                                                "className": "h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 rounded"
                                             }
                                         },
                                         {
@@ -5809,7 +5835,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "triangle-exclamation",
-                                                        "className": "text-base text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"
+                                                        "className": "text-base text-amber-600 dark:text-amber-400 flex-shrink-0"
                                                     }
                                                 },
                                                 {
@@ -5825,12 +5851,24 @@
                                                             "text": "$t:admin.settings.drivers.websocket.reverb_notice"
                                                         },
                                                         {
+                                                            "id": "drivers_reverb_start_cmd",
                                                             "type": "basic",
                                                             "name": "Code",
                                                             "props": {
                                                                 "className": "block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft"
                                                             },
-                                                            "text": "php artisan reverb:start"
+                                                            "text": "{{systemInfo?.data?.artisan_commands?.reverb_start ?? 'php artisan reverb:start'}}"
+                                                        },
+                                                        {
+                                                            "comment": "웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3) — 명령 줄은 복사해 그대로 칠 수 있게 따로 둔다",
+                                                            "id": "drivers_reverb_php_note",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "if": "{{!!systemInfo?.data?.artisan_commands?.php_note}}",
+                                                            "props": {
+                                                                "className": "mt-1 text-xs text-warning-soft"
+                                                            },
+                                                            "text": "{{systemInfo?.data?.artisan_commands?.php_note ?? ''}}"
                                                         }
                                                     ]
                                                 }

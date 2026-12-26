@@ -26,6 +26,7 @@ import { claimRequestConfig, uploadPendingClaimFiles } from './claimImageHandler
 import { routePath } from '../apiUrl';
 import { guestClaimAuthRequiredMessage, isGuestOrderAuthFailure } from '../utils/guestOrderAuth';
 import { claimPgDispatchAction, claimPgDispatchFailureMessage } from '../utils/claimPgDispatch';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:ClaimApply')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:ClaimApply]', ...args),
@@ -1003,6 +1004,8 @@ export function formatClaimEstimate(estimate: any, currencyCode: string | null):
         refund_product_amount: fmt(estimate?.refund_product_amount),
         total_charge_amount: fmt(estimate?.total_charge_amount),
         refund_total: fmt(estimate?.adjustment?.refund_total),
+        refund_amount: fmt(estimate?.adjustment?.refund_amount),
+        refund_points_amount: fmt(estimate?.adjustment?.refund_points_amount),
         // 반품 요약 3줄(§6-3) — 회수비를 환불금에서 차감하는 방식은 `adjustment.refund_total` 이
         // 이미 차감된 뒤의 금액이라, 차감 전 금액과 차감액을 서버가 따로 낸다. 화면이 되더하면
         // 예고와 청구의 근거가 갈린다.
@@ -2295,7 +2298,7 @@ export async function submitClaimHandler(
 
         const errorData = error?.response?.data ?? error?.data;
         const message = errorData?.message
-            ?? error?.message
+            ?? thrownMessage(error)
             ?? t('sirsoft-ecommerce.user.claim_apply.submit_failed', '신청 접수에 실패했습니다.');
         const userFixable = isUserFixableClaimError(error);
 
@@ -2331,7 +2334,7 @@ export async function submitClaimHandler(
 /**
  * 수정 화면의 저장 핸들러 (PATCH — 승인 전 사유·상세 사유·첨부·교환 재발송지, D13/D14)
  *
- * 바꿀 수 있는 것만 보낸다. 품목·수량·교환 대상·청구 방식은 접수된 값이 그대로 남으므로
+ * 바꿀 수 있는 것만 보낸다. 품목·수량·교환 대상·기록된 청구 방식은 접수된 값이 그대로 남으므로
  * 페이로드에 싣지 않는다 — 같은 값을 다시 보내면 서버가 그 축을 "바뀐 것" 으로 처리해
  * 배송비 재산정·차액 정산이 불필요하게 도는 경로가 생긴다.
  *
@@ -2412,6 +2415,17 @@ export async function saveClaimEditHandler(
 
     if (addImageIds.length > 0) {
         body.add_image_ids = addImageIds;
+    }
+
+    // 접수 때 청구가 0원이면 신청서에 청구 방식이 없다. 사유를 바꿔 청구가 새로 생긴 저장은 서버가
+    // 방식을 요구하므로, 그때만 화면에서 고른 값을 싣는다(기록된 방식은 수정으로 바꾸지 않는다).
+    if (
+        latest.claimEditSnapshot
+        && !latest.claimEditSnapshot.charge_method
+        && latest.claimChargeMethod
+        && Number(latest.claimEstimate?.total_charge_amount ?? 0) > 0
+    ) {
+        body.charge_method = latest.claimChargeMethod;
     }
 
     const removeIds = (latest.claimRemoveImageIds ?? []).map((value: unknown) => Number(value)).filter((value: number) => value > 0);
@@ -2521,7 +2535,7 @@ export async function saveClaimEditHandler(
 
         const errorData = error?.response?.data ?? error?.data;
         const message = errorData?.message
-            ?? error?.message
+            ?? thrownMessage(error)
             ?? t('sirsoft-ecommerce.user.claim_apply.edit_save_failed', '신청 내용 수정에 실패했습니다.');
         const userFixable = isUserFixableClaimError(error);
         const validationErrors = userFixable ? (errorData?.errors ?? null) : null;

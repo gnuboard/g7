@@ -66,7 +66,7 @@
           <span>$t:sirsoft-page.admin.page.detail.display_language</span>
         </div>
         <div class="page:flex page:gap-1 page:bg-white page:dark:bg-gray-800 page:rounded-md page:p-0.5 page:border page:border-gray-200 page:dark:border-gray-600">
-          <button data-each="loc in $locales" type="button" class="{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded'}}">
+          <button data-each="loc in $locales" type="button" class="{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded page:whitespace-nowrap' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded page:whitespace-nowrap'}}">
             <on type="click">
               <!-- 표시 언어 전환 — 화면 안에서만 쓰는 선택이라 URL 이나 서버에 남기지 않는다 -->
               <set-state target="local" lang="{{loc}}"/>
@@ -83,7 +83,7 @@
         <div data-ref="info_header" class="page:flex page:flex-col page:gap-3 page:pb-4">
           <div class="page-flex-center page:flex-wrap page:gap-3">
             <div data-ref="publish_segment_buttons" class="page:flex page:gap-0.5 page:bg-white page:dark:bg-gray-800 page:border page:border-gray-200 page:dark:border-gray-700 page:rounded-md page:p-0.5">
-              <button data-ref="publish_btn_active" type="button" disabled="{{page?.data?.abilities?.can_update !== true}}" class="{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}">
+              <button data-ref="publish_btn_active" type="button" disabled="{{page?.data?.abilities?.can_update !== true}}" class="{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}">
                 <on type="click">
                   <!-- 게시로 전환 — 응답을 믿고 화면을 고치지 않고 page 를 다시 받아 서버 상태를 정본으로 삼는다 -->
                   <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/pages/{{route.id}}/publish" method="PATCH">
@@ -99,7 +99,7 @@
                 </on>
                 <span>$t:sirsoft-page.admin.page.published_status.published</span>
               </button>
-              <button data-ref="publish_btn_inactive" type="button" disabled="{{page?.data?.abilities?.can_update !== true}}" class="{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}">
+              <button data-ref="publish_btn_inactive" type="button" disabled="{{page?.data?.abilities?.can_update !== true}}" class="{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}">
                 <on type="click">
                   <!-- 게시 해제 — 같은 엔드포인트에 published=false 로 보낸다 -->
                   <api-call :auth_required="true" target="/api/modules/sirsoft-page/admin/pages/{{route.id}}/publish" method="PATCH">
@@ -132,9 +132,9 @@
           <div class="page:flex page:items-baseline page:gap-3">
             <span class="page-text-table-header page:shrink-0 page:w-20">$t:sirsoft-page.admin.page.detail.info.creator</span>
             <div class="page:min-w-0">
-              <p class="page-text-primary page:text-sm">{{page?.data?.creator?.name ?? '-'}}</p>
+              <p class="page-text-primary page:text-sm">{{raw:page?.data?.creator?.name ?? '-'}}</p>
               <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-if="{{!!page?.data?.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}" class="page:block page:mt-0.5 page-text-tertiary">{{page.data.creator.real_name}}</span>
+              <span data-if="{{!!page?.data?.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}" class="page:block page:mt-0.5 page-text-tertiary">{{raw:page.data.creator.real_name}}</span>
             </div>
           </div>
           <div class="page:flex page:items-baseline page:gap-3">
@@ -210,11 +210,11 @@
         <div data-ref="seo_body" class="page:p-6 page:space-y-4">
           <div data-if="{{page?.data?.seo_meta?.title}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_title</span>
-            <p class="page-text-primary page:mt-1 page:text-sm">{{page?.data?.seo_meta?.title ?? '-'}}</p>
+            <p class="page-text-primary page:mt-1 page:text-sm">{{raw:page?.data?.seo_meta?.title ?? '-'}}</p>
           </div>
           <div data-if="{{page?.data?.seo_meta?.description}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_description</span>
-            <p class="page-text-primary page:mt-1 page:text-sm">{{page?.data?.seo_meta?.description ?? '-'}}</p>
+            <p class="page-text-primary page:mt-1 page:text-sm">{{raw:page?.data?.seo_meta?.description ?? '-'}}</p>
           </div>
           <div data-if="{{page?.data?.seo_meta?.keywords}}">
             <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.seo_keywords</span>
@@ -230,7 +230,7 @@
           <icon name="circle-info" class="page:text-blue-500 page:dark:text-blue-400"/>
           <span>$t:sirsoft-page.admin.page.detail.versions.restore_guide</span>
         </div>
-        <data-grid data-type="composite" data-ref="versions_datagrid" data="{{versions?.data ?? []}}" idField="id" emptyMessage="{{versions === undefined ? '' : $t('common.no_data')}}" :responsiveBreakpoint="768" :pagination="true" :pageSize="10" class="page:pb-4">
+        <data-grid data-type="composite" data-ref="versions_datagrid" data="{{raw:versions?.data ?? []}}" idField="id" emptyMessage="{{versions === undefined ? '' : $t('common.no_data')}}" :responsiveBreakpoint="768" :pagination="true" :pageSize="10" class="page:pb-4">
           <blur-until-loaded sources="versions"/>
           <column field="version" header="$t:sirsoft-page.admin.page.detail.versions.version" width="120px">
             <cell>
@@ -241,9 +241,9 @@
           <column field="creator" header="$t:sirsoft-page.admin.page.detail.versions.creator" width="120px">
             <cell>
               <div>
-                <span class="page:block page-text-body">{{row.creator?.name ?? '-'}}</span>
+                <span class="page:block page-text-body">{{raw:row.creator?.name ?? '-'}}</span>
                 <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-                <span data-if="{{!!row.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}" class="page:block page-text-tertiary">{{row.creator.real_name}}</span>
+                <span data-if="{{!!row.creator?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}" class="page:block page-text-tertiary">{{raw:row.creator.real_name}}</span>
               </div>
             </cell>
           </column>
@@ -262,7 +262,7 @@
           </column>
           <column field="actions" header="$t:sirsoft-page.admin.page.detail.versions.actions" width="80px">
             <cell>
-              <button type="button" class="page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:hover:bg-blue-100 page-soft-button page:transition-colors">
+              <button type="button" class="page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:whitespace-nowrap page:hover:bg-blue-100 page-soft-button page:transition-colors">
                 <on type="click">
                   <!-- 버전 미리보기 — 그리드 행 전체를 전역에 담아 두고 창을 연다(창은 별도 컨텍스트라 행 변수를 볼 수 없다) -->
                   <sequence>
@@ -380,11 +380,11 @@
           <span class="page-text-table-header">$t:sirsoft-page.admin.page.form.seo.title</span>
           <div data-if="{{_global.previewVersion?.seo_meta?.title}}" class="page:mt-2">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_title</span>
-            <p class="page:mt-0.5 page-text-body">{{_global.previewVersion?.seo_meta?.title ?? '-'}}</p>
+            <p class="page:mt-0.5 page-text-body">{{raw:_global.previewVersion?.seo_meta?.title ?? '-'}}</p>
           </div>
           <div data-if="{{_global.previewVersion?.seo_meta?.description}}">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_description</span>
-            <p class="page:mt-0.5 page-text-body">{{_global.previewVersion?.seo_meta?.description ?? '-'}}</p>
+            <p class="page:mt-0.5 page-text-body">{{raw:_global.previewVersion?.seo_meta?.description ?? '-'}}</p>
           </div>
           <div data-if="{{_global.previewVersion?.seo_meta?.keywords}}">
             <span class="page-text-hint">$t:sirsoft-page.admin.page.form.seo.seo_keywords</span>

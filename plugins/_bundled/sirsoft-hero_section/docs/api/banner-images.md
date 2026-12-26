@@ -25,7 +25,12 @@
 
 **요청 파라미터**
 
-_요청 파라미터 없음._
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| kind | body | string | 아니오 | — | 파일 종류 `image`(기본, JPG·PNG·WEBP)·`video`(MP4·WEBM) — 종류별 최대 용량 설정을 따른다 |
+| device | body | string | 예 | — | 기기 `pc`·`mobile` — 기기·종류마다 한 개씩 고른다 |
+| temp_key | body | string | 예 | max 64 | 이 편집 화면의 임시 묶음 키 — 저장 때 같은 키로 이 파일을 고른다(저장 전에는 사이트에 반영되지 않음) |
+| file | body | file | 예 | max 5120 | 업로드 파일 |
 
 **요청 예시**
 
@@ -88,6 +93,7 @@ _단건 응답: 올린 이미지(관리자 업로더 첨부 모양 + `url`·`dev
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-hero_section.banners.update`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -106,7 +112,7 @@ _단건 응답: 올린 이미지(관리자 업로더 첨부 모양 + `url`·`dev
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| image | path | string | 예 | — | 대상 image의 식별자 |
+| image | path | integer | 예 | — | 대상 image의 식별자 |
 
 **요청 예시**
 

@@ -6,6 +6,7 @@ require_once __DIR__.'/../../ModuleTestCase.php';
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -111,6 +112,42 @@ class UserActivitySearchFieldTest extends BoardTestCase
         $contentHit = $this->createMyPost(['title' => '무관한 제목', 'content' => '알파 본문']);
 
         $this->assertSame([$contentHit], $this->myPostIds('알파', 'content'));
+    }
+
+    /**
+     * 작성글 검색은 본인 관점에서만 걸린다 — 남의 관점은 검색어를 무시해, 비워 보낸 본문을 검색으로 맞혀 볼 수 없다 (KVE-2026-3719).
+     *
+     * 공개 프로필 화면은 검색어를 받지 않는다. 저장소를 직접 부르는 코드가 검색어를 넘겨도 결과가 검색어에 따라 달라지지 않는지 잠근다.
+     *
+     * @scenario tab=posts,search_field=content
+     *
+     * @effects other_viewer_activity_ignores_search
+     *
+     * @return void 반환값 없음
+     */
+    public function test_authored_activity_search_is_ignored_for_other_viewer(): void
+    {
+        $open = $this->createMyPost(['title' => '공개 제목', 'content' => '알파 본문']);
+        $secret = $this->createMyPost(['title' => '비밀 제목', 'content' => '알파 본문', 'is_secret' => true]);
+        $blinded = $this->createMyPost(['title' => '블라인드 제목', 'content' => '알파 본문', 'status' => 'blinded']);
+
+        $ids = function (?int $viewerId, string $search, string $field): array {
+            $ids = collect(app(PostRepositoryInterface::class)
+                ->getUserActivities($this->member->id, ['search' => $search, 'search_field' => $field, 'viewer_id' => $viewerId])
+                ->items())->pluck('id')->map(fn ($id) => (int) $id)->all();
+            sort($ids);
+
+            return $ids;
+        };
+
+        foreach (['content', 'title_content'] as $field) {
+            foreach ([null, $this->createUser()->id] as $viewerId) {
+                $this->assertSame([$open, $secret, $blinded], $ids($viewerId, '알파', $field), $field);
+                $this->assertSame([$open, $secret, $blinded], $ids($viewerId, '없는 낱말', $field), "{$field}: 검색어가 달라도 같다");
+            }
+            $this->assertSame([$open, $secret, $blinded], $ids($this->member->id, '알파', $field), "{$field}: 본인");
+        }
+        $this->assertSame([$secret], $ids($this->member->id, '비밀 제목', 'title'));
     }
 
     /**

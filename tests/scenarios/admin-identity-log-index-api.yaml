@@ -9,9 +9,10 @@ description: |
   축은 시험이 보내는 조회 조건의 종류 하나다.
 
 axes:
-  query: [envelope, target_hash, search_auto, user_id, sort, status_filter, purpose_filter, date_range, search_type, validation, pagination]
+  query: [envelope, target_hash, search_auto, user_id, sort, status_filter, purpose_filter, date_range, search_type, validation, pagination, member]
 
 effects:
+  - identity_log_row_carries_member_summary
   # 응답 구조
   - identity_log_index_envelope_matches_notification_log
   - identity_log_pagination_meta_under_pagination_key

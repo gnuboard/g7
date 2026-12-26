@@ -69,6 +69,30 @@
             "position": "append_child",
             "components": [
                 {
+                    "comment": "승인 요청 뒤 결과를 받지 못한 결제 — 거래번호가 없어 아래 패널은 그려지지 않는다. KCP 에서 승인됐을 수 있어 고객이 다시 결제하면 이중 청구가 되므로 운영자에게 대사를 알린다.",
+                    "id": "kcp_approval_result_unknown_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!kcp_status.data?.approval_result_unknown_at}}",
+                    "props": {
+                        "data-testid": "nhnkcp-approval-result-unknown",
+                        "className": "pay-nhnkcp-admin-card paynhnkcp:border-red-300 paynhnkcp:bg-red-50 paynhnkcp:text-sm paynhnkcp:text-red-800 paynhnkcp:dark:border-red-700 paynhnkcp:dark:bg-red-900/20 paynhnkcp:dark:text-red-300"
+                    },
+                    "text": "$t:sirsoft-pay_nhnkcp.admin.approval_result_unknown_notice|at={{kcp_status.data?.approval_result_unknown_at ?? ''}}"
+                },
+                {
+                    "comment": "KCP 취소 결과를 받지 못한 환불의 거래 사실(언제·얼마)만 보인다 — 처리 버튼과 조치 문구는 이커머스 클레임 상세의 결과 불명 표식이 정본이다(B1-1). 자동 전이처럼 이커머스 표식이 닿지 않는 경로의 흔적은 이 기록뿐이다.",
+                    "id": "kcp_refund_result_unknown_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!kcp_status.data?.refund_result_unknown_at}}",
+                    "props": {
+                        "data-testid": "nhnkcp-refund-result-unknown",
+                        "className": "pay-nhnkcp-admin-card paynhnkcp:border-red-300 paynhnkcp:bg-red-50 paynhnkcp:text-sm paynhnkcp:text-red-800 paynhnkcp:dark:border-red-700 paynhnkcp:dark:bg-red-900/20 paynhnkcp:dark:text-red-300"
+                    },
+                    "text": "$t:sirsoft-pay_nhnkcp.admin.refund_result_unknown_notice|at={{kcp_status.data?.refund_result_unknown_at ?? ''}}|amount={{kcp_status.data?.refund_result_unknown_amount_formatted ?? ''}}"
+                },
+                {
                     "id": "kcp_info_panel",
                     "type": "basic",
                     "name": "Div",
@@ -291,7 +315,7 @@
                                     "props": {
                                         "className": "paynhnkcp:font-mono paynhnkcp:text-gray-900 paynhnkcp:dark:text-gray-100"
                                     },
-                                    "text": "{{kcp_status.data?.res_cd ?? '-'}}"
+                                    "text": "{{raw:kcp_status.data?.res_cd ?? '-'}}"
                                 },
                                 {
                                     "type": "basic",

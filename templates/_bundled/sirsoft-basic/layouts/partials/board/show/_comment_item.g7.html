@@ -7,7 +7,7 @@
     <!-- 답글 아이콘 (depth > 0일 때만) -->
     <icon data-if="{{(comment?.depth ?? 0) > 0}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0 self-start mt-4"/>
     <!-- 댓글 작성자 아바타 -->
-    <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{comment?.author}}" size="sm"/>
+    <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:comment?.author}}" size="sm"/>
     <!-- 본문 칸은 줄어들 수 있고(min-w-0) 댓글 글은 아무 데서나 줄을 바꾼다 — 공백 없는 긴 URL 이 화면 밖으로 넘쳤다(공개 #143). -->
     <div class="flex-1 min-w-0">
       <!-- 작성자 정보 + 버튼 영역 -->
@@ -15,7 +15,7 @@
         <!-- 작성자 정보 -->
         <div class="flex items-center gap-1">
           <!-- UserInfo 컴포넌트 (이름 + 작성일시 한 줄) -->
-          <user-info data-type="composite" author="{{comment?.author}}" subText="{{comment?.created_at_formatted ?? ''}}" subTextTitle="{{comment?.created_at ?? ''}}" layout="horizontal"/>
+          <user-info data-type="composite" author="{{raw:comment?.author}}" subText="{{comment?.created_at_formatted ?? ''}}" subTextTitle="{{comment?.created_at ?? ''}}" layout="horizontal"/>
           <!-- 댓글 작성자 IP — 값이 있을 때만 그린다. 보일지와 어디까지 가릴지는 서버가 정한다
             (게시판 설정·대상에 「댓글」 포함·관리 권한). 관리 권한자에게는 원본이 온다. -->
           <span data-ref="comment_ip_address_{{comment.id}}" data-if="{{!!comment?.ip_address}}" class="text-xs text-muted">· IP {{comment.ip_address}}</span>
@@ -23,7 +23,7 @@
           <extension-point name="board_comment_row_badges" data-ref="ext_board_comment_row_badges_{{comment.id}}" class="contents" data-extension-point="board_comment_row_badges" commentData="{{comment}}" commentId="{{comment?.id}}" postId="{{post?.data?.id}}" boardSlug="{{route?.slug}}" context="board_show_comment"/>
         </div>
         <!-- 더보기 드롭다운 메뉴 (답글/수정/삭제/신고) - 삭제/블라인드 댓글에서 숨김, 가능한 액션이 없으면 숨김 -->
-        <div data-if="{{!comment?.deleted_at &amp;&amp; comment?.status !== 'blinded' &amp;&amp; ((comment?.is_author &amp;&amp; post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author) || (post?.data?.abilities?.can_write_comments &amp;&amp; (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; post?.data?.status !== 'deleted' &amp;&amp; !post?.data?.deleted_at))}}" class="relative">
+        <div data-if="{{!comment?.deleted_at &amp;&amp; comment?.status !== 'blinded' &amp;&amp; ((comment?.is_author &amp;&amp; post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)) || (post?.data?.abilities?.can_write_comments &amp;&amp; (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; post?.data?.status !== 'deleted' &amp;&amp; !post?.data?.deleted_at))}}" class="relative">
           <!-- 더보기 버튼 (⋮) -->
           <button type="button" aria-label="$t:common.more" class="text-sm text-muted hover:text-gray-700 dark:hover:text-gray-200 p-1 cursor-pointer">
             <on type="click">
@@ -63,7 +63,7 @@
                 </set-state>
                 <open-modal if="{{comment?.is_guest_comment &amp;&amp; !post?.data?.abilities?.can_manage}}" target="board_guest_password_modal"/>
                 <!-- 회원 댓글이거나, 비회원 댓글이지만 manager인 경우 바로 수정 모드 진입 — 앞서 다른 비회원 댓글을 고치며 받아 둔 비밀번호는 이 수정에 쓰지 않으므로 함께 비운다(7.1.1) -->
-                <set-state if="{{!comment?.is_guest_comment || post?.data?.abilities?.can_manage}}" target="global" :replyToCommentId="null" :replyToCommentDepth="null" :verifiedGuestPassword="null">
+                <set-state if="{{!comment?.is_guest_comment || post?.data?.abilities?.can_manage}}" target="global" :replyToCommentId="null" :replyToCommentDepth="null" :verifiedGuestPassword="null" :commentEditGuestValues="null">
                   <field name="commentEdit">
                     <field name="editingCommentId" value="{{comment?.id}}"/>
                     <field name="editingCommentContent" value="{{comment?.content}}"/>
@@ -93,7 +93,7 @@
               <span>$t:common.delete</span>
             </button>
             <!-- 신고 메뉴 아이템 — 미신고 상태 (모달 오픈) -->
-            <button type="button" data-if="{{_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !comment?.is_already_reported}}" class="justify-start w-full px-4 py-2 text-left text-sm text-orange-700 dark:text-orange-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2 cursor-pointer">
+            <button type="button" data-if="{{_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report &amp;&amp; !comment?.is_author &amp;&amp; !comment?.is_already_reported &amp;&amp; !(comment?.is_secret &amp;&amp; comment?.content === null)}}" class="justify-start w-full px-4 py-2 text-left text-sm text-orange-700 dark:text-orange-200 hover:bg-gray-100 dark:hover:bg-gray-600 flex items-center gap-2 cursor-pointer">
               <on type="click">
                 <set-state target="local" :commentDropdownId="null"/>
                 <set-state target="global">
@@ -200,7 +200,7 @@
                       <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
                       <!-- 실패 롤백 — 이 댓글 자리의 override 를 걷어내 서버값(comment.*)으로 되돌린다 -->
                       <set-state target="local" commentReacting="{{Object.assign({}, _local?.commentReacting || {}, {[comment?.id]: null})}}" commentReactionApplied="{{Object.assign({}, _local?.commentReactionApplied || {}, {[comment?.id]: false})}}" commentMyReaction="{{Object.assign({}, _local?.commentMyReaction || {}, {[comment?.id]: null})}}" commentReactionCounts="{{Object.assign({}, _local?.commentReactionCounts || {}, {[comment?.id]: null})}}"/>
-                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="$t:board.reaction.failed"/>
+                      <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message ?? $t('board.reaction.failed')}}"/>
                     </fail>
                     <body reaction_type_id="{{commentReactionType.id}}"/>
                   </api-call>
@@ -218,7 +218,7 @@
             <icon data-if="{{!commentReactionType.icon_url || (_local?.commentReacting?.[comment?.id] ?? null) === commentReactionType.id}}" name="{{(_local?.commentReacting?.[comment?.id] ?? null) === commentReactionType.id ? 'fa-spinner' : (commentReactionType.icon_name ?? 'fa-thumbs-up')}}" spin="{{(_local?.commentReacting?.[comment?.id] ?? null) === commentReactionType.id}}" size="sm"/>
             <!-- 아이콘 이미지가 없는 유형은 기본 글리프로 떨어져 서로 구분되지 않는다 — 그때만 이름을 병기한다.
                  이미지가 있으면 좋은 화면을 위해 아이콘만 두고, 이름은 버튼 title 로만 안내한다 (결정 2026-09-16). -->
-            <span data-if="{{!commentReactionType.icon_url}}">{{commentReactionType.name ?? ''}}</span>
+            <span data-if="{{!commentReactionType.icon_url}}">{{raw:commentReactionType.name ?? ''}}</span>
             <span class="tabular-nums">{{(_local?.commentReactionCounts?.[comment?.id] ?? comment?.reaction_counts)?.[commentReactionType.id] ?? 0}}</span>
           </button>
         </div>
@@ -229,7 +229,7 @@
           <!-- 저장·취소 없이 수정 폼이 내려가면(다른 글·화면으로 이동) 이 댓글의 수정 모드와 비회원 확인으로 받아 둔 비밀번호를 비운다 — 쓰임새(이 댓글 수정 요청)가
                끝났는데 비밀번호가 전역에 남지 않게(7.1.1). 다른 댓글 수정으로 넘어가며 내려갈 때는 그 댓글의 값이 이미 들어와 있으므로 건드리지 않는다 —
                액션 if 는 렌더 시점 상태라 값 식(평가 시점 최신 _global)에서 「지금 수정 대상 = 이 댓글」 을 견준다. -->
-          <set-state target="global" commentEdit="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEdit ?? null)}}" verifiedGuestPassword="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}"/>
+          <set-state target="global" commentEdit="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEdit ?? null)}}" verifiedGuestPassword="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}" commentEditGuestValues="{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEditGuestValues ?? null)}}"/>
         </on>
         <textarea name="editing_comment_content" aria-label="$t:board.modals.edit_comment_title" value="{{raw:_global?.commentEdit?.editingCommentContent ?? comment?.content}}" :rows="3" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
           <on type="input">
@@ -242,11 +242,17 @@
             </set-state>
           </on>
         </textarea>
+        <!-- 게시판이 켠 비회원 항목(이메일, 추가 항목) — 비밀번호로 본인임을 확인한 비회원이 자기 댓글을 고칠 때만 그린다(저장값이 확인 응답에 실려 온 경우). 게시판 관리자는 작성자의 정보를 고치지 않으므로 그리지 않는다. 저장값이 없는 칸에 항목의 기본값이 골라져 보이지 않게 기본값을 비운다 -->
+        <div data-if="{{comment?.is_guest_comment &amp;&amp; !!_global.commentEditGuestValues &amp;&amp; (post?.data?.board?.guest_fields?.comment ?? []).length &gt; 0}}" data-key="commentEditGuestForm" data-ref="board_comment_edit_guest_fields" class="mt-3">
+          <div data-each="boardGuestFieldGroup in {{[{ key: 'comment_edit', formKey: 'commentEditGuestForm', fields: (post?.data?.board?.guest_fields?.comment ?? []).map(function(f) { return Object.assign({}, f, { default: null }); }), errors: (_local.commentEditErrors &amp;&amp; typeof _local.commentEditErrors === 'object') ? _local.commentEditErrors : {}, disabled: _local.editingCommentSubmitting === true, inputClassName: 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500' }]}}">
+            <include src="partials/board/_guest_fields.g7.html"/>
+          </div>
+        </div>
         <div class="flex justify-end gap-2 mt-2">
           <button type="button" class="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer">
             <on type="click">
-              <!-- 수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다). -->
-              <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null">
+              <!-- 수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호와 작성자 항목 값도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다). -->
+              <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null" :commentEditGuestValues="null">
                 <field name="form">
                   <field name="editing_comment_content" value=""/>
                 </field>
@@ -256,24 +262,24 @@
           </button>
           <button type="button" class="px-4 py-2 bg-blue-600 dark:bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:hover:bg-blue-700 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_local.editingCommentSubmitting === true}}">
             <on type="click">
-              <!-- 수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호를 함께 보낸다(회원이면 아예 싣지 않는다). 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다. -->
+              <!-- 수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호와 작성자 항목 값을 함께 보낸다(회원이면 아예 싣지 않는다, 비운 칸은 null 이라 서버가 값을 지운다). 검증 오류는 칸 아래에 그리도록 담아 둔다. 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다. -->
               <sequence if="{{_local.editingCommentSubmitting !== true}}">
-                <set-state target="local" :editingCommentSubmitting="true"/>
+                <set-state target="local" :editingCommentSubmitting="true" :commentEditErrors="null"/>
                 <api-call :auth_required="true" target="/api/modules/sirsoft-board/boards/{{route?.slug}}/posts/{{route?.id}}/comments/{{comment?.id}}" method="PUT">
                   <success>
                     <set-state target="local" :editingCommentId="null" :editingCommentContent="null" :editingCommentSubmitting="false"/>
                     <!-- 댓글 수정 상태 초기화 -->
-                    <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null"/>
+                    <set-state target="global" :commentEdit="null" :verifiedGuestPassword="null" :commentEditGuestValues="null"/>
                     <refetch-data-source dataSourceId="post"/>
                     <toast type="success" message="$t:board.comment_updated"/>
                   </success>
                   <fail>
                     <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
                     <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
-                    <set-state target="local" :editingCommentSubmitting="false"/>
+                    <set-state target="local" :editingCommentSubmitting="false" commentEditErrors="{{error.errors ?? null}}"/>
                     <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error?.message ?? '$t:board.comment_update_error'}}"/>
                   </fail>
-                  <body content="{{_global.commentEdit?.editingCommentContent}}" password="{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}"/>
+                  <body content="{{_global.commentEdit?.editingCommentContent}}" password="{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}" guest_fields="{{(comment?.is_guest_comment &amp;&amp; !!_global.commentEditGuestValues &amp;&amp; (post?.data?.board?.guest_fields?.comment ?? []).length &gt; 0) ? Object.fromEntries(post.data.board.guest_fields.comment.map(function(f) { return [f.key, (_local.commentEditGuestForm?.guest_fields ?? {})[f.key] ?? null]; })) : undefined}}"/>
                 </api-call>
               </sequence>
             </on>
@@ -295,7 +301,7 @@
         <div data-if="{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid}}" data-ref="board_reply_guest_fixed_fields" class="grid grid-cols-2 gap-3 mb-3">
           <div class="min-w-0">
             <div class="flex items-center gap-1">
-              <input data-ref="board_reply_guest_author_name" type="text" name="guest_reply_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.replyErrors?.author_name}}" value="{{_local.guest_reply_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}">
+              <input data-ref="board_reply_guest_author_name" type="text" name="guest_reply_author_name" aria-label="$t:board.guest_author_name" required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-required="{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}" aria-invalid="{{!!_local.replyErrors?.author_name}}" value="{{raw:_local.guest_reply_author_name ?? ''}}" placeholder="$t:board.guest_author_name" class="min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}">
                 <on type="input">
                   <!-- 답글의 비회원 이름 — 새 댓글 입력창과 다른 칸이다(둘이 동시에 열려 있을 수 있어 값을 나눠 담는다). -->
                   <set-state target="local" guest_reply_author_name="{{$event.target.value}}"/>
@@ -327,7 +333,7 @@
         <!-- 답글 입력 영역 -->
         <div class="flex gap-3">
           <!-- 현재 사용자 아바타 (로그인 시만 표시) -->
-          <avatar data-type="composite" data-if="{{_global.currentUser?.uuid}}" name="{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
+          <avatar data-type="composite" data-if="{{_global.currentUser?.uuid}}" name="{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}" avatar="{{_global.currentUser?.avatar}}" size="sm"/>
           <div class="flex-1">
             <textarea name="reply_content" value="{{raw:_local.reply_content ?? ''}}" placeholder="$t:board.reply_placeholder" :rows="3" class="w-full px-4 py-2 border border-blue-300 dark:border-blue-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none mb-2">
               <on type="input">

@@ -82,7 +82,9 @@
       "all": "すべて"
     },
     "detail_filter_label": "詳細検索フィルター",
-    "category_step": "カテゴリ{{n}}段階"
+    "category_step": "カテゴリ{{n}}段階",
+    "label": "ラベル",
+    "label_all_hint": "複数選ぶと、すべてが付いた商品だけが表示されます(最大10個)"
   },
   "action": {
     "edit": "編集",
@@ -107,7 +109,6 @@
   "stock_mismatch_warning": "オプション在庫合計と一致しません",
   "selected_count": "{count}個選択されました",
   "total_count": "合計 {count}個",
-  "excel_download": "Excelダウンロード",
   "sort": {
     "latest": "最新順",
     "oldest": "古い順",
@@ -116,7 +117,8 @@
     "price_asc": "価格 安い順",
     "price_desc": "価格 高い順",
     "stock_asc": "在庫 少ない順",
-    "stock_desc": "在庫 多い順"
+    "stock_desc": "在庫 多い順",
+    "views_desc": "閲覧 多い順"
   },
   "table": {
     "selected_count": "{{count}}個 選択されました",
@@ -127,7 +129,8 @@
       "price": "販売価格 変更",
       "price_bulk": "販売価格 一括変更",
       "stock_bulk": "在庫 一括変更",
-      "apply": "一括変更"
+      "apply": "一括変更",
+      "label": "ラベル"
     },
     "sort": {
       "label": "並べ替え",
@@ -139,7 +142,6 @@
       "price_desc": "価格 高い順"
     },
     "per_page": "{{count}}個",
-    "excel_download": "エクセル ダウンロード",
     "column": {
       "image": "画像",
       "product_name": "商品名",
@@ -152,6 +154,7 @@
       "shipping_policy": "配送料金ポリシー",
       "created_at": "登録日",
       "updated_at": "修正日",
+      "view_count": "閲覧数",
       "actions": "操作",
       "default": "基本",
       "usd": "USD ($)",
@@ -225,7 +228,15 @@
       "unit": "個",
       "options": "オプションリスト"
     },
-    "no_data": "登録された商品がありません"
+    "no_data": "登録された商品がありません",
+    "phone_inquiry": "電話問い合わせ",
+    "memo_mark": "ショップメモ: {{memo}}",
+    "label_filter": "{{name}} ラベルで絞り込む",
+    "grade_badge": {
+      "min_grade": "{{name}}以上",
+      "hidden": "非表示(ランク)",
+      "exclude_discount": "ランク割引の対象外"
+    }
   },
   "validation": {
     "selling_price_exceeds_list_price": "販売価格は定価を超えることはできません"
@@ -248,8 +259,7 @@
       "languages": {
         "ko": "韓国語",
         "en": "English"
-      },
-      "add_language": "言語追加"
+      }
     },
     "description_edit": "商品情報を編集します",
     "basic_info": {
@@ -505,9 +515,6 @@
       }
     },
     "modal": {
-      "add_language": {
-        "title": "言語を追加"
-      },
       "label_period": {
         "title": "ラベル期間設定",
         "description": "ラベルの表示期間を設定します。",
@@ -599,19 +606,12 @@
       "stock_change": "在庫一括変更",
       "no_changes": "変更する項目がありません。",
       "error_section": "変更に失敗しました",
-      "options_aggregate": "{{product}} > オプション {{count}}個すべて"
+      "options_aggregate": "{{product}} > オプション {{count}}個すべて",
+      "label_change": "ラベルを次のように変更します: {{value}}"
     },
     "bulk_placeholder": {
       "sales_status": "販売ステータス選択",
       "display_status": "表示ステータス選択"
-    },
-    "excel_download": {
-      "title": "エクセルダウンロード",
-      "option_search": "現在の検索条件でダウンロード",
-      "option_search_desc": "合計{{count}}個の商品がダウンロードされます。",
-      "option_selected": "選択した商品のみダウンロード",
-      "option_selected_desc": "{{count}}個の商品のみダウンロードされます。",
-      "download": "ダウンロード"
     },
     "common": {
       "cancel": "キャンセル",
@@ -673,7 +673,20 @@
       "info": "テンプレートは告示情報入力時に素早く読み込んで使用できます。",
       "save_button": "テンプレート保存"
     },
-    "multilingual_tag_edit_editor_label": "多言語タグ編集"
+    "multilingual_tag_edit_editor_label": "多言語タグ編集",
+    "bulk_label": {
+      "title": "ラベル一括変更 — 対象商品 {{count}}件",
+      "editor_label": "ラベル一括変更",
+      "attach": "付ける",
+      "detach": "外す",
+      "labels": "ラベル ({{count}}/{{max}})",
+      "period": "期間",
+      "always": "常時",
+      "overwrite_notice": "すでにこのラベルが付いている商品は、期間が今回の値に変わります。",
+      "condition_attach": "{{labels}} を付ける（{{period}}）",
+      "condition_detach": "{{labels}} を外す",
+      "deferred_notice": "［変更］を押すと条件だけが入ります。一覧の［一括適用］を押して確認すると反映されます。"
+    }
   },
   "description": {
     "mode_html": "HTML",
@@ -713,7 +726,8 @@
     "bulk_summary_selected": "選択されました",
     "delete_check_error": "削除可能かどうかを確認中にエラーが発生しました。",
     "bulk_summary_safe_stock": "安全在庫: {value}",
-    "bulk_summary_is_active": "使用: {value}"
+    "bulk_summary_is_active": "使用: {value}",
+    "bulk_summary_label": "ラベル: {value}"
   },
   "buttons": {
     "auto_generate": "自動生成",
@@ -782,8 +796,12 @@
     "barcode": "バーコード",
     "hs_code": "HSコード",
     "description": "詳細説明",
-    "short_description": "簡略説明",
-    "short_description_hint": "商品一覧などに表示される短い説明です",
+    "short_description": "基本説明",
+    "short_description_hint": "商品名の下と商品一覧に一行で表示されます。空欄の場合は表示されません。",
+    "manufacturer": "メーカー",
+    "origin": "原産地",
+    "model_name": "モデル名",
+    "maker_origin_model_hint": "メーカー・原産地・モデル名は商品詳細に表示され、メーカーとモデル名でも商品を検索できます。検索エンジンに送る商品情報にも含まれます。空欄にすると表示されません。",
     "summary_description": "要約説明",
     "characteristics": "商品特性",
     "labels": "商品ラベル",
@@ -802,9 +820,19 @@
     "meta_keywords": "SEOキーワード",
     "use_main_image_for_og": "代表画像をOG画像として使用",
     "created_at": "登録日",
-    "updated_at": "編集日"
+    "updated_at": "編集日",
+    "is_phone_inquiry": "電話問い合わせ商品",
+    "is_phone_inquiry_hint": "価格の代わりに「電話でお問い合わせ」と表示され、カートに入れられません。販売価格はお客様に表示されません。",
+    "seller_email": "販売者メール",
+    "seller_email_hint": "この商品が注文されると、このアドレスに注文通知を送ります。空欄の場合は代表カテゴリーの販売者メールを使います。",
+    "seller_email_hint_with_category": "この商品が注文されると、このアドレスに注文通知を送ります。空欄の場合は代表カテゴリーのアドレス（{{email}}）に送ります。",
+    "admin_memo": "ショップメモ",
+    "admin_memo_hint": "管理者のみ閲覧できます。"
   },
   "placeholders": {
+    "manufacturer": "例: Acme電子",
+    "origin": "例: 国産、中国",
+    "model_name": "例: GX-100",
     "name": "商品名を入力してください",
     "alternative_name": "英文商品名を入力してください",
     "alternative_name_en": "Enter product name in English",
@@ -817,7 +845,7 @@
     "description_en": "Enter detailed description",
     "description_mobile": "モバイル用詳細説明を入力してください",
     "description_mobile_en": "Enter mobile description",
-    "short_description": "簡略説明を入力してください",
+    "short_description": "商品名の下に表示する一行の説明",
     "summary_description": "要約説明を入力してください",
     "common_info": "共通情報を選択してください",
     "notice_template": "商品告示テンプレートを選択してください",
@@ -825,7 +853,8 @@
     "meta_description": "SEO説明を入力してください",
     "meta_keywords": "SEOキーワードを入力してください",
     "select_roles": "許可するロールを選択してください",
-    "search_roles": "ロール検索..."
+    "search_roles": "ロール検索...",
+    "admin_memo": "この商品について残しておく内容を入力してください"
   },
   "options": {
     "use_options": "オプションを使用",
@@ -1056,6 +1085,7 @@
   },
   "common_info": {
     "use_default": "デフォルト商品共通情報を使用",
+    "use_default_hint": "オンにすると、共通情報管理でデフォルトを変更したときにこの商品の共通情報も変わります。",
     "badge_default": "デフォルト",
     "none": "使用なし",
     "empty": "共通情報がありません",
@@ -1195,7 +1225,10 @@
     "modal_title_edit": "ラベルを編集",
     "create_success": "ラベルが登録されました。",
     "started_at": "開始日を選択",
-    "ended_at": "終了日を選択"
+    "ended_at": "終了日を選択",
+    "period_scheduled": "予定",
+    "period_ended": "終了",
+    "inactive": "オフ"
   },
   "roles": {
     "system": "システムロール",
@@ -1227,5 +1260,33 @@
     "shipping_policies": "配送ポリシーの閲覧権限がないため、配送ポリシーを選択できません。指定せずに保存すると、既に指定されている配送ポリシーが、指定がなければ基本配送ポリシーが適用されます。",
     "product_labels": "商品ラベルの閲覧権限がないため、ラベルを選択できません。",
     "roles": "会員等級の一覧を読み込む権限がないため、等級を選択できません。"
+  },
+  "related_products": {
+    "title": "関連商品の手動指定 ({{count}}/20)",
+    "find": "商品検索",
+    "empty": "手動指定した関連商品がありません。自動で選ばれた商品が表示されます。",
+    "mutual": "相互リンク",
+    "mutual_row": "{{name}}を相互リンク",
+    "hidden_from_users": "販売停止·非表示 — ユーザーには表示されません",
+    "move_up": "{{name}}を上へ",
+    "move_down": "{{name}}を下へ",
+    "remove": "{{name}}を外す",
+    "remove_short": "外す",
+    "help": "手動指定した商品が先に表示されます。残りの枠は環境設定 > 商品陳列の「関連商品の補充」設定に従います。「相互リンク」をオンにすると、相手商品にもこの商品が追加されます。"
+  },
+  "grade_restriction": {
+    "min_grade": "購入可能ランク",
+    "none": "制限なし",
+    "min_grade_hint": "選択したランクと、それより上のランクの会員のみ購入できます。空欄にすると誰でも購入できます。",
+    "forbidden": "会員ランクの閲覧権限がないため、ランクを選択できません。",
+    "mode": "下位ランクへの表示",
+    "visible_locked": "表示するが購入不可",
+    "hidden": "非表示",
+    "visible_locked_hint": "一覧と詳細には表示されますが、「○○ランクから購入できます」という案内とともに、カートへの追加・購入ができなくなります。",
+    "hidden_hint": "下位ランクと非会員の一覧・検索・特集に表示されません。商品のURLからアクセスした場合は、価格の代わりに案内のみ表示されます。"
+  },
+  "grade_discount": {
+    "exclude": "ランク割引の対象外",
+    "exclude_hint": "オンにすると、会員ランク常時割引を適用しません。タイムセール・特集割引はそのまま適用されます。"
   }
 }

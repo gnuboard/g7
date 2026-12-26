@@ -98,7 +98,7 @@
                                             "props": {
                                                 "className": "paytosspayments:text-gray-900 paytosspayments:dark:text-white paytosspayments:font-medium"
                                             },
-                                            "text": "{{(order.data?.payment?.vbank_name ?? '') + ' ' + (order.data?.payment?.vbank_number ?? '') + ' (' + (order.data?.payment?.vbank_holder ?? '') + ')'}}"
+                                            "text": "{{raw:(order.data?.payment?.vbank_name ?? '') + ' ' + (order.data?.payment?.vbank_number ?? '') + ' (' + (order.data?.payment?.vbank_holder ?? '') + ')'}}"
                                         }
                                     ]
                                 },

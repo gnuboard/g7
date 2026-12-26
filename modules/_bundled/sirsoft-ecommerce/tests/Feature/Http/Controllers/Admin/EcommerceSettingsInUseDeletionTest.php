@@ -190,12 +190,12 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $settings = app(EcommerceSettingsService::class);
         $settings->clearCache();
-        $before = $settings->getSetting('shipping.free_shipping_threshold');
+        $before = $settings->getSetting('shipping.international_shipping_enabled');
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
             'shipping' => [
-                'free_shipping_threshold' => 777777,
+                'international_shipping_enabled' => ! $before,
                 'types' => [],
             ],
         ])->assertStatus(400);
@@ -203,7 +203,7 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
         $settings->clearCache();
         $this->assertSame(
             $before,
-            $settings->getSetting('shipping.free_shipping_threshold'),
+            $settings->getSetting('shipping.international_shipping_enabled'),
             '거절된 저장이 배송 스칼라를 파일에 남겼다 — 가드가 파일 쓰기 뒤에 있다'
         );
     }
@@ -231,12 +231,12 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $settings = app(EcommerceSettingsService::class);
         $settings->clearCache();
-        $before = $settings->getSetting('shipping.free_shipping_threshold');
+        $before = $settings->getSetting('shipping.international_shipping_enabled');
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
             'shipping' => [
-                'free_shipping_threshold' => 888888,
+                'international_shipping_enabled' => ! $before,
                 'carriers' => [],
             ],
         ])->assertStatus(400);
@@ -244,7 +244,7 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
         $settings->clearCache();
         $this->assertSame(
             $before,
-            $settings->getSetting('shipping.free_shipping_threshold'),
+            $settings->getSetting('shipping.international_shipping_enabled'),
             '거절된 저장이 배송 스칼라를 파일에 남겼다 — 가드가 파일 쓰기 뒤에 있다'
         );
     }
@@ -269,11 +269,11 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
-            'shipping' => ['free_shipping_threshold' => 55555],
+            'shipping' => ['default_country' => 'US'],
         ])->assertOk();
 
         $settings->clearCache();
-        $this->assertSame(55555, $settings->getSetting('shipping.free_shipping_threshold'));
+        $this->assertSame('US', $settings->getSetting('shipping.default_country'));
 
         // 카탈로그만 담긴 저장 — 컨트롤러가 carriers 를 빼면 shipping 섹션이 비어 버린다.
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
@@ -283,9 +283,9 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $settings->clearCache();
         $this->assertSame(
-            55555,
-            $settings->getSetting('shipping.free_shipping_threshold'),
-            '카탈로그만 담긴 저장이 배송 스칼라를 지웠다 (센티널 free_shipping_threshold — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
+            'US',
+            $settings->getSetting('shipping.default_country'),
+            '카탈로그만 담긴 저장이 배송 스칼라를 지웠다 (센티널 default_country — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
         );
     }
 
@@ -311,11 +311,11 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
-            'shipping' => ['free_shipping_threshold' => 55555],
+            'shipping' => ['default_country' => 'US'],
         ])->assertOk();
 
         $settings->clearCache();
-        $this->assertSame(55555, $settings->getSetting('shipping.free_shipping_threshold'));
+        $this->assertSame('US', $settings->getSetting('shipping.default_country'));
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
@@ -324,9 +324,9 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $settings->clearCache();
         $this->assertSame(
-            55555,
-            $settings->getSetting('shipping.free_shipping_threshold'),
-            'null 카탈로그가 담긴 저장이 배송 스칼라를 지웠다 (센티널 free_shipping_threshold — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
+            'US',
+            $settings->getSetting('shipping.default_country'),
+            'null 카탈로그가 담긴 저장이 배송 스칼라를 지웠다 (센티널 default_country — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
         );
         $this->assertNull(
             $settings->getSetting('shipping.carriers'),
@@ -352,11 +352,11 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
-            'shipping' => ['free_shipping_threshold' => 55555],
+            'shipping' => ['default_country' => 'US'],
         ])->assertOk();
 
         $settings->clearCache();
-        $this->assertSame(55555, $settings->getSetting('shipping.free_shipping_threshold'));
+        $this->assertSame('US', $settings->getSetting('shipping.default_country'));
 
         $this->actingAs($this->adminUser)->putJson($this->apiBase, [
             '_tab' => 'shipping',
@@ -365,9 +365,9 @@ class EcommerceSettingsInUseDeletionTest extends ModuleTestCase
 
         $settings->clearCache();
         $this->assertSame(
-            55555,
-            $settings->getSetting('shipping.free_shipping_threshold'),
-            'null 카탈로그가 담긴 저장이 배송 스칼라를 지웠다 (센티널 free_shipping_threshold — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
+            'US',
+            $settings->getSetting('shipping.default_country'),
+            'null 카탈로그가 담긴 저장이 배송 스칼라를 지웠다 (센티널 default_country — 실패 모드가 섹션 통째 대치라 1축이면 드러난다)'
         );
         $this->assertNull(
             $settings->getSetting('shipping.types'),

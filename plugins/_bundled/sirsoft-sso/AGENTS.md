@@ -95,7 +95,7 @@
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 2개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 발행 훅 | 23개 | [발행 훅](docs/extension-points.md#발행-훅) |
 | 구독 훅 | 38개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 23개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 11개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
@@ -125,6 +125,7 @@
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-sso` 재실행 + `docs/api/**` 갱신 (SCIM 주소는 SCIM 응답 형식 그대로라 G7 응답 봉투를 쓰지 않는다)
 - [ ] 로그인한 회원이 부르는 쓰기 라우트(POST, PUT, PATCH, DELETE)를 더할 때 코어 필터 `core.required_fields.filter_exempt_routes` 에 보탤지 판단한다. 코어는 추가 정보를 아직 입력하지 않은 회원의 쓰기 요청을 403 `required_fields_pending` 으로 막는다. 그런 회원도 반드시 할 수 있어야 하는 요청(계정 연결과 해제처럼 로그인 수단을 다루는 요청)이면 `src/Listeners/ExemptRequiredFieldsRoutesListener.php` 의 `ROUTES` 에 라우트 이름을 더하고, 사용자 콘텐츠를 만드는 요청이면 더하지 않는다
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스는 자기 앞글자(`sso:` 접두 유틸리티 · `sso-*`)로만 쓰고, 새 클래스를 쓰면 `php artisan plugin:build sirsoft-sso --production` 으로 `dist/css/plugin.css` 를 다시 만든다(템플릿 CSS 에 기대지 않는다)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="sso-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] `composer.json` 의존성을 바꾸면 `php artisan plugin:vendor-bundle sirsoft-sso` 로 vendor-bundle 을 다시 만들고 `composer.lock` 과 함께 반영
 - [ ] 로그인 관련 변경은 코어 로그인 인계 계약(`docs/backend/authentication.md` 「외부 인증 로그인」, 「외부 인증 확장점」)과 맞는지 확인하고, `grep -rnE "createToken\(|Auth::login\(" src` 가 0 인지 확인
 - [ ] IdP 콘솔에 넣는 주소(ACS, SLS, Redirect URI, 메타데이터, back-channel, 로그아웃 복귀)는 `SiteUrl::absolute()` 로 만든다 — `url()`, `route()` 절대 주소 금지
@@ -133,6 +134,7 @@
 - [ ] 훅 인자와 API 응답에 비밀값, 토큰, 어설션 XML, id_token 원문이 실리지 않는지 확인(`secrets` 는 마스크만)
 - [ ] IdP 로 나가는 새 HTTP 호출을 더하면 주소를 `SsoOutboundUrl::isAllowed()` 로 **호출 직전** 검사하고, 클라이언트에 `OutboundRedirectGuard::options()` 를 붙여 리다이렉트 목적지도 매 홉 같은 검사를 받게 한다 — 최초 주소만 보면 302 로 내부 주소를 가리키는 IdP 에 뚫린다(KVE-2026-3422). 저장 시점 검사는 `SsoOutboundUrl::storeError()` 로 `validateConfig()` 에 넣고, **제공자 응답에서 온 주소**(`jwks_uri` 같은)는 저장 검사가 닿지 않으므로 호출 직전 검사가 유일한 방어선이다
 - [ ] 브라우저가 만드는 주소는 `resources/js/apiUrl.ts` 의 `apiUrl()`, `sitePath()`, `routePath()` 만 쓴다 — 이동, 링크, 요청 주소는 `sitePath()`/`apiUrl()` 로 접두사를 붙이고, `location.pathname` 을 화면 판정에 쓸 때는 `routePath()` 로 벗긴다. 이 파일은 번들 확장 전체가 바이트 동일한 사본으로 갖는다. 어기면 하위 폴더 설치(`https://host/g7/`)에서만 오류 없이 회사 계정 로그인과 계정 연결 시작이 사이트 밖으로 나간다. 서버가 주는 시작 주소는 앱 기준 경로이고, 같은 출처 절대 주소로 오면 `routePath()` 로 벗긴 뒤 허용 접두와 대조한다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(연결 계정 이름·이메일·IdP 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -178,9 +180,9 @@
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 103개 | `plugins/_bundled/sirsoft-sso/tests` |
-| Vitest | 10개 | `vitest.config.ts` |
+| Vitest | 12개 | `vitest.config.ts` |
 | Playwright | 5개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 38개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 41개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

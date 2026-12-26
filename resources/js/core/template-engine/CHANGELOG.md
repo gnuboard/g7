@@ -5,6 +5,97 @@
 >
 > 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)
 
+## [engine-v1.103.2] - 2026-12-25
+
+### Fixed
+
+- (engine-v1.103.2) 입력칸(`Input`·`Textarea`·`PasswordInput`·`MultilingualInput`·`HtmlEditor`)의 `value`·`defaultValue` 는 번역하지 않습니다(코어 7.2.3). 종전에는 칸에 든 글자가 `$t:키` 모양이면 칸에 다른 문구가 보였고, 그대로 저장하면 원래 글자가 그 문구로 바뀌었습니다. 레이아웃이 칸마다 `{{raw:…}}` 를 붙여야 막을 수 있던 것을 엔진이 맡습니다. 화면 정의에 `$t:` 를 직접 적은 식(`{{켜짐 ? '$t:a' : '$t:b'}}`)은 종전처럼 번역하고, 선택 칸·보이기용 컴포넌트와 다른 prop 도 종전과 같습니다. 판정은 `helpers/userEnteredValue.ts` 의 `isUserEnteredValue` 하나이고 `DynamicRenderer`(일반 렌더)와 `RenderHelpers`(반복·표 셀)가 함께 씁니다. 검색봇 렌더러는 입력칸의 값을 HTML 로 내지 않아 바꾸지 않았습니다. 회귀 잠금 `DynamicRenderer.userEnteredValue.test.tsx`(수정 전 10건 red).
+
+### Changed
+
+- (engine-v1.103.2) 데이터소스가 준 `$t:키` 를 입력칸 값으로 넣어 번역된 문구가 보이기를 기대한 확장은, 식에서 `$t('키')` 로 부르거나 서버에서 번역한 값을 내려 주세요.
+
+## [engine-v1.103.1] - 2026-12-25
+
+### Fixed
+
+- (engine-v1.103.1) 레이아웃 편집기에서 문구를 고친 뒤 되돌리기를 한 번 누르면 그 앞의 고침까지 사라지고, 다시 하기로도 마지막 고침이 돌아오지 않던 것을 고쳤습니다. 문구 확정(`useInlineEdit.commit`)과 칩 편집기의 키화(`keyifyChipValue`)가 바뀐 뒤의 트리(`nextComponents`)를 돌려주고, 이력에는 그 트리를 넣습니다. 종전에는 번역 키 생성을 기다리기 전에 잡은 문서를 넣었습니다. 회귀 잠금 `useInlineEdit.commit.test.tsx`.
+
+## [engine-v1.103.0] - 2026-12-23
+
+### Security
+
+- (engine-v1.103.0) `$t:키|이름={{식}}` 의 인자 식은 **화면 정의 원문에 글자 그대로 적힌 것만** 계산합니다(코어 7.2.3). 종전에는 바인딩을 푼 뒤의 문자열을 다시 훑어 계산했기 때문에, 회원 이름·글 제목 같은 데이터에 든 식도 계산됐습니다. 이제 데이터에서 온 식은 계산하지 않고 글자로 둡니다. 새 도우미 `helpers/translationParamSources.ts` 가 정의 원문(중첩 객체·배열·식 안쪽 조각 포함)에서 인자 식을 모으고(정의별 한 번, `$t:`·`|`·`{{` 가 모두 든 문자열만), `DynamicRenderer`(일반·반복·표 셀)·`RenderHelpers`·`ActionDispatcher`·`TemplateApp`·`DocumentTitle` 이 `TranslationOptions.paramSources` 로 넘깁니다. 서버 검색봇 렌더(`app/Seo/ExpressionEvaluator.php`·`ComponentHtmlMapper.php`)도 같은 규칙입니다.
+
+### Changed
+
+- (engine-v1.103.0) `resolveTranslations()` 를 `paramSources` 없이 부르면 인자 식을 계산하지 않습니다. 확장이 직접 부르며 식 인자를 넘기던 자리는 원문을 `paramSources` 로 함께 넘기세요. 값만 든 인자(`|count=3`)·`$t()`·`G7Core.t()` 는 종전과 같습니다. 데이터의 `$t:키`(식 인자 없음) 번역은 유지합니다 — 사용자 입력은 `{{raw:…}}` 로 묶습니다.
+
+### Fixed
+
+- (engine-v1.103.0) 탭 제목 후보(`meta.title`·`meta.seo.*`)가 `{{raw:식}}` 을 알아봅니다. 종전에는 접두사를 식의 일부로 읽어 평가에 실패했습니다. 글자와 섞인 값은 raw 구간 밖만 번역합니다.
+- (engine-v1.103.0) 확장 자리(`<extension-point>`)가 `{{raw:…}}` 로 넘긴 값을 받는 쪽이 다시 `{{raw:extensionPointProps.…}}` 로 읽으면 번역 면제 표식이 두 겹이 되어 표식 글자가 화면에 남던 것을 고쳤습니다. 표식은 한 겹만 두릅니다(`rawMarkers.test.ts`).
+- (engine-v1.103.0) `{{raw:이름}} {{raw:메일}}` 처럼 raw 바인딩 둘이 글자의 처음과 끝에 있으면 전체를 한 덩어리로 보아 가운데 표식 글자가 화면에 남고 사이의 `$t:` 가 번역되지 않던 것을 고쳤습니다. raw 구간마다 따로 다룹니다(`rawMarkers.test.ts`).
+- (engine-v1.103.0) 레이아웃 편집기가 번역 면제 바인딩(`{{raw:경로}}`)을 단일 데이터 연결로 읽습니다. 종전에는 「복합 바인딩(코드 편집)」으로 보아 데이터 바꾸기와 데이터소스 바로가기가 나오지 않았습니다. 편집기에서 데이터를 바꿔도 `raw:` 는 남습니다(`keepRawBinding`). 회귀 잠금 `rawBindingEditing.test.tsx`.
+- (engine-v1.103.0) 레이아웃 편집기가 조건·폴백·이어 붙이기가 든 `{{raw:식}}` 을 조각별 편집으로 엽니다. 종전에는 `raw:` 가 붙으면 코드 편집으로만 고칠 수 있었습니다. 조각에 넣은 문구는 `$t('키', { 이름: 값 })` 호출로 저장해 번역 면제 안에서도 문구로 보이고, 사용자 정의 번역 키의 사용 여부 판정도 이 호출을 셉니다.
+- (engine-v1.103.0) 레이아웃 편집기의 조각별 편집이 저장할 때 `(a ?? b) || c` 의 괄호와 `'글자' + (x ?? '')` 의 묶음, 문자열 안의 줄바꿈 표기(`\n`)를 잃던 것을 고쳤습니다.
+- (engine-v1.103.0) `setError` 핸들러가 이미 푼 메시지를 한 번 더 풀던 것을 없앴습니다.
+- (engine-v1.103.0) 반복·표 칸(`renderItemChildren`)이 글자와 섞인 `{{raw:…}}` 도 원문으로 둡니다. 종전에는 `({{raw:값}})` 처럼 쓰면 끼워 넣은 글자 전체를 번역해 값 안의 `$t:` 가 바뀌었습니다. 일반 렌더와 같이 raw 구간 밖만 번역합니다(`RenderHelpers.mixedRaw.test.tsx`). 검색봇 렌더러는 반대로 raw 가 섞이면 옆에 적힌 `$t:키` 까지 번역하지 않던 것을 같은 규칙으로 맞췄습니다.
+- (engine-v1.103.0) 액션 인자의 단일 바인딩(`{{식}}`) 결과가 `$t:` 로 시작하면 무조건 번역하던 것을, 식에 적힌 번역 키에서 온 결과일 때만 번역하도록 고쳤습니다(`isAuthoredTranslation`). 종전에는 회원 이름이나 입력 이벤트 값처럼 데이터가 번역 키 모양이면 `setState`·`apiCall` 인자에 번역된 문구가 담겼습니다. `{{값 ?? '$t:키'}}`·`{{'$t:키|이름=' + 값}}` 처럼 식에 적힌 키는 종전과 같습니다. 서버가 준 `$t:키` 를 액션 인자로 옮긴 뒤 번역되기를 기대한 확장은 표시하는 자리에서 번역하세요. 회귀 잠금 `ActionDispatcher.dataTranslationKey.test.ts`.
+
+회귀 잠금 `translationParamSources.test.ts`·`TranslationEngine.dataExpression.test.tsx`·`DocumentTitle.parity.test.ts`, 서버 `ExpressionEvaluatorTranslationParamTest`·`ComponentHtmlMapperTranslationLeakTest`.
+
+## [engine-v1.102.1] - 2026-12-22
+
+### Fixed
+
+- (engine-v1.102.1) 지연 입력 폼(`data-key` + `data-debounce`)에서 입력칸을 친 뒤 디바운스 창(기본 300ms) 안에 다른 칸을 바꾸면, 그 변경이 창이 끝나는 순간 되돌아가던 결함을 고쳤습니다. 관리자 회원등급 추가에서 「승급 축하 적립금」을 입력하고 곧바로 「구매금액」 스위치를 켜면 300ms 뒤 스위치가 꺼졌고, 다른 숫자칸·선택상자를 바꾸면 앞 숫자가 0 으로 돌아갔으며, 그 값이 오류 없이 저장 본문에 실렸습니다(상품·배송정책·타임세일·쿠폰·개인결제·주문 상세 등 지연 폼 전부 같은 경로). 지연 칸의 예약 쓰기가 예약 때 렌더의 `_local` 전체 스냅숏을 바탕으로 저장소 A 에 깊게 병합하고 `__g7PendingLocalState` 에도 실어, 이어지는 `setLocal` 이 그 사본으로 저장소 B 를 통째로 교체했기 때문입니다. 2026-02-05 `c7c6cd4791`(바탕을 `parentFormContext.state` 로 바꿈) 부터 있던 결함으로, 같은 뿌리가 다국어 칸 원복(레이아웃 우회)·편집기 본문 되돌림(engine-v1.63.4, forced 필드만 보정)·`_global` 폼(engine-v1.81.1, 그 폼만 근본 수정)·배너 폼(레이아웃 우회 `data-debounce="0"`)으로 나왔습니다. 이제 바탕을 **실행 시점에 커밋된 최신 렌더**의 `parentFormContext.state`(렌더마다 갱신하는 `parentFormStateRef`)로 읽습니다 — 창 안의 다른 칸 쓰기는 render:true 로 승격돼 폼을 다시 그리므로 최신 렌더가 그 값을 담습니다. 바탕의 계열(렌더 스냅숏 = `dataContext._local → A → forced`)·`__g7PendingLocalState` 합성(사례 41)·저장소 A 경로·B 쓰기(사례 54)는 바꾸지 않았습니다. 바탕을 저장소 B 로 바꾸는 방식은 `handleLocalSetState` 의 `effectivePrev` 가 A 전용 값(`expandedRows` 등)을 B 초기값으로 덮어(사례 22·39·40) 기각했습니다. 회귀 잠금 `DynamicRenderer.autoBindingDebounceInterleave.test.tsx`(숫자→스위치·숫자→숫자·숫자→선택상자·배열 원소 — 수정 전 4건 red, 창 안 저장 본문·역순 대조군·렌더 계열 바탕 보호 3건) (사례 59)
+
+## [engine-v1.102.0] - 2026-12-18
+
+### Added
+
+- (engine-v1.102.0) `navigateBack` 에 **`fallbackPath` 인자**를 추가했습니다(`navigate` 의 같은 이름 인자와 같은 뜻)(코어 7.2.3). 앱 안에 돌아갈 화면이 없으면(북마크·메일 링크·새 탭으로 바로 연 화면) `history.back()` 대신 그 경로로 `navigate` 합니다. 종전에는 관리자 폼·상세의 「취소」「뒤로」가 사이트 밖(직전 사이트)이나 빈 탭으로 나갔습니다. `bypassLeaveGuard` 는 대체 이동에도 그대로 적용됩니다. `fallback` 을 주지 않으면 종전과 같습니다. 판정(`routing/historyDepth.ts` `canGoBackInApp`)은 Navigation API 가 있으면 직전 항목이 같은 출처이고 앱 마운트 안인지 보고, 없으면 라우터가 `pushState` 때 히스토리 항목에 적는 앱 안 깊이(`g7Depth`)를 봅니다.
+
+- (engine-v1.102.0) `logout` 에 **`redirectPath` 인자**를 추가했습니다(코어 7.2.3, 회원 탈퇴 뒤 홈 착지). 같은 출처 경로만 받으며(`sanitizeNavPath`, 하위 폴더 접두사 붙임), 이동 우선순위는 서버가 준 경로(`data.redirect_url`, engine-v1.93.0) > `redirectPath` > 로그인 화면(지금 주소를 redirect 로)입니다. 서버가 토큰을 이미 폐기해 로그아웃 API 가 401 인 자리(회원 탈퇴)에서도 토큰·상태 정리 뒤 그 경로로 갑니다. 인자가 없으면 종전과 같습니다. `AuthManager.logout(options?)` 가 `{ redirectPath }` 를 받습니다. 회귀 잠금 `AuthManager.logout.test.ts`(3건 추가)·`ActionDispatcher.logoutRedirectPath.test.ts`.
+- (engine-v1.102.0) `logout` 에 **`serverLoggedOut` 인자**를 추가했습니다(모든 기기 로그아웃 뒤 로그인 화면 안내). `true` 면 서버가 이미 세션을 끝낸 자리(회원 탈퇴·모든 기기 로그아웃)로 보고 로그아웃 API 를 부르지 않고 토큰·상태만 지운 뒤 이동합니다. 종전에는 지워진 토큰으로 다시 불러 반드시 401 이 났고, 아무 일도 못 한 채 콘솔에 실패 요청만 남겼습니다(캠페인 N17). 인자가 없으면 종전과 같습니다. 회귀 잠금 `AuthManager.logout.test.ts`(2건 추가)·`ActionDispatcher.logoutRedirectPath.test.ts`(1건 추가).
+
+### Changed
+
+- (engine-v1.102.0) 라우터가 `pushState` 로 쌓는 히스토리 항목의 state 가 `{}` 에서 `{ g7Depth: n }` 으로 바뀝니다(SPA 이동·이탈 가드 복원 두 곳). 같은 화면 쿼리 갱신(`navigate` + `replace: true`·`replaceUrl`)의 `replaceState` 는 `null` 대신 지금 항목 state 를 넘겨 깊이를 잃지 않습니다(현재 state 를 읽는 코드는 엔진·번들 확장에 이 판정 하나뿐). 깊이가 없는 항목은 0 으로 읽어 대체 경로로 가는 쪽입니다. 회귀 잠금 `ActionDispatcher.navigateBackFallback.test.tsx`·`navigateBackFallback.layouts.test.ts`(번들 레이아웃 7곳 모두 fallbackPath).
+
+## [engine-v1.101.1] - 2026-12-18
+
+### Changed
+
+- 레이아웃 편집기 「요소 추가」 카드와 끌기 미리보기의 부품 태그에서 확장 식별자 접두를 떼고 보입니다(`<sirsoft-ecommerce.LabelProducts>` → `<LabelProducts>`). 카드 폭에서 확장 부품 이름이 여러 줄로 접혀 읽기 어려웠습니다. 전체 이름은 태그에 마우스를 올리면 보이고, 검색은 전체 이름으로도 됩니다. 확장 부품이 팔레트에 나오기 시작한 engine-v1.76.0 부터 그렇게 보였습니다. 카드 최소 폭을 96px 에서 124px 로 넓혀 16자 이름이 `<` `>` 와 함께 한 줄에 들어갑니다(96px 에서는 14자까지라 `<LabelProducts>` 의 `>` 가 다음 줄로 넘어갔습니다). 새 부품 이름은 16자 상한 가드가 묶습니다 (layout-editor/utils/componentTagName.ts, 회귀: `layout-editor/__tests__/components/ComponentPalette.test.tsx`)
+
+## [engine-v1.101.0] - 2026-12-15
+
+### Added
+
+- (engine-v1.101.0) `login`·`loginTwoFactor`·`loginHandoff` 뒤에 **로그인 단계를 처리하지 않는 화면이면 안내 토스트**를 냅니다(공개 #166, 코어 7.2.3). 응답이 `two_factor_required` 또는 `password_change_required` 인데 그 동작의 `onSuccess`·`onError`(안쪽 조건·분기와 이름 붙인 동작까지)가 그 이름을 읽지 않고(주소만 바꾸는 `replaceUrl` 의 조건은 세지 않음) 응답을 통째로 넘기지도 않으면, 후속 동작보다 먼저 `core.compat.login_step_unsupported.{two_factor|password_change}` 를 10초 동안 경고 토스트로 보이고 `logger.warn` 을 남깁니다. 종전 로그인 화면(7.0.x 복사본)은 이 응답을 성공으로 보고 「로그인되었습니다」와 함께 홈으로 옮겨, 로그인되지 않았는데도 알 수 없었습니다. 후속 동작의 실행과 응답은 그대로입니다. 판정은 `helpers/loginStepSupport.ts`.
+
+### Changed
+
+- (engine-v1.101.0) **색상 테마 중립 표식의 기본 선언**이 `{ strategy: 'none' }` 에서 `{ strategy: 'ancestor-class', selector: '.dark' }` 로 바뀝니다(`DEFAULT_COLOR_SCHEME_DECLARATION`). `G7Config.colorScheme` 이 없을 때(템플릿 미선언, 운영자가 고친 옛 셸) 적용됩니다. 객체인데 형식이 틀리면 종전대로 `none` 입니다. 관찰을 시작하기 전에 `get()` 을 부르면 `G7Config` 의 선언으로 그 자리에서 판정합니다.
+
+### Fixed
+
+- (engine-v1.101.0) 화면 전환 덮개·스켈레톤·기본 스피너 덮개(`TemplateApp`)와 자산 실패 안내(`AssetFailureNotice`)가 `<html class="dark">` 를 직접 보던 것을 **색상 테마 신호**(`getColorSchemeSignal().get()`)로 바꿨습니다. `media-query` 템플릿과 `.dark` 가 아닌 클래스를 쓰는 템플릿에서 어두운 화면에 밝은 덮개가 번쩍이지 않습니다. 인증 확인 중 표시(`showAuthCheckIndicator`)는 템플릿 스크립트가 다크를 켜기 전이라 시스템 설정을 그대로 봅니다.
+- (engine-v1.101.0) 엔진 기본 오류 화면(`ErrorDisplay`)의 다크 색이 시스템 설정(`prefers-color-scheme`)을 직접 보던 것을 `<html data-g7-color-scheme>` 표식을 따르게 고쳤습니다(코어 정적 CSS `g7-core.css` 의 `g7-error*` 규칙). 표식이 붙기 전에 난 오류에서만 시스템 설정을 봅니다.
+- (engine-v1.101.0) 레이아웃 편집기 프리뷰의 다크 격리(`usePreviewDarkIsolation`)가 `.dark` 만 떼던 것을, 활성 관리자 템플릿이 단일 클래스 선택자를 선언하면 그 클래스를 떼도록 고쳤습니다.
+
+## [engine-v1.100.2] - 2026-12-14
+
+### Added
+
+- (engine-v1.100.2) 레이아웃 편집기 [검색엔진] 탭의 봇 미리보기가 **계산하지 못한 식을 경고 줄로 알려 줍니다**(공개 #168, 코어 7.2.3). 종전에는 `meta.seo` 의 변수·구조화 데이터에 계산 중 오류를 내는 식(예: `String(목록)`)이 있으면 미리보기 요청이 HTTP 500 이라 패널에 「Server Error」 한 줄만 남았습니다. 이제 서버가 그 값만 비우고 미리보기를 그대로 내며 응답 `data.warnings: [{source, expression, message}]` 를 함께 줍니다. 패널은 미리보기 아래에 머리 줄(「계산하지 못한 식 N개」)과 줄마다 자리 이름표(앞 조각 `title`·`description`·`keywords`·`og`·`twitter`·`structured_data`·`vars` 는 편집기 문구, 뒤 조각 키 이름은 그대로)·식(`<code>`)을 그리고, 서버 문장은 줄의 title 속성으로 둡니다. 경고가 없거나(빈 배열·옛 서버의 키 없음) 요청이 실패하면 그리지 않습니다(실패 때는 기존 빨간 문구만). 색은 편집기의 amber 경고 톤이고, 줄이 많으면 상자 안에서 스크롤하며 긴 식은 줄을 바꿉니다. 렌더 런타임(평가기·데이터 바인딩·렌더러)은 바꾸지 않았습니다 — 편집기 패널 1개만(layout-editor `SeoBotPreviewPanel`·`formatWarningSource`, 잠금 `layout-editor/__tests__/components/page-settings/SeoBotPreviewPanel.warnings.test.tsx` 6건).
+
+### Tests
+
+- (engine-v1.100.2) 브라우저 평가기와 봇 화면 평가기가 같은 식에 같은 값을 내는지 잠그는 공용 사례 시험을 더했습니다 — `__tests__/SafeExpressionEvaluator.parity.test.ts` 가 `tests/Fixtures/seo/expression-parity-cases.json`(174건)을 서버 시험 `ExpressionEvaluatorJsParityTest` 와 함께 읽고, 사례 파일의 기대값이 브라우저 결과와 같은지 봅니다(기대값의 정본은 브라우저). 평가기 소스는 바꾸지 않았습니다.
+
 ## [engine-v1.100.1] - 2026-12-06
 
 ### Fixed

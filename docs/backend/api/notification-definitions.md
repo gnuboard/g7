@@ -39,7 +39,7 @@
 | sort_by | query | string | 아니오 | `id`, `type`, `extension_type`, `is_active`, `created_at`, `updated_at` | 정렬 기준 필드명 |
 | sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순) |
 
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.notification_definition.index_validation_rules`).
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.notification_definition.index_validation_rules`, `core.identity.message_definition.index_validation_rules`).
 
 **요청 예시**
 
@@ -69,6 +69,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | variables | array | `[{"key":"name","description":"수신자 이름"},{"key":"app_name",…` | 사용 가능 변수 메타데이터 ([{key, description}]) — `description` 은 요청 언어로 싣는다(언어 파일 `notification.variables.*`·`{확장}::messages.notification_variables.*`, 키가 없으면 선언 문자열). 본인인증 알림이 아니면 선언한 변수 뒤에 회원 공통 변수(`member.display_name`, `member.<키>`, `member.custom.<키>`)가 `group: "member"` 와 함께 덧붙는다(7.2.0) |
 | channels | array | `["mail","database"]` | 활성 채널 (["mail", "database"]) |
 | hooks | array | `["sirsoft-board.comment.after_create"]` | 트리거 훅 목록 (["core.auth.after_register"]). 본인인증 정의는 훅으로 발송하지 않으므로 빈 배열 |
+| relations | array | `[]` | 「관련 사용자」 수신자로 고를 수 있는 관계 키 목록 (정의 선언 `relations`). 비면 화면이 수신자 타입 「관련 사용자」를 감추고, 템플릿 저장 때 `relation` 값이 이 목록 안에 있는지 검증한다 |
+| relation_labels | object | `{"seller":"판매자"}` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 관계가 없으면 빈 배열 `[]` 로 온다. |
 | is_active | boolean | `true` | active 여부 |
 | is_default | boolean | `true` | default 여부 |
 | has_customized_templates | boolean | `false` | 기본값에서 수정된 템플릿이 하나라도 있는지. `template_channel` 로 좁혀도 **모든 채널**을 기준으로 판정하므로, 지금 보고 있지 않은 채널만 수정된 경우에도 true 다 (되돌리기 버튼 노출 조건) |
@@ -128,7 +130,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -150,10 +152,11 @@ HTTP/1.1 200
 | name | body | object | 예 | 로케일별 max 200 | 다국어 이름 (`{"ko": "...", "en": "..."}`, 기본 로케일 필수) |
 | description | body | object | 아니오 | 로케일별 max 1000 | 다국어 설명 |
 | templates | body | object | 예 | — | 채널별 템플릿 — 지금은 `mail` 만 |
+| templates.mail | body | array | 예 | — | 메일 템플릿 묶음 — `subject`·`body` 를 담는 객체 (본인인증 문구는 메일 수단만 지원) |
 | templates.mail.subject | body | object | 예 | 로케일별 max 500 | 메일 제목 |
 | templates.mail.body | body | object | 예 | 로케일별 max 65535 | 메일 본문(HTML). 변수 `{code}`·`{action_url}`·`{expire_minutes}`·`{purpose_label}`·`{app_name}`·`{site_url}`·`{recipient_email}` |
 
-> 이 엔드포인트는 확장이 검증 규칙을 추가할 수 있습니다 (`core.notification_definition.store_validation_rules`).
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.notification_definition.store_validation_rules`, `core.identity.message_definition.store_validation_rules`).
 
 **요청 예시**
 
@@ -182,6 +185,66 @@ Authorization: Bearer {YOUR_TOKEN}
 단건 조회(`GET /api/admin/notification-definitions/{definition}`)와 같은 형태입니다. `type` 은 `identity.policy.{policy_key}`
 (100자를 넘으면 `identity.policy.~{sha1 앞 20자}`), `extension_type=core`, `extension_identifier=admin`, `category=identity`,
 `channels=["mail"]`, `hooks=[]`, `is_default=false` 로 만들어집니다.
+
+**응답 예시**
+
+```http
+HTTP/1.1 201
+```
+
+```json
+{
+    "success": true,
+    "message": "본인인증 정책별 문구가 추가되었습니다.",
+    "data": {
+        "id": 57,
+        "type": "identity.policy.admin.withdraw_confirm",
+        "hook_prefix": "core.identity",
+        "extension_type": "core",
+        "extension_identifier": "admin",
+        "category": "identity",
+        "policy_key": "admin.withdraw_confirm",
+        "name": {"ko": "탈퇴 확인 인증", "en": "Withdrawal Confirmation"},
+        "description": null,
+        "variables": [
+            {"key": "code", "description": "인증 코드 (text_code 흐름)"},
+            {"key": "action_url", "description": "검증 링크 URL (link 흐름)"},
+            {"key": "expire_minutes", "description": "만료까지 남은 분"},
+            {"key": "purpose_label", "description": "인증 목적 라벨 (다국어)"},
+            {"key": "app_name", "description": "사이트명"},
+            {"key": "site_url", "description": "사이트 URL"},
+            {"key": "recipient_email", "description": "수신자 이메일"}
+        ],
+        "channels": ["mail"],
+        "hooks": [],
+        "relations": [],
+        "relation_labels": [],
+        "is_active": true,
+        "is_default": false,
+        "templates": [
+            {
+                "id": 133,
+                "definition_id": 57,
+                "channel": "mail",
+                "subject": {"ko": "[{app_name}] 탈퇴 확인 인증번호", "en": "[{app_name}] Withdrawal Verification Code"},
+                "body": {"ko": "<p>인증번호: <strong>{code}</strong></p>", "en": "<p>Code: <strong>{code}</strong></p>"},
+                "click_url": null,
+                "recipients": null,
+                "is_active": true,
+                "is_default": false,
+                "user_overrides": null,
+                "updated_by": 1,
+                "created_at": "2026-12-21 10:00:00",
+                "updated_at": "2026-12-21 10:00:00",
+                "abilities": {"can_update": true, "can_delete": true}
+            }
+        ],
+        "created_at": "2026-12-21 10:00:00",
+        "updated_at": "2026-12-21 10:00:00",
+        "abilities": {"can_update": true, "can_delete": true}
+    }
+}
+```
 
 **에러 응답**
 
@@ -229,11 +292,15 @@ _단건 응답: `data` 객체의 필드._
 | hook_prefix | string | `sirsoft-board` | 훅 접두사 (core.auth, sirsoft-ecommerce 등) |
 | extension_type | string | `module` | 확장 타입: core, module, plugin |
 | extension_identifier | string | `sirsoft-board` | 확장 식별자: core, sirsoft-board 등 |
+| category | null | `null` | 알림 분류 (identity = 본인인증 알림, null = 일반 알림) |
+| policy_key | null | `null` | 본인인증 정책별 문구(`identity.policy.*`)가 붙은 정책 키. 100자를 넘어 type 이 해시로 줄어도 원래 키를 싣는다. 정책별 문구가 아니면 null |
 | name | object | `{"ko":"새 댓글 알림","en":"New Comment Notification"}` | 다국어 이름 ({"ko": "회원가입 환영", "en": "Welcome"}) |
 | description | object | `{"ko":"게시글에 새 댓글이 작성되면 게시글 작성자에게 발송","en":"Sent to post a…` | 다국어 설명 |
 | variables | array | `[{"key":"name","description":"수신자 이름"},{"key":"app_name",…` | 사용 가능 변수 메타데이터 ([{key, description}]) — `description` 은 요청 언어로 싣는다(언어 파일 `notification.variables.*`·`{확장}::messages.notification_variables.*`, 키가 없으면 선언 문자열). 본인인증 알림이 아니면 선언한 변수 뒤에 회원 공통 변수(`member.display_name`, `member.<키>`, `member.custom.<키>`)가 `group: "member"` 와 함께 덧붙는다(7.2.0) |
 | channels | array | `["mail","database"]` | 활성 채널 (["mail", "database"]) |
 | hooks | array | `["sirsoft-board.comment.after_create"]` | 트리거 훅 목록 (["core.auth.after_register"]) |
+| relations | array | `[]` | 이 정의가 지원하는 관련 사용자 relation 키 목록 (선언이 없으면 화면이 「관련 사용자」를 감춘다) |
+| relation_labels | object | `{"seller":"판매자"}` | 관계 키 → 운영자가 읽을 이름 맵 (`relations` 의 각 키). 확장 알림은 `{식별자}::messages.notification_relations.{관계}`, 코어는 `notification.relations.{관계}` 에서 찾고, 이름이 없으면 키를 그대로 싣는다. 관계가 없으면 빈 배열 관계가 없으면 빈 배열 `[]` 로 온다. |
 | is_active | boolean | `true` | active 여부 |
 | is_default | boolean | `true` | default 여부 |
 | templates | array | `[{"id":2,"definition_id":1,"channel":"database","subject"…` | 채널별 알림 템플릿 목록 (templates 관계 로드 시 NotificationTemplateResource 배열, 미로드 시 null) |
@@ -389,7 +456,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -413,7 +480,7 @@ HTTP/1.1 200
 | hooks | body | array | 아니오 | — | 트리거 훅 목록 — 이 알림을 발송시키는 훅 이름 배열 (각 원소 최대 255자, core.auth.after_register 등) |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.notification_definition.update_validation_rules`).
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.notification_definition.update_validation_rules`, `core.identity.message_definition.update_validation_rules`).
 
 **요청 예시**
 
@@ -534,7 +601,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -569,6 +636,24 @@ Authorization: Bearer {YOUR_TOKEN}
 ```
 
 _이 엔드포인트는 `data` 를 반환하지 않습니다 (성공 메시지만 — `notification.definition_deleted`)._
+
+**응답 필드** (`data` 내부)
+
+_`data` 는 `null` 입니다 — 성공 메시지만 반환합니다._
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "본인인증 정책별 문구가 삭제되었습니다.",
+    "data": null
+}
+```
 
 **에러 응답**
 
@@ -776,7 +861,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -912,7 +997,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

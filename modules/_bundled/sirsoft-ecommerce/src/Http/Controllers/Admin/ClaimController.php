@@ -21,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ClaimListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ClaimLogsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\DeliverClaimTrackingRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ExecuteRefundRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ResolveClaimPaymentRefundResultRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\RestoreClaimStockRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateClaimAmountsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateClaimItemTrackingRequest;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\WithdrawClaimOnBehalfRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimAdminCollection;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimImageResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimLinkResource;
+use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimPaymentResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ClaimResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderClaimHistoryResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderResource;
@@ -42,6 +44,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Services\AdminClaimService;
 use Modules\Sirsoft\Ecommerce\Services\ClaimAttachmentService;
+use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
 use Modules\Sirsoft\Ecommerce\Services\ClaimScopeGuard;
 use Modules\Sirsoft\Ecommerce\Services\ShippingCarrierService;
 use Modules\Sirsoft\Ecommerce\Services\UserClaimService;
@@ -546,7 +549,7 @@ class ClaimController extends AdminBaseController
         try {
             $this->claimScope->assertAccessible($claim, self::PERMISSION_EXECUTE_REFUND);
 
-            $this->adminClaimService->executeRefund($claim, $request->overrides(), Auth::id());
+            $this->adminClaimService->executeRefund($claim, $request->overrides(), Auth::id(), $request->pgResultResolution());
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -574,6 +577,44 @@ class ClaimController extends AdminBaseController
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {
             return $this->claimServerError('admin-execute-refund', $e);
+        }
+    }
+
+    /**
+     * 추가결제 건의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다. (B2-2)
+     *
+     * PG 가 환급 결과를 알려 주지 않은 결제 건은 어떤 경로의 환급도 PG 를 다시 부르지 않는다. 운영자가 PG 관리 화면에서
+     * 확인한 뒤 이 API 로 「장부만 확정」(시도 금액을 환급으로 기록) 또는 「다시 환불」(표식만 지움)을 고른다.
+     *
+     * @param  ResolveClaimPaymentRefundResultRequest  $request  처리 요청
+     * @param  string  $paymentNumber  결제 번호
+     * @return JsonResponse 처리된 결제 건 응답
+     */
+    public function resolveClaimPaymentRefundResult(ResolveClaimPaymentRefundResultRequest $request, string $paymentNumber): JsonResponse
+    {
+        try {
+            $payment = app(ClaimPaymentService::class)->findByPaymentNumber($paymentNumber);
+            $claim = $payment !== null ? app(ClaimPaymentService::class)->resolveClaim($payment) : null;
+
+            if ($claim === null) {
+                return $this->claimNotFound();
+            }
+
+            $this->claimScope->assertAccessible($claim, self::PERMISSION_EXECUTE_REFUND);
+
+            $result = $this->adminClaimService->resolveClaimPaymentRefundResult($paymentNumber, $request->resolution(), Auth::id());
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.claims.claim_payment_refund_result_resolved',
+                ['claim_payment' => new ClaimPaymentResource($result['payment'])]
+            );
+        } catch (OrderClaimException $e) {
+            return $this->claimDomainError($e);
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            return $this->claimServerError('admin-resolve-claim-payment-refund', $e);
         }
     }
 
@@ -1036,6 +1077,27 @@ class ClaimController extends AdminBaseController
     }
 
     /**
+     * 이 신청서에서 쓸 수 있는 능력 맵을 만듭니다. (권한 보유 + 권한 범위)
+     *
+     * 범위 밖 신청서의 상태 변경·금액 수정·환불 실행은 서버가 403 으로 막으므로 단추도 미리 잠근다.
+     * 접수(`can_create`)는 주문에 묶인 동작이라 범위를 보지 않는다.
+     *
+     * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
+     * @return array<string, bool> 능력 불리언 맵
+     */
+    private function claimAbilities(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim): array
+    {
+        $abilities = ClaimAdminAbilities::forUser(Auth::user());
+        $permissions = ClaimAdminAbilities::map();
+
+        foreach (['can_update_status', 'can_update_amounts', 'can_execute_refund'] as $key) {
+            $abilities[$key] = $abilities[$key] && $this->claimScope->canAccess($claim, $permissions[$key]);
+        }
+
+        return $abilities;
+    }
+
+    /**
      * 상세 응답 페이로드를 조립합니다. (신청서 + 능력 + 완료 기본값 + 진행단계)
      *
      * `abilities` 와 `complete_defaults` 는 목록 응답이 이미 나르는 축이고, 상세 화면도
@@ -1058,7 +1120,7 @@ class ClaimController extends AdminBaseController
             // 유형 스코프 API 의 경로 세그먼트. 화면이 `claim_type + 's'` 로 조립하면 그 조립이
             // 세그먼트 규칙의 두 번째 출처가 된다 — 규칙이 바뀌어도 오류 없이 404 만 남는다.
             'claim_path_segment' => $claim->claimType()->adminPathSegment(),
-            'abilities' => ClaimAdminAbilities::forUser(Auth::user()),
+            'abilities' => $this->claimAbilities($claim),
             'complete_defaults' => $this->adminClaimService->completionDefaults(),
             'progress_steps' => $this->adminClaimService->progressSteps($claim),
             // 선교환의 「회수」 줄(수량 기준 회수 진행·반송 기한·지연) — 일반 교환·반품은 null.
@@ -1175,6 +1237,11 @@ class ClaimController extends AdminBaseController
                 'total_discount_amount_formatted',
                 'total_product_coupon_discount_amount',
                 'total_product_coupon_discount_amount_formatted',
+                // 주문 쿠폰·배송비 쿠폰 할인 줄 — 없으면 내역이 최종 결제금액과 맞지 않는다(주문 상세와 같은 축)
+                'total_order_coupon_discount_amount',
+                'total_order_coupon_discount_amount_formatted',
+                'shipping_discount_amount',
+                'shipping_discount_amount_formatted',
                 'total_code_discount_amount',
                 'total_code_discount_amount_formatted',
                 'total_points_used_amount',

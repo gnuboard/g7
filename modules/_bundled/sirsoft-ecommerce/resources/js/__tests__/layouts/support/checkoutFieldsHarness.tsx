@@ -363,6 +363,11 @@ const TestMultilingualInput: React.FC<any> = ({ id, value, onChange, disabled, a
   </span>
 );
 
+/** 체크박스 — 실물처럼 누르면 다음 값을 change 로 알린다. */
+const TestCheckbox: React.FC<any> = ({ className, checked, onChange, children: _children, text: _text, ...rest }) => (
+  <input type="checkbox" className={className} {...domProps(rest)} checked={!!checked} onChange={(e) => onChange?.(e)} />
+);
+
 const TestIcon: React.FC<any> = ({ name, className }) => <i className={className} data-icon={name} />;
 
 /**
@@ -381,6 +386,7 @@ export function setupRegistry(): MockComponentRegistry {
   registry.register('basic', 'Input', VoidInput);
   registry.register('basic', 'Select', TestSelect);
   registry.register('basic', 'Icon', TestIcon);
+  registry.register('basic', 'Checkbox', TestCheckbox);
   registry.register('composite', 'Toggle', TestToggle);
   registry.register('composite', 'MultilingualInput', TestMultilingualInput);
   // 렌더러가 최상위 묶음을 그릴 때 쓰는 틀 — 없으면 화면이 통째로 비어 나온다

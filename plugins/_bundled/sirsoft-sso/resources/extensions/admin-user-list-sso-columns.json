@@ -20,7 +20,7 @@
                                     "props": {
                                         "className": "sso:text-sm sso:text-gray-700 sso:dark:text-gray-300"
                                     },
-                                    "text": "{{row.sso_department ?? '-'}}"
+                                    "text": "{{raw:row.sso_department ?? '-'}}"
                                 }
                             ]
                         },
@@ -35,7 +35,7 @@
                                     "props": {
                                         "className": "sso:text-sm sso:text-gray-700 sso:dark:text-gray-300"
                                     },
-                                    "text": "{{row.sso_title ?? '-'}}"
+                                    "text": "{{raw:row.sso_title ?? '-'}}"
                                 }
                             ]
                         }

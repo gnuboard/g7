@@ -4,6 +4,13 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.2] - 2026-12-26
+
+### Added
+
+- 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
+- 최고관리자만 바꿀 수 있는 항목의 안내(`admin.policy_super_only_notice`, `admin.providers.identity_locked`)와 거절 문구(`exceptions.admin.super_only`)의 일본어 번역을 추가했습니다.
+
 ## [1.0.1] - 2026-12-11
 
 ### Added

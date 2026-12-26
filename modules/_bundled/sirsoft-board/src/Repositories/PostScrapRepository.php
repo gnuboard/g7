@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Models\PostScrap;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 게시글 스크랩 Repository 구현체
@@ -102,7 +103,8 @@ class PostScrapRepository implements PostScrapRepositoryInterface
         int $perPage = 20,
         ?string $search = null,
         string $searchField = self::SEARCH_FIELD_DEFAULT,
-        array $excludedBoardIds = []
+        array $excludedBoardIds = [],
+        ?PostBodySearchScope $bodyScope = null
     ): LengthAwarePaginator {
         $query = $this->model
             ->where('user_id', $userId)
@@ -127,9 +129,16 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             // title 자체가 노출되지 않으므로(PostScrapResource), 검색 대상에서도 자연스럽게 빠진다.
             // board_posts 에는 (title, content) 복합 FULLTEXT 만 있어 단일 컬럼 MATCH 가 불가능하므로
             // LIKE 로 매칭한다 — where(user_id) 로 한 회원의 스크랩까지 이미 좁혀진 집합이라 충분하다.
-            $query->whereHas('post', fn (Builder $p) => $p->where(function (Builder $w) use ($columns, $keyword) {
+            // 담은 뒤 글이 비밀·블라인드가 될 수 있으므로, 본문으로는 볼 수 있는 글만 걸린다(KVE-2026-3719).
+            $bodyScope ??= new PostBodySearchScope($userId);
+            $query->whereHas('post', fn (Builder $p) => $p->where(function (Builder $w) use ($columns, $keyword, $bodyScope) {
                 foreach ($columns as $column) {
-                    $w->orWhere($column, 'like', "%{$keyword}%");
+                    $w->orWhere(function (Builder $c) use ($column, $keyword, $bodyScope) {
+                        $c->where($column, 'like', "%{$keyword}%");
+                        if ($column === 'content') {
+                            $bodyScope->whereReadable($c);
+                        }
+                    });
                 }
             }));
 
@@ -196,7 +205,7 @@ class PostScrapRepository implements PostScrapRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator
     {
         $table = $this->model->getTable();
         $query = $this->model->newQuery();
@@ -217,7 +226,8 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             $filters['scrapped_at_to'] ?? null
         );
 
-        $this->applyAdminSearch($query, (string) ($filters['search_field'] ?? 'all'), $filters['search'] ?? null);
+        // 스크랩 조회 권한만으로 볼 수 없는 글이 본문으로 걸리지 않게 한다(KVE-2026-3719)
+        $this->applyAdminSearch($query, (string) ($filters['search_field'] ?? 'all'), $filters['search'] ?? null, $bodyScope ?? new PostBodySearchScope(null));
 
         // 스크랩 조회 권한의 스코프(본인만·소유역할)를 목록에 건다 — 라우트에 모델이 없어 미들웨어가 걸러 주지 않는다
         PermissionHelper::applyPermissionScope($query, self::ADMIN_VIEW_PERMISSION);
@@ -249,9 +259,10 @@ class PostScrapRepository implements PostScrapRepositoryInterface
      * @param  Builder  $query  대상 쿼리
      * @param  string  $field  검색 대상 (IndexScrapRequest::SEARCH_FIELDS)
      * @param  string|null  $search  검색어
+     * @param  PostBodySearchScope  $bodyScope  본문으로 걸려도 되는 범위
      * @return void
      */
-    private function applyAdminSearch(Builder $query, string $field, ?string $search): void
+    private function applyAdminSearch(Builder $query, string $field, ?string $search, PostBodySearchScope $bodyScope): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -267,7 +278,10 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             ),
             'post_content' => $query->whereHas(
                 'post',
-                fn (Builder $p) => $p->withTrashed()->where('content', 'like', "%{$keyword}%")
+                function (Builder $p) use ($keyword, $bodyScope) {
+                    $p->withTrashed()->where('content', 'like', "%{$keyword}%");
+                    $bodyScope->whereReadable($p);
+                }
             ),
             // 게시판명은 로케일별 JSON 컬럼이라 LIKE 로 로케일 무관 매칭한다.
             'board_name' => $query->whereHas(
@@ -280,10 +294,17 @@ class PostScrapRepository implements PostScrapRepositoryInterface
             'author_name' => $query->whereHas('post', fn (Builder $p) => $p->withTrashed()->where(
                 fn (Builder $w) => $this->whereAuthorMatches($w, $raw)
             )),
-            default => $query->where(function (Builder $outer) use ($raw, $keyword) {
+            default => $query->where(function (Builder $outer) use ($raw, $keyword, $bodyScope) {
                 $outer->whereHas('post', fn (Builder $p) => $p->withTrashed()->where(
-                    function (Builder $w) use ($raw) {
-                        KeywordSearch::apply($w, ['title', 'content'], $raw, 'or');
+                    function (Builder $w) use ($raw, $keyword, $bodyScope) {
+                        // 볼 수 있는 글은 제목·본문으로, 나머지는 제목으로만 걸린다
+                        $w->where(function (Builder $readable) use ($raw, $bodyScope) {
+                            $bodyScope->whereReadable($readable);
+                            KeywordSearch::apply($readable, ['title', 'content'], $raw, 'and');
+                        });
+                        if (! $bodyScope->isUnrestricted()) {
+                            $w->orWhere('title', 'like', "%{$keyword}%");
+                        }
                     }
                 ))
                     ->orWhereHas('board', fn (Builder $b) => $b->where('name', 'like', "%{$keyword}%"))
@@ -441,5 +462,13 @@ class PostScrapRepository implements PostScrapRepositoryInterface
     private function escapeLikeKeyword(string $keyword): string
     {
         return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $keyword);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int
+    {
+        return $postIds === [] ? 0 : $this->model->newQuery()->whereIn('post_id', $postIds)->toBase()->update(['board_id' => $boardId]);
     }
 }

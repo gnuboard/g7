@@ -92,20 +92,20 @@
           <div class="space-y-2">
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.bank</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{orderData?.data?.payment?.dbank_name}}</span>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:orderData?.data?.payment?.dbank_name}}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.account</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{orderData?.data?.payment?.dbank_account}}</span>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:orderData?.data?.payment?.dbank_account}}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.holder</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{orderData?.data?.payment?.dbank_holder}}</span>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:orderData?.data?.payment?.dbank_holder}}</span>
             </div>
             <!-- 입금자명 -->
             <div data-if="{{orderData?.data?.payment?.depositor_name}}" class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.depositor_name</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{orderData?.data?.payment?.depositor_name}}</span>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:orderData?.data?.payment?.depositor_name}}</span>
             </div>
             <!-- 입금 금액 (다중 통화) -->
             <div class="flex justify-between">
@@ -135,7 +135,7 @@
             </div>
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.holder</span>
-              <span class="font-medium text-gray-900 dark:text-white">{{orderData?.data?.payment?.vbank_holder}}</span>
+              <span class="font-medium text-gray-900 dark:text-white">{{raw:orderData?.data?.payment?.vbank_holder}}</span>
             </div>
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">$t:shop.order_complete.deposit_amount</span>
@@ -173,17 +173,17 @@
             <h3 class="font-semibold text-gray-900 dark:text-white mb-3">$t:shop.order_complete.ordered_items</h3>
             <div class="space-y-3">
               <div data-each="item, idx in {{orderData?.data?.options ?? []}}" class="flex gap-3">
-                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$localized(item.product_name)}}" class="w-16 h-16 object-cover rounded"/>
+                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$localized(item.product_name)}}" class="w-16 h-16 object-cover rounded"/>
                 <div data-if="{{!item.thumbnail_url}}" class="shrink-0 w-16 h-16 rounded bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
                   <icon name="image" class="text-xl text-muted"/>
                 </div>
                 <div class="flex-1 min-w-0">
-                  <p class="font-medium text-gray-900 dark:text-white truncate">{{$localized(item.product_name)}}</p>
+                  <p class="font-medium text-gray-900 dark:text-white truncate">{{raw:$localized(item.product_name)}}</p>
                   <!-- 옵션명 (product_option_name 또는 option_snapshot fallback) -->
-                  <p data-if="{{item.product_option_name || item.option_snapshot?.option_name}}" class="text-sm text-muted">{{$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}</p>
+                  <p data-if="{{item.product_option_name || item.option_snapshot?.option_name}}" class="wrap-anywhere text-sm text-muted">{{raw:$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}</p>
                   <!-- 선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래) -->
                   <div data-if="{{item.additional_options?.length > 0}}" data-each="addOpt in {{item.additional_options ?? []}}" class="space-y-0.5">
-                    <p class="text-xs text-muted">{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
+                    <p class="text-xs text-muted wrap-anywhere">{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
                   </div>
                   <!-- 단가 x 수량 (주 통화) -->
                   <p class="text-sm text-gray-600 dark:text-gray-400">{{item.mc_unit_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.unit_price_formatted}} x {{item.quantity}}</p>
@@ -211,27 +211,32 @@
             <div class="space-y-1 text-sm">
               <p data-each="extraField in {{(orderData?.data?.extra_fields ?? []).filter(function(f) { return f.section === 'orderer'; })}}" data-ref="order_complete_extra_field_{{extraField.key}}" class="flex gap-2">
                 <span class="shrink-0 text-gray-600 dark:text-gray-400 break-words">{{extraField.label}}:</span>
-                <span class="min-w-0 text-gray-900 dark:text-white break-words">{{extraField.display_value}}</span>
+                <span class="min-w-0 text-gray-900 dark:text-white break-words">{{raw:extraField.display_value}}</span>
               </p>
             </div>
           </div>
           <!-- 배송지 정보 -->
           <div class="py-4 border-b border-gray-200 dark:border-gray-700">
             <h3 class="font-semibold text-gray-900 dark:text-white mb-3">$t:shop.order_complete.shipping_address</h3>
-            <p class="text-gray-700 dark:text-gray-300">{{orderData?.data?.shipping_address?.recipient_name}} ({{orderData?.data?.shipping_address?.recipient_phone}})</p>
+            <p class="text-gray-700 dark:text-gray-300">{{raw:orderData?.data?.shipping_address?.recipient_name}} ({{raw:orderData?.data?.shipping_address?.recipient_phone}})</p>
             <!-- 국내 주소 -->
-            <p data-if="{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') === 'KR'}}" class="text-gray-600 dark:text-gray-400 text-sm">({{orderData?.data?.shipping_address?.zipcode}}) {{orderData?.data?.shipping_address?.address}} {{orderData?.data?.shipping_address?.address_detail}}</p>
-            <!-- 해외 주소 -->
+            <p data-if="{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') === 'KR'}}" class="text-gray-600 dark:text-gray-400 text-sm">({{raw:orderData?.data?.shipping_address?.zipcode}}) {{raw:orderData?.data?.shipping_address?.address}} {{raw:orderData?.data?.shipping_address?.address_detail}}</p>
+            <!-- 해외 주소 — 주문 응답은 해외 칸을 address_line_*·intl_* 로 준다. 국내 칸(address·zipcode)은 비어 있다 -->
             <div data-if="{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') !== 'KR'}}" class="text-gray-600 dark:text-gray-400 text-sm">
-              <p>{{orderData?.data?.shipping_address?.address}}</p>
-              <p>{{orderData?.data?.shipping_address?.city}}, {{orderData?.data?.shipping_address?.state}} {{orderData?.data?.shipping_address?.zipcode}}</p>
-              <p>{{orderData?.data?.shipping_address?.recipient_country_code}}</p>
+              <p>{{raw:[orderData?.data?.shipping_address?.address_line_1 || orderData?.data?.shipping_address?.address, orderData?.data?.shipping_address?.address_line_2].filter(Boolean).join(' ')}}</p>
+              <p>{{raw:[[orderData?.data?.shipping_address?.intl_city, orderData?.data?.shipping_address?.intl_state].filter(Boolean).join(', '), orderData?.data?.shipping_address?.intl_postal_code].filter(Boolean).join(' ')}}</p>
+              <p><span class="{{'fi fi-' + (orderData?.data?.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{$localized(orderData?.data?.shipping_address?.recipient_country_name) || orderData?.data?.shipping_address?.recipient_country_code}}</span></p>
             </div>
+            <!-- 희망배송일 (고른 주문만) -->
+            <p data-if="{{!!orderData?.data?.desired_delivery_date_label}}" data-ref="order_complete_desired_delivery_date" class="mt-2 flex gap-2 text-sm">
+              <span class="shrink-0 text-gray-600 dark:text-gray-400">{{$t('shop.checkout.desired_delivery_date')}}:</span>
+              <span class="text-gray-900 dark:text-white">{{orderData?.data?.desired_delivery_date_label}}</span>
+            </p>
             <!-- 배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값 -->
             <div data-if="{{(orderData?.data?.extra_fields ?? []).some(function(f) { return f.section === 'shipping'; })}}" data-ref="order_complete_extra_fields_shipping" class="mt-2 space-y-1 text-sm">
               <p data-each="extraField in {{(orderData?.data?.extra_fields ?? []).filter(function(f) { return f.section === 'shipping'; })}}" data-ref="order_complete_extra_field_{{extraField.key}}" class="flex gap-2">
                 <span class="shrink-0 text-gray-600 dark:text-gray-400 break-words">{{extraField.label}}:</span>
-                <span class="min-w-0 text-gray-900 dark:text-white break-words">{{extraField.display_value}}</span>
+                <span class="min-w-0 text-gray-900 dark:text-white break-words">{{raw:extraField.display_value}}</span>
               </p>
             </div>
             <!-- 배송지 저장 버튼 (로그인 사용자만).
@@ -301,9 +306,9 @@
               <span class="text-xs text-muted">{{currency[1]?.formatted}}</span>
             </div>
             <!-- 적립 예정 마일리지 (있을 때만) — 마일리지는 base_currency 단일 정산 -->
-            <div data-if="{{(orderData?.data?.total_earned_points_amount ?? 0) > 0 &amp;&amp; orderData?.data?.order_status !== 'cancelled' &amp;&amp; !orderData?.data?.is_partially_cancelled}}" class="flex justify-between mt-2 text-sm">
+            <div data-if="{{orderData?.data?.earned_points_remaining_amount !== undefined ? (orderData?.data?.earned_points_remaining_amount ?? 0) > 0 : ((orderData?.data?.total_earned_points_amount ?? 0) > 0 &amp;&amp; orderData?.data?.order_status !== 'cancelled' &amp;&amp; !orderData?.data?.is_partially_cancelled)}}" class="flex justify-between mt-2 text-sm">
               <span class="text-muted">$t:shop.order_complete.points_earning</span>
-              <span class="font-medium text-blue-600 dark:text-blue-400">+{{orderData?.data?.total_earned_points_amount_formatted}}</span>
+              <span class="font-medium text-blue-600 dark:text-blue-400">+{{orderData?.data?.earned_points_remaining_amount_formatted ?? orderData?.data?.total_earned_points_amount_formatted}}</span>
             </div>
           </div>
         </div>

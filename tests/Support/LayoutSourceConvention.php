@@ -45,6 +45,9 @@ final class LayoutSourceConvention
         // 이 이름으로 옮겨 갔다 — 기억을 뺀 같은 선택이라, 부르는 코드는 규약을 따르는 것이다(위임 표기).
         'scanFragmentSources(',
         'loadFragmentDefinitions(',
+        // 7.2.3 — `loadFragmentDefinitions()` 가 작업 범위(메모리 예산·번들 자동 전환)를 여는 껍데기가 되면서 소스 고르기·읽기
+        // 본문이 이 이름으로 옮겨 갔다. 같은 선택(collectFragmentSources → loadFragmentSource)이라 위임 표기다.
+        'readFragmentDefinitions(',
         'loadFragmentSource(',
         'resolveFragmentSource(',
         'resolvePartialSource(',

@@ -154,6 +154,7 @@ return [
         'command_max' => '명령은 2000자 이하여야 합니다.',
         'expression_required' => 'Cron 표현식은 필수입니다.',
         'expression_max' => 'Cron 표현식은 100자 이하여야 합니다.',
+        'expression_invalid' => 'Cron 표현식이 올바르지 않습니다. 「분 시 일 월 요일」 순서로 입력해 주세요. 예: 0 4 * * *',
         'frequency_required' => '실행 주기는 필수입니다.',
         'timeout_integer' => '제한 시간은 정수여야 합니다.',
         'timeout_min' => '제한 시간은 1초 이상이어야 합니다.',

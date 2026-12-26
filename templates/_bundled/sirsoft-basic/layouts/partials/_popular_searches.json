@@ -17,7 +17,7 @@
             "type": "composite",
             "name": "PopularSearches",
             "props": {
-                "terms": "{{popular_searches?.data ?? []}}",
+                "terms": "{{raw:popular_searches?.data ?? []}}",
                 "period": "$t:user.popular_searches.period_today",
                 "showCount": true,
                 "linkToSearch": true,

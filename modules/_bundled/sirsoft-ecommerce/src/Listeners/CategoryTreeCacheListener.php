@@ -48,6 +48,8 @@ class CategoryTreeCacheListener implements HookListenerInterface
             'sirsoft-ecommerce.product.after_update',
             'sirsoft-ecommerce.product.after_delete',
             'sirsoft-ecommerce.product.after_bulk_update',
+            // 등급을 지우면 그 등급 전용 상품의 제한이 풀리거나 옮긴 등급으로 바뀐다 — 보이는 상품 수가 달라진다
+            'sirsoft-ecommerce.member_grade.after_delete',
         ] as $hook) {
             $hooks[$hook] = ['method' => 'flush', 'priority' => 10, 'sync' => true];
         }

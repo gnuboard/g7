@@ -97,9 +97,9 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
-                            "text": "{{order.data.orderer_name ?? ''}}"
+                            "text": "{{raw:order.data.orderer_name ?? ''}}"
                         }
                     ]
                 },
@@ -135,9 +135,9 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
-                            "text": "{{order.data.orderer_phone ?? ''}}"
+                            "text": "{{raw:order.data.orderer_phone ?? ''}}"
                         }
                     ]
                 },
@@ -174,9 +174,9 @@
                                 }
                             },
                             "props": {
-                                "className": "text-gray-900 dark:text-white"
+                                "className": "min-w-0 text-gray-900 dark:text-white wrap-anywhere"
                             },
-                            "text": "{{order.data.orderer_email ?? ''}}"
+                            "text": "{{raw:order.data.orderer_email ?? ''}}"
                         }
                     ]
                 },
@@ -226,7 +226,7 @@
                                     "props": {
                                         "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                     },
-                                    "text": "{{extraField.display_value}}"
+                                    "text": "{{raw:extraField.display_value}}"
                                 }
                             ]
                         }

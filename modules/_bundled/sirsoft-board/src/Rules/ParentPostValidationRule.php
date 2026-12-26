@@ -69,19 +69,34 @@ class ParentPostValidationRule implements ValidationRule
             return;
         }
 
-        if ($parentPost->status === PostStatus::Blinded) {
-            $fail(__('sirsoft-board::validation.post.parent_id.blinded'));
+        $reason = self::replyBlockReason($board, $parentPost);
 
-            return;
+        if ($reason !== null) {
+            $fail($reason);
+        }
+    }
+
+    /**
+     * 부모 글에 답변을 달 수 없는 이유를 돌려줍니다 (달 수 있으면 null).
+     *
+     * 블라인드·삭제·비밀글 하위 쓰기 게이트·공지·깊이 한도 순서다. 저장 검증(이 규칙)과 사용자·관리자 답변 폼 진입
+     * (form-data·form-meta)이 같은 판정을 쓴다 — 폼 진입만 일부를 빠뜨려 막혀야 할 답변 폼이 열리던 결함 ④를 막는다.
+     *
+     * @param  Board  $board  게시판
+     * @param  Post  $parentPost  부모 글 (삭제 글 포함 조회)
+     * @return string|null 막힌 이유 문구, 답변 가능하면 null
+     */
+    public static function replyBlockReason(Board $board, Post $parentPost): ?string
+    {
+        if ($parentPost->status === PostStatus::Blinded) {
+            return __('sirsoft-board::validation.post.parent_id.blinded');
         }
 
         if ($parentPost->status === PostStatus::Deleted || $parentPost->deleted_at !== null) {
-            $fail(__('sirsoft-board::validation.post.parent_id.deleted'));
-
-            return;
+            return __('sirsoft-board::validation.post.parent_id.deleted');
         }
 
-        // 2-1. 비밀글 하위 쓰기 게이트 (KVE-2026-2044)
+        // 비밀글 하위 쓰기 게이트 (KVE-2026-2044)
         // 답글도 비밀글의 하위 콘텐츠이므로 원문 열람과 같은 기준을 적용한다.
         // 판정 SSoT 는 읽기 게이트와 동일한 SecretContentGate 다.
         // 답글은 작성자를 스레드 앵커로 만들어 조상 경로를 열므로, 부모의 모든 비밀 조상을 지금 열 수
@@ -91,21 +106,19 @@ class ParentPostValidationRule implements ValidationRule
         }
 
         if (! app(SecretContentGate::class)->canWriteReply($parentPost)) {
-            $fail(__('sirsoft-board::validation.post.parent_id.secret'));
-
-            return;
+            return __('sirsoft-board::validation.post.parent_id.secret');
         }
 
-        // 3. 공지 게시글에는 답글 불가
+        // 공지 게시글에는 답글 불가
         if ($parentPost->is_notice) {
-            $fail(__('sirsoft-board::validation.post.parent_id.notice_not_allowed'));
-
-            return;
+            return __('sirsoft-board::validation.post.parent_id.notice_not_allowed');
         }
 
-        // 4. 답글 깊이 제한 검증
+        // 답글 깊이 제한
         if ($parentPost->depth + 1 > $board->max_reply_depth) {
-            $fail(trans_choice('sirsoft-board::validation.post.parent_id.depth_exceeded', (int) $board->max_reply_depth, ['max' => $board->max_reply_depth]));
+            return trans_choice('sirsoft-board::validation.post.parent_id.depth_exceeded', (int) $board->max_reply_depth, ['max' => $board->max_reply_depth]);
         }
+
+        return null;
     }
 }

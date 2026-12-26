@@ -61,8 +61,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | icon | string | `tag` | 아이콘 식별자 (아이콘 클래스/이름) |
 | created_at | string | `2026-07-30 23:35:46` | 생성 일시 |
 | updated_at | string | `2026-07-30 23:35:46` | 최종 수정 일시 |
-| creator | array | `[]` | 생성자 정보 객체 (uuid/name/email — creator 관계 파생) |
-| updater | array | `[]` | 수정자 정보 객체 (id/name — updater 관계 파생, 로드 시에만 포함) |
+| creator | object | `{"id":1,"name":"관리자"}` | 등록자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (creator 관계를 읽었을 때만 실린다) |
+| updater | object | `{"id":1,"name":"관리자"}` | 최종 수정자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (updater 관계를 읽었을 때만 실린다) |
 | products_count | integer | `1` | products 개수 (집계) |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
@@ -315,6 +315,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.brands.delete`)이 없거나, 대상 브랜드가 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 400 | Bad Request | 해당 `id` 의 브랜드가 없는 경우(`exceptions.brand_not_found`), 연결된 상품이 있어 삭제가 차단된 경우(`exceptions.brand_has_products` — 상품 수 포함), 또는 삭제 처리 중 도메인 규칙 위반 |
 | 404 | Not Found | path 파라미터 형식이 라우트에 매칭되지 않는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -426,6 +427,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 해당 `brand` 의 브랜드가 없는 경우(`exceptions.brand_not_found`) 또는 수정 처리 중 도메인 규칙 위반 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -470,8 +472,8 @@ _단건 응답: `data` 가 브랜드 하나 (`BrandResource`). 필드 구성은 
 | icon | string | `tag` | 아이콘 식별자 (Resource 가 고정값으로 부여) |
 | created_at | string | `2026-07-30 23:35:46` | 생성 일시 |
 | updated_at | string | `2026-07-30 23:35:46` | 최종 수정 일시 |
-| creator | object \| array | `[]` | 생성자 정보 (`id`/`name`) — 관계가 로드된 경우에만 포함 |
-| updater | object \| array | `[]` | 수정자 정보 (`id`/`name`) — 관계가 로드된 경우에만 포함 |
+| creator | object | `{"id":1,"name":"관리자"}` | 등록자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (creator 관계를 읽었을 때만 실린다) |
+| updater | object | `{"id":1,"name":"관리자"}` | 최종 수정자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (updater 관계를 읽었을 때만 실린다) |
 | products_count | integer | `1` | 이 브랜드에 속한 상품 수 (집계) |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 |
 
@@ -606,6 +608,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.brands.update`)이 없거나, 대상 브랜드가 요청자의 **스코프 밖**인 경우 (`auth.scope_denied`) |
 | 400 | Bad Request | 해당 `id` 의 브랜드가 없는 경우(`exceptions.brand_not_found`) 또는 토글 처리 중 도메인 규칙 위반 |
 | 404 | Not Found | path 파라미터 형식이 라우트에 매칭되지 않는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`exceptions.operation_failed` — 「작업 처리 중 오류가 발생했습니다.」) |
 
 <!-- @generated:end -->
 

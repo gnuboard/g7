@@ -42,4 +42,15 @@ describe('쿠폰 발급 내역 창 — 발급 경로 (W3-002)', () => {
     expect(text).toContain('row.issue_source_label');
     expect(text).toContain('row.coupon_code');
   });
+
+  // @scenario case=issue_history_expiry_column
+  // @effects coupon_issue_expiry_visible_to_admin
+  it('만료일 열이 있고, 기한이 없는 발급은 「무기한」으로 적는다', () => {
+    const grid = collect(modal, (n) => n.name === 'DataGrid')[0];
+    const column = (grid.props?.columns ?? []).find((c: any) => c.field === 'expired_at');
+    expect(column, '만료일 열이 없습니다').toBeDefined();
+    expect(String(column.header)).toContain('promotion_coupon.modal.issue_history.columns.expired_at');
+    expect(JSON.stringify(column)).toContain('row.expired_at ??');
+    expect(JSON.stringify(column)).toContain('issue_history.no_expiry');
+  });
 });

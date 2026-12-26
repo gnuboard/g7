@@ -3,7 +3,7 @@
 namespace App\Extension\Integrity;
 
 /**
- * 패키지 서명 파일(`{zip}.sig.json`) 형식 — 서명 대상 문자열·key_id 규칙·형태 검사.
+ * 패키지 서명 파일(`{zip}.sig.json`, 릴리스 자산은 `{base}.sig.json` — 7.2.1+) 형식 — 서명 대상 문자열·key_id 규칙·형태 검사.
  *
  * 서명 대상은 JSON 정규화를 피한 줄 단위 문자열이다. PHP(`extension:sign`)와 Node(릴리스 도구)가 같은 바이트를 만들도록
  * 줄바꿈은 LF 하나, 끝 줄바꿈 없음, 각 칸은 서명 파일에 적힌 문자열 그대로다.

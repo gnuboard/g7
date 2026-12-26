@@ -62,6 +62,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:bg-red-600 ecommerce:dark:bg-red-600 ecommerce:text-white ecommerce:rounded-lg ecommerce:hover:bg-red-700 ecommerce:dark:hover:bg-red-700 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
                     "disabled": "{{_local.isCancelling || _local.refundLoading || _local.refundEstimate?.cancel_blocked}}"
@@ -118,8 +119,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "size": "sm",
-                                "className": "ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"
                             }
                         },
                         {
@@ -141,6 +141,34 @@
                                 "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.partial_unsupported"
+                        }
+                    ]
+                },
+                {
+                    "comment": "연결 개인결제 안내 — 주문을 취소·환불해도 이 주문에 연결된 개인결제는 자동으로 환불하지 않는다. 결제 완료된 연결 건이 있을 때만 한 줄로 알린다.",
+                    "id": "cancel_personal_payment_notice",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(orderPersonalPayments?.data?.paid_count ?? 0) > 0}}",
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/20 ecommerce:p-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "className": "ecommerce:text-xs ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:mt-1"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-amber-700 ecommerce:dark:text-amber-300"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.personal_payment_notice|count={{orderPersonalPayments?.data?.paid_count ?? 0}}"
                         }
                     ]
                 },
@@ -408,7 +436,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
                                                     },
-                                                    "text": "{{cancelItem.product_name ?? ''}}"
+                                                    "text": "{{raw:cancelItem.product_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -417,7 +445,7 @@
                                                     "props": {
                                                         "className": "ecommerce-text-tertiary ecommerce:truncate"
                                                     },
-                                                    "text": "{{cancelItem.product_option_name}}"
+                                                    "text": "{{raw:cancelItem.product_option_name}}"
                                                 }
                                             ]
                                         }
@@ -565,7 +593,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_type_label",
                                 "className": "{{_local.cancelValidationErrors?.reason ? 'ecommerce:w-full ecommerce:px-4 ecommerce:py-2.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500 ecommerce:rounded-xl ecommerce:text-sm ecommerce:font-medium ecommerce:focus:ring-2 ecommerce:focus:ring-red-500 ecommerce:focus:outline-none' : 'ecommerce:w-full ecommerce:text-sm'}}",
                                 "value": "{{_local.cancelReason ?? ''}}",
-                                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}"
+                                "options": "{{raw:[{ value: '', label: $t('sirsoft-ecommerce.admin.order.detail.modal.cancel.reason_placeholder') }].concat((refundReasons?.data?.data ?? refundReasons?.data ?? []).map(reason => ({ value: reason.code, label: reason.localized_name })))}}"
                             }
                         },
                         {
@@ -599,7 +627,7 @@
                             "props": {
                                 "className": "{{_local.cancelValidationErrors?.reason_detail ? 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2 ecommerce:border-2 ecommerce:border-red-500 ecommerce:dark:border-red-500' : 'ecommerce-input ecommerce:w-full ecommerce:min-h-20 ecommerce:mt-2'}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.cancel_reason_detail_placeholder",
-                                "value": "{{_local.cancelReasonDetail ?? ''}}"
+                                "value": "{{raw:_local.cancelReasonDetail ?? ''}}"
                             }
                         },
                         {
@@ -695,7 +723,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_account_placeholder",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500"
                                     }
@@ -718,7 +746,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_holder",
-                                        "value": "{{_local.refundBankHolder ?? ''}}",
+                                        "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.refund_bank_holder_placeholder",
                                         "className": "ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500"
                                     }
@@ -1318,9 +1346,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "tag",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.product_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1371,7 +1413,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{pc.name}} -{{pc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:pc.name}} -{{pc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1393,7 +1435,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:rpc.name}} -{{rpc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1420,9 +1462,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "receipt",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.order_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1473,7 +1529,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{oc.name}} -{{oc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:oc.name}} -{{oc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1495,7 +1551,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{roc.name}} -{{roc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:roc.name}} -{{roc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1504,9 +1560,11 @@
                                     ]
                                 },
                                 {
-                                    "comment": "할인코드 할인",
+                                    "comment": "할인코드 할인. 주문서는 할인코드를 받지 않는다(Q7) — 취소 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다",
+                                    "id": "cancel_code_discount_row",
                                     "type": "basic",
                                     "name": "Div",
+                                    "if": "{{(_local.refundEstimate?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.refundEstimate?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}",
                                     "props": {
                                         "className": "ecommerce:grid ecommerce:grid-cols-3 ecommerce:gap-2 ecommerce:py-1.5 ecommerce:text-sm"
                                     },
@@ -1556,9 +1614,23 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-center ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "truck",
+                                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.modal.cancel.shipping_coupon_discount"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",
@@ -1609,7 +1681,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{sc.name}} -{{sc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:sc.name}} -{{sc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1631,7 +1703,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-hint"
                                                             },
-                                                            "text": "{{rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}"
+                                                            "text": "{{raw:rsc.name}} -{{rsc.discount_amount_formatted ?? ''}}"
                                                         }
                                                     ]
                                                 }
@@ -1980,7 +2052,7 @@
                                     "name": "Div",
                                     "if": "{{_local.refundEstimate?.cancel_blocked}}",
                                     "props": {
-                                        "className": "ecommerce-alert-danger"
+                                        "className": "ecommerce-alert-danger ecommerce:items-start"
                                     },
                                     "children": [
                                         {
@@ -2147,9 +2219,26 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "ecommerce-text-secondary"
+                                                        "className": "ecommerce:flex ecommerce:min-w-0 ecommerce:items-start ecommerce:gap-1 ecommerce-text-secondary"
                                                     },
-                                                    "text": "{{coupon.coupon_name ?? ''}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Icon",
+                                                            "props": {
+                                                                "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                "className": "{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:mt-0.5 ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "ecommerce:min-w-0"
+                                                            },
+                                                            "text": "{{raw:coupon.coupon_name ?? ''}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
                                                     "type": "basic",

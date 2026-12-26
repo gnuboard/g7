@@ -12,6 +12,7 @@
     "language_currency": "언어/통화",
     "seo": "SEO 설정",
     "order_settings": "주문설정",
+    "personal_payment": "개인결제",
     "claim": "클레임",
     "shipping": "배송설정",
     "review_settings": "리뷰 설정",
@@ -238,9 +239,9 @@
     },
     "cancellable_statuses": {
       "title": "취소 가능 상태",
-      "description": "사용자 및 관리자가 주문을 취소할 수 있는 주문 상태를 설정합니다.",
+      "description": "고객이 상품을 바로 취소할 수 있는 상태를 설정합니다. 관리자 취소에는 적용되지 않습니다.",
       "label": "취소 가능 주문 상태",
-      "hint": "선택한 상태의 주문만 취소할 수 있습니다. 기본값(주문대기, 결제대기, 결제완료)은 항상 취소 가능합니다.",
+      "hint": "고른 상태의 상품만 고객이 바로 취소할 수 있습니다. 주문대기·결제대기·결제완료도 빼면 닫힙니다. 입금 전 무통장 주문은 화면에 「결제대기」로 보여도 「주문대기」를 따릅니다.",
       "placeholder": "취소 가능 상태를 선택하세요"
     },
     "confirmable_statuses": {
@@ -263,6 +264,24 @@
       "pending_minutes_hint": "0 으로 두면 이 부류는 자동 취소하지 않습니다. 최대 20160분(14일).",
       "days_label": "입금대기 주문 자동 취소 일수",
       "pending_minutes_label": "결제 미완료 주문 자동 취소 시간(분)"
+    },
+    "auto_confirm": {
+      "title": "자동 구매확정",
+      "description": "배송완료 뒤 정한 기간이 지나도록 고객이 구매확정하지 않은 주문상품을 자동으로 확정합니다.",
+      "toggle_label": "자동 구매확정",
+      "toggle_description": "배송완료 후 지정 기간이 지나면 자동으로 구매확정합니다.",
+      "toggle_hint": "기본은 꺼져 있습니다. 교환·반품·환불 신청이 열려 있는 상품은 확정하지 않습니다.",
+      "days_prefix": "배송완료 시각부터",
+      "days_suffix": "일(24시간 단위)이 지나면 자동 구매확정합니다.",
+      "days_label": "자동 구매확정 일수",
+      "notice_prefix": "확정",
+      "notice_suffix": "일 전에 고객에게 예고 알림을 보냅니다.",
+      "notice_label": "자동 구매확정 예고 일수",
+      "notice_hint": "0 이면 예고하지 않습니다. 확정 일수보다 작아야 합니다.",
+      "guide": "매시 정각에 실행되며, 확정되면 적립금 지급과 리뷰 작성 안내가 이어집니다.",
+      "preview": "지금 켜면 다음 실행(매시 정각)에 약 {{count}}건이 확정됩니다. ({{days}}일 기준)",
+      "preview_batched": "지금 켜면 약 {{count}}건이 확정 대상입니다. 매시 정각 실행마다 최대 {{per_run}}건씩 확정하므로 약 {{runs}}번의 실행에 걸쳐 처리됩니다. ({{days}}일 기준)",
+      "preview_button": "건수 보기"
     },
     "cart_expiry": {
       "title": "장바구니 유효기간",
@@ -293,6 +312,46 @@
       "self_issue_help": "구매자가 신청하지 않은 무통장 입금 건도 자동으로 발급합니다 (소득공제용 전용).",
       "self_issue_mandatory_help": "현금영수증 의무발행 업종은 구매자가 신청하지 않아도 발급 의무가 있습니다. 해당 업종이면 켜세요.",
       "self_issue_mandatory_link": "국세청 의무발행 업종 안내"
+    },
+    "guest_order": {
+      "title": "비회원 주문",
+      "description": "로그인하지 않은 방문자가 장바구니와 구매를 쓸 수 있는지 정합니다.",
+      "cart_label": "비회원 장바구니 허용",
+      "cart_hint": "끄면 장바구니에 담을 때 로그인을 요구합니다.",
+      "checkout_label": "비회원 구매 허용",
+      "checkout_hint": "끄면 주문할 때 로그인을 요구합니다.",
+      "checkout_locked_hint": "비회원 장바구니를 끄면 비회원 구매도 꺼집니다.",
+      "consent_label": "비회원 주문 개인정보 수집·이용 동의 문구",
+      "consent_placeholder": "수집 항목, 이용 목적, 보유 기간을 적어 주세요.",
+      "consent_hint": "비회원 주문서에서 이 글에 동의해야 주문할 수 있습니다. 비워 두면 동의 칸을 보이지 않습니다."
+    },
+    "desired_delivery": {
+      "title": "희망배송일",
+      "description": "구매자가 주문서에서 고를 수 있는 날짜의 범위를 정합니다.",
+      "min_days_label": "가장 빠른 희망배송일까지의 일수",
+      "min_days_prefix": "주문일로부터",
+      "min_days_suffix": "일 이후부터",
+      "window_days_label": "선택 가능 기간(일)",
+      "window_days_prefix": "선택 가능 기간",
+      "window_days_suffix": "일",
+      "field_hint": "사용 여부와 필수 여부는 아래 주문서 항목 표의 희망배송일 줄에서 정합니다."
+    },
+    "personal_payment": {
+      "title": "개인결제",
+      "description": "개인결제(결제 링크)에서 고객이 고를 수 있는 결제수단과 기본 유효 기간을 정합니다.",
+      "select_all": "모두 선택",
+      "select_none": "모두 해제",
+      "help": "여기서 고른 수단만 개인결제 만들기 화면에 나옵니다. 이미 보낸 결제 링크에서도 뺀 수단은 사라집니다.",
+      "methods_label": "사용 결제수단",
+      "inactive_badge": "주문 결제수단에서 꺼져 있음",
+      "orphaned_badge": "연결 끊김",
+      "remove": "빼기",
+      "pg_default": "기본 PG",
+      "no_candidates": "개인결제에 쓸 수 있는 결제수단이 없습니다. 위 결제수단 카드에서 결제수단을 등록하세요.",
+      "default_expire_days_label": "기본 유효 기간",
+      "default_expire_days_suffix": "일",
+      "default_expire_days_hint": "개인결제를 만들 때 유효 기한의 기본값입니다. 오늘부터 이 일수 뒤 23:59 까지입니다(1~90일).",
+      "alimtalk_notice": "알림톡으로 결제 링크를 보내려면 카카오에서 승인받은 알림톡 템플릿이 있어야 합니다. 승인 전에는 메일·문자로 보내거나 링크를 복사해 전달하세요."
     }
   },
   "claim": {
@@ -597,6 +656,8 @@
       "search_page": "검색 결과",
       "product_page": "상품 상세페이지",
       "shop_index_page": "쇼핑몰 메인",
+      "exhibition_page": "기획전 상세",
+      "label_page": "라벨 상품 목록",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "사용 가능한 변수",
@@ -604,7 +665,9 @@
       "category_description_placeholder": "카테고리 페이지 설명",
       "search_description_placeholder": "검색 결과 페이지 설명",
       "product_description_placeholder": "상품 상세 페이지 설명",
-      "shop_index_description_placeholder": "쇼핑몰 메인 페이지 설명"
+      "shop_index_description_placeholder": "쇼핑몰 메인 페이지 설명",
+      "exhibition_description_placeholder": "기획전 상세 페이지 설명",
+      "label_description_placeholder": "라벨 상품 목록 페이지 설명"
     },
     "seo_friendly": {
       "title": "검색엔진 친화적 페이지 설정",
@@ -615,6 +678,8 @@
       "search_result": "검색결과",
       "product_detail": "상품 상세페이지",
       "shop_index": "쇼핑몰 메인",
+      "exhibition": "기획전(목록·상세)",
+      "label": "라벨 상품 목록",
       "clearing_cache": "삭제 중...",
       "clear_cache_confirm_title": "SEO 캐시 삭제",
       "clear_cache_confirm": "SEO 캐시를 모두 삭제하시겠습니까? 삭제 후 봇 재방문 시 캐시가 재생성됩니다.",
@@ -643,7 +708,9 @@
     "author_name_masking_label": "작성자 이름 가림",
     "author_name_masking_middle": "가운데 가림 (홍*동)",
     "author_name_masking_none": "가리지 않음",
-    "author_name_masking_hint": "상품 상세 후기 탭과 리뷰 모아보기에 보이는 작성자 이름에 적용됩니다. 관리자 화면과 작성자 본인 화면에는 실명이 보입니다."
+    "author_name_masking_hint": "상품 상세 후기 탭과 리뷰 모아보기에 보이는 작성자 이름에 적용됩니다. 관리자 화면과 작성자 본인 화면에는 실명이 보입니다.",
+    "require_approval_label": "관리자 승인 뒤 노출",
+    "require_approval_hint": "켜면 새로 쓴 후기가 승인 대기로 들어가고, 승인해야 보입니다. 켜기 전에 쓴 후기는 그대로 보입니다."
   },
   "product_display": {
     "title": "관련 상품",
@@ -656,7 +723,13 @@
     "order_latest": "최신 등록 순",
     "cache_hours_label": "목록 유지 시간",
     "hours_unit": "시간",
-    "cache_hours_hint": "한 번 고른 목록을 이 시간 동안 그대로 보여 줍니다(무작위도 이 동안은 같은 목록). 0 이면 볼 때마다 새로 고릅니다. 저장하면 지금 골라 둔 목록은 비웁니다."
+    "cache_hours_hint": "한 번 고른 목록을 이 시간 동안 그대로 보여 줍니다(무작위도 이 동안은 같은 목록). 0 이면 볼 때마다 새로 고릅니다. 저장하면 지금 골라 둔 목록은 비웁니다.",
+    "fill_mode_label": "관련상품 채우기",
+    "fill_mode_manual_then_auto": "직접 고른 것 먼저 + 남은 칸 자동",
+    "fill_mode_manual_only": "직접 고른 것만",
+    "fill_mode_hint": "상품 폼에서 직접 고른 관련상품을 먼저 보이고 남은 칸을 어떻게 채울지 정합니다. 「직접 고른 것만」 이어도 직접 고른 상품이 하나도 없는 상품은 자동으로 채웁니다.",
+    "show_view_count_label": "고객 화면에 조회수 보이기",
+    "show_view_count_hint": "켜면 상품 상세에 조회수가 보입니다. 관리자 상품 목록에는 늘 보입니다. 조회수는 같은 회원·IP 를 24시간에 한 번만 세고 검색봇은 세지 않습니다."
   },
   "notification_definitions": {
     "title": "알림 설정",
@@ -694,7 +767,14 @@
       "new_order_admin": "신규 주문 (관리자)",
       "inquiry_received": "상품 문의 접수 (관리자)",
       "inquiry_replied": "상품 문의 답변",
-      "mileage_expiring_soon": "마일리지 소멸 예정"
+      "mileage_expiring_soon": "마일리지 소멸 예정",
+      "personal_payment_requested": "개인결제 요청",
+      "personal_payment_awaiting_deposit": "개인결제 입금 안내",
+      "personal_payment_paid": "개인결제 결제 완료",
+      "personal_payment_paid_admin": "개인결제 결제 완료 (관리자)",
+      "personal_payment_refunded": "개인결제 환불",
+      "personal_payment_expired": "개인결제 기한 만료",
+      "personal_payment_expired_admin": "개인결제 기한 만료 (관리자)"
     },
     "btn_search": "검색",
     "btn_reset_filter": "초기화",
@@ -877,37 +957,238 @@
     "changed_by_other": "다른 관리자가 항목을 바꿨습니다. 다시 불러왔습니다.",
     "form": {
       "editor_label": "쇼핑몰 주문서 항목 추가/수정",
+      "group": "구획",
       "title": {
         "create": "주문서 항목 추가",
         "edit": "주문서 항목 수정"
       },
-      "group": "구획",
+      "readonly_notice": "조회 권한만 있어 내용을 바꿀 수 없습니다.",
       "type": "유형",
-      "type_placeholder": "유형을 고르세요",
       "type_locked": "유형은 만든 뒤 바꿀 수 없습니다.",
+      "change_type": "바꾸기",
+      "type_step": {
+        "description": "받을 값의 유형을 고르고 「다음」을 누르세요. 저장하기 전에는 다시 고를 수 있습니다.",
+        "unavailable": "확장 꺼짐"
+      },
       "key": "키",
       "key_hint": "영문 소문자로 시작하고 영문 소문자, 숫자, 밑줄만 쓸 수 있습니다(2~50자). 만든 뒤에는 바꿀 수 없습니다.",
       "name": "이름",
-      "description": "안내",
+      "description": "안내 문구",
+      "description_hint": "입력칸 아래에 보이는 설명입니다.",
+      "placeholder": "예시 글",
+      "placeholder_hint": "빈 입력칸에 흐리게 보이는 글입니다.",
+      "save_success": "항목을 저장했습니다.",
+      "section": {
+        "type_options": "유형별 옵션",
+        "common": "공통 옵션"
+      },
+      "c": {
+        "min_length": "최소 길이",
+        "max_length": "최대 길이",
+        "regex": "형식(정규식)",
+        "regex_hint": "/^[a-z]+$/ 처럼 구분자를 포함해 적습니다. 비우면 형식을 검사하지 않습니다.",
+        "regex_message": "형식 오류 문구",
+        "regex_message_hint": "형식에 맞지 않을 때 주문하는 손님에게 보일 글입니다. 비우면 기본 문구가 나옵니다.",
+        "rows": "줄 수",
+        "rows_hint": "입력칸의 높이입니다(2~20줄).",
+        "min": "최솟값",
+        "max": "최댓값",
+        "decimals": "소수 자리",
+        "decimals_hint": "0 이면 정수만 받습니다(0~6).",
+        "unit": "단위",
+        "unit_hint": "입력칸 옆에 붙는 글입니다(예: 원, 명).",
+        "widget": "입력 모양",
+        "widget_toggle": "스위치",
+        "widget_checkbox": "체크박스",
+        "inline_label": "옆 문구",
+        "inline_label_hint": "스위치나 체크박스 옆에 보이는 글입니다.",
+        "default_on": "처음부터 켜진 채로 보이기",
+        "date_min": "가장 이른 날",
+        "date_max": "가장 늦은 날",
+        "date_hint": "「오늘」은 사이트 시간대 기준입니다.",
+        "display": "표시 방식",
+        "display_select": "목록에서 고르기",
+        "display_radio": "라디오 단추",
+        "display_checkbox": "체크박스",
+        "display_multi_select": "여러 개 고르는 목록",
+        "allow_other": "「기타(직접 입력)」 허용",
+        "allow_other_hint": "주문하는 손님이 「기타」를 고르면 바로 아래 칸에 직접 적을 수 있습니다.",
+        "min_select": "최소 선택 개수",
+        "max_select": "최대 선택 개수",
+        "address_note": "우편번호, 기본 주소, 상세 주소를 받습니다. 우편번호 검색 플러그인이 켜져 있으면 검색 단추가 함께 보입니다."
+      },
+      "date_bound": {
+        "none": "제한 없음",
+        "today": "오늘",
+        "after_today": "오늘 이후",
+        "before_today": "오늘 이전",
+        "date": "날짜 지정"
+      },
       "options": {
         "title": "선택지",
         "add_button": "선택지 추가",
-        "hint": "선택지를 지우고 저장하면 그 값으로 입력된 내용이 함께 비워집니다.",
-        "empty": "선택지가 없습니다. 1개 이상 넣어 주세요.",
+        "paste_button": "여러 줄 붙여넣기",
+        "paste_label": "줄마다 선택지 1개",
+        "paste_placeholder": "서울\n부산\n대구",
+        "paste_hint": "값(영문)은 자동으로 만들어지고 이미 있는 값과 겹치면 번호가 붙습니다. 선택지는 50개까지 넣을 수 있습니다.",
+        "paste_apply": "선택지로 추가",
+        "empty": "선택지가 없습니다.",
         "value": "값",
-        "value_placeholder": "영문 값 (예: door)",
+        "value_placeholder": "값(영문)",
         "label": "이름",
-        "label_placeholder": "주문서에 보이는 이름"
+        "label_placeholder": "주문서에 보이는 이름",
+        "usage": "사용 {{count}}건",
+        "remove_warning": "이 값을 고른 주문 {{count}}건의 값이 비워집니다. 저장해야 적용됩니다.",
+        "remove_pending": "저장하면 이 선택지가 삭제됩니다.",
+        "restore": "되돌리기"
+      },
+      "opt": {
+        "enabled": "사용",
+        "required": "필수"
+      },
+      "close_confirm": {
+        "message": "작성 중인 내용이 있습니다. 닫으면 사라집니다.",
+        "keep": "계속 작성",
+        "discard": "저장하지 않고 닫기"
       }
     },
     "delete": {
       "editor_label": "쇼핑몰 주문서 항목 삭제 확인",
       "title": "주문서 항목 삭제",
       "message": "이 항목을 삭제할까요?",
+      "warning": "삭제하면 앞으로의 주문서에 이 항목이 나오지 않으며 되돌릴 수 없습니다. 지난 주문에 입력된 값은 주문 상세에 계속 보입니다.",
+      "success": "삭제했습니다.",
+      "failed": "삭제하지 못했습니다."
+    },
+    "load_failed": "항목 정보를 불러오지 못했습니다."
+  },
+  "category_fields": {
+    "title": "분류 추가 항목",
+    "description": "분류마다 적어 둘 추가 항목을 만듭니다. 모든 분류에 같은 항목이 쓰이고, 값은 분류 관리 화면에서 적습니다. 적은 값은 쇼핑몰의 분류 정보에도 실립니다.",
+    "instant_save_notice": "이 표의 변경은 바로 저장됩니다.",
+    "no_read_permission": "분류 추가 항목을 볼 권한이 없습니다.",
+    "add_button": "항목 추가",
+    "empty": "항목이 없습니다.",
+    "col": {
+      "name": "항목",
+      "source": "출처",
+      "enabled": "사용",
+      "required": "필수"
+    },
+    "source": {
+      "custom": "추가",
+      "extension": "확장"
+    },
+    "unavailable": "사용 불가",
+    "unavailable_desc": "이 항목의 유형을 제공한 확장이 꺼져 있습니다.",
+    "saved": "저장했습니다.",
+    "save_failed": "저장하지 못했습니다.",
+    "changed_by_other": "다른 관리자가 항목을 바꿨습니다. 다시 불러왔습니다.",
+    "form": {
+      "editor_label": "쇼핑몰 분류 추가 항목 추가/수정",
+      "title": {
+        "create": "분류 추가 항목 추가",
+        "edit": "분류 추가 항목 수정"
+      },
+      "readonly_notice": "조회 권한만 있어 내용을 바꿀 수 없습니다.",
+      "type": "유형",
+      "type_locked": "유형은 만든 뒤 바꿀 수 없습니다.",
+      "change_type": "바꾸기",
+      "type_step": {
+        "description": "받을 값의 유형을 고르고 「다음」을 누르세요. 저장하기 전에는 다시 고를 수 있습니다.",
+        "unavailable": "확장 꺼짐"
+      },
+      "key": "키",
+      "key_hint": "영문 소문자로 시작하고 영문 소문자, 숫자, 밑줄만 쓸 수 있습니다(2~50자). 만든 뒤에는 바꿀 수 없습니다.",
+      "name": "이름",
+      "description": "안내 문구",
+      "description_hint": "입력칸 아래에 보이는 설명입니다.",
+      "placeholder": "예시 글",
+      "placeholder_hint": "빈 입력칸에 흐리게 보이는 글입니다.",
+      "save_success": "항목을 저장했습니다.",
+      "section": {
+        "type_options": "유형별 옵션",
+        "common": "공통 옵션"
+      },
+      "c": {
+        "min_length": "최소 길이",
+        "max_length": "최대 길이",
+        "regex": "형식(정규식)",
+        "regex_hint": "/^[a-z]+$/ 처럼 구분자를 포함해 적습니다. 비우면 형식을 검사하지 않습니다.",
+        "regex_message": "형식 오류 문구",
+        "regex_message_hint": "형식에 맞지 않을 때 분류를 고치는 관리자에게 보일 글입니다. 비우면 기본 문구가 나옵니다.",
+        "rows": "줄 수",
+        "rows_hint": "입력칸의 높이입니다(2~20줄).",
+        "min": "최솟값",
+        "max": "최댓값",
+        "decimals": "소수 자리",
+        "decimals_hint": "0 이면 정수만 받습니다(0~6).",
+        "unit": "단위",
+        "unit_hint": "입력칸 옆에 붙는 글입니다(예: 원, 명).",
+        "widget": "입력 모양",
+        "widget_toggle": "스위치",
+        "widget_checkbox": "체크박스",
+        "inline_label": "옆 문구",
+        "inline_label_hint": "스위치나 체크박스 옆에 보이는 글입니다.",
+        "default_on": "처음부터 켜진 채로 보이기",
+        "date_min": "가장 이른 날",
+        "date_max": "가장 늦은 날",
+        "date_hint": "「오늘」은 사이트 시간대 기준입니다.",
+        "display": "표시 방식",
+        "display_select": "목록에서 고르기",
+        "display_radio": "라디오 단추",
+        "display_checkbox": "체크박스",
+        "display_multi_select": "여러 개 고르는 목록",
+        "allow_other": "「기타(직접 입력)」 허용",
+        "allow_other_hint": "「기타」를 고르면 바로 아래 칸에 직접 적을 수 있습니다.",
+        "min_select": "최소 선택 개수",
+        "max_select": "최대 선택 개수",
+        "address_note": "우편번호, 기본 주소, 상세 주소를 받습니다. 우편번호 검색 플러그인이 켜져 있으면 검색 단추가 함께 보입니다."
+      },
+      "date_bound": {
+        "none": "제한 없음",
+        "today": "오늘",
+        "after_today": "오늘 이후",
+        "before_today": "오늘 이전",
+        "date": "날짜 지정"
+      },
+      "options": {
+        "title": "선택지",
+        "add_button": "선택지 추가",
+        "paste_button": "여러 줄 붙여넣기",
+        "paste_label": "줄마다 선택지 1개",
+        "paste_placeholder": "서울\n부산\n대구",
+        "paste_hint": "값(영문)은 자동으로 만들어지고 이미 있는 값과 겹치면 번호가 붙습니다. 선택지는 50개까지 넣을 수 있습니다.",
+        "paste_apply": "선택지로 추가",
+        "empty": "선택지가 없습니다.",
+        "value": "값",
+        "value_placeholder": "값(영문)",
+        "label": "이름",
+        "label_placeholder": "분류 화면에 보이는 이름",
+        "usage": "사용 {{count}}건",
+        "remove_warning": "이 값을 고른 분류 {{count}}건의 값이 비워집니다. 저장해야 적용됩니다.",
+        "remove_pending": "저장하면 이 선택지가 삭제됩니다.",
+        "restore": "되돌리기"
+      },
+      "opt": {
+        "enabled": "사용",
+        "required": "필수"
+      },
+      "close_confirm": {
+        "message": "작성 중인 내용이 있습니다. 닫으면 사라집니다.",
+        "keep": "계속 작성",
+        "discard": "저장하지 않고 닫기"
+      }
+    },
+    "delete": {
+      "editor_label": "쇼핑몰 분류 추가 항목 삭제 확인",
+      "title": "분류 추가 항목 삭제",
+      "message": "이 항목을 삭제할까요?",
       "warning": "이 항목에 입력된 값도 함께 지워지며 되돌릴 수 없습니다.",
       "success": "삭제했습니다.",
       "failed": "삭제하지 못했습니다."
-    }
+    },
+    "load_failed": "항목 정보를 불러오지 못했습니다."
   },
   "display_name": {
     "title": "작성자 표시 이름",
@@ -944,6 +1225,20 @@
       "enabled_hint": "보유 쿠폰의 사용 기한이 다가오면 회원에게 알립니다(발급 건마다 한 번).",
       "days_before": "알림 시점",
       "template_hint": "알림 문구와 채널은 알림 탭의 「쿠폰 만료 임박」에서 고칩니다."
+    },
+    "preselect_coupons": {
+      "title": "주문서 쿠폰 미리 선택",
+      "enabled": "할인이 가장 큰 쿠폰을 미리 골라 두기",
+      "enabled_hint": "회원이 주문서를 열면 가진 쿠폰 중 가장 많이 할인되는 조합을 골라 둡니다. 회원은 주문서에서 바꿀 수 있습니다."
+    },
+    "sale_discount_stack": {
+      "title": "판매가 할인 중복 정책",
+      "label": "여러 판매가 할인이 겹칠 때",
+      "stack": "누적",
+      "best_one": "가장 유리한 하나",
+      "stack_hint": "타임세일 → 기획전 → 등급 상시할인 순으로, 앞 할인을 뺀 금액에 다음 할인을 차례로 적용합니다.",
+      "best_one_hint": "겹치는 판매가 할인 중 할인액이 가장 큰 하나만 적용합니다.",
+      "default_hint": "기본값: 타임세일과 기획전 할인은 서로 중복되지 않아 큰 것 하나만 적용되고, 등급 상시할인은 함께 적용됩니다. 「중복 적용 불가」 로 저장한 규칙은 단독 할인액과 비교해 더 큰 쪽을 씁니다."
     }
   }
 }

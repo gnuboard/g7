@@ -8,6 +8,7 @@ use App\Exceptions\ExtensionOperationInProgressException;
 use App\Exceptions\ExtensionOperationLockUnavailableException;
 use App\Extension\Helpers\ExtensionOperationLock;
 use App\Extension\HookManager;
+use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
 use App\Extension\TemplateManager;
@@ -18,7 +19,9 @@ use App\Services\ModuleService;
 use App\Services\PluginService;
 use App\Services\TemplateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\SimulatesOperationLockStore;
@@ -401,10 +404,11 @@ class ExtensionUpdateConcurrencyTest extends TestCase
     {
         $identifier = 'g7test-i161zip';
         $zipPath = storage_path('app/temp/i161-zip-'.uniqid().'.zip');
-        \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($zipPath));
+        File::ensureDirectoryExists(dirname($zipPath));
         $zip = new \ZipArchive;
         $this->assertTrue($zip->open($zipPath, \ZipArchive::CREATE) === true);
         $zip->addFromString('module.json', json_encode(['identifier' => $identifier, 'version' => '1.0.0', 'name' => ['ko' => 'x']]));
+        $zip->addFromString('module.php', "<?php\n");
         $zip->close();
         $pendingPath = base_path('modules/_pending/'.$identifier);
 
@@ -412,8 +416,8 @@ class ExtensionUpdateConcurrencyTest extends TestCase
         $this->assertTrue($held->get());
 
         try {
-            $file = new \Illuminate\Http\UploadedFile($zipPath, $identifier.'.zip', 'application/zip', null, true);
-            app(ModuleService::class)->installFromZipFile($file, new \App\Extension\Integrity\PackageIntegrityOptions(true));
+            $file = new UploadedFile($zipPath, $identifier.'.zip', 'application/zip', null, true);
+            app(ModuleService::class)->installFromZipFile($file, new PackageIntegrityOptions(true));
             $this->fail('같은 확장 작업이 진행 중인데 ZIP 설치가 진행됐다');
         } catch (ExtensionOperationInProgressException $e) {
             $this->assertSame('install', $e->operation);

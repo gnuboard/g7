@@ -1,0 +1,22 @@
+feature: 주문서 할인코드 칸 숨김과 클레임 비교표 0원 할인코드 줄 숨김
+
+description: |
+  서버 계산이 할인코드를 읽지 않아(할인코드 할인은 늘 0) 없는 코드를 넣어도 「할인코드가 적용되었습니다」 가 떴다.
+  기능을 구현하기 전까지 주문서의 할인코드 입력 칸·[적용] 단추·적용 표시를 그리지 않는다. 주문서 상태의
+  `discount_code: null` 은 PUT 본문 계약이라 그대로 둔다. 언어 키는 구현 때 다시 쓰므로 세 언어 모두 남긴다.
+
+  같은 결함군: 클레임 신청·상세 비교표의 「할인코드 할인」 줄이 늘 「0 → 0」 으로 보였다 — 전·후 모두 0 이면 숨긴다.
+
+  조용히 깨지는 지점:
+    - 입력 칸만 지우고 `discount_code` 상태를 지우면 주문서 PUT 본문 모양이 바뀐다.
+    - 줄을 무조건 지우면 할인코드가 구현됐을 때 값이 있는 클레임에서도 사라진다 — 값이 있으면 보이는지 함께 잰다.
+
+axes:
+  surface: [checkout_discount, claim_apply_comparison, claim_detail_comparison]
+
+effects:
+  - checkout_discount_code_field_hidden
+  - claim_code_discount_row_hidden_when_zero
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-discount-code-hidden.test.ts

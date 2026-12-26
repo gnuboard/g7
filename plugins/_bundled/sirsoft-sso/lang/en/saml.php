@@ -66,6 +66,6 @@ return [
         'logout_sent' => 'Sent a logout request to the SLS of :key (HTTP :status).',
         'notice' => 'This is a mock SAML IdP for development and review. Pick a response variant and approve.',
         'idp_seeded' => 'Mock SAML IdP row (:key) is ready.',
-        'gate_off' => 'The mock IdP is off. Run php artisan sirsoft-sso:mock --enable first.',
+        'gate_off' => 'The mock IdP is off. Run :command first.',
     ],
 ];

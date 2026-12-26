@@ -546,7 +546,7 @@ describe('Router', () => {
       await router.navigateToCurrentPath();
 
       // pushState가 리다이렉트 경로로 호출되어야 함
-      expect(pushStateSpy).toHaveBeenCalledWith({}, '', '/admin/dashboard');
+      expect(pushStateSpy).toHaveBeenCalledWith({ g7Depth: expect.any(Number) }, '', '/admin/dashboard');
 
       // 최종적으로 routeChange가 dashboard 레이아웃으로 호출되어야 함
       expect(routeChangeHandler).toHaveBeenCalledWith(

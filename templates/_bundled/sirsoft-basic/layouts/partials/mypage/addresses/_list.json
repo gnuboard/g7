@@ -147,7 +147,7 @@
                                             "props": {
                                                 "className": "font-medium text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{$localized(address.name)}}"
+                                            "text": "{{raw:$localized(address.name)}}"
                                         },
                                         {
                                             "comment": "기본 배송지 뱃지 - 검정 배경 + 흰 텍스트 + 별 아이콘",
@@ -278,7 +278,7 @@
                             "props": {
                                 "className": "text-sm text-gray-600 dark:text-gray-400 mb-1"
                             },
-                            "text": "{{address.recipient_name}} | {{address.recipient_phone}}"
+                            "text": "{{raw:(address.recipient_name ?? '') + ' | ' + (address.recipient_phone ?? '')}}"
                         },
                         {
                             "comment": "주소 (국내: [우편번호] 도로명 상세)",
@@ -288,7 +288,7 @@
                             "props": {
                                 "className": "text-sm text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "[{{address.zipcode}}] {{address.address}} {{address.address_detail}}"
+                            "text": "[{{raw:address.zipcode}}] {{raw:address.address}} {{raw:address.address_detail}}"
                         },
                         {
                             "comment": "주소 (해외: 서버가 조립한 full_address — 국내 전용 형식으로 찍으면 '[]' 만 보인다)",
@@ -298,7 +298,20 @@
                             "props": {
                                 "className": "text-sm text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{address.full_address ?? ''}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "{{'fi fi-' + (address.country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{raw:address.full_address ?? ''}}"
+                                }
+                            ]
                         }
                     ]
                 }

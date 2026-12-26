@@ -22,6 +22,8 @@ return [
 
     // 멈춘 업데이트 정리 안내 (7.1.1)
     'stuck_update_recovered' => '멈춘 업데이트를 정리했습니다(되돌린 상태: :status): :name — 업데이트가 도중에 끝나 「업데이트 중」에 남아 있던 상태를 되돌렸습니다.',
+    // 활성 디렉토리에 manifest 가 없는 불완전 상태의 복구 안내 (로그, 7.2.3)
+    'incomplete_directory_recovery_hint' => '복구: :command',
     'stuck_update_activate_hint' => '정리한 확장은 비활성 상태입니다. 다시 켜려면: :command',
     // 업데이트가 판 전환(파일·DB 판·업그레이드 스텝)을 끝내지 못한 채 멈춘 경우 (7.1.1)
     'stuck_update_unfinished_hint' => '이 업데이트(:from → :to)는 끝나지 않았습니다 — 파일은 새 판으로 바뀌었을 수 있어 기록 판을 :from 으로 되돌렸습니다. 업데이트를 다시 실행하면 못 끝낸 단계만 이어서 마칩니다: :command',
@@ -104,6 +106,9 @@ return [
         'settings_css_unscoped' => '설정 화면 CSS 의 규칙 :count개가 화면 뿌리 :scope 밖에 있어 관리자 화면 전체의 반응형 규칙을 덮을 수 있습니다 — 설정 CSS 는 화면 뿌리 클래스 안으로 범위를 좁힙니다: :samples',
         'preview_isolation_missing' => '이 템플릿 CSS(화면 CSS 또는 설정 CSS)가 @layer 를 쓰는데 editor-spec.json 에 previewIsolation.flattenLayers 선언이 없어, 레이아웃 편집기 미리보기에서 이 템플릿 CSS 가 가공 없이 관리자 화면에 실립니다',
         'declaration_hint' => '확장이 선언한 값이 틀린 것이라 다시 실행해도 바뀌지 않습니다 — 확장 개발자에게 알리세요',
+        // 번들 확장 설치 소스 자동 전환 (7.2.3) — 사유: memory(메모리 여유 부족) | time(실행 시간 여유 부족)
+        'layout_source_auto_memory' => '서버 메모리 여유가 부족해 이 번들 확장의 화면을 소스(.g7.html) 컴파일 없이 함께 들어 있는 .json 으로 등록했습니다 — 화면은 같습니다',
+        'layout_source_auto_time' => '남은 실행 시간이 부족해 이 번들 확장의 화면을 소스(.g7.html) 컴파일 없이 함께 들어 있는 .json 으로 등록했습니다 — 화면은 같습니다',
     ],
 
     // 필수 의존(dependencies) 미충족 사유 — 복구 실패·연쇄 설치 실패·CLI 가 같은 문장을 쓴다 (7.1.4)
@@ -163,7 +168,7 @@ return [
         'recover_action' => '다시 활성화',
         'dismiss_action' => '알림 닫기',
         'static_publish_failed_title' => '초기 화면 파일 생성 실패',
-        'static_publish_failed_parent_not_writable' => '초기 화면 파일을 저장할 폴더에 쓸 수 없어 :count회 연속 실패했습니다. 사이트는 정상 동작하지만 첫 화면이 느려집니다. 서버에서 `php artisan ext-static:status` 로 원인을 확인하세요. 관리자 > 환경설정 > 일반 의 「지금 다시 만들기」로 즉시 재시도할 수 있습니다.',
+        'static_publish_failed_parent_not_writable' => '초기 화면 파일을 저장할 폴더에 쓸 수 없어 :count회 연속 실패했습니다. 사이트는 정상 동작하지만 첫 화면이 느려집니다. 서버에서 `:command` 로 원인을 확인하세요. 관리자 > 환경설정 > 일반 의 「지금 다시 만들기」로 즉시 재시도할 수 있습니다.',
         'static_publish_failed_write_failed' => '초기 화면 파일을 만드는 중 :count회 연속 실패했습니다. 디스크 여유 공간을 확인하세요. 사이트는 정상 동작하지만 첫 화면이 느려집니다. 관리자 > 환경설정 > 일반 의 「지금 다시 만들기」로 즉시 재시도할 수 있습니다.',
         'static_publish_failed_lock_unavailable' => '초기 화면 파일 생성이 :count회 연속 건너뛰어졌습니다. 캐시 저장소 상태를 확인하세요. 사이트는 정상 동작하지만 첫 화면이 느려집니다. 관리자 > 환경설정 > 일반 의 「지금 다시 만들기」로 즉시 재시도할 수 있습니다.',
         'static_publish_recover_label' => '다시 만들기',
@@ -215,7 +220,7 @@ return [
             'key_file' => '비밀키 파일: :path (권한 0600 — 저장소·배포 파일에 넣지 마세요)',
             'public_key' => '공개키: :key',
             'key_id' => 'key_id: :key',
-            'register_hint' => '사이트 운영자는 이 공개키를 환경설정 > 보안 「확장 신뢰 키」 또는 php artisan extension:trust-key add 로 등록합니다.',
+            'register_hint' => '사이트 운영자는 이 공개키를 환경설정 > 보안 「확장 신뢰 키」 또는 :command 로 등록합니다.',
             'file_exists' => '같은 경로에 파일이 이미 있습니다: :path',
             'write_failed' => '키 파일을 쓰지 못했습니다: :path',
             'sodium_missing' => '이 PHP 에는 sodium 확장이 없어 키를 만들 수 없습니다.',
@@ -230,7 +235,7 @@ return [
             'key_invalid' => '키 파일 형식이 올바르지 않습니다: :path',
             'key_missing' => '--key 로 비밀키 파일 경로를 지정하세요.',
             'zip_failed' => 'ZIP 파일을 만들지 못했습니다: :path',
-            'upload_hint' => '릴리스에 ZIP 과 서명 파일(.sig.json)을 함께 올리세요.',
+            'upload_hint' => '릴리스에는 서명 파일을 <이름>.sig.json 으로 올리세요(7.2.1 이상이 찾는 이름). <이름>.zip.sig.json 짝은 올리지 마세요 — 7.2.0 업데이터가 그 짝을 받다가 실패합니다(7.2.0 사이트는 「미서명으로 계속」으로 진행합니다).',
         ],
         // 설치 명령의 연쇄 설치 옵션 (--with-dependencies · --with-language-packs)
         'cascade' => [
@@ -317,7 +322,7 @@ return [
             'search_index_result' => '검색 인덱스: :summary',
             'manifest_required' => '--manifest 옵션이 필수이며 존재하는 파일이어야 합니다.',
             'manifest_parse_failed' => '매니페스트 JSON 파싱 실패: :path',
-            'lang_pack_phase_in_process' => '언어팩 단계를 새 프로세스로 분리하지 못해 이 프로세스에서 진행합니다 — 확장 데이터의 번역이 비면 끝난 뒤 php artisan language-pack:update <팩> --force 를 실행하세요.',
+            'lang_pack_phase_in_process' => '언어팩 단계를 새 프로세스로 분리하지 못해 이 프로세스에서 진행합니다 — 확장 데이터의 번역이 비면 끝난 뒤 :command <팩> --force 를 실행하세요.',
             'item_process_aborted' => '이 항목을 처리하던 프로세스가 결과 없이 끝났습니다 (종료 코드 :code). 메모리가 모자랐다면 PHP 오류 로그에 "Allowed memory size" 가 남습니다.',
             'failed_items_header' => '업데이트하지 못한 항목 :count개 — 아래 명령으로 하나씩 다시 업데이트하세요:',
             'failed_item_labels' => [
@@ -543,7 +548,7 @@ return [
             'surface_error' => ':label 선언형 표면 수집 실패 :getter(): :message',
             'malformed' => '[:type] :id — :manifest 를 읽지 못해 검사 대상에서 빠졌습니다 (:reason). "확장이 없음" 이 아니라 "읽지 못함" 입니다.',
             'summary' => ':count개 확장 처리 (scope=:scope, mode=:mode) — 이슈 :issues건',
-            'check_hint' => '`php artisan ext:docgen --init` 으로 골격을 만들고, `php artisan ext:docgen` 으로 블록을 갱신하세요.',
+            'check_hint' => '`:init_command` 으로 골격을 만들고, `:command` 으로 블록을 갱신하세요.',
         ],
         // module:build · plugin:build · template:build 공통 빌드 산출물 정리 안내
         'prune_build_output' => [
@@ -644,7 +649,7 @@ return [
         'summary_conflicts' => '설정: 자동으로 합치지 않은 :conflicts건은 운영자 값 유지.',
         'no_base' => '(비교 기준이 없는 :count개 설정 묶음은 통째로 유지)',
         'invalid' => '(병합 결과가 검증을 통과하지 못한 :count개 설정 묶음은 통째로 유지)',
-        'deferred_to_live' => '설정: 검수 서버라 새 버전 기본 설정을 합치지 않았습니다 — 운영 서버의 검수 반영(php artisan stage:apply-to-live) 때 합칩니다.',
+        'deferred_to_live' => '설정: 검수 서버라 새 버전 기본 설정을 합치지 않았습니다 — 운영 서버의 검수 반영(:command) 때 합칩니다.',
         // 영어 요약이 수마다 단·복수를 고르려고 쓰는 「수+단위」 — 한국어 요약은 숫자 자리표시자를 그대로 쓴다.
         'counted' => [
             'items' => ':count건',

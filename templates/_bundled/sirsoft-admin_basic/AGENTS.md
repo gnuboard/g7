@@ -78,8 +78,8 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 제공 컴포넌트 | 137개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
-| 레이아웃 | 229개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
+| 제공 컴포넌트 | 138개 | [제공 컴포넌트](docs/components.md#제공-컴포넌트) |
+| 레이아웃 | 230개 | [레이아웃 목록](docs/layouts.md#레이아웃-목록) |
 | 전용 핸들러 | 34개 | [템플릿 전용 핸들러](docs/handlers.md#템플릿-전용-핸들러) |
 | 확장 오버라이드 | 0개 | [확장 오버라이드](docs/layouts.md#확장-오버라이드) |
 <!-- @generated:extension-points-summary END -->
@@ -108,6 +108,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` 동기화 + CHANGELOG 기재
 - [ ] `template.json` 의 `assets` 경로는 실제 산출물을 가리켜야 한다 — 없는 경로를 선언하면 검색엔진용(봇) 화면이 404 를 가리키는 `<link>` 를 싣고, 일반 화면에는 흔적이 남지 않는다
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 빌드 없이 update 만, 신규 Tailwind 클래스는 빌드된 CSS 에 존재하는지 확인
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] 아이콘 컨테이너(`w-N h-N` 상자) 안의 `<icon>` 은 컨테이너와 **다른 줄**에 둔다 — `AuthoringDebtLedgerTest` 가 줄 단위로 `<icon` 과 박스 크기 표기를 함께 재므로 한 줄에 있으면 글리프가 박스 크기를 쓴 것으로 읽힌다(3차 병합 후속, 확장 관리 모달 9파일 선례). 새 `<on>`(자식 있는 액션)·`<data-source>`·`<modal>` 은 S21 주석 자리를 비워 두지 않는다 — `CommentAnchorStageLedgerTest` 가 완료 단락(S21.4·S21.5)의 잔여 앵커 0 을 잠근다
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
@@ -123,6 +124,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 - [ ] 확장·언어팩 작업(설치·활성화·업데이트·레이아웃 갱신) 성공 갈래를 새로 만들면 응답 `data.warnings` 를 `_global.lifecycleWarnings` 에 담고(`lifecycleWarningsOpen` 은 false) 경고가 있을 때만 `lifecycle_warnings_modal` 을 연다 — 그 화면에 `layouts/partials/_modal_lifecycle_warnings.g7.html` 을 포함한다. 항목 `level` 이 `notice`(실패 아닌 안내)뿐이면 창이 안내 제목·파란 상자로 바뀐다(코어 7.1.3). 항목 `cause` 가 `declaration`(확장 manifest 선언 형식 오류 — 다시 실행해도 같음)이면 항목 아래에 「확장 개발자가 고칠 선언」 안내가 붙고, 실패가 모두 그런 항목이면 「다시 실행하세요」 문구 대신 `declaration_description` 을 쓴다(코어 7.1.5). `admin-extension-lifecycle-warnings-modal.test.tsx` 가 성공 갈래 전수를 잠근다
 - [ ] 확장(모듈·플러그인·템플릿)·언어팩·코어 업데이트의 수명주기 단추(설치·켜기/끄기·업데이트·삭제·시작)를 새로 만들면 검수 서버(셸 설정 `_global.appConfig?.runtime_role === 'stage'`)에서 잠근다 — 단추는 `disabled` + `title`(`$t:admin.stage_role.locked_hint`), 카드 항목은 `disabled`·`title`/`disabledReason`. 서버는 그 API 를 409 `errors.stage_role_locked` 로 막으므로 화면이 먼저 알린다. `admin-stage-role-gating.test.tsx` 가 지금 자리들을 잠근다
 - [ ] `_admin_base` 자식 레이아웃에 progressive 데이터소스를 추가하면 `transition_overlay.wait_for` 에도 같은 ID 를 넣는다 — 레이아웃 테스트(`admin-base-transition-overlay`)가 누락을 잡는다
+- [ ] 사람이 입력했거나 바깥에서 받은 값(회원 이름·이메일·메뉴와 역할 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -145,6 +147,7 @@ admin/`)이 이 템플릿의 베이스(`_admin_base`)를 extends 하고 이 템�
 | 레이아웃에서 폭에 따라 모양이 바뀌는 의미 클래스(`grid-2col-responsive`·`filter-row`·`page-title`·`admin-page-content-responsive` 등, 정의 안에 `sm:`·`md:`·`lg:`)를 쓰기 | 기본 모양은 접두 없는 유틸(또는 폭과 무관한 의미 클래스 — 필터 줄 라벨은 `filter-field-label`, 곁 라벨 잇기 표식을 겸한다), 폭별 모양은 엔진 `responsive` 구간 값 | 폭 판정이 CSS 미디어 쿼리와 엔진 두 곳으로 갈려 편집기 미리보기 폭·검색 봇 렌더와 어긋난다. 그 클래스들(`filter-label`, 층 밖 폭 미디어의 `page-header`·`page-header-padded`·`page-header-fullbleed`·`page-actions`·`input-split`·`grid-cols-1-lg-3`·`col-span-1-lg`·`col-span-2-lg`·`table-desktop`·`responsive-grid` 포함)은 사이트에서 직접 고친 레이아웃과 확장 화면 CSS 사본의 호환을 위해 폭 부분까지 폐지 예정으로 남아 있고(감사 면제 표식), 다음 출시 이후 제거된다 |
 | 메뉴·목록 단추에 `w-full`·`flex-1` 로 폭을 주면서 가로 정렬을 지정하지 않기 | 왼쪽에 둘 단추는 `justify-start` 를 함께 둔다(`text-left` 만으로는 부족) | 기본 `Button` 의 `.button` 클래스가 `inline-flex items-center justify-center` 라, 넓어진 단추의 글·아이콘이 가운데로 간다 — 언어 선택·다국어 입력 목록이 이렇게 가운데로 갔다 |
 | 검색어 삭제 확인 창(`_modal_label_delete`)에서 넷 중 하나를 빼기 — ① 범위 갈래가 건수를 다시 받는 것 ② 건수를 받는 동안 흐리는 것 ③ 「노출 금지어에도 넣기」를 삭제 요청 본문에 싣는 것 ④ 확인 체크 전 삭제 단추를 잠그는 것 | 넷을 함께 유지한다 | 되돌릴 수 없는 삭제라 운영자가 지워질 양을 보고 결정해야 한다. ①② 가 없으면 범위를 바꿔도 앞 범위의 행 수가 남아 잘못된 양을 보고 누르고, ③ 이 없으면 운영자는 막았다고 믿는데 같은 검색어가 다시 쌓이고, ④ 가 없으면 한 번 누름으로 실행된다. 가드: `src/__tests__/layouts/analyticsReports.test.tsx` 「검색어 삭제 확인 창」 4건(축마다 되돌려 red 확인) |
+| 폼·상세 화면의 「취소」「뒤로」에 인자 없는 `<navigate-back/>` 만 두기 | 돌아갈 목록을 `fallbackPath` 로 준다(`<navigate-back fallbackPath="/admin/users"/>`, 코어 7.2.3 엔진 engine-v1.102.0 — 낮은 코어는 인자를 무시하고 종전처럼 뒤로 간다) | 북마크·메일 링크·새 탭으로 바로 연 화면에는 앱 안 이전 화면이 없어 `history.back()` 이 사이트 밖(직전 사이트)이나 빈 탭으로 나간다(2026-12-18 실측 — 레이아웃 편집 「취소」 → about:blank). 가드: 코어 `navigateBackFallback.layouts.test.ts`(번들 레이아웃의 모든 navigateBack) |
 <!-- @intent END -->
 
 ### Monaco 편집기 확보 계약 (S3-D12)
@@ -202,9 +205,9 @@ Monaco 를 올릴 때는 `templates/_bundled/sirsoft-admin_basic/tests/Playwrigh
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 0개 | — |
-| Vitest | 613개 | `vitest.config.ts` |
-| Playwright | 42개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 251개 | `tests/scenarios` |
+| Vitest | 630개 | `vitest.config.ts` |
+| Playwright | 43개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 263개 | `tests/scenarios` |
 
 ```bash
 # Vitest (확장 디렉토리에서) (PowerShell)

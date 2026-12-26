@@ -155,6 +155,7 @@
     "description": "Create or edit a post",
     "read_only_message": "You have read-only access. Contact an administrator if you need to make changes.",
     "author_info": "Author",
+    "post_fields_label": "Additional fields",
     "author": "Author Name",
     "email": "Email",
     "created_at": "Created At",
@@ -209,7 +210,8 @@
     "link_title_label": "Link {{n}} name",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "Display name (optional)",
-    "attachment_description_placeholder": "File description (optional)"
+    "attachment_description_placeholder": "File description (optional)",
+    "html_downgraded": "You do not have permission to use HTML, so you are editing in plain-text mode. Saving removes the formatting."
   },
   "messages": {
     "create_success": "Post has been successfully created",
@@ -305,10 +307,14 @@
     "latest": "Latest",
     "oldest": "Oldest",
     "view_count_high": "Most Views",
-    "view_count_low": "Least Views"
+    "view_count_low": "Least Views",
+    "field_asc": "{{name}} ascending",
+    "field_desc": "{{name}} descending"
   },
   "per_page": {
+    "10": "10 per page",
     "15": "15 per page",
+    "20": "20 per page",
     "30": "30 per page",
     "50": "50 per page",
     "100": "100 per page"
@@ -339,8 +345,42 @@
       "description_one": "The following {{count}} post was not processed."
     }
   },
+  "relocate": {
+    "move": "Move",
+    "copy": "Copy",
+    "move_title": "Move Posts",
+    "copy_title": "Copy Posts",
+    "move_intro": "Move {{count}} selected posts to another board. Replies, comments and attachments go along.",
+    "move_intro_one": "Move {{count}} selected post to another board. Replies, comments and attachments go along.",
+    "copy_intro": "Copy {{count}} selected posts to other boards. Replies, comments and attachments are copied too.",
+    "copy_intro_one": "Copy {{count}} selected post to other boards. Replies, comments and attachments are copied too.",
+    "target_label": "Target Board",
+    "targets_label": "Target Boards (up to 5)",
+    "target_placeholder": "Select a board",
+    "targets_placeholder": "Select boards",
+    "loading": "Loading boards.",
+    "checking": "Checking the result.",
+    "retry": "Try Again",
+    "no_boards": "There is no other board you can manage.",
+    "move_summary": "{{count}} posts will be moved",
+    "move_summary_one": "{{count}} post will be moved",
+    "copy_summary": "{{count}} posts will be copied",
+    "copy_summary_one": "{{count}} post will be copied",
+    "bundle": "Included: replies {{replies}} · comments {{comments}} · attachments and body images {{attachments}}",
+    "skipped": "{{count}} posts will be skipped",
+    "skipped_one": "{{count}} post will be skipped",
+    "warnings": "Notices",
+    "warning_row": "{{label}} ({{count}})",
+    "missing_category": "Categories missing on the target board: {{names}}",
+    "missing_category_label": "How to handle missing categories",
+    "no_category": "No category",
+    "copy_notice": "Copies start with zero reactions, scraps and views.",
+    "history_move": "Moved from {{board}} · {{date}} · {{name}}",
+    "history_copy": "Copied from {{board}} · {{date}} · {{name}}"
+  },
   "cell": {
     "view_member": "View member",
     "search_member": "Search by this member"
-  }
+  },
+  "total_count": "{{count}} total"
 }

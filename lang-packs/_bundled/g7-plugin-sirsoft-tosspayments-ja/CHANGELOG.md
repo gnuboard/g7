@@ -4,6 +4,16 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.7] - 2026-12-26
+
+### Added
+
+- 실사용 모드에서 상점 정보를 비웠을 때의 안내 일본어 번역을 추가했습니다.
+
+### Fixed
+
+- 「L.pay (Toss Payments)」 이름과 설명에 들어 있던 눈에 보이지 않는 공백을 걷었습니다.
+
 ## [1.0.6] - 2026-11-27
 
 ### Added

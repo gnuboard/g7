@@ -14,6 +14,8 @@ axes:
 effects:
   - user_text_with_translation_token_is_shown_verbatim   # 새글 모음을 실제로 그려 제목·게시판 이름·작성자 이름·칩이 원문 그대로(빈 값 아님)
   - post_title_bindings_are_raw                          # 게시판 목록(기본·카드·갤러리)·글 보기·답변글·이전/다음 글·인기글·홈 최근글의 제목 바인딩
+  - popular_search_term_props_are_raw                    # 홈 조각·검색 화면·모바일 메뉴·머리글에 넘기는 인기 검색어 목록
+  - author_display_notice_is_raw                         # 글쓰기 화면의 「이 게시판에서 보이는 이름」 안내
   - widget_post_list_prop_is_raw                        # 홈 최근 게시글 카드 — 최신글 위젯에 넘기는 글 목록(prop)을 raw 로
 
 test_files:

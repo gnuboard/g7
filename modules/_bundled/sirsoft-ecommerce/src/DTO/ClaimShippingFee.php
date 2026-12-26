@@ -38,26 +38,26 @@ class ClaimShippingFee
     public const REASON_NO_SHIPPING_POLICY = 'no_shipping_policy';
 
     /**
-     * @param  int  $fee  청구 배송비 합계 (주문 기본 통화)
+     * @param  int|float  $fee  청구 배송비 합계 (주문 기본 통화)
      * @param  ClaimShippingFeeModeEnum  $mode  클레임 헤더에 동결될 산정 모드
      * @param  ClaimTypeEnum  $claimType  클레임 유형
      * @param  ClaimReasonFaultTypeEnum  $fault  신청 시점 귀책
      * @param  bool  $charged  실제 청구가 발생했는지 여부
      * @param  string  $reason  산정 결과 사유 키 (REASON_* 상수)
      * @param  array<int, array>  $groups  배송정책 그룹별 산정 근거
-     * @param  int  $extraFee  청구액에 포함된 도서산간 추가배송비 합계 (주문 기본 통화)
+     * @param  int|float  $extraFee  청구액에 포함된 도서산간 추가배송비 합계 (주문 기본 통화)
      * @param  array<string, int|float>  $mcFee  통화코드 → 청구 배송비 (주문 시점 환율)
      * @param  bool  $redeliveryChanged  재발송지가 회수지와 달라 도서산간을 구간별로 다시 판정했는지 여부 (D14)
      */
     public function __construct(
-        public int $fee = 0,
+        public int|float $fee = 0,
         public ClaimShippingFeeModeEnum $mode = ClaimShippingFeeModeEnum::FIXED,
         public ClaimTypeEnum $claimType = ClaimTypeEnum::RETURN,
         public ClaimReasonFaultTypeEnum $fault = ClaimReasonFaultTypeEnum::CUSTOMER,
         public bool $charged = false,
         public string $reason = self::REASON_CHARGED,
         public array $groups = [],
-        public int $extraFee = 0,
+        public int|float $extraFee = 0,
         public array $mcFee = [],
         public bool $redeliveryChanged = false,
     ) {}

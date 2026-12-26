@@ -147,7 +147,7 @@ immutable append-only)으로 이중 기록합니다 — 지금 상태 조회와 
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 5개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 발행 훅 | 6개 | [발행 훅](docs/extension-points.md#발행-훅) |
 | 구독 훅 | 13개 | [구독 훅](docs/extension-points.md#구독-훅) |
 | 훅 리스너 | 8개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 2개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
@@ -176,6 +176,7 @@ immutable append-only)으로 이중 기록합니다 — 지금 상태 조회와 
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-gdpr` 재실행 + `docs/api/**` 갱신
 - [ ] 로그인한 회원이 부르는 쓰기 라우트(POST, PUT, PATCH, DELETE)를 더할 때 코어 필터 `core.required_fields.filter_exempt_routes` 에 보탤지 판단한다. 코어는 추가 정보를 아직 입력하지 않은 회원의 쓰기 요청을 403 `required_fields_pending` 으로 막는다. 그런 회원도 반드시 할 수 있어야 하는 요청(동의 기록, 철회처럼 법이 요구하는 동의 처리 요청)이면 `src/Listeners/ExemptRequiredFieldsRoutesListener.php` 의 `ROUTES` 에 라우트 이름을 더하고, 사용자 콘텐츠를 만드는 요청이면 더하지 않는다
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스는 자기 앞글자(`gdpr:` 접두 유틸리티 · `gdpr-*`)로만 쓰고, 새 클래스를 쓰면 `php artisan plugin:build sirsoft-gdpr --production` 으로 `dist/css/plugin.css` 를 다시 만든다(템플릿 CSS 에 기대지 않는다)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="gdpr-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 다국어 값(JSON 다국어 컬럼·설정)을 표시용으로 고를 때는 `App\Support\LocalizedValue::pick($value)` — 요청 언어 → 사이트 기본 언어 → 영어 순(7.1.1, 공개 #148). `['ko']`·`config('app.fallback_locale')` 고정 대체는 강제 검사(`tests/Unit/I18n/MultilingualValueFallbackGuardTest.php`)가 막는다
@@ -192,6 +193,7 @@ immutable append-only)으로 이중 기록합니다 — 지금 상태 조회와 
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan plugin:update sirsoft-gdpr --force`
 - [ ] 연간 통지 대상 조건(`GdprPrivacyNoticeRepository::candidates()`·`dueChannels()`)을 고치면 관리자 화면의 대상 건수·명단이 쓰는 `dueQuery()` 도 **같이** 고친다 — 둘이 갈리면 화면 숫자가 실제 발송 대상과 달라진다. 명단 행은 코어 값 객체 `App\Privacy\DTO\PrivacyRetentionTarget` 로 내며 모양은 [코어 개인정보 보유기간 처리 가이드](../../../docs/backend/privacy-retention.md)의 대상 행과 같다
 - [ ] 새 `.g7.html` 을 만들었다면 저작 트랙 종료 게이트(`LayoutMarkup` PHPUnit 스위트)의 코퍼스 목록에 등재하고, 파일 헤더·데이터소스·모달·액션 블록 주석(S21, `docs/frontend/layout-markup.md` §10.5)을 채운다 — 굽기·왕복이 초록이어도 이 스위트만 미등재·미주석을 잡는다(2026-09-26 develop-7.1.0 1차 병합 판독: 동의 관리 플러그인 개인정보 조치 창이 미등재·미주석으로 들어왔다).
+- [ ] 사람이 입력했거나 바깥에서 받은 값(회원 이름·이메일·처리방침 본문 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -219,9 +221,9 @@ immutable append-only)으로 이중 기록합니다 — 지금 상태 조회와 
 | 종류 | 개수 | 위치 |
 |---|---|---|
 | PHPUnit | 59개 | `plugins/_bundled/sirsoft-gdpr/tests` |
-| Vitest | 43개 | `vitest.config.ts` |
+| Vitest | 45개 | `vitest.config.ts` |
 | Playwright | 7개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 59개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 61개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

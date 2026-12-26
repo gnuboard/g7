@@ -1,0 +1,78 @@
+<!-- 타임세일 폼 — 기타 카드. 중복 적용 불가(기본 켬 — 기획전 할인과는 큰 것 하나만, 등급 상시할인과는 함께. S6),
+  쿠폰 사용 불가(켜면 이 세일가가 붙은 상품 줄에는 상품·주문 쿠폰이 걸리지 않는다), 끝자리(기준통화의 단위·방식 — 비우면 쇼핑몰
+  기준통화 반올림 규칙), 시작 알림 신청 받기(회원이 예정 세일에 [알림 신청] 을 누를 수 있다).
+  끝자리 값은 `form.rounding = {기준통화: {unit, method}}` 이고 단위를 「쇼핑몰 기본」 으로 두면 null 로 저장한다. -->
+<partial description="Time Sale Form - Options">
+  <div data-ref="time_sale_options_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.time_sale.form.section.options</h2>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div data-ref="time_sale_field_exclusive" class="ecommerce:space-y-2">
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
+          <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:mt-0.5" checked="{{_local.form?.exclusive !== false}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 중복 적용 불가 — 켜면 기획전 할인과 겹칠 때 큰 것 하나만 -->
+              <set-state target="local" form.exclusive="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce:flex ecommerce:flex-col">
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.time_sale.form.field.exclusive</span>
+            <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.exclusive</span>
+          </span>
+        </label>
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
+          <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:mt-0.5" checked="{{_local.form?.coupon_blocked === true}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 쿠폰 사용 불가 — 켜면 세일가 상품 줄은 쿠폰 할인 대상에서 빠진다 -->
+              <set-state target="local" form.coupon_blocked="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce:flex ecommerce:flex-col">
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.time_sale.form.field.coupon_blocked</span>
+            <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.coupon_blocked</span>
+          </span>
+        </label>
+        <label class="ecommerce:flex ecommerce:items-start ecommerce:gap-2">
+          <input type="checkbox" :autoBinding="false" class="ecommerce-checkbox ecommerce:mt-0.5" checked="{{_local.form?.notify_enabled === true}}" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 시작 알림 신청 받기 -->
+              <set-state target="local" form.notify_enabled="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce:flex ecommerce:flex-col">
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.time_sale.form.field.notify_enabled</span>
+            <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.notify_enabled</span>
+          </span>
+        </label>
+      </div>
+      <div data-ref="time_sale_field_rounding">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding|currency={{_computed.baseCurrency}}</span>
+        <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-2">
+          <select :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding_unit" class="ecommerce:w-40" value="{{(_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit ?? ''}}" disabled="{{_computed.isReadOnly}}">
+            <option value="">$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_default</option>
+            <option value="0.01">0.01</option>
+            <option value="0.1">0.1</option>
+            <option value="1">1</option>
+            <option value="10">10</option>
+            <option value="100">100</option>
+            <option value="1000">1000</option>
+            <on type="change">
+              <!-- 끝자리 단위 — 비우면 rounding 을 통째로 null 로(쇼핑몰 기준통화 규칙) -->
+              <set-state target="local" form.rounding="{{$event.target.value === '' ? null : { [_computed.baseCurrency]: { unit: $event.target.value, method: (_local.form?.rounding ?? {})[_computed.baseCurrency]?.method ?? 'floor' } }}}" :hasChanges="true"/>
+            </on>
+          </select>
+          <select :autoBinding="false" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.field.rounding_method" class="ecommerce:w-32" value="{{(_local.form?.rounding ?? {})[_computed.baseCurrency]?.method ?? 'floor'}}" disabled="{{_computed.isReadOnly || !(_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit}}">
+            <option value="floor">$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_floor</option>
+            <option value="round">$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_round</option>
+            <option value="ceil">$t:sirsoft-ecommerce.admin.time_sale.form.option.rounding_ceil</option>
+            <on type="change">
+              <!-- 끝자리 방식 — 단위를 고른 뒤에만 바꿀 수 있다 -->
+              <set-state target="local" form.rounding="{{({ [_computed.baseCurrency]: { unit: (_local.form?.rounding ?? {})[_computed.baseCurrency]?.unit ?? '1', method: $event.target.value } })}}" :hasChanges="true"/>
+            </on>
+          </select>
+        </div>
+        <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.rounding</span>
+      </div>
+    </div>
+  </div>
+</partial>

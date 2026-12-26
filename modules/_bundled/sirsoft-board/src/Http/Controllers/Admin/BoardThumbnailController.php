@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use App\Services\ThumbnailAdminService;
 use App\Support\SafeExceptionMessage;
 use Illuminate\Http\JsonResponse;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BoardThumbnailPurgeRequest;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -58,6 +59,9 @@ class BoardThumbnailController extends AdminBaseController
             ]);
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 글 포함 복사로 채워지는 중인 게시판(S17)
+            return $this->error($e->getMessageKey(), 409);
         } catch (\Exception $e) {
             return $this->error('common.error_occurred', 500, ['error' => SafeExceptionMessage::for($e, ['operation' => __METHOD__])]);
         }

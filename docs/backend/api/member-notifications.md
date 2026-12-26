@@ -42,7 +42,7 @@
 | --- | --- | --- | --- | --- | --- |
 | page | query | integer | 아니오 | min 1 | 페이지 번호 |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
-| search_type | query | string | 아니오 | `all`, `recipient`, `subject`, `body` | 검색 대상. **넷 다 실제로 동작합니다** — `recipient` 는 회원 이름·이메일, `subject`/`body` 는 `data` JSON 안의 값 |
+| search_type | query | string | 아니오 | `all`, `recipient`, `subject`, `body` | 검색 대상. **넷 다 실제로 동작합니다** — `recipient` 는 회원 이름·이메일, `subject`/`body` 는 `data` JSON 안의 값. 비밀 링크 값(비밀번호 재설정·개인결제 토큰 등)은 가린 글에서 찾으므로 토큰 일부로는 걸리지 않는다 |
 | search | query | string | 아니오 | max 255 | 검색어 (부분 일치). `%`·`_` 는 글자 그대로 찾습니다(회원 목록 검색과 같은 기준) |
 | read | query | string | 아니오 | `all`, `read`, `unread` | 읽음 상태 필터 |
 | user_id | query | integer | 아니오 | min 1 | 회원 ID 로 한정 |
@@ -79,9 +79,9 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.abilities` + `data
 | member.is_withdrawn | boolean | `false` | 탈퇴 여부 |
 | type | string | `new_order_admin` | 알림 종류 키 (`data.type`, 알림 정의의 type). 없으면 알림 클래스명 |
 | type_label | string | `신규 주문 관리자 알림` | 표시 라벨. 알림 정의에 등록된 종류면 요청 로케일의 정의 이름, 없으면 종류 키 그대로 |
-| subject | string\|null | `다른 제목 2` | 제목 (`data.subject`) |
+| subject | string\|null | `다른 제목 2` | 제목 (`data.subject`). 비밀번호 재설정·개인결제처럼 회원 본인만 써야 하는 링크 값은 가린다 |
 | body_excerpt | string\|null | `엡실론 알림본문 이 든 본문입니다.` | 본문 발췌 (태그 제거 후 120자, 넘으면 `…`). 전문은 싣지 않습니다 |
-| url | string\|null | `/mypage/notifications` | 연결 주소 (`data.click_url`) |
+| url | string\|null | `/mypage/notifications` | 연결 주소 (`data.click_url`). 회원 본인만 써야 하는 링크면 `null` |
 | read_at | string\|null | `2026-09-14 19:22:44` | 읽은 시각 (뷰어 시간대 적용). 안 읽었으면 `null` |
 | is_read | boolean | `true` | 읽음 여부 (화면 배지가 이 값을 읽습니다) |
 | created_at | string | `2026-09-14 20:22:44` | 수신 시각 (뷰어 시간대 적용) |
@@ -211,3 +211,5 @@ Content-Type: application/json
 `notifications` 는 Laravel 표준 테이블이라 인덱스가 `(notifiable_type, notifiable_id)` 하나뿐입니다.
 관리자 목록은 회원을 특정하지 않고 `created_at` 으로 정렬하므로
 `2026_09_14_000002_add_admin_indexes_to_notifications_table` 이 두 인덱스를 더합니다.
+
+

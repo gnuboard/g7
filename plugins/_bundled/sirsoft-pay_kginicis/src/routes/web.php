@@ -70,6 +70,10 @@ Route::withoutMiddleware([ValidateCsrfToken::class])->group(function () {
     Route::match(['get', 'post'], '/payment/mobile/callback', [MobileCallbackController::class, 'handle'])
         ->name('payment.mobile.callback');
 
+    // INIpay PRO: PC·모바일 공통 인증결과(P_NEXT_URL). 승인 뒤 처리는 모바일 콜백과 같다.
+    Route::match(['get', 'post'], '/payment/pro/callback', [MobileCallbackController::class, 'handle'])
+        ->name('payment.pro.callback');
+
     // 에스크로 구매결정 결과 수신 (KG 이니시스 → 사용자 브라우저 POST)
     // 확인창이 발급한 일회용 증표가 경로에 실린 주소만 기록한다(증표 없는 주소는 배포 순간 열려 있던
     // 확인창 호환용 — 기록하지 않고 같은 응답만 준다).

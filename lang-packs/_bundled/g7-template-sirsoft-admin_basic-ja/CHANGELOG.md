@@ -4,6 +4,23 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.2.3] - 2026-12-26
+
+### Added
+
+- 템플릿 상세 창의 「호환성 점검」과 업데이트 뒤 점검 안내 문구(`templates.compat.*`)의 일본어 번역을 추가했습니다.
+- 업데이트 탭의 서명 확인 방식·검증 불가 배지, 실패 화면의 「미서명으로 계속해 다시 시작」·차단 설정 바로가기·「바뀐 것 없음」 안내, 보안 탭의 순수 PHP 서명 확인 안내, 확장 업데이트 미리보기의 패키지 서명 줄(`package_integrity.*`·`settings.core_update.*`·`settings.security.extension_trust.compat_info`·`extension_update.integrity_*`)의 일본어 번역을 추가했습니다.
+- 서명 확인을 설정으로 끈 서버의 차단 안내(`package_integrity.blocked_hint_unverifiable_disabled`)와 설정으로 순수 PHP 확인을 고른 서버의 안내(`settings.security.extension_trust.compat_forced_info`)의 일본어 번역을 추가했습니다.
+- 레이아웃 편집기 「상태」 고르개의 쇼핑몰 환경설정 「개인결제」 탭 상태 이름(`editor.state.tab.personal_payment` 「個人決済タブ」)의 일본어 번역을 추가했습니다.
+- 보호된 언어팩의 잠긴 까닭(`language_packs.messages.protected_hint`)의 일본어 번역을 추가했습니다.
+- 역할 일괄 제거에서 본인의 관리자 역할이 제외된 사유의 일본어 번역을 추가했습니다.
+
+### Changed
+
+- 항목 창의 날짜 제한 「오늘 이후」를 오늘을 뺀다는 뜻이 드러나는 「今日より後」로 바꾸고, 가장 늦은 날에 쓰는 「今日より前」을 추가했습니다.
+- 서명 파일 이름 안내를 `<ZIP이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json` 기준으로 고치고, 업데이트 안내 명령에서 `sudo` 를 뺐습니다. 안내 창의 명령 위 주석(`settings.info.update_guide_cmd_comment`)도 관리자 권한 실행 권장 대신 앱 루트에서 실행한다는 안내로 바꿨습니다.
+
+
 ## [1.2.2] - 2026-12-11
 
 ### Added

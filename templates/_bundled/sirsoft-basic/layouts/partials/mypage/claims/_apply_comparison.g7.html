@@ -74,7 +74,10 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
         </div>
         <!-- row_product_coupon — total_product_coupon_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_product_coupon_discount_amount">
-          <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_product_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400">
+            <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+            <span class="break-keep">$t:claim.apply.comparison.row_product_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-gray-900 dark:text-white">{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_product_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.original_snapshot?.formatted?.total_product_coupon_discount_amount ?? ''}}</span>
           </div>
@@ -84,7 +87,10 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
         </div>
         <!-- row_order_coupon — total_order_coupon_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_order_coupon_discount_amount">
-          <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_order_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400">
+            <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+            <span class="break-keep">$t:claim.apply.comparison.row_order_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-gray-900 dark:text-white">{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_order_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.original_snapshot?.formatted?.total_order_coupon_discount_amount ?? ''}}</span>
           </div>
@@ -92,8 +98,8 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
             <span class="{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_order_coupon_discount_amount ?? 0) !== (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0) ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-gray-900 dark:text-white'}}">{{(_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_order_coupon_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.recalculated_snapshot?.formatted?.total_order_coupon_discount_amount ?? ''}}</span>
           </div>
         </div>
-        <!-- row_code_discount — total_code_discount_amount -->
-        <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_code_discount_amount">
+        <!-- row_code_discount — total_code_discount_amount. 할인코드는 주문서에서 받지 않는다(Q7) — 비교 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다 -->
+        <div data-if="{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 || (_local.claimEstimate?.adjustment?.recalculated_snapshot?.total_code_discount_amount ?? 0) > 0}}" class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="total_code_discount_amount">
           <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_code_discount</span>
           <div class="text-right">
             <span class="text-gray-900 dark:text-white">{{(_local.claimEstimate?.adjustment?.original_snapshot?.total_code_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.original_snapshot?.formatted?.total_code_discount_amount ?? ''}}</span>
@@ -104,7 +110,10 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
         </div>
         <!-- row_shipping_coupon — shipping_discount_amount -->
         <div class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="shipping_discount_amount">
-          <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_shipping_coupon</span>
+          <span class="flex min-w-0 items-center gap-1 text-gray-600 dark:text-gray-400">
+            <icon name="truck" class="shrink-0 text-xs text-orange-600 dark:text-orange-400"/>
+            <span class="break-keep">$t:claim.apply.comparison.row_shipping_coupon</span>
+          </span>
           <div class="text-right">
             <span class="text-gray-900 dark:text-white">{{(_local.claimEstimate?.adjustment?.original_snapshot?.shipping_discount_amount ?? 0) > 0 ? '-' : ''}}{{_local.claimEstimate?.adjustment?.original_snapshot?.formatted?.shipping_discount_amount ?? ''}}</span>
           </div>
@@ -192,10 +201,16 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
         <div data-if="{{(_local.claimEstimate?.adjustment?.original_coupons ?? []).length > 0 || (_local.claimEstimate?.adjustment?.recalculated_coupons ?? []).length > 0}}" class="grid grid-cols-3 gap-x-3 gap-y-1 py-0.5" data-row="coupons">
           <span class="text-gray-600 dark:text-gray-400 break-keep">$t:claim.apply.comparison.row_coupons</span>
           <div class="text-right">
-            <span data-each="coupon in {{_local.claimEstimate?.adjustment?.original_coupons ?? []}}" class="text-gray-900 dark:text-white block break-keep">{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+            <span data-each="coupon in {{_local.claimEstimate?.adjustment?.original_coupons ?? []}}" class="flex items-start gap-1 text-gray-900 dark:text-white">
+              <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+              <span class="min-w-0 break-keep">{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+            </span>
           </div>
           <div class="text-right">
-            <span data-each="coupon in {{_local.claimEstimate?.adjustment?.recalculated_coupons ?? []}}" class="text-gray-900 dark:text-white block break-keep">{{coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+            <span data-each="coupon in {{_local.claimEstimate?.adjustment?.recalculated_coupons ?? []}}" class="flex items-start gap-1 text-gray-900 dark:text-white">
+              <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+              <span class="min-w-0 break-keep">{{raw:coupon.name ?? ''}} {{coupon.discount_amount_formatted ?? ''}}</span>
+            </span>
           </div>
         </div>
         <!-- row_substituted — 교환만. 치환 근거 행(상품별 old→new). 서버 substituted_items 를 그대로 옮긴다. -->
@@ -209,7 +224,7 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
       </div>
       <!-- 환불 불가 (P3-①) — 재계산 환불액이 0원 아래로 내려가는 조합. 미리보기 거절 블록과 같은 마크업. -->
       <div data-if="{{_local.claimEstimate?.adjustment?.cancel_blocked === true}}" class="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800" data-testid="claim-comparison-blocked">
-        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
+        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
         <div class="min-w-0">
           <p class="text-sm text-red-700 dark:text-red-300">{{_local.claimEstimate?.adjustment?.cancel_blocked_reason ?? ''}}</p>
           <p class="text-xs text-red-700 dark:text-red-400 mt-1">$t:claim.apply.comparison.blocked_hint</p>
@@ -270,7 +285,10 @@ P3-① — adjustment.cancel_blocked 면 사유 + 안내를 이 자리에 남기
         <div data-if="{{(_local.claimEstimate?.adjustment?.restored_coupons ?? []).length > 0}}" class="pt-2 border-t border-gray-200 dark:border-gray-700" data-testid="claim-comparison-restored-coupons">
           <span class="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1 break-keep">$t:claim.apply.comparison.restored_coupons_title</span>
           <div data-each="coupon in {{_local.claimEstimate?.adjustment?.restored_coupons ?? []}}" class="flex justify-between gap-2 text-xs py-0.5">
-            <span class="text-gray-600 dark:text-gray-400 break-keep">{{coupon.coupon_name ?? ''}}</span>
+            <span class="flex min-w-0 items-start gap-1 text-gray-600 dark:text-gray-400">
+              <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+              <span class="min-w-0 break-keep">{{raw:coupon.coupon_name ?? ''}}</span>
+            </span>
             <span class="text-gray-700 dark:text-gray-300 whitespace-nowrap">{{coupon.discount_amount_formatted ?? ''}}</span>
           </div>
           <p class="text-xs text-muted mt-1">$t:claim.apply.comparison.restored_coupons_notice</p>

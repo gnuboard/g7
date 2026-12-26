@@ -181,6 +181,9 @@ class UserAddressService
         if (! empty($data['is_default']) && $data['is_default']) {
             $this->addressRepository->setDefault($userId, $addressId);
             unset($data['is_default']);
+        } elseif ($address->is_default) {
+            // 지금 기본인 배송지의 기본 표시는 다른 배송지를 기본으로 정할 때만 옮겨 간다 — 그냥 끄면 기본 배송지가 하나도 없게 된다
+            unset($data['is_default']);
         }
 
         $updated = $this->addressRepository->update($address, $data);

@@ -6,6 +6,8 @@ use App\Enums\SitemapChangeFreq;
 use App\Seo\AbstractSitemapContributor;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
@@ -100,6 +102,63 @@ class EcommerceSitemapContributor extends AbstractSitemapContributor
                     'resource_id' => (string) $category->id,
                 ];
             }
+        }
+
+        // 켜진 라벨의 상품 목록 — 「라벨 상품 목록」 토글 OFF 시 제외
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_label', true)) {
+            foreach (app(ProductLabelRepositoryInterface::class)->streamActiveForSitemap() as $label) {
+                yield [
+                    'url' => EcommerceScreenUrl::label((string) $label->slug),
+                    'lastmod' => $label->updated_at?->toW3cString(),
+                    'changefreq' => SitemapChangeFreq::Weekly->value,
+                    'priority' => 0.6,
+                    'resource_type' => 'product_label',
+                    'resource_id' => (string) $label->id,
+                ];
+            }
+        }
+
+        // 기획전 목록과 보이는 기획전 상세 — 「기획전」 토글 OFF 시 제외
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_exhibition', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::exhibitions(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.6,
+                'resource_type' => 'exhibitions',
+                'resource_id' => null,
+            ];
+            foreach (app(ExhibitionRepositoryInterface::class)->streamPublicForSitemap() as $exhibition) {
+                yield [
+                    'url' => EcommerceScreenUrl::exhibition((string) $exhibition->slug),
+                    'lastmod' => $exhibition->updated_at?->toW3cString(),
+                    'changefreq' => SitemapChangeFreq::Weekly->value,
+                    'priority' => 0.6,
+                    'resource_type' => 'exhibition',
+                    'resource_id' => (string) $exhibition->id,
+                ];
+            }
+        }
+
+        // 타임세일 목록 — 화면(`shop/time_sales`)의 SEO 제공과 같은 「상품 상세」 토글을 따른다
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_product_detail', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::timeSales(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.6,
+                'resource_type' => 'time_sales',
+                'resource_id' => null,
+            ];
+        }
+
+        // 쿠폰존 — 「상품 목록」 토글 OFF 시 제외
+        if ((bool) g7_module_settings('sirsoft-ecommerce', 'seo.seo_shop_index', true)) {
+            yield [
+                'url' => EcommerceScreenUrl::couponZone(),
+                'changefreq' => SitemapChangeFreq::Daily->value,
+                'priority' => 0.5,
+                'resource_type' => 'coupon_zone',
+                'resource_id' => null,
+            ];
         }
 
         // 개별 상품 페이지 (전시 상태가 '전시'인 상품만) — 토글 OFF 시 제외

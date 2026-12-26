@@ -59,7 +59,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-info",
-                        "className": "text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0"
+                        "className": "text-base text-indigo-600 dark:text-indigo-400 flex-shrink-0 mt-0.5"
                     }
                 },
                 {
@@ -158,7 +158,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                            "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -177,7 +177,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-900 dark:text-white break-all"
                                     },
-                                    "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                    "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -218,7 +218,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },
@@ -249,7 +249,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.product_option_name ? ' (' + row.product_option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },
@@ -303,7 +303,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white text-right"
                             },
-                            "text": "({{claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.zipcode ?? ''}}) {{claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.address1 ?? ''}} {{claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.address2 ?? ''}}"
+                            "text": "({{raw:claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.zipcode ?? ''}}) {{raw:claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.address1 ?? ''}} {{raw:claim.data?.claim?.return_addresses?.[0]?.address_snapshot?.address2 ?? ''}}"
                         }
                     ]
                 },
@@ -348,7 +348,7 @@
                                             "props": {
                                                 "className": "text-sm text-gray-900 dark:text-white text-right"
                                             },
-                                            "text": "({{address.address_snapshot?.zipcode ?? ''}}) {{address.address_snapshot?.address1 ?? ''}} {{address.address_snapshot?.address2 ?? ''}}"
+                                            "text": "({{raw:address.address_snapshot?.zipcode ?? ''}}) {{raw:address.address_snapshot?.address1 ?? ''}} {{raw:address.address_snapshot?.address2 ?? ''}}"
                                         }
                                     ]
                                 },
@@ -358,7 +358,7 @@
                                     "props": {
                                         "className": "text-xs text-muted text-right break-words"
                                     },
-                                    "text": "{{(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
+                                    "text": "{{raw:(claim.data?.claim?.items ?? []).filter(i => (address.claim_item_ids ?? []).includes(i.id)).map(i => i.product_name).join(', ')}}"
                                 }
                             ]
                         }
@@ -416,7 +416,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white"
                             },
-                            "text": "{{claim.data?.claim?.redelivery_address_snapshot?.recipient_name ?? ''}} / {{claim.data?.claim?.redelivery_address_snapshot?.phone ?? ''}}"
+                            "text": "{{raw:(claim.data?.claim?.redelivery_address_snapshot?.recipient_name ?? '') + ' / ' + (claim.data?.claim?.redelivery_address_snapshot?.phone ?? '')}}"
                         },
                         {
                             "comment": "해외 재발송지는 도시·주를 따로 담는다 — 뒤에 붙여야 주소가 완결된다(S2-D8). 국내 스냅샷은 두 칸이 비어 종전 모양 그대로다.",
@@ -425,7 +425,7 @@
                             "props": {
                                 "className": "text-sm text-gray-600 dark:text-gray-400"
                             },
-                            "text": "({{claim.data?.claim?.redelivery_address_snapshot?.zipcode ?? ''}}) {{[claim.data?.claim?.redelivery_address_snapshot?.address1, claim.data?.claim?.redelivery_address_snapshot?.address2].filter(Boolean).join(' ') + [claim.data?.claim?.redelivery_address_snapshot?.city, claim.data?.claim?.redelivery_address_snapshot?.state].filter(Boolean).map(part => ', ' + part).join('')}}"
+                            "text": "({{raw:claim.data?.claim?.redelivery_address_snapshot?.zipcode ?? ''}}) {{raw:[claim.data?.claim?.redelivery_address_snapshot?.address1, claim.data?.claim?.redelivery_address_snapshot?.address2].filter(Boolean).join(' ') + [claim.data?.claim?.redelivery_address_snapshot?.city, claim.data?.claim?.redelivery_address_snapshot?.state].filter(Boolean).map(part => ', ' + part).join('')}}"
                         }
                     ]
                 },
@@ -470,7 +470,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                            "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -489,7 +489,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-900 dark:text-white break-all"
                                     },
-                                    "text": "{{group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
+                                    "text": "{{raw:group.carrier_name ?? ''}} {{group.tracking_number ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -530,7 +530,7 @@
                             "props": {
                                 "className": "text-xs text-gray-600 dark:text-gray-400 break-words"
                             },
-                            "text": "{{row.product_name ?? ''}}{{row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
+                            "text": "{{raw:row.product_name ?? ''}}{{raw:row.option_name ? ' (' + row.option_name + ')' : ''}} × {{row.quantity ?? 0}}"
                         }
                     ]
                 },

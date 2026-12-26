@@ -114,7 +114,7 @@ return new class extends Migration
      * @param  string  $table  자식 테이블
      * @param  string  $column  컬럼
      * @param  string  $parent  부모 테이블
-     * @param  string  $name  외래키 이름
+     * @param  string  $name  외래키 이름 (프리픽스 제외)
      * @return void 반환값 없음
      */
     private function addForeign(string $table, string $column, string $parent, string $name): void
@@ -122,14 +122,17 @@ return new class extends Migration
         if (! Schema::hasTable($table) || ! Schema::hasTable($parent)) {
             return;
         }
+        // 외래키 이름은 데이터베이스 전체에서 유일하다 — DB 접두사를 붙여, 같은 DB 에 다른 접두사로 설치한 사이트와 겹치지 않게 한다.
+        // 접두사 없이 만든 이전 설치본의 이름도 이미 있는 것으로 본다.
+        $names = [DB::getTablePrefix().$name, $name];
         foreach (Schema::getForeignKeys($table) as $fk) {
-            if (($fk['name'] ?? null) === $name) {
+            if (in_array($fk['name'] ?? null, $names, true)) {
                 return;
             }
         }
 
         Schema::table($table, function (Blueprint $blueprint) use ($column, $parent, $name) {
-            $blueprint->foreign($column, $name)->references('id')->on($parent)->cascadeOnDelete();
+            $blueprint->foreign($column, DB::getTablePrefix().$name)->references('id')->on($parent)->cascadeOnDelete();
         });
     }
 

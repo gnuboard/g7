@@ -22,7 +22,7 @@
               <set-state target="local" :showCurrencyDropdown="false"/>
             </sequence>
           </on>
-          <span class="text-base">{{currency.flag}}</span>
+          <span data-if="{{!!currency.flag_code}}" class="{{'fi fi-' + currency.flag_code + ' flex-shrink-0'}}"/>
           <span class="flex-1">
             <span class="font-medium">{{currency.code}}</span>
             <span class="text-gray-600 dark:text-gray-300 ml-1">({{currency.symbol}})</span>

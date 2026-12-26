@@ -1,0 +1,48 @@
+feature: 봇 화면 — 식 하나의 계산 오류를 그 값에만 가둔다 (공개 #168)
+
+description: |
+  봇 화면(검색 봇에게 PHP 가 만들어 주는 HTML)의 식 하나가 계산 중 오류를 내도 그 값만 비고 나머지 화면은 정상으로
+  나간다(코어 7.2.3). 경계는 호출부마다 두지 않고 평가기의 공개 진입점 한 곳 — `evaluate()` 의 바인딩 하나,
+  `evaluateRaw()` 의 단일 바인딩, 번역 패스 — 에 둔다. 잡으면 문자열 경로는 `''`, 값 경로는 null 로 두고 진단 한 건을
+  쌓는다(요청 단위 수집기 `ExpressionDiagnostics`). 같은 자리·같은 식은 한 번만 쌓고 서버 로그에
+  `warning('[SEO] Expression evaluation failed', {layout, source, expression, error, exception_class})` 를 남긴다.
+
+  자리 이름표(source)는 식을 계산하는 쪽이 건다: `computed.{키}`, `vars.{이름}`, `title`·`description`·`keywords`,
+  `og.{키}`, `twitter.{키}`, `structured_data.{점 경로}`, `init.{키}`, `data_sources.{id}.{endpoint|params.키|if}`.
+  본문 부품은 이름표를 걸지 않는다(식만 남는다).
+
+  종전: 예외가 `computed` 에서만 잡혔다. `meta.seo` 의 변수·구조화 데이터에서 나면 편집기 봇 미리보기는 HTTP 500,
+  실제 봇 요청은 SeoMiddleware 가 잡아 봇 화면 전체를 포기했다. 본문 부품에서 나면 SeoRenderer 가 잡아 본문 전체를 비웠다.
+
+  페이지 단위 그물(SeoMiddleware)과 본문 렌더 그물(SeoRenderer)은 평가기 밖의 예외를 위해 그대로 둔다 — 식 계산
+  오류는 그 그물까지 가지 않는다.
+
+axes:
+  case:
+    - string_path_binding
+    - value_path_binding
+    - diagnostic_record
+    - source_scope
+    - diagnostic_log
+    - meta_vars
+    - structured_data
+    - computed
+    - init_state
+    - body_text
+    - data_source_params
+
+effects:
+  - failing_binding_renders_empty_string              # 문자열 경로: 실패한 바인딩만 빈 글자, 앞뒤 글자·다른 바인딩은 그대로
+  - failing_binding_returns_null                      # 값 경로: 실패한 단일 바인딩은 null
+  - diagnostic_recorded_once_per_source_and_expression  # 진단 {source, expression, message, exception_class} — 같은 자리·식은 한 번, 꺼내면 비워짐
+  - source_label_restored_after_scope                 # withSource() 가 끝나면(중첩·예외 포함) 이전 이름표로 되돌아간다
+  - diagnostic_logged_as_warning                      # 진단마다 서버 로그 warning 한 번(레이아웃·자리·식·오류·예외 이름)
+  - failing_expression_keeps_rest_of_bot_page         # 변수·구조화 데이터·computed·초기 상태·본문·데이터소스 인자 어디서 실패해도 그 값만 비고 제목·본문은 나간다
+
+test_files:
+  - tests/Unit/Seo/ExpressionEvaluationErrorContainmentTest.php
+  - tests/Feature/Seo/SeoErrorContainmentRenderTest.php
+
+notes: |
+  실패하는 식은 `'a'.repeat(-1)` 이다 — 브라우저도 RangeError 를 내므로 두 화면 모두 그 값이 비는 「계산할 수 없는 식」의 대표다.
+  개발 사이트는 LOG_LEVEL=error 라 warning 로그를 파일로 실측할 수 없다 — 로그는 Log::spy 단언과 편집기 봇 미리보기의 경고 줄로 확인한다.

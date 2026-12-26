@@ -12,7 +12,7 @@
  *
  * | 차이 | 까닭 |
  * | --- | --- |
- * | 화면 문맥(computed memberFieldCtx)의 오류, 비활성, 폼 이름이 창의 전역 상태 이름으로 바뀜 | 확장 조각은 computed 를 선언하지 못하고, 모달은 화면 지역 상태의 낡은 값을 본다 |
+ * | 화면 문맥(computed memberFieldCtx)의 오류, 비활성, 폼 이름, 중복 확인·약관 링크 가용 여부가 창의 전역 상태 이름으로 바뀜 | 확장 조각은 computed 를 선언하지 못하고, 모달은 화면 지역 상태의 낡은 값을 본다 |
  * | 노드 id 와 오류 줄 id 에 창의 접두(social_, sso_)가 붙음 | 가입 화면 본문의 같은 칸과 DOM id 가 겹치지 않게 |
  * | 주소 검색 단추 자리(확장점 address_search_slot)가 없음 | 검색 단추는 고른 주소를 화면 지역 상태에 쓰는데 창의 폼 값은 전역 상태다 |
  * | 주소 칸의 읽기 전용이 잠금만 따름(우편번호 플러그인 조건 없음) | 검색 단추가 없으니 직접 적어야 한다 |
@@ -43,6 +43,9 @@ interface OverrideCase {
 
 /** 실시간 중복 확인 결과를 두는 창 전역 상태(7.2.2) — 공용 조각은 화면 문맥 `memberFieldCtx.availability` 로 읽고 지역 상태에 쓴다 */
 const MODAL_AVAILABILITY = '_global.memberFieldAvailability';
+
+/** 약관 링크 페이지 가용 여부를 두는 창 전역 상태 — 공용 조각은 화면 문맥 `memberFieldCtx.linkAvailability` 로 읽는다 */
+const MODAL_LINK_AVAILABILITY = '_global.memberFieldLinkAvailability';
 
 const CASES: OverrideCase[] = [
   { label: '소셜 가입 창', fragment: socialOverride as Node, prefix: 'social_', errors: '_global.socialLoginErrors', busy: '_global.socialLoginBusy', formKey: '_global.socialLoginFieldForm' },
@@ -77,6 +80,7 @@ function expectedGroup(testCase: OverrideCase): Node {
     return text
       .split("($computed.memberFieldCtx?.formKey ?? 'form')").join(`'${testCase.formKey}'`)
       .split("$computed.memberFieldCtx?.formKey ?? 'form'").join(`'${testCase.formKey}'`)
+      .split('$computed.memberFieldCtx?.linkAvailability').join(MODAL_LINK_AVAILABILITY)
       .split('$computed.memberFieldCtx?.availability').join(MODAL_AVAILABILITY)
       .split('_local.memberFieldAvailability').join(MODAL_AVAILABILITY)
       .split('(_local.memberFieldAvailability)').join('(' + MODAL_AVAILABILITY + ')')

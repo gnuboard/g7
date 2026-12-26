@@ -1,0 +1,64 @@
+<!-- 글 추가 항목 삭제 확인 창. 게시판 수정 화면 「추가 항목」 구역의 행 [삭제]가 연다.
+  항목을 지우면 글에 입력된 그 항목의 값도 함께 지워지고 되돌릴 수 없다. 여는 쪽이 값이 든 글 수를 받아 넣고, 받는 동안에는 삭제 단추를 잠근다.
+  기본 정렬로 쓰는 항목이면 지운 뒤 작성일순으로 바뀐다는 것을 알린다(서버가 게시판 설정을 되돌리고, 화면의 폼 값은 표를 다시 받을 때 맞춘다).
+  상태는 전역 한 객체(`_global.postFieldDelete`)에 있다 — 등록된 창은 화면의 `_local` 을 보지 못한다. -->
+<partial description="게시판 글 추가 항목 삭제 확인 창" editor_label="$t:sirsoft-board.admin.form.post_fields.delete.title">
+  <modal data-type="composite" data-ref="post_field_delete_modal" title="$t:sirsoft-board.admin.form.post_fields.delete.title" size="sm" :closeOnOverlayClick="false">
+    <div class="board:space-y-3">
+      <p data-testid="post-field-delete-message" class="board-text-body board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.delete.message|name={{_global.postFieldDelete?.label ?? ''}}</p>
+      <div data-ref="post_field_delete_loading" data-if="{{_global.postFieldDelete?.loading === true}}" role="status" class="board-flex-center board:gap-2 board-text-tertiary">
+        <icon name="spinner" class="board-spinner-sm board:text-base"/>
+        <span>$t:common.loading</span>
+      </div>
+      <div data-ref="post_field_delete_warning" data-if="{{_global.postFieldDelete?.loading !== true}}" role="alert" class="board-alert-danger board:items-start">
+        <icon name="triangle-exclamation" class="board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:self-start board:mt-[3px]"/>
+        <div class="board:min-w-0 board:space-y-1">
+          <p data-testid="post-field-delete-values" class="board-text-error-soft board:break-words board-break-words">{{_global.postFieldDelete?.loadFailed === true ? $t('sirsoft-board.admin.form.post_fields.delete.values_unknown') : (Number(_global.postFieldDelete?.values_count ?? 0) &gt; 0 ? $t('sirsoft-board.admin.form.post_fields.delete.values_warning', { count: Number(_global.postFieldDelete?.values_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.delete.no_values_warning'))}}</p>
+          <p data-testid="post-field-delete-sort" data-if="{{_global.postFieldDelete?.usedForSort === true}}" class="board-text-error-soft board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.delete.sort_warning</p>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <button type="button" data-testid="post-field-delete-cancel" class="board-btn board-btn-secondary" disabled="{{_global.postFieldDelete?.isDeleting === true}}">
+        <on type="click">
+          <close-modal target="post_field_delete_modal"/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button type="button" data-testid="post-field-delete-submit" class="board-btn board-btn-danger" disabled="{{_global.postFieldDelete?.loading === true || _global.postFieldDelete?.isDeleting === true}}">
+        <on type="click">
+          <!-- 삭제 실행. 대상과 정의 버전은 여는 쪽이 전역에 담아 준 값이다(버전은 쿼리로 싣는다). 성공하면 창을 닫고 표를 다시 받는다.
+               다른 관리자가 먼저 바꿨으면(409 fields_changed) 지우지 않고 알린 뒤 창을 닫고 표를 다시 받는다. 그 밖의 실패는 서버 문구를 알리고 창을 그대로 둔다. -->
+          <sequence>
+            <set-state target="global" :postFieldDelete.isDeleting="true"/>
+            <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _global.postFieldDelete?.set + '/fields/' + _global.postFieldDelete?.id + '?fields_version=' + (_global.postFieldDelete?.fieldsVersion ?? '')}}" method="DELETE">
+              <success>
+                <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.delete.success"/>
+                <close-modal target="post_field_delete_modal"/>
+                <set-state target="global" :postFieldDelete="null"/>
+                <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                <refetch-data-source dataSourceId="post_field_defs"/>
+              </success>
+              <fail>
+                <conditions>
+                  <when if="{{error.error_code === 'fields_changed'}}">
+                    <toast type="error" message="$t:sirsoft-board.admin.form.post_fields.changed_by_other"/>
+                    <close-modal target="post_field_delete_modal"/>
+                    <set-state target="global" :postFieldDelete="null"/>
+                    <refetch-data-source dataSourceId="post_field_defs"/>
+                  </when>
+                  <else>
+                    <set-state target="global" :postFieldDelete.isDeleting="false"/>
+                    <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.post_fields.delete.failed'}}"/>
+                  </else>
+                </conditions>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.postFieldDelete?.isDeleting === true}}" name="spinner" class="board-spinner-sm"/>
+        <span>$t:sirsoft-board.common.delete</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

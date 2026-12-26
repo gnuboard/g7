@@ -6,7 +6,9 @@
  * dirty(저장 전) 설정 + 샘플 데이터 기준이며 SEO 캐시를 우회한다(엔드포인트).
  *
  *  - POST `/api/admin/templates/{id}/editor/seo-bot-preview` (Bearer)
- *    body { layout, url, locale, seed_context, route_params, layout_name? } → { data:{ identifier, enabled, html } }
+ *    body { layout, url, locale, seed_context, route_params, layout_name? } → { data:{ identifier, enabled, html, warnings } }
+ *  - `warnings` 는 계산하지 못한 식 목록 `[{source, expression, message}]`(코어 7.2.3). 있으면 미리보기 아래 경고 줄로 그린다 —
+ *    미리보기는 그대로 나가고 그 값만 봇 화면에서 비어 나간다는 안내다. 요청이 실패하면 그리지 않는다.
  *  - `layout_name` 은 편집 중인 라우트의 레이아웃 전체 이름(`{확장식별자}.{레이아웃}`). 서버가 이 이름으로
  *    모듈·플러그인 식별자를 채워 운영 봇 응답과 같은 기준으로 렌더한다(engine-v1.84.0, 공개#154).
  *  - enabled=false 또는 toggle off → html=null → "이 화면은 검색엔진에 노출 안 됨" 안내.
@@ -21,11 +23,47 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { withBasePrefix } from '../../../../support/assetUrl';
 import { buildAuthHeaders } from '../../utils/authToken';
 
+/**
+ * 계산하지 못한 식 경고 한 줄(서버 data.warnings[]) — 미리보기는 그대로 나가고 그 값만 비었다(코어 7.2.3).
+ *
+ * `source` 는 자리 이름표(`structured_data.name`·`vars.site_name`·`og.title` …), 없으면 null.
+ *
+ * @since engine-v1.100.2
+ */
+export interface SeoBotPreviewWarning {
+  source: string | null;
+  expression: string;
+  message: string;
+}
+
 /** 봇 미리보기 응답(서버 data) */
 export interface SeoBotPreviewResponse {
   identifier?: string;
   enabled: boolean;
   html: string | null;
+  /** 계산하지 못한 식 — 옛 서버는 이 키를 보내지 않는다(없으면 경고 없음) */
+  warnings?: SeoBotPreviewWarning[];
+}
+
+/** 이름표 앞 조각 중 편집기 문구로 바꿔 보여 주는 것 — 그 밖은 원문 그대로 */
+const WARNING_SOURCE_LABELS = ['title', 'description', 'keywords', 'og', 'twitter', 'structured_data', 'vars'] as const;
+
+/**
+ * 경고 줄의 자리 이름표를 사람이 읽는 꼴로 바꾼다 — 앞 조각(`structured_data`)은 편집기 문구, 뒤 조각(키 이름)은 그대로.
+ *
+ * @param source 자리 이름표 (예: `structured_data.offers.price`)
+ * @param t 다국어 해석 함수
+ * @return 표시 글자 (예: `구조화 데이터 offers.price`)
+ * @since engine-v1.100.2
+ */
+export function formatWarningSource(source: string, t: (key: string) => string): string {
+  const dot = source.indexOf('.');
+  const head = dot === -1 ? source : source.slice(0, dot);
+  const rest = dot === -1 ? '' : source.slice(dot + 1);
+  if (!(WARNING_SOURCE_LABELS as readonly string[]).includes(head)) return source;
+  const label = t(`layout_editor.page_settings.seo.bot_preview_warning_source.${head}`);
+
+  return rest ? `${label} ${rest}` : label;
 }
 
 export interface SeoBotPreviewPanelProps {
@@ -152,6 +190,8 @@ export function SeoBotPreviewPanel({
 
   const html = result?.html ?? null;
   const enabled = result?.enabled ?? true;
+  // 요청이 실패하면 경고 목록은 그리지 않는다 — 앞 응답의 경고가 실패 문구와 함께 남지 않게(기존 빨간 문구만)
+  const warnings = !error && Array.isArray(result?.warnings) ? (result?.warnings as SeoBotPreviewWarning[]) : [];
 
   return (
     <div data-testid={testidPrefix} style={wrap}>
@@ -194,6 +234,23 @@ export function SeoBotPreviewPanel({
             </div>
           )}
 
+          {/* 계산하지 못한 식 — 미리보기 아래 경고 줄(코어 7.2.3). 자리 이름표 앞 조각은 편집기 문구, 식은 <code> */}
+          {warnings.length > 0 ? (
+            <div data-testid={`${testidPrefix}-warnings`} role="status" style={warnBox}>
+              <p data-testid={`${testidPrefix}-warnings-title`} style={warnTitle}>
+                ⚠ {t('layout_editor.page_settings.seo.bot_preview_warnings_title', { count: warnings.length })}
+              </p>
+              <ul style={warnList}>
+                {warnings.map((w, i) => (
+                  <li key={`${w.source ?? ''}|${w.expression}|${i}`} data-testid={`${testidPrefix}-warning-${i}`} title={w.message} style={warnItem}>
+                    {w.source ? <span style={warnSource}>{formatWarningSource(w.source, t)}</span> : null}
+                    <code style={warnCode}>{w.expression}</code>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           <p data-testid={`${testidPrefix}-sample-note`} style={sampleNote}>
             ⓘ {t('layout_editor.page_settings.seo.bot_preview_sample_note')}
           </p>
@@ -214,3 +271,11 @@ const bodyBox: React.CSSProperties = { border: '1px solid #e2e8f0', borderRadius
 const codePre: React.CSSProperties = { margin: 0, padding: 12, fontSize: 11, lineHeight: 1.5, color: '#d1fae5', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word', maxHeight: 360, overflow: 'auto' };
 const mutedNote: React.CSSProperties = { margin: 0, padding: 12, fontSize: 12, color: '#94a3b8' };
 const sampleNote: React.CSSProperties = { margin: '8px 0 0', fontSize: 11, color: '#94a3b8' };
+// 경고 톤 — 편집기의 amber 계열(AccessErrorPanel·ComponentPalette 와 같은 값). 오류 문구(빨강)와 구분한다.
+// 줄이 많으면 상자 안에서 스크롤하고, 긴 식은 줄을 바꾼다(가로 넘침 0).
+const warnBox: React.CSSProperties = { marginTop: 8, border: '1px solid #fde68a', borderRadius: 8, background: '#fffbeb', padding: '8px 10px', maxHeight: 220, overflowY: 'auto', overflowX: 'hidden' };
+const warnTitle: React.CSSProperties = { margin: 0, fontSize: 12, fontWeight: 600, color: '#92400e' };
+const warnList: React.CSSProperties = { margin: '6px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 };
+const warnItem: React.CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, fontSize: 12, color: '#78350f', minWidth: 0 };
+const warnSource: React.CSSProperties = { fontWeight: 600, whiteSpace: 'nowrap' };
+const warnCode: React.CSSProperties = { fontFamily: 'monospace', fontSize: 11, background: '#fef3c7', borderRadius: 4, padding: '1px 4px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word', minWidth: 0, maxWidth: '100%' };

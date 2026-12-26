@@ -254,15 +254,21 @@ class BoardSitemapLifecycleTest extends BoardTestCase
         $boardId = (string) $this->board->id;
         $this->assertSame(1, $this->rowCount('board', $boardId), '전제 — 게시판 주소가 색인돼 있다.');
 
-        // 일괄 적용이 부르는 모양(선택한 키만) — 게시판 수정 훅(board.after_update)은 나지 않는다
+        // 일괄 적용이 부르는 모양(선택한 키만) — 게시판 수정 훅(board.after_update)은 나지 않는다.
+        // 1.3.3 — 게시판 주소는 목록 보기(posts.list), 글 주소는 글 읽기(posts.read)를 따른다. 읽기만 빼면 게시판 주소는 남고 글 주소만 빠진다
         $service->updateBoardPermissions($this->board->fresh(), ['posts.read' => ['roles' => ['admin', 'user']]], ['posts.read']);
 
-        $this->assertSame(0, $this->rowCount('board', $boardId), '비회원 읽기를 빼면 게시판 주소도 색인에서 빠져야 한다.');
-        $this->assertSame([], $this->indexedPostIds($this->board));
+        $this->assertSame(1, $this->rowCount('board', $boardId), '목록 보기가 남으면 게시판 주소는 남는다(1.3.3).');
+        $this->assertSame([], $this->indexedPostIds($this->board), '비회원 읽기를 빼면 글 주소는 빠진다.');
 
+        $service->updateBoardPermissions($this->board->fresh(), ['posts.list' => ['roles' => ['admin', 'user']]], ['posts.list']);
+
+        $this->assertSame(0, $this->rowCount('board', $boardId), '비회원 목록 보기까지 빼면 게시판 주소도 색인에서 빠져야 한다.');
+
+        $service->updateBoardPermissions($this->board->fresh(), ['posts.list' => ['roles' => ['admin', 'user', 'guest']]], ['posts.list']);
         $service->updateBoardPermissions($this->board->fresh(), ['posts.read' => ['roles' => ['admin', 'user', 'guest']]], ['posts.read']);
 
-        $this->assertSame(1, $this->rowCount('board', $boardId), '비회원 읽기를 다시 주면 게시판 주소가 돌아와야 한다.');
+        $this->assertSame(1, $this->rowCount('board', $boardId), '비회원 목록 보기를 다시 주면 게시판 주소가 돌아와야 한다.');
     }
 
     /**
@@ -500,7 +506,8 @@ class BoardSitemapLifecycleTest extends BoardTestCase
         foreach (app(BoardSitemapContributor::class)->getUrlsLazy() as $entry) {
             $url = (string) ($entry['url'] ?? '');
             if (str_starts_with($url, '/board/'.$this->getTestBoardSlug())) {
-                $locs[] = url($url);
+                // 색인이 쓰는 것과 같은 사이트 주소(app.url)로 만든다 — url() 은 앞 시험이 남긴 요청 주소를 따른다
+                $locs[] = ScreenUrl::toAbsolute($url);
             }
         }
         sort($locs);

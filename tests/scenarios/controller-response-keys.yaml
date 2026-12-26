@@ -1,0 +1,14 @@
+feature: 코어 컨트롤러의 응답 문구 키가 번역 파일에 있다 (7.2.3)
+
+description: |
+  응답 헬퍼에 넘긴 키가 번역 파일에 없으면 키 이름이 응답과 화면 안내에 그대로 나간다. 코어 컨트롤러 전체의 키를 한국어·영어
+  원본과 일본어 번들 언어팩에서 대조한다.
+
+axes:
+  surface: [core_controller]
+
+effects:
+  - controller_response_keys_exist_in_ko_en_ja
+
+test_files:
+  - tests/Unit/Lang/ControllerResponseKeyExistsTest.php

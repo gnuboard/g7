@@ -7,7 +7,7 @@
 
 import type { ActionContext } from '../types';
 import { localizedText } from '../utils/localizedText';
-import { convertCurrencyPrice, sumActiveOptionStock } from './productOptionHandlers';
+import { convertCurrencyPrice, resolveDefaultOptionStock, sumActiveOptionStock } from './productOptionHandlers';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Option')) ?? {
@@ -483,11 +483,11 @@ export function generateOptionsHandler(
         return;
     }
 
-    // 신규 등록 모드(params.isCreate)에서는 옵션 행 재고 기본값을 1로 채워 입력 수고를 던다.
+    // 신규 등록 모드(params.isCreate)에서는 옵션 행 재고 기본값을 채워 입력 수고를 던다(대표 분류의 기본 재고, 없으면 1).
     // 수정 모드에서는 기존 동작(0)을 유지한다. 등록/수정 구분은 레이아웃이 route.itemCode 로
     // 판정해 params.isCreate 로 전달한다.
     const isCreate = _action.params?.isCreate === true || _action.params?.isCreate === 'true';
-    const defaultStockQuantity = isCreate ? 1 : 0;
+    const defaultStockQuantity = resolveDefaultOptionStock(isCreate, state.form);
 
     // 상품의 정가/판매가 읽기
     const productListPrice = parseFloat(String(state.form?.list_price)) || 0;

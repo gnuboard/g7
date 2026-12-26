@@ -56,8 +56,10 @@ axes:
     - board_routes_have_no_unledgered_scope_gap
     - board_ledger_enforcers_exist_and_check_scope
     - board_ledger_listener_registered
+    - board_relocate_routes_are_ledgered
     - board_manage_permission_never_checked_without_board_scope
     - read_secret_hold_only_check_confined_to_allowlist
+    - board_list_and_read_ledger_split
     - admin_scrap_index_filtered_by_scope
     - admin_scrap_destroy_out_of_scope_forbidden
     - admin_scrap_destroy_in_scope_allowed
@@ -117,8 +119,10 @@ effects:
   - board_routes_have_no_unledgered_scope_gap
   - board_ledger_enforcers_exist_and_check_scope
   - board_ledger_listener_registered
+  - board_relocate_routes_are_ledgered
   - board_manage_permission_never_checked_without_board_scope
   - read_secret_hold_only_check_confined_to_allowlist
+  - board_list_and_read_ledger_split
   # 4. 신고 관리 — 범위 없음
   - report_scope_meta_not_declared
   - report_read_paths_ignore_legacy_scope

@@ -14,6 +14,8 @@
     "processing": "カートに商品を追加中です…",
     "partial_title": "一部の商品を追加しました",
     "partial_message": "以下の商品はカートに追加できませんでした。その他は正常に追加されました。",
+    "none_title": "カートに追加できませんでした",
+    "none_message": "以下の商品は現在カートに追加できません。",
     "go_cart": "カートへ移動",
     "back_to_orders": "注文履歴に戻る",
     "error_title": "再注文に失敗しました",
@@ -143,7 +145,9 @@
     "admin_delete_modal_message_pending": "未回答のお問い合わせを削除します。作成者のお問い合わせが永久削除され、復元できません。",
     "admin_delete_modal_message_answered": "回答が完了したお問い合わせを削除します。お問い合わせと回答が一緒に永久削除され、復元できません。",
     "updated": "お問い合わせが編集されました。",
-    "update_failed": "お問い合わせ編集に失敗しました。"
+    "update_failed": "お問い合わせ編集に失敗しました。",
+    "list_denied": "お問い合わせを見る権限がありません",
+    "content_hidden": "お問い合わせの内容を見る権限がありません"
   },
   "tabs": {
     "detail_info": "商品情報",
@@ -174,7 +178,9 @@
     "sales": "売上順",
     "reviews": "レビュー順",
     "price_asc": "価格が低い順",
-    "price_desc": "価格が高い順"
+    "price_desc": "価格が高い順",
+    "views": "閲覧数が多い順",
+    "default": "おすすめ順"
   },
   "product": {
     "new": "NEW",
@@ -231,6 +237,9 @@
     "free_shipping_threshold": "送料無料",
     "free_shipping_over": "{{amount}}以上で送料無料",
     "brand": "ブランド",
+    "manufacturer": "メーカー",
+    "origin": "原産地",
+    "model_name": "モデル名",
     "notice_title": "商品情報提供告示",
     "expand_detail": "詳細情報を表示",
     "collapse_detail": "詳細情報を非表示",
@@ -254,7 +263,9 @@
     "filter_reset": "フィルターをリセット",
     "no_purchasable_option": "現在、購入可能なオプションがない商品です。",
     "category_path": "カテゴリパス",
-    "buy_sheet_title": "オプション選択"
+    "view_count": "閲覧 {{count}}",
+    "buy_sheet_title": "オプション選択",
+    "label_link": "{{name}} の商品を見る"
   },
   "cart": {
     "title": "カート",
@@ -328,7 +339,8 @@
     "restricted_item": "購入権限がない商品です。",
     "sold_out": "品切れ",
     "go_to_cart": "カートに移動",
-    "checkout_with_count": "注文する（{{count}}）"
+    "checkout_with_count": "注文する（{{count}}）",
+    "grade_locked": "{{grade}}ランクから購入できます — 注文から除外されます"
   },
   "checkout": {
     "title": "注文書作成",
@@ -459,7 +471,10 @@
     "product_coupon_1": "商品クーポン1",
     "product_coupon_2": "商品クーポン2",
     "coupon_already_used": "他の商品に既に適用されています",
+    "coupon_blocked_line": "割引中の商品のため、クーポンは併用できません。",
+    "amount_raised": "商品の金額が上がり、お支払い金額が変わりました ({{from}} → {{to}})",
     "coupon_not_applied": "一部のクーポンを適用できなかったため除外されました。最小注文金額·使用回数·重複使用の条件を確認してください。",
+    "coupon_unusable_selected": "適用できないクーポン（ほかの項目を選ぶと外れます）",
     "order_coupon": "注文割引クーポン",
     "shipping_coupon": "配送料割引クーポン",
     "coupon_disabled_exclusive": "他のクーポンとの重複使用不可",
@@ -505,7 +520,12 @@
     "refund_bank_holder_placeholder": "預金者",
     "refund_bank_partial_notice": "3つのいずれかを入力すると、残りも入力する必要があります。",
     "no_payment_methods": "現在選択できる決済方法がありません。ショップにお問い合わせください。",
-    "mileage_min_product_total": "商品合計 {{amount}} 以上のご購入でマイレージをご利用いただけます。"
+    "mileage_min_product_total": "商品合計 {{amount}} 以上のご購入でマイレージをご利用いただけます。",
+    "mileage_min_use": "マイレージは {{amount}} ポイントからご利用いただけます。",
+    "desired_delivery_date": "お届け希望日",
+    "desired_delivery_date_range": "{{min}}〜{{max}}の間で選択できます。",
+    "guest_privacy_agree": "（必須）個人情報の収集・利用に同意します",
+    "guest_privacy_view": "内容を見る"
   },
   "checkout_fields": {
     "orderer_extra": "注文者の追加情報",
@@ -597,7 +617,15 @@
     "confirm_title": "クーポンダウンロード",
     "confirm_message": "このクーポンをダウンロードしますか？",
     "fetch_failed": "クーポンリストの読み込みに失敗しました。",
-    "download_all": "すべて受け取る"
+    "download_all": "すべて受け取る",
+    "max_discount": "最大{{amount}}",
+    "grade_only": "{{grades}} ランク限定",
+    "kind_product": "商品割引",
+    "kind_order": "注文割引",
+    "kind_shipping": "送料割引",
+    "type_rate": "定率",
+    "per_item": "商品1点につき",
+    "type_fixed": "定額"
   },
   "wishlist": {
     "title": "お気に入りリスト",
@@ -668,7 +696,8 @@
   "exclude_sold_out": "品切れを除く",
   "product_card": {
     "add_to_cart": "カートに追加: {{name}}",
-    "wishlist": "お気に入りに追加: {{name}}"
+    "wishlist": "お気に入りに追加: {{name}}",
+    "label_link": "{{name}} の商品を見る"
   },
   "quick_option": {
     "title": "オプション選択",
@@ -678,5 +707,232 @@
     "title": "クーポンゾーン",
     "login_hint": "ログインするとクーポンを受け取れます",
     "count": "受け取れるクーポン {{count}}枚"
+  },
+  "exhibitions": {
+    "title": "特集",
+    "category_all": "すべて",
+    "category_tabs_label": "特集カテゴリ",
+    "empty": "開催中の特集はありません",
+    "always_on": "常時開催",
+    "back_to_list": "特集一覧へ",
+    "view_count": "閲覧数 {{views}}",
+    "ended_notice": "終了した特集です。商品の価格や特典は現在と異なる場合があります。",
+    "preparing": "準備中の特集です",
+    "nav_label": "特集へのクイックリンク",
+    "load_more": "もっと見る",
+    "load_more_failed": "商品をさらに読み込めませんでした。しばらくしてから再度お試しください。",
+    "discount_badge": "特集割引 最大{{rate}}%",
+    "section_discount": "このグループ {{rate}}%割引",
+    "discount_badge_amount": "特集割引 最大{{amount}}",
+    "section_discount_amount": "このグループ 1個あたり{{amount}}割引"
+  },
+  "guest_purchase": {
+    "login_title": "ログインが必要です",
+    "login_message": "ログイン後にご利用いただけます。",
+    "go_login": "ログイン",
+    "cart_login_message": "ログイン後にカートをご利用いただけます。"
+  },
+  "phone_inquiry": {
+    "label": "電話でお問い合わせ",
+    "guide": "お電話でお問い合わせください",
+    "call": "電話をかける",
+    "cart_item": "電話お問い合わせ商品",
+    "not_addable": "電話お問い合わせ商品はカートに入れられません。",
+    "exchange_blocked": "電話お問い合わせ商品に変わったため、交換できません。"
+  },
+  "label": {
+    "empty": "このラベルの商品がありません。"
+  },
+  "label_filter": {
+    "group": "ラベルで絞り込む",
+    "all": "すべて"
+  },
+  "personal_payment": {
+    "page_title": "お支払いのご依頼",
+    "heading": "お支払いのご依頼",
+    "won": "ウォン",
+    "recipient": "お受取人",
+    "payment_number": "依頼番号",
+    "amount": "お支払い金額",
+    "due": "お支払い期限",
+    "amount_changed": "お支払い金額が変更されました。変更後の金額をご確認のうえ、もう一度お支払いください。",
+    "consent": "上記のお支払い内容を確認し、支払いに同意します。",
+    "pay_button": "{{amount}} を支払う",
+    "pay_with_mileage": "マイレージで支払う",
+    "paying": "決済処理中…",
+    "result": {
+      "success": "決済が完了しました。",
+      "success_pending": "決済結果を確認しています。しばらくしてから再読み込みしてください。",
+      "success_waiting_deposit": "仮想口座が発行されました。期限内に下記の口座へ入金すると決済が完了します。",
+      "failed": "決済できませんでした。",
+      "cancelled": "決済をキャンセルしました。もう一度お支払いいただけます。",
+      "error_code": "エラーコード {{code}}",
+      "retry_hint": "下からもう一度お支払いいただけます。失敗が続く場合は別の決済手段をご利用ください。"
+    },
+    "summary": {
+      "title": "決済金額",
+      "request_amount": "ご依頼金額",
+      "mileage_used": "マイレージ利用",
+      "charge": "合計決済金額",
+      "earn": "獲得予定マイレージ"
+    },
+    "mileage": {
+      "title": "マイレージ",
+      "balance": "利用可能",
+      "login_required": "マイレージを使うにはログインしてください。",
+      "login": "ログイン",
+      "other_account": "マイレージを使うにはお受取人のアカウントでログインしてください。",
+      "max_usable": "最大 {{amount}}P まで利用可能",
+      "min_use": "最低 {{amount}}P から",
+      "use_unit": "{{unit}}P 単位",
+      "input_label": "利用するマイレージ",
+      "input_placeholder": "利用するマイレージ",
+      "use_all": "全額利用",
+      "apply": "適用",
+      "empty": "利用できるマイレージがありません。",
+      "summary": "マイレージ利用 −{{used}}P · お支払い金額 {{charge}} · 獲得予定マイレージ {{earn}}P",
+      "full_notice": "マイレージで全額お支払いします。決済手段の選択は不要です。"
+    },
+    "method": {
+      "title": "決済手段",
+      "none": "現在選択できる決済手段がありません。ショップにお問い合わせください。",
+      "vbank_info": "「決済する」を押すと仮想口座が発行されます。お支払い期限までにご入金ください。"
+    },
+    "dbank": {
+      "info": "振込先口座を選び、振込名義を入力してください。期限までにお振込みがない場合、お支払いは進みません。",
+      "select_account": "振込先口座",
+      "depositor_name": "振込名義",
+      "depositor_placeholder": "空欄の場合はお受取人のお名前で受け付けます"
+    },
+    "cash_receipt": {
+      "request": "現金領収証の申請",
+      "purpose": "用途",
+      "income": "所得控除用",
+      "expense": "支出証憑用",
+      "identifier_type": "発行手段",
+      "phone": "携帯電話番号",
+      "business": "事業者登録番号",
+      "card": "現金領収証カード",
+      "identifier": "番号",
+      "identifier_placeholder": "数字のみ入力",
+      "issued_title": "現金領収証",
+      "amount": "発行金額",
+      "issue_number": "承認番号",
+      "view": "現金領収証を見る",
+      "submit": "申請する",
+      "submitting": "申請中…",
+      "issued_toast": "現金領収証が発行されました。",
+      "failed": "現金領収証を発行できませんでした。"
+    },
+    "deposit": {
+      "title": "ご入金をお待ちしています",
+      "bank": "銀行",
+      "account_number": "口座番号",
+      "holder": "口座名義",
+      "depositor": "振込名義",
+      "amount": "ご入金金額",
+      "due": "入金期限",
+      "copy": "口座をコピー",
+      "copied": "口座番号をコピーしました。",
+      "notice": "ご入金が確認されるとお支払いが完了します。期限を過ぎるとご入金いただけません。"
+    },
+    "paid": {
+      "title": "お支払いが完了しました",
+      "title_partial": "一部返金されました",
+      "title_refunded": "返金が完了しました",
+      "paid_at": "お支払い日時",
+      "method": "決済手段",
+      "method_mileage": "マイレージ",
+      "installment": "{{months}}回分割",
+      "lump_sum": "一括払い",
+      "mileage_used": "マイレージ利用",
+      "pg_amount": "決済手段でのお支払い額",
+      "mileage_earned": "獲得マイレージ",
+      "refunded_amount": "返金額",
+      "receipt": "領収書を見る"
+    },
+    "expired": {
+      "title": "お支払い期限が過ぎました",
+      "body": "もう一度お支払いいただくには、ショップにお問い合わせください。"
+    },
+    "cancelled": {
+      "title": "取り消されたお支払いのご依頼です",
+      "body": "ご不明な点はショップにお問い合わせください。"
+    }
+  },
+  "sale": {
+    "countdown_days": "{{days}}日",
+    "badge_timesale": "タイムセール",
+    "badge_exhibition": "特集割引",
+    "badge_grade": "会員割引",
+    "ended_short": "終了",
+    "ends_in": "残り時間",
+    "grade_locked": "{{grade}}ランクから購入できます",
+    "grade_locked_generic": "会員ランクの条件を満たしていないため購入できません",
+    "grade_hidden": "{{grade}}ランク限定の商品です",
+    "grade_hidden_desc": "ランクの条件を満たすと、商品情報と購入ボタンが表示されます。",
+    "timesale_ends_in": "タイムセール終了まで",
+    "timesale_ended": "タイムセールが終了しました",
+    "timesale_ended_notice": "タイムセールが終了し、価格が変わりました。最新の価格を読み込みました。",
+    "grade_price_note": "{{label}} 会員価格を適用",
+    "timesale_starts_at": "タイムセールは{{at}}に始まります",
+    "notify_subscribe": "開始通知を申し込む",
+    "notify_subscribed": "通知の申込を取り消す",
+    "view_grade_benefits": "ランク特典を見る",
+    "login_to_check_grade": "ログインしてマイランクを確認",
+    "cannot_purchase": "購入できない商品",
+    "total_before_sale_note": "合計は販売価格割引前の金額です。割引はカート・注文書で反映されます。",
+    "total_before_sale_short": "割引前の合計",
+    "cart_price_changed": "セールが終了し、価格が変わりました ({{from}} → {{to}})",
+    "summary_sale_discount": "販売価格割引",
+    "summary_timesale": "タイムセール",
+    "summary_exhibition": "特集割引",
+    "summary_grade": "ランク割引",
+    "summary_grade_shipping": "ランク配送料特典",
+    "auto_coupons_title": "自動適用された割引",
+    "auto_coupons_hint": "ダウンロードしなくても、条件を満たすと自動で適用されます。",
+    "auto_coupon_replaced": "割引のより大きい「{{name}}」を代わりに適用しました。選択したクーポンは解除しました。",
+    "auto_coupon_use": "{{name}}を使用",
+    "auto_coupon_off": "使用しない",
+    "auto_coupon_mark": "自動",
+    "payment_affects_price": "決済方法によって割引金額が変わることがあります。",
+    "recalculating": "割引を再計算中…",
+    "amount_changed": "注文金額が変わりました。変更後の金額を確認してから、もう一度決済してください。",
+    "limit_quota": "タイムセールの限定数量は完売しました。",
+    "limit_per_user": "タイムセールは1人当たり{{limit}}個まで購入できます。",
+    "timesale_sold_out": "セール数量は完売しました",
+    "timesale_remaining": "残り数量 {{count}}",
+    "payment_method_discount": "{{method}}で決済すると{{amount}}追加割引",
+    "amount_off": "{{amount}}割引",
+    "coupon_price": "クーポン適用価格",
+    "coupon_price_badge": "クーポン価格 {{price}}",
+    "coupon_applied_auto": "自動適用",
+    "coupon_price_note": "1個購入時の価格です。クーポンの上限と割引条件は注文書で再確認します。",
+    "coupon_price_payment_note": "お支払い方法によって変わる場合があります。",
+    "points_earning": "獲得予定ポイント",
+    "payment_price": "{{method}}でのお支払い時",
+    "quantity_price": "{{count}}個購入時",
+    "quantity_price_value": "1個あたり{{unit}}（合計{{total}}）",
+    "coupons_preselected": "割引が最も大きいクーポンを選択しました。別のクーポンに変更できます。",
+    "badge_grade_named": "{{grade}} 会員価格",
+    "grade_price_named": "{{grade}} 会員価格 {{price}}",
+    "line_grade": "{{grade}} ランク",
+    "summary_grade_named": "{{grade}} ランク割引",
+    "summary_grade_shipping_named": "{{grade}} 配送料特典",
+    "discount_lines_title": "適用された割引"
+  },
+  "time_sales": {
+    "title": "タイムセール",
+    "tabs_label": "タイムセールの区分",
+    "tab_ongoing": "開催中",
+    "tab_upcoming": "開催予定",
+    "ends_at": "{{at}} 終了",
+    "starts_at": "{{at}} 開始",
+    "remaining": "残り時間",
+    "starts_in": "開始まで",
+    "started": "始まりました",
+    "empty_ongoing": "現在開催中のタイムセールはありません",
+    "empty_ongoing_hint": "開催予定タブで、まもなく始まるセールを確認してください。",
+    "empty_upcoming": "予定されているタイムセールはありません"
   }
 }

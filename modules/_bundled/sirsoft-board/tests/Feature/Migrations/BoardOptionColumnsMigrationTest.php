@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
  * 게시판 설정 소항목 마이그레이션 왕복 테스트
  *
  * 검증 목적:
- * - 새 컬럼 11개와 양식 표가 up 으로 생긴다
+ * - 새 컬럼 12개와 양식 표·이동 기록 표가 up 으로 생긴다
  * - down 이 그것들을 되돌린다 (컬럼·표가 사라진다)
  * - up 을 다시 걸면 같은 모양으로 돌아온다 (왕복)
  * - DB 기본값이 계획대로다 — use_search 만 켜짐(1), 나머지 토글은 꺼짐(0)
@@ -40,6 +40,7 @@ class BoardOptionColumnsMigrationTest extends BoardTestCase
         'ip_view_mask_octets',
         'ip_view_targets',
         'use_search',
+        'show_relocation_history',
     ];
 
     /** 이번에 더한 마이그레이션 파일 (실행 순서) */
@@ -53,6 +54,8 @@ class BoardOptionColumnsMigrationTest extends BoardTestCase
         '2026_12_03_000007_add_content_tail_to_boards_table.php',
         '2026_12_03_000008_add_ip_view_settings_to_boards_table.php',
         '2026_12_03_000009_add_use_search_to_boards_table.php',
+        '2026_12_17_000001_create_board_post_relocations_table.php',
+        '2026_12_17_000002_add_show_relocation_history_to_boards_table.php',
     ];
 
     /**
@@ -117,6 +120,7 @@ class BoardOptionColumnsMigrationTest extends BoardTestCase
         }
 
         $this->assertTrue(Schema::hasTable('board_post_templates'), "{$phase}: 양식 표가 없다");
+        $this->assertTrue(Schema::hasTable('board_post_relocations'), "{$phase}: 이동·복사 기록 표가 없다");
 
         foreach (['board_id', 'name', 'content', 'content_mode', 'is_default', 'is_active', 'sort_order'] as $column) {
             $this->assertTrue(
@@ -146,6 +150,7 @@ class BoardOptionColumnsMigrationTest extends BoardTestCase
             $this->assertFalse(Schema::hasColumn('boards', $column), "down 뒤에도 boards.{$column} 가 남았다");
         }
         $this->assertFalse(Schema::hasTable('board_post_templates'), 'down 뒤에도 양식 표가 남았다');
+        $this->assertFalse(Schema::hasTable('board_post_relocations'), 'down 뒤에도 이동·복사 기록 표가 남았다');
 
         $this->runUp();
 

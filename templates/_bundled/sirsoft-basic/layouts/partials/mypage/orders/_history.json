@@ -330,7 +330,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-600 dark:text-gray-300 mt-1 whitespace-pre-line"
                                     },
-                                    "text": "{{cancel.cancel_reason_detail ?? ''}}"
+                                    "text": "{{raw:cancel.cancel_reason_detail ?? ''}}"
                                 }
                             ]
                         }

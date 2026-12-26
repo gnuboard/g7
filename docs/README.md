@@ -12,7 +12,7 @@
 | [백엔드](backend/) | 50개 | 정상 |
 | [프론트엔드](frontend/) | 51개 | 정상 |
 | [확장 시스템](extension/) | 46개 | 정상 |
-| 공통 | 23개 | 정상 |
+| 공통 | 24개 | 정상 |
 | [절대 금지 패턴](rules/) | 0개 | 정상 |
 | [AI 도구](ai-tools/) | - | 정상 |
 
@@ -38,6 +38,7 @@ G7 이 제공하는 REST API 의 엔드포인트별 요청 파라미터·응답 
 |------|------|
 | [../INSTALL.md](../INSTALL.md) | 설치 가이드 — 웹 서버·로컬·ZIP·공유 호스팅·터미널·CLI 없는 호스팅·문서 루트 고정·FTP 전용 설치, 업그레이드, 프로덕션 설정 |
 | [requirements.md](requirements.md) | 시스템 요구사항 — PHP 확장·웹 서버·데몬·호스팅 제한 |
+| [upgrade/7.2.x-patches.md](upgrade/7.2.x-patches.md) | 7.2.0 이후 패치 판 업그레이드 안내 — 복사해 만든 템플릿의 호환성 점검 |
 | [upgrade/7.1.x-to-7.2.0.md](upgrade/7.1.x-to-7.2.0.md) | 7.1.x → 7.2.0 업그레이드 안내 |
 | [upgrade/7.0.x-to-7.1.0.md](upgrade/7.0.x-to-7.1.0.md) | 7.0.x → 7.1.0 업그레이드 안내 |
 | [cheatsheet.md](cheatsheet.md) | 자주 쓰는 명령어 — 업데이트·복구·운영 명령과 종료 코드 |
@@ -304,7 +305,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | [user-template-contract.md](extension/user-template-contract.md) | 사용자 템플릿 계약 |
 | [vendor-bundle.md](extension/vendor-bundle.md) | Vendor 번들 시스템 (Vendor Bundle System) |
 
-### 공통 (23개)
+### 공통 (24개)
 
 | 문서 | 제목 |
 |------|------|
@@ -331,6 +332,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | [e2e-testing.md](testing/e2e-testing.md) | 그누보드7 Playwright E2E 테스트 가이드 |
 | [7.0.x-to-7.1.0.md](upgrade/7.0.x-to-7.1.0.md) | 7.0.x → 7.1.0 업그레이드 안내 |
 | [7.1.x-to-7.2.0.md](upgrade/7.1.x-to-7.2.0.md) | 7.1.x → 7.2.0 업그레이드 안내 |
+| [7.2.x-patches.md](upgrade/7.2.x-patches.md) | 7.2.0 이후 패치 판 업그레이드 안내 |
 
 ### AI 도구
 
@@ -346,7 +348,7 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 
 | 대상 | 진입점 | 문서/엔드포인트 |
 |------|--------|----------------|
-| 코어 | [docs/backend/api/README.md](backend/api/README.md) | 51 / 418 |
+| 코어 | [docs/backend/api/README.md](backend/api/README.md) | 51 / 486 |
 
 
 ### 확장 API 레퍼런스 (21개 확장, 자동 스캔)
@@ -356,18 +358,18 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | 확장 | 유형 | API 문서 목차 | 문서/엔드포인트 |
 |------|------|--------------|----------------|
 | `gnuboard7-hello_module` | 모듈 | [docs/api/](../modules/_bundled/gnuboard7-hello_module/docs/api/README.md) | 1 / 7 |
-| `sirsoft-board` | 모듈 | [docs/api/](../modules/_bundled/sirsoft-board/docs/api/README.md) | 16 / 121 |
-| `sirsoft-ecommerce` | 모듈 | [docs/api/](../modules/_bundled/sirsoft-ecommerce/docs/api/README.md) | 41 / 326 |
+| `sirsoft-board` | 모듈 | [docs/api/](../modules/_bundled/sirsoft-board/docs/api/README.md) | 17 / 148 |
+| `sirsoft-ecommerce` | 모듈 | [docs/api/](../modules/_bundled/sirsoft-ecommerce/docs/api/README.md) | 49 / 406 |
 | `sirsoft-page` | 모듈 | [docs/api/](../modules/_bundled/sirsoft-page/docs/api/README.md) | 3 / 28 |
 | `sirsoft-cdn_cloudfront` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-cdn_cloudfront/docs/api/README.md) | 2 / 2 |
 | `sirsoft-ckeditor5` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-ckeditor5/docs/api/README.md) | 3 / 5 |
 | `sirsoft-gdpr` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-gdpr/docs/api/README.md) | 6 / 19 |
-| `sirsoft-hero_section` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 7 / 19 |
+| `sirsoft-hero_section` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 8 / 23 |
 | `sirsoft-koreaexim` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-koreaexim/docs/api/README.md) | 2 / 4 |
-| `sirsoft-marketing` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-marketing/docs/api/README.md) | 3 / 4 |
+| `sirsoft-marketing` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-marketing/docs/api/README.md) | 3 / 6 |
 | `sirsoft-message_bizppurio` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-message_bizppurio/docs/api/README.md) | 6 / 21 |
-| `sirsoft-pay_kginicis` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-pay_kginicis/docs/api/README.md) | 6 / 37 |
-| `sirsoft-pay_nhnkcp` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-pay_nhnkcp/docs/api/README.md) | 6 / 15 |
+| `sirsoft-pay_kginicis` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-pay_kginicis/docs/api/README.md) | 6 / 39 |
+| `sirsoft-pay_nhnkcp` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-pay_nhnkcp/docs/api/README.md) | 6 / 16 |
 | `sirsoft-pay_nicepayments` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-pay_nicepayments/docs/api/README.md) | 6 / 14 |
 | `sirsoft-popup` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-popup/docs/api/README.md) | 5 / 18 |
 | `sirsoft-social_login` | 플러그인 | [docs/api/](../plugins/_bundled/sirsoft-social_login/docs/api/README.md) | 15 / 49 |
@@ -385,32 +387,32 @@ sirsoft-admin_basic 컴포넌트 문서는 확장이 소유합니다 — [templa
 | 확장 | 유형 | 에이전트 가이드 | 문서 목차 | 실측 집계 |
 |------|------|----------------|----------|----------|
 | `gnuboard7-hello_module` | 모듈 | [AGENTS.md](../modules/_bundled/gnuboard7-hello_module/AGENTS.md) | [docs/](../modules/_bundled/gnuboard7-hello_module/docs/README.md) | 훅 2 · 라우트 7 · 모델 1 · 레이아웃 4 |
-| `sirsoft-board` | 모듈 | [AGENTS.md](../modules/_bundled/sirsoft-board/AGENTS.md) | [docs/](../modules/_bundled/sirsoft-board/docs/README.md) | 훅 177 · 라우트 129 · 모델 15 · 레이아웃 69 |
-| `sirsoft-ecommerce` | 모듈 | [AGENTS.md](../modules/_bundled/sirsoft-ecommerce/AGENTS.md) | [docs/](../modules/_bundled/sirsoft-ecommerce/docs/README.md) | 훅 670 · 라우트 334 · 모델 59 · 레이아웃 256 |
+| `sirsoft-board` | 모듈 | [AGENTS.md](../modules/_bundled/sirsoft-board/AGENTS.md) | [docs/](../modules/_bundled/sirsoft-board/docs/README.md) | 훅 199 · 라우트 149 · 모델 19 · 레이아웃 83 |
+| `sirsoft-ecommerce` | 모듈 | [AGENTS.md](../modules/_bundled/sirsoft-ecommerce/AGENTS.md) | [docs/](../modules/_bundled/sirsoft-ecommerce/docs/README.md) | 훅 813 · 라우트 434 · 모델 82 · 레이아웃 324 |
 | `sirsoft-page` | 모듈 | [AGENTS.md](../modules/_bundled/sirsoft-page/AGENTS.md) | [docs/](../modules/_bundled/sirsoft-page/docs/README.md) | 훅 38 · 라우트 31 · 모델 4 · 레이아웃 4 |
 | `gnuboard7-hello_plugin` | 플러그인 | [AGENTS.md](../plugins/_bundled/gnuboard7-hello_plugin/AGENTS.md) | [docs/](../plugins/_bundled/gnuboard7-hello_plugin/docs/README.md) | 훅 1 · 라우트 0 · 모델 0 · 레이아웃 1 |
 | `sirsoft-cdn_cloudfront` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-cdn_cloudfront/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-cdn_cloudfront/docs/README.md) | 훅 0 · 라우트 2 · 모델 1 · 레이아웃 1 |
 | `sirsoft-ckeditor5` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-ckeditor5/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-ckeditor5/docs/README.md) | 훅 4 · 라우트 5 · 모델 1 · 레이아웃 2 |
 | `sirsoft-daum_postcode` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-daum_postcode/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-daum_postcode/docs/README.md) | 훅 0 · 라우트 0 · 모델 0 · 레이아웃 1 |
-| `sirsoft-gdpr` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-gdpr/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-gdpr/docs/README.md) | 훅 5 · 라우트 19 · 모델 4 · 레이아웃 10 |
+| `sirsoft-gdpr` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-gdpr/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-gdpr/docs/README.md) | 훅 6 · 라우트 19 · 모델 4 · 레이아웃 10 |
 | `sirsoft-hero_section` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-hero_section/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-hero_section/docs/README.md) | 훅 28 · 라우트 23 · 모델 5 · 레이아웃 3 |
 | `sirsoft-koreaexim` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-koreaexim/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-koreaexim/docs/README.md) | 훅 2 · 라우트 4 · 모델 2 · 레이아웃 12 |
-| `sirsoft-marketing` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-marketing/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-marketing/docs/README.md) | 훅 5 · 라우트 4 · 모델 2 · 레이아웃 1 |
+| `sirsoft-marketing` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-marketing/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-marketing/docs/README.md) | 훅 5 · 라우트 6 · 모델 2 · 레이아웃 1 |
 | `sirsoft-message_bizppurio` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-message_bizppurio/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-message_bizppurio/docs/README.md) | 훅 1 · 라우트 21 · 모델 2 · 레이아웃 1 |
-| `sirsoft-pay_kginicis` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_kginicis/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_kginicis/docs/README.md) | 훅 6 · 라우트 37 · 모델 0 · 레이아웃 1 |
+| `sirsoft-pay_kginicis` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_kginicis/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_kginicis/docs/README.md) | 훅 6 · 라우트 39 · 모델 0 · 레이아웃 1 |
 | `sirsoft-pay_nhnkcp` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_nhnkcp/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_nhnkcp/docs/README.md) | 훅 8 · 라우트 16 · 모델 0 · 레이아웃 1 |
 | `sirsoft-pay_nicepayments` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-pay_nicepayments/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-pay_nicepayments/docs/README.md) | 훅 5 · 라우트 14 · 모델 0 · 레이아웃 1 |
 | `sirsoft-popup` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-popup/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-popup/docs/README.md) | 훅 29 · 라우트 18 · 모델 3 · 레이아웃 3 |
 | `sirsoft-social_login` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-social_login/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-social_login/docs/README.md) | 훅 18 · 라우트 49 · 모델 4 · 레이아웃 11 |
-| `sirsoft-sso` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-sso/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-sso/docs/README.md) | 훅 2 · 라우트 0 · 모델 9 · 레이아웃 7 |
+| `sirsoft-sso` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-sso/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-sso/docs/README.md) | 훅 23 · 라우트 0 · 모델 9 · 레이아웃 7 |
 | `sirsoft-tosspayments` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-tosspayments/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-tosspayments/docs/README.md) | 훅 4 · 라우트 6 · 모델 0 · 레이아웃 1 |
 | `sirsoft-totp` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-totp/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-totp/docs/README.md) | 훅 4 · 라우트 6 · 모델 1 · 레이아웃 5 |
 | `sirsoft-verification_kginicis` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-verification_kginicis/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-verification_kginicis/docs/README.md) | 훅 3 · 라우트 2 · 모델 3 · 레이아웃 1 |
 | `sirsoft-verification_nhnkcp` | 플러그인 | [AGENTS.md](../plugins/_bundled/sirsoft-verification_nhnkcp/AGENTS.md) | [docs/](../plugins/_bundled/sirsoft-verification_nhnkcp/docs/README.md) | 훅 0 · 라우트 2 · 모델 3 · 레이아웃 1 |
 | `gnuboard7-hello_admin_template` | 템플릿 | [AGENTS.md](../templates/_bundled/gnuboard7-hello_admin_template/AGENTS.md) | [docs/](../templates/_bundled/gnuboard7-hello_admin_template/docs/README.md) | 훅 0 · 라우트 1 · 모델 0 · 레이아웃 8 |
 | `gnuboard7-hello_user_template` | 템플릿 | [AGENTS.md](../templates/_bundled/gnuboard7-hello_user_template/AGENTS.md) | [docs/](../templates/_bundled/gnuboard7-hello_user_template/docs/README.md) | 훅 0 · 라우트 1 · 모델 0 · 레이아웃 8 |
-| `sirsoft-admin_basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-admin_basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-admin_basic/docs/README.md) | 훅 0 · 라우트 45 · 모델 0 · 레이아웃 229 |
-| `sirsoft-basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-basic/docs/README.md) | 훅 0 · 라우트 57 · 모델 0 · 레이아웃 224 |
+| `sirsoft-admin_basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-admin_basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-admin_basic/docs/README.md) | 훅 0 · 라우트 45 · 모델 0 · 레이아웃 230 |
+| `sirsoft-basic` | 템플릿 | [AGENTS.md](../templates/_bundled/sirsoft-basic/AGENTS.md) | [docs/](../templates/_bundled/sirsoft-basic/docs/README.md) | 훅 0 · 라우트 67 · 모델 0 · 레이아웃 257 |
 
 
 <!-- AUTO-GENERATED-END: docs-readme-full-list -->

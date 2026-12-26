@@ -4,6 +4,9 @@ return [
     // Action labels (last segment).
     // ActivityLog::getActionLabelAttribute resolves module-origin labels from the module's lang first.
     'action' => [
+        'access_change' => 'Access list change',
+        'admins_change' => 'Group admin change',
+        'group_change' => 'Group change',
         'reorder' => 'Reordered',
         'add' => 'Reaction Added',
         'add_to_menu' => 'Added to Menu',
@@ -14,10 +17,13 @@ return [
         'bulk_apply_aborted' => 'Bulk Apply Aborted',
         'bulk_update_status' => 'Bulk Status Changed',
         'cancel' => 'Cancelled',
+        'copy' => 'Copy',
+        'copy_failed' => 'Copy failed',
         'create' => 'Created',
         'delete' => 'Deleted',
         'delete_content' => 'Content Deleted',
         'download' => 'Downloaded',
+        'move' => 'Move',
         'remove' => 'Reaction Removed',
         'remove_from_menu' => 'Removed from Menu',
         'restore' => 'Restored',
@@ -30,6 +36,12 @@ return [
     ],
 
     'description' => [
+        'board_group_create' => 'Board group created (:group_name)',
+        'board_group_update' => 'Board group updated (:group_name)',
+        'board_group_delete' => 'Board group deleted (:group_name)',
+        'board_group_access_change' => 'Board group access list changed (:group_name)',
+        'board_group_admins_change' => 'Board group admins changed (:group_name)',
+        'board_group_change' => 'Board group changed (:board_name: :from → :to)',
         // Board management (Admin)
         'board_index' => 'Board list viewed',
         'board_show' => 'Board details viewed (:board_name)',
@@ -37,6 +49,9 @@ return [
         'board_update' => 'Board updated (:board_name)',
         'board_delete' => 'Board deleted (:board_name)',
         'board_copy' => 'Board copied (:board_name)',
+        'board_copy_settings' => 'Board copied (:source_name → :board_name, settings only)',
+        'board_copy_with_posts' => 'Board copied (:source_name → :board_name, :posts posts)',
+        'board_copy_failed' => 'Board copy with posts failed (:board_name, reason: :reason)',
         'board_add_to_menu' => 'Board added to menu (:board_name)',
         'board_remove_from_menu' => 'Board removed from menu (:board_name)',
         'board_reorder' => 'Reordered boards (:count)',
@@ -54,6 +69,8 @@ return [
         'post_delete' => 'Post deleted (Board: :board_name, ID: :post_id)',
         'post_blind' => 'Post blinded (Board: :board_name, ID: :post_id)',
         'post_restore' => 'Post restored (Board: :board_name, ID: :post_id)',
+        'post_move' => 'Post moved (:board_name → :target_board_name, ID: :post_id)',
+        'post_copy' => 'Post copied (:board_name → :target_board_name, ID: :post_id)',
 
         // Comments
         'comment_create' => 'Comment created (Board: :board_name, Post: :post_id)',
@@ -97,12 +114,17 @@ return [
 
     // ChangeDetector field labels
     'fields' => [
+        // BoardGroup (1.3.3)
+        'use_access_restriction' => 'Access restriction',
+        'display_order' => 'Order',
+        'board_group_id' => 'Group',
         // Board
         'name' => 'Board Name',
         'is_active' => 'Active',
         'per_page' => 'Posts Per Page',
         'per_page_mobile' => 'Posts Per Page (Mobile)',
         'order_by' => 'Order By',
+        'order_field_key' => 'Sort Field',
         'order_direction' => 'Order Direction',
         'type' => 'Board Type',
         'show_view_count' => 'Show View Count',
@@ -137,6 +159,7 @@ return [
         'use_signature' => 'Show Author Signature',
         'use_ip_view' => 'Show Author IP',
         'ip_view_mask_octets' => 'IP Masked Octets',
+        'show_relocation_history' => 'Show Move/Copy History',
         'use_search' => 'Include in Site Search',
         'allow_post_template_choice' => 'Allow Member Template Choice',
 

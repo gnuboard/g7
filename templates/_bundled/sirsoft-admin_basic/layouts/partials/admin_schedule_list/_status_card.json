@@ -249,7 +249,18 @@
                                     "props": {
                                         "className": "block mt-1 text-xs bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono text-gray-700 dark:text-gray-300 break-all"
                                     },
-                                    "text": "* * * * * php artisan schedule:run"
+                                    "text": "{{schedule_status?.data?.commands?.schedule_run ?? '* * * * * php artisan schedule:run'}}"
+                                },
+                                {
+                                    "comment": "웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3)",
+                                    "id": "schedule_cron_php_note",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!schedule_status?.data?.commands?.php_note}}",
+                                    "props": {
+                                        "className": "text-xs text-gray-600 dark:text-gray-400 mt-1"
+                                    },
+                                    "text": "{{schedule_status?.data?.commands?.php_note ?? ''}}"
                                 }
                             ]
                         }

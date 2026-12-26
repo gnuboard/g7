@@ -12,6 +12,7 @@
 3. 활성화: php artisan template:activate [identifier]
 4. 비활성화: php artisan template:deactivate [identifier]
 5. 빌드: php artisan template:build [identifier]
+6. 호환성 점검: php artisan template:check-compat [identifier] — 오류·경고가 있으면 종료 코드 1 (7.2.3+)
 ```
 
 ---
@@ -68,7 +69,7 @@ php artisan template:install [vendor-template] [--force] [--layout-source=auto|j
 
 **옵션**:
 - `--force`: 이미 설치된 경우에도 `_bundled`/`_pending` 원본으로 활성 디렉토리를 덮어쓰고 재설치 (불완전 설치 복구)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 - `--with-dependencies` (7.1.4): 템플릿이 요구하는 모듈·플러그인(의존의 의존 포함)을 먼저 설치·활성화한다. 이 옵션 없이 의존이 모자라면 무엇이 왜 모자란지와 이 옵션 안내를 출력하고 종료 코드 1. 템플릿 설치가 실패해도 앞서 설치·활성화한 의존 확장은 되돌리지 않고 그 사실을 알린다
 - `--with-language-packs` (7.1.4): 함께 설치할 번들 언어팩 — `none`(기본) · `all` · 쉼표로 나눈 식별자. 후보는 관리자 설치 창과 같다. `all` 은 지금 설치할 수 없는 언어팩을 사유와 함께 건너뛴다. 후보에 없는 식별자를 주면 설치 전에 실패한다. 고른 언어팩이 하나라도 설치에 실패하면 템플릿 설치는 유지한 채 종료 코드 1
 
@@ -190,9 +191,9 @@ php artisan template:update [identifier] [--layout-strategy=overwrite|keep] [--f
 - `--yes`(`-y`): 확인 질문만 생략 (`--force` 의 다른 효과 없음, 자동화용)
 - `--source`: 업데이트 소스 강제 (`auto` 기본 = GitHub·`_bundled` 중 높은 버전(같으면 GitHub, URL 없음이면 `_bundled`, GitHub 조회에 실패하면 `_bundled` 기준으로 판정하고 경고 한 줄), `bundled` = `_bundled` 단독(GitHub 안 봄), `github` = GitHub 단독(`_bundled` 폴백 없음 — 조회에 실패하면 「업데이트 없음」 대신 사유를 출력하고 **종료 코드 1**, 7.2.0~))
 - `--zip`: 외부 ZIP 파일을 소스로 사용 (GitHub·번들 우회, `--source` 와 함께 쓸 수 없음)
-- `--signature` (7.2.0): `--zip` 의 서명 파일(`.sig.json`) 경로. 생략하면 ZIP 옆 `<zip>.sig.json` 을 자동으로 쓴다
+- `--signature` (7.2.0): `--zip` 의 서명 파일(`.sig.json`) 경로. 생략하면 ZIP 옆에서 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+) 순으로 찾아 쓰고, 둘 다 없으면 미서명이다. 지정한 파일이 없으면 시작 전에 실패한다
 - `--allow-unsigned` (7.2.0): 미서명(또는 이 서버에서 검증할 수 없는) 패키지를 확인 없이 계속. 답할 수 없는 실행은 이 옵션 없이 미서명이면 종료 코드 1, `--force` 는 대신하지 않음. 상세: [패키지 서명](package-signing.md#artisan-명령)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름 — 문제 해결용)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`, 생략하면 설정 `LAYOUT_INSTALL_SOURCE` 를 따름 — 문제 해결용) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 - `--dry-run` (7.2.0): 업데이트하지 않고 관리자 [업데이트] 창과 같은 판정만 출력 — 화면별 레이아웃 판정(유지·새 판 반영·충돌 등)과 새 판에서 빠져 지워질 선언 항목(운영자 수정 여부 표시). DB·파일은 바꾸지 않는다. `--json` 을 함께 주면 JSON 한 줄(`dry_run: true`)로 출력
 - `--decisions=<파일>` (7.2.0): 화면별 결정 JSON — `{"<화면 키>": "take-theirs|keep-ours"}`. 화면 키는 `--dry-run` 출력의 키 칸(JSON 은 `entries[].key`). `take-theirs` 는 그 화면만 새 판으로 덮고(덮기 직전 운영자 판은 버전 기록에 남음), `keep-ours` 는 운영자 판을 그대로 둔다. 값 상세: [extension-update-system.md 「화면별 결정 값」](extension-update-system.md#keep--조각-단위-3자-병합)
 
@@ -259,7 +260,7 @@ php artisan template:refresh-layout [identifier?] [--layout-strategy=keep|overwr
 - `--dry-run`: 판정만 출력하고 DB 는 바꾸지 않음 — 식별자 필수. 운영자 수정과 겹친 화면이 있어도 종료 코드 0 (`--json` 이면 `has_conflicts` 로 낸다)
 - `--json`: 결과를 JSON 한 줄로 출력
 - `--decisions=<파일>`: 화면별 결정 JSON (`take-theirs`·`keep-ours`, `template:update` 와 같은 형식)
-- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`)
+- `--layout-source`: 레이아웃 설치 소스 (`auto`·`json`) — 이 옵션을 주면(값이 auto 여도) 번들 자동 전환(7.2.3, 여유가 모자랄 때 짝 .json 으로 등록)을 하지 않는다
 
 **출력**: 갱신한 템플릿마다 판정별 화면 수와 운영자 수정과 겹친 화면 목록. 식별자 없이 전체를 갱신해도 템플릿마다 같은 꼴로 보이며, 실패한 템플릿이 하나라도 있으면 종료 코드 1.
 
@@ -285,6 +286,47 @@ php artisan template:cache-clear
   - 활성 템플릿 캐시
   - 레이아웃 JSON 캐시
   - 컴포넌트 레지스트리 캐시
+
+---
+
+### template:check-compat
+
+설치된 템플릿이 지금 코어·확장과 맞는지 점검합니다(코어 7.2.3+). 읽기만 하고 파일·데이터를 바꾸지 않습니다. 관리자 템플릿 관리 › 상세 › 「호환성 점검」과 같은 결과입니다.
+
+```bash
+php artisan template:check-compat [identifier] [--json]
+```
+
+**파라미터**:
+- `identifier`: 점검할 템플릿. 생략하면 켜진 사용자·관리자 템플릿을 모두 점검합니다. 꺼 둔 템플릿도 식별자를 주면 점검합니다
+
+**옵션**:
+- `--json`: 표 대신 JSON 으로 출력합니다(템플릿마다 `summary` 와 `items[]` — `code`·`level`·`location`·`title`·`message`·`fix`·`doc`)
+
+| 종료 코드 | 뜻 |
+| --- | --- |
+| 0 | 오류·경고 없음(알림·확인 필요만 있거나 아무것도 없음) |
+| 1 | 오류 또는 경고가 있음 |
+| 2 | 점검하지 못함 — 설치되지 않은 식별자, 템플릿 파일을 읽지 못함 |
+
+**점검 항목**:
+
+| 수준 | 코드 | 찾는 것 |
+| --- | --- | --- |
+| 오류 | `component.missing` | 템플릿·확장 화면이 쓰는 컴포넌트가 템플릿 `components.json` 에 없음 |
+| 오류 | `api.missing` | 레이아웃이 부르는 주소에 맞는 서버 라우트가 없음 |
+| 오류 | `login.step_unhandled` | 로그인 화면이 2단계 인증·비밀번호 변경 단계를 처리하지 않음 |
+| 경고 | `slot.dropped` | 켜진 확장의 조각이 붙을 확장점·화면·앵커가 없음(코어가 호환 처리로 채우면 알림) |
+| 경고 | `slot.props_missing` | 확장점은 있으나 계약 속성(`mediaUpload`·`ugcLinks` 등)을 넘기지 않음 |
+| 경고 | `route.missing` | 메일·알림이 거는 화면 주소가 템플릿 라우트에 없음 |
+| 경고 | `i18n.missing` | 켜진 확장 조각이 쓰는 템플릿 다국어 키가 없음 |
+| 경고 | `manifest.core_range`·`manifest.declaration`·`manifest.error_handling` | 코어 범위 밖, 설치 때 내는 선언 경고, 추가 정보 입력 처리 누락 |
+| 경고 | `component.lint`·`deprecation.handler`·`deprecation.component` | 등록되지 않은 핸들러, 이름이 바뀌거나 없는 핸들러·컴포넌트 등 |
+| 알림 | `slot.contract_missing` | 지금 켠 확장은 쓰지 않지만 다른 확장이 기대는 자리가 없음 |
+| 알림 | `manifest.color_scheme_default`·`manifest.hard_dependencies`·`override.unconstrained`·`deprecation.responsive_prefix` | 다크 방식 기본값 적용 중, 필수 의존 선언, 버전 범위 없는 조각 대체, 폭 접두 클래스 |
+| 확인 필요 | `catalog.*` | 파일만으로 판별할 수 없는 변경 가운데 템플릿의 코어 하한보다 뒤에 생긴 것 |
+
+`layout:check-installed` 는 저장된 레이아웃의 정합성(왕복 대조·읽기 실패·소실 조각)을 보고, 이 명령은 **템플릿에 빠진 것**을 봅니다. 복사해 만든 템플릿의 빠진 자리는 이 명령으로 찾습니다. 판별 조치는 [7.2.x 패치 판 업그레이드 안내](../upgrade/7.2.x-patches.md)에 있습니다.
 
 ---
 

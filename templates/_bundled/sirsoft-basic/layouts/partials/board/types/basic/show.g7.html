@@ -25,7 +25,7 @@
             <!-- 공지 배지 -->
             <span data-if="{{post?.data?.is_notice}}" class="px-2 py-1 text-xs font-bold bg-blue-600 text-white dark:bg-blue-600 rounded">$t:board.notice</span>
             <!-- 카테고리 배지 — 줄지 않는 배지 묶음 안이라 폭 상한(max-w-32) + 한 줄 … . 상한이 없던 때 띄어쓰기 없는 긴 분류 이름이 카드 밖으로 나가 390px 에서 문서가 628px 로 넓어졌다(7.1.1). -->
-            <span data-if="{{post?.data?.category}}" class="px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded truncate max-w-32" title="{{post.data.category}}">{{post.data.category}}</span>
+            <span data-if="{{post?.data?.category}}" class="px-2 py-1 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded truncate max-w-32" title="{{raw:post.data.category}}">{{raw:post.data.category}}</span>
             <!-- 비밀글 아이콘 -->
             <icon data-if="{{post?.data?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
             <!-- 블라인드 아이콘 -->
@@ -47,8 +47,8 @@
         <div class="flex items-center justify-between">
           <!-- 작성자 정보 -->
           <div class="flex items-center gap-3">
-            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.data?.author}}" size="md"/>
-            <user-info data-type="composite" author="{{post?.data?.author}}"/>
+            <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.data?.author}}" size="md"/>
+            <user-info data-type="composite" author="{{raw:post?.data?.author}}"/>
           </div>
           <!-- 날짜/조회수/댓글수 -->
           <div class="flex items-center gap-4 text-sm text-muted">
@@ -64,6 +64,13 @@
             </span>
           </div>
         </div>
+        <!-- 이동·복사 기록 — 게시판이 표시를 켰거나 보는 사람이 게시판 관리 권한자일 때만 응답에 실린다. 최신순으로 한 줄씩 -->
+        <div data-testid="board-relocation-history" data-if="{{(post?.data?.relocation_history ?? []).length &gt; 0}}" class="mt-3 flex flex-col items-start gap-1">
+          <span data-each="move in {{post?.data?.relocation_history ?? []}}" title="{{move.created_at ?? ''}}" class="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full text-xs bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300">
+            <icon name="{{move.action === 'copy' ? 'copy' : 'arrow-right'}}" size="sm" class="flex-shrink-0"/>
+            <span class="min-w-0 wrap-anywhere">{{raw:$t(move.action === 'copy' ? 'board.relocate.history_copy' : 'board.relocate.history_move', { board: move.from_board_name, date: move.created_at_formatted, name: move.actor_name })}}</span>
+          </span>
+        </div>
       </div>
       <!-- 첨부파일 — 노출 조건은 조각의 루트가 들고 있다 (partial 노드의 형제 키는 설치 시점에 소실된다). -->
       <include src="partials/board/show/_post_attachments.g7.html"/>
@@ -78,7 +85,7 @@
           </div>
           <!-- 오른쪽: 작성자 + 날짜 -->
           <div class="flex items-center gap-2">
-            <span class="text-muted">{{post?.data?.parent?.author?.name || $t('board.unknown_author')}}</span>
+            <span class="text-muted">{{raw:post?.data?.parent?.author?.name || $t('board.unknown_author')}}</span>
             <span class="text-muted" title="{{post?.data?.parent?.created_at ?? ''}}">{{post?.data?.parent?.created_at_formatted ?? ''}}</span>
           </div>
         </div>
@@ -87,7 +94,7 @@
           <!-- 비밀글 아이콘 -->
           <icon data-if="{{post?.data?.parent?.is_secret}}" name="lock" size="sm" class="text-muted"/>
           <!-- 카테고리 배지 -->
-          <span data-if="{{post?.data?.parent?.category}}" class="shrink-0 truncate max-w-32 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" title="{{post?.data?.parent?.category ?? ''}}">{{post?.data?.parent?.category ?? ''}}</span>
+          <span data-if="{{post?.data?.parent?.category}}" class="shrink-0 truncate max-w-32 px-2 py-0.5 text-xs rounded bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300" title="{{raw:post?.data?.parent?.category ?? ''}}">{{raw:post?.data?.parent?.category ?? ''}}</span>
           <!-- 제목 (클릭 가능, 굵게) -->
           <a href="/board/{{route.slug}}/{{post?.data?.parent?.id ?? ''}}" class="min-w-0 wrap-anywhere font-bold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors">{{raw:post?.data?.parent?.title ?? ''}}</a>
           <!-- 삭제됨 배지 -->
@@ -100,9 +107,9 @@
           <!-- 비밀글인 경우 -->
           <span data-if="{{post?.data?.parent?.status !== 'blinded' &amp;&amp; post?.data?.parent?.is_secret &amp;&amp; post?.data?.parent?.content === null}}" class="text-muted italic">$t:board.posts.detail.reply_secret_content</span>
           <!-- 일반 글인 경우 - 내용 (접힘 상태의 이미지·표 숨김은 !hidden — _reply_section 과 같은 이유) -->
-          <extension-point name="html_content" :ugcLinks="true" data-ref="parent_post_html_content" data-if="{{post?.data?.parent?.status !== 'blinded' &amp;&amp; !(post?.data?.parent?.is_secret &amp;&amp; post?.data?.parent?.content === null)}}" content="{{post?.data?.parent?.content ?? ''}}" isHtml="{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}" class="{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}">
+          <extension-point name="html_content" :ugcLinks="true" data-ref="parent_post_html_content" data-if="{{post?.data?.parent?.status !== 'blinded' &amp;&amp; !(post?.data?.parent?.is_secret &amp;&amp; post?.data?.parent?.content === null)}}" content="{{raw:post?.data?.parent?.content ?? ''}}" isHtml="{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}" class="{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}">
             <default>
-              <html-content data-type="composite" :ugcLinks="true" content="{{post?.data?.parent?.content ?? ''}}" isHtml="{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}" class="{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}"/>
+              <html-content data-type="composite" :ugcLinks="true" content="{{raw:post?.data?.parent?.content ?? ''}}" isHtml="{{(post?.data?.parent?.content_mode ?? 'text') === 'html'}}" class="{{_local?.parentContentExpanded ? 'prose dark:prose-invert max-w-none' : '[&amp;_img]:!hidden [&amp;_table]:!hidden'}}"/>
             </default>
           </extension-point>
         </div>
@@ -126,8 +133,8 @@
                안쪽은 `<span>` 이다 — `<p>` 안의 `<p>` 는 브라우저가 바깥 문단을 **자동으로 닫아** 아이콘과
                문구가 형제 문단으로 갈라진다(클래스가 통째로 복제돼 있던 것이 복붙 흔적). 바깥 문단이
                이미 같은 클래스를 갖고 있어 안쪽에서 되풀이할 것도 없다. -->
-          <p class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
-            <icon name="eye-slash" size="2x"/>
+          <p class="flex items-center justify-center gap-2 text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">
+            <icon name="eye-slash" class="text-3xl flex-shrink-0"/>
             <span>$t:board.blinded_post</span>
           </p>
           <p data-if="{{post?.data?.trigger_type}}" class="mt-3 text-sm text-gray-600 dark:text-gray-400 font-medium">$t:board.blinded_reason.{{post?.data?.trigger_type}}</p>
@@ -146,9 +153,9 @@
             <icon name="file-lines" size="sm" class="text-muted"/>
             <span class="text-sm font-medium text-gray-700 dark:text-gray-300">$t:board.original_content</span>
           </div>
-          <extension-point name="html_content" :ugcLinks="true" data-ref="ext_html_content_blinded" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none">
+          <extension-point name="html_content" :ugcLinks="true" data-ref="ext_html_content_blinded" content="{{raw:post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none">
             <default>
-              <html-content data-type="composite" :ugcLinks="true" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none"/>
+              <html-content data-type="composite" :ugcLinks="true" content="{{raw:post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none"/>
             </default>
           </extension-point>
         </div>
@@ -199,7 +206,7 @@
               </api-call>
             </on>
             <div class="flex gap-2">
-              <input type="password" name="password" placeholder="$t:board.form.password_placeholder" class="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="{{_local.secretPasswordForm?.password ?? ''}}">
+              <input type="password" name="password" placeholder="$t:board.form.password_placeholder" class="flex-1 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" value="{{_local.secretPasswordForm?.password ?? ''}}">
                 <on type="change">
                   <!-- 비밀번호 입력 — 폼 자동바인딩과 같은 이름(secretPasswordForm)에 담아 제출이 그대로 실어 보내게 한다. -->
                   <set-state target="local">
@@ -262,16 +269,18 @@
             </div>
           </form>
         </div>
+        <!-- 글 추가 항목 표 — 본문 바로 위. 본문을 볼 수 없으면 서버가 값을 싣지 않아 그려지지 않는다 -->
+        <include src="partials/board/show/_post_extra_fields.g7.html"/>
         <!-- 게시글 내용 (정상) -->
-        <extension-point name="html_content" :ugcLinks="true" data-ref="ext_html_content_body" data-if="{{post?.data?.status !== 'blinded' &amp;&amp; post?.data?.content !== null}}" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6">
+        <extension-point name="html_content" :ugcLinks="true" data-ref="ext_html_content_body" data-if="{{post?.data?.status !== 'blinded' &amp;&amp; post?.data?.content !== null}}" content="{{raw:post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6">
           <default>
-            <html-content data-type="composite" :ugcLinks="true" content="{{post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6"/>
+            <html-content data-type="composite" :ugcLinks="true" content="{{raw:post?.data?.content ?? ''}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="prose dark:prose-invert max-w-none mb-6"/>
           </default>
         </extension-point>
         <!-- 글쓴이 서명 — 본문 아래·버튼 줄 위. 실릴지 말지는 서버가 정한다(게시판 설정,
           회원 항목 signature 활성, 회원 글, 본문을 볼 수 있는 상태 넷 모두). 화면은 키가 있을 때만 그린다.
           줄바꿈만 살리고 그 밖의 서식은 글자로 보인다 — 서명에 HTML 을 허용하지 않는다. -->
-        <div data-ref="post_author_signature" data-if="{{!!post?.data?.author?.signature}}" class="whitespace-pre-line text-sm text-muted border-t border-gray-200 dark:border-gray-700 pt-4 mt-6">{{post.data.author.signature}}</div>
+        <div data-ref="post_author_signature" data-if="{{!!post?.data?.author?.signature}}" class="whitespace-pre-line text-sm text-muted border-t border-gray-200 dark:border-gray-700 pt-4 mt-6">{{raw:post.data.author.signature}}</div>
         <!-- 글쓴이 IP — 본문(서명까지) 아래 **오른쪽 끝**이다. 국내 게시판이 글 머리 메타 줄이 아니라
           본문 끝 오른쪽에 IP 를 두는 관례를 따른다(2026-12-05 결정). 값이 있을 때만 그리고, 보일지 말지와
           어디까지 가릴지는 서버가 정한다(게시판 설정·대상·관리 권한) — 화면은 받은 글자를 그대로 보인다. -->
@@ -311,7 +320,7 @@
                         <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
                         <!-- 실패 롤백 — override 를 서버 초기값(post.data)으로 되돌리고 로딩 해제 -->
                         <set-state target="local" :reactingTypeId="null" :reactionApplied="false" :myReactionTypeId="null" :reactionCounts="null"/>
-                        <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="$t:board.reaction.failed"/>
+                        <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.message ?? $t('board.reaction.failed')}}"/>
                       </fail>
                       <body reaction_type_id="{{reactionType.id}}"/>
                     </api-call>
@@ -328,7 +337,7 @@
               <img data-testid="post-react-icon-{{reactionType.id}}" data-if="{{!!reactionType.icon_url &amp;&amp; (_local?.reactingTypeId ?? null) !== reactionType.id}}" src="{{reactionType.icon_url}}" loading="lazy" decoding="async" alt="" class="w-5 h-5 object-contain"/>
               <!-- 처리 중인 유형은 스피너, 그 외엔 유형 아이콘(이미지가 없을 때의 폴백) -->
               <icon data-if="{{!reactionType.icon_url || (_local?.reactingTypeId ?? null) === reactionType.id}}" name="{{(_local?.reactingTypeId ?? null) === reactionType.id ? 'fa-spinner' : (reactionType.icon_name ?? 'fa-thumbs-up')}}" spin="{{(_local?.reactingTypeId ?? null) === reactionType.id}}" size="sm"/>
-              <span>{{reactionType.name ?? ''}}</span>
+              <span>{{raw:reactionType.name ?? ''}}</span>
               <span class="tabular-nums">{{(_local?.reactionCounts ?? post?.data?.reaction_counts)?.[reactionType.id] ?? 0}}</span>
             </button>
           </div>
@@ -337,7 +346,7 @@
         <div data-if="{{post?.data?.is_guest_post || post?.data?.is_author || post?.data?.abilities?.can_manage || post?.data?.board?.use_reply || (_global.currentUser?.uuid &amp;&amp; post?.data?.board?.use_report) || post?.data?.board?.use_scrap}}" class="flex flex-wrap items-center justify-end gap-2 ml-auto">
           <responsive on="portable" class="contents"/>
           <!-- 답변 버튼 (답변 기능 활성화 + depth 제한 + 블라인드 아닌 게시글 + 비밀글은 검증 후 + 열 수 없는 비밀 조상이 없을 때). 남의 비밀글 아래 공개 답변에 답변을 달면 그 사람이 스레드의 앵커가 되어 비밀 조상이 열리므로, 서버가 막는 경우(reply_locked_by_secret_ancestor)를 미리 감춘다. -->
-          <a href="/board/{{route.slug}}/write?parent_id={{route.id}}" :mergeQuery="true" data-if="{{post?.data?.board?.use_reply &amp;&amp; !post?.data?.is_notice &amp;&amp; (post?.data?.depth ?? 0) < (post?.data?.board?.max_reply_depth ?? 1) &amp;&amp; post?.data?.abilities?.can_write &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.deleted_at &amp;&amp; (!post?.data?.is_secret || post?.data?.content !== null) &amp;&amp; !post?.data?.reply_locked_by_secret_ancestor}}" class="px-4 py-2 text-sm border border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex items-center gap-1 cursor-pointer">
+          <a href="/board/{{route.slug}}/write?parent_id={{route.id}}" :mergeQuery="true" data-if="{{post?.data?.board?.use_reply &amp;&amp; !post?.data?.is_notice &amp;&amp; (post?.data?.depth ?? 0) < (post?.data?.board?.max_reply_depth ?? 1) &amp;&amp; post?.data?.abilities?.can_write_reply &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.deleted_at &amp;&amp; (!post?.data?.is_secret || post?.data?.content !== null) &amp;&amp; !post?.data?.reply_locked_by_secret_ancestor}}" class="px-4 py-2 text-sm border border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex items-center gap-1 cursor-pointer">
             <on type="click">
               <navigate :mergeQuery="true">
                 <query parent_id="{{route.id}}"/>
@@ -375,7 +384,7 @@
             <span>$t:board.post.reported</span>
           </button>
           <!-- 스크랩 버튼 — use_scrap 활성 게시판에만 노출. is_scraped 에 따라 아이콘/색/텍스트 전환(aria-pressed 로도 알림 — 반응 버튼과 같은 방식), 재클릭 시 확인 없이 즉시 토글(확정 09). 비회원은 로그인 유도(확정 §10). scrap_count 표시(확정 10). -->
-          <button data-if="{{post?.data?.board?.use_scrap &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.deleted_at}}" data-testid="post-scrap-btn" type="button" disabled="{{_local.scrapLoading ?? false}}" aria-pressed="{{!!(_local.isScraped ?? post?.data?.is_scraped)}}" class="{{(_local.isScraped ?? post?.data?.is_scraped) ? 'px-4 py-2 text-sm border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}">
+          <button data-if="{{post?.data?.board?.use_scrap &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.deleted_at &amp;&amp; !(post?.data?.is_secret &amp;&amp; post?.data?.content === null)}}" data-testid="post-scrap-btn" type="button" disabled="{{_local.scrapLoading ?? false}}" aria-pressed="{{!!(_local.isScraped ?? post?.data?.is_scraped)}}" class="{{(_local.isScraped ?? post?.data?.is_scraped) ? 'px-4 py-2 text-sm border border-blue-300 dark:border-blue-600 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}">
             <on type="click">
               <conditions>
                 <!-- 비회원: 로그인 안내 후 원글 복귀용 로그인 페이지 이동 -->
@@ -409,7 +418,7 @@
             <span>{{(_local.isScraped ?? post?.data?.is_scraped) ? '$t:board.post.scrapped' : '$t:board.post.scrap'}} {{_local.scrapCount ?? post?.data?.scrap_count ?? 0}}</span>
           </button>
           <!-- 수정 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글 -->
-          <a href="/board/{{route.slug}}/{{route.id}}/edit" :mergeQuery="true" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer">
+          <a href="/board/{{route.slug}}/{{route.id}}/edit" :mergeQuery="true" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_modify) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 cursor-pointer">
             <on type="click">
               <!-- 비회원/회원 모두 form.json에서 비밀번호 검증 처리 -->
               <navigate :mergeQuery="true">
@@ -420,7 +429,7 @@
             <span>$t:common.edit</span>
           </a>
           <!-- 삭제 버튼 ((회원 권한 && 본인 글) || 비회원 글 || manager 권한) && 삭제되지 않은 글 -->
-          <button type="button" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-1 cursor-pointer">
+          <button type="button" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; (post?.data?.abilities?.can_manage || !((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0))) &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_modify) || post?.data?.is_guest_post || post?.data?.abilities?.can_manage)}}" class="px-4 py-2 text-sm border border-red-300 dark:border-red-600 text-red-700 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors flex items-center gap-1 cursor-pointer">
             <on type="click">
               <!-- 공용 삭제 모달 설정 (비회원 본인 글은 isGuest=true, manager 권한이 있으면 비밀번호 불필요) -->
               <set-state target="global">
@@ -438,7 +447,7 @@
           </button>
           <!-- 댓글 수 잠금 안내 — 수정·삭제 버튼이 사라진 자리에 사유를 적는다. 버튼만 없어지면
             글쓴이는 「왜 못 고치는지」를 알 수 없다. 관리 권한자는 제한을 받지 않으므로 보이지 않는다. -->
-          <span data-ref="post_comment_lock_notice" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.abilities?.can_manage &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_write) || post?.data?.is_guest_post) &amp;&amp; (((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0)) || ((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0)))}}" class="px-2 py-2 text-sm text-muted">$t:board.post.comment_lock_notice|count={{post?.data?.comment_count ?? 0}}</span>
+          <span data-ref="post_comment_lock_notice" data-if="{{!post?.data?.deleted_at &amp;&amp; post?.data?.status !== 'blinded' &amp;&amp; !post?.data?.abilities?.can_manage &amp;&amp; ((post?.data?.is_author &amp;&amp; post?.data?.abilities?.can_modify) || post?.data?.is_guest_post) &amp;&amp; (((post?.data?.board?.comment_lock_modify_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_modify_count ?? 0)) || ((post?.data?.board?.comment_lock_delete_count ?? 0) > 0 &amp;&amp; (post?.data?.comment_count ?? 0) >= (post?.data?.board?.comment_lock_delete_count ?? 0)))}}" class="px-2 py-2 text-sm text-muted">$t:board.post.comment_lock_notice|count={{post?.data?.comment_count ?? 0}}</span>
         </div>
       </div>
     </div>

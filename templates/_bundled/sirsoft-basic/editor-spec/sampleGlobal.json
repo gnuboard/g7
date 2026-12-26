@@ -91,6 +91,24 @@
           "children": []
         },
         {
+          "id": "exhibitions",
+          "kind": "exhibitions",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
+          "id": "time_sales",
+          "kind": "time_sales",
+          "label": {},
+          "is_active": true,
+          "visibility": "all",
+          "roles": [],
+          "children": []
+        },
+        {
           "id": "boards",
           "kind": "boards",
           "label": {},

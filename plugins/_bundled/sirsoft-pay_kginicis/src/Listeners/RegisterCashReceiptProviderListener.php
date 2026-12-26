@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\OrderAccess;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptType;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Plugins\Sirsoft\PayKginicis\Concerns\DescribesRefundFailure;
 use Plugins\Sirsoft\PayKginicis\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
@@ -80,6 +81,17 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'type' => 'filter',
                 'priority' => 10,
             ],
+            // 개인결제 현금영수증 — 발급·취소 본문은 주문과 같다
+            'sirsoft-ecommerce.personal_payment.cash_receipt_issue' => [
+                'method' => 'issueForPersonalPayment',
+                'type' => 'filter',
+                'priority' => 10,
+            ],
+            'sirsoft-ecommerce.personal_payment.cash_receipt_cancel' => [
+                'method' => 'cancelForPersonalPayment',
+                'type' => 'filter',
+                'priority' => 10,
+            ],
         ];
     }
 
@@ -128,12 +140,93 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             return $result;
         }
 
+        // 훅이 넘긴 주문 Model 은 읽기 전용이다 — 관계(결제 행, 배송지)를 읽지 않고 공개 계약으로 구매자 연락처를 받는다.
+        $buyer = $this->orders->findBuyerContact((string) $order->order_number);
+
+        return $this->requestIssue($payload, [
+            'name' => (string) ($buyer?->name ?? ''),
+            'email' => (string) ($buyer?->email ?? ''),
+            'phone' => (string) ($buyer?->phone ?? ''),
+        ], ['order_id' => $order->id]);
+    }
+
+    /**
+     * 개인결제 현금영수증을 발급합니다. (`personal_payment.cash_receipt_issue` — 구매자는 payload 의 받는 사람 스냅숏)
+     *
+     * @param  array  $result  이전 필터 누적 결과
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  string  $providerId  프로바이더 ID
+     * @param  array  $payload  발급 페이로드
+     * @return array 발급 결과
+     */
+    public function issueForPersonalPayment(array $result, PersonalPayment $payment, string $providerId, array $payload): array
+    {
+        if ($providerId !== self::PROVIDER_ID) {
+            return $result;
+        }
+
+        // 이니시스 발급 API 는 구매자 이메일이 필수다(빈 값이면 ER0102) — 휴대폰만 있는 비회원 개인결제는
+        // 상점 연락 이메일 → 사이트 관리자 이메일 순으로 채우고, 셋 다 없으면 PG 를 부르지 않고 사유를 돌려준다.
+        $buyerEmail = $this->resolvePersonalPaymentBuyerEmail((string) ($payload['buyer_email'] ?? ''));
+
+        if ($buyerEmail === null) {
+            Log::warning('KG Inicis: personal payment cash receipt skipped — no buyer email', ['personal_payment' => $payment->payment_number]);
+
+            return [
+                'success' => false,
+                'error_code' => 'BUYER_EMAIL_REQUIRED',
+                'error_message' => __('sirsoft-pay_kginicis::messages.errors.cash_receipt_buyer_email_required'),
+                'receipt_key' => null,
+                'receipt_url' => null,
+                'issue_number' => null,
+                'raw_response' => null,
+            ];
+        }
+
+        return $this->requestIssue($payload, [
+            'name' => (string) ($payload['buyer_name'] ?? ''),
+            'email' => $buyerEmail,
+            'phone' => (string) ($payload['buyer_phone'] ?? ''),
+        ], ['personal_payment' => $payment->payment_number]);
+    }
+
+    /**
+     * 개인결제 현금영수증의 구매자 이메일을 정합니다. (받는 사람 → 상점 연락 이메일 → 사이트 관리자 이메일)
+     *
+     * @param  string  $recipientEmail  받는 사람 이메일 스냅숏
+     * @return string|null 쓸 수 있는 이메일, 없으면 null
+     */
+    private function resolvePersonalPaymentBuyerEmail(string $recipientEmail): ?string
+    {
+        foreach ([
+            $recipientEmail,
+            (string) g7_module_settings('sirsoft-ecommerce', 'basic_info.email', ''),
+            (string) g7_core_settings('general.admin_email', ''),
+        ] as $candidate) {
+            $candidate = trim($candidate);
+
+            if ($candidate !== '' && filter_var($candidate, FILTER_VALIDATE_EMAIL) !== false) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 현금영수증 발급 본문 (주문·개인결제 공용)
+     *
+     * @param  array  $payload  발급 페이로드
+     * @param  array{name: string, email: string, phone: string}  $buyer  구매자
+     * @param  array  $logContext  로그 문맥
+     * @return array 발급 결과
+     */
+    private function requestIssue(array $payload, array $buyer, array $logContext): array
+    {
         $amount = (int) ($payload['amount'] ?? 0);
         $taxFree = (int) ($payload['tax_free_amount'] ?? 0);
         $vat = isset($payload['vat_amount']) ? (int) $payload['vat_amount'] : null;
         [$supplyPrice, $tax] = $this->splitSupplyAndTax($amount, $taxFree, $vat);
-        // 훅이 넘긴 주문 Model 은 읽기 전용이다 — 관계(결제 행, 배송지)를 읽지 않고 공개 계약으로 구매자 연락처를 받는다.
-        $buyer = $this->orders->findBuyerContact((string) $order->order_number);
 
         try {
             $response = app(KgInicisApiService::class)->issueCashReceipt([
@@ -143,16 +236,15 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'supplyPrice' => $supplyPrice,
                 'tax' => $tax,
                 'goodName' => (string) ($payload['order_name'] ?? ''),
-                'buyerName' => (string) ($buyer?->name ?? ''),
-                'buyerEmail' => (string) ($buyer?->email ?? ''),
-                'buyerTel' => (string) ($buyer?->phone ?? ''),
+                'buyerName' => $buyer['name'],
+                'buyerEmail' => $buyer['email'],
+                'buyerTel' => $buyer['phone'],
             ]);
 
             $resultCode = $response['resultCode'] ?? '';
 
             if ($resultCode !== '00') {
-                Log::warning('KG Inicis: cash receipt issue failed', [
-                    'order_id' => $order->id,
+                Log::warning('KG Inicis: cash receipt issue failed', $logContext + [
                     'result_code' => $resultCode,
                     'result_msg' => $response['resultMsg'] ?? '',
                 ]);
@@ -169,8 +261,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 ];
             }
 
-            Log::info('KG Inicis: cash receipt issued', [
-                'order_id' => $order->id,
+            Log::info('KG Inicis: cash receipt issued', $logContext + [
                 'tid' => $response['tid'] ?? null,
             ]);
 
@@ -186,8 +277,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'raw_response' => $this->sanitizePgResponse($response, self::RESPONSE_KEYS),
             ];
         } catch (\Exception $e) {
-            Log::error('KG Inicis: cash receipt issue exception', [
-                'order_id' => $order->id,
+            Log::error('KG Inicis: cash receipt issue exception', $logContext + [
                 'error' => $e->getMessage(),
             ]);
 
@@ -223,11 +313,40 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             return $result;
         }
 
+        return $this->requestCancel($receiptKey, ['order_id' => $order->id]);
+    }
+
+    /**
+     * 개인결제 현금영수증을 취소합니다. (`personal_payment.cash_receipt_cancel`)
+     *
+     * @param  array  $result  이전 필터 누적 결과
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  string  $providerId  프로바이더 ID
+     * @param  string  $receiptKey  영수증 TID
+     * @return array 취소 결과
+     */
+    public function cancelForPersonalPayment(array $result, PersonalPayment $payment, string $providerId, string $receiptKey): array
+    {
+        if ($providerId !== self::PROVIDER_ID) {
+            return $result;
+        }
+
+        return $this->requestCancel($receiptKey, ['personal_payment' => $payment->payment_number]);
+    }
+
+    /**
+     * 현금영수증 취소 본문 (주문·개인결제 공용)
+     *
+     * @param  string  $receiptKey  영수증 TID
+     * @param  array  $logContext  로그 문맥
+     * @return array 취소 결과
+     */
+    private function requestCancel(string $receiptKey, array $logContext): array
+    {
         try {
             $response = app(KgInicisApiService::class)->cancelCashReceipt($receiptKey);
 
-            Log::info('KG Inicis: cash receipt cancelled', [
-                'order_id' => $order->id,
+            Log::info('KG Inicis: cash receipt cancelled', $logContext + [
                 'tid' => $receiptKey,
                 'cancel_num' => $response['cshrCancelNum'] ?? null,
             ]);
@@ -240,8 +359,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'raw_response' => $this->sanitizePgResponse($response, self::RESPONSE_KEYS),
             ];
         } catch (\Exception $e) {
-            Log::error('KG Inicis: cash receipt cancel failed', [
-                'order_id' => $order->id,
+            Log::error('KG Inicis: cash receipt cancel failed', $logContext + [
                 'tid' => $receiptKey,
                 'error' => $e->getMessage(),
             ]);

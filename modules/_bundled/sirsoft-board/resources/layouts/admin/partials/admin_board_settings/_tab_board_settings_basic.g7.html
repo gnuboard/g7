@@ -6,8 +6,8 @@
       <h3 class="board-card-title">$t:sirsoft-board.admin.settings.sections.basic</h3>
       <div class="board-card-description">$t:sirsoft-board.admin.settings.sections.basic_description</div>
       <!-- ========== 페이지 안내 배너 ========== -->
-      <div data-ref="page_info_banner" class="board-alert-info">
-        <icon name="circle-info" class="board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0 board:mt-0.5" size="sm"/>
+      <div data-ref="page_info_banner" class="board-alert-info board:items-start">
+        <icon name="circle-info" class="board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0 board:self-start board:text-xs board:mt-0.5"/>
         <p class="board:text-xs board-tone-info">$t:sirsoft-board.admin.settings.page_info</p>
       </div>
       <div class="board-row-stack">
@@ -15,8 +15,8 @@
           <div class="board-flex-center board:gap-4">
             <div class="board:flex-1">
               <div class="board-flex-center board:gap-2">
-                <label class="board-flex-center board:gap-2 board-text-heading board:cursor-pointer">
-                  <input type="checkbox" class="board-checkbox board:flex-shrink-0" checked="{{(_local.bulkApplyFields ?? []).includes('type')}}" disabled="{{!_computed.canBulkApply}}">
+                <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer">
+                  <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('type')}}" disabled="{{!_computed.canBulkApply}}">
                     <on type="change">
                       <!-- 「게시판 유형」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
                       <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('type') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'type') : [...(_local.bulkApplyFields ?? []), 'type']}}"/>
@@ -154,7 +154,7 @@
             <div class="board:flex board:flex-col board:gap-2">
               <div data-each="reactionType, reactionIdx in {{_local.form?.basic_defaults?.reaction_types ?? []}}">
                 <label class="board-flex-center board:gap-2 board:cursor-pointer">
-                  <input data-testid="reaction-type-check-{{reactionType.code}}" type="checkbox" class="board-checkbox-aligned" disabled="{{_computed.isReadOnly || reactionType.is_active === false}}" checked="{{(_local.form?.basic_defaults?.active_reaction_types ?? []).includes(reactionType.code)}}">
+                  <input data-testid="reaction-type-check-{{reactionType.code}}" type="checkbox" class="board-checkbox board:flex-shrink-0" disabled="{{_computed.isReadOnly || reactionType.is_active === false}}" checked="{{(_local.form?.basic_defaults?.active_reaction_types ?? []).includes(reactionType.code)}}">
                     <on type="change">
                       <!-- 활성 유형 토글 — 코드 배열에 넣고 빼며 새 배열로 갈아 끼운다. 비활성 유형은 잠겨 있어 여기 오지 않는다 -->
                       <set-state target="local" form.basic_defaults.active_reaction_types="{{(_local.form?.basic_defaults?.active_reaction_types ?? []).includes(reactionType.code) ? (_local.form?.basic_defaults?.active_reaction_types ?? []).filter(c => c !== reactionType.code) : [...(_local.form?.basic_defaults?.active_reaction_types ?? []), reactionType.code]}}" :hasChanges="true"/>
@@ -163,7 +163,7 @@
                   <!-- thumb-exempt: 반응 아이콘은 contain 표시라 자르기 규격이 모양을 바꾼다 -->
                   <img data-if="{{!!reactionType.icon_url}}" src="{{reactionType.icon_url}}" loading="lazy" decoding="async" alt="" class="board:w-5 board:h-5 board:object-contain"/>
                   <icon data-if="{{!reactionType.icon_url}}" name="{{reactionType.icon_name ?? 'fa-thumbs-up'}}" size="sm"/>
-                  <span>{{$localized(reactionType.name) || reactionType.code}}</span>
+                  <span>{{raw:$localized(reactionType.name) || reactionType.code}}</span>
                   <badge data-type="composite" data-if="{{reactionType.is_active === false}}" color="gray" size="sm">$t:sirsoft-board.admin.settings.reaction_types.badges.inactive</badge>
                 </label>
               </div>
@@ -195,6 +195,7 @@
               <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.use_comment_reaction" data-type="composite" name="basic_defaults.use_comment_reaction" disabled="{{_computed.isReadOnly || _local.form?.basic_defaults?.use_reaction !== true}}"/>
             </div>
           </div>
+        </div>
         <div data-ref="field_content_tail">
           <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer">
               <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('content_tail')}}" disabled="{{!_computed.canBulkApply}}">
@@ -208,7 +209,9 @@
               <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.content_tail</p>
             </div>
           </label>
-          <multilingual-input data-type="composite" ariaLabel="$t:sirsoft-board.admin.settings.fields.content_tail" data-testid="settings-content-tail" name="basic_defaults.content_tail" layout="tabs" inputType="textarea" :rows="3" disabled="{{_computed.isReadOnly}}" class="board:mt-2"/>
+          <div class="board-row-content-indent board:mt-2">
+            <multilingual-input data-type="composite" ariaLabel="$t:sirsoft-board.admin.settings.fields.content_tail" data-testid="settings-content-tail" name="basic_defaults.content_tail" layout="tabs" inputType="textarea" :rows="3" disabled="{{_computed.isReadOnly}}"/>
+          </div>
         </div>
         <div data-ref="field_use_signature">
           <div class="board-flex-center board:gap-4">
@@ -286,10 +289,10 @@
           </label>
           <!-- 보여 줄 자리 — 코드 배열에 넣고 빼며 새 배열로 갈아 끼운다(제자리 수정은 변경 감지를 비껴간다).
             선례는 같은 탭의 반응 유형 체크박스다. 게시판 폼(_tab_basic)과 같은 꼴이다. -->
-          <div class="board:mt-2 board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
+          <div class="board-row-content-indent board:mt-2 board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
             <div data-each="ipTarget, ipTargetIdx in {{['post', 'reply', 'comment']}}">
               <label class="board-flex-center board:gap-2 {{_computed.isReadOnly ? 'board:opacity-50 board:cursor-not-allowed' : 'board:cursor-pointer'}}">
-                <input type="checkbox" class="board-checkbox-aligned board:disabled:cursor-not-allowed" data-testid="settings-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
+                <input type="checkbox" class="board-checkbox board:flex-shrink-0 board:disabled:cursor-not-allowed" data-testid="settings-ip-view-target-{{ipTarget}}" disabled="{{_computed.isReadOnly}}" checked="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget)}}">
                   <on type="change">
                     <!-- 보여 줄 자리 넣고 빼기 — 이미 있으면 뺀 새 배열, 없으면 더한 새 배열로 갈아 끼운다 -->
                     <set-state target="local" form.basic_defaults.ip_view_targets="{{(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).includes(ipTarget) ? (_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']).filter(t => t !== ipTarget) : [...(_local.form?.basic_defaults?.ip_view_targets ?? ['post', 'reply', 'comment']), ipTarget]}}" :hasChanges="true"/>
@@ -337,7 +340,6 @@
               <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.allow_post_template_choice" data-type="composite" name="basic_defaults.allow_post_template_choice" disabled="{{_computed.isReadOnly}}"/>
             </div>
           </div>
-        </div>
         </div>
       </div>
     </section-layout>

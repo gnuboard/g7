@@ -1,0 +1,19 @@
+feature: 답글 폼의 원글 제목 공개 범위
+
+description: |
+  목록을 볼 수 없는 회원도 답글 폼으로 원글 제목·작성자를 볼 수 있었다. 폼은 열리되 원글 정보는 목록 권한을 따른다.
+
+axes:
+  case:
+    - parent_title_hidden_without_list
+    - thread_author_sees_title
+    - admin_form_keeps_title
+
+effects:
+  - parent_title_hidden_without_list # 목록에서 볼 수 없으면 원글 정보 없음
+  - reply_form_still_opens # 답글 폼은 그대로 열림
+  - thread_author_sees_title # 원글 작성자는 봄
+  - admin_form_keeps_title # 관리자 화면은 그대로
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/User/ReplyFormParentBlockTest.php

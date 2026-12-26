@@ -68,6 +68,11 @@ class WebhookController
             'status' => $status,
         ]);
 
+        // 개인결제(PP 채번) — 통보 본문을 믿지 않고 토스 결제 조회로 입금 완료·금액을 확인한 뒤 반영한다.
+        if ($this->bridge->isPersonalPaymentNumber($orderId)) {
+            return $this->handlePersonalPaymentDeposit($orderId, $status);
+        }
+
         try {
             $order = $this->bridge->findOrderByNumber($orderId, self::TOSS_PROVIDER);
 
@@ -229,7 +234,7 @@ class WebhookController
     }
 
     /**
-     * 결제상태 변경 웹훅 — 상태 동기화 로깅 (불일치 시 경고).
+     * 결제상태 변경 웹훅 — 상태 동기화 로깅 (불일치 시 경고). 개인결제 가상계좌의 DONE 은 입금으로 반영한다.
      *
      * POST /plugins/sirsoft-tosspayments/webhook/payment-status
      *
@@ -247,9 +252,24 @@ class WebhookController
             'status' => $pgStatus,
         ]);
 
+        // 개인결제(PP 채번)는 주문이 아니다. 가상계좌 입금(DONE)은 입금통보와 같은 방식으로 반영한다 —
+        // 입금통보가 누락돼도 결제 상태 변경 웹훅만으로 결제 완료가 되게 한다. 판정은 토스 결제 조회로 하고(본문 불신),
+        // 입금 기록은 멱등이라 두 웹훅이 모두 와도 한 번만 반영된다. 가상계좌가 아닌 시도·다른 상태는 로그만 남긴다.
+        if ($this->bridge->isPersonalPaymentNumber($orderId)) {
+            Log::info('TossPayments: payment-status webhook - personal payment (no order lookup)', [
+                'payment_number' => $orderId,
+                'toss_status' => $pgStatus,
+            ]);
+
+            return $pgStatus === 'DONE'
+                ? $this->handlePersonalPaymentDeposit($orderId, $pgStatus, vbankOnly: true)
+                : $this->plain('OK');
+        }
+
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 조회 분기를 그대로 태우면 정상 동작마다
         // `order not found` warning 이 남아 운영자 로그에서 결함으로 읽힌다. 이 핸들러는 상태
         // 동기화 로깅 전용이라 클레임 결제 건에 대해 별도로 반영할 상태가 없으므로 그대로 종결한다.
+
         if ($this->bridge->isClaimPaymentNumber($orderId)) {
             Log::info('TossPayments: payment-status webhook - claim payment (no order lookup)', [
                 'payment_number' => $orderId,
@@ -274,6 +294,63 @@ class WebhookController
             'toss_status' => $pgStatus,
             'local_status' => $localStatusValue,
         ]);
+
+        return $this->plain('OK');
+    }
+
+    /**
+     * 개인결제 가상계좌 입금 통보를 반영합니다.
+     *
+     * 통보 본문(위조 가능)이 아니라 토스 결제 조회 결과로 판정한다 — 결제 키는 발급 때 거래 행에 남긴 값이고, 조회가
+     * DONE·같은 주문번호일 때만 입금으로 본다. 닫힌(만료·취소) 건이면 모듈이 「기한 후 입금」으로 기록하고 운영자에게 알린다.
+     *
+     * 결제 상태 변경 웹훅(`payment-status`)도 같은 경로를 쓴다 — 그 웹훅은 카드 승인에도 DONE 을 보내므로 `$vbankOnly` 로
+     * 최근 시도가 가상계좌일 때만 입금으로 다룬다(카드 승인은 승인 리스너가 이미 반영한다).
+     *
+     * @param  string  $orderId  개인결제 번호
+     * @param  string  $status  통보 상태
+     * @param  bool  $vbankOnly  최근 시도가 가상계좌일 때만 반영할지 (결제 상태 변경 웹훅)
+     * @return Response 토스 응답
+     */
+    private function handlePersonalPaymentDeposit(string $orderId, string $status, bool $vbankOnly = false): Response
+    {
+        if ($status !== 'DONE') {
+            return $this->plain('OK');
+        }
+
+        $payment = $this->bridge->findPersonalPaymentModel($orderId, self::TOSS_PROVIDER);
+        if (! $payment) {
+            Log::warning('TossPayments: deposit webhook - personal payment not found', ['orderId' => $orderId]);
+
+            return $this->plain('OK');
+        }
+
+        $record = $this->bridge->describePersonalPayment($payment);
+        if ($vbankOnly && $record->paymentMethod !== 'vbank') {
+            return $this->plain('OK');
+        }
+
+        $paymentKey = (string) ($record->latestTransactionId ?? '');
+
+        try {
+            $remote = $paymentKey !== '' ? $this->apiService->getPayment($paymentKey) : [];
+        } catch (\Throwable $e) {
+            Log::warning('TossPayments: deposit webhook - personal payment lookup failed', ['orderId' => $orderId, 'error' => $e->getMessage()]);
+
+            return $this->plain('FAIL', 500);
+        }
+
+        if (($remote['status'] ?? '') !== 'DONE' || (string) ($remote['orderId'] ?? '') !== $orderId) {
+            Log::warning('TossPayments: deposit webhook - personal payment not deposited at Toss', ['orderId' => $orderId, 'toss_status' => $remote['status'] ?? null]);
+
+            return $this->plain('OK');
+        }
+
+        $charge = $this->bridge->resolvePersonalPaymentCharge($payment);
+        $minor = (int) ($remote['totalAmount'] ?? 0);
+        $amount = $charge->minorUnitAmount > 0 ? round($minor * ((float) $charge->amount / $charge->minorUnitAmount), 2) : 0.0;
+
+        $this->bridge->recordPersonalPaymentDeposit($orderId, self::TOSS_PROVIDER, $amount, $paymentKey, null);
 
         return $this->plain('OK');
     }

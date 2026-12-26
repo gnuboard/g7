@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 
 /**
  * 공개 카테고리 상세 API 리소스
@@ -27,6 +28,8 @@ class PublicCategoryDetailResource extends BaseApiResource
             'description' => $this->description,
             'description_localized' => $this->getLocalizedField('description'),
             'slug' => $this->slug,
+            // 분류 추가 항목 — 값(extra_fields)과 이름·보기 글(extra_field_items). 운영자가 적은 항목만
+            ...app(CategoryFields::class)->present($this->resource),
             'depth' => $this->depth,
             'parent_id' => $this->parent_id,
             'products_count' => $this->products_count ?? 0,

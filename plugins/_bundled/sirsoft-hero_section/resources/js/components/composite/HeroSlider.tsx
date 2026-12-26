@@ -1084,9 +1084,15 @@ function toneOf(banner?: HeroBanner): 'dark' | 'light' {
 /**
  * 배너를 받기 전의 바탕 밝기 — 스켈레톤 색이 사이트 다크 모드를 따르므로 그에 맞춘다(다크면 어두움, 아니면 밝음).
  *
+ * 템플릿마다 다크를 켜는 방식이 달라 `.dark` 클래스를 직접 보지 않고 코어의 중립 표식(`G7Core.colorScheme`)을 읽는다.
+ * 표식을 주지 않는 옛 코어에서만 클래스를 본다.
+ *
  * @returns 바탕 밝기
  */
 function siteTone(): 'dark' | 'light' {
+  const declared = (window as { G7Core?: { colorScheme?: { get?: () => string } } }).G7Core?.colorScheme?.get?.();
+  if (declared !== undefined) return declared === 'dark' ? 'dark' : 'light';
+
   return typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 

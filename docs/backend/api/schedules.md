@@ -103,6 +103,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | creator | object\|null | `null` | 생성자 정보 객체 (uuid/name — creator 관계가 로드된 경우) |
 | created_at | string\|null | `2026-10-15` | 등록일 |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":false,"c…` | 현재 사용자가 이 행에 수행 가능한 작업 불리언 맵 — **소유 행은 `can_delete` 가 항상 false** |
+| delete_blocked_reason | string | `owned` | 삭제가 막힌 이유 — `owned`(확장·코어가 선언해 소유한 행, 권한과 무관하게 삭제 불가), `permission`(삭제 권한 없음), 막히지 않았으면 null. 화면이 삭제 단추 비활성 사유 안내에 쓴다 |
 
 `data.abilities` 는 컬렉션 권한(`can_create`·`can_update`·`can_delete`·`can_run`)이고, `data.statistics` 는 [GET /api/admin/schedules/statistics](#get-apiadminschedulesstatistics) 와 같은 집계입니다.
 
@@ -201,7 +202,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -221,12 +222,12 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| name | body | string | 예 | max 255 | 식별자 (기계 식별자). 생략하면 `label` 의 사이트 기본 언어 값(없으면 첫 값)에서 채운다. `label` 이 모든 언어에서 비어 있으면 `label` 오류만 내고 `name` 필수 오류는 내지 않는다 |
+| name | body | string | 아니오 | max 255 | 식별자 (기계 식별자). 생략하면 `label` 의 사이트 기본 언어 값(없으면 첫 값)에서 채운다. `label` 이 모든 언어에서 비어 있으면 `label` 오류만 내고 `name` 필수 오류는 내지 않는다 |
 | label | body | object\|string | 예 | 로케일별 max 255, 사이트 기본 언어 값 필수 | 작업명 (로케일별 값 객체). 문자열을 보내면 현재 로케일·사이트 기본 로케일 값으로 올린다. 생략하면 `name` 에서 채운다 |
 | description | body | object\|string | 아니오 | 로케일별 max 1000 | 설명 (로케일별 값 객체, 문자열이면 `label` 과 같은 방식으로 올린다) |
 | type | body | string | 예 | `artisan`, `shell`, `url`, `job` | 작업 유형: artisan(Artisan 커맨드 실행), shell(쉘 명령 실행), url(URL 호출), job(큐 Job 클래스 실행) |
 | command | body | string | 예 | max 2000 | 실행할 명령 (`type` 에 따라 Artisan 커맨드 / 쉘 명령 / 호출할 URL). `type=url` 이면 내부 네트워크 주소(사설 IP·루프백·`localhost`·`*.internal` 등)는 거부되어 422 로 응답합니다 — 서버가 내부망으로 요청을 보내는 것을 막기 위함(SSRF). 사내 엔드포인트를 호출해야 하면 환경설정의 `security.allow_internal_outbound_urls` 를 켜세요. 이 설정을 켜도 userinfo(`https://a@b/`) 위장과 http/https 이외 scheme 은 계속 거부됩니다.<br>`type=shell` 이면 기본적으로 모든 명령이 거부되어 422 로 응답합니다 — 스케줄 권한만 위임받은 계정이 서버에서 임의 OS 명령을 실행하는 것을 막기 위함입니다. 실행하려면 서버의 `.env` 에서 `SCHEDULE_SHELL_ENABLED=true` 로 게이트를 열고 `SCHEDULE_SHELL_ALLOWED_BINARIES` 에 허용할 실행 파일명을 등록해야 합니다(관리자 화면에서는 넓힐 수 없는 코드 소유 정책). 허용된 실행 파일이라도 셸 메타문자(`|`, `;`, `$`, 백틱, 리다이렉션, 따옴표 등)가 포함되면 거부되며, 실행 시 셸을 경유하지 않습니다. 복합 명령이 필요하면 래퍼 스크립트를 만들어 화이트리스트에 등록하세요.<br>`type=artisan` 이면 서버가 허용한 유지보수 명령만 등록할 수 있고 그 밖의 명령은 거부되어 422 로 응답합니다 — 캐시·컴파일 산출물 정리(`cache:clear` 등), 큐 처리(`queue:work`·`queue:restart` 등), 만료 데이터 정리, SEO 관련 명령이 여기 해당합니다. `tinker` 처럼 임의 코드를 실행하거나 `migrate`·`db:wipe`·`make:*` 처럼 스키마를 바꾸거나 코드를 생성하는 명령은 허용 목록에 오르지 않습니다(관리자 화면에서는 넓힐 수 없는 코드 소유 정책 — 서버 관리자는 `storage/app/schedule_security.json` 으로 허용·거부 항목을 더할 수 있고, 기본 거부 항목은 풀 수 없습니다. 유효 정책은 `GET /api/admin/schedules/security`). 설치된 모듈·플러그인이 제공하는 명령은 자동으로 허용됩니다.<br>허용된 명령이라도 그 명령이 선언하지 않은 옵션, 위치 인자, 단축 옵션(`-v`)이 붙으면 거부됩니다. 형식은 `명령명 --옵션[=값]` 만 허용하며 따옴표·역슬래시가 포함된 입력은 거부됩니다 — 저장할 때 해석한 명령과 실제로 실행되는 명령이 달라지지 않도록 하기 위함입니다. 거부 사유(허용 목록 밖 / 형식 오류 / 허용되지 않은 옵션 / 추가 인자 불가)는 응답 메시지로 구분되어 안내됩니다.<br>`type=job` 이면 보안 허용목록(`schedule_security.job.allowed_classes`, 서버 관리자는 덮어쓰기 파일로, 확장은 `core.schedule.filter_allowed_job_classes` 필터로 추가)에 등록된 Job 클래스 FQCN 만 받고 그 밖은 422(`schedule.validation.job_not_allowed`) 입니다.<br>여러 줄로 보내도 저장 전에 줄바꿈·연속 공백·앞뒤 공백을 공백 하나로 접어 한 줄로 검사·저장합니다 |
-| expression | body | string | 예 | max 100 | 실행 시각을 정의하는 Cron 표현식 (예: `0 3 * * *`, 다음 실행 시각 next_run_at 계산의 기준) |
+| expression | body | string | 예 | max 100, 해석할 수 있는 Cron 식 | 실행 시각을 정의하는 Cron 표현식 (예: `0 3 * * *`, 다음 실행 시각 next_run_at 계산의 기준) |
 | frequency | body | string | 예 | `everyThirtySeconds`, `everyMinute`, `hourly`, `daily`, `weekly`, `monthly`, `custom` | 실행 주기 |
 | dispatch_mode | body | string | 아니오 | `sync`, `queue` | 실행 방식 — sync(바로 실행, 기본) / queue(큐로 보내기) |
 | queue_connection | body | string | 아니오 | max 50 | 큐로 보낼 연결 (비우면 기본 연결). 「큐 워커」에 등록되지 않은 연결이면 실행 시 기본 연결로 보낸다 |
@@ -537,7 +538,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -556,7 +557,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| historyId | path | string | 예 | — | 대상 history의 식별자 |
+| historyId | path | integer | 예 | — | 대상 history의 식별자 |
 
 **요청 예시**
 
@@ -592,7 +593,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.delete`)이 없는 경우 |
 | 404 | Not Found | 지정한 `historyId` 의 실행 이력이 존재하지 않는 경우 (`schedule.history_not_found`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -737,7 +738,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -777,6 +778,7 @@ _단건 응답: `data` 객체의 필드._
 | heartbeat.healthy | boolean | `true` | 마지막 실행이 3분 이내면 true. 한 번도 돌지 않았으면(cron 미등록) false |
 | queue | object | `{"driver":"database",…}` | 큐 요약 — 필드는 [queue.md 의 `GET /api/admin/schedules/queue/status`](queue.md) 응답 중 `driver`·`connection`·`measurable`·`pending_count`·`failed_count`·`workers` 와 같습니다 |
 | shell_enabled | boolean | `false` | Shell 유형을 쓸 수 있는지 — `.env` 의 `SCHEDULE_SHELL_ENABLED=true` 이고 `SCHEDULE_SHELL_ALLOWED_BINARIES` 에 실행 파일이 1개 이상일 때만 true. 등록·수정 창이 Shell 선택지를 잠그는 데 씁니다 |
+| commands | object | `{"schedule_run":"* * * * * /usr/local/php84/bin/php artisan schedule:run","php_note":null}` | 화면이 보일 안내 명령 (7.2.3). `schedule_run` 은 cron 에 등록할 한 줄로, 이 서버의 PHP 경로(자동 탐지한 CLI 경로 → `.env` `PHP_BINARY` → `php`)로 만듭니다. `php_note` 는 실행 파일이 `php` 그대로일 때 붙일 꼬리표(실제 경로를 알면 `null`) |
 
 **응답 예시**
 
@@ -808,7 +810,11 @@ HTTP/1.1 200
                 "long_worker": "not_registered"
             }
         },
-        "shell_enabled": false
+        "shell_enabled": false,
+        "commands": {
+            "schedule_run": "* * * * * /usr/local/php84/bin/php artisan schedule:run",
+            "php_note": null
+        }
     }
 }
 ```
@@ -1086,12 +1092,13 @@ _단건 응답: `data` 객체의 필드._
 | last_run_at | string | `2026-07-30T22:55:00+09:00` | last run 일시 |
 | last_duration | null | `null` | 마지막 실행의 소요 시간을 사람이 읽는 문자열로 포맷한 값 (예: "45초", "2분 3초" — 마지막 실행 이력의 duration 파생, 실행 이력이 없으면 null) |
 | next_run_at | string | `2026-08-01T12:00:00+09:00` | next run 일시 |
-| extension_type | null | `null` | 확장 소유 타입: core(코어), module(모듈), plugin(플러그인), NULL(사용자 정의) |
-| extension_identifier | null | `null` | 확장 식별자 (예: core, sirsoft-board, sirsoft-payment) |
+| extension_type | string | `core` | 확장 소유 타입: core(코어), module(모듈), plugin(플러그인), NULL(사용자 정의) |
+| extension_identifier | string | `core` | 확장 식별자 (예: core, sirsoft-board, sirsoft-payment) |
 | creator | object | `{"uuid":"a2640dae-e87c-4a28-b4f1-481fd961dc02","name":"AP…` | 생성자 정보 객체 (uuid/name/email — creator 관계 파생) |
 | created_at | string | `2026-07-31 22:55:00` | 생성 일시 |
 | updated_at | string | `2026-07-31 22:55:00` | 최종 수정 일시 |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true,"c…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| delete_blocked_reason | string | `owned` | 삭제가 막힌 이유 — `owned`(확장·코어가 선언해 소유한 행, 권한과 무관하게 삭제 불가), `permission`(삭제 권한 없음), 막히지 않았으면 null. 화면이 삭제 단추 비활성 사유 안내에 쓴다 |
 
 **응답 예시**
 
@@ -1172,7 +1179,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1195,7 +1202,7 @@ HTTP/1.1 200
 | description | body | object\|string | 아니오 | 로케일별 max 1000 | 설명 (로케일별 값 객체, 문자열이면 다국어 객체로 올림) |
 | type | body | string | 아니오 | `artisan`, `shell`, `url`, `job` (보내면 비울 수 없음) | 작업 유형. 소유 행은 잠금 필드 |
 | command | body | string | 아니오 | max 2000 (보내면 비울 수 없음) | 실행할 명령 (`type` 에 따라 Artisan 커맨드 / 쉘 명령 / 호출할 URL). `type=url` 이면 내부 네트워크 주소(사설 IP·루프백·`localhost`·`*.internal` 등)는 거부되어 422 로 응답합니다 — 서버가 내부망으로 요청을 보내는 것을 막기 위함(SSRF). 사내 엔드포인트를 호출해야 하면 환경설정의 `security.allow_internal_outbound_urls` 를 켜세요. 이 설정을 켜도 userinfo(`https://a@b/`) 위장과 http/https 이외 scheme 은 계속 거부됩니다.<br>`type=shell` 이면 기본적으로 모든 명령이 거부되어 422 로 응답합니다 — 스케줄 권한만 위임받은 계정이 서버에서 임의 OS 명령을 실행하는 것을 막기 위함입니다. 실행하려면 서버의 `.env` 에서 `SCHEDULE_SHELL_ENABLED=true` 로 게이트를 열고 `SCHEDULE_SHELL_ALLOWED_BINARIES` 에 허용할 실행 파일명을 등록해야 합니다(관리자 화면에서는 넓힐 수 없는 코드 소유 정책). 허용된 실행 파일이라도 셸 메타문자(`|`, `;`, `$`, 백틱, 리다이렉션, 따옴표 등)가 포함되면 거부되며, 실행 시 셸을 경유하지 않습니다. 복합 명령이 필요하면 래퍼 스크립트를 만들어 화이트리스트에 등록하세요.<br>`type=artisan` 이면 서버가 허용한 유지보수 명령만 등록할 수 있고 그 밖의 명령은 거부되어 422 로 응답합니다 — 캐시·컴파일 산출물 정리(`cache:clear` 등), 큐 처리(`queue:work`·`queue:restart` 등), 만료 데이터 정리, SEO 관련 명령이 여기 해당합니다. `tinker` 처럼 임의 코드를 실행하거나 `migrate`·`db:wipe`·`make:*` 처럼 스키마를 바꾸거나 코드를 생성하는 명령은 허용 목록에 오르지 않습니다(관리자 화면에서는 넓힐 수 없는 코드 소유 정책 — 서버 관리자는 `storage/app/schedule_security.json` 으로 허용·거부 항목을 더할 수 있고, 기본 거부 항목은 풀 수 없습니다. 유효 정책은 `GET /api/admin/schedules/security`). 설치된 모듈·플러그인이 제공하는 명령은 자동으로 허용됩니다.<br>허용된 명령이라도 그 명령이 선언하지 않은 옵션, 위치 인자, 단축 옵션(`-v`)이 붙으면 거부됩니다. 형식은 `명령명 --옵션[=값]` 만 허용하며 따옴표·역슬래시가 포함된 입력은 거부됩니다 — 저장할 때 해석한 명령과 실제로 실행되는 명령이 달라지지 않도록 하기 위함입니다. 거부 사유(허용 목록 밖 / 형식 오류 / 허용되지 않은 옵션 / 추가 인자 불가)는 응답 메시지로 구분되어 안내됩니다.<br>`type=job` 이면 보안 허용목록(`schedule_security.job.allowed_classes`, 서버 관리자는 덮어쓰기 파일로, 확장은 `core.schedule.filter_allowed_job_classes` 필터로 추가)에 등록된 Job 클래스 FQCN 만 받고 그 밖은 422(`schedule.validation.job_not_allowed`) 입니다.<br>여러 줄로 보내도 저장 전에 줄바꿈·연속 공백·앞뒤 공백을 공백 하나로 접어 한 줄로 검사·저장합니다 |
-| expression | body | string | 아니오 | max 100 (보내면 비울 수 없음) | 실행 시각을 정의하는 Cron 표현식 (예: `0 3 * * *`, 다음 실행 시각 next_run_at 계산의 기준) |
+| expression | body | string | 아니오 | max 100, 해석할 수 있는 Cron 식 (보내면 비울 수 없음) | 실행 시각을 정의하는 Cron 표현식 (예: `0 3 * * *`, 다음 실행 시각 next_run_at 계산의 기준) |
 | frequency | body | string | 아니오 | `everyThirtySeconds`, `everyMinute`, `hourly`, `daily`, `weekly`, `monthly`, `custom` (보내면 비울 수 없음) | 실행 주기 |
 | dispatch_mode | body | string | 아니오 | `sync`, `queue` | 실행 방식 |
 | queue_connection | body | string | 아니오 | max 50 | 큐로 보낼 연결 (비우면 기본 연결) |
@@ -1521,7 +1528,7 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.create`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1637,7 +1644,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.schedules.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

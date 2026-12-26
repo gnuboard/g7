@@ -1,0 +1,230 @@
+<!-- 마이페이지 «내 등급» 탭 — 지금 등급과 혜택, 다음 등급까지 남은 실적(진행 막대), 다음 산정일과 강등 예상,
+     전체 등급표(처음 접힘), 등급 이력([더 보기] 10건씩). 값은 전부 서버(MemberGradeUserService)가 계산해 준 것이다.
+     관리자가 고정한 등급(locked)이면 「다음 등급까지」 대신 고정 안내만 보이고, 다음 등급이 없으면(최고 등급·위가 초대 전용뿐) 「최고 등급이에요」 를 보인다.
+     단계 번호(계산값 gradeSteps·myGradeStage)는 낮은 등급부터 1이고 단계 줄과 전체 등급표가 같이 쓴다 — 초대 전용 등급은 내 등급일 때만 센다.
+     금액 실적은 최근 집계 기간의 구매확정 금액(배송비·환불·반품 제외)이다. -->
+<layout name="mypage/grade" version="1.0.0" extends="_user_base">
+  <!-- 내 등급 요약 — 등급·혜택·전체 등급표·실적·다음 등급까지·다음 산정일·강등 예상·고정·대기 -->
+  <data-source id="memberGrade" label_key="$t:editor.data_source.memberGrade" type="api" endpoint="/api/modules/sirsoft-ecommerce/user/member-grade" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <fallback :data="null"/>
+  </data-source>
+  <!-- 등급 이력 첫 쪽(10건). 다음 쪽은 [더 보기] 가 이어 받아 _local 에 붙인다 -->
+  <data-source id="memberGradeHistory" label_key="$t:editor.data_source.memberGradeHistory" type="api" endpoint="/api/modules/sirsoft-ecommerce/user/member-grade/history" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
+    <params :per_page="10" :page="1"/>
+    <fallback :data="null"/>
+  </data-source>
+  <computed name="currentTab">grade</computed>
+  <computed name="gradeSteps">{{[...(memberGrade?.data?.grades ?? [])].sort((a, b) => Number(a.rank ?? 0) - Number(b.rank ?? 0))}}</computed>
+  <computed name="myGradeStage">{{[...(memberGrade?.data?.grades ?? [])].sort((a, b) => Number(a.rank ?? 0) - Number(b.rank ?? 0)).findIndex(g => g.id === memberGrade?.data?.grade?.id) + 1}}</computed>
+  <permissions/>
+  <transition-overlay enabled style="spinner" target="mypage_tab_content" fallback-target="main_content_area">
+    <spinner component="PageLoading"/>
+  </transition-overlay>
+  <init-local>
+    <field name="gradeTableOpen" :value="false"/>
+    <field name="gradeHistoryExtra" :value="[]"/>
+    <field name="gradeHistoryPage" :value="1"/>
+    <field name="gradeHistoryNextUrl" :value="null"/>
+  </init-local>
+  <slot name="content">
+    <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <container data-type="layout" class="py-8">
+        <responsive on="portable" class="py-4"/>
+        <!-- 페이지 제목 -->
+        <div class="flex items-center gap-2 mb-6">
+          <icon name="user" size="xl" class="text-gray-900 dark:text-white"/>
+          <h1 class="text-2xl font-bold text-gray-900 dark:text-white">$t:mypage.title</h1>
+        </div>
+        <!-- 탭 네비게이션 -->
+        <include src="partials/mypage/_tab_navigation.g7.html"/>
+        <div data-ref="mypage_tab_content" class="space-y-4">
+          <blur-until-loaded sources="memberGrade"/>
+          <!-- ① 지금 등급 카드 -->
+          <div data-ref="my_grade_card" class="card-plain p-6">
+            <responsive on="portable" class="card-plain p-4"/>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- 배지(고정 원) 옆에 이름, 이름 아래에 단계·고정·변경 확인 중 — 표시가 늘어도 이름 줄이 밀리지 않는다 -->
+              <div class="flex min-w-0 items-center gap-4">
+                <div data-testid="my-grade-badge" class="shrink-0">
+                  <grade-emblem data-type="composite" name="{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}" color="{{memberGrade?.data?.grade?.badge_color}}" iconSpec="{{memberGrade?.data?.grade?.badge_icon_spec}}" size="xl"/>
+                </div>
+                <div class="min-w-0">
+                  <p data-testid="my-grade-name" class="text-2xl font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{raw:memberGrade?.data?.grade?.name ?? $t('mypage.grade.no_grade')}}</p>
+                  <div class="mt-1 flex flex-wrap items-center gap-2">
+                    <span data-if="{{(_computed.gradeSteps ?? []).length > 1 &amp;&amp; _computed.myGradeStage > 0}}" data-testid="my-grade-stage" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">$t:mypage.grade.stage_of|n={{_computed.myGradeStage}}|total={{(_computed.gradeSteps ?? []).length}}</span>
+                    <span data-if="{{memberGrade?.data?.locked}}" class="inline-flex items-center gap-1 text-xs text-muted">
+                      <icon name="lock" size="xs"/>
+                      <span>$t:mypage.grade.locked_badge</span>
+                    </span>
+                    <span data-if="{{memberGrade?.data?.pending}}" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300">$t:mypage.grade.pending_badge</span>
+                  </div>
+                </div>
+              </div>
+              <p data-if="{{!!memberGrade?.data?.next_evaluation_date}}" class="text-sm text-muted">$t:mypage.grade.next_evaluation|date={{memberGrade?.data?.next_evaluation_date ?? ''}}</p>
+            </div>
+            <p data-if="{{!!memberGrade?.data?.grade?.benefit_text}}" class="mt-3 text-sm text-gray-700 dark:text-gray-300 break-words">{{memberGrade?.data?.grade?.benefit_text}}</p>
+            <!-- 혜택 칩 — 상시할인·추가 적립·배송비. 운영자가 적은 안내문이 있으면 그 글이 같은 혜택을 말하므로 칩을 두지 않는다 -->
+            <div data-if="{{!memberGrade?.data?.grade?.benefit_text}}" data-testid="my-grade-benefit-chips" class="mt-3 flex flex-wrap gap-2">
+              <span data-each="gradeDiscount in {{memberGrade?.data?.grade?.discounts ?? []}}" data-testid="my-grade-discount" class="inline-flex items-center max-w-full px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200 wrap-anywhere">{{$t(gradeDiscount.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: gradeDiscount.label, value: gradeDiscount.value_formatted })}}</span>
+              <span data-if="{{(memberGrade?.data?.grade?.earn_bonus_value ?? 0) > 0}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">{{memberGrade?.data?.grade?.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: memberGrade?.data?.grade?.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: memberGrade?.data?.grade?.earn_bonus_value_formatted ?? '' })}}</span>
+              <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'free'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_free</span>
+              <span data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold'}}" class="inline-flex items-center px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-xs text-gray-800 dark:text-gray-200">$t:mypage.grade.shipping_threshold|amount={{memberGrade?.data?.grade?.shipping_benefit_threshold_formatted ?? ''}}</span>
+            </div>
+            <!-- 금액 기준 무료배송은 조건부 무료배송 상품에만 듣는다 — 내 등급이나 아래 표의 어느 등급에 있으면 한 줄로 알린다 -->
+            <p data-if="{{memberGrade?.data?.grade?.shipping_benefit_type === 'threshold' || (memberGrade?.data?.grades ?? []).some(g => g.shipping_benefit_type === 'threshold')}}" data-testid="my-grade-shipping-note" class="mt-2 text-xs text-muted">$t:mypage.grade.shipping_threshold_note</p>
+            <!-- 등급 단계 줄 — 낮은 등급부터 순서대로, 지나온 구간은 진한 선. 배지는 등급마다 같은 크기의 원이고 내 등급은 테두리로 가른다.
+                 넓은 화면은 가로로 같은 폭, 좁은 화면은 세로로 늘어놓아 등급이 몇 개든 옆으로 밀지 않고 내 등급이 보인다 -->
+            <div data-if="{{(_computed.gradeSteps ?? []).length > 1}}" data-ref="my_grade_steps" class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
+              <ul aria-label="$t:mypage.grade.steps_label" class="flex items-start">
+                <responsive on="mobile" class-merge="flex-col items-stretch gap-4"/>
+                <li data-each="stepGrade, stepIdx in {{_computed.gradeSteps ?? []}}" aria-current="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'step' : undefined}}" class="relative flex min-w-0 flex-1 flex-col items-center gap-2 px-1 text-center">
+                  <responsive on="mobile" class-merge="flex-none flex-row gap-4 px-0 text-left"/>
+                  <!-- 앞 단계와 잇는 선 — 배지 가운데(20px)를 지난다. 세로는 위 배지까지, 가로는 왼쪽 배지까지 -->
+                  <span data-if="{{stepIdx > 0}}" aria-hidden="true" class="{{stepIdx &lt; _computed.myGradeStage ? 'absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2 bg-gray-900 dark:bg-white' : 'absolute right-1/2 top-5 h-0.5 w-full -translate-y-1/2 bg-gray-200 dark:bg-gray-700'}}">
+                    <responsive on="mobile" class-merge="left-5 right-auto top-auto bottom-1/2 h-[calc(100%+1rem)] w-0.5 -translate-x-1/2 translate-y-0"/>
+                  </span>
+                  <!-- 바탕을 깐 원 — 흐리게 그린 다음 단계 배지 뒤로 선이 비치지 않게 한다 -->
+                  <span data-testid="grade-step-badge" class="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800 ring-2 ring-offset-2 ring-gray-900 ring-offset-white dark:ring-white dark:ring-offset-gray-800' : 'relative z-10 flex shrink-0 rounded-full bg-white dark:bg-gray-800'}}">
+                    <grade-emblem data-type="composite" name="{{raw:stepGrade.name}}" color="{{stepGrade.badge_color}}" iconSpec="{{stepGrade.badge_icon_spec}}" size="md" class="{{_computed.myGradeStage > 0 &amp;&amp; stepIdx + 1 > _computed.myGradeStage ? 'opacity-60' : ''}}"/>
+                  </span>
+                  <span class="flex w-full min-w-0 flex-col items-center">
+                    <responsive on="mobile" class-merge="w-auto flex-1 items-start"/>
+                    <span class="text-xs text-muted">$t:mypage.grade.stage|n={{stepIdx + 1}}</span>
+                    <span class="{{stepGrade.id === memberGrade?.data?.grade?.id ? 'max-w-full text-sm font-bold text-gray-900 dark:text-white break-keep wrap-anywhere' : 'max-w-full text-sm text-gray-600 dark:text-gray-400 break-keep wrap-anywhere'}}">{{raw:stepGrade.name}}</span>
+                  </span>
+                  <span data-if="{{stepGrade.id === memberGrade?.data?.grade?.id}}" class="inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900">$t:mypage.grade.mine</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <!-- ② 다음 등급까지 — 고정 회원은 고정 안내, 다음 등급이 없으면 최고 등급 안내 -->
+          <div data-if="{{memberGrade !== undefined &amp;&amp; !!memberGrade?.data}}" data-ref="my_grade_progress" class="card-plain p-6">
+            <responsive on="portable" class="card-plain p-4"/>
+            <p data-if="{{memberGrade?.data?.locked}}" class="text-sm text-gray-700 dark:text-gray-300">$t:mypage.grade.locked_notice</p>
+            <p data-if="{{!memberGrade?.data?.locked &amp;&amp; !memberGrade?.data?.progress}}" class="text-sm text-gray-700 dark:text-gray-300">$t:mypage.grade.top_grade</p>
+            <div data-if="{{!memberGrade?.data?.locked &amp;&amp; !!memberGrade?.data?.progress}}" class="space-y-4">
+              <div class="flex items-center gap-2">
+                <grade-emblem data-type="composite" name="{{raw:memberGrade?.data?.progress?.next_grade?.name}}" color="{{memberGrade?.data?.progress?.next_grade?.badge_color}}" iconSpec="{{memberGrade?.data?.progress?.next_grade?.badge_icon_spec}}" size="md" class="shrink-0"/>
+                <h2 class="min-w-0 text-base font-semibold text-gray-900 dark:text-white wrap-anywhere">$t:mypage.grade.until_next|grade={{memberGrade?.data?.progress?.next_grade?.name ?? ''}}</h2>
+              </div>
+              <!-- 구매확정 금액 — 조건이 꺼져 있으면(남은 값 null) 줄을 그리지 않는다 -->
+              <div data-if="{{memberGrade?.data?.progress?.remaining_amount !== null &amp;&amp; memberGrade?.data?.progress?.remaining_amount !== undefined}}">
+                <div class="flex flex-wrap justify-between gap-2 text-sm">
+                  <span class="text-gray-700 dark:text-gray-300">$t:mypage.grade.purchase_amount</span>
+                  <span class="text-gray-900 dark:text-white tabular-nums">$t:mypage.grade.amount_progress|current={{memberGrade?.data?.metrics?.purchase_amount_formatted ?? ''}}|target={{memberGrade?.data?.progress?.target_amount_formatted ?? ''}}|remaining={{memberGrade?.data?.progress?.remaining_amount_formatted ?? ''}}</span>
+                </div>
+                <div class="mt-1 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden" role="progressbar" aria-label="$t:mypage.grade.purchase_amount" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.purchase_amount ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.purchase_amount ?? 0) + Number(memberGrade?.data?.progress?.remaining_amount ?? 0)) * 100))}}">
+                  <div class="h-full rounded-full bg-gray-900 dark:bg-white" style="width: {{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.purchase_amount ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.purchase_amount ?? 0) + Number(memberGrade?.data?.progress?.remaining_amount ?? 0)) * 100))}}%"/>
+                </div>
+              </div>
+              <!-- 주문 횟수 -->
+              <div data-if="{{memberGrade?.data?.progress?.remaining_count !== null &amp;&amp; memberGrade?.data?.progress?.remaining_count !== undefined}}">
+                <div class="flex flex-wrap justify-between gap-2 text-sm">
+                  <span class="text-gray-700 dark:text-gray-300">$t:mypage.grade.order_count</span>
+                  <span class="text-gray-900 dark:text-white tabular-nums">$t:mypage.grade.count_progress|current={{Number(memberGrade?.data?.metrics?.order_count ?? 0)}}|target={{memberGrade?.data?.progress?.target_count ?? (Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0))}}|remaining={{Number(memberGrade?.data?.progress?.remaining_count ?? 0)}}</span>
+                </div>
+                <div class="mt-1 h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700 overflow-hidden" role="progressbar" aria-label="$t:mypage.grade.order_count" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.order_count ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)) * 100))}}">
+                  <div class="h-full rounded-full bg-gray-900 dark:bg-white" style="width: {{Math.round(Math.min(100, Number(memberGrade?.data?.metrics?.order_count ?? 0) / Math.max(1, Number(memberGrade?.data?.metrics?.order_count ?? 0) + Number(memberGrade?.data?.progress?.remaining_count ?? 0)) * 100))}}%"/>
+                </div>
+              </div>
+              <!-- 금액·횟수 외 조건(리뷰·가입 기간 등)만 걸린 다음 등급 — 막대 대신 조건 안내 -->
+              <p data-if="{{(memberGrade?.data?.progress?.remaining_amount ?? null) === null &amp;&amp; (memberGrade?.data?.progress?.remaining_count ?? null) === null}}" class="text-sm text-gray-700 dark:text-gray-300 break-words">$t:mypage.grade.next_conditions|conditions={{Object.entries((memberGrade?.data?.grades ?? []).find(g => g.id === memberGrade?.data?.progress?.next_grade?.id)?.conditions ?? {}).filter(([k, c]) => c &amp;&amp; c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? ((memberGrade?.data?.grades ?? []).find(g => g.id === memberGrade?.data?.progress?.next_grade?.id)?.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(', ')}}</p>
+              <!-- 다음 등급이 승인제 — 조건을 채워도 관리자 확인 뒤 바뀐다(V10) -->
+              <p data-if="{{memberGrade?.data?.progress?.requires_approval === true}}" data-ref="my_grade_next_approval" class="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
+                <icon name="user-check" size="sm" class="shrink-0 text-muted"/>
+                <span>$t:mypage.grade.approval_note</span>
+              </p>
+              <p class="text-xs text-muted">$t:mypage.grade.metrics_basis|from={{memberGrade?.data?.metrics?.period_from ?? '-'}}|to={{memberGrade?.data?.metrics?.period_to ?? '-'}}</p>
+            </div>
+          </div>
+          <!-- ③ 강등 예상 — 지금 실적이면 다음 산정일에 내려갈 때만 -->
+          <div data-if="{{!!memberGrade?.data?.demotion_forecast}}" data-ref="my_grade_demotion" class="flex items-start gap-2 px-4 py-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20">
+            <icon name="triangle-exclamation" class="text-sm shrink-0 text-amber-600 dark:text-amber-400 mt-[3px]"/>
+            <p class="text-sm text-amber-800 dark:text-amber-300 break-words">
+              <span>$t:mypage.grade.demotion_forecast|date={{memberGrade?.data?.demotion_forecast?.date ?? ''}}|grade={{memberGrade?.data?.demotion_forecast?.grade?.name ?? ''}}</span>
+              <!-- 강등도 승인제(정책)면 관리자 확인 뒤 바뀐다 -->
+              <span data-if="{{memberGrade?.data?.demotion_forecast?.requires_approval === true}}" data-ref="my_grade_demotion_approval" class="ml-1">$t:mypage.grade.approval_note</span>
+            </p>
+          </div>
+          <!-- 혜택 칸은 운영자가 적은 안내문이 있으면 그 글만, 없으면 혜택 설정으로 만든 문구를 보인다(같은 혜택을 두 번 적지 않는다).
+               전체 등급 보기 — 처음 접힘(V10). 휴대폰에서는 등급마다 카드로 접는다(칸 이름표는 data-label) -->
+          <div data-if="{{(memberGrade?.data?.grades ?? []).length > 0}}" data-ref="my_grade_table" class="card-plain">
+            <h2>
+              <button type="button" aria-expanded="{{!!_local.gradeTableOpen}}" class="flex w-full items-center justify-between px-6 py-4 text-left text-base font-semibold text-gray-900 dark:text-white cursor-pointer">
+                <responsive on="portable" class-merge="px-4"/>
+                <on type="click">
+                  <!-- 전체 등급표를 접었다 편다 -->
+                  <set-state target="local" gradeTableOpen="{{!_local.gradeTableOpen}}"/>
+                </on>
+                <span>$t:mypage.grade.all_grades</span>
+                <icon name="{{_local.gradeTableOpen ? 'chevron-up' : 'chevron-down'}}" size="sm"/>
+              </button>
+            </h2>
+            <div data-if="{{!!_local.gradeTableOpen}}" class="overflow-x-auto px-6 pb-4">
+              <responsive on="portable" class-merge="px-4"/>
+              <table class="w-full min-w-[44rem] text-sm">
+                <responsive on="mobile" class-merge="table-cards"/>
+                <thead>
+                  <tr class="border-b border-gray-200 dark:border-gray-700 text-left text-muted">
+                    <th class="py-2 pl-2 pr-4 font-medium">$t:mypage.grade.col_grade</th>
+                    <th class="py-2 pr-4 font-medium">$t:mypage.grade.col_conditions</th>
+                    <th class="py-2 font-medium">$t:mypage.grade.col_benefits</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr data-each="gradeRow in {{memberGrade?.data?.grades ?? []}}" class="{{gradeRow.id === memberGrade?.data?.grade?.id ? 'border-b border-gray-100 dark:border-gray-700/60 bg-gray-50 dark:bg-gray-700/40' : 'border-b border-gray-100 dark:border-gray-700/60'}}">
+                    <!-- 단계 · 배지 · 이름을 고정 폭 칸에 둔다 — 이름 길이나 「내 등급」 표시가 달라도 줄마다 같은 자리에서 시작한다 -->
+                    <td class="py-3 pl-2 pr-4 align-middle">
+                      <div class="flex items-center gap-3">
+                        <span class="w-12 shrink-0 whitespace-nowrap text-xs text-muted">$t:mypage.grade.stage|n={{(_computed.gradeSteps ?? []).findIndex(g => g.id === gradeRow.id) + 1}}</span>
+                        <grade-emblem data-type="composite" name="{{raw:gradeRow.name}}" color="{{gradeRow.badge_color}}" iconSpec="{{gradeRow.badge_icon_spec}}" size="md" class="shrink-0"/>
+                        <div class="flex w-32 shrink-0 flex-col items-start gap-1">
+                          <span data-testid="grade-row-name" class="max-w-full text-sm font-semibold text-gray-900 dark:text-white break-keep wrap-anywhere">{{raw:gradeRow.name}}</span>
+                          <span data-if="{{gradeRow.id === memberGrade?.data?.grade?.id}}" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-900 text-white dark:bg-white dark:text-gray-900">$t:mypage.grade.mine</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="$t:mypage.grade.col_conditions" class="py-3 pr-4 align-middle text-gray-700 dark:text-gray-300 break-words">{{Object.entries(gradeRow.conditions ?? {}).filter(([k, c]) => c &amp;&amp; c.enabled).map(([k, c]) => $t('mypage.grade.cond_' + k, { value: k === 'purchase_amount' ? (gradeRow.purchase_amount_min_formatted ?? '') : Number(c.min ?? c.days ?? 0).toLocaleString() })).join(gradeRow.condition_logic === 'or' ? $t('mypage.grade.logic_or') : $t('mypage.grade.logic_and')) || '-'}}</td>
+                    <td data-label="$t:mypage.grade.col_benefits" class="py-3 pr-2 align-middle text-gray-700 dark:text-gray-300 break-words">{{gradeRow.benefit_text || [...(gradeRow.discounts ?? []).map(d => $t(d.conditional ? 'mypage.grade.discount_benefit_conditional' : 'mypage.grade.discount_benefit', { label: d.label, value: d.value_formatted })), (gradeRow.earn_bonus_value ?? 0) > 0 ? (gradeRow.earn_bonus_type === 'percent' ? $t('mypage.grade.earn_bonus_rate', { value: gradeRow.earn_bonus_value }) : $t('mypage.grade.earn_bonus_fixed', { value: gradeRow.earn_bonus_value_formatted ?? '' })) : null, gradeRow.shipping_benefit_type === 'free' ? $t('mypage.grade.shipping_free') : gradeRow.shipping_benefit_type === 'threshold' ? $t('mypage.grade.shipping_threshold', { amount: gradeRow.shipping_benefit_threshold_formatted ?? '' }) : null].filter(Boolean).join(' · ') || '-'}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <!-- 등급 이력 — 최신순, [더 보기] 로 10건씩. 다음 쪽이 있는지는 응답의 next_page_url 로 가른다(마지막 쪽 번호는 상한 목록에서 null 일 수 있다) -->
+          <div data-ref="my_grade_history" class="card-plain p-6">
+            <responsive on="portable" class="card-plain p-4"/>
+            <h2 class="mb-3 text-base font-semibold text-gray-900 dark:text-white">$t:mypage.grade.history_title</h2>
+            <ul data-if="{{[...(memberGradeHistory?.data?.data ?? []), ...(_local.gradeHistoryExtra ?? [])].length > 0}}" class="divide-y divide-gray-100 dark:divide-gray-700">
+              <li data-each="historyRow in {{[...(memberGradeHistory?.data?.data ?? []), ...(_local.gradeHistoryExtra ?? [])]}}" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span class="min-w-0 wrap-anywhere text-gray-900 dark:text-white">{{raw:historyRow.from_grade_name ? $localized(historyRow.from_grade_name) + ' → ' + $localized(historyRow.to_grade_name) : $localized(historyRow.to_grade_name)}}</span>
+                <span class="shrink-0 text-xs text-muted">{{historyRow.created_date_formatted ?? ''}} · {{$t('mypage.grade.reason_' + (historyRow.reason_type ?? 'manual'))}}</span>
+              </li>
+            </ul>
+            <p data-ref="my_grade_history_empty" data-if="{{memberGradeHistory !== undefined &amp;&amp; [...(memberGradeHistory?.data?.data ?? []), ...(_local.gradeHistoryExtra ?? [])].length === 0}}" class="text-sm text-muted">$t:mypage.grade.history_empty</p>
+            <div data-if="{{!!((_local.gradeHistoryPage ?? 1) &gt; 1 ? _local.gradeHistoryNextUrl : memberGradeHistory?.data?.next_page_url)}}" class="mt-3 flex justify-center">
+              <button type="button" data-ref="my_grade_history_more" disabled="{{!!_local.gradeHistoryLoading}}" class="inline-flex items-center gap-2 h-10 px-5 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50">
+                <on type="click">
+                  <!-- 다음 쪽을 이어 받아 붙인다. 받는 동안 단추를 잠그고, 실패하면 잠금만 푼다 -->
+                  <sequence>
+                    <set-state target="local" :gradeHistoryLoading="true"/>
+                    <api-call target="/api/modules/sirsoft-ecommerce/user/member-grade/history?per_page=10&amp;page={{(_local.gradeHistoryPage ?? 1) + 1}}" method="GET" auth_mode="required">
+                      <success>
+                        <set-state target="local" :gradeHistoryLoading="false" gradeHistoryExtra="{{[...(_local.gradeHistoryExtra ?? []), ...(response.data?.data ?? [])]}}" gradeHistoryPage="{{response.data?.current_page ?? ((_local.gradeHistoryPage ?? 1) + 1)}}" gradeHistoryNextUrl="{{response.data?.next_page_url ?? null}}"/>
+                      </success>
+                      <fail>
+                        <set-state target="local" :gradeHistoryLoading="false"/>
+                        <toast type="error" message="{{error.message}}"/>
+                      </fail>
+                    </api-call>
+                  </sequence>
+                </on>
+                <span>$t:mypage.grade.history_more</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </container>
+    </div>
+  </slot>
+</layout>

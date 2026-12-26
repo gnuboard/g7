@@ -27,7 +27,7 @@
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| file | body | file | 예 | max 2048 | 올릴 이미지 파일. 형식 JPG·PNG·WEBP·GIF(확장자와 MIME 모두 검사), 가로·세로 4000px 이하. 최대 용량은 플러그인 설정(`max_upload_mb`, 1~10MB)과 서버 PHP 한도 중 작은 값이며 허용값 칸의 `max 2048`(KB)은 문서 생성 환경의 값입니다 — 실제 한도는 `GET /admin/display-settings` 의 `upload.effective_mb` |
+| file | body | file | 예 | max 5120 | 올릴 이미지 파일. 형식 JPG·PNG·WEBP·GIF(확장자와 MIME 모두 검사), 가로·세로 4000px 이하. 최대 용량은 플러그인 설정(`max_upload_mb`, 1~10MB)과 서버 PHP 한도 중 작은 값이며 허용값 칸의 `max 2048`(KB)은 문서 생성 환경의 값입니다 — 실제 한도는 `GET /admin/display-settings` 의 `upload.effective_mb` |
 | device | body | string | 예 | `pc`, `mobile` | 이미지를 쓸 기기. 같은 임시 묶음에 같은 기기 이미지가 이미 있으면 새 이미지로 교체하고 앞 이미지는 지웁니다 |
 | temp_key | body | string | 예 | UUID | 등록·수정 화면이 열릴 때 만든 임시 묶음 키(UUID 형식만 받음 — 팝업에서 떼어 낸 이미지를 모아 두는 내부 묶음 키와 섞이지 않게). 같은 화면의 업로드를 한 묶음으로 모으고, 저장 요청(`POST`/`PUT /admin/popups`)에 같은 값을 보내 붙일 이미지를 찾습니다 |
 
@@ -152,7 +152,7 @@ HTTP/1.1 201
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| image | path | string | 예 | — | 지울 임시 이미지 ID(정수, 라우트 제약 `whereNumber`). 업로드 응답의 `data.id` |
+| image | path | integer | 예 | — | 지울 임시 이미지 ID(정수, 라우트 제약 `whereNumber`). 업로드 응답의 `data.id` |
 
 **요청 예시**
 

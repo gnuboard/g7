@@ -101,6 +101,34 @@ interface MileageTransactionRepositoryInterface
     public function sumPurchaseEarnedForOption(int $orderOptionId): float;
 
     /**
+     * 주문의 구매 적립(purchase_earn) 총액을 주문옵션별로 반환합니다 (주문 합계 「적립 완료」 — Q13).
+     *
+     * 주문 상세·목록 응답이 줄마다 질의하지 않게 한 번에 묶어 읽는다. 합산 기준은
+     * `sumPurchaseEarnedForOption()` 과 같다(구매 적립만, 관리자 지급·복원 제외).
+     *
+     * @param  int  $orderId  주문 ID
+     * @return array<int, float> 주문옵션 ID → 구매 적립 총액 (적립이 없는 옵션은 키 없음)
+     */
+    public function sumPurchaseEarnedByOptionForOrder(int $orderId): array;
+
+    /**
+     * 여러 주문의 구매 적립 총액을 주문·주문옵션별로 한 번에 반환합니다 (주문 목록의 합계 적립 — Q13, 행마다 질의하지 않게).
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @return array<int, array<int, float>> 주문 ID → (주문옵션 ID → 구매 적립 총액)
+     */
+    public function sumPurchaseEarnedByOptionForOrders(array $orderIds): array;
+
+    /**
+     * 주문상품별 구매 적립 순액(지급 − 회수)을 반환합니다. (적립 한도 판정)
+     *
+     * @param  array<int, int>  $orderOptionIds  주문옵션 ID 목록
+     * @param  bool  $lock  최신 값을 잠그며 읽을지 여부 (이미 열린 트랜잭션 안의 지급 판단)
+     * @return array<int, float> 주문옵션 ID → 순액 (거래가 없는 옵션은 키 없음)
+     */
+    public function sumNetEarnedByOption(array $orderOptionIds, bool $lock = false): array;
+
+    /**
      * 피흡수 옵션의 구매 적립(purchase_earn) 거래를 생존 옵션으로 이전합니다 (병합 정합).
      *
      * 옵션 병합 시 shipping·review 처럼 마일리지 적립 거래의 order_option_id 도 생존 레코드로
@@ -367,6 +395,25 @@ interface MileageTransactionRepositoryInterface
     public function updateExpiry(MileageTransaction $lot, Carbon $expiresAt): void;
 
     /**
+     * 소멸 예정 알림을 아직 보내지 않은 적립건을 만료일 순으로 조회합니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  string  $currency  통화 코드
+     * @param  Carbon  $from  만료일 하한 (포함)
+     * @param  Carbon  $to  만료일 상한 (포함)
+     * @return Collection<int, MileageTransaction> 적립건 컬렉션 (id·remaining_amount·expires_at)
+     */
+    public function getUnnotifiedExpiringLots(int $userId, string $currency, Carbon $from, Carbon $to): Collection;
+
+    /**
+     * 적립건에 소멸 예정 알림을 보낸 시각을 적습니다.
+     *
+     * @param  array<int, int>  $lotIds  적립건 ID 목록
+     * @return int 표시한 건수
+     */
+    public function markExpiryNotified(array $lotIds): int;
+
+    /**
      * 회원의 거래 행에서 회원 연결만 끊습니다. (회원 완전 삭제 — 거래 기록은 보존, E3)
      *
      * @param  int  $userId  회원 ID
@@ -397,6 +444,32 @@ interface MileageTransactionRepositoryInterface
      * @return MileageTransaction|null 사용 거래 (없으면 null)
      */
     public function findUsageForClaimPayment(int $claimPaymentId): ?MileageTransaction;
+
+    /**
+     * 개인결제 건의 유형별 마일리지 거래 합계(부호 없는 절댓값)를 반환합니다.
+     *
+     * @param  int  $personalPaymentId  개인결제 ID
+     * @param  string  $type  거래 유형 값 (MileageTransactionTypeEnum)
+     * @return float 절댓값 합계
+     */
+    public function sumAbsForPersonalPayment(int $personalPaymentId, string $type): float;
+
+    /**
+     * 개인결제 환불 한 건으로 이미 기록된 유형별 거래가 있는지 확인합니다. (회수·복원 멱등 축)
+     *
+     * @param  int  $personalPaymentRefundId  개인결제 환불 ID
+     * @param  string  $type  거래 유형 값
+     * @return bool 있으면 true
+     */
+    public function existsForPersonalPaymentRefund(int $personalPaymentRefundId, string $type): bool;
+
+    /**
+     * 개인결제 건의 마일리지 거래 목록을 시간순으로 반환합니다. (관리자 상세 마일리지 카드)
+     *
+     * @param  int  $personalPaymentId  개인결제 ID
+     * @return \Illuminate\Support\Collection<int, MileageTransaction> 거래 목록
+     */
+    public function listForPersonalPayment(int $personalPaymentId): \Illuminate\Support\Collection;
 
     /**
      * 주문에 딸린 마일리지 거래 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 삭제)

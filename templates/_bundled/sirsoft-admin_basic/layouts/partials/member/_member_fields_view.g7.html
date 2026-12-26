@@ -13,7 +13,7 @@
         <span data-if="{{['self', 'admin_edit', 'admin_only'].indexOf(field.edit_scope) !== -1 &amp;&amp; (field.owner !== 'core' || field.edit_scope !== 'self')}}" data-ref="mf_scope_{{field.key}}" class="{{'badge shrink-0 whitespace-nowrap ' + (({ admin_edit: 'badge-blue', admin_only: 'badge-yellow' })[field.edit_scope] ?? 'badge-gray')}}">$t:admin.settings.member.fields.scope.{{field.edit_scope}}</span>
       </div>
       <!-- 값 — 서버가 만든 보기용 글자. 여러 줄 글은 줄바꿈을 살린다. -->
-      <div data-if="{{field.renderer !== 'file'}}" data-ref="mf_view_value_{{field.key}}" class="{{field.type === 'textarea' ? 'text-primary text-sm whitespace-pre-line break-words' : 'text-primary text-sm break-words'}}">{{field.display_value || '-'}}</div>
+      <div data-if="{{field.renderer !== 'file'}}" data-ref="mf_view_value_{{field.key}}" class="{{field.type === 'textarea' ? 'text-primary text-sm whitespace-pre-line break-words' : 'text-primary text-sm break-words'}}"><span data-if="{{!!(field.display_icon_class || field.display_country)}}" class="{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}" aria-hidden="true"/><span>{{raw:field.display_value || '-'}}</span></div>
       <!-- 파일, 이미지 — 올라가 있는 파일 이름 목록. 없으면 「-」. -->
       <div data-if="{{field.renderer === 'file'}}" data-ref="mf_view_files_{{field.key}}">
         <div data-if="{{(field.files ?? []).length === 0}}" class="text-primary text-sm">-</div>
@@ -25,7 +25,7 @@
                 <!-- 내려받기 — 회원 본인과 관리자만 받을 수 있는 파일이라 로그인 토큰이 실리는 경로로 받는다. -->
                 <action handler="downloadAttachment" url="{{fieldFile.url}}" filename="{{fieldFile.name}}"/>
               </on>
-              <span class="block truncate">{{fieldFile.name}}</span>
+              <span class="block truncate">{{raw:fieldFile.name}}</span>
             </button>
           </li>
         </ul>

@@ -47,7 +47,7 @@
                 <!-- 내려받기 — 본인만 받을 수 있는 파일이라 로그인 토큰이 실리는 경로로 받는다. -->
                 <action handler="downloadAttachment" url="{{fieldFile.url}}" filename="{{fieldFile.name}}"/>
               </on>
-              <span class="block truncate">{{fieldFile.name}}</span>
+              <span class="block truncate">{{raw:fieldFile.name}}</span>
             </button>
             <button data-if="{{!field.readonly}}" type="button" aria-label="$t:member.fields.file_remove|name={{fieldFile.name}}" disabled="{{_local.memberFieldFileBusy === field.key}}" class="shrink-0 p-1 text-muted hover:text-red-600 dark:hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
               <on type="click">
@@ -117,10 +117,10 @@
       <!-- 실시간 확인 결과 — 지금 칸의 값이 확인한 값과 같고 제출 오류가 없을 때만 보인다(고치면 사라지고, 제출 오류가 우선한다). 문구는 서버가 준 글자로만 그린다. -->
       <p data-if="{{(field.key === 'nickname' || field.key === 'mobile') &amp;&amp; !!$computed.memberFieldCtx?.availability?.[field.key]?.message &amp;&amp; String($computed.memberFieldCtx?.values?.[field.name] ?? '') === String($computed.memberFieldCtx?.availability?.[field.key]?.value ?? '') &amp;&amp; !Object.keys($computed.memberFieldCtx?.errors ?? {}).some(function(k) { return k === field.name; })}}" data-ref="mf_availability_{{field.key}}" role="status" aria-live="polite" class="{{$computed.memberFieldCtx?.availability?.[field.key]?.available ? 'mt-1 text-xs text-green-700 dark:text-green-400 break-words' : 'mt-1 text-xs text-red-600 dark:text-red-400 break-words'}}">{{$computed.memberFieldCtx?.availability?.[field.key]?.message ?? ''}}</p>
       <!-- 동의 항목(약관 묶음)의 필수 여부와 약관 보기 링크 — 체크박스 옆 문구에는 별표가 없으므로 「(필수)」「(선택)」을 글자로 알린다.
-           약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
+           약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그리고, 부르는 화면이 넘긴 가용 여부(memberFieldCtx.linkAvailability)가 false 인 주소(없는 페이지)는 그리지 않는다(새 창, 푸터 링크와 같은 규칙). 하위 동의(ui.parent)는 들여 쓴다. -->
       <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">
         <span>{{field.required ? $t('member.fields.agreement_required') : $t('member.fields.agreement_optional')}}</span>
-        <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}" data-ref="mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
+        <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) &amp;&amp; $computed.memberFieldCtx?.linkAvailability?.[field.ui?.link?.url] !== false}}" data-ref="mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
       </p>
       <!-- 잠긴 항목의 사유 안내 — 사유마다 문구가 다르고 한 번에 하나만 보인다. 회사 계정이 잠근 칸의 문구와 모양은 예전 내 정보 수정 화면 그대로다. -->
       <p data-if="{{!!field.readonly &amp;&amp; field.locked_reason === 'sso'}}" data-ref="mf_locked_sso_{{field.key}}" class="mt-1 text-xs text-muted">$t:mypage.profile.locked_by_company</p>

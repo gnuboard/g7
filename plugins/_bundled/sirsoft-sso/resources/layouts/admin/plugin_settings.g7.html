@@ -2,9 +2,10 @@
      SSO 연동 설정 — 탭 「IdP」(목록 → 같은 화면 편집 보기, ?idp={id} 로 새로고침 유지), 「정책」(강제, 비상 계정, 자동 이동, 세션 상한), 「보존」(이력 보존일, 알림 기준).
      정책과 IdP 설정은 코어 플러그인 설정 API 가 아니라 플러그인 API(admin/idps, admin/policy)로 읽고 쓴다(W38) — 코어 설정 「저장」 버튼은 두지 않는다.
      최고관리자 전용 칸(사이트 전체 강제, 역할 강제, 비상 계정, 관리자 역할 매핑)은 응답의 abilities.is_super 로 잠근다(서버가 403 으로도 막는다).
+     변경 여부(leave_guard·policyChanged·idpChanged)는 키를 정렬하고 값을 글자로 맞춰 견준다 — 숫자 칸은 고치면 글자가 되고, 저장 뒤 빈 객체 키는 자리가 바뀐다.
      파일명이 계약이다 — `plugin_settings` 라야 코어 「플러그인 관리 → 설정」(/admin/plugins/sirsoft-sso/settings)이 띄운다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-sso.admin.settings.title" description="$t:sirsoft-sso.admin.settings.description"/>
+  <meta leave_guard="{{(!!_local.policyForm?.policy &amp;&amp; !!ssoPolicy?.data?.policy &amp;&amp; (function () { const c = v => Array.isArray(v) ? v.map(c) : (v &amp;&amp; typeof v === 'object' ? Object.keys(v).sort().map(k => [k, c(v[k])]) : String(v ?? '')); return JSON.stringify(c(_local.policyForm.policy)) !== JSON.stringify(c((_local.policySaved ?? ssoPolicy.data).policy)); })()) || (!!query.idp &amp;&amp; !!_local.idpForm?.id &amp;&amp; ssoIdp?.data?.id === _local.idpForm.id &amp;&amp; (function () { const c = v => Array.isArray(v) ? v.map(c) : (v &amp;&amp; typeof v === 'object' ? Object.keys(v).sort().map(k => [k, c(v[k])]) : String(v ?? '')); return JSON.stringify(c(_local.idpForm)) !== JSON.stringify(c(_local.idpSaved?.id === _local.idpForm.id ? _local.idpSaved : ssoIdp.data)); })())}}" title="$t:sirsoft-sso.admin.settings.title" description="$t:sirsoft-sso.admin.settings.description"/>
   <!-- IdP 목록과 추가할 수 있는 프로토콜 — 추가, 수정, 삭제 뒤 다시 받는다 -->
   <data-source id="ssoIdps" label_key="$t:sirsoft-sso.editor.data_source.admin_idps" type="api" endpoint="/api/plugins/sirsoft-sso/admin/idps" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true">
     <error-handling>
@@ -34,6 +35,8 @@
   <computed name="canUpdate">{{ssoIdps?.data?.abilities?.can_update === true}}</computed>
   <computed name="isSuper">{{ssoIdps?.data?.abilities?.is_super === true}}</computed>
   <computed name="activeTab">{{query.idp ? 'idps' : (query.tab || 'idps')}}</computed>
+  <computed name="policyChanged">{{!!_local.policyForm?.policy &amp;&amp; !!ssoPolicy?.data?.policy &amp;&amp; (function () { const c = v => Array.isArray(v) ? v.map(c) : (v &amp;&amp; typeof v === 'object' ? Object.keys(v).sort().map(k => [k, c(v[k])]) : String(v ?? '')); return JSON.stringify(c(_local.policyForm.policy)) !== JSON.stringify(c((_local.policySaved ?? ssoPolicy.data).policy)); })()}}</computed>
+  <computed name="idpChanged">{{!!query.idp &amp;&amp; !!_local.idpForm?.id &amp;&amp; ssoIdp?.data?.id === _local.idpForm.id &amp;&amp; (function () { const c = v => Array.isArray(v) ? v.map(c) : (v &amp;&amp; typeof v === 'object' ? Object.keys(v).sort().map(k => [k, c(v[k])]) : String(v ?? '')); return JSON.stringify(c(_local.idpForm)) !== JSON.stringify(c(_local.idpSaved?.id === _local.idpForm.id ? _local.idpSaved : ssoIdp.data)); })()}}</computed>
   <init-local>
     <field name="idpTab" value="basic"/>
     <field name="idpErrors" :value="null"/>
@@ -50,6 +53,8 @@
     </field>
     <field name="newIdpErrors" :value="null"/>
     <field name="policyErrors" :value="null"/>
+    <field name="policySaved" :value="null"/>
+    <field name="idpSaved" :value="null"/>
     <field name="isSavingPolicy" :value="false"/>
     <field name="policyImpact" :value="null"/>
     <field name="emergencySearch" value=""/>
@@ -65,7 +70,7 @@
       <set-state target="local" :isSavingIdp="true" :idpErrors="null"/>
       <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/idps/{{query.idp}}" method="PUT" body="{{_local.idpForm}}">
         <success>
-          <set-state target="local" :isSavingIdp="false" idpForm="{{response.data}}"/>
+          <set-state target="local" :isSavingIdp="false" idpForm="{{response.data}}" idpSaved="{{response.data}}"/>
           <toast type="success" message="$t:sirsoft-sso.admin.settings.idp.saved"/>
           <refetch-data-source dataSourceId="ssoIdps"/>
         </success>
@@ -76,13 +81,13 @@
       </api-call>
     </sequence>
   </action>
-  <!-- 정책 저장 — 정책, 보존 탭이 함께 쓴다. 새로 강제 대상이 된 회원의 비밀번호 로그인 토큰이 회수되면 그 수를 알린다(W34) -->
+  <!-- 정책 저장 — 정책, 보존 탭이 함께 쓴다. 저장값을 policySaved 에 남겨 meta.leave_guard 가 편집 칸과 견준다(IdP 저장의 idpSaved 와 같다 — 저장이 따로라 변경 표시 하나로는 한쪽 저장이 다른 쪽 표시를 지운다). 새로 강제 대상이 된 회원의 비밀번호 로그인 토큰이 회수되면 그 수를 알린다(W34) -->
   <action name="savePolicy">
     <sequence>
       <set-state target="local" :isSavingPolicy="true" :policyErrors="null"/>
       <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/policy" method="PUT" body="{{_local.policyForm?.policy ?? {}}}">
         <success>
-          <set-state target="local" :isSavingPolicy="false" :policyImpact="null" policyForm="{{response.data}}"/>
+          <set-state target="local" :isSavingPolicy="false" :policyImpact="null" policyForm="{{response.data}}" policySaved="{{response.data}}"/>
           <toast type="success" message="$t:sirsoft-sso.admin.settings.policy.saved|revoked={{response.data?.revoked_tokens ?? 0}}"/>
         </success>
         <fail>

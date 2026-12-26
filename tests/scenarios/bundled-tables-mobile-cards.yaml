@@ -1,0 +1,27 @@
+feature: 번들 레이아웃의 표는 휴대폰에서 카드로 보인다
+
+description: |
+  번들 템플릿·확장의 레이아웃에 있는 표를 저장소에서 모두 모아, 휴대폰(768px 미만)용 카드가 있거나 표 그대로 두는 사유가
+  적혀 있는지 잠근다. 표를 그 자리에서 접는 방식(`table-cards`)은 칸의 이름표가 그 열의 머리글과 같은 문구여야 한다.
+  입력 축은 시험이 보는 사례 하나다. 실제 화면(390·1280px, 라이트·다크)은 이력 문서의 실측표가 맡는다.
+
+axes:
+  case:
+    - corpus_collected
+    - every_table_has_phone_view
+    - kept_tables_exist
+    - labels_match_headers
+    - board_groups_grid_switches
+    - generator_reads_class_merge
+
+effects:
+  - corpus_is_not_empty
+  - no_table_without_phone_view
+  - keep_list_has_no_stale_entry
+  - cell_label_equals_header
+  - board_groups_grid_uses_cards_on_phone
+  - class_merge_value_is_scanned
+
+test_files:
+  - resources/js/core/template-engine/__tests__/BundledTablesMobileCards.test.ts
+  - scripts/extension-css/__tests__/class-tokens.test.mjs

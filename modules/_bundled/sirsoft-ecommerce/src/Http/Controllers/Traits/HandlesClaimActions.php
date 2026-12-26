@@ -30,6 +30,7 @@ use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
 use Modules\Sirsoft\Ecommerce\Services\UserClaimService;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
 use Modules\Sirsoft\Ecommerce\Support\ClaimProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ClaimUrl;
 use Modules\Sirsoft\Ecommerce\Support\RefundBankMask;
@@ -77,6 +78,7 @@ trait HandlesClaimActions
             $payload = $this->claims()->claimableOptions($order);
             $currency = $order->currency_snapshot['base_currency'] ?? $order->currency ?? null;
             $snapshot = $order->currency_snapshot;
+            $earnStates = app(UserMileageService::class)->earnStates([(int) $order->id]);
 
             return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.claims.claimable_retrieved', [
                 'order_id' => $order->id,
@@ -93,10 +95,13 @@ trait HandlesClaimActions
                         ->withOrderCurrency($currency)
                         ->withCurrencySnapshot($snapshot)
                         ->withClaimLockedQuantity((int) $row['locked_quantity'])
+                        ->withEarnState($earnStates[(int) $row['option']->id] ?? null)
                         ->toArray(request()),
                     'available_quantity' => $row['available_quantity'],
                     'locked_quantity' => $row['locked_quantity'],
                     'claimable_types' => $row['claimable_types'],
+                    // 교환·반품 신청 기한이 지나 그 단추가 닫힌 상품 — 화면이 이유를 보인다
+                    'request_period_expired' => $row['request_period_expired'],
                     'refund_branch' => $row['refund_branch'],
                 ], $payload['options']),
                 'reasons' => array_map(

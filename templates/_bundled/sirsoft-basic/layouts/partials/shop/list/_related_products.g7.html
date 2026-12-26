@@ -3,7 +3,7 @@
 <partial description="이 상품은 어떠세요 섹션">
   <product-rail data-type="composite" data-if="{{relatedProducts.data &amp;&amp; relatedProducts.data.length > 0}}" class="mb-12" title="$t:shop.related_products" icon="thumbs-up" iconClassName="text-xl text-blue-600 dark:text-blue-400" prevLabel="$t:common.prev" nextLabel="$t:common.next" roleDescription="$t:shop.product_rail.roledescription">
     <div data-each="product in {{relatedProducts.data ?? []}}">
-      <product-card data-type="composite" product="{{product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
+      <product-card data-type="composite" product="{{raw:product}}" shopBase="{{_global.shopBase ?? '/shop'}}"/>
     </div>
   </product-rail>
 </partial>

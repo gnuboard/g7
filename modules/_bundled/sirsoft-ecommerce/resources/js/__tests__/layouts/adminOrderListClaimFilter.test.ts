@@ -22,7 +22,6 @@ import { describe, expect, it } from 'vitest';
 import shell from '../../../layouts/admin/admin_ecommerce_order_list.json';
 import datagrid from '../../../layouts/admin/partials/admin_ecommerce_order_list/_partial_order_datagrid.json';
 import filterSection from '../../../layouts/admin/partials/admin_ecommerce_order_list/_partial_filter_section.json';
-import excelModal from '../../../layouts/admin/partials/admin_ecommerce_order_list/_modal_excel_download.json';
 import presetSaveModal from '../../../layouts/admin/partials/admin_ecommerce_order_list/_modal_preset_save.json';
 
 interface Node {
@@ -88,9 +87,9 @@ function collect(node: any, match: (n: Node) => boolean): Node[] {
 const claimRow = collect(filterSection, (n) => n.id === 'claim_filter_row')[0];
 
 /**
- * @scenario claim_axis=presence
+ * 다루는 조합: claim_axis=presence
  *
- * @effects order_list_claim_filter_axes_are_registered_in_slot_area,
+ * 재는 효과(각 it 주석이 정본): order_list_claim_filter_axes_are_registered_in_slot_area,
  *   order_list_claim_filter_is_visible_by_default,
  *   order_list_claim_presence_is_scalar,
  *   order_list_claim_filter_vocabulary_matches_server_gate,
@@ -156,9 +155,9 @@ describe('클레임 기준 필터 블록 (D22)', () => {
 });
 
 /**
- * @scenario claim_axis=type_status
+ * 다루는 조합: claim_axis=type_status
  *
- * @effects order_list_claim_filter_round_trips_through_url,
+ * 재는 효과(각 it 주석이 정본): order_list_claim_filter_round_trips_through_url,
  *   order_list_claim_filter_search_passes_changed_values,
  *   order_list_claim_filter_reset_clears_axes,
  *   order_list_claim_filter_preset_carries_axes,
@@ -217,7 +216,7 @@ describe('필터 왕복 — 상태 · URL · 데이터소스 · 재진입 네 �
     // 죽은 단수 키는 필터 섹션뿐 아니라 엑셀 다운로드·프리셋 저장 모달에도 있었다. 한 파일만
     // 훑으면 나머지 두 곳에서 되살아나도 초록이다. 또 실제 형태는 `claimRefundStatus ||` 처럼
     // 따옴표가 아니라 공백이 뒤따르므로, 바늘에 `"` 를 붙이면 그 형태를 잡지 못한다.
-    const text = JSON.stringify([shell, filterSection, excelModal, presetSaveModal]);
+    const text = JSON.stringify([shell, filterSection, presetSaveModal]);
 
     // 살아 있는 복수 키(`claimExchangeStatuses`)가 단수 키를 접두로 포함하므로 단순 substring
     // 으로는 정상 배선까지 걸린다 — 뒤에 영문자가 오지 않을 때만 단수형으로 판정한다.
@@ -237,9 +236,9 @@ describe('필터 왕복 — 상태 · URL · 데이터소스 · 재진입 네 �
 });
 
 /**
- * @scenario claim_axis=type_status
+ * 다루는 조합: claim_axis=type_status
  *
- * @effects order_list_claim_column_is_always_served,
+ * 재는 효과(각 it 주석이 정본): order_list_claim_column_is_always_served,
  *   order_list_claim_column_renders_latest_status_per_type,
  *   order_list_claim_column_display_has_single_source
  */
@@ -295,7 +294,7 @@ describe('클레임 컬럼 (D22)', () => {
     // 되살아나지 않게 하는 장치이므로 직렬화에서 뺀다 — 넣으면 설명이 곧 위반이 되어,
     // 다음 사람이 검사를 통과시키려고 설명을 지우게 된다.
     const serialized = JSON.stringify(
-      [shell, filterSection, datagrid, excelModal, presetSaveModal],
+      [shell, filterSection, datagrid, presetSaveModal],
       (key, value) => (key === 'comment' ? undefined : value)
     );
 
@@ -338,9 +337,9 @@ describe('클레임 컬럼 (D22)', () => {
 });
 
 /**
- * @scenario claim_axis=fault_and_date
+ * 다루는 조합: claim_axis=fault_and_date
  *
- * @effects order_list_claim_filter_fault_and_date_axes_are_wired
+ * 재는 효과(각 it 주석이 정본): order_list_claim_filter_fault_and_date_axes_are_wired
  */
 describe('클레임 기준 필터 — 귀책 · 신청일 축', () => {
   // @scenario claim_axis=fault_and_date
@@ -377,25 +376,24 @@ describe('클레임 기준 필터 — 귀책 · 신청일 축', () => {
 
 // 모달은 **별도 컨텍스트**라 페이지의 `_local` 을 읽지 못한다. 그래서 모달이 페이지 상태를
 // `_local.` 로 직접 읽으면 표현식은 문법적으로 유효한 채 값만 비고, 실패가 조용하다 —
-// 엑셀 다운로드의 `filters` 가 빈 채로 나가면 "검색결과" 가 전건이 된다. S10 이 그 표현식에
-// 클레임 8축을 더했지만 그 델타는 도달하지 않는 값 위에 얹힌 사문이었다.
+// (이 묶음이 처음 지키던 엑셀 다운로드 창은 없는 API 를 부르는 휴면 결함이라 숨긴 여는 단추와 함께 지웠다 —
+//  남은 모달에 같은 계약을 건다.)
 //
 // 목록을 손으로 적지 않는다 — 이 화면의 모달 파셜 전부를 파생시켜 검사한다.
 /**
- * @scenario claim_axis=fault_and_date
+ * 다루는 조합: claim_axis=fault_and_date
  *
- * @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
+ * 재는 효과(각 it 주석이 정본): order_list_modals_do_not_read_page_context
  */
 describe('모달 파셜 — 페이지 로컬 상태를 직접 읽지 않는다 (_global 브리지 경유)', () => {
   const MODAL_PARTIALS: [string, unknown][] = [
-    ['_modal_excel_download.json', excelModal],
     ['_modal_preset_save.json', presetSaveModal],
   ];
 
   // @scenario claim_axis=type_status
-  // @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
+  // @effects order_list_modals_do_not_read_page_context
   it('검사할 모달 파셜이 파생된다 (파생 자체의 건전성)', () => {
-    expect(MODAL_PARTIALS.length).toBeGreaterThanOrEqual(2);
+    expect(MODAL_PARTIALS.length).toBeGreaterThanOrEqual(1);
   });
 
   // 모달이 **자기** 로컬 상태를 쓰고 읽는 것은 규약대로다(`_modal_preset_save` 의 `presetName`
@@ -421,7 +419,7 @@ describe('모달 파셜 — 페이지 로컬 상태를 직접 읽지 않는다 (
   };
 
   // @scenario claim_axis=type_status
-  // @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
+  // @effects order_list_modals_do_not_read_page_context
   it.each(MODAL_PARTIALS)('%s 은 자기가 쓰지 않은 로컬 키를 읽지 않는다', (_name, partial) => {
     const text = JSON.stringify(partial);
     const reads = new Set(Array.from(text.matchAll(/_local\.([A-Za-z_][A-Za-z0-9_]*)/g)).map((m) => m[1]));
@@ -434,24 +432,13 @@ describe('모달 파셜 — 페이지 로컬 상태를 직접 읽지 않는다 (
     ).toEqual([]);
   });
 
-  // @scenario claim_axis=type_status
-  // @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
-  it('엑셀 모달을 여는 지점이 대상·필터를 _global 브리지에 싣는다', () => {
-    const text = JSON.stringify(datagrid);
-
-    expect(text, '엑셀 모달을 여는 지점에 브리지 seed 가 없다').toContain('"excelDownloadContext"');
-    expect(text, '브리지가 선택 항목을 싣지 않는다').toContain('selectedItems');
-    expect(text, '브리지가 필터를 싣지 않는다').toContain('filter: _local.filter');
-    expect(text, '브리지가 총 건수를 싣지 않는다 — 모달의 "검색결과 (N건)" 이 항상 0 이 된다').toContain('total:');
-  });
-
   // `_local` 만 보면 계약의 절반만 닫힌다. 모달이 못 읽는 것은 페이지의 로컬 상태만이
   // 아니라 **페이지 데이터소스**도 마찬가지다 — 종전에 이 모달은 `orders?.data?.total` 을
   // 읽었는데, 그것은 별도 컨텍스트라 도달하지 않을 뿐 아니라 경로 자체가 형제 셀
   // (`orders?.data?.pagination?.total`)과 달라 도달해도 값이 없었다. 두 겹으로 틀린 채
   // 표현식은 유효해서 "검색결과 (0건)" 으로만 나타났다.
   // @scenario claim_axis=type_status
-  // @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
+  // @effects order_list_modals_do_not_read_page_context
   it.each(MODAL_PARTIALS)('%s 은 페이지 데이터소스를 직접 읽지 않는다', (_name, partial) => {
     const dataSourceIds = ((shell as any).data_sources ?? []).map((d: any) => d.id);
     const text = JSON.stringify(partial);
@@ -470,19 +457,6 @@ describe('모달 파셜 — 페이지 로컬 상태를 직접 읽지 않는다 (
       leaked,
       '모달이 페이지 데이터소스를 직접 읽는다 — 모달은 별도 컨텍스트라 그 값이 도달하지 않고, 표현식은 유효한 채 값만 빈다',
     ).toEqual([]);
-  });
-
-  // @scenario claim_axis=type_status
-  // @effects order_list_claim_filter_reaches_the_excel_modal_through_the_global_bridge
-  it('엑셀 모달이 싣는 필터 축이 목록 데이터소스의 클레임 축을 모두 덮는다', () => {
-    const orders = (shell as any).data_sources.find((d: any) => d.id === 'orders');
-    const claimParams = Object.keys(orders.params).filter((k) => k.startsWith('claim_'));
-    const body = JSON.stringify((excelModal as any));
-
-    expect(claimParams.length, '목록 데이터소스의 클레임 축을 읽지 못했다').toBeGreaterThanOrEqual(8);
-    for (const key of claimParams) {
-      expect(body, `엑셀 다운로드가 ${key} 를 싣지 않는다`).toContain(`${key}:`);
-    }
   });
 });
 

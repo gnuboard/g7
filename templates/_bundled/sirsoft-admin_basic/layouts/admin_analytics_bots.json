@@ -27,6 +27,7 @@
                 "q": "{{query.q}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "data": [],
                     "pagination": {
@@ -65,6 +66,7 @@
                 "q": "{{query.q}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "data": [],
                     "pagination": {
@@ -423,7 +425,7 @@
                                                 "props": {
                                                     "pageHref": "/admin/analytics/bots?page={page}",
                                                     "pageHrefMergeQuery": true,
-                                                    "data": "{{analytics_bots?.data?.data ?? []}}",
+                                                    "data": "{{raw:analytics_bots?.data?.data ?? []}}",
                                                     "pagination": true,
                                                     "serverSidePagination": true,
                                                     "serverCurrentPage": "{{+(query.page || 1)}}",
@@ -434,7 +436,7 @@
                                                     "idField": "label",
                                                     "selectable": false,
                                                     "sortable": false,
-                                                    "emptyMessage": "{{analytics_bots === undefined ? '' : $t('admin.analytics.common.empty_title')}}",
+                                                    "emptyMessage": "{{analytics_bots === undefined || analytics_bots?.unavailable === true ? '' : $t('admin.analytics.common.empty_title')}}",
                                                     "columns": [
                                                         {
                                                             "field": "label_display",
@@ -446,7 +448,7 @@
                                                                     "props": {
                                                                         "className": "text-heading"
                                                                     },
-                                                                    "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                                    "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                                 }
                                                             ]
                                                         },
@@ -547,9 +549,65 @@
                                         ]
                                     },
                                     {
+                                        "comment": "불러오기 실패는 빈 기간이 아니다 — 리포트 표 조각(report_load_failed)·개요와 같은 실패 카드로 말한다(변종 실측 2026-12-19)",
+                                        "id": "bots_load_failed",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "if": "{{analytics_bots?.unavailable === true}}",
+                                        "props": {
+                                            "className": "alert-danger mb-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex-center gap-3"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "triangle-exclamation",
+                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-error-soft flex-1"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed"
+                                                    },
+                                                    {
+                                                        "id": "bots_retry_button",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "actions": [
+                                                            {
+                                                                "type": "click",
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "analytics_bots"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                                                        },
+                                                        "text": "$t:admin.analytics.alerts.load_failed_retry"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
                                         "type": "composite",
                                         "name": "EmptyState",
-                                        "if": "{{analytics_bots !== undefined && (analytics_bots?.data?.data ?? []).length === 0}}",
+                                        "if": "{{analytics_bots !== undefined && analytics_bots?.unavailable !== true && (analytics_bots?.data?.data ?? []).length === 0}}",
                                         "props": {
                                             "iconName": "robot",
                                             "title": "$t:admin.analytics.common.empty_title",
@@ -601,13 +659,13 @@
                                                     "data_sources": "analytics_bots"
                                                 },
                                                 "props": {
-                                                    "data": "{{analytics_bots?.data?.recent_hits ?? []}}",
+                                                    "data": "{{raw:analytics_bots?.data?.recent_hits ?? []}}",
                                                     "pagination": true,
                                                     "pageSize": 10,
                                                     "idField": "id",
                                                     "selectable": false,
                                                     "sortable": false,
-                                                    "emptyMessage": "{{analytics_bots === undefined ? '' : $t('admin.analytics.common.empty_title')}}",
+                                                    "emptyMessage": "{{analytics_bots === undefined || analytics_bots?.unavailable === true ? '' : $t('admin.analytics.common.empty_title')}}",
                                                     "columns": [
                                                         {
                                                             "field": "bot_name",
@@ -620,7 +678,7 @@
                                                                     "props": {
                                                                         "className": "text-heading"
                                                                     },
-                                                                    "text": "{{row.bot_name ?? '-'}}"
+                                                                    "text": "{{raw:row.bot_name ?? '-'}}"
                                                                 }
                                                             ]
                                                         },
@@ -634,7 +692,7 @@
                                                                     "props": {
                                                                         "className": "text-body break-all"
                                                                     },
-                                                                    "text": "{{row.url ?? '-'}}"
+                                                                    "text": "{{raw:row.url ?? '-'}}"
                                                                 }
                                                             ]
                                                         },

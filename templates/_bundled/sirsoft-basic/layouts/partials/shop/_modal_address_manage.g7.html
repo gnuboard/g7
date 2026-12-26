@@ -67,23 +67,24 @@
             <span class="block flex-1">
               <!-- 배송지명 + 기본 배송지 뱃지 -->
               <span class="flex items-center gap-2 mb-1">
-                <span class="font-medium text-gray-900 dark:text-white">{{$localized(addr.name)}}</span>
+                <span class="font-medium text-gray-900 dark:text-white">{{raw:$localized(addr.name)}}</span>
                 <span data-if="{{addr.is_default}}" class="px-2 py-0.5 text-xs bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded">$t:shop.checkout.default_address</span>
               </span>
               <!-- 받는 분 + 연락처 -->
               <span class="block text-sm text-gray-600 dark:text-gray-400 mb-1">
-                <span>{{addr.recipient_name}}</span>
+                <span>{{raw:addr.recipient_name}}</span>
                 <span class="mx-2">|</span>
-                <span>{{addr.recipient_phone}}</span>
+                <span>{{raw:addr.recipient_phone}}</span>
               </span>
               <!-- 주소 (국내: 우편번호 + 주소 + 상세주소) -->
               <span data-if="{{(addr.country_code ?? 'KR') === 'KR'}}" class="block text-sm text-gray-600 dark:text-gray-400">
-                <span class="text-muted mr-1">({{addr.zipcode}})</span>
-                <span>{{addr.address}} {{addr.address_detail ?? ''}}</span>
+                <span class="text-muted mr-1">({{raw:addr.zipcode}})</span>
+                <span>{{raw:(addr.address ?? '') + ' ' + (addr.address_detail ?? '')}}</span>
               </span>
               <!-- 주소 (해외: 서버가 조립한 full_address — 국내 전용 형식으로 찍으면 '()' 만 보인다. 마이페이지 배송지 목록과 동일 규칙.) -->
               <span data-if="{{(addr.country_code ?? 'KR') !== 'KR'}}" class="block text-sm text-gray-600 dark:text-gray-400 break-words">
-                <span>{{addr.full_address ?? ''}}</span>
+                <span class="{{'fi fi-' + (addr.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/>
+                <span>{{raw:addr.full_address ?? ''}}</span>
               </span>
             </span>
             <!-- 선택 체크 아이콘 -->
@@ -189,7 +190,7 @@
             <span>$t:mypage.addresses.form.label</span>
             <span class="text-red-600 dark:text-red-400 ml-0.5">*</span>
           </label>
-          <input aria-label="$t:mypage.addresses.form.label" type="text" name="name" value="{{_global.checkoutAddressModal?.editing?.name ?? ''}}" placeholder="$t:mypage.addresses.form.label_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.name ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
+          <input aria-label="$t:mypage.addresses.form.label" type="text" name="name" value="{{raw:_global.checkoutAddressModal?.editing?.name ?? ''}}" placeholder="$t:mypage.addresses.form.label_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.name ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 배송지 이름(`_global.checkoutAddressModal.editing.name`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.name="{{$event.target.value}}"/>
@@ -200,7 +201,7 @@
         <!-- 배송국가 (D10 — 해외배송 활성 시에만 표시. change 로 checkoutAddressModal.editing.country_code 에 쓴다. 선택에 따라 국내/해외 주소 입력 분기.) -->
         <div data-if="{{_global.modules?.['sirsoft-ecommerce']?.shipping?.international_shipping_enabled === true}}">
           <label class="form-label">$t:shop.checkout.shipping_country</label>
-          <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.checkoutAddressModal?.editing?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}" class="w-full">
+          <select name="country_code" aria-label="$t:shop.checkout.shipping_country" value="{{_global.checkoutAddressModal?.editing?.country_code ?? 'KR'}}" options="{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}" class="w-full">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 국가(`_global.checkoutAddressModal.editing.country_code`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.country_code="{{$event.target.value}}"/>
@@ -216,7 +217,7 @@
               <span>$t:mypage.addresses.form.recipient</span>
               <span class="text-red-600 dark:text-red-400 ml-0.5">*</span>
             </label>
-            <input aria-label="$t:mypage.addresses.form.recipient" type="text" name="recipient_name" value="{{_global.checkoutAddressModal?.editing?.recipient_name ?? ''}}" placeholder="$t:mypage.addresses.form.recipient_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.recipient_name ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
+            <input aria-label="$t:mypage.addresses.form.recipient" type="text" name="recipient_name" value="{{raw:_global.checkoutAddressModal?.editing?.recipient_name ?? ''}}" placeholder="$t:mypage.addresses.form.recipient_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.recipient_name ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
               <on type="change">
                 <!-- 칸 값을 편집 중인 배송지의 받는 사람(`_global.checkoutAddressModal.editing.recipient_name`)에 옮긴다 -->
                 <set-state target="global" checkoutAddressModal.editing.recipient_name="{{$event.target.value}}"/>
@@ -230,7 +231,7 @@
               <span>$t:mypage.addresses.form.phone</span>
               <span class="text-red-600 dark:text-red-400 ml-0.5">*</span>
             </label>
-            <input aria-label="$t:mypage.addresses.form.phone" type="tel" name="recipient_phone" value="{{_global.checkoutAddressModal?.editing?.recipient_phone ?? ''}}" placeholder="$t:mypage.addresses.form.phone_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.recipient_phone ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
+            <input aria-label="$t:mypage.addresses.form.phone" type="tel" name="recipient_phone" value="{{raw:_global.checkoutAddressModal?.editing?.recipient_phone ?? ''}}" placeholder="$t:mypage.addresses.form.phone_placeholder" :required="true" class="{{_global.checkoutAddressModal?.errors?.recipient_phone ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
               <on type="change">
                 <!-- 칸 값을 편집 중인 배송지의 연락처(`_global.checkoutAddressModal.editing.recipient_phone`)에 옮긴다 -->
                 <set-state target="global" checkoutAddressModal.editing.recipient_phone="{{$event.target.value}}"/>
@@ -248,7 +249,7 @@
           <div class="space-y-2">
             <!-- 우편번호 + 검색 버튼 -->
             <div class="flex gap-2">
-              <input aria-label="$t:shop.checkout.zipcode" type="text" name="zipcode" value="{{_global.checkoutAddressModal?.editing?.zipcode ?? ''}}" placeholder="$t:shop.checkout.zipcode_placeholder" class="{{_global.checkoutAddressModal?.errors?.zipcode ? 'w-28 px-3 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-28 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}" readOnly="{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}">
+              <input aria-label="$t:shop.checkout.zipcode" type="text" name="zipcode" value="{{raw:_global.checkoutAddressModal?.editing?.zipcode ?? ''}}" placeholder="$t:shop.checkout.zipcode_placeholder" class="{{_global.checkoutAddressModal?.errors?.zipcode ? 'w-28 px-3 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-28 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}" readOnly="{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}">
                 <on type="change">
                   <!-- 우편번호 검색 플러그인이 꺼져 있으면 직접 입력한다(readOnly 가 풀린다) — 그때 친 값이 상태로 가야 저장에 실린다(검색 결과는 아래 확장 자리 콜백이 넣는다). -->
                   <set-state target="global" checkoutAddressModal.editing.zipcode="{{$event.target.value}}"/>
@@ -265,7 +266,7 @@
               </extension-point>
             </div>
             <!-- 기본 주소 -->
-            <input aria-label="$t:shop.checkout.address" type="text" name="address" value="{{_global.checkoutAddressModal?.editing?.address ?? ''}}" placeholder="$t:shop.checkout.address_placeholder" class="{{_global.checkoutAddressModal?.errors?.address ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}" readOnly="{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}">
+            <input aria-label="$t:shop.checkout.address" type="text" name="address" value="{{raw:_global.checkoutAddressModal?.editing?.address ?? ''}}" placeholder="$t:shop.checkout.address_placeholder" class="{{_global.checkoutAddressModal?.errors?.address ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}" readOnly="{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}">
               <on type="change">
                 <!-- 우편번호 검색 플러그인이 꺼져 있으면 직접 입력한다(readOnly 가 풀린다) — 그때 친 값이 상태로 가야 저장에 실린다(검색 결과는 아래 확장 자리 콜백이 넣는다). -->
                 <set-state target="global" checkoutAddressModal.editing.address="{{$event.target.value}}"/>
@@ -276,13 +277,13 @@
         </div>
         <!-- 해외 주소 입력 (D10 — KR 외 국가 선택 시. 체크아웃 해외폼과 동일 필드: address_line_1/2, intl_city/state/postal_code. UserAddress 컬럼 매핑은 백엔드 MapsAddressBookFields 트레이트가 처리.) -->
         <div data-if="{{(_global.checkoutAddressModal?.editing?.country_code ?? 'KR') !== 'KR'}}" class="space-y-2">
-          <input aria-label="$t:shop.checkout.intl_address" type="text" name="address_line_1" value="{{_global.checkoutAddressModal?.editing?.address_line_1 ?? ''}}" placeholder="$t:shop.checkout.intl_address1_placeholder" class="{{_global.checkoutAddressModal?.errors?.address_line_1 ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
+          <input aria-label="$t:shop.checkout.intl_address" type="text" name="address_line_1" value="{{raw:_global.checkoutAddressModal?.editing?.address_line_1 ?? ''}}" placeholder="$t:shop.checkout.intl_address1_placeholder" class="{{_global.checkoutAddressModal?.errors?.address_line_1 ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 주소 1줄(`_global.checkoutAddressModal.editing.address_line_1`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.address_line_1="{{$event.target.value}}"/>
             </on>
           </input>
-          <input aria-label="$t:shop.checkout.detail_address" type="text" name="address_line_2" value="{{_global.checkoutAddressModal?.editing?.address_line_2 ?? ''}}" placeholder="$t:shop.checkout.intl_address2_placeholder" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+          <input aria-label="$t:shop.checkout.detail_address" type="text" name="address_line_2" value="{{raw:_global.checkoutAddressModal?.editing?.address_line_2 ?? ''}}" placeholder="$t:shop.checkout.intl_address2_placeholder" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 주소 2줄(`_global.checkoutAddressModal.editing.address_line_2`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.address_line_2="{{$event.target.value}}"/>
@@ -290,20 +291,20 @@
           </input>
           <div class="grid grid-cols-1 gap-2">
             <responsive on="640-" class="grid grid-cols-2 gap-2"/>
-            <input aria-label="$t:shop.checkout.intl_city" type="text" name="intl_city" value="{{_global.checkoutAddressModal?.editing?.intl_city ?? ''}}" placeholder="$t:shop.checkout.intl_city_placeholder" class="{{_global.checkoutAddressModal?.errors?.intl_city ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
+            <input aria-label="$t:shop.checkout.intl_city" type="text" name="intl_city" value="{{raw:_global.checkoutAddressModal?.editing?.intl_city ?? ''}}" placeholder="$t:shop.checkout.intl_city_placeholder" class="{{_global.checkoutAddressModal?.errors?.intl_city ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
               <on type="change">
                 <!-- 칸 값을 편집 중인 배송지의 도시(`_global.checkoutAddressModal.editing.intl_city`)에 옮긴다 -->
                 <set-state target="global" checkoutAddressModal.editing.intl_city="{{$event.target.value}}"/>
               </on>
             </input>
-            <input aria-label="$t:shop.checkout.intl_state" type="text" name="intl_state" value="{{_global.checkoutAddressModal?.editing?.intl_state ?? ''}}" placeholder="$t:shop.checkout.intl_state_placeholder" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+            <input aria-label="$t:shop.checkout.intl_state" type="text" name="intl_state" value="{{raw:_global.checkoutAddressModal?.editing?.intl_state ?? ''}}" placeholder="$t:shop.checkout.intl_state_placeholder" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
               <on type="change">
                 <!-- 칸 값을 편집 중인 배송지의 주·지역(`_global.checkoutAddressModal.editing.intl_state`)에 옮긴다 -->
                 <set-state target="global" checkoutAddressModal.editing.intl_state="{{$event.target.value}}"/>
               </on>
             </input>
           </div>
-          <input aria-label="$t:shop.checkout.intl_postal_code" type="text" name="intl_postal_code" value="{{_global.checkoutAddressModal?.editing?.intl_postal_code ?? ''}}" placeholder="$t:shop.checkout.intl_postal_code_placeholder" class="{{_global.checkoutAddressModal?.errors?.intl_postal_code ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
+          <input aria-label="$t:shop.checkout.intl_postal_code" type="text" name="intl_postal_code" value="{{raw:_global.checkoutAddressModal?.editing?.intl_postal_code ?? ''}}" placeholder="$t:shop.checkout.intl_postal_code_placeholder" class="{{_global.checkoutAddressModal?.errors?.intl_postal_code ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 우편번호(`_global.checkoutAddressModal.editing.intl_postal_code`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.intl_postal_code="{{$event.target.value}}"/>
@@ -314,7 +315,7 @@
         <!-- 상세 주소 (국내 KR 전용 — 해외는 address_line_2 사용) -->
         <div data-if="{{(_global.checkoutAddressModal?.editing?.country_code ?? 'KR') === 'KR'}}">
           <label class="form-label">$t:mypage.addresses.form.detail_address</label>
-          <input aria-label="$t:mypage.addresses.form.detail_address" type="text" name="address_detail" value="{{_global.checkoutAddressModal?.editing?.address_detail ?? ''}}" placeholder="$t:mypage.addresses.form.detail_placeholder" class="{{_global.checkoutAddressModal?.errors?.address_detail ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
+          <input aria-label="$t:mypage.addresses.form.detail_address" type="text" name="address_detail" value="{{raw:_global.checkoutAddressModal?.editing?.address_detail ?? ''}}" placeholder="$t:mypage.addresses.form.detail_placeholder" class="{{_global.checkoutAddressModal?.errors?.address_detail ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}">
             <on type="change">
               <!-- 칸 값을 편집 중인 배송지의 상세 주소(`_global.checkoutAddressModal.editing.address_detail`)에 옮긴다 -->
               <set-state target="global" checkoutAddressModal.editing.address_detail="{{$event.target.value}}"/>

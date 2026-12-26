@@ -138,7 +138,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "circle-info",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-base verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -185,7 +185,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-xl verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -229,10 +229,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "test_mode_card",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -307,7 +309,7 @@
                                         "name": "Icon",
                                         "props": {
                                             "name": "triangle-exclamation",
-                                            "className": "verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"
+                                            "className": "verificationkginicis:text-xl verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0"
                                         }
                                     },
                                     {
@@ -341,6 +343,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -548,6 +551,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700"
                         },
                         "children": [
@@ -644,7 +648,7 @@
                                                                 "name": "Label",
                                                                 "actions": [
                                                                     {
-                                                                        "comment": "중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(라디오는 클릭을 통과시킨다)",
+                                                                        "comment": "중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(기본 동작은 막지 않는다 — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다)",
                                                                         "type": "click",
                                                                         "handler": "setState",
                                                                         "if": "{{!_computed.isPluginReadOnly}}",
@@ -654,11 +658,12 @@
                                                                             "form": {
                                                                                 "duplicate_field": "di"
                                                                             }
-                                                                        }
+                                                                        },
+                                                                        "preventDefault": false
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-kginicis-inline-clickable verification-kginicis-text-body"
+                                                                    "className": "verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -685,7 +690,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "di",
                                                                             "checked": "{{(_local.form?.duplicate_field ?? 'di') === 'di'}}",
-                                                                            "className": "verification-kginicis-radio",
+                                                                            "className": "verification-kginicis-radio verificationkginicis:mt-0.5",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },
@@ -711,11 +716,12 @@
                                                                             "form": {
                                                                                 "duplicate_field": "ci"
                                                                             }
-                                                                        }
+                                                                        },
+                                                                        "preventDefault": false
                                                                     }
                                                                 ],
                                                                 "props": {
-                                                                    "className": "verification-kginicis-inline-clickable verification-kginicis-text-body"
+                                                                    "className": "verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -742,7 +748,7 @@
                                                                             "name": "duplicate_field",
                                                                             "value": "ci",
                                                                             "checked": "{{_local.form?.duplicate_field === 'ci'}}",
-                                                                            "className": "verification-kginicis-radio",
+                                                                            "className": "verification-kginicis-radio verificationkginicis:mt-0.5",
                                                                             "disabled": "{{_computed.isPluginReadOnly}}"
                                                                         }
                                                                     },
@@ -909,7 +915,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false
                                                         }
                                                     },
@@ -924,6 +929,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     }
                                                 ],

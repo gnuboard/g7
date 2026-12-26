@@ -8,7 +8,9 @@ use App\Seo\AbstractSitemapContributor;
 use App\Seo\Contracts\SitemapContributorInterface;
 use Illuminate\Support\Facades\Config;
 use Modules\Sirsoft\Ecommerce\Models\Category;
+use Modules\Sirsoft\Ecommerce\Models\Exhibition;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 use Modules\Sirsoft\Ecommerce\Seo\EcommerceSitemapContributor;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\Group;
@@ -310,6 +312,63 @@ class EcommerceSitemapContributorTest extends ModuleTestCase
     }
 
     /**
+     * getUrls: 켜진 라벨의 상품 목록만 싣고, 「라벨 상품 목록」 토글을 끄면 모두 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_toggles_respected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_active_labels_and_respects_toggle(): void
+    {
+        foreach (['sm-on' => true, 'sm-off' => false] as $slug => $active) {
+            ProductLabel::create(['name' => ['ko' => $slug], 'slug' => $slug, 'color' => '#1447E6', 'is_active' => $active, 'sort_order' => 1]);
+        }
+
+        $urls = $this->contributor->getUrls();
+        $paths = array_column($urls, 'url');
+        $this->assertContains("/{$this->routePath}/label/sm-on", $paths);
+        $this->assertNotContains("/{$this->routePath}/label/sm-off", $paths);
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_label', false);
+        $off = array_column($this->contributor->getUrls(), 'url');
+        $this->assertNotContains("/{$this->routePath}/label/sm-on", $off);
+    }
+
+    /**
+     * getUrls: 기획전 목록과 보이는 기획전 상세만 싣고, 「기획전」 토글을 끄면 모두 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_toggles_respected
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_visible_exhibitions_and_respects_toggle(): void
+    {
+        $visible = Exhibition::factory()->create(['slug' => 'sm-visible']);
+        $endedShown = Exhibition::factory()->ended()->create(['slug' => 'sm-ended']);
+        Exhibition::factory()->scheduled()->create(['slug' => 'sm-scheduled']);
+        Exhibition::factory()->hidden()->create(['slug' => 'sm-hidden']);
+        Exhibition::factory()->hideAfterEnd()->create(['slug' => 'sm-hide-after']);
+
+        $urlPaths = array_column($this->contributor->getUrls(), 'url');
+
+        $this->assertContains("/{$this->routePath}/exhibitions", $urlPaths);
+        $this->assertContains("/{$this->routePath}/exhibition/{$visible->slug}", $urlPaths);
+        $this->assertContains("/{$this->routePath}/exhibition/{$endedShown->slug}", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-scheduled", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-hidden", $urlPaths);
+        $this->assertNotContains("/{$this->routePath}/exhibition/sm-hide-after", $urlPaths);
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_exhibition', false);
+        $off = array_column($this->contributor->getUrls(), 'url');
+        $this->assertNotContains("/{$this->routePath}/exhibitions", $off);
+        $this->assertNotContains("/{$this->routePath}/exhibition/{$visible->slug}", $off);
+    }
+
+    /**
      * getUrlsLazy: 배열을 실체화하지 않는 지연 제너레이터로 URL 을 흘려보낸다 (⑭ 스트리밍)
      *
      * @scenario case=sitemap
@@ -329,5 +388,29 @@ class EcommerceSitemapContributorTest extends ModuleTestCase
 
         $urlPaths = array_column(iterator_to_array($lazy, false), 'url');
         $this->assertContains("/{$this->routePath}/products/{$product->product_code}", $urlPaths);
+    }
+
+    /**
+     * getUrls: 타임세일·쿠폰존 화면을 싣고, 각 화면이 따르는 검색엔진 설정을 끄면 뺀다
+     *
+     * @scenario case=sitemap
+     *
+     * @effects sitemap_lists_time_sales_and_coupon_zone
+     *
+     * @return void 반환값 없음
+     */
+    public function test_get_urls_includes_time_sales_and_coupon_zone(): void
+    {
+        $paths = fn (): array => array_column($this->contributor->getUrls(), 'url');
+
+        $this->assertContains("/{$this->routePath}/time-sales", $paths());
+        $this->assertContains("/{$this->routePath}/coupons", $paths());
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_product_detail', false);
+        $this->assertNotContains("/{$this->routePath}/time-sales", $paths());
+        $this->assertContains("/{$this->routePath}/coupons", $paths());
+
+        Config::set('g7_settings.modules.sirsoft-ecommerce.seo.seo_shop_index', false);
+        $this->assertNotContains("/{$this->routePath}/coupons", $paths());
     }
 }

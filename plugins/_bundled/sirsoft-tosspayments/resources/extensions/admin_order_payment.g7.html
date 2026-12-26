@@ -13,7 +13,7 @@
         </div>
         <div data-ref="tosspayments_vbank_row" data-if="{{!!order.data?.payment?.vbank_number}}" class="pay-tosspayments-flex-between paytosspayments:text-sm">
           <span class="paytosspayments:text-sm pay-tosspayments-text-muted">$t:sirsoft-tosspayments.admin.vbank_label</span>
-          <span class="paytosspayments:text-gray-900 paytosspayments:dark:text-white paytosspayments:font-medium">{{(order.data?.payment?.vbank_name ?? '') + ' ' + (order.data?.payment?.vbank_number ?? '') + ' (' + (order.data?.payment?.vbank_holder ?? '') + ')'}}</span>
+          <span class="paytosspayments:text-gray-900 paytosspayments:dark:text-white paytosspayments:font-medium">{{raw:(order.data?.payment?.vbank_name ?? '') + ' ' + (order.data?.payment?.vbank_number ?? '') + ' (' + (order.data?.payment?.vbank_holder ?? '') + ')'}}</span>
         </div>
         <div data-ref="tosspayments_vbank_due_row" data-if="{{!!order.data?.payment?.vbank_due_at_formatted}}" class="pay-tosspayments-flex-between paytosspayments:text-sm">
           <span class="paytosspayments:text-sm pay-tosspayments-text-muted">$t:sirsoft-tosspayments.admin.vbank_due_label</span>

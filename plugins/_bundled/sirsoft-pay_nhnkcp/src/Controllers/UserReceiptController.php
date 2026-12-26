@@ -103,8 +103,12 @@ class UserReceiptController extends PublicBaseController
         $isPhonePayment = $method === 'phone';
         $isCashMethod = in_array($method, ['bank', 'vbank'], true);
 
-        // 휴대폰결제 → mcash_bill, 그 외 (card / bank / vbank) → card_bill
-        $billCmd = $isPhonePayment ? 'mcash_bill' : 'card_bill';
+        // 휴대폰결제 → mcash_bill, 계좌이체 → acnt_bill(가이드 p.37 계좌이체 거래명세표), 그 외(card / vbank) → card_bill
+        $billCmd = match (true) {
+            $isPhonePayment => 'mcash_bill',
+            $method === 'bank' => 'acnt_bill',
+            default => 'card_bill',
+        };
         $receiptUrl = $billBaseUrl.$billCmd
             .'&tno='.urlencode($tno)
             .'&order_no='.urlencode($orderNo)
@@ -115,7 +119,8 @@ class UserReceiptController extends PublicBaseController
         if ($isCashMethod) {
             $meta = $payment->paymentMeta;
             $pgRaw = $meta['pg_raw_response'] ?? $meta;
-            $authNo = $pgRaw['app_no'] ?? $pgRaw['receipt_no'] ?? $tno;
+            // REST 계좌이체 응답은 현금영수증 승인번호를 cash_authno 로 준다(app_no 없음, 가이드 p.29)
+            $authNo = $pgRaw['cash_authno'] ?? $pgRaw['app_no'] ?? $pgRaw['receipt_no'] ?? $tno;
             $siteCd = $this->apiService->getSiteCd();
 
             $cashReceiptUrl = $cashBaseUrl.$siteCd

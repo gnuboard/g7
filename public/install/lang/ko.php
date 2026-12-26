@@ -51,7 +51,7 @@ return [
     'php_version' => 'PHP 버전',
     'php_modules' => 'PHP 모듈',
     'recommended_extension_missing' => '권장 PHP 모듈이 없습니다(설치는 계속할 수 있습니다).',
-    'recommended_sodium_reason' => 'sodium 이 없으면 확장·코어 업데이트·언어팩 패키지의 서명을 확인할 수 없어, 서명된 패키지도 「서명 검증 불가」로 처리되고 설치할 때마다 확인을 거칩니다.',
+    'recommended_sodium_reason' => 'sodium 이 없으면 확장·코어 업데이트·언어팩 패키지의 서명을 순수 PHP로 확인합니다(더 느림). 패키지 서명 만들기(extension:keygen·extension:sign)에는 sodium 확장이 필요합니다.',
     'directory_permissions' => '디렉토리 권한',
     'disk_space' => '디스크 공간',
     'https' => 'HTTPS',

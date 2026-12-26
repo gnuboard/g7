@@ -43,7 +43,22 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white text-right min-w-0 max-w-[60%] wrap-anywhere"
                             },
-                            "text": "{{field.display_value || '-'}}"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "if": "{{!!(field.display_icon_class || field.display_country)}}",
+                                    "props": {
+                                        "className": "{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}",
+                                        "aria-hidden": "true"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "{{raw:field.display_value || '-'}}"
+                                }
+                            ]
                         }
                     ]
                 },
@@ -70,7 +85,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white whitespace-pre-wrap break-words"
                             },
-                            "text": "{{field.display_value || '-'}}"
+                            "text": "{{raw:field.display_value || '-'}}"
                         }
                     ]
                 },
@@ -146,7 +161,7 @@
                                                     "props": {
                                                         "className": "block truncate"
                                                     },
-                                                    "text": "{{fieldFile.name}}"
+                                                    "text": "{{raw:fieldFile.name}}"
                                                 }
                                             ]
                                         }

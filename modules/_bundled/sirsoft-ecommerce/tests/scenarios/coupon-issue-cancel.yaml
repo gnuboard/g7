@@ -23,6 +23,8 @@ axes:
   ownership:
     - matching_coupon    # 발급 건이 URL 쿠폰 소속 → 정상 처리
     - mismatched_coupon  # 다른 쿠폰 발급 ID → 400
+  case:
+    - shortened_period    # 발급 뒤 쿠폰 유효기간 끝을 앞당김 → 발급 내역도 만료로 보인다
   permission:
     - update_granted     # update 권한 보유 → 처리
     - read_only          # read 만 보유 → 403
@@ -34,6 +36,7 @@ effects:
   - mismatched_coupon_id_rejected          # 쿠폰ID 불일치 → 400
   - activity_log_one_per_cancel            # 취소 성공 1건 → issue_cancel 로그 1건
   - cancel_requires_update_permission      # update 권한 없으면 403
+  - issue_list_follows_shortened_coupon_period  # 앞당긴 유효기간이 발급 내역의 만료에 반영
   - issues_response_exposes_usage_fields   # 응답에 order_number/is_used/is_cancellable 노출
 
 test_files:

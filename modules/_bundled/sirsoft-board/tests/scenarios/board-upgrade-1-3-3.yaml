@@ -1,0 +1,16 @@
+feature: 게시판 1.3.3 업그레이드 — 주인 없는 반응 정리
+
+description: |
+  1.3.2 까지 게시판을 지우면 글·댓글은 사라지고 그 반응만 남았다. 스텝 01 이 대상 글·댓글이 없는 반응 행만 지운다.
+  휴지통에 있는 글의 반응은 남긴다. 멱등이다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다.
+axes:
+  case:
+    - 1_3_3_orphan_reactions
+
+effects:
+  - orphan_reactions_purged_once
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade133Test.php

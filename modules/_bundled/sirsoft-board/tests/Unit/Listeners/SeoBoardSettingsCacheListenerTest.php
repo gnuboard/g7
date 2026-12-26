@@ -100,6 +100,10 @@ class SeoBoardSettingsCacheListenerTest extends ModuleTestCase
         $this->assertContains('board/index', $invokedLayouts);
         $this->assertContains('board/show', $invokedLayouts);
         $this->assertContains('board/boards', $invokedLayouts);
+        // 그룹 메인은 「게시판 모음」 스위치를, 새글·인기글은 게시판 모음의 제목·설명 틀을 쓴다 (7.2.3 실측 X3-D3)
+        $this->assertContains('board/group', $invokedLayouts);
+        $this->assertContains('board/new', $invokedLayouts);
+        $this->assertContains('board/popular', $invokedLayouts);
     }
 
     // ─── 다른 모듈 필터링 ──────────────────────────────

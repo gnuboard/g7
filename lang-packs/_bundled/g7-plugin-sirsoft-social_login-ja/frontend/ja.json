@@ -224,7 +224,9 @@
       "policy": "ポリシー",
       "notifications": "通知"
     },
+    "policy_super_only_notice": "同じメールアドレスの既存会員、ソーシャルログインにも2段階認証、管理者のソーシャルログインを許可は、最高管理者のみ変更できます。",
     "providers": {
+      "identity_locked": "このプロバイダーには管理者アカウントが連携されているため、次の項目は最高管理者のみ変更できます:",
       "read_only": "設定を変更する権限がないため、閲覧のみ可能です。",
       "types": {
         "builtin": "内蔵",
@@ -559,6 +561,10 @@
         "rendered_body": "レンダリング済み本文",
         "btn_close": "閉じる"
       }
+    },
+    "list_tools": {
+      "per_page": "{{count}}件",
+      "total_count": "合計 {{count}}件"
     }
   }
 }

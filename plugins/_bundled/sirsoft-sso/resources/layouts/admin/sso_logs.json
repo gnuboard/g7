@@ -38,7 +38,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.page || 1}}",
-                "per_page": "20",
+                "per_page": "{{query.per_page || 20}}",
                 "idp_id": "{{query.idp_id || ''}}",
                 "outcome": "{{query.outcome || ''}}",
                 "from": "{{query.from || ''}}",
@@ -61,6 +61,31 @@
                     "params": {
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·끊김) — 처음 받기는 본문 오류 화면(빈 목록 문구로 보이지 않게), 다시 받기 실패는 받아 둔 목록을 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "로그인 시도 탭 목록 — 그 탭일 때만 받고 기간·IdP·결과는 주소에서 읽는다. 403 은 빈 표 대신 오류 화면(빈 표는 「시도가 없다」로 읽힌다)"
@@ -77,7 +102,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.page || 1}}",
-                "per_page": "20",
+                "per_page": "{{query.per_page || 20}}",
                 "idp_id": "{{query.idp_id || ''}}",
                 "status_class": "{{query.status_class || ''}}",
                 "from": "{{query.from || ''}}",
@@ -97,8 +122,86 @@
             "comment": "SCIM 수신 탭 목록 — 그 탭일 때만 받는다. 기간·IdP·상태 구분은 주소에서 읽는다"
         }
     ],
+    "initLocal": {
+        "filter": {
+            "idp_id": "",
+            "outcome": "",
+            "status_class": "",
+            "from": "",
+            "to": ""
+        }
+    },
     "permissions": [
         "sirsoft-sso.logs.view"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "ssoAttempts",
+            "ssoScimEvents"
+        ]
+    },
+    "named_actions": {
+        "searchLogs": {
+            "comment": "이력 검색 — 검색 버튼과 Enter 가 함께 부른다. 조건을 주소로 옮기고 첫 쪽으로 돌린다",
+            "handler": "navigate",
+            "params": {
+                "path": "/admin/plugins/sirsoft-sso/logs",
+                "mergeQuery": true,
+                "replace": true,
+                "transition_overlay_target": "{{query.tab === 'scim' ? 'scim_datagrid' : 'attempts_datagrid'}}__body",
+                "query": {
+                    "idp_id": "{{_local.filter.idp_id || ''}}",
+                    "outcome": "{{_local.filter.outcome || ''}}",
+                    "status_class": "{{_local.filter.status_class || ''}}",
+                    "from": "{{_local.filter.from || ''}}",
+                    "to": "{{_local.filter.to || ''}}",
+                    "page": ""
+                }
+            }
+        },
+        "resetLogsFilters": {
+            "comment": "조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.idp_id": "",
+                        "filter.outcome": "",
+                        "filter.status_class": "",
+                        "filter.from": "",
+                        "filter.to": ""
+                    }
+                },
+                {
+                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 조건과 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-sso/logs",
+                        "replace": true,
+                        "query": {
+                            "tab": "{{query.tab || ''}}"
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "init_actions": [
+        {
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "filter": {
+                    "idp_id": "{{query.idp_id || ''}}",
+                    "outcome": "{{query.outcome || ''}}",
+                    "status_class": "{{query.status_class || ''}}",
+                    "from": "{{query.from || ''}}",
+                    "to": "{{query.to || ''}}"
+                }
+            }
+        }
     ],
     "slots": {
         "content": [
@@ -115,31 +218,67 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "sso:mb-6"
+                            "className": "sso-flex-between sso:mb-6"
                         },
                         "children": [
                             {
                                 "type": "basic",
-                                "name": "H1",
-                                "responsive": {
-                                    "640-": {
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "responsive": {
+                                            "640-": {
+                                                "props": {
+                                                    "className": "sso:text-2xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"
+                                                }
+                                            }
+                                        },
                                         "props": {
-                                            "className": "sso:text-2xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"
-                                        }
+                                            "className": "sso:text-xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"
+                                        },
+                                        "text": "$t:sirsoft-sso.admin.logs.title"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "sso-text-label-subtle sso:mt-1"
+                                        },
+                                        "text": "$t:sirsoft-sso.admin.logs.description"
                                     }
-                                },
-                                "props": {
-                                    "className": "sso:text-xl sso:font-semibold sso:text-gray-900 sso:dark:text-white"
-                                },
-                                "text": "$t:sirsoft-sso.admin.logs.title"
+                                ]
                             },
                             {
+                                "id": "refresh_button",
                                 "type": "basic",
-                                "name": "P",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "{{query.tab === 'scim' ? 'ssoScimEvents' : 'ssoAttempts'}}"
+                                        }
+                                    }
+                                ],
                                 "props": {
-                                    "className": "sso-text-label-subtle sso:mt-1"
+                                    "type": "button",
+                                    "className": "sso-btn-icon",
+                                    "title": "$t:common.refresh",
+                                    "aria-label": "$t:common.refresh"
                                 },
-                                "text": "$t:sirsoft-sso.admin.logs.description"
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "arrows-rotate",
+                                            "className": "sso:text-xl sso:leading-none"
+                                        }
+                                    }
+                                ]
                             }
                         ]
                     },
@@ -181,7 +320,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:my-4"
+                            "className": "sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:my-4"
                         },
                         "children": [
                             {
@@ -190,22 +329,18 @@
                                 "name": "Select",
                                 "actions": [
                                     {
-                                        "comment": "IdP 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로",
+                                        "comment": "IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/logs",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "idp_id": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.idp_id": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-44",
-                                    "value": "{{query.idp_id || ''}}",
+                                    "value": "{{_local.filter?.idp_id ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.logs.filters.idp"
                                 },
                                 "children": [
@@ -227,7 +362,7 @@
                                         "props": {
                                             "value": "{{idp.id}}"
                                         },
-                                        "text": "{{idp.label}}"
+                                        "text": "{{raw:idp.label}}"
                                     }
                                 ]
                             },
@@ -238,22 +373,18 @@
                                 "if": "{{(query.tab || 'attempts') === 'attempts'}}",
                                 "actions": [
                                     {
-                                        "comment": "결과 필터(로그인 시도 탭) — 주소에 담아 첫 쪽으로",
+                                        "comment": "결과 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/logs",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "outcome": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.outcome": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-40",
-                                    "value": "{{query.outcome || ''}}",
+                                    "value": "{{_local.filter?.outcome ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.logs.filters.outcome"
                                 },
                                 "children": [
@@ -286,22 +417,18 @@
                                 "if": "{{query.tab === 'scim'}}",
                                 "actions": [
                                     {
-                                        "comment": "상태 구분 필터(SCIM 탭) — 주소에 담아 첫 쪽으로",
+                                        "comment": "상태 구분 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/logs",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "status_class": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.status_class": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-40",
-                                    "value": "{{query.status_class || ''}}",
+                                    "value": "{{_local.filter?.status_class ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.logs.filters.status"
                                 },
                                 "children": [
@@ -337,23 +464,19 @@
                                 "name": "Input",
                                 "actions": [
                                     {
-                                        "comment": "기간 시작일 — 주소에 담아 첫 쪽으로",
+                                        "comment": "기간 시작일 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/logs",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "from": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.from": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "type": "date",
                                     "className": "sso-input sso:w-40",
-                                    "value": "{{query.from || ''}}",
+                                    "value": "{{_local.filter?.from ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.logs.filters.from"
                                 }
                             },
@@ -363,24 +486,133 @@
                                 "name": "Input",
                                 "actions": [
                                     {
-                                        "comment": "기간 끝날 — 주소에 담아 첫 쪽으로",
+                                        "comment": "기간 끝날 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/logs",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "to": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.to": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "type": "date",
                                     "className": "sso-input sso:w-40",
-                                    "value": "{{query.to || ''}}",
+                                    "value": "{{_local.filter?.to ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.logs.filters.to"
+                                }
+                            },
+                            {
+                                "id": "search_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "searchLogs"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "sso-btn sso-btn-primary"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.search"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "reset_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "resetLogsFilters"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "sso-btn sso-btn-outline"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.reset"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "ssoAttempts_list_toolbar",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{(query.tab || 'attempts') === 'attempts'}}",
+                        "props": {
+                            "className": "sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "ssoAttempts_total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "ssoAttempts"
+                                },
+                                "props": {
+                                    "className": "sso-text-label"
+                                },
+                                "text": "$t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAttempts?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "ssoAttempts_per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-sso/logs",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "attempts_datagrid__body",
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "sso:w-36 sso:text-sm",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "10",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=10"
+                                        },
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=100"
+                                        }
+                                    ]
                                 }
                             }
                         ]
@@ -399,6 +631,8 @@
                                 "params": {
                                     "path": "/admin/plugins/sirsoft-sso/logs",
                                     "mergeQuery": true,
+                                    "replace": true,
+                                    "transition_overlay_target": "attempts_datagrid__body",
                                     "query": {
                                         "page": "{{$args[0]}}"
                                     }
@@ -406,12 +640,14 @@
                             }
                         ],
                         "props": {
-                            "data": "{{ssoAttempts?.data?.data}}",
+                            "pageHrefMergeQuery": true,
+                            "pageHref": "/admin/plugins/sirsoft-sso/logs?page={page}",
+                            "data": "{{raw:ssoAttempts?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoAttempts?.data?.pagination?.current_page ?? 1}}",
                             "serverTotalPages": "{{ssoAttempts?.data?.pagination?.last_page ?? null}}",
-                            "pageSize": "20",
+                            "pageSize": "{{+(query.per_page || 20)}}",
                             "idField": "id",
                             "selectable": false,
                             "emptyMessage": "$t:sirsoft-sso.admin.logs.empty",
@@ -444,7 +680,7 @@
                                             "props": {
                                                 "className": "sso-text-body"
                                             },
-                                            "text": "{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
+                                            "text": "{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
                                         }
                                     ]
                                 },
@@ -531,6 +767,75 @@
                         }
                     },
                     {
+                        "id": "ssoScimEvents_list_toolbar",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{query.tab === 'scim'}}",
+                        "props": {
+                            "className": "sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "ssoScimEvents_total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "ssoScimEvents"
+                                },
+                                "props": {
+                                    "className": "sso-text-label"
+                                },
+                                "text": "$t:sirsoft-sso.admin.list_tools.total_count|count={{ssoScimEvents?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "ssoScimEvents_per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-sso/logs",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "scim_datagrid__body",
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "sso:w-36 sso:text-sm",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "10",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=10"
+                                        },
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=100"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    {
                         "id": "scim_datagrid",
                         "type": "composite",
                         "name": "DataGrid",
@@ -544,6 +849,8 @@
                                 "params": {
                                     "path": "/admin/plugins/sirsoft-sso/logs",
                                     "mergeQuery": true,
+                                    "replace": true,
+                                    "transition_overlay_target": "scim_datagrid__body",
                                     "query": {
                                         "page": "{{$args[0]}}"
                                     }
@@ -551,12 +858,14 @@
                             }
                         ],
                         "props": {
-                            "data": "{{ssoScimEvents?.data?.data}}",
+                            "pageHrefMergeQuery": true,
+                            "pageHref": "/admin/plugins/sirsoft-sso/logs?page={page}",
+                            "data": "{{raw:ssoScimEvents?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoScimEvents?.data?.pagination?.current_page ?? 1}}",
                             "serverTotalPages": "{{ssoScimEvents?.data?.pagination?.last_page ?? null}}",
-                            "pageSize": "20",
+                            "pageSize": "{{+(query.per_page || 20)}}",
                             "idField": "id",
                             "selectable": false,
                             "emptyMessage": "$t:sirsoft-sso.admin.logs.empty",
@@ -589,7 +898,7 @@
                                             "props": {
                                                 "className": "sso-text-body"
                                             },
-                                            "text": "{{(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
+                                            "text": "{{raw:(ssoLogIdps?.data?.idps ?? []).find(i => i.id === row.idp_id)?.label ?? (row.idp_id ?? '-')}}"
                                         }
                                     ]
                                 },

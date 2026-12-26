@@ -72,7 +72,7 @@
         <cell>
           <badge data-type="composite" data-if="{{row.status === 'processed'}}" color="green" size="md" text="$t:admin.schedules.queue.log_status.processed"/>
           <badge data-type="composite" data-if="{{row.status === 'failed'}}" color="red" size="md" text="$t:admin.schedules.queue.log_status.failed"/>
-          <span data-if="{{row.status === 'failed' &amp;&amp; row.exception_message}}" class="block max-w-md text-xs text-red-700 dark:text-red-300 mt-1 break-all">{{row.exception_message}}</span>
+          <span data-if="{{row.status === 'failed' &amp;&amp; row.exception_message}}" class="block max-w-md text-xs text-red-700 dark:text-red-300 mt-1 break-all">{{raw:row.exception_message}}</span>
         </cell>
       </column>
       <column field="attempts" header="$t:admin.schedules.queue.columns.attempts" width="90px" :sortable="false">

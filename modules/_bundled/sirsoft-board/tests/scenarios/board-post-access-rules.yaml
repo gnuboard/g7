@@ -42,6 +42,7 @@ effects:
   - consecutive_posts_allowed_when_cooldown_disabled
   - first_post_succeeds_when_cooldown_active
   - second_post_rejected_when_cooldown_active
+  - cooldown_message_shows_remaining_time  # 안내는 설정값이 아니라 남은 시간
   - cooldown_is_isolated_per_user
   - cooldown_rejection_returns_422_with_errors
   - concurrent_post_requests_claim_cooldown_atomically   # 쿨다운 자리는 검증 시점에 원자적으로 선점 — 동시 두 요청 중 하나만 통과(공개#161 F7)
@@ -65,6 +66,7 @@ effects:
   - comment_blind_does_not_change_counts
   - comment_reply_increments_parent_replies_count
   - post_create_increments_board_posts_count
+  - post_reply_count_sync_keeps_parent_updated_at
   - drift_state_is_recovered_by_listener_on_next_event
   - post_api_response_exposes_up_to_date_comment_count
 

@@ -96,6 +96,8 @@ class AdminCartControllerTest extends ModuleTestCase
         $response->assertJsonPath('data.abilities.can_manage', true);
         $this->assertIsArray($response->json('data.pagination'));
         $this->assertSame(1, $response->json('data.pagination.total'));
+        // 상품 이름은 상품 수정 화면(주소가 상품 코드)으로 가는 링크다
+        $this->assertSame($this->product->product_code, $response->json('data.data.0.product.product_code'));
     }
 
     /**

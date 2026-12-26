@@ -1,0 +1,607 @@
+{
+    "comment": "게시물 이동·복사 창. 일괄 줄의 「이동」「복사」가 상태를 비운 뒤 열고, 무엇을 하는지는 `_global.relocateAction` 이 정한다.\n     대상을 고를 때마다 사전 점검을 다시 받아 옮겨질 수·건너뛸 글·알림을 보이고, 결과가 지금 고른 대상과 맞을 때만 실행 버튼을 연다(늦게 온 앞선 응답으로 실행되지 않게)",
+    "meta": {
+        "is_partial": true,
+        "description": "게시물 이동·복사 창 — 대상 게시판 선택, 사전 점검 결과, 없는 분류의 처리",
+        "editor_label": "$t:sirsoft-board.admin.posts.relocate.move_title"
+    },
+    "id": "relocate_posts_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "width": "560px",
+        "title": "{{_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.copy_title' : '$t:sirsoft-board.admin.posts.relocate.move_title'}}",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "board-btn board-btn-secondary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "실행 — 실패하면 창과 선택을 그대로 두고 오류 창으로 알린다. 본인인증이 필요하면(428) 엔진이 인증 창을 열고, 마치면 같은 요청을 이어 보낸다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "relocateSubmitting": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "POST",
+                                    "body": {
+                                        "action": "{{_global.relocateAction}}",
+                                        "ids": "{{_global.selectedIds_board_posts}}",
+                                        "targets": "{{(_global.relocateTargetIds ?? []).map(id => ({ board_id: id, missing_category: (_global.relocateCategories ?? []).find(c => c.board_id === id)?.name || null }))}}"
+                                    }
+                                },
+                                "onSuccess": [
+                                    {
+                                        "comment": "건너뛴 글은 일괄 처리와 같은 창에 편다. 대상이 여럿이면 어느 게시판에서 빠졌는지 제목 앞에 붙인다",
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "relocateSubmitting": false,
+                                            "selectedIds_board_posts": [],
+                                            "bulkPostSkipped": "{{(response?.data?.targets ?? []).flatMap(t => (t.skipped ?? []).map(s => ({ ...s, title: ((response?.data?.targets ?? []).length > 1 ? '[' + t.board.name + '] ' : '') + (s.title ?? '') })))}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "posts"
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{result.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "openModal",
+                                        "target": "bulk_post_skipped_modal",
+                                        "if": "{{(response?.data?.targets ?? []).some(t => (t.skipped ?? []).length > 0)}}"
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "relocateSubmitting": false,
+                                            "errorMessage": "{{error.message}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "openModal",
+                                        "target": "bulk_post_error_modal"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "data-testid": "admin-relocate-confirm",
+                    "lockRepeatClick": true,
+                    "className": "board-btn board-btn-primary",
+                    "disabled": "{{_global.relocateSubmitting === true || _global.relocateChecking === true || !(_global.relocateTargetIds ?? []).length || !(_global.relocateTargetIds ?? []).every(id => (_global.relocatePreflight ?? []).some(t => t.board.id === id)) || !(_global.relocatePreflight ?? []).some(t => (_global.relocateTargetIds ?? []).includes(t.board.id) && t.processable_count > 0)}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Icon",
+                        "if": "{{_global.relocateSubmitting === true}}",
+                        "props": {
+                            "name": "spinner",
+                            "className": "board-spinner-sm"
+                        }
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "{{_global.relocateSubmitting === true ? '$t:sirsoft-board.admin.posts.bulk.modal.processing' : (_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.copy' : '$t:sirsoft-board.admin.posts.relocate.move')}}"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "data-testid": "admin-relocate-modal",
+                "className": "board:py-2 board:flex board:flex-col board:gap-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "board-text-body"
+                    },
+                    "text": "{{_global.relocateAction === 'copy' ? $t('sirsoft-board.admin.posts.relocate.copy_intro', { count: (_global.selectedIds_board_posts ?? []).length }) : $t('sirsoft-board.admin.posts.relocate.move_intro', { count: (_global.selectedIds_board_posts ?? []).length })}}"
+                },
+                {
+                    "comment": "대상 목록을 받는 중",
+                    "id": "relocate_boards_loading",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!Array.isArray(_global.relocateBoards) && !_global.relocateBoardsError}}",
+                    "props": {
+                        "data-testid": "admin-relocate-loading",
+                        "className": "board-flex-center board:gap-2 board-text-label-subtle"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "spinner",
+                                "className": "board-spinner-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-board.admin.posts.relocate.loading"
+                        }
+                    ]
+                },
+                {
+                    "comment": "대상 목록을 받지 못했다 — 창을 닫지 않고 다시 받을 수 있다",
+                    "id": "relocate_boards_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.relocateBoardsError}}",
+                    "props": {
+                        "data-testid": "admin-relocate-boards-error",
+                        "className": "board-alert-danger board:flex-wrap"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:flex-1 board:min-w-0 board:wrap-anywhere"
+                            },
+                            "text": "{{_global.relocateBoardsError}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "actionRef": "loadRelocateBoards"
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "board-btn board-btn-secondary board-btn-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.posts.relocate.retry"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "관리 권한이 있는 다른 게시판이 없다",
+                    "id": "relocate_boards_empty",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{Array.isArray(_global.relocateBoards) && _global.relocateBoards.length === 0}}",
+                    "props": {
+                        "data-testid": "admin-relocate-empty",
+                        "className": "board-alert-info"
+                    },
+                    "text": "$t:sirsoft-board.admin.posts.relocate.no_boards"
+                },
+                {
+                    "comment": "대상 게시판 — 이동은 한 곳, 복사는 다섯 곳까지",
+                    "id": "relocate_target_field",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.relocateBoards ?? []).length > 0}}",
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Label",
+                            "props": {
+                                "className": "board-form-label"
+                            },
+                            "text": "{{_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.targets_label' : '$t:sirsoft-board.admin.posts.relocate.target_label'}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.relocateAction !== 'copy'}}",
+                            "props": {
+                                "data-testid": "admin-relocate-move-target"
+                            },
+                            "children": [
+                                {
+                                    "id": "relocate_move_target",
+                                    "type": "basic",
+                                    "name": "Select",
+                                    "actions": [
+                                        {
+                                            "comment": "옮길 게시판을 고르면 앞 대상의 점검 결과와 분류 선택을 비우고 다시 점검한다",
+                                            "type": "change",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "relocateTargetIds": "{{$event.target.value ? [Number($event.target.value)] : []}}",
+                                                        "relocatePreflight": [],
+                                                        "relocateCategories": [],
+                                                        "relocatePreflightError": ""
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "runRelocatePreflight"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "aria-label": "$t:sirsoft-board.admin.posts.relocate.target_label",
+                                        "placeholder": "$t:sirsoft-board.admin.posts.relocate.target_placeholder",
+                                        "value": "{{_global.relocateTargetIds?.[0] ?? ''}}",
+                                        "options": "{{(_global.relocateBoards ?? []).map(b => ({ value: b.id, label: b.name }))}}",
+                                        "disabled": "{{_global.relocateSubmitting === true}}",
+                                        "className": "board:w-full"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.relocateAction === 'copy'}}",
+                            "props": {
+                                "data-testid": "admin-relocate-copy-targets"
+                            },
+                            "children": [
+                                {
+                                    "id": "relocate_copy_targets",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
+                                        {
+                                            "comment": "복사할 게시판을 더하거나 뺄 때마다 남은 대상만 다시 점검한다. 이미 고른 분류 처리는 게시판마다 따로 두므로 그대로 둔다",
+                                            "type": "change",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "relocateTargetIds": "{{(Array.isArray($event.target.value) ? $event.target.value : []).map(Number)}}",
+                                                        "relocatePreflightError": ""
+                                                    }
+                                                },
+                                                {
+                                                    "actionRef": "runRelocatePreflight"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "value": "{{_global.relocateTargetIds ?? []}}",
+                                        "options": "{{(_global.relocateBoards ?? []).map(b => ({ value: b.id, label: b.name }))}}",
+                                        "maxItems": 5,
+                                        "placeholder": "$t:sirsoft-board.admin.posts.relocate.targets_placeholder",
+                                        "defaultVariant": "blue",
+                                        "disabled": "{{_global.relocateSubmitting === true}}",
+                                        "className": "board:w-full"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "relocate_preflight_loading",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{_global.relocateChecking === true}}",
+                    "props": {
+                        "data-testid": "admin-relocate-checking",
+                        "className": "board-flex-center board:gap-2 board-text-label-subtle"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "spinner",
+                                "className": "board-spinner-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:sirsoft-board.admin.posts.relocate.checking"
+                        }
+                    ]
+                },
+                {
+                    "id": "relocate_preflight_error",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{!!_global.relocatePreflightError}}",
+                    "props": {
+                        "data-testid": "admin-relocate-preflight-error",
+                        "className": "board-alert-danger board:flex-wrap"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:flex-1 board:min-w-0 board:wrap-anywhere"
+                            },
+                            "text": "{{_global.relocatePreflightError}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "actionRef": "runRelocatePreflight"
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "board-btn board-btn-secondary board-btn-sm"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.posts.relocate.retry"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "점검 결과 — 대상마다 한 덩어리. 지금 고른 대상의 결과만 그린다",
+                    "id": "relocate_results",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_global.relocatePreflight ?? []).some(t => (_global.relocateTargetIds ?? []).includes(t.board.id))}}",
+                    "props": {
+                        "className": "board:flex board:flex-col board:gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "iteration": {
+                                "source": "{{(_global.relocatePreflight ?? []).filter(t => (_global.relocateTargetIds ?? []).includes(t.board.id))}}",
+                                "item_var": "target"
+                            },
+                            "props": {
+                                "data-testid": "admin-relocate-target",
+                                "className": "board:flex board:flex-col board:gap-3 board:p-4 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{_global.relocateAction === 'copy'}}",
+                                    "props": {
+                                        "className": "board-text-heading board:wrap-anywhere"
+                                    },
+                                    "text": "{{raw:target.board.name}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "board:flex board:flex-col board:gap-1"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "data-testid": "admin-relocate-summary",
+                                                "className": "board-text-body board:font-medium"
+                                            },
+                                            "text": "{{$t(_global.relocateAction === 'copy' ? 'sirsoft-board.admin.posts.relocate.copy_summary' : 'sirsoft-board.admin.posts.relocate.move_summary', { count: target.processable_count })}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "if": "{{target.processable_count > 0}}",
+                                            "props": {
+                                                "className": "board-text-label-subtle"
+                                            },
+                                            "text": "{{$t('sirsoft-board.admin.posts.relocate.bundle', { replies: target.bundle.replies, comments: target.bundle.comments, attachments: target.bundle.attachments })}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "건너뛰는 글 — 제목과 사유를 한 줄씩",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(target.skipped ?? []).length > 0}}",
+                                    "props": {
+                                        "data-testid": "admin-relocate-skipped",
+                                        "className": "board:rounded-md board:border board:border-yellow-200 board:dark:border-yellow-800 board:bg-yellow-50 board:dark:bg-yellow-900/20 board:p-3"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board:text-sm board:font-medium board:text-yellow-800 board:dark:text-yellow-200"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.posts.relocate.skipped|count={{target.skipped.length}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Ul",
+                                            "props": {
+                                                "className": "board:mt-2 board:flex board:flex-col board:gap-1 board:max-h-40 board:overflow-y-auto"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Li",
+                                                    "iteration": {
+                                                        "source": "{{target.skipped ?? []}}",
+                                                        "item_var": "skip"
+                                                    },
+                                                    "props": {
+                                                        "className": "board:text-sm board:text-yellow-800 board:dark:text-yellow-200 board:wrap-anywhere"
+                                                    },
+                                                    "text": "{{raw:(skip.title ?? ('#' + skip.id)) + ' — ' + skip.reason_label}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "알림 — 처리를 막지 않는다",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(target.warnings ?? []).filter(w => w.code !== 'category_missing').length > 0}}",
+                                    "props": {
+                                        "data-testid": "admin-relocate-warnings",
+                                        "className": "board:rounded-md board:border board:border-blue-200 board:dark:border-blue-800 board:bg-blue-50 board:dark:bg-blue-900/20 board:p-3"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "board:text-sm board:font-medium board:text-blue-800 board:dark:text-blue-200"
+                                            },
+                                            "text": "$t:sirsoft-board.admin.posts.relocate.warnings"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Ul",
+                                            "props": {
+                                                "className": "board:mt-2 board:flex board:flex-col board:gap-1"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Li",
+                                                    "iteration": {
+                                                        "source": "{{(target.warnings ?? []).filter(w => w.code !== 'category_missing')}}",
+                                                        "item_var": "warning"
+                                                    },
+                                                    "props": {
+                                                        "className": "board:text-sm board:text-blue-800 board:dark:text-blue-200"
+                                                    },
+                                                    "text": "{{$t('sirsoft-board.admin.posts.relocate.warning_row', { label: warning.label, count: warning.count })}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "comment": "대상 게시판에 없는 분류",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "if": "{{(target.missing_categories ?? []).length > 0}}",
+                                    "props": {
+                                        "data-testid": "admin-relocate-category"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Label",
+                                            "props": {
+                                                "className": "board-form-label board:wrap-anywhere"
+                                            },
+                                            "text": "{{raw:$t('sirsoft-board.admin.posts.relocate.missing_category', { names: target.missing_categories.join(', ') })}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Select",
+                                            "actions": [
+                                                {
+                                                    "comment": "없는 분류 대신 쓸 분류 — 게시판마다 따로 담는다(비우면 분류 없음)",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "relocateCategories": "{{(_global.relocateCategories ?? []).filter(c => c.board_id !== target.board.id).concat([{ board_id: target.board.id, name: $event.target.value }])}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "aria-label": "{{raw:target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}",
+                                                "value": "{{(_global.relocateCategories ?? []).find(c => c.board_id === target.board.id)?.name ?? ''}}",
+                                                "options": "{{[{ value: '', label: $t('sirsoft-board.admin.posts.relocate.no_category') }].concat((target.target_categories ?? []).map(c => ({ value: c, label: c })))}}",
+                                                "disabled": "{{_global.relocateSubmitting === true}}",
+                                                "className": "board:w-full"
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.relocateAction === 'copy'}}",
+                    "props": {
+                        "className": "board-text-label-subtle"
+                    },
+                    "text": "$t:sirsoft-board.admin.posts.relocate.copy_notice"
+                }
+            ]
+        }
+    ]
+}

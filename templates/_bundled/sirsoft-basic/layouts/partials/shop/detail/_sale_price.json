@@ -1,0 +1,533 @@
+{
+    "comment": "상품 상세의 판매가 할인 가격 블록. 넓은 화면(_info_summary)과 좁은 화면(_price_mobile)이 같이 쓴다.\n     값은 전부 공개 상품 응답의 견적 키(`sale_price`·`sale_badges`·`grade_restriction`)이고 화면은 계산하지 않는다 — 할인 판정은\n     상세 화면의 계산값 `saleActive`·`saleRate`·`timesaleBadge`·`gradeLocked`·`gradeHidden` 이 한 곳에서 한다.\n     「○○ 회원가」 줄과 등급 이름은 로그인 회원 응답에만 실린다(S29) — 비회원·검색봇에게는 비회원 가격만 보인다.\n     카운트다운이 0 이 되면 「타임세일이 끝났어요」 를 세우고 상품을 다시 받아 원래 가격으로 그린다(V9).\n     상품에서 상품으로 옮겨 가도 _local 은 남는다 — 종료 안내는 상품 ID 와 끝난 세일의 끝 시각, 알림 신청 상태는\n     세일 ID 로 구분해 다른 상품이나 바로 이어지는 다음 세일에 번지지 않게 한다.",
+    "meta": {
+        "is_partial": true,
+        "description": "판매가 할인 가격·배지·타임세일 카운트다운·등급 전용 안내 (상품 상세)"
+    },
+    "id": "product_sale_price",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "space-y-2"
+    },
+    "children": [
+        {
+            "comment": "타임세일 진행 중 — 끝나기까지 남은 시간",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!_computed.timesaleBadge && !(!!product.data?.id && _local.timeSaleEndedProductId === product.data?.id && (!_computed.timesaleBadge || _computed.timesaleBadge.ends_at === _local.timeSaleEndedAt))}}",
+            "props": {
+                "data-testid": "product-timesale-countdown",
+                "className": "flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-sm font-medium text-red-700 dark:text-red-300"
+            },
+            "children": [
+                {
+                    "type": "composite",
+                    "name": "SaleCountdown",
+                    "actions": [
+                        {
+                            "comment": "세일이 끝난 순간 — 안내를 세우고 가격 블록을 다시 받는다(끝난 세일의 가격으로 담지 않게)",
+                            "type": "change",
+                            "event": "onExpire",
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "timeSaleEndedProductId": "{{product.data?.id}}",
+                                        "timeSaleEndedAt": "{{_computed.timesaleBadge?.ends_at}}"
+                                    }
+                                },
+                                {
+                                    "handler": "refetchDataSource",
+                                    "params": {
+                                        "dataSourceId": "product"
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "endsAt": "{{_computed.timesaleBadge?.ends_at}}",
+                        "serverTime": "{{product.data?.server_time}}",
+                        "label": "$t:shop.sale.timesale_ends_in",
+                        "expiredText": "$t:shop.sale.timesale_ended"
+                    }
+                }
+            ]
+        },
+        {
+            "comment": "타임세일이 방금 끝났다 — 원래 가격으로 바뀌었음을 알린다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!product.data?.id && _local.timeSaleEndedProductId === product.data?.id && (!_computed.timesaleBadge || _computed.timesaleBadge.ends_at === _local.timeSaleEndedAt)}}",
+            "props": {
+                "data-testid": "product-timesale-ended",
+                "className": "flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700/50 text-sm text-gray-700 dark:text-gray-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "clock",
+                        "size": "sm",
+                        "className": "shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:shop.sale.timesale_ended_notice"
+                }
+            ]
+        },
+        {
+            "comment": "한정 수량 타임세일이 다 팔렸다 — 세일가가 빠지고 원래 가격으로 판다(V9). 값은 응답 `time_sale_quota.sold_out`",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{product.data?.time_sale_quota?.sold_out === true && !(!!product.data?.id && _local.timeSaleEndedProductId === product.data?.id && (!_computed.timesaleBadge || _computed.timesaleBadge.ends_at === _local.timeSaleEndedAt))}}",
+            "props": {
+                "data-testid": "product-timesale-sold-out",
+                "className": "flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-100 dark:bg-gray-700/50 text-sm text-gray-700 dark:text-gray-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "box",
+                        "size": "sm",
+                        "className": "shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:shop.sale.timesale_sold_out"
+                }
+            ]
+        },
+        {
+            "comment": "판매가 할인 배지 (타임세일·기획전·내 등급가)",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).length > 0}}",
+            "props": {
+                "className": "flex flex-wrap items-center gap-1"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "iteration": {
+                        "source": "{{product.data?.sale_badges ?? []}}",
+                        "item_var": "saleBadge"
+                    },
+                    "props": {
+                        "data-testid": "product-sale-badge",
+                        "className": "{{saleBadge.type === 'timesale' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300' : saleBadge.type === 'grade' ? 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300' : 'inline-flex items-center gap-1 max-w-full wrap-anywhere px-1.5 py-0.5 rounded text-xs font-semibold bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300'}}"
+                    },
+                    "children": [
+                        {
+                            "type": "composite",
+                            "name": "GradeEmblem",
+                            "if": "{{!!saleBadge.grade_badge}}",
+                            "props": {
+                                "name": "{{raw:saleBadge.grade_badge?.name}}",
+                                "color": "{{saleBadge.grade_badge?.badge_color}}",
+                                "iconSpec": "{{saleBadge.grade_badge?.badge_icon_spec}}",
+                                "size": "xs"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 break-keep wrap-anywhere"
+                            },
+                            "text": "{{saleBadge.type === 'grade' ? (saleBadge.grade_label ? $t('shop.sale.badge_grade_named', { grade: saleBadge.grade_label }) : (saleBadge.label || $t('shop.sale.badge_grade'))) : ((saleBadge.type === 'timesale' ? (saleBadge.badge_text || $t('shop.sale.badge_timesale')) : (saleBadge.label || $t('shop.sale.badge_exhibition'))) + (saleBadge.grade_label ? ' · ' + $t('shop.sale.line_grade', { grade: saleBadge.grade_label }) : ''))}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "취소선 — 정가가 판매가보다 높으면 정가, 아니면 판매가",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_computed.saleActive}}",
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "data-testid": "product-sale-strike",
+                        "className": "text-sm text-muted line-through"
+                    },
+                    "text": "{{(product.data?.discount_rate ?? 0) > 0 && Number(product.data?.list_price ?? 0) > Number(product.data?.base_price ?? product.data?.selling_price ?? 0) ? (product.data?.multi_currency_list_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.list_price_formatted) : (product.data?.multi_currency_base_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.base_price_formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted)}}"
+                }
+            ]
+        },
+        {
+            "comment": "할인율(정액이 든 할인은 1개 할인액 — 응답 sale_discount_display = amount, 정액 할인 추가. 취소선이 정가면 정가와 할인가의 차이 — 보이는 두 가격과 배지가 맞게, Q12) + 판매가 할인 후 가격",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_computed.saleActive}}",
+            "props": {
+                "className": "flex flex-wrap items-center gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{_computed.saleRate > 0 && product.data?.sale_discount_display !== 'amount'}}",
+                    "props": {
+                        "data-testid": "product-sale-rate",
+                        "className": "text-lg font-bold text-red-600 dark:text-red-400"
+                    },
+                    "text": "{{_computed.saleRate}}%"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{product.data?.sale_discount_display === 'amount'}}",
+                    "props": {
+                        "data-testid": "product-sale-amount",
+                        "className": "text-lg font-bold text-red-600 dark:text-red-400"
+                    },
+                    "text": "$t:shop.sale.amount_off|amount={{(() => { const d = product.data ?? {}; const code = _global.preferredCurrency ?? _global.defaultCurrency; const server = d.multi_currency_sale_discount_amount?.[code]?.formatted ?? d.sale_discount_amount_formatted ?? ''; if (!((d.discount_rate ?? 0) > 0 && Number(d.list_price ?? 0) > Number(d.base_price ?? d.selling_price ?? 0))) return server; const list = d.multi_currency_list_price?.[code]?.price; const sale = d.multi_currency_sale_price?.[code]?.price; const converted = list != null && sale != null; const cur = (_global.availableCurrencies ?? []).find(x => converted ? x.code === code : x.is_default); if (!cur) return server; const dp = cur.decimal_places ?? 0; const n = (converted ? Number(list) - Number(sale) : Number(d.list_price) - Number(d.sale_price)).toLocaleString(undefined, { minimumFractionDigits: dp, maximumFractionDigits: dp }); const s = cur.symbol ?? '₩'; return (cur.code === 'KRW' || s === '₩' || s === '원') ? ($t('sirsoft-ecommerce.currency.krw_prefix') + n + $t('sirsoft-ecommerce.currency.krw_suffix')) : (s + n); })()}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "responsive": {
+                        "desktop": {
+                            "props": {
+                                "className": "text-2xl font-bold text-gray-900 dark:text-white"
+                            }
+                        }
+                    },
+                    "props": {
+                        "data-testid": "product-sale-price",
+                        "className": "text-xl font-bold text-gray-900 dark:text-white"
+                    },
+                    "text": "{{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted}}"
+                }
+            ]
+        },
+        {
+            "comment": "내 등급가 안내 — 등급이라서 받은 할인(등급 상시할인·기획전 등급 줄·타임세일 등급 추가)이 들어간 가격일 때만. 등급 이름은 로그인 회원 응답에만 실린다(S29)",
+            "type": "basic",
+            "name": "P",
+            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).some(b => !!b.grade_label)}}",
+            "props": {
+                "data-testid": "product-grade-price-note",
+                "className": "flex items-center gap-1.5 text-sm font-medium text-amber-800 dark:text-amber-300"
+            },
+            "children": [
+                {
+                    "type": "composite",
+                    "name": "GradeEmblem",
+                    "if": "{{!!(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge}}",
+                    "props": {
+                        "name": "{{raw:(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.name}}",
+                        "color": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_color}}",
+                        "iconSpec": "{{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_badge?.badge_icon_spec}}",
+                        "size": "sm"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "min-w-0 wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.grade_price_named|grade={{(product.data?.sale_badges ?? []).find(b => !!b.grade_label)?.grade_label ?? ''}}|price={{product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "할인 내역 — 어느 할인이 얼마인지 이름과 1개 할인액을 한 줄씩(타임세일·기획전·등급). 값은 응답 sale_badges[] 그대로다",
+            "type": "basic",
+            "name": "Ul",
+            "if": "{{_computed.saleActive && (product.data?.sale_badges ?? []).length > 0}}",
+            "props": {
+                "data-testid": "product-sale-lines",
+                "aria-label": "$t:shop.sale.discount_lines_title",
+                "className": "space-y-1"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Li",
+                    "iteration": {
+                        "source": "{{product.data?.sale_badges ?? []}}",
+                        "item_var": "saleLine"
+                    },
+                    "props": {
+                        "data-testid": "product-sale-line",
+                        "className": "flex items-start justify-between gap-3 text-sm"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "flex min-w-0 items-start gap-1.5 text-gray-600 dark:text-gray-400"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!saleLine.grade_badge}}",
+                                    "props": {
+                                        "name": "{{raw:saleLine.grade_badge?.name}}",
+                                        "color": "{{saleLine.grade_badge?.badge_color}}",
+                                        "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                        "size": "xs"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "{{(saleLine.type === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.type === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.type !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}}"
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "shrink-0 font-medium text-red-600 dark:text-red-400"
+                            },
+                            "text": "-{{saleLine.multi_currency_discount_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.discount_amount_formatted ?? ''}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "진행 예정 타임세일 — 시작 알림 신청/취소 (회원만, 예정일 때만. 진행·종료면 버튼 없음)",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{!!product.data?.upcoming_time_sale?.id}}",
+            "props": {
+                "data-testid": "product-timesale-upcoming",
+                "className": "flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "min-w-0 wrap-anywhere text-sm text-gray-700 dark:text-gray-300"
+                    },
+                    "text": "$t:shop.sale.timesale_starts_at|at={{product.data?.upcoming_time_sale?.starts_at_display ?? ''}}"
+                },
+                {
+                    "comment": "운영자가 「시작 알림 신청 받기」를 끈 세일은 신청 단추를 숨긴다(타임세일 페이지 카드와 같은 조건 — 신청해도 알림이 가지 않는다).\n           신청은 회원만 — 비회원에게는 단추를 보이지 않는다(계획 410·T9(c))",
+                    "type": "basic",
+                    "name": "Button",
+                    "if": "{{!!product.data?.upcoming_time_sale?.notify_enabled && !!_global.currentUser?.uuid}}",
+                    "actions": [
+                        {
+                            "comment": "회원만 신청한다 — 비회원은 로그인 안내 창. 신청돼 있으면 같은 단추가 취소다",
+                            "type": "click",
+                            "handler": "conditions",
+                            "conditions": [
+                                {
+                                    "if": "{{!_global.currentUser?.uuid}}",
+                                    "then": {
+                                        "handler": "openModal",
+                                        "target": "login_required_modal"
+                                    }
+                                },
+                                {
+                                    "then": {
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "timeSaleSubscribing": true
+                                                }
+                                            },
+                                            {
+                                                "handler": "apiCall",
+                                                "target": "/api/modules/sirsoft-ecommerce/user/time-sales/{{product.data?.upcoming_time_sale?.id}}/subscription",
+                                                "auth_mode": "required",
+                                                "params": {
+                                                    "method": "{{((_local.timeSaleSubs ?? {})[product.data?.upcoming_time_sale?.id] ?? product.data?.upcoming_time_sale?.subscribed) ? 'DELETE' : 'POST'}}"
+                                                },
+                                                "onSuccess": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "timeSaleSubscribing": false,
+                                                            "timeSaleSubs": "{{({ ...(_local.timeSaleSubs ?? {}), [product.data?.upcoming_time_sale?.id]: !((_local.timeSaleSubs ?? {})[product.data?.upcoming_time_sale?.id] ?? product.data?.upcoming_time_sale?.subscribed) })}}"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "success",
+                                                            "message": "{{response.message}}"
+                                                        }
+                                                    }
+                                                ],
+                                                "onError": [
+                                                    {
+                                                        "comment": "예정이 아니게 된 세일(422 time_sale_not_upcoming)이면 상품을 다시 받아 단추를 지운다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "timeSaleSubscribing": false
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "refetchDataSource",
+                                                        "if": "{{error.errors?.code === 'time_sale_not_upcoming' || error.error_code === 'time_sale_not_upcoming'}}",
+                                                        "params": {
+                                                            "dataSourceId": "product"
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "error",
+                                                            "message": "{{error.message}}"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "props": {
+                        "type": "button",
+                        "data-testid": "product-timesale-subscribe",
+                        "aria-pressed": "{{!!((_local.timeSaleSubs ?? {})[product.data?.upcoming_time_sale?.id] ?? product.data?.upcoming_time_sale?.subscribed)}}",
+                        "className": "shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50",
+                        "disabled": "{{!!_local.timeSaleSubscribing}}"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "bell",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{((_local.timeSaleSubs ?? {})[product.data?.upcoming_time_sale?.id] ?? product.data?.upcoming_time_sale?.subscribed) ? $t('shop.sale.notify_subscribed') : $t('shop.sale.notify_subscribe')}}"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "등급 전용 — 보이되 구매 불가(visible_locked). 숨김 상품을 주소로 직접 연 경우(hidden)는 가격 없이 이 상자만",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_computed.gradeLocked}}",
+            "props": {
+                "data-testid": "product-grade-locked",
+                "className": "flex items-center gap-2 px-3 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "lock",
+                        "className": "text-sm shrink-0 text-gray-700 dark:text-gray-300"
+                    }
+                },
+                {
+                    "type": "composite",
+                    "name": "GradeEmblem",
+                    "if": "{{!!product.data?.grade_restriction?.min_grade_badge}}",
+                    "props": {
+                        "name": "{{raw:product.data?.grade_restriction?.min_grade_badge?.name}}",
+                        "color": "{{product.data?.grade_restriction?.min_grade_badge?.badge_color}}",
+                        "iconSpec": "{{product.data?.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
+                        "size": "md",
+                        "className": "shrink-0"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "min-w-0 space-y-1"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "text-sm font-semibold text-gray-900 dark:text-white wrap-anywhere"
+                            },
+                            "text": "{{raw:_computed.gradeHidden ? $t('shop.sale.grade_hidden', { grade: product.data?.grade_restriction?.min_grade_name ?? '' }) : $t('shop.sale.grade_locked', { grade: product.data?.grade_restriction?.min_grade_name ?? '' })}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_computed.gradeHidden}}",
+                            "props": {
+                                "className": "text-xs text-muted"
+                            },
+                            "text": "$t:shop.sale.grade_hidden_desc"
+                        },
+                        {
+                            "comment": "회원은 내 등급 화면으로, 비회원은 로그인으로",
+                            "type": "basic",
+                            "name": "A",
+                            "if": "{{!!_global.currentUser?.uuid}}",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "navigate"
+                                }
+                            ],
+                            "props": {
+                                "href": "/mypage/grade",
+                                "className": "inline-block text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                            },
+                            "text": "$t:shop.sale.view_grade_benefits"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "A",
+                            "if": "{{_global.currentUser !== undefined && !_global.currentUser?.uuid}}",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "navigate"
+                                }
+                            ],
+                            "props": {
+                                "href": "/login?redirect={{route.path}}",
+                                "className": "inline-block text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                            },
+                            "text": "$t:shop.sale.login_to_check_grade"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

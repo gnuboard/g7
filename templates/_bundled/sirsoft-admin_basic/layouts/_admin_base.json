@@ -167,7 +167,7 @@
             "type": "composite",
             "name": "Toast",
             "props": {
-                "toasts": "{{_global.toasts}}",
+                "toasts": "{{raw:_global.toasts}}",
                 "position": "bottom-center",
                 "duration": 5000
             }
@@ -989,7 +989,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "notifications": "{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
+                                                "notifications": "{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
                                                 "unreadCount": "{{_global.adminNotificationCount ?? 0}}",
                                                 "hasMore": "{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}",
                                                 "loading": "{{_global.notificationsLoadingMore ?? (notifications === undefined)}}",
@@ -1030,7 +1030,7 @@
                                                                 "src": "{{current_user.data?.avatar}}",
                                                                 "thumbPreset": "xs",
                                                                 "loading": "eager",
-                                                                "alt": "{{current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}",
+                                                                "alt": "{{raw:current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}",
                                                                 "className": "user_avatar_img"
                                                             }
                                                         },
@@ -1069,7 +1069,7 @@
                                                             "props": {
                                                                 "className": "text-primary text-sm font-bold leading-none truncate max-w-xs"
                                                             },
-                                                            "text": "{{current_user === undefined ? '' : (current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name'))}}"
+                                                            "text": "{{raw:current_user === undefined ? '' : (current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name'))}}"
                                                         },
                                                         {
                                                             "id": "user_email",
@@ -1078,7 +1078,7 @@
                                                             "props": {
                                                                 "className": "text-tertiary text-[11px] mt-1 truncate max-w-xs"
                                                             },
-                                                            "text": "{{current_user.data?.email ?? ''}}"
+                                                            "text": "{{raw:current_user.data?.email ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -1087,7 +1087,7 @@
                                                     "type": "composite",
                                                     "name": "UserProfile",
                                                     "props": {
-                                                        "user": "{{current_user.data}}",
+                                                        "user": "{{raw:current_user.data}}",
                                                         "profileText": "$t:admin.profile_settings",
                                                         "logoutText": "$t:admin.logout",
                                                         "languageText": "$t:admin.language",
@@ -1526,7 +1526,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "notifications": "{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
+                                                "notifications": "{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}",
                                                 "unreadCount": "{{_global.adminNotificationCount ?? 0}}",
                                                 "hasMore": "{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}",
                                                 "loading": "{{_global.notificationsLoadingMore ?? (notifications === undefined)}}",

@@ -3,14 +3,18 @@
 namespace Modules\Sirsoft\Board\Http\Requests;
 
 use App\Extension\HookManager;
+use App\Models\FieldDefinition;
+use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Sirsoft\Board\Fields\PostFieldFiles;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Models\Attachment;
+use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 
 /**
@@ -78,6 +82,22 @@ class UploadAttachmentRequest extends FormRequest
             'temp_key' => $this->tempKeyRules(),
         ];
 
+        // 글 추가 항목의 파일 — 확장자, 크기는 게시판이 아니라 항목의 제한을 따른다. 글에는 저장할 때 잇는다
+        if ($this->filled('field_key')) {
+            $field = $this->postField($board);
+            $rules['field_key'] = ['required', 'string', 'max:50', function (string $attribute, mixed $value, Closure $fail) use ($field): void {
+                if ($field === null) {
+                    $fail(__('sirsoft-board::validation.post_fields.not_file_field'));
+                }
+            }];
+            $rules['post_id'] = ['prohibited'];
+            $rules['temp_key'] = ['required', ...array_values(array_diff((array) $rules['temp_key'], ['nullable', 'sometimes']))];
+            if ($field !== null) {
+                $type = app(PostFieldFiles::class)->typeOf($field);
+                $rules['file'] = [...$type->uploadRules($field), ...$this->attachmentFileTypeRules($type->allowedExtensions($field))];
+            }
+        }
+
         // 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 훅 제공
         return HookManager::applyFilters('sirsoft-board.attachment.upload_validation_rules', $rules, $this);
     }
@@ -92,10 +112,13 @@ class UploadAttachmentRequest extends FormRequest
         $slug = $this->route('slug');
         $board = app(BoardRepositoryInterface::class)->findBySlug((string) $slug);
 
-        $maxSizeMB = $this->resolveMaxFileSizeMB(
-            $board?->max_file_size,
-            g7_module_settings('sirsoft-board', 'basic_defaults', [])
-        );
+        $field = $board === null ? null : $this->postField($board);
+        $maxSizeMB = $field !== null
+            ? app(PostFieldFiles::class)->typeOf($field)->maxSizeMb($field)
+            : $this->resolveMaxFileSizeMB(
+                $board?->max_file_size,
+                g7_module_settings('sirsoft-board', 'basic_defaults', [])
+            );
 
         return [
             'file.required' => __('sirsoft-board::validation.attachment.file_required'),
@@ -107,6 +130,19 @@ class UploadAttachmentRequest extends FormRequest
             // 예약 컬렉션(본문 미디어)은 전용 업로드로만 올린다 — 일반 첨부로 올려 개수 상한을 피하지 못하게
             'collection.not_in' => __('sirsoft-board::validation.attachment.collection_reserved'),
         ];
+    }
+
+    /**
+     * 파일을 올리는 글 추가 항목을 반환합니다.
+     *
+     * @param  Board  $board  게시판
+     * @return FieldDefinition|null 사용 중인 파일 항목 (일반 첨부이거나 파일 항목이 아니면 null)
+     */
+    private function postField(Board $board): ?FieldDefinition
+    {
+        return $this->filled('field_key') && is_string($this->input('field_key'))
+            ? app(PostFieldFiles::class)->find($board, $this->input('field_key'))
+            : null;
     }
 
     /**
@@ -140,9 +176,22 @@ class UploadAttachmentRequest extends FormRequest
             }
 
             $postId = $this->input('post_id');
+            $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
+            $field = $board === null ? null : $this->postField($board);
+
+            if ($field !== null) {
+                // 항목 파일은 게시판 첨부 개수가 아니라 항목의 최대 개수로 본다 (이미 글에 있는 파일과의 합은 저장 때 본다)
+                $files = app(PostFieldFiles::class);
+                $max = $files->typeOf($field)->maxCount($field);
+                if ($files->countAfterSave($board, $field, null, (string) $this->input('temp_key')) >= $max) {
+                    $validator->errors()->add('file', trans_choice('sirsoft-board::validation.post_fields.max_files', $max, ['max' => $max]));
+                }
+
+                return;
+            }
 
             $this->assertSingleAttachmentSlotAvailable(
-                app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug')),
+                $board,
                 $postId !== null && $postId !== '' ? (int) $postId : null,
                 $this->input('temp_key')
             );
@@ -161,6 +210,7 @@ class UploadAttachmentRequest extends FormRequest
             'collection' => $this->collection ?? 'attachments',
             'temp_key' => $this->query('temp_key') ?? $this->temp_key,
             'post_id' => $this->query('post_id') ?? $this->post_id,
+            'field_key' => $this->query('field_key') ?? $this->field_key,
         ]);
     }
 }

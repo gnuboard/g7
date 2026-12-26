@@ -32,7 +32,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "className": "ecommerce:text-xl ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xl ecommerce:flex-shrink-0"
                             }
                         },
                         {

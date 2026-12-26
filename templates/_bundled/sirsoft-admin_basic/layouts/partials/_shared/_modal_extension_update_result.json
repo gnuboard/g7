@@ -1,5 +1,5 @@
 {
-    "comment": "확장(모듈·플러그인·템플릿·언어팩) 업데이트 결과 창(7.2.1) — 터미널 업데이트 명령이 끝에 찍는 것과 같은 정보를 보여 준다.\n  업데이트 창의 성공 갈래가 응답 data 를 `_global.extUpdateResult` 에 담고(kind·name·message 를 더해) 이 창을 연다.\n  - 이전 판 → 새 판(from_version·to_version)\n  - 화면별 레이아웃 처리 결과(layout_sync — entries 의 화면·판정, 요약 수)\n  - 깨진 조각 경고(layout_warnings — file·partial·reason), 의존 경고(dependency_warnings — message)\n  - 검색 인덱스 결과(search_index), 멈춘 업데이트 정리 결과(recovered — 다시 켜는 명령 포함)\n  - no_update 이면 성공이 아니라 정보 안내(「업데이트할 내용이 없습니다」)\n  - 응답이 끊겼으면(disconnected) reconcileExtensionUpdate 가 서버에서 다시 확인한 결과(reconcile)를 보여 준다.\n  필드가 없는 옛 서버 응답이면 해당 절만 빠지고 서버 문구(message)만 남는다.",
+    "comment": "확장(모듈·플러그인·템플릿·언어팩) 업데이트 결과 창(7.2.1) — 터미널 업데이트 명령이 끝에 찍는 것과 같은 정보를 보여 준다.\n  업데이트 창의 성공 갈래가 응답 data 를 `_global.extUpdateResult` 에 담고(kind·name·message 를 더해) 이 창을 연다.\n  - 이전 판 → 새 판(from_version·to_version)\n  - 화면별 레이아웃 처리 결과(layout_sync — entries 의 화면·판정, 요약 수)\n  - 깨진 조각 경고(layout_warnings — file·partial·reason), 의존 경고(dependency_warnings — message)\n  - 검색 인덱스 결과(search_index), 멈춘 업데이트 정리 결과(recovered — 다시 켜는 명령 포함)\n  - no_update 이면 성공이 아니라 정보 안내(「업데이트할 내용이 없습니다」)\n  - 새 판을 받았으면 템플릿 점검 안내 — 확장이 새 자리를 요구해도 복사해 만든 템플릿에는 그 자리가 없다(공개 #166)\n  - 응답이 끊겼으면(disconnected) reconcileExtensionUpdate 가 서버에서 다시 확인한 결과(reconcile)를 보여 준다.\n  필드가 없는 옛 서버 응답이면 해당 절만 빠지고 서버 문구(message)만 남는다.",
     "meta": {
         "is_partial": true,
         "description": "확장 업데이트 결과 모달",
@@ -221,6 +221,11 @@
                         {
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "w-full text-xs"
                             },
@@ -275,6 +280,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:admin.extension_update.layout_sync_screen",
                                                         "className": "py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300"
                                                     },
                                                     "text": "{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}"
@@ -283,6 +289,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:admin.extension_update.layout_sync_verdict",
                                                         "className": "py-1 text-gray-700 dark:text-gray-300"
                                                     },
                                                     "text": "{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}"
@@ -476,8 +483,86 @@
                                         "className": "mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all"
                                     },
                                     "text": "{{recoveredItem.activate_command}}"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{!!recoveredItem?.php_note}}",
+                                    "props": {
+                                        "className": "mt-1 text-xs text-secondary"
+                                    },
+                                    "text": "{{recoveredItem.php_note ?? ''}}"
                                 }
                             ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "템플릿 점검 안내 — 실제로 새 판이 깔린 모듈·플러그인 업데이트에만(업데이트할 내용이 없거나 적용되지 않았으면 빼고, 템플릿·언어팩 업데이트에도 빼고).\n           이동은 링크라 새 탭으로도 열린다. 이 창은 여러 관리 화면이 같이 쓰므로 누르면 창을 닫고 옮긴다.",
+                    "id": "ext_result_template_compat_hint",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{['module', 'plugin'].includes(_global.extUpdateResult?.kind) && _global.extUpdateResult?.no_update !== true && (_global.extUpdateResult?.disconnected !== true || _global.extUpdateResult?.reconcile === 'completed')}}",
+                    "props": {
+                        "className": "flex flex-col gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg",
+                        "role": "status"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "flex gap-2.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "shield-halved",
+                                        "className": "flex-shrink-0 mt-0.5 text-blue-900 dark:text-blue-100",
+                                        "aria-hidden": "true"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "P",
+                                    "props": {
+                                        "className": "text-sm text-blue-900 dark:text-blue-100 min-w-0"
+                                    },
+                                    "text": "$t:admin.templates.compat.update_hint_extension"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "템플릿 관리로 가는 링크 — 결과 창을 닫고 옮긴다. 템플릿 호환성 점검은 그 화면의 템플릿 상세 창에서 한다",
+                            "id": "ext_result_template_compat_link",
+                            "type": "basic",
+                            "name": "A",
+                            "responsive": {
+                                "640-": {
+                                    "classMerge": "w-auto self-start ml-7"
+                                }
+                            },
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "closeModal"
+                                        },
+                                        {
+                                            "handler": "navigate"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "props": {
+                                "href": "/admin/templates",
+                                "className": "btn btn-secondary w-full flex items-center justify-center whitespace-nowrap"
+                            },
+                            "text": "$t:admin.templates.compat.go_templates"
                         }
                     ]
                 }

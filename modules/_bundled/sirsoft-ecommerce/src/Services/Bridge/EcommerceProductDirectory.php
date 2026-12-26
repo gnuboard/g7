@@ -111,7 +111,8 @@ class EcommerceProductDirectory implements ProductDirectory
             return [];
         }
 
-        return $this->products->searchByKeyword(trim($keyword), 'created_at', 'desc', null, 0, $limit)
+        // 관리자 성격의 대상 고르기다 — 사용자 목록 기준(판매중지 제외)이 아니라 상세가 열리는 기준(전시)으로 찾는다
+        return $this->products->searchByKeyword(trim($keyword), 'created_at', 'desc', null, 0, $limit, [], includeSuspended: true)
             ->getCollection()
             ->map(fn (Product $product) => ProductSummary::fromModel($product))
             ->values()

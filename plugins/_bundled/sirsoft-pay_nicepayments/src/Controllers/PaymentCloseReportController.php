@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Sirsoft\PayNicepayments\Controllers;
 
-// audit:allow api-doc-coverage 요청·응답 무변경 — 주문·결제 조회와 기록을 이커머스 공개 결제 계약으로 옮긴 내부 리팩토링 
+// audit:allow api-doc-coverage 요청·응답 무변경 — 주문·결제 조회와 기록을 이커머스 공개 결제 계약으로 옮긴 내부 리팩토링
 
 use App\Helpers\ResponseHelper;
 use Illuminate\Http\JsonResponse;
@@ -66,6 +66,14 @@ class PaymentCloseReportController
             return ResponseHelper::success('common.success', [
                 'recorded' => false,
                 'reason' => 'claim_payment',
+            ]);
+        }
+
+        // 개인결제(PP 채번) — 그 시도만 닫는다(결제 대기로 남아 다시 결제한다, 보류 마일리지 복원).
+        if ($this->paymentGateway->isPersonalPaymentNumber($oid)) {
+            return ResponseHelper::success('common.success', [
+                'recorded' => $this->paymentGateway->markPersonalPaymentWindowClosed($oid, 'nicepayments', 'USER_CANCEL'),
+                'reason' => 'personal_payment',
             ]);
         }
 

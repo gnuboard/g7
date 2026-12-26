@@ -104,6 +104,12 @@
 `UnsubscribeService` 가 서명(`src/Support/UnsubscribeSignature.php`, 만료 없는 HMAC)을 확인하고 이메일 수신(`email_subscription`)만
 출처 `unsubscribe_link` 로 철회합니다. 서명 불일치, 없는 회원, 탈퇴 회원, 형식 오류는 모두 같은 403 입니다.
 
+**수신거부 화면이 없는 템플릿(1.1.7)**: 예전 기본 템플릿을 복사한 템플릿에는 `/unsubscribe` 라우트가 없어 본문 링크가 404 였습니다.
+`UnsubscribeService` 가 `ActiveTemplateRoutes::has('/unsubscribe')` 로 묻고, 없으면 본문 링크와 GET 이동을 단독 화면
+`/plugins/sirsoft-marketing/unsubscribe`(`UnsubscribePageController`, `Support\UnsubscribePage`)로 보냅니다. 화면 주소 필터나
+「사용자 화면 URL」로 다른 화면을 쓰는 사이트는 손대지 않습니다. 단독 화면은 템플릿 엔진을 거치지 않으므로 모양은
+`assets/pages/html-page.css`(빌드 대상 아님)에 두고 인라인 style·script 를 넣지 않습니다.
+
 **채널 추가**: 운영자가 설정 화면에서 채널을 더함 → `PUT admin/channels` →
 `core.plugin_settings.filter_save_data` 필터가 저장 형태를 정규화 → `channels` 설정(JSON)에
 반영 → `core.plugin_settings.after_save` 에서 리스너가 항목 선언을 다시 동기화 → 회원 항목 표에 그
@@ -174,6 +180,7 @@
 - [ ] 발행 훅 추가·이름 변경 시 `php artisan ext:docgen` 재실행 (구독하는 확장의 계약이 바뀝니다)
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-marketing` 재실행 + `docs/api/**` 갱신
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스는 자기 앞글자(`marketing:` 접두 유틸리티 · `marketing-*`)로만 쓰고, 새 클래스를 쓰면 `php artisan plugin:build sirsoft-marketing --production` 으로 `dist/css/plugin.css` 를 다시 만든다(템플릿 CSS 에 기대지 않는다)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="marketing-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 다국어 값(JSON 다국어 컬럼·설정)을 표시용으로 고를 때는 `App\Support\LocalizedValue::pick($value)` — 요청 언어 → 사이트 기본 언어 → 영어 순(7.1.1, 공개 #148). `['ko']`·`config('app.fallback_locale')` 고정 대체는 강제 검사(`tests/Unit/I18n/MultilingualValueFallbackGuardTest.php`)가 막는다
 - [ ] 동의 상태를 바꾸는 경로를 추가했다면 이력 적재(`user_marketing_consent_histories`)가 같은 트랜잭션에 있는지 확인
@@ -209,7 +216,7 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 16개 | `plugins/_bundled/sirsoft-marketing/tests` |
+| PHPUnit | 17개 | `plugins/_bundled/sirsoft-marketing/tests` |
 | Vitest | 17개 | `vitest.config.ts` |
 | Playwright | 1개 | `tests/Playwright` |
 | 시나리오 매니페스트 | 26개 | `tests/scenarios` |

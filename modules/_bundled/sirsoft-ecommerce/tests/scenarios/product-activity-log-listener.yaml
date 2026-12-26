@@ -1,0 +1,35 @@
+feature: 이커머스 상품 활동 로그 리스너
+
+description: |
+  `ProductActivityLogListener` 가 상품 서비스의 after_* 훅(생성·수정·삭제·재고 동기화·일괄 수정·일괄
+  가격·일괄 재고·일괄 라벨)을 구독해 활동 로그를 남기는 계약. 변경 전 스냅샷은 Service 가 잡아 after_*
+  훅 인수로 넘기므로 리스너는 before_* 훅을 구독하지 않는다. 일괄 작업은 상품마다 한 건씩 기록한다.
+
+  기존 회귀 테스트(ProductActivityLogListenerTest)를 사후 등재한 매니페스트다. 일괄 라벨 훅의 기록
+  내용은 기능 시험 ProductBulkLabelTest 가 잠그고, 이 매니페스트는 구독 목록에서 그 훅을 센다.
+
+axis_notes:
+  hook: |
+    시험이 밟는 리스너 진입점. subscription 은 구독 목록·우선순위, model_contract 는 Product 모델의
+    활동 로그 대상 필드 계약이다.
+
+axes:
+  hook: [subscription, create, update, delete, stock_sync, bulk_update, bulk_price_update, bulk_stock_update, model_contract]
+
+effects:
+  - subscribed_hooks_are_after_only_with_bulk_label
+  - after_hooks_run_before_default_priority
+  - create_logged_with_id_params_and_product_code
+  - update_logged_with_snapshot_changes
+  - update_without_changes_or_snapshot_logs_null_changes
+  - delete_logged_with_name_snapshot
+  - stock_sync_logged_with_before_after_stock
+  - stock_sync_skipped_without_change_or_snapshot
+  - bulk_change_logs_one_entry_per_product
+  - bulk_change_detects_changes_from_snapshots
+  - bulk_update_without_snapshots_logs_null_changes
+  - bulk_update_with_empty_ids_logs_nothing
+  - change_detection_uses_activity_log_fields
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/ProductActivityLogListenerTest.php

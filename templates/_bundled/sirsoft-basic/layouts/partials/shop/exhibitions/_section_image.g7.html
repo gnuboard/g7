@@ -1,0 +1,14 @@
+<!-- 기획전 이미지 구역 — 폭 768 미만은 모바일 이미지(없으면 서버가 PC 이미지를 준다), 그 이상은 PC 이미지 한 장.
+     링크 주소가 있을 때만 `<a>` 로 감싸고, 「새 창으로 열기」면 새 탭으로 연다(새 창 rel 은 링크 부품이 붙인다). 넣는 자리의 반복 변수 이름은 `section` 이다. -->
+<partial description="기획전 상세 - 이미지 구역">
+  <div data-if="{{section.type === 'image'}}" data-ref="exhibition_section_{{section.id}}_image" class="min-w-0">
+    <a data-if="{{!!section.link_url}}" data-ref="exhibition_image_link_{{section.id}}" href="{{section.link_url}}" target="{{section.link_new_window === true ? '_blank' : '_self'}}" class="block">
+      <img src="{{section.image_pc_url}}" alt="{{raw:exhibition?.data?.title ?? ''}}" loading="lazy" class="block w-full h-auto">
+        <responsive on="0-767" src="{{section.image_mobile_url ?? section.image_pc_url}}"/>
+      </img>
+    </a>
+    <img data-if="{{!section.link_url}}" data-ref="exhibition_image_{{section.id}}" src="{{section.image_pc_url}}" alt="" loading="lazy" class="block w-full h-auto">
+      <responsive on="0-767" src="{{section.image_mobile_url ?? section.image_pc_url}}"/>
+    </img>
+  </div>
+</partial>

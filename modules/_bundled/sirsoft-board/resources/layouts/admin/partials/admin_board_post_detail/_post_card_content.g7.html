@@ -10,7 +10,7 @@
             <!-- 공지 배지 -->
             <span data-ref="notice_prefix" data-if="{{post?.data?.is_notice}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-bold board:bg-blue-600 board:text-white board:dark:bg-blue-600">$t:sirsoft-board.admin.posts.detail.notice</span>
             <!-- 카테고리 배지 -->
-            <span data-ref="category_badge_prefix" data-if="{{post?.data?.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">{{post?.data?.category}}</span>
+            <span data-ref="category_badge_prefix" data-if="{{post?.data?.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">{{raw:post?.data?.category}}</span>
             <!-- 비밀글 아이콘 -->
             <icon data-ref="secret_icon" data-if="{{post?.data?.is_secret}}" name="lock" class="board:text-xl board-text-muted board:flex-shrink-0"/>
             <!-- 블라인드 배지 -->
@@ -98,7 +98,7 @@
         </div>
       </div>
       <div data-ref="card_meta" class="board-flex-center board:flex-wrap board:gap-2 board-text-label">
-        <action-menu data-type="composite" data-ref="author_name_menu" data-if="{{!post?.data?.author?.is_guest &amp;&amp; post?.data?.author?.uuid}}" triggerLabel="{{post?.data?.author?.name}}" triggerIconName="" triggerClassName="board:font-medium board:text-gray-900 board:dark:text-white" position="right">
+        <action-menu data-type="composite" data-ref="author_name_menu" data-if="{{!post?.data?.author?.is_guest &amp;&amp; post?.data?.author?.uuid}}" triggerLabel="{{raw:post?.data?.author?.name}}" triggerIconName="" triggerClassName="board:font-medium board:text-gray-900 board:dark:text-white" position="right">
           <prop name="items">
             <item href="/admin/users/{{post?.data?.author?.uuid}}" id="view_user_info" label="$t:sirsoft-board.admin.posts.detail.user_info" iconName="user"/>
           </prop>
@@ -111,10 +111,10 @@
             </switch>
           </on>
         </action-menu>
-        <span data-if="{{post?.data?.author?.is_guest || !post?.data?.author?.uuid}}" class="board-text-heading">{{post?.data?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+        <span data-if="{{post?.data?.author?.is_guest || !post?.data?.author?.uuid}}" class="board-text-heading">{{raw:post?.data?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
         <!-- 실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-        <span data-testid="author-real-name" data-if="{{!!post?.data?.author?.real_name}}" class="board-text-label-subtle" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}">{{$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}</span>
-        <span data-if="{{post?.data?.author?.email}}" class="board-text-label-subtle">({{post?.data?.author?.email}})</span>
+        <span data-testid="author-real-name" data-if="{{!!post?.data?.author?.real_name}}" class="board-text-label-subtle" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}">{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.data?.author?.real_name })}}</span>
+        <span data-if="{{post?.data?.author?.email}}" class="board-text-label-subtle">({{raw:post?.data?.author?.email}})</span>
         <span data-if="{{post?.data?.author?.is_guest}}" class="board:inline-flex board:items-center board:px-1.5 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-600 board:dark:bg-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.posts.guest</span>
         <span>·</span>
         <span>{{post?.data?.created_at}}</span>
@@ -141,8 +141,15 @@
         <span data-if="{{post?.data?.ip_address}}" class="board-text-tertiary">IP: {{post?.data?.ip_address}}</span>
         <!-- 비회원 작성자가 낸 항목 값(이메일 등) — 게시판 관리 권한(admin.manage)이 있을 때만 응답에 실린다(IP 와 같은 기준) -->
         <div data-ref="post_guest_field_values" data-if="{{(post?.data?.guest_field_values ?? []).length > 0}}" class="board-flex-center board:gap-2 board:flex-wrap board:min-w-0">
-          <span data-ref="post_guest_field_{{gv.key}}" data-each="gv in {{post?.data?.guest_field_values ?? []}}" class="board-text-tertiary board:min-w-0 board:wrap-anywhere">· {{gv.label}}: {{gv.display_value ?? gv.value ?? ''}}</span>
+          <span data-ref="post_guest_field_{{gv.key}}" data-each="gv in {{post?.data?.guest_field_values ?? []}}" class="board-text-tertiary board:min-w-0 board:wrap-anywhere">· {{gv.label}}: {{raw:gv.display_value ?? gv.value ?? ''}}</span>
         </div>
+      </div>
+      <!-- 이동·복사 기록 — 최신순으로 한 줄씩. 관리 화면에서는 게시판의 표시 설정과 무관하게 보인다 -->
+      <div data-ref="relocation_history" data-testid="admin-post-relocation-history" data-if="{{(post?.data?.relocation_history ?? []).length &gt; 0}}" class="board:mt-2 board:flex board:flex-col board:items-start board:gap-1">
+        <span data-each="move in {{post?.data?.relocation_history ?? []}}" title="{{move.created_at ?? ''}}" class="board:inline-flex board:items-center board:gap-1.5 board:max-w-full board:px-2.5 board:py-1 board:rounded-full board:text-xs board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300">
+          <icon name="{{move.action === 'copy' ? 'copy' : 'arrow-right'}}" size="sm" class="board:flex-shrink-0"/>
+          <span class="board:min-w-0 board:wrap-anywhere">{{raw:$t(move.action === 'copy' ? 'sirsoft-board.admin.posts.relocate.history_copy' : 'sirsoft-board.admin.posts.relocate.history_move', { board: move.from_board_name, date: move.created_at_formatted, name: move.actor_name })}}</span>
+        </span>
       </div>
     </div>
     <div data-ref="attachments_section" data-if="{{post?.data?.has_attachment}}" class="board-panel-header-row">
@@ -171,7 +178,7 @@
             </on>
             <!-- 이미지 썸네일 (이미지 파일인 경우) - preview_url 사용. 단추 안이라 블록 요소 대신 span 이다 -->
             <span data-if="{{attachment?.is_image}}" class="board:flex-shrink-0 board:w-8 board:h-8 board:rounded board:overflow-hidden board:bg-white board:dark:bg-gray-700">
-              <img src="{{attachment?.preview_url}}" thumbPreset="xs" loading="lazy" decoding="async" alt="{{attachment?.original_filename}}" class="board:w-full board:h-full board:object-cover"/>
+              <img src="{{attachment?.preview_url}}" thumbPreset="xs" loading="lazy" decoding="async" alt="{{raw:attachment?.original_filename}}" class="board:w-full board:h-full board:object-cover"/>
             </span>
             <!-- 파일 아이콘 (일반 파일인 경우) -->
             <span data-if="{{!attachment?.is_image}}" class="board-flex-center board:flex-shrink-0 board:w-8 board:h-8 board:rounded board:bg-white board:dark:bg-gray-700 board:justify-center">
@@ -179,10 +186,10 @@
             </span>
             <!-- 파일 정보 -->
             <span class="board:flex-1 board:min-w-0">
-              <span class="board:block board:text-xs board:font-medium board:text-gray-700 board:dark:text-gray-200 board:truncate">{{attachment?.original_filename}}</span>
+              <span class="board:block board:text-xs board:font-medium board:text-gray-700 board:dark:text-gray-200 board:truncate">{{raw:attachment?.original_filename}}</span>
               <!-- 관리자 상세는 다운로드 횟수를 늘 보인다(게시판 표시 설정과 무관 — 관리 지표) -->
               <span class="board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-400">{{attachment?.size_formatted}} · $t:sirsoft-board.admin.posts.detail.download_count|count={{attachment?.download_count ?? 0}}</span>
-              <span data-ref="attachment_description_{{index}}" data-if="{{!!attachment?.description}}" class="board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-300 board:wrap-anywhere">{{attachment?.description}}</span>
+              <span data-ref="attachment_description_{{index}}" data-if="{{!!attachment?.description}}" class="board:block board:text-[10px] board:text-gray-600 board:dark:text-gray-300 board:wrap-anywhere">{{raw:attachment?.description}}</span>
             </span>
             <!-- 다운로드 아이콘 -->
             <span class="board:flex-shrink-0">
@@ -199,7 +206,7 @@
         <span>$t:sirsoft-board.admin.posts.detail.links|count={{(post?.data?.links ?? []).length}}</span>
       </div>
       <div data-ref="post_link_row_{{link.id}}" data-each="link in {{post?.data?.links ?? []}}" class="board:mt-2 board:ml-4 board-flex-center board:gap-2 board:min-w-0">
-        <a href="{{link.url}}" target="_blank" rel="noopener noreferrer nofollow ugc" class="board:min-w-0 board:flex-1 board:truncate board:text-sm board:text-blue-600 board:dark:text-blue-400 board:hover:underline">{{link.display_text}}</a>
+        <a href="{{link.url}}" target="_blank" rel="noopener noreferrer nofollow ugc" class="board:min-w-0 board:flex-1 board:truncate board:text-sm board:text-blue-600 board:dark:text-blue-400 board:hover:underline">{{raw:link.display_text}}</a>
         <span class="board:flex-shrink-0 board:text-xs board-text-muted">$t:sirsoft-board.admin.posts.detail.link_click_count|count={{link.click_count ?? 0}}</span>
       </div>
     </div>
@@ -214,7 +221,7 @@
         </div>
         <!-- 오른쪽: 작성자 (ActionMenu) + 날짜 -->
         <div class="board-flex-center board:gap-2">
-          <action-menu data-type="composite" data-ref="parent_author_name_menu" data-if="{{!post?.data?.parent?.author?.is_guest &amp;&amp; post?.data?.parent?.author?.uuid}}" triggerLabel="{{post?.data?.parent?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}" triggerIconName="" triggerClassName="board:text-gray-500 board:dark:text-gray-400" position="right">
+          <action-menu data-type="composite" data-ref="parent_author_name_menu" data-if="{{!post?.data?.parent?.author?.is_guest &amp;&amp; post?.data?.parent?.author?.uuid}}" triggerLabel="{{raw:post?.data?.parent?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}" triggerIconName="" triggerClassName="board:text-gray-500 board:dark:text-gray-400" position="right">
             <prop name="items">
               <item href="/admin/users/{{post?.data?.parent?.author?.uuid}}" id="view_user_info" label="$t:sirsoft-board.admin.posts.detail.user_info" iconName="user"/>
             </prop>
@@ -227,7 +234,7 @@
               </switch>
             </on>
           </action-menu>
-          <span data-if="{{post?.data?.parent?.author?.is_guest || !post?.data?.parent?.author?.uuid}}" class="board-text-label-subtle">{{post?.data?.parent?.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+          <span data-if="{{post?.data?.parent?.author?.is_guest || !post?.data?.parent?.author?.uuid}}" class="board-text-label-subtle">{{raw:post?.data?.parent?.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
           <span data-if="{{post?.data?.parent?.author?.is_guest}}" class="board:inline-flex board:items-center board:px-1.5 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-600 board:dark:bg-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.posts.guest</span>
           <span class="board-text-muted">{{post?.data?.parent?.created_at ?? ''}}</span>
         </div>
@@ -237,7 +244,7 @@
         <!-- 비밀글 아이콘 -->
         <icon data-if="{{post?.data?.parent?.is_secret}}" name="lock" size="sm" class="board-text-muted"/>
         <!-- 카테고리 배지 -->
-        <span data-if="{{post?.data?.parent?.category}}" class="board:px-2 board:py-0.5 board:text-xs board:rounded board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300">{{post?.data?.parent?.category ?? ''}}</span>
+        <span data-if="{{post?.data?.parent?.category}}" class="board:px-2 board:py-0.5 board:text-xs board:rounded board:bg-gray-100 board:text-gray-700 board:dark:bg-gray-700 board:dark:text-gray-300">{{raw:post?.data?.parent?.category ?? ''}}</span>
         <!-- 공지 배지 -->
         <span data-if="{{post?.data?.parent?.is_notice}}" class="board:px-2 board:py-0.5 board:text-xs board:rounded board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200">$t:sirsoft-board.admin.posts.badge.notice</span>
         <!-- 제목 + 링크 아이콘 (클릭 가능, 굵게) -->
@@ -284,7 +291,7 @@
           <div data-if="{{post?.data?.abilities?.can_manage &amp;&amp; (post?.data?.action_logs ?? []).filter(log => log.action === 'blind').length > 0}}" class="board-flex-center board:gap-2 board-text-label-subtle board:mb-4">
             <icon name="exclamation-triangle" class="board:text-base board:text-amber-600 board:dark:text-amber-400"/>
             <span class="board:font-medium">$t:sirsoft-board.admin.posts.detail.blind_reason_label</span>
-            <span>{{(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}</span>
+            <span>{{raw:(post?.data?.action_logs ?? []).filter(log => log.action === 'blind').slice(-1)[0]?.reason ?? '-'}}</span>
           </div>
           <button type="button" class="board:px-4 board:py-2 board-text-body board:font-medium board:bg-white board:dark:bg-gray-700 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{post?.data?.abilities?.can_manage !== true}}">
             <on type="click">
@@ -305,6 +312,34 @@
             </default>
           </extension-point>
         </div>
+      </div>
+      <!-- 글 추가 항목 — 이름과 값의 표. 본문과 같은 조건으로 받으므로 값이 온 항목만 있고, 하나도 없으면 표 자체를 그리지 않는다. 값은 글자로만 그린다(주소 유형만 새 창 링크) -->
+      <div data-ref="admin_post_extra_fields" data-if="{{(post?.data?.extra_fields ?? []).length &gt; 0}}" class="board:mb-6 board:overflow-hidden board:rounded-lg board:border board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-700/50">
+        <table aria-label="$t:sirsoft-board.admin.posts.form.post_fields_label" class="board:w-full board:table-fixed board:text-sm">
+          <tbody>
+            <tr data-ref="admin_post_extra_field_{{extraField.key}}" data-each="extraField in {{post?.data?.extra_fields ?? []}}" class="board:border-b board:border-gray-200 board:dark:border-gray-700 board:last:border-b-0">
+              <th scope="row" class="board:w-40 board:px-4 board:py-2 board:text-left board:align-top board:font-medium board:text-gray-600 board:dark:text-gray-400 board:break-words board-break-words">{{extraField.label}}</th>
+              <td class="board:px-4 board:py-2 board:align-top board:text-gray-900 board:dark:text-white board:break-words board-break-words {{extraField.type === 'textarea' ? 'board:whitespace-pre-line' : ''}}">
+                <a data-if="{{extraField.type === 'url'}}" href="{{extraField.value}}" target="_blank" rel="noopener noreferrer nofollow ugc" class="board:text-blue-600 board:dark:text-blue-400 board:hover:underline board:break-all board-break-all">{{raw:extraField.display_value}}</a>
+                <div data-if="{{extraField.type === 'file' || extraField.type === 'image'}}" class="board:flex board:flex-wrap board:gap-2">
+                  <!-- 파일 내려받기 — 첨부와 같은 관리자 다운로드 주소로 받는다. 권한이 없으면 잠긴다 -->
+                  <button data-each="file in {{extraField.value ?? []}}" data-testid="{{'admin-post-extra-field-file-' + file.id}}" type="button" title="{{raw:file.original_filename}}" disabled="{{post?.data?.abilities?.can_download !== true}}" class="board:inline-flex board:max-w-full board:items-center board:gap-2 board:rounded board:border board:border-gray-200 board:dark:border-gray-600 board:bg-white board:dark:bg-gray-800 board:px-2 board:py-1.5 board:text-left board:hover:border-blue-400 board:dark:hover:border-blue-600 board:cursor-pointer board:disabled:cursor-not-allowed board:disabled:opacity-60">
+                    <on type="click">
+                      <action handler="sirsoft-board.downloadAttachment" url="{{'/api/modules/sirsoft-board/admin/board/' + route?.slug + '/attachments/download/' + file.hash}}" filename="{{file.original_filename}}"/>
+                    </on>
+                    <img data-if="{{file.is_image}}" src="{{file.preview_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:file.original_filename}}" class="board:h-16 board:w-16 board:flex-shrink-0 board:rounded board:object-cover"/>
+                    <icon data-if="{{!file.is_image}}" name="file" class="board:flex-shrink-0 board-text-muted"/>
+                    <span class="board:min-w-0">
+                      <span class="board:block board:truncate">{{raw:file.original_filename}}</span>
+                      <span class="board:block board:text-xs board:text-gray-600 board:dark:text-gray-400">{{file.size_formatted}}</span>
+                    </span>
+                  </button>
+                </div>
+                <span data-if="{{!['url', 'file', 'image'].includes(extraField.type)}}">{{raw:extraField.display_value}}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
       <extension-point name="html_content" :ugcLinks="true" data-ref="normal_content" data-if="{{post?.data?.status !== 'blinded'}}" content="{{raw:post?.data?.content}}" isHtml="{{(post?.data?.content_mode ?? 'text') === 'html'}}" class="board:prose board:dark:prose-invert {{post?.data?.content_mode === 'html' ? 'board:prose-p:my-2 board:prose-headings:font-bold board:prose-headings:mt-6 board:prose-headings:mb-4 board:prose-h1:text-2xl board:prose-h2:text-xl board:prose-h3:text-lg board:prose-a:text-blue-600 board:dark:prose-a:text-blue-400 board:prose-a:no-underline board:hover:prose-a:underline board:prose-blockquote:border-l-4 board:prose-blockquote:border-gray-300 board:dark:prose-blockquote:border-gray-600 board:prose-blockquote:pl-4 board:prose-blockquote:italic board:prose-code:bg-gray-100 board:dark:prose-code:bg-gray-800 board:prose-code:px-1 board:prose-code:py-0.5 board:prose-code:rounded board:prose-pre:bg-gray-100 board:dark:prose-pre:bg-gray-800 board:prose-pre:p-4 board:prose-pre:rounded-lg board:prose-pre:overflow-x-auto' : ''}} board:max-w-none board:text-gray-900 board:dark:text-gray-100">
         <default>

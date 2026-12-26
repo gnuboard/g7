@@ -403,6 +403,114 @@ describe('관리자 설정 화면', () => {
   });
 });
 
+describe('최고관리자만 바꾸는 칸', () => {
+  const root = read(SETTINGS[0]);
+  const editor = all([SETTINGS[1]]);
+  const policy = all([SETTINGS[4]]);
+  const CORE = ['client_id', 'client_secret'];
+  const ENDPOINTS = ['discovery_url', 'issuer', 'authorize_url', 'token_url', 'userinfo_url', 'jwks_url'];
+  const byName = (nodes: any[], name: string): any => nodes.find((n) => n.props?.name === name);
+
+  /**
+   * @scenario case=policy_super_only_fields_locked
+   * @effects policy_super_only_fields_locked, policy_super_only_notice_lists_fields
+   */
+  it('정책 탭의 세 칸은 최고관리자가 아니면 잠기고, 안내가 그 칸 이름을 모두 적는다', () => {
+    expect(root.computed.isSuperAdmin).toBe('{{providers?.data?.abilities?.is_super === true}}');
+
+    for (const name of ['email_conflict_policy', 'two_factor_enabled', 'allow_admin_social_login']) {
+      const disabled = byName(policy, name).props.disabled;
+      expect(evaluate(disabled, { _computed: { isPluginReadOnly: false, isSuperAdmin: false } })).toBe(true);
+      expect(evaluate(disabled, { _computed: { isPluginReadOnly: false, isSuperAdmin: true } })).toBe(false);
+      expect(evaluate(disabled, { _computed: { isPluginReadOnly: true, isSuperAdmin: true } })).toBe(true);
+    }
+
+    const notice = byId(policy, 'policy_super_only_notice');
+    const shown = (isPluginReadOnly: boolean, isSuperAdmin: boolean, providers: unknown): unknown =>
+      evaluate(notice.if, { _computed: { isPluginReadOnly, isSuperAdmin }, providers });
+    expect(shown(false, false, { data: {} })).toBe(true);
+    expect(shown(false, true, { data: {} })).toBe(false);
+    // 변경 권한이 없으면 읽기 전용 안내가 이미 있고, 응답 전에는 최고관리자에게도 잠깐 보이지 않는다
+    expect(shown(true, false, { data: {} })).toBe(false);
+    expect(shown(false, false, null)).toBe(false);
+
+    const text = lang('ko').admin.policy_super_only_notice;
+    for (const label of ['같은 이메일의 기존 회원', '소셜 로그인에도 2단계 인증', '관리자 소셜 로그인 허용']) {
+      expect(text).toContain(label);
+    }
+  });
+
+  /**
+   * @scenario case=provider_identity_fields_locked
+   * @effects provider_identity_fields_locked, provider_other_fields_stay_editable
+   */
+  it('관리자가 연결된 제공자의 신원 칸과 자동 채우기 단추는 최고관리자가 아니면 잠기고, 나머지 칸은 그대로다', () => {
+    const locked = [
+      ...[...CORE, 'admin_key', 'webhook_app_id', ...ENDPOINTS].map((name) => byName(editor, name)),
+      byId(editor, 'editor_discover_button'),
+    ];
+    for (const node of locked) {
+      const state = (identity_locked: boolean, isSuperAdmin: boolean): unknown =>
+        evaluate(node.props.disabled, { provider: { identity_locked }, _computed: { isSuperAdmin } });
+      expect([state(true, false), state(true, true), state(false, false)]).toEqual([true, false, false]);
+    }
+
+    const others = editor.filter((n) => typeof n.props?.name === 'string' && ![...CORE, 'admin_key', 'webhook_app_id', ...ENDPOINTS].includes(n.props.name));
+    expect(others.length).toBeGreaterThan(3);
+    for (const node of others) {
+      expect(String(node.props.disabled ?? '')).not.toContain('identity_locked');
+    }
+  });
+
+  /** 이 제공자를 편집할 때 그려지는 잠긴 입력칸·단추의 라벨을 화면 정의에서 모읍니다. */
+  const visibleLockedLabels = (provider: Record<string, unknown>, t: (key: string) => unknown): unknown[] => {
+    const scope = { provider, _local: { editingKey: provider.key }, _computed: { isSuperAdmin: false }, $t: t };
+    const textOf = (node: any): unknown => {
+      const own = flatten(node).find((n) => typeof n.text === 'string' && n.text !== '')?.text as string;
+      return own.startsWith('$t:') ? t(own.slice(3)) : evaluate(own, scope);
+    };
+    const found: unknown[] = [];
+    const walk = (node: any, field: any): void => {
+      if (Array.isArray(node)) return node.forEach((n) => walk(n, field));
+      if (!node || typeof node !== 'object') return;
+      if (typeof node.if === 'string' && /provider\.(driver|type)/.test(node.if) && !evaluate(node.if, scope)) return;
+      if (String(node.props?.disabled ?? '').includes('identity_locked')) found.push(textOf(node.props.name ? field : node));
+      (node.children ?? []).forEach((child: any) => walk(child, node));
+    };
+    walk(read('resources/layouts/admin/partials/plugin_settings/_provider_editor.json'), null);
+    return found;
+  };
+
+  /**
+   * @scenario case=provider_identity_notice_matches_locked_fields
+   * @effects provider_identity_notice_matches_locked_fields
+   */
+  it.each([
+    ['kakao', 'builtin', ['admin_key', 'webhook_app_id']],
+    ['naver', 'builtin', []],
+    ['google', 'builtin', []],
+    ['facebook', 'builtin', []],
+    ['oidc', 'custom', ENDPOINTS],
+  ])('%s 안내는 그 제공자 화면에 있는 잠긴 칸만 실제 라벨로 적는다', (driver, type, extra) => {
+    const notice = byId(editor, 'identity_locked_notice');
+    expect(evaluate(notice.if, { provider: { identity_locked: true }, _computed: { isSuperAdmin: false } })).toBe(true);
+    expect(evaluate(notice.if, { provider: { identity_locked: true }, _computed: { isSuperAdmin: true } })).toBe(false);
+
+    const span = flatten(notice).find((n) => typeof n.text === 'string' && n.text.includes('identity_locked'));
+    for (const locale of ['ko', 'en']) {
+      const t = (key: string): unknown => dig(lang(locale), key.replace('sirsoft-social_login.', ''));
+      const providers = lang(locale).admin.providers;
+      const labels = [`client_id_${driver}`, `client_secret_${driver}`, ...(extra as string[])].map((key) => providers.fields[key]);
+      if (type === 'custom') labels.push(providers.discover);
+
+      expect(labels.every((label) => typeof label === 'string')).toBe(true);
+      // 목록을 손으로 적은 값이 아니라 이 제공자 화면에 실제로 그려지는 잠긴 칸과 같은지 본다
+      expect([...labels].sort()).toEqual(visibleLockedLabels({ key: 'p', driver, type }, t).sort());
+      expect(evaluate(span.text, { provider: { driver, type }, $t: t })).toBe(`${providers.identity_locked} ${labels.join(', ')}`);
+    }
+  });
+});
+
 describe('[case:components-misc-remount-iteration-dynamic-id] 반복 안 스위치를 되돌리는 remount', () => {
   const nodes = all(SETTINGS);
 
@@ -444,9 +552,16 @@ describe('진단·통계 화면', () => {
     expect(diag.permissions).toEqual(['sirsoft-social_login.settings.view']);
 
     const nodes = flatten(diag);
-    const nav = flatten(byId(nodes, 'webhook_status_filter').actions).find((a) => a.handler === 'navigate');
+    // 고르면 담기만 하고, 검색 버튼이 담아 둔 조건을 주소로 옮긴다
+    const picked = flatten(byId(nodes, 'webhook_status_filter').actions);
+    expect(picked.some((a) => a.handler === 'navigate')).toBe(false);
+    expect(JSON.stringify(byId(nodes, 'webhook_search_button').actions)).toContain('searchWebhooks');
+    const nav = diag.named_actions.searchWebhooks;
     expect(nav.params.mergeQuery).toBe(true);
-    expect(nav.params.query.webhook_status).toBe('{{$event.target.value}}');
+    expect(nav.params.query.webhook_status).toBe("{{_local.filter?.webhook_status || ''}}");
+    expect(nav.params.query.webhook_page).toBe('');
+    expect(sources.attempts.params.per_page).toContain('query.attempt_per_page');
+    expect(sources.webhookEvents.params.per_page).toContain('query.webhook_per_page');
     for (const id of ['queue_card', 'mail_card', 'mock_card', 'members_card', 'providers_status_table', 'attempts_datagrid', 'webhooks_datagrid']) {
       expect(byId(nodes, id), id).toBeTruthy();
     }
@@ -826,6 +941,20 @@ describe('관리자 설정 화면 — 화면 폭에 따라 바뀌는 칸', () =>
       const wide = tokens(label.responsive?.['640-']?.props?.className);
       expect(wide).toContain('sl:inline');
       expect(wide).not.toContain('sl:hidden');
+    }
+  });
+
+  /**
+   * 칸에만 raw 를 붙이고 목록을 그대로 넘기면 표가 받은 행의 글자를 먼저 번역한다 — 목록째로 묶어야 한다.
+   *
+   * @scenario surface=diagnostics, surface=stats
+   * @effects admin_tables_pass_rows_untranslated
+   */
+  it('점검·통계 표는 목록을 번역하지 않고 넘긴다', () => {
+    for (const file of [DIAGNOSTICS, STATS]) {
+      const grids = flatten(read(file)).filter((n) => n?.name === 'DataGrid').map((n) => n.props?.data);
+      expect(grids.length, file).toBeGreaterThan(0);
+      expect(grids.filter((data) => !String(data).startsWith('{{raw:')), file).toEqual([]);
     }
   });
 });

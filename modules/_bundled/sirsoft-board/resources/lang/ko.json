@@ -25,12 +25,18 @@
             "scraps": "스크랩 목록",
             "adminNewList": "새글 모음 목록(관리자)",
             "postTemplates": "글쓰기 양식 (게시판 설정 「양식」 탭)",
+            "post_field_defs": "글 추가 항목 정의 (게시판 설정 「추가 항목」 탭)",
+            "guest_author_field_defs": "비회원 작성자 항목",
             "reactionTypes": "반응 유형",
             "reactions": "반응 목록",
             "privacyTargets": "보유기간 처리 대상 목록 (작성 IP·비회원)",
             "privacyManualRuns": "개인정보 조치 직권 실행 상태",
             "identityCheckpoints": "본인인증 확장 지점",
-            "latest_posts": "최신글"
+            "latest_posts": "최신글",
+            "board_groups": "게시판 그룹 목록",
+            "board_group": "게시판 그룹 상세",
+            "group_form_meta": "게시판 그룹 폼 메타",
+            "board_copy_jobs": "게시판 복사 작업 (진행 중·최근 실패)"
         },
         "palette": {
             "group": "게시판",
@@ -51,6 +57,9 @@
     "admin": {
         "board": {
             "$partial": "partial/ko/admin/board.json"
+        },
+        "groups": {
+            "$partial": "partial/ko/admin/groups.json"
         },
         "modals": {
             "$partial": "partial/ko/admin/modals.json"

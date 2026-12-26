@@ -366,7 +366,7 @@
                             ],
                             "props": {
                                 "rowLabelField": "product_name",
-                                "data": "{{order.data?.options ?? []}}",
+                                "data": "{{raw:order.data?.options ?? []}}",
                                 "idField": "id",
                                 "selectable": true,
                                 "selectionScope": "free",
@@ -409,7 +409,7 @@
                                                                     "thumbPreset": "sm",
                                                                     "loading": "lazy",
                                                                     "decoding": "async",
-                                                                    "alt": "{{row.product_name}}",
+                                                                    "alt": "{{raw:row.product_name}}",
                                                                     "className": "ecommerce:w-14 ecommerce:h-14 ecommerce:object-cover ecommerce:rounded ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:hover:border-blue-400 ecommerce:dark:hover:border-blue-500 ecommerce:transition-colors ecommerce:cursor-pointer"
                                                                 }
                                                             },
@@ -445,7 +445,7 @@
                                                                     "target": "_blank",
                                                                     "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:hover:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:dark:hover:text-blue-400 ecommerce:block"
                                                                 },
-                                                                "text": "{{row.product_name}}"
+                                                                "text": "{{raw:row.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -462,7 +462,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block"
                                                                 },
-                                                                "text": "{{row.option_name}}"
+                                                                "text": "{{raw:row.option_name}}"
                                                             },
                                                             {
                                                                 "comment": "품목 과세 종류 — 주문 시점에 확정한 값(옵션 지정 ?? 상품 기본값). 과세 회색·면세 파랑·영세 초록",
@@ -495,7 +495,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:block"
                                                                         },
-                                                                        "text": "{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}"
+                                                                        "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) !== 0 ? ' (' + (addOpt.price_adjustment_formatted ?? '') + ')' : ''}}"
                                                                     }
                                                                 ]
                                                             }
@@ -630,28 +630,132 @@
                                                         "text": "-{{row.subtotal_discount_amount_formatted}}"
                                                     },
                                                     {
-                                                        "comment": "적용 쿠폰 목록",
+                                                        "comment": "판매가 할인 — 이 줄이 받은 타임세일·기획전·등급 상시할인의 합. [할인 내역 N] 을 누르면 주문 때 동결한 규칙 줄(sale_discounts)을 펼친다.\n                  펼친 줄 id 는 화면 상태(_local.saleDiscountOpenIds)에만 둔다",
                                                         "type": "basic",
                                                         "name": "Div",
-                                                        "if": "{{(row.promotions_applied_snapshot?.coupons ?? []).length > 0}}",
+                                                        "if": "{{(row.sale_discount_amount ?? 0) > 0}}",
+                                                        "props": {
+                                                            "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "tags",
+                                                                    "className": "ecommerce:text-xs ecommerce:text-red-500 ecommerce:dark:text-red-500"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "ecommerce-text-tertiary"
+                                                                },
+                                                                "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.sale_discount -{{row.sale_discount_amount_formatted}}"
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "id": "sale_discount_toggle_{{row.id}}",
+                                                        "type": "basic",
+                                                        "name": "Button",
+                                                        "if": "{{(row.sale_discounts ?? []).length > 0}}",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "할인 내역 펼침 — 이 줄 id 를 열린 목록에 넣거나 뺀다(줄마다 따로 펼친다)",
+                                                                "type": "click",
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "saleDiscountOpenIds": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? (_local.saleDiscountOpenIds ?? []).filter(id => id !== row.id) : [...(_local.saleDiscountOpenIds ?? []), row.id]}}"
+                                                                }
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "type": "button",
+                                                            "aria-expanded": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'true' : 'false'}}",
+                                                            "className": "ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.toggle|count={{(row.sale_discounts ?? []).length}}"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Icon",
+                                                                "props": {
+                                                                    "name": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id) ? 'chevron-up' : 'chevron-down'}}",
+                                                                    "className": "ecommerce:text-xs"
+                                                                }
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{(_local.saleDiscountOpenIds ?? []).includes(row.id)}}",
+                                                        "props": {
+                                                            "className": "ecommerce:mt-0.5"
+                                                        },
+                                                        "children": [
+                                                            {
+                                                                "comment": "규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 — 줄 몫이 아님을 적는다",
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "ecommerce:block ecommerce-text-tertiary"
+                                                                },
+                                                                "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.discount_details.order_time_basis"
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Div",
+                                                                "iteration": {
+                                                                    "source": "{{row.sale_discounts ?? []}}",
+                                                                    "item_var": "saleLine"
+                                                                },
+                                                                "props": {
+                                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1"
+                                                                },
+                                                                "children": [
+                                                                    {
+                                                                        "type": "basic",
+                                                                        "name": "Span",
+                                                                        "props": {
+                                                                            "className": "ecommerce-text-tertiary"
+                                                                        },
+                                                                        "text": "{{$t('sirsoft-ecommerce.admin.order.detail.order_info.sale_kind.' + (saleLine.kind ?? 'unknown'))}} · {{raw:saleLine.label ?? (typeof saleLine.rule_name === 'object' && saleLine.rule_name !== null ? $localized(saleLine.rule_name) : (saleLine.rule_name ?? ''))}}{{saleLine.grade_label ? ' (' + saleLine.grade_label + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    },
+                                                    {
+                                                        "comment": "적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다",
+                                                        "type": "basic",
+                                                        "name": "Div",
+                                                        "if": "{{(row.applied_coupons ?? []).length > 0}}",
                                                         "children": [
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Div",
                                                                 "iteration": {
-                                                                    "source": "{{row.promotions_applied_snapshot?.coupons ?? []}}",
+                                                                    "source": "{{row.applied_coupons ?? []}}",
                                                                     "item_var": "coupon"
                                                                 },
                                                                 "props": {
-                                                                    "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5"
+                                                                    "className": "ecommerce:flex ecommerce:items-start ecommerce:justify-end ecommerce:gap-1 ecommerce:mt-0.5"
                                                                 },
                                                                 "children": [
                                                                     {
                                                                         "type": "basic",
                                                                         "name": "Icon",
                                                                         "props": {
-                                                                            "name": "ticket",
-                                                                            "className": "ecommerce:text-xs ecommerce:text-red-500 ecommerce:dark:text-red-500"
+                                                                            "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                            "className": "{{coupon.target_type === 'shipping_fee' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400' : 'ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400')}}"
                                                                         }
                                                                     },
                                                                     {
@@ -660,7 +764,7 @@
                                                                         "props": {
                                                                             "className": "ecommerce-text-tertiary"
                                                                         },
-                                                                        "text": "{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}"
+                                                                        "text": "{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
                                                                     }
                                                                 ]
                                                             }
@@ -902,6 +1006,18 @@
                                                             "icon": "{{row.option_status_icon ?? ''}}"
                                                         },
                                                         "text": "{{row.option_status_label}}"
+                                                    },
+                                                    {
+                                                        "comment": "자동 확정 — 배송완료 뒤 정해진 날이 지나 시스템이 구매확정한 줄",
+                                                        "type": "composite",
+                                                        "name": "Badge",
+                                                        "if": "{{row.confirm_source === 'auto'}}",
+                                                        "props": {
+                                                            "size": "sm",
+                                                            "color": "gray",
+                                                            "className": "ecommerce:mt-1"
+                                                        },
+                                                        "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.auto_confirmed"
                                                     }
                                                 ]
                                             }
@@ -935,7 +1051,7 @@
                                                         "props": {
                                                             "className": "ecommerce-text-tertiary ecommerce:block"
                                                         },
-                                                        "text": "{{row.shipping_policy_name}}"
+                                                        "text": "{{raw:row.shipping_policy_name}}"
                                                     },
                                                     {
                                                         "comment": "취소된 줄은 배송비를 지지 않는다(행 몫 0 — 부분취소·재활성 재계산이 0 으로 쓴다). 「무료배송 0원」 으로 읽히지 않게 숨긴다.",
@@ -963,7 +1079,7 @@
                                                         "props": {
                                                             "className": "ecommerce:text-xs ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:block"
                                                         },
-                                                        "text": "{{row.carrier_name}}"
+                                                        "text": "{{raw:row.carrier_name}}"
                                                     },
                                                     {
                                                         "comment": "운송장 번호 — tracking_url 있으면 택배사 배송조회 링크",
@@ -1223,7 +1339,7 @@
                                     },
                                     {
                                         "field": "points",
-                                        "text": "{{order.data?.total_earned_points_amount | number}}P",
+                                        "text": "{{order.data?.earned_points_done_amount !== undefined ? ((order.data?.earned_points_done_amount ?? 0) + (order.data?.earned_points_remaining_amount ?? 0)) : order.data?.total_earned_points_amount | number}}P",
                                         "className": "ecommerce:text-center ecommerce:text-sm ecommerce:font-medium ecommerce:whitespace-nowrap"
                                     },
                                     {
@@ -1474,7 +1590,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block"
                                                                             },
-                                                                            "text": "{{order.data?.orderer_name}} ({{order.data?.orderer_email ?? order.data?.user_login_id ?? ''}})"
+                                                                            "text": "{{raw:order.data?.orderer_name}} ({{raw:order.data?.orderer_email ?? order.data?.user_login_id ?? ''}})"
                                                                         },
                                                                         {
                                                                             "comment": "실명 보조 줄 — 서버가 회원의 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. 주문서에 적힌 주문자 이름이 실명과 같으면 같은 글자를 두 번 적지 않는다.",
@@ -1485,10 +1601,10 @@
                                                                             "props": {
                                                                                 "data-testid": "real-name-sub",
                                                                                 "role": "note",
-                                                                                "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: order.data?.user?.real_name })}}",
+                                                                                "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: order.data?.user?.real_name })}}",
                                                                                 "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block"
                                                                             },
-                                                                            "text": "{{order.data?.user?.real_name}}"
+                                                                            "text": "{{raw:order.data?.user?.real_name}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -1519,7 +1635,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-secondary"
                                                             },
-                                                            "text": "{{order.data?.orderer_name}}"
+                                                            "text": "{{raw:order.data?.orderer_name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1591,7 +1707,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:flex-1 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{order.data?.orderer_phone}}"
+                                                            "text": "{{raw:order.data?.orderer_phone}}"
                                                         }
                                                     ]
                                                 }
@@ -1631,7 +1747,7 @@
                                                     "props": {
                                                         "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                     },
-                                                    "text": "{{order.data?.orderer_tel ?? '-'}}"
+                                                    "text": "{{raw:order.data?.orderer_tel ?? '-'}}"
                                                 }
                                             ]
                                         },
@@ -1660,7 +1776,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:flex-1 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                             },
-                                                            "text": "{{order.data?.orderer_email}}"
+                                                            "text": "{{raw:order.data?.orderer_email}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -1828,7 +1944,7 @@
                                                         "name": "recipient_country_code",
                                                         "aria-label": "$t:sirsoft-ecommerce.common.shipping_country_label",
                                                         "value": "{{_local.form.recipient_country_code ?? order?.data?.shipping_address?.recipient_country_code ?? 'KR'}}",
-                                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code) }))}}",
+                                                        "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name, 'sirsoft-ecommerce::settings.countries.' + (c.code ?? '') + '.name') || c.code), iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}",
                                                         "className": "ecommerce:w-full",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
                                                     }
@@ -1840,7 +1956,20 @@
                                                     "props": {
                                                         "className": "ecommerce:text-gray-900 ecommerce:dark:text-white"
                                                     },
-                                                    "text": "{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "className": "{{(order?.data?.shipping_address?.recipient_country_code ? 'ecommerce-flag ecommerce-flag-' + order.data.shipping_address.recipient_country_code.toLowerCase() : 'ecommerce-flag ecommerce-flag-kr') + ' ecommerce:mr-2'}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "{{$localized(order?.data?.shipping_address?.recipient_country_name) || order?.data?.shipping_address?.recipient_country_code || 'KR'}}"
+                                                        }
+                                                    ]
                                                 }
                                             ]
                                         },
@@ -1879,7 +2008,7 @@
                                                     "props": {
                                                         "type": "text",
                                                         "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.recipient_name ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                        "value": "{{_local.form.recipient_name}}",
+                                                        "value": "{{raw:_local.form.recipient_name}}",
                                                         "name": "recipient_name",
                                                         "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.name",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -1938,7 +2067,7 @@
                                                             "props": {
                                                                 "type": "text",
                                                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.recipient_phone ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                                "value": "{{_local.form.recipient_phone}}",
+                                                                "value": "{{raw:_local.form.recipient_phone}}",
                                                                 "name": "recipient_phone",
                                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.phone",
                                                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2008,7 +2137,7 @@
                                                     "props": {
                                                         "type": "text",
                                                         "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.recipient_tel ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                        "value": "{{_local.form.recipient_tel}}",
+                                                        "value": "{{raw:_local.form.recipient_tel}}",
                                                         "name": "recipient_tel",
                                                         "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.tel",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2077,7 +2206,7 @@
                                                             "props": {
                                                                 "type": "text",
                                                                 "className": "{{_local.errors?.recipient_zipcode ? 'ecommerce-input-readonly ecommerce-input-error ecommerce:flex-1' : 'ecommerce-input-readonly ecommerce:flex-1'}}",
-                                                                "value": "{{_local.form.recipient_zipcode}}",
+                                                                "value": "{{raw:_local.form.recipient_zipcode}}",
                                                                 "name": "recipient_zipcode",
                                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.zipcode",
                                                                 "readOnly": true,
@@ -2141,7 +2270,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "className": "ecommerce-input-readonly ecommerce:w-full",
-                                                "value": "{{_local.form.recipient_address ?? ''}}",
+                                                "value": "{{raw:_local.form.recipient_address ?? ''}}",
                                                 "name": "recipient_address",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.address",
                                                 "readOnly": true,
@@ -2187,7 +2316,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.recipient_detail_address ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                "value": "{{_local.form.recipient_detail_address}}",
+                                                "value": "{{raw:_local.form.recipient_detail_address}}",
                                                 "name": "recipient_detail_address",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.address_detail",
                                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2244,7 +2373,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.address_line_1 ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                "value": "{{_local.form.address_line_1 ?? ''}}",
+                                                "value": "{{raw:_local.form.address_line_1 ?? ''}}",
                                                 "name": "address_line_1",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.address",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.intl_address1_placeholder",
@@ -2266,7 +2395,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
-                                                "value": "{{_local.form.address_line_2 ?? ''}}",
+                                                "value": "{{raw:_local.form.address_line_2 ?? ''}}",
                                                 "name": "address_line_2",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.intl_address2_placeholder",
                                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2285,7 +2414,7 @@
                                                     "props": {
                                                         "type": "text",
                                                         "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.intl_city ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                        "value": "{{_local.form.intl_city ?? ''}}",
+                                                        "value": "{{raw:_local.form.intl_city ?? ''}}",
                                                         "name": "intl_city",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.intl_city_placeholder",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2297,7 +2426,7 @@
                                                     "props": {
                                                         "type": "text",
                                                         "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed",
-                                                        "value": "{{_local.form.intl_state ?? ''}}",
+                                                        "value": "{{raw:_local.form.intl_state ?? ''}}",
                                                         "name": "intl_state",
                                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.intl_state_placeholder",
                                                         "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2311,7 +2440,7 @@
                                             "props": {
                                                 "type": "text",
                                                 "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.intl_postal_code ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                "value": "{{_local.form.intl_postal_code ?? ''}}",
+                                                "value": "{{raw:_local.form.intl_postal_code ?? ''}}",
                                                 "name": "intl_postal_code",
                                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.intl_postal_code_placeholder",
                                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2348,14 +2477,14 @@
                                             "props": {
                                                 "className": "ecommerce:block ecommerce:mb-1 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white"
                                             },
-                                            "text": "{{order?.data?.shipping_address?.delivery_memo_label ?? ''}}"
+                                            "text": "{{raw:order?.data?.shipping_address?.delivery_memo_label ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
                                             "name": "Textarea",
                                             "props": {
                                                 "className": "ecommerce-input ecommerce:w-full ecommerce-textarea-sm ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.delivery_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
-                                                "value": "{{_local.form.delivery_memo}}",
+                                                "value": "{{raw:_local.form.delivery_memo}}",
                                                 "name": "delivery_memo",
                                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.receiver_info.delivery_message",
                                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
@@ -2371,32 +2500,430 @@
                                             "text": "{{_local.errors?.delivery_memo?.[0] ?? ''}}"
                                         }
                                     ]
+                                },
+                                {
+                                    "comment": "희망배송일 — 구매자가 고른 날짜. 전화로 다시 맞춘 날짜를 적을 수 있게 주문서의 선택 범위와 관계없이 고친다. 비우면 지워진다",
+                                    "id": "desired_delivery_date_field",
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "props": {
+                                                "type": "date",
+                                                "name": "desired_delivery_date",
+                                                "aria-label": "$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date",
+                                                "value": "{{_local.form.desired_delivery_date ?? ''}}",
+                                                "className": "ecommerce-input ecommerce:w-44 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.desired_delivery_date ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
+                                                "disabled": "{{order?.data?.abilities?.can_update !== true}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.desired_delivery_date}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block"
+                                            },
+                                            "text": "{{_local.errors?.desired_delivery_date?.[0] ?? ''}}"
+                                        }
+                                    ]
                                 }
                             ]
                         }
                     ]
                 },
                 {
-                    "comment": "주문서 추가 항목 — 운영자가 주문서에 더한 항목과 다른 확장이 기여한 항목 가운데 값이 있는 것만 서버가 준다(`order.data.extra_fields`). 없으면 구획을 그리지 않는다. 읽기 전용이다.",
+                    "comment": "주문서 추가 항목 — 운영자가 주문서에 더한 항목과 다른 확장이 기여한 항목 가운데 값이 있는 것만 서버가 준다(`order.data.extra_fields`). 없으면 구획을 그리지 않는다. 배송 전 주문이면 수정 권한이 있는 관리자가 [수정]으로 펼쳐 고친다(`extra_fields_form`). 고칠 값은 주문 저장과 섞이지 않게 `_local.extraForm` 에 따로 둔다.",
                     "id": "admin_order_extra_fields",
                     "type": "basic",
                     "name": "Div",
-                    "if": "{{(order.data?.extra_fields ?? []).length > 0}}",
+                    "if": "{{(order.data?.extra_fields ?? []).length > 0 || order.data?.extra_fields_form?.editable === true}}",
                     "props": {
                         "className": "ecommerce:mt-8 ecommerce:pt-8"
                     },
                     "children": [
                         {
                             "type": "basic",
-                            "name": "H3",
+                            "name": "Div",
                             "props": {
-                                "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:mb-4"
+                                "className": "ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:gap-2 ecommerce:mb-4"
                             },
-                            "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title"
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "H3",
+                                    "props": {
+                                        "className": "ecommerce:text-base ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                    },
+                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "if": "{{order.data?.extra_fields_form?.editable === true && order.data?.abilities?.can_update === true && !_local.editingExtra}}",
+                                    "actions": [
+                                        {
+                                            "comment": "저장된 값으로 칸을 채워 연다. 앞서 고치다 만 값을 먼저 비운다",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "extraForm": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "extraForm": "{{({ extra_fields: order.data?.extra_fields_form?.values ?? {} })}}",
+                                                        "extraErrors": null,
+                                                        "isSavingExtra": false,
+                                                        "editingExtra": true
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "type": "button",
+                                        "data-testid": "admin-order-extra-edit",
+                                        "className": "ecommerce-btn ecommerce-btn-secondary"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.edit"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "id": "admin_order_extra_fields_empty",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{(order.data?.extra_fields ?? []).length === 0 && !_local.editingExtra}}",
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce-text-muted"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.empty"
+                        },
+                        {
+                            "id": "admin_order_extra_form",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.editingExtra === true}}",
+                            "dataKey": "extraForm",
+                            "props": {
+                                "role": "group",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.title"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "responsive": {
+                                        "768-": {
+                                            "props": {
+                                                "className": "ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"
+                                            }
+                                        }
+                                    },
+                                    "props": {
+                                        "className": "ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4"
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "admin_order_extra_input_{{field.key}}",
+                                            "type": "basic",
+                                            "name": "Div",
+                                            "iteration": {
+                                                "source": "{{(order.data?.extra_fields_form?.fields ?? []).map(function(f) { return Object.assign({}, f, { default: null }); })}}",
+                                                "item_var": "field"
+                                            },
+                                            "props": {
+                                                "className": "ecommerce:min-w-0"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Label",
+                                                    "props": {
+                                                        "className": "ecommerce-text-label-subtle ecommerce:block ecommerce:mb-1 ecommerce:break-words"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "text": "{{field.label}}"
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{field.required}}",
+                                                            "props": {
+                                                                "className": "ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:ml-1"
+                                                            },
+                                                            "text": "*"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "comment": "주소 — 우편번호, 기본 주소, 상세 주소를 직접 적는다",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{field.renderer === 'address'}}",
+                                                    "props": {
+                                                        "className": "ecommerce:space-y-2"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "type": "text",
+                                                                "name": "{{field.parts?.zipcode}}",
+                                                                "aria-label": "{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.zipcode')}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.zipcode",
+                                                                "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50",
+                                                                "disabled": "{{!!_local.isSavingExtra}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "type": "text",
+                                                                "name": "{{field.parts?.address}}",
+                                                                "aria-label": "{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address')}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address",
+                                                                "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50",
+                                                                "disabled": "{{!!_local.isSavingExtra}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Input",
+                                                            "props": {
+                                                                "type": "text",
+                                                                "name": "{{field.parts?.address_detail}}",
+                                                                "aria-label": "{{field.label + ' ' + $t('sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address_detail')}}",
+                                                                "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.address_detail",
+                                                                "className": "ecommerce-input ecommerce:w-full ecommerce:disabled:opacity-50",
+                                                                "disabled": "{{!!_local.isSavingExtra}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "comment": "확장이 제공한 유형 — 회원 항목과 같은 확장점에 그 확장이 자기 입력칸을 그린다",
+                                                    "id": "admin_order_extra_input_slot_{{field.key}}",
+                                                    "type": "extension_point",
+                                                    "name": "member_field_input",
+                                                    "if": "{{field.renderer === 'extension'}}",
+                                                    "props": {
+                                                        "field": "{{field}}",
+                                                        "error": "{{Object.entries((_local.extraErrors && typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
+                                                        "disabled": "{{!!_local.isSavingExtra}}",
+                                                        "formKey": "extraForm"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "composite",
+                                                    "name": "MemberFieldInput",
+                                                    "if": "{{field.renderer !== 'address' && field.renderer !== 'extension'}}",
+                                                    "props": {
+                                                        "field": "{{field}}",
+                                                        "name": "{{field.name}}",
+                                                        "disabled": "{{!!_local.isSavingExtra}}",
+                                                        "error": "{{Object.entries((_local.extraErrors && typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}",
+                                                        "errorId": "admin_order_extra_error_{{field.key}}"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "P",
+                                                    "if": "{{field.help}}",
+                                                    "props": {
+                                                        "className": "ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted ecommerce:break-words"
+                                                    },
+                                                    "text": "{{field.help}}"
+                                                },
+                                                {
+                                                    "id": "admin_order_extra_error_{{field.key}}",
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "if": "{{(Object.entries((_local.extraErrors && typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? '') !== ''}}",
+                                                    "props": {
+                                                        "className": "ecommerce-form-error-xs ecommerce:mt-1 ecommerce:block"
+                                                    },
+                                                    "text": "{{Object.entries((_local.extraErrors && typeof _local.extraErrors === 'object') ? _local.extraErrors : {}).filter(function(entry) { return entry[0] === field.name || entry[0].indexOf(field.name + '.') === 0 || Object.values(field.parts ?? {}).indexOf(entry[0]) !== -1; }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })[0] ?? ''}}"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:flex ecommerce:justify-end ecommerce:gap-2 ecommerce:mt-3"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "actions": [
+                                                {
+                                                    "comment": "취소 — 고치던 값과 오류를 버리고 보기 상태로 돌아간다(서버에는 아무것도 보내지 않는다)",
+                                                    "type": "click",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "editingExtra": false,
+                                                        "extraForm": null,
+                                                        "extraErrors": null
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "data-testid": "admin-order-extra-cancel",
+                                                "className": "ecommerce-btn ecommerce-btn-secondary",
+                                                "disabled": "{{_local.isSavingExtra === true}}"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-ecommerce.common.cancel"
+                                                }
+                                            ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Button",
+                                            "actions": [
+                                                {
+                                                    "comment": "비운 칸은 null 로 보내 값을 지운다(보내지 않으면 저장값이 남는다). 응답의 새 값만 주문에 덮어써, 저장하지 않은 수령인 칸을 되돌리지 않는다",
+                                                    "type": "click",
+                                                    "handler": "sequence",
+                                                    "actions": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "isSavingExtra": true,
+                                                                "extraErrors": null
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "apiCall",
+                                                            "target": "/api/modules/sirsoft-ecommerce/admin/orders/{{_local.order_number}}/extra-fields",
+                                                            "auth_mode": "required",
+                                                            "params": {
+                                                                "method": "PUT",
+                                                                "body": "{{({ extra_fields: Object.fromEntries((order.data?.extra_fields_form?.fields ?? []).map(function(f) { return [f.key, (_local.extraForm?.extra_fields ?? {})[f.key] ?? null]; })) })}}"
+                                                            },
+                                                            "onSuccess": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "isSavingExtra": false,
+                                                                        "editingExtra": false,
+                                                                        "extraForm": null,
+                                                                        "extraErrors": null
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "success",
+                                                                        "message": "$t:sirsoft-ecommerce.admin.order.detail.order_info.extra_fields.save_success"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "updateDataSource",
+                                                                    "params": {
+                                                                        "dataSourceId": "order",
+                                                                        "data": "{{({ ...order, data: { ...order.data, extra_fields: response?.data?.extra_fields ?? [], extra_fields_form: response?.data?.extra_fields_form ?? null } })}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "refetchDataSource",
+                                                                    "params": {
+                                                                        "dataSourceId": "order_logs"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "onError": [
+                                                                {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "isSavingExtra": false,
+                                                                        "extraErrors": "{{error.errors ?? null}}"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "handler": "toast",
+                                                                    "params": {
+                                                                        "type": "error",
+                                                                        "message": "{{error.message ?? '$t:sirsoft-ecommerce.admin.order.detail.order_info.save_error'}}"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "button",
+                                                "data-testid": "admin-order-extra-save",
+                                                "className": "ecommerce-btn ecommerce-btn-primary",
+                                                "disabled": "{{_local.isSavingExtra === true}}"
+                                            },
+                                            "children": [
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Icon",
+                                                    "if": "{{_local.isSavingExtra === true}}",
+                                                    "props": {
+                                                        "name": "spinner",
+                                                        "spin": true,
+                                                        "className": "ecommerce:mr-2"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "basic",
+                                                    "name": "Span",
+                                                    "text": "$t:sirsoft-ecommerce.admin.order.detail.order_info.save"
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Div",
+                            "if": "{{!_local.editingExtra}}",
                             "responsive": {
                                 "768-": {
                                     "props": {
@@ -2434,7 +2961,7 @@
                                             "props": {
                                                 "className": "ecommerce:bg-gray-100 ecommerce:dark:bg-gray-800 ecommerce:rounded ecommerce:px-3 ecommerce:py-2 ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:break-words"
                                             },
-                                            "text": "{{extraField.display_value}}"
+                                            "text": "{{raw:extraField.display_value}}"
                                         }
                                     ]
                                 }
@@ -2464,7 +2991,7 @@
                             "props": {
                                 "className": "ecommerce-input ecommerce:w-full ecommerce-textarea-md ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed {{_local.errors?.admin_memo ? 'ecommerce:border ecommerce:border-red-500 ecommerce:dark:border-red-500' : ''}}",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.order.detail.order_info.admin_memo.placeholder",
-                                "value": "{{_local.form.admin_memo}}",
+                                "value": "{{raw:_local.form.admin_memo}}",
                                 "name": "admin_memo",
                                 "disabled": "{{order?.data?.abilities?.can_update !== true}}"
                             }
@@ -2522,6 +3049,7 @@
                                                             "intl_state": "{{_local.form.intl_state}}",
                                                             "intl_postal_code": "{{_local.form.intl_postal_code}}",
                                                             "delivery_memo": "{{_local.form.delivery_memo}}",
+                                                            "desired_delivery_date": "{{_local.form.desired_delivery_date || null}}",
                                                             "admin_memo": "{{_local.form.admin_memo}}"
                                                         }
                                                     },
@@ -2700,7 +3228,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-200 ecommerce:whitespace-pre-line"
                                                     },
-                                                    "text": "{{cancel.cancel_reason_detail ?? ''}}"
+                                                    "text": "{{raw:cancel.cancel_reason_detail ?? ''}}"
                                                 }
                                             ]
                                         }

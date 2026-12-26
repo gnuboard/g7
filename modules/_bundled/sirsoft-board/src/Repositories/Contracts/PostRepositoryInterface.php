@@ -203,38 +203,6 @@ interface PostRepositoryInterface
     public function getUserActivities(int $userId, array $filters = [], int $perPage = 20, ?PostQueryExtensions $extensions = null): LengthAwarePaginator;
 
     /**
-     * 게시판에서 키워드로 게시글을 검색합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  string  $orderBy  정렬 컬럼
-     * @param  string  $direction  정렬 방향 (asc, desc)
-     * @param  int  $perPage  페이지당 항목 수
-     * @param  int  $page  페이지 번호
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedPage 페이지 결과 (총 건수 정확도 포함)
-     */
-    public function searchByKeyword(
-        string $slug,
-        string $keyword,
-        string $orderBy = 'created_at',
-        string $direction = 'desc',
-        int $perPage = 10,
-        int $page = 1,
-        ?PostQueryExtensions $extensions = null
-    ): BoundedPage;
-
-    /**
-     * 게시판에서 키워드와 일치하는 게시글 수를 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 search)
-     * @return BoundedCount 일치하는 게시글 수 (정확도 포함)
-     */
-    public function countByKeyword(string $slug, string $keyword, ?PostQueryExtensions $extensions = null): BoundedCount;
-
-    /**
      * 여러 게시판에서 키워드로 게시글을 검색합니다 (단일 쿼리, DB 페이지네이션).
      *
      * @param  array  $boardIds  검색 대상 게시판 ID 목록
@@ -408,9 +376,20 @@ interface PostRepositoryInterface
      *
      * @param  int  $boardId  게시판 ID
      * @param  array<int, int>  $ids  원글 ID 목록
+     * @param  bool  $lock  글 행을 잠그며 읽을지 여부 (트랜잭션 안에서만)
      * @return array<int, int> 원글 + 자손 답글 ID
      */
-    public function collectWithRepliesIds(int $boardId, array $ids): array;
+    public function collectWithRepliesIds(int $boardId, array $ids, bool $lock = false): array;
+
+    /**
+     * 글 행을 잠그고 지금 있는 게시판을 반환합니다 (답변글·댓글을 다는 동안 글이 다른 게시판으로 옮겨지지 않게).
+     *
+     * @param  int  $postId  게시글 ID
+     * @return int|null 게시판 ID (글이 없으면 null)
+     *
+     * @since 1.3.3
+     */
+    public function lockedBoardId(int $postId): ?int;
 
     /**
      * ID로 게시글을 조회합니다 (게시판 슬러그 불필요, board 관계 포함).
@@ -630,4 +609,78 @@ interface PostRepositoryInterface
      * @return array<int, string> 게시글 ID ⇒ 비밀번호 해시 (비밀번호 없는 글은 빠진다)
      */
     public function findPasswordHashesByIds(int $boardId, array $ids): array;
+
+    /**
+     * 글들이 속한 게시판을 바꿉니다 (글 이동, 삭제된 글 포함, 수정 시각은 그대로).
+     *
+     * @param  array<int, int>  $ids  게시글 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveToBoard(array $ids, int $boardId): int;
+
+    /**
+     * 게시판의 글들을 삭제 여부와 무관하게 번호순으로 조회합니다 (글 이동·복사).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  array<int, int>  $ids  게시글 ID 목록
+     * @param  bool  $lock  행을 잠글지 여부 (트랜잭션 안에서만)
+     * @return Collection<int, Post> 게시글 목록
+     *
+     * @since 1.3.3
+     */
+    public function getWithTrashedByIds(int $boardId, array $ids, bool $lock = false): Collection;
+
+    /**
+     * 글 하나를 복제합니다 (글 복사 — 작성·수정 시각은 원본 그대로, 조회·스크랩·반응은 0 에서 시작).
+     *
+     * @param  Post  $source  원본 글
+     * @param  array<string, mixed>  $overrides  바꿀 속성
+     * @return Post 복제한 글
+     *
+     * @since 1.3.3
+     */
+    public function duplicate(Post $source, array $overrides): Post;
+
+    /**
+     * 글의 속성을 수정 시각을 바꾸지 않고 저장합니다 (본문 속 주소 교체·분류·비밀글 조정·개수 맞추기).
+     *
+     * 모델 저장을 거치므로 본문 첫 이미지 주소와 검색 색인이 함께 맞춰진다.
+     *
+     * @param  Post  $post  게시글
+     * @param  array<string, mixed>  $attributes  바꿀 속성
+     * @return Post 저장한 글
+     *
+     * @since 1.3.3
+     */
+    public function saveWithoutTouching(Post $post, array $attributes): Post;
+
+    /**
+     * 글 포함 복사(1.3.3)의 대상 규모를 셉니다 — 휴지통 글은 빼고, 지금 원본 최대 글 ID 까지.
+     *
+     * @param  int  $boardId  원본 게시판 ID
+     * @return array{posts: int, roots: int, max_post_id: int} 글 수·원글 수·최대 글 ID
+     */
+    public function copySummary(int $boardId): array;
+
+    /**
+     * 게시판의 글(휴지통 제외)이 실제로 쓰는 분류를 반환합니다 — 글 포함 복사 폼이 없어질 분류를 저장 전에 알리는 데 씁니다.
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return array<int, string> 분류 이름 (가나다순, 빈 값 제외)
+     */
+    public function usedCategories(int $boardId): array;
+
+    /**
+     * 글 포함 복사(1.3.3)가 다음에 처리할 원글 ID 를 오름차순으로 읽습니다 (휴지통 원글 제외).
+     *
+     * @param  int  $boardId  원본 게시판 ID
+     * @param  int  $afterId  이 ID 다음부터
+     * @param  int  $maxId  이 ID 까지 (시작 시점 스냅샷)
+     * @param  int  $limit  최대 건수
+     * @return array<int, int> 원글 ID 목록
+     */
+    public function rootIdsForCopy(int $boardId, int $afterId, int $maxId, int $limit): array;
 }

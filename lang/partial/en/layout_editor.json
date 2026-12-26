@@ -1315,6 +1315,17 @@
       "bot_preview_mode_code": "Source",
       "bot_preview_mode_render": "Preview",
       "bot_preview_sample_note": "This preview uses sample data.",
+      "bot_preview_warnings_title": "{count} expressions could not be evaluated — these values are left empty on the bot page",
+      "bot_preview_warnings_title_one": "{count} expression could not be evaluated — this value is left empty on the bot page",
+      "bot_preview_warning_source": {
+        "title": "Search title",
+        "description": "Search description",
+        "keywords": "Keywords",
+        "og": "Open Graph",
+        "twitter": "Twitter card",
+        "structured_data": "Structured data",
+        "vars": "Variable"
+      },
       "page_type_free": "Enter manually"
     }
   },

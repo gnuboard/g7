@@ -1,0 +1,19 @@
+feature: 실사용 모드의 상점 정보 필수 검사 (sirsoft-pay_nhnkcp)
+
+description: |
+  실사용(운영) 모드인데 라이브 사이트 코드가 비어 있으면 결제창이 열리지 않는다. 저장할 때 그 칸의 오류로 알려 준다.
+  테스트 모드와 다른 플러그인의 저장은 막지 않고, 요청에 없는 칸은 저장된 값으로 본다.
+
+axes:
+  case: [live_mode, saved_fallback, registration]
+
+effects:
+  - live_mode_requires_merchant_id         # 비었으면 거절, 테스트 모드·채운 값·다른 플러그인은 통과
+  - missing_keys_use_saved_settings        # 다른 칸만 보내는 저장
+  - merchant_id_check_runs_before_save     # 저장 전 동기 실행
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/RequireLiveMerchantIdListenerTest.php
+
+validation:
+  browser_check: 플러그인 설정에서 실사용으로 바꾸고 라이브 사이트 코드를 비운 채 저장 → 422·칸 오류, 저장값 그대로

@@ -241,7 +241,7 @@ describe('페이지 목록·상세·폼 — 제목 자리', () => {
     const { container } = await renderLayout(layout, { registry, responses: { pages: rows } });
 
     expect(container.querySelector('[data-role="grid"] li')?.textContent).toBe(TITLE);
-    expect(container.querySelector('[id^="cell_under_test"] span')?.textContent).toBe(TITLE);
+    expect(container.querySelector('[id^="cell_under_test"] a')?.textContent).toBe(TITLE);
     expect(container.textContent).not.toContain(TRANSLATED);
   });
 

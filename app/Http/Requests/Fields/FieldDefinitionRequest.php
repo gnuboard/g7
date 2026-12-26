@@ -7,8 +7,10 @@ use App\Fields\Contracts\FieldTypeInterface;
 use App\Fields\FieldSet;
 use App\Fields\FieldSetRegistry;
 use App\Fields\FieldTypeRegistry;
+use App\Fields\Types\AbstractFieldType;
 use App\Rules\LocaleRequiredTranslatable;
 use App\Rules\TranslatableField;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -137,6 +139,34 @@ abstract class FieldDefinitionRequest extends FormRequest
             'options.*.value' => ['required', 'string', 'max:50', 'regex:/^[a-z0-9][a-z0-9_\-]*$/', 'distinct', 'not_in:__other__'],
             'options.*.label' => ['required', new LocaleRequiredTranslatable(maxLength: 100, strictLocales: true)],
         ];
+    }
+
+    /**
+     * 함께 저장하면 어떤 값도 넣을 수 없게 되는 제한 값을 오류로 더합니다.
+     *
+     * @param  Validator  $validator  검증기
+     * @param  FieldTypeInterface|null  $type  유형
+     * @param  array<string, mixed>  $constraints  저장될 제한 값 전체
+     * @param  array<int, mixed>  $options  저장될 선택지 전체
+     * @return void 반환값 없음
+     */
+    protected function addConstraintConflicts(Validator $validator, ?FieldTypeInterface $type, array $constraints, array $options): void
+    {
+        // 확장이 인터페이스만 구현한 유형에는 이 검사가 없다.
+        if (! $type instanceof AbstractFieldType) {
+            return;
+        }
+
+        // 값 하나하나가 틀렸으면 그 오류가 먼저다.
+        foreach (array_keys($validator->errors()->messages()) as $path) {
+            if (str_starts_with((string) $path, 'constraints') || str_starts_with((string) $path, 'options')) {
+                return;
+            }
+        }
+
+        foreach ($type->constraintConflicts($constraints, $options) as $name => $message) {
+            $validator->errors()->add('constraints.'.$name, $message);
+        }
     }
 
     /**

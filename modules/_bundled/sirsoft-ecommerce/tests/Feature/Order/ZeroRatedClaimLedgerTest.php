@@ -69,6 +69,7 @@ class ZeroRatedClaimLedgerTest extends ModuleTestCase
             ->postJson('/api/modules/sirsoft-ecommerce/checkout', ['item_ids' => $cartIds])
             ->assertStatus(201);
 
+        $this->registerDepositAccount();
         $this->actingAs($user, 'sanctum')->postJson('/api/modules/sirsoft-ecommerce/user/orders', [
             'orderer' => ['name' => '홍길동', 'phone' => '010-1234-5678', 'email' => 'zero@test.com'],
             'shipping' => [
@@ -224,6 +225,8 @@ class ZeroRatedClaimLedgerTest extends ModuleTestCase
         $original = new OrderOption(['option_snapshot' => ['tax_status' => 'zero_rated']]);
         $original->id = 9001;
         $original->tax_status = ProductTaxStatus::ZERO_RATED;
+        // 치환 단가는 그 주문의 통화 자릿수로 맞춘다 — 원 행은 주문에 딸려 있다
+        $original->setRelation('order', new Order);
         $target = new ProductOption(['tax_status' => ProductTaxStatus::TAXABLE, 'option_values' => []]);
         $target->id = 9002;
 

@@ -458,7 +458,7 @@
       "alert_title_review": "검토",
       "alert_message_review": "이 신고는 현재 검토 중입니다. 추가 검토 후 최종 조치를 결정해주세요.",
       "alert_title_rejected": "반려",
-      "alert_message_rejected": "이 신고는 반려 처리되었습니다. 추가 조치가 필요한 경우 재검토를 수 있습니다.",
+      "alert_message_rejected": "이 신고는 반려 처리되었습니다. 추가 조치가 필요한 경우 재검토할 수 있습니다.",
       "alert_title_suspended": "게시중단",
       "alert_message_suspended": "해당 게시글은 중단 처리되었습니다.",
       "alert_title_deleted": "영구 삭제",
@@ -981,7 +981,7 @@
       "date_display_format": "날짜 표시 방식",
       "date_display_format_hint": "게시글·댓글 목록에 날짜를 표시하는 방식을 선택합니다. 사용자 페이지의 게시판 전체에 즉시 적용됩니다.",
       "clear_cache": "캐시 초기화",
-      "clear_cache_description": "게시판 관련 캐시를 모두 초기화합니다",
+      "clear_cache_description": "게시판 목록과 집계(글 수·최근글·인기글 등) 캐시를 비웁니다. 조회수 중복 방지 기록은 남아 조회수가 다시 올라가지 않습니다.",
       "clear_cache_success": "캐시가 초기화되었습니다.",
       "clear_cache_error": "캐시 초기화에 실패했습니다.",
       "descriptions": {
@@ -1074,27 +1074,7 @@
       "header_user": "사용자",
       "header_guest": "비회원",
       "select_permissions": "권한을 선택하세요",
-      "select_roles": "역할을 선택하세요",
-      "permissions": {
-        "admin.posts.read": "게시글 조회",
-        "admin.posts.write": "게시글 작성/수정/삭제",
-        "admin.posts.read-secret": "비밀글 조회",
-        "admin.comments.read": "댓글 조회",
-        "admin.comments.write": "댓글 작성/수정/삭제",
-        "admin.attachments.upload": "파일 업로드/삭제",
-        "admin.attachments.download": "파일 다운로드",
-        "admin.manage": "게시판 관리",
-        "posts.read": "게시글 조회",
-        "posts.write": "게시글 작성/수정/삭제",
-        "posts.read-secret": "비밀글 조회",
-        "posts.write-notice": "공지 등록",
-        "comments.read": "댓글 조회",
-        "comments.write": "댓글 작성/수정/삭제",
-        "attachments.upload": "파일 업로드/삭제",
-        "attachments.download": "파일 다운로드",
-        "manager": "게시판 관리",
-        "posts.write-link": "링크 입력"
-      }
+      "select_roles": "역할을 선택하세요"
     },
     "notification_channels": {
       "channel_mail": "이메일",
@@ -1279,7 +1259,9 @@
       "go_to_posts": "문의 내역 관리",
       "go_to_posts_desc": "고객이 등록한 상품 문의를 확인하고 답변을 관리할 수 있습니다. 관리자 사이드바 메뉴에 추가하면 더 편리하게 접근할 수 있습니다.",
       "add_to_admin_menu": "관리자 메뉴에 추가",
-      "add_to_admin_menu_desc": "사이드바 관리자 메뉴에 이 게시판의 게시글 관리 항목을 추가합니다."
+      "add_to_admin_menu_desc": "사이드바 관리자 메뉴에 이 게시판의 게시글 관리 항목을 추가합니다.",
+      "create_board": "문의 게시판 만들기",
+      "create_board_hint": "상품 문의에 맞춘 게시판을 만들어 바로 연결합니다."
     }
   }
 }

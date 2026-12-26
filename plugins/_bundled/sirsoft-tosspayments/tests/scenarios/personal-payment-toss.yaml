@@ -1,0 +1,36 @@
+feature: personal_payment_toss
+
+description: |
+  개인결제(PP 채번) 토스페이먼츠 연동 — 승인 전 번호·금액 대조, 카드 결제 완료·가상계좌 입금 대기, 부분/전액 환불,
+  가상계좌 닫기, 부분 취소 판정(주문 판정과 같은 본문 공유 — 휴대폰은 결제한 달에만), 결제창이 스스로 발급한 현금영수증 정보 전달.
+  콜백(성공·실패·닫힘 보고)·웹훅(입금통보·결제 상태 변경) 분기는 컨트롤러가 브리지(PersonalPaymentLookup)로 모듈에 넘긴다.
+  현금영수증 발급·취소 필터는 주문과 같은 본문을 쓴다. 결제창 JS 는 payment_context=personal_payment 면 return_url 로 복귀한다.
+
+axes:
+  case: [card, bank, vbank, phone, success_callback, fail_callback_cancelled, fail_callback_rejected, close_report, deposit_confirmed, deposit_unconfirmed, payment_status_vbank_done, payment_status_card_or_not_done, cash_receipt_issue, cash_receipt_cancel, cash_receipt_other_provider]
+
+effects:
+  - pp_listener_subscribes_filters
+  - pp_approval_guards_before_confirm
+  - pp_approval_paid_or_waiting_deposit
+  - pp_refund_amount_and_idempotency
+  - pp_close_vbank_and_partial_cancel_rule
+  - pp_partial_cancel_matches_order_rule
+  - pp_approval_carries_pg_issued_cash_receipt
+  - pp_success_callback_routes_to_personal_payment_callback
+  - pp_fail_callback_closes_attempt_via_bridge
+  - pp_close_report_closes_attempt_via_bridge
+  - pp_vbank_deposit_webhook_records_deposit
+  - pp_vbank_deposit_webhook_ignores_unconfirmed_deposit
+  - pp_payment_status_webhook_records_vbank_deposit
+  - pp_payment_status_webhook_skips_non_vbank_or_not_done
+  - pp_cash_receipt_issue_uses_shared_issue_body
+  - pp_cash_receipt_cancel_uses_shared_cancel_body
+  - pp_cash_receipt_other_provider_passes_through
+  - pp_cash_receipt_filters_subscribed
+
+test_files:
+  - plugins/_bundled/sirsoft-tosspayments/tests/Unit/Listeners/PersonalPaymentListenerTest.php
+  - plugins/_bundled/sirsoft-tosspayments/tests/Feature/Controllers/PersonalPaymentCallbackTest.php
+  - plugins/_bundled/sirsoft-tosspayments/tests/Feature/Controllers/PersonalPaymentVbankWebhookTest.php
+  - plugins/_bundled/sirsoft-tosspayments/tests/Feature/PersonalPaymentCashReceiptTest.php

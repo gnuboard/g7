@@ -280,9 +280,11 @@ describe('관리자 반응 관리 — 목록 표', () => {
         expect(rowActions.map((a: any) => a.id)).toEqual(['go_to_post', 'go_to_member', 'delete']);
         expect(rowActions.find((a: any) => a.id === 'delete')?.disabledField).toBe('abilities.can_delete');
 
-        const handler = actionForEvent(grid, 'onRowAction');
+        // 회원 상세는 항목 자체가 새 창 링크라 갈래가 없다(이름 메뉴와 같다 — 목록 조건을 잃지 않는다)
+        const member = rowActions.find((a: any) => a.id === 'go_to_member');
 
-        expect(JSON.stringify(handler)).toContain('go_to_member');
+        expect(member).toMatchObject({ target: '_blank', disabledField: 'member.uuid' });
+        expect(Object.keys(actionForEvent(grid, 'onRowAction').cases)).toEqual(['go_to_post', 'delete']);
     });
 
     // @scenario case=row_go_to_post_disabled_when_board_deleted

@@ -123,6 +123,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       <Div className="flex justify-end gap-3 mt-6">
         {/* 취소 버튼 */}
         <Button
+          // 폼 안에서 띄운 창(첨부 삭제 확인 등)의 단추가 그 폼을 제출하지 않게 한다
+          type="button"
           onClick={handleCancel}
           disabled={isLoading}
           className="px-4 py-2 btn-secondary rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
@@ -132,6 +134,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
         {/* 확인 버튼 */}
         <Button
+          type="button"
           onClick={handleConfirm}
           disabled={isLoading}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed ${confirmVariantClassMap[confirmButtonVariant]}`}

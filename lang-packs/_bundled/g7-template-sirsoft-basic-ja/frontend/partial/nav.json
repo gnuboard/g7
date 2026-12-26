@@ -14,5 +14,7 @@
   "cart_with_count": "カート（商品 {{count}} 点）",
   "close_menu": "メニューを閉じる",
   "reviews": "レビュー",
-  "coupons": "クーポン"
+  "coupons": "クーポン",
+  "exhibitions": "特集",
+  "time_sales": "タイムセール"
 }

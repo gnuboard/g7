@@ -53,6 +53,7 @@ use App\Support\TrustedHosts;
 use App\Support\UmaskHelper;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -180,7 +181,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // 로그인 인계 묶음 쿠키(`g7_login_bind`)와 외부 인증 확장의 묶음 쿠키(`g7_sso_bind`)도 암호화하지 않는다 —
         // web 라우트(외부 인증 콜백)가 굽고 api 라우트(인계 교환·동의 완료)가 읽는다. 암호화하면 api 쪽이 암호문을
         // 읽어 늘 불일치가 된다. 값은 sha256 대조용 난수라 평문이어도 잃는 것이 없다.
-        $middleware->encryptCookies(except: ['g7_analytics_optout', 'g7_vid', 'g7_login_bind', 'g7_sso_bind']);
+        // 레이아웃 미리보기 허가 쿠키(`g7_template_preview`, Q16)도 같다 — 미리보기 셸(web)이 굽고 템플릿 자원 API(api)가 읽는다.
+        // 값은 미리보기 주소에 이미 있는 만료 있는 토큰 그대로다.
+        $middleware->encryptCookies(except: ['g7_analytics_optout', 'g7_vid', 'g7_login_bind', 'g7_sso_bind', 'g7_template_preview']);
 
         // 토큰 만료 시간 슬라이딩 갱신 미들웨어 (API 요청 시 토큰 만료 시간 자동 연장)
         $middleware->appendToGroup('api', [
@@ -383,6 +386,11 @@ $app = Application::configure(basePath: dirname(__DIR__))
             if ($request->expectsJson() || $request->is('api/*')) {
                 $status = $e->getStatusCode();
                 $message = $e->getMessage();
+
+                // 라우트 모델 바인딩·findOrFail 의 기본 문구는 내부 모델 클래스 이름을 담는다 — 화면이 그대로 보여 주므로 번역 안내로 바꾼다
+                if ($e->getPrevious() instanceof ModelNotFoundException && str_starts_with($message, 'No query results for model')) {
+                    $message = __('common.not_found');
+                }
 
                 if ($message === '') {
                     $message = trans()->has("errors.{$status}.message")

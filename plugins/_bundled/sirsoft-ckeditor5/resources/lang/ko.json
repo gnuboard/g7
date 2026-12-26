@@ -21,7 +21,6 @@
             "reference_notice": "참조 상태는 게시글·페이지·상품 설명 등 등록된 콘텐츠를 훑어 판정합니다. 참조 소스를 등록하지 않은 외부 확장의 콘텐츠에만 쓰인 이미지는 「미참조」로 보일 수 있으므로 삭제 전에 확인하세요.",
             "scan_limited_notice": "참조 상태 필터는 최근 {{count}}건을 기준으로 판정합니다. 그보다 오래된 이미지는 이 목록에 표시되지 않습니다.",
             "empty": "업로드된 이미지가 없습니다.",
-            "real_name_sub": "실명 {{name}}",
             "col": {
                 "thumbnail": "미리보기",
                 "original_name": "원본 파일명",
@@ -41,8 +40,7 @@
                 "referenced_only": "참조됨만",
                 "unreferenced_only": "미참조만",
                 "date_from": "시작일",
-                "date_to": "종료일",
-                "clear": "필터 초기화"
+                "date_to": "종료일"
             },
             "delete": {
                 "button": "삭제",
@@ -57,6 +55,15 @@
                 "confirm_title": "선택한 이미지를 삭제할까요?",
                 "confirm_message": "선택한 {{count}}건의 파일과 기록이 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
             }
+        },
+        "list_tools": {
+            "total_count": "총 {{count}}건",
+            "per_page": "{{count}}개",
+            "view_member": "회원정보 보기",
+            "search_member": "이 회원으로 검색",
+            "member_filter_notice": "회원 한 명의 기록만 표시 중입니다.",
+            "member_filter_clear": "회원 필터 해제",
+            "real_name": "실명 {{name}}"
         }
     },
     "settings": {
@@ -101,7 +108,7 @@
             },
             "editor_height": {
                 "label": "에디터 높이 (px)",
-                "hint": "에디터의 최소 높이를 픽셀 단위로 설정합니다. (200 ~ 2000 px)"
+                "hint": "에디터의 최소 높이를 픽셀 단위로 설정합니다. (100 ~ 2000 px)"
             }
         },
         "guide": {

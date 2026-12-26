@@ -462,7 +462,8 @@ class NotificationTemplateService
                 foreach ($definition->variables ?? [] as $var) {
                     $key = $var['key'] ?? '';
                     if ($key !== '') {
-                        $description = $var['description'] ?? $key;
+                        // 설명은 선언에 한국어로만 있다 — 편집 창의 변수 목록과 같은 문구를 미리보는 언어로 찾는다
+                        $description = $definition->variableDescription($key, $var['description'] ?? $key, $locale);
                         $replacements['{'.$key.'}'] = '['.$description.']';
                     }
                 }

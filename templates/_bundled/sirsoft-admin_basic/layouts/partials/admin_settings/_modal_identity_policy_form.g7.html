@@ -199,7 +199,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button type="button" disabled="{{_global.identity_policy_form_modal?.isSaving}}" class="flex-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 dark:bg-indigo-500 hover:bg-indigo-700 dark:hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg">
+      <button :lockRepeatClick="true" type="button" disabled="{{_global.identity_policy_form_modal?.isSaving}}" class="flex-center gap-2 px-4 py-2 text-sm font-medium bg-indigo-600 dark:bg-indigo-500 hover:bg-indigo-700 dark:hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg">
         <on type="click">
           <!-- 저장 — 등록/수정에 따라 주소와 메서드가 함께 갈린다.
                숫자 칸들은 보내기 직전에 한 번 더 숫자로 바꾼다(입력 때 놓친 경로가 있어도 막힌다).

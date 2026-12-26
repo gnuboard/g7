@@ -89,8 +89,9 @@
                     ],
                     "props": {
                         "placeholder": "$t:sirsoft-ecommerce.admin.product_notice_template.list.search_placeholder",
-                        "value": "{{query.search || ''}}",
-                        "className": "ecommerce:w-full"
+                        "value": "{{raw:query.search || ''}}",
+                        "className": "ecommerce:w-full",
+                        "showButton": true
                     }
                 }
             ]
@@ -335,7 +336,7 @@
                                                 "mergeQuery": true,
                                                 "className": "ecommerce-text-primary ecommerce:text-sm ecommerce:font-medium ecommerce:hover:underline"
                                             },
-                                            "text": "{{$localized(template.name)}}"
+                                            "text": "{{raw:$localized(template.name)}}"
                                         },
                                         {
                                             "type": "basic",

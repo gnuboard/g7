@@ -164,7 +164,7 @@
     "date_display_format": "Date Display Format",
     "date_display_format_hint": "Choose how dates are displayed in post and comment lists. Applied immediately across all boards on the user-facing pages.",
     "clear_cache": "Clear Cache",
-    "clear_cache_description": "Clear all board-related caches",
+    "clear_cache_description": "Clears the board list and aggregate caches (post counts, recent and popular posts). View-count duplicate records are kept, so views are not counted again.",
     "clear_cache_success": "Cache has been cleared.",
     "clear_cache_error": "Failed to clear cache.",
     "descriptions": {
@@ -202,9 +202,9 @@
       "link_count": "How many links a post can have on new boards ({{min}} to {{max}})",
       "show_download_count": "When ON, new boards show attachment download counts on the post page.",
       "use_file_description": "When ON, writers on new boards can describe each attachment.",
-      "new_secret_visibility": "Inherited by new boards. \"Show title\" shows a lock and the title while hiding the content preview. \"Hide from list\" removes the row even for its own author, so the list count is the same for everyone.",
+      "new_secret_visibility": "Default inherited by new boards. It applies to both new posts and the home recent posts. \"Show title\" shows only the lock icon and title and hides the body preview. \"Leave out of the list\" removes the row even for the author so that everyone sees the same number of items.",
       "new_retention_days": "How far back the new posts list reaches. 0 keeps rows forever and the prune schedule deletes nothing. This is not per board — the list mixes several boards on one screen, so differing windows would make \"why is yesterday missing?\" unanswerable.",
-      "use_rss": "Inherited by new boards. Boards that guests cannot read do not serve a feed even when this is on.",
+      "use_rss": "Inherited by new boards. Boards whose post list guests cannot view do not serve a feed even when this is on.",
       "rss_include_content": "Inherited by new boards. When off, the feed carries only titles and links.",
       "rss_item_count": "Inherited by new boards (1-100).",
       "rss_content_length": "Default inherited by new boards. 0 carries the full text (0–5000).",
@@ -215,6 +215,7 @@
       "use_ip_view": "When off, the IP stays visible to board managers only, as it is today.",
       "ip_view_mask_octets": "Regular visitors see something like 203.0.*.*.",
       "ip_view_targets": "Choose per board whether posts, replies and comments show the IP.",
+      "show_relocation_history": "When on, visitors see where a post came from, when, and by whom on posts that were moved or copied. Board managers always see it.",
       "use_search": "When off, the board drops out of site search results and the board picker. Search inside the board keeps working.",
       "allow_post_template_choice": "The default template is still prefilled when off. Administrators can always pick one.",
       "use_list_view": "Shows the board list below the post, as many rows as the per-page count.",
@@ -242,6 +243,7 @@
     "use_ip_view": "Show Author IP",
     "ip_view_mask_octets": "Masked IP Octets",
     "ip_view_targets": "IP Display Targets",
+    "show_relocation_history": "Show Move/Copy History",
     "use_search": "Include in Site Search",
     "allow_post_template_choice": "Allow Members to Pick a Template",
     "use_list_view": "Show Post List Below Post View",
@@ -329,27 +331,7 @@
     "header_user": "User",
     "header_guest": "Guest",
     "select_permissions": "Select permissions",
-    "select_roles": "Select roles",
-    "permissions": {
-      "admin.posts.read": "View Posts",
-      "admin.posts.write": "Create/Edit/Delete Posts",
-      "admin.posts.read-secret": "View Secret Posts",
-      "admin.comments.read": "View Comments",
-      "admin.comments.write": "Create/Edit/Delete Comments",
-      "admin.attachments.upload": "Upload/Delete Files",
-      "admin.attachments.download": "Download Files",
-      "admin.manage": "Manage Board",
-      "posts.read": "View Posts",
-      "posts.write": "Create/Edit/Delete Posts",
-      "posts.read-secret": "View Secret Posts",
-      "posts.write-notice": "Create Notice Posts",
-      "comments.read": "View Comments",
-      "comments.write": "Create/Edit/Delete Comments",
-      "attachments.upload": "Upload/Delete Files",
-      "attachments.download": "Download Files",
-      "manager": "Manage Board",
-      "posts.write-link": "Add Links"
-    }
+    "select_roles": "Select roles"
   },
   "notification_channels": {
     "channel_mail": "Email",
@@ -422,13 +404,20 @@
       "use_ip_view": "Show Author IP",
       "ip_view_mask_octets": "Masked IP Octets",
       "ip_view_targets": "IP Display Targets",
+      "show_relocation_history": "Show Move/Copy History",
       "use_search": "Include in Site Search",
       "allow_post_template_choice": "Allow Members to Pick a Template",
       "use_list_view": "Show Post List Below Post View",
       "reply_order": "Reply Order",
       "comment_lock_modify_count": "Comment Count Edit Lock",
       "comment_lock_delete_count": "Comment Count Delete Lock"
-    }
+    },
+    "apply_groups": "Apply to boards in selected groups",
+    "select_groups_placeholder": "Select groups",
+    "group_targets": "{{count}} targets: {{names}}",
+    "group_targets_one": "{{count}} target: {{names}}",
+    "scope_skip_notice": "Boards outside your permission scope are skipped (group admins only reach their own group boards).",
+    "no_groups_selected": "Select the groups to apply to."
   },
   "bulk_apply_modal": {
     "title": "Confirm Bulk Apply",
@@ -453,7 +442,11 @@
     "aborted_message": "An error occurred while updating permissions for {{board}}, so all changes have been cancelled.",
     "aborted_message_suffix": ": an error occurred while updating its permissions, so all changes have been cancelled.",
     "aborted_message_generic": "An error occurred during bulk apply, so all changes have been cancelled.",
-    "aborted_toast": "Bulk apply failed, so all changes have been cancelled."
+    "aborted_toast": "Bulk apply failed, so all changes have been cancelled.",
+    "skipped_copying": "{{count}} boards were skipped because posts are still being copied into them.",
+    "skipped_copying_one": "{{count}} board was skipped because posts are still being copied into it.",
+    "skipped_scope": "{{count}} boards were skipped because they are outside your permission scope.",
+    "skipped_scope_one": "{{count}} board was skipped because it is outside your permission scope."
   },
   "seo": {
     "meta_settings": {
@@ -470,6 +463,10 @@
     "board_page": {
       "title": "Board Posts Page",
       "title_placeholder": "{board_name}"
+    },
+    "board_group_page": {
+      "title": "Board Group Main Page",
+      "title_placeholder": "{group_name}"
     },
     "post_page": {
       "title": "Post Detail Page",
@@ -715,6 +712,7 @@
     "reason_last_manager": "Would leave no manager",
     "reason_scope": "Outside your scope",
     "reason_not_grantable": "Cannot grant this role (insufficient permission)",
+    "reason_copying": "Posts are still being copied",
     "reason_role_missing": "Board role record missing (data damaged)",
     "no_permission": "You need permission to edit boards to assign managers or staff in bulk.",
     "load_failed": "Could not load the board list, so bulk assignment is unavailable. Please reopen this page shortly.",

@@ -8,7 +8,7 @@
            묶음 기준 폭은 10rem(basis-40) — 8rem 이면 320px 에서도 시각이 같은 줄에 남아 제목이 4~5자(79px)만 보였다(7.1.1). 360px 이상은 한 줄 그대로다. -->
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1 basis-40">
-          <span class="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded text-xs min-w-0 truncate max-w-32">{{post.board_name}}</span>
+          <span class="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded text-xs min-w-0 truncate max-w-32">{{raw:post.board_name}}</span>
           <a href="/board/{{post.board_slug}}/{{post.id}}" class="inline-block text-center justify-start font-medium text-gray-900 dark:text-white min-w-12 truncate flex-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors cursor-pointer">
             <on type="click">
               <navigate/>
@@ -27,8 +27,8 @@
       <div class="flex items-center justify-between gap-2">
         <!-- 작성자 (Avatar + UserInfo) -->
         <div class="flex items-center gap-2 min-w-0">
-          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post.author}}" size="xs"/>
-          <user-info data-type="composite" author="{{post.author}}" :showDropdown="true" class="text-sm"/>
+          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post.author}}" size="xs"/>
+          <user-info data-type="composite" author="{{raw:post.author}}" :showDropdown="true" class="text-sm"/>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <span class="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-0.5 rounded text-xs flex items-center gap-1">

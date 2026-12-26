@@ -4,6 +4,9 @@ return [
     // 액션 라벨 (마지막 세그먼트 기준).
     // ActivityLog::getActionLabelAttribute 가 모듈 origin 라벨을 자체 lang 에서 우선 조회.
     'action' => [
+        'access_change' => '접근 명단 변경',
+        'admins_change' => '그룹 관리자 변경',
+        'group_change' => '소속 그룹 변경',
         'reorder' => '순서 변경',
         'add' => '반응 등록',
         'add_to_menu' => '메뉴 추가',
@@ -14,10 +17,13 @@ return [
         'bulk_apply_aborted' => '일괄 적용 중단',
         'bulk_update_status' => '일괄 상태 변경',
         'cancel' => '취소',
+        'copy' => '복사',
+        'copy_failed' => '복사 실패',
         'create' => '생성',
         'delete' => '삭제',
         'delete_content' => '콘텐츠 삭제',
         'download' => '다운로드',
+        'move' => '이동',
         'remove' => '반응 취소',
         'remove_from_menu' => '메뉴 제거',
         'restore' => '복원',
@@ -30,6 +36,12 @@ return [
     ],
 
     'description' => [
+        'board_group_create' => '게시판 그룹 생성 (:group_name)',
+        'board_group_update' => '게시판 그룹 수정 (:group_name)',
+        'board_group_delete' => '게시판 그룹 삭제 (:group_name)',
+        'board_group_access_change' => '게시판 그룹 접근 명단 변경 (:group_name)',
+        'board_group_admins_change' => '게시판 그룹 관리자 변경 (:group_name)',
+        'board_group_change' => '게시판 소속 그룹 변경 (:board_name: :from → :to)',
         // 게시판 관리 (Admin)
         'board_index' => '게시판 목록 조회',
         'board_show' => '게시판 상세 조회 (:board_name)',
@@ -37,6 +49,9 @@ return [
         'board_update' => '게시판 수정 (:board_name)',
         'board_delete' => '게시판 삭제 (:board_name)',
         'board_copy' => '게시판 복사 (:board_name)',
+        'board_copy_settings' => '게시판 복사 (:source_name → :board_name, 설정만)',
+        'board_copy_with_posts' => '게시판 복사 (:source_name → :board_name, 글 :posts건)',
+        'board_copy_failed' => '게시판 글 포함 복사 실패 (:board_name, 사유: :reason)',
         'board_add_to_menu' => '게시판 메뉴 추가 (:board_name)',
         'board_remove_from_menu' => '게시판 메뉴 제거 (:board_name)',
         'board_reorder' => '게시판 순서 변경 (:count개)',
@@ -54,6 +69,8 @@ return [
         'post_delete' => '게시물 삭제 (게시판: :board_name, ID: :post_id)',
         'post_blind' => '게시물 블라인드 (게시판: :board_name, ID: :post_id)',
         'post_restore' => '게시물 복원 (게시판: :board_name, ID: :post_id)',
+        'post_move' => '게시물 이동 (:board_name → :target_board_name, ID: :post_id)',
+        'post_copy' => '게시물 복사 (:board_name → :target_board_name, ID: :post_id)',
 
         // 댓글
         'comment_create' => '댓글 작성 (게시판: :board_name, 게시물: :post_id)',
@@ -97,12 +114,17 @@ return [
 
     // ChangeDetector 필드 라벨
     'fields' => [
+        // BoardGroup (1.3.3)
+        'use_access_restriction' => '접근 제한',
+        'display_order' => '순서',
+        'board_group_id' => '소속 그룹',
         // Board
         'name' => '게시판명',
         'is_active' => '활성 여부',
         'per_page' => '페이지당 게시물 수',
         'per_page_mobile' => '모바일 페이지당 게시물 수',
         'order_by' => '정렬 기준',
+        'order_field_key' => '정렬 기준 항목',
         'order_direction' => '정렬 방향',
         'type' => '게시판 유형',
         'show_view_count' => '조회수 표시',
@@ -137,6 +159,7 @@ return [
         'use_signature' => '글쓴이 서명 표시',
         'use_ip_view' => '글쓴이 IP 표시',
         'ip_view_mask_octets' => 'IP 가릴 자리 수',
+        'show_relocation_history' => '이동·복사 기록 표시',
         'use_search' => '통합검색 포함',
         'allow_post_template_choice' => '회원 양식 선택 허용',
 

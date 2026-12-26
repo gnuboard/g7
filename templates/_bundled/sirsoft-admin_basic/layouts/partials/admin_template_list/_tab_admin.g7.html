@@ -63,7 +63,7 @@
         <label data-ref="tpl_admin_include_hidden_toggle" data-if="{{current_user?.data?.is_super === true}}" class="flex-center gap-2 text-body cursor-pointer select-none">
           <input type="checkbox" checked="{{query.include_hidden === '1'}}" class="w-4 h-4 rounded text-blue-600 dark:text-blue-400 dark:focus:ring-blue-400">
             <on type="change">
-              <!-- 숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다 -->
+              <!-- audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 갤러리·목록 보기처럼 숨긴 확장까지 펼쳐 볼지 정하는 최고관리자 전용 보기 스위치라 켜는 즉시 바뀐다 — 숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다 -->
               <navigate path="/admin/templates/admin" :mergeQuery="true">
                 <query include_hidden="{{$event.target.checked ? '1' : undefined}}" :page="1"/>
               </navigate>
@@ -72,9 +72,9 @@
           <span>$t:admin.templates.include_hidden</span>
         </label>
         <!-- 너비는 이 래퍼가 맡는다 — SearchBar 는 받은 class 를 안쪽 input 에만 걸고 바깥 div 는 내용 폭이라, 한 줄 flex 툴바에서 늘어나지 않는다. 모바일은 전폭으로 다음 줄에 내려간다. -->
-        <div data-ref="search_bar_box" class="w-64">
+        <div data-ref="search_bar_box" class="w-80">
           <responsive on="portable" class="w-full"/>
-          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.templates.search_placeholder" value="{{_local.searchQuery || ''}}" class="w-full">
+          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.templates.search_placeholder" value="{{raw:_local.searchQuery || ''}}" class="w-full" :showButton="true">
             <on type="change">
               <set-state searchQuery="{{$event.target.value}}"/>
             </on>
@@ -128,7 +128,7 @@
           : (p.status === 'active' ? { label: '$t:admin.templates.actions.edit_code', icon: 'code', href: '/admin/templates/' + p.identifier + '/edit', disabled: p.abilities?.can_edit_layouts !== true } : null),
         primaryAction: p.status === 'uninstalled'
           ? { label: '$t:admin.templates.actions.install', icon: 'download', variant: 'solid', disabled: _global.appConfig?.runtime_role === 'stage' || p.abilities?.can_install !== true || p.core_compatible === false, title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined }
-          : (p.status === 'active' ? { label: '$t:admin.templates.actions.edit_layout_visual', icon: 'edit', variant: 'solid', disabled: p.abilities?.can_edit_layouts !== true, href: '/admin/layout-editor/' + p.identifier, target: '_blank' } : null),
+          : (['active', 'inactive'].includes(p.status) ? { label: '$t:admin.templates.actions.edit_layout_visual', icon: 'edit', variant: 'solid', disabled: p.abilities?.can_edit_layouts !== true, href: '/admin/layout-editor/' + p.identifier, target: '_blank' } : null),
         actions: [
           { id: 'view_detail', label: '$t:admin.templates.actions.view_detail', iconName: 'info-circle' },
           { id: 'reinstall', label: '$t:admin.extension_update.reinstall', iconName: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage' || p.status === 'uninstalled' || !!p.update_available || ['installing', 'uninstalling', 'updating'].includes(p.status) || p.abilities?.can_install !== true },
@@ -291,7 +291,7 @@
     </div>
     <div data-ref="info_message" class="alert-info">
       <div class="flex-start gap-3">
-        <icon name="info-circle" class="text-xl text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+        <icon name="info-circle" class="text-xl text-blue-600 dark:text-blue-400 flex-shrink-0"/>
         <div>
           <p class="font-medium text-blue-900 dark:text-blue-100">$t:admin.templates.info.title</p>
           <p class="mt-1 text-info-soft">$t:admin.templates.info.description</p>

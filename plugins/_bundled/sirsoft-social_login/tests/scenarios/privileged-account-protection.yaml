@@ -1,0 +1,46 @@
+feature: 관리자 계정과 연결된 소셜 로그인 보호
+
+description: |
+  관리자 계정은 이메일이 같다는 이유로 자동 연결되지 않고, 2단계 인증을 건너뛰지 않으며, 연결된 제공자의 신원 칸과 정책 세 칸은 최고관리자만 바꾼다.
+
+axes:
+  case:
+    - privileged_account_never_auto_linked
+    - privileged_two_factor_not_skippable
+    - super_admin_without_role_blocked
+    - policy_change_refused_for_non_super
+    - identity_change_refused_when_admin_linked
+    - identity_editable_without_admin_link
+    - policy_super_only_fields_locked
+    - provider_identity_fields_locked
+    - provider_identity_notice_matches_locked_fields
+
+effects:
+  - privileged_account_never_auto_linked # 관리자 계정은 자동 연결하지 않음
+  - privileged_two_factor_not_skippable # 관리자는 2단계 인증을 건너뛰지 않음
+  - super_admin_without_role_blocked # 역할 없는 최고관리자도 관리자
+  - policy_change_refused_for_non_super # 정책 세 칸은 최고관리자만
+  - policy_save_request_status # 저장 요청의 422·200
+  - same_value_resubmit_passes # 같은 값을 다시 보내면 통과
+  - other_fields_editable # 다른 칸은 그대로
+  - super_can_change_policy # 최고관리자는 바꿈
+  - identity_change_refused_when_admin_linked # 신원 칸 변경 거절
+  - refused_update_changes_nothing # 거절하면 저장된 것이 없음
+  - other_fields_editable_when_locked # 잠겨도 라벨·순서는 바꿈
+  - locked_provider_reorder_and_blank_secret_pass # 순서 바꾸기와 빈 비밀값 재저장은 통과
+  - identity_locked_exposed # 잠김 여부를 응답에 실음
+  - identity_editable_without_admin_link # 관리자 연결이 없으면 그대로
+  - super_edits_locked_identity # 최고관리자는 신원 칸을 바꿈
+  - super_link_locks_identity # 최고관리자 연결도 잠금 대상
+  - policy_super_only_fields_locked # 화면의 정책 세 칸 잠금
+  - policy_super_only_notice_lists_fields # 정책 안내가 칸 이름을 적음
+  - provider_identity_fields_locked # 화면의 신원 칸 잠금
+  - provider_other_fields_stay_editable # 나머지 칸은 열려 있음
+  - provider_identity_notice_matches_locked_fields # 안내가 실제 칸과 같음
+
+test_files:
+  - plugins/_bundled/sirsoft-social_login/tests/Feature/Signup/LinkExistingTest.php
+  - plugins/_bundled/sirsoft-social_login/tests/Feature/Login/SocialLoginServiceTest.php
+  - plugins/_bundled/sirsoft-social_login/tests/Feature/Listeners/SettingsValidationTest.php
+  - plugins/_bundled/sirsoft-social_login/tests/Feature/Admin/ProviderControllerTest.php
+  - plugins/_bundled/sirsoft-social_login/resources/js/__tests__/layouts/admin.test.ts

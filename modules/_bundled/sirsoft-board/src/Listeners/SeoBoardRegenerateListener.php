@@ -59,6 +59,9 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'method' => 'onPostChange',
                 'priority' => 20,
             ],
+            // 글 이동·복사(after_move·after_copy)는 구독하지 않는다 — 한 요청이 100개까지 다루는데 화면 하나를 언어 수만큼
+            // 그리는 데 십여 초가 걸려, 대기열 없이(sync) 도는 사이트에서 요청이 끊긴다. 옛·새 주소의 캐시는
+            // SeoBoardCacheListener 가 지우고 새 화면은 다음 봇 방문이 그린다
             'sirsoft-board.board.after_update' => [
                 'method' => 'onBoardUpdate',
                 'priority' => 20,
@@ -72,6 +75,11 @@ class SeoBoardRegenerateListener implements HookListenerInterface
             // 게시판 수정 화면·일괄 적용이 글 읽기 권한의 역할을 바꿨을 때 — 코어 역할 관리 경로와 같은 처리를 한다.
             'sirsoft-board.permissions.read_roles_changed' => [
                 'method' => 'onBoardReadRolesChanged',
+                'priority' => 20,
+            ],
+            // 글 포함 복사(1.3.3)가 끝나면 복사본 게시판의 글 색인을 한 번에 맞추고 사이트맵을 한 번 다시 만든다(S16)
+            'sirsoft-board.board.after_copy' => [
+                'method' => 'onBoardCopied',
                 'priority' => 20,
             ],
         ];
@@ -100,6 +108,13 @@ class SeoBoardRegenerateListener implements HookListenerInterface
         $slug = $args[1] ?? null;
 
         if (! $post || ! isset($post->id) || ! $slug) {
+            return;
+        }
+
+        // 큐가 sync 면 이 메서드는 글을 저장한 요청 안에서 돈다. 화면 하나를 언어 수만큼 그리는 데 글마다
+        // 20초 남짓 걸려(언어 3개 실측) 글쓰기·일괄 블라인드가 그만큼 멈췄다(2건 블라인드 65초). 낡은 캐시는
+        // SeoBoardCacheListener 가 이미 지웠으므로 미리 그리지 않고 다음 봇 방문이 그리게 둔다(글 이동·복사와 같다)
+        if (config('queue.default') === 'sync') {
             return;
         }
 
@@ -197,7 +212,8 @@ class SeoBoardRegenerateListener implements HookListenerInterface
         $slugs = [];
 
         foreach ($changed as $identifier) {
-            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+            // 글 주소는 글 읽기, 게시판 주소는 목록 보기로 판정한다(1.3.3) — 둘 중 하나가 바뀌어도 다시 본다(결함 ⑫)
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.(?:read|list)$/', (string) $identifier, $matches) === 1) {
                 $slugs[$matches[1]] = true;
             }
         }
@@ -267,6 +283,21 @@ class SeoBoardRegenerateListener implements HookListenerInterface
                 'board_id' => $board->id,
             ]);
         }
+    }
+
+    /**
+     * 글 포함 복사가 끝난 복사본 게시판의 글 색인을 맞춥니다 (1.3.3 S16 — 묶음마다가 아니라 끝에 한 번).
+     *
+     * @param  mixed  ...$args  훅 인자 (원본 게시판, 복사본 게시판, 복사 범위, 복사한 수)
+     * @return void 반환값 없음
+     */
+    public function onBoardCopied(...$args): void
+    {
+        if (($args[2] ?? null) !== 'with_posts') {
+            return;
+        }
+
+        $this->onBoardReadRolesChanged($args[1] ?? null);
     }
 
     /**

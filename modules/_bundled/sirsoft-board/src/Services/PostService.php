@@ -23,22 +23,28 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Enums\BoardOrderBy;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\ReplyDeletePolicy;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Exceptions\DeletedContentBlindException;
 use Modules\Sirsoft\Board\Exceptions\PostHasRepliesException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardManageScope;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
+use Modules\Sirsoft\Board\Support\PostBodyHtml;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
@@ -157,7 +163,7 @@ class PostService
      *
      * 각 하위 데이터는 자기 리포지토리가 지우고 순서만 여기서 정한다(글 리포지토리가 다른 모델에 쓰지 않는다, 계층 규정).
      * 첨부 파일 본문과 본문 미디어 행은 호출자가 먼저 AttachmentService::purgeByPostIds·purgeContentMediaByPostIds 로
-     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 댓글 → 글 순서, 한 트랜잭션.
+     * 정리한다 — 여기서는 남은 첨부 행만 지운다. 반응(글·댓글) → 스크랩 → 링크 → 첨부 행 → 이동·복사 기록 → 항목 값 → 댓글 → 글 순서, 한 트랜잭션.
      *
      * @param  int  $boardId  게시판 ID (다른 게시판의 같은 ID 는 지우지 않는다)
      * @param  array<int, int>  $postIds  원글과 자손 답글 ID 목록 (PostRepository::collectWithRepliesIds 결과)
@@ -177,6 +183,10 @@ class PostService
             $this->postScrapRepository->deleteByPostIds($postIds);
             $this->postLinkRepository->deleteByPostIds($postIds);
             $this->attachmentRepository->forceDeleteRowsByPostIds($boardId, $postIds);
+            app(PostRelocationRepositoryInterface::class)->deleteByPostIds($postIds);
+            // 글과 댓글에 딸린 항목 값(글 추가 항목, 비회원 작성자 항목) — 값 테이블은 소유자 ID 로만 찾을 수 있어 행을 지우기 전에 파기한다
+            app(PostFields::class)->purgeMany($postIds);
+            app(GuestAuthorFields::class)->purgeMany(GuestAuthorFields::OWNER_COMMENT, $commentIds);
             $this->commentRepository->forceDeleteByPostIds($boardId, $postIds);
 
             return $this->postRepository->forceDeleteRowsByIds($boardId, $postIds);
@@ -184,26 +194,45 @@ class PostService
     }
 
     /**
-     * 사용자 목록 검색 필터에 비밀글 본문 매칭을 볼 수 있는 사람을 싣습니다.
+     * 목록 검색 필터에 검색어가 본문으로 걸려도 되는 범위를 싣습니다.
      *
-     * 남의 비밀글은 제목으로만 걸리고 본문까지는 내 비밀글만 걸린다 — 게시판 전체 범위의 비밀글 열람·관리 권한자는 지금처럼.
-     * 관리자 목록·검색어 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
+     * 남의 비밀글·블라인드 글·삭제된 글은 제목으로만 걸리고, 본문으로는 내 글과 상세에서 그 본문을 볼 수 있는 권한자만 걸린다.
+     * 관리자 목록도 같다 — 글 조회 권한만 가진 관리자가 본문 검색으로 비밀글 내용을 맞혀 볼 수 있었다(KVE-2026-3719).
+     * 글 추가 항목순 정렬도 같은 범위를 쓴다 — 볼 수 없는 글은 값 없는 글로 놓인다.
+     * 검색어도 항목 정렬도 없는 목록은 그대로 둔다. 목록과 총 건수가 같은 조건을 써야 페이지 수가 맞는다.
      *
      * @param  array<string, mixed>  $filters  필터
      * @param  string  $slug  게시판 슬러그
      * @param  string  $context  user | admin
      * @return array<string, mixed> 필터
      */
-    private function withSecretSearchViewer(array $filters, string $slug, string $context): array
+    private function withBodySearchScope(array $filters, string $slug, string $context): array
     {
-        if ($context !== 'user' || empty($filters['search'])) {
+        if (empty($filters['search']) && empty($filters['order_field'])) {
             return $filters;
         }
 
-        $filters['secret_content_viewer'] = [
-            'user_id' => Auth::id(),
-            'board_wide' => app(PostContentGate::class)->canSearchAllSecretBodies($slug),
-        ];
+        $gate = app(PostContentGate::class);
+        $admin = $context === 'admin';
+        $bodyDenied = ! $admin && ! BoardReadGate::canSlug($slug, 'posts.read');
+
+        // 목록 행은 목록 보기 범위로 열리지만 본문 매칭은 글 읽기 범위 안의 글만이다 — 읽기 범위가 더 좁은 역할
+        // (목록=전체·읽기=본인 글만)이 남의 글을 본문 검색어로 찾아 본문을 추측하지 못하게 한다(S9·S3)
+        $readScope = null;
+        if (! $admin && ! $bodyDenied && Auth::check()) {
+            $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
+            $spec = BoardReadScope::resolve([$board], Auth::user(), 'posts.read');
+            $readScope = ($spec['self'] !== [] || $spec['role'] !== []) ? $spec : null;
+        }
+
+        $filters['body_search_scope'] = new PostBodySearchScope(
+            Auth::id(),
+            $gate->canSearchAllSecretBodies($slug, $admin),
+            $gate->canSearchAllBlindedBodies($slug, $admin),
+            $readScope,
+            // 사용자 목록은 목록 보기 권한으로 열린다(1.3.3) — 글 읽기 권한이 없으면 본문·추가 항목으로 찾거나 줄 세우지 못한다(S9)
+            bodyDenied: $bodyDenied,
+        );
 
         return $filters;
     }
@@ -238,12 +267,13 @@ class PostService
         }
 
         // 컨텍스트 기반 스코프 권한 식별자 설정
+        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.3)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
         $scopePermission = $context === 'admin'
             ? "sirsoft-board.{$slug}.admin.posts.read"
-            : "sirsoft-board.{$slug}.posts.read";
+            : "sirsoft-board.{$slug}.posts.list";
         $filters['scope_permission'] = $scopePermission;
 
-        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
         // 확장이 목록을 좁히는 조건(원글·공지·답글 줄). 건수(getTotalNormalPosts 의 count)와 같은 조건이어야 페이지 수가 맞는다
         $extensions = PostQueryExtensions::collect(['list', 'notice', 'reply'], [
@@ -280,12 +310,13 @@ class PostService
         $this->validateBoardExists($slug);
 
         // 컨텍스트 기반 스코프 권한 식별자 설정
+        // 사용자 목록은 목록 보기 권한(posts.list, 1.3.3)의 범위로 건다 — 행에 실리는 본문 계열 값은 리소스가 글 읽기로 다시 판정한다
         $scopePermission = $context === 'admin'
             ? "sirsoft-board.{$slug}.admin.posts.read"
-            : "sirsoft-board.{$slug}.posts.read";
+            : "sirsoft-board.{$slug}.posts.list";
         $filters['scope_permission'] = $scopePermission;
         // 목록과 같은 검색 조건이어야 페이지 수가 맞는다
-        $filters = $this->withSecretSearchViewer($filters, $slug, $context);
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
         $extensions = PostQueryExtensions::collect(['count', 'reply'], [
             'audience' => $context,
@@ -330,7 +361,7 @@ class PostService
         // 사람의 건수가 다른 사람의 전체 건수·페이지 수로 보였다(공개 #147). 확장 축(filter_list_cache_variant)이 끝에 붙는다.
         $scopePermission = $context === 'admin'
             ? "sirsoft-board.{$slug}.admin.posts.read"
-            : "sirsoft-board.{$slug}.posts.read";
+            : "sirsoft-board.{$slug}.posts.list";
         $scope = PermissionHelper::getEffectiveScope($scopePermission);
         $cacheKey = "board_normal_count_{$boardId}"
             .($withTrashed ? '_with_trashed' : '')
@@ -361,11 +392,12 @@ class PostService
      * @param  string  $slug  게시판 슬러그
      * @param  int  $id  게시글 ID
      * @param  string  $context  호출 컨텍스트 (admin/user — 권한 스코프 판정용)
+     * @param  bool  $checkScope  읽기 범위 검사 여부 (호출자가 범위를 이미 판정했으면 false)
      * @return Post 게시글 모델
      *
      * @throws ModelNotFoundException 게시판 또는 게시글을 찾을 수 없는 경우
      */
-    public function getPost(string $slug, int $id, string $context = 'admin'): Post
+    public function getPost(string $slug, int $id, string $context = 'admin', bool $checkScope = true): Post
     {
         // 게시판 존재성 검증
         $this->validateBoardExists($slug);
@@ -377,7 +409,7 @@ class PostService
             ? "sirsoft-board.{$slug}.admin.posts.read"
             : "sirsoft-board.{$slug}.posts.read";
 
-        if (! PermissionHelper::checkScopeAccess($post, $scopePermission)) {
+        if ($checkScope && ! PermissionHelper::checkScopeAccess($post, $scopePermission)) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
@@ -412,7 +444,9 @@ class PostService
 
         // 비회원 작성자 항목 값(이메일 등)은 글의 컬럼이 아니다 — 글을 만든 뒤 같은 트랜잭션에서 따로 저장한다
         $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
-        unset($data[GuestAuthorFields::BUNDLE]);
+        // 글 추가 항목 값도 같은 자리에서 떼어 낸다
+        $postFields = $data[PostFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE], $data[PostFields::BUNDLE]);
 
         // 실패하면 정리할 것은 이 요청이 이을 수 있던 임시 첨부뿐이다 — 트랜잭션 전에 고른다
         $rollbackIds = $this->attachmentService->filterLinkableAttachmentIds($attachmentIds, $slug, $tempKey);
@@ -423,6 +457,10 @@ class PostService
             if (! empty($data['parent_id'])) {
                 $parentPost = $this->postRepository->find($slug, (int) $data['parent_id']);
                 $data['depth'] = $parentPost ? ($parentPost->depth + 1) : 1;
+                // 원글이 옮겨지는 중이면 끝나기를 기다린다 — 옮겨졌으면 옛 게시판에 주인 없는 답변글을 남기지 않는다
+                if ($parentPost && $this->postRepository->lockedBoardId((int) $parentPost->id) !== (int) $board->id) {
+                    throw new ModelNotFoundException(__('sirsoft-board::messages.posts.error_404'));
+                }
             } else {
                 $data['depth'] = 0;
             }
@@ -439,11 +477,16 @@ class PostService
             // 본문 미디어 서명 주소를 정식 주소로 (편집기가 받은 서명 주소를 그대로 저장하지 않게)
             $data = $this->normalizeContentMedia($data, $slug);
 
+            // HTML 본문은 저장 정책으로 거른다(1.3.3, 결함 ⑧·D13) — 새로 저장·수정하는 html 글에만. 기존 글은 건드리지 않는다
+            $data = $this->sanitizeHtmlContent($data);
+
             // 게시글 생성
             $post = $this->postRepository->create($slug, $data);
 
             // 비회원 글이면 게시판이 켠 비회원 작성자 항목 값을 저장한다 (회원 글에는 저장하지 않는다)
             app(GuestAuthorFields::class)->store($post, $board, GuestAuthorFields::SURFACE_POST, $guestFields);
+            // 게시판이 정한 글 추가 항목 값 (회원, 비회원, 관리자 글 모두)
+            app(PostFields::class)->store($post, $board, $postFields, $tempKey);
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $post->id, $attachmentIds, $tempKey, $files, '생성');
@@ -521,6 +564,11 @@ class PostService
         unset($data['temp_key']);
         unset($data['attachment_ids']);
 
+        // 항목 값(비회원 작성자 항목, 글 추가 항목)은 글의 컬럼이 아니다 — 보내지 않은 항목의 저장값은 그대로 둔다
+        $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
+        $postFields = $data[PostFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE], $data[PostFields::BUNDLE]);
+
         // 실패하면 정리할 것은 이 요청이 이을 수 있던 임시 첨부뿐이다 — 이미 이 글에 연결된 첨부 번호(수정 화면이 함께
         // 보낸다)까지 지우면 수정 실패 한 번에 기존 첨부가 사라진다
         $rollbackIds = $this->attachmentService->filterLinkableAttachmentIds($attachmentIds, $slug, $tempKey);
@@ -541,8 +589,17 @@ class PostService
             // 본문 미디어 서명 주소를 정식 주소로
             $data = $this->normalizeContentMedia($data, $slug);
 
+            // HTML 본문은 저장 정책으로 거른다(1.3.3, 결함 ⑧·D13) — 모드를 보내지 않은 수정은 저장된 글의 모드를 따른다
+            $data = $this->sanitizeHtmlContent($data, $post->content_mode, (string) $post->content);
+
             // 게시글 수정
             $updatedPost = $this->postRepository->update($slug, $id, $data);
+
+            if ($guestFields !== null || $postFields !== null || $tempKey) {
+                $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
+                app(GuestAuthorFields::class)->store($updatedPost, $board, GuestAuthorFields::SURFACE_POST, $guestFields);
+                app(PostFields::class)->store($updatedPost, $board, $postFields, $tempKey);
+            }
 
             // 첨부파일 연결 처리
             $this->linkAttachments($slug, $updatedPost->id, $attachmentIds, $tempKey, [], '수정');
@@ -1227,18 +1284,26 @@ class PostService
             throw new ModelNotFoundException(__('sirsoft-board::messages.errors.board_not_found'));
         }
 
-        // 게시판 정렬 설정이 filters에 없으면 게시판 기본값 사용
-        if (empty($filters['order_by'])) {
-            $orderByDefault = $board->order_by;
-            $filters['order_by'] = $orderByDefault instanceof \BackedEnum ? $orderByDefault->value : ($orderByDefault ?? 'id');
+        // 게시판 정렬 설정이 filters에 없으면 게시판 기본값 사용. 게시판 설정 값 `field`(글 추가 항목 정렬)는 어느 항목인지까지
+        // 풀어야 하므로 호출부가 설정 값을 그대로 넘긴 경우에도 게시판 기본값으로 다시 구한다
+        $fields = app(PostFields::class);
+        $orderByValue = ($filters['order_by'] ?? null) instanceof \BackedEnum ? $filters['order_by']->value : ($filters['order_by'] ?? null);
+        $boardOrder = $fields->boardOrder($board);
+        if (empty($orderByValue) || $orderByValue === BoardOrderBy::Field->value) {
+            $filters['order_by'] = $boardOrder['order_by'] ?? 'id';
+            if ($orderByValue === BoardOrderBy::Field->value) {
+                $filters['order_direction'] = $boardOrder['order_direction'] ?? 'desc';
+            }
         }
         if (empty($filters['order_direction'])) {
-            $orderDirDefault = $board->order_direction;
-            $filters['order_direction'] = $orderDirDefault instanceof \BackedEnum ? $orderDirDefault->value : ($orderDirDefault ?? 'desc');
+            $filters['order_direction'] = $boardOrder['order_direction'] ?? 'desc';
         }
+        $filters['order_field'] = $fields->sortDefinition($board, $filters['order_by']);
+        // 볼 수 없는 글은 값 없는 글로 놓는다 — 목록과 같은 범위여야 순서가 맞는다
+        $filters = $this->withBodySearchScope($filters, $slug, $context);
 
-        // 스코프 기준 권한 — 호출부가 정하지 않으면 사용자 목록과 같은 posts.read
-        $filters['scope_permission'] ??= "sirsoft-board.{$slug}.posts.read";
+        // 스코프 기준 권한 — 호출부가 정하지 않으면 사용자 목록과 같은 posts.list(1.3.3 — 이전/다음 글은 목록 판정)
+        $filters['scope_permission'] ??= "sirsoft-board.{$slug}.posts.list";
 
         $ttl = (int) g7_core_settings('cache.default_ttl', 86400);
         $category = $filters['category'] ?? null;
@@ -1260,8 +1325,8 @@ class PostService
         $compute = fn () => $this->postRepository->getAdjacentPosts($slug, $id, $filters, $withTrashed, $board->id, $extensions);
 
         // 작성자순의 이전/다음 글은 캐시하지 않는다. 회원이 이름을 바꾸거나 표시 이름 설정이 바뀌면 순서가 달라지는데,
-        // 이 캐시는 글이 바뀔 때만 비워지기 때문이다.
-        $adjacent = ($orderBy instanceof \BackedEnum ? $orderBy->value : $orderBy) === 'author'
+        // 이 캐시는 글이 바뀔 때만 비워지기 때문이다. 글 추가 항목순도 항목 설정(선택지 삭제 등)만으로 순서가 달라져 같다.
+        $adjacent = ($orderBy instanceof \BackedEnum ? $orderBy->value : $orderBy) === 'author' || $filters['order_field'] !== null
             ? $compute()
             : $this->cache->remember($cacheKey, $compute, $ttl, tags: ['board-posts']);
 
@@ -1320,14 +1385,21 @@ class PostService
         // 정렬된 댓글을 post에 설정
         $post->setRelation('comments', $comments);
 
-        // 이전/다음 게시글 조회 (게시판 정렬 설정 반영)
+        // 이전/다음 게시글 조회 (게시판 정렬 설정 반영). 이전/다음 글 제목은 목록 판정이다 — 사용자 화면에서 목록 보기 권한이
+        // 없으면 빈 쌍(S7)
+        if ($context !== 'admin' && ! BoardReadGate::canList($board)) {
+            $post->navigation = ['prev' => null, 'next' => null];
+
+            return $post;
+        }
+
         $post->navigation = $this->getAdjacentPosts($slug, $id, filters: [
             'order_by' => $board->order_by instanceof \BackedEnum ? $board->order_by->value : $board->order_by,
             'order_direction' => $board->order_direction instanceof \BackedEnum ? $board->order_direction->value : $board->order_direction,
             // 상세와 같은 컨텍스트의 읽기 스코프로 이전/다음 후보를 거른다
             'scope_permission' => $context === 'admin'
                 ? "sirsoft-board.{$slug}.admin.posts.read"
-                : "sirsoft-board.{$slug}.posts.read",
+                : "sirsoft-board.{$slug}.posts.list",
         ], withTrashed: $canViewDeleted, board: $board);
 
         return $post;
@@ -1353,6 +1425,35 @@ class PostService
     // =========================================================================
     // 첨부파일 처리 메서드
     // =========================================================================
+
+    /**
+     * 저장할 HTML 본문을 코어 저장 정책으로 거릅니다 (1.3.3, 결함 ⑧·D13).
+     *
+     * 실효 모드(요청 `content_mode` ?? 저장된 글의 모드)가 html 이고 본문이 실려 있을 때만 거른다. 표시할 때의 정화는 그대로
+     * 돌아 이중 방어가 된다. 정책은 게시판 양식과 같은 곳({@see PostBodyHtml::sanitize})이다.
+     *
+     * @param  array<string, mixed>  $data  저장 데이터
+     * @param  mixed  $storedMode  수정 대상 글의 저장된 모드 (새 글이면 null)
+     * @param  string|null  $storedContent  수정 대상 글의 저장된 본문 (새 글이면 null)
+     * @return array<string, mixed> 거른 저장 데이터
+     */
+    private function sanitizeHtmlContent(array $data, mixed $storedMode = null, ?string $storedContent = null): array
+    {
+        $storedMode = $storedMode instanceof \BackedEnum ? $storedMode->value : $storedMode;
+        $mode = $data['content_mode'] ?? $storedMode;
+        $mode = $mode instanceof \BackedEnum ? $mode->value : $mode;
+
+        // 본문 없이 모드만 html 로 바꾸는 수정 — 글자 글로 저장돼 거르지 않은 본문이 HTML 글이 되므로 저장된 본문을 거른다
+        if ($mode === 'html' && $storedMode !== 'html' && $storedContent !== null && ! isset($data['content'])) {
+            $data['content'] = $storedContent;
+        }
+
+        if ($mode === 'html' && isset($data['content']) && is_string($data['content'])) {
+            $data['content'] = PostBodyHtml::sanitize($data['content']);
+        }
+
+        return $data;
+    }
 
     /**
      * 저장할 본문의 본문 미디어 서명 주소를 정식 주소로 되돌립니다.
@@ -1590,14 +1691,24 @@ class PostService
             $searchField = $requestParams['search_field'] ?? 'all';
         }
 
+        // 검색 대상이 글 추가 항목(`field:{항목 키}`)이면 그 항목을 찾아 둔다. 이 게시판의 검색 대상 항목이 아니면 기본 검색으로
+        // 바꾼다 — 사용자 목록은 요청 검증이 이미 바꿨고, 관리자 목록은 모르는 값을 오류로 되돌리지 않는 종전 규칙을 따른다
+        $fields = app(PostFields::class);
+        $searchDefinition = $board === null ? null : $fields->searchDefinition($board, $searchField);
+        if ($searchDefinition === null && PostFields::queryKey($searchField) !== null) {
+            $searchField = $context === 'admin' ? 'all' : 'title_content';
+        }
+
         // 공통 필터 구성
         $filters = [
             'search' => $searchValue === '' ? null : $searchValue,
             'search_field' => $searchField,
+            'search_post_field' => $searchDefinition,
             'category' => $requestParams['category'] ?? null,
             'board_categories' => $board ? ($board->categories ?? []) : [],
             'order_by' => $sortParams['order_by'],
             'order_direction' => $sortParams['order_direction'],
+            'order_field' => $board === null ? null : $fields->sortDefinition($board, $sortParams['order_by']),
         ];
 
         // 컨텍스트별 추가 필터
@@ -1689,17 +1800,10 @@ class PostService
      */
     public function extractSortParams(array $requestParams, ?Board $board = null): array
     {
-        // 게시판 설정값 추출 (Enum이면 value 사용)
-        $boardOrderBy = $board?->order_by;
-        $boardOrderDirection = $board?->order_direction;
-
-        // Enum 객체에서 값 추출
-        if ($boardOrderBy instanceof \BackedEnum) {
-            $boardOrderBy = $boardOrderBy->value;
-        }
-        if ($boardOrderDirection instanceof \BackedEnum) {
-            $boardOrderDirection = $boardOrderDirection->value;
-        }
+        // 게시판 설정값 추출 (글 추가 항목 정렬이면 `field:{항목 키}` 로 푼다 — 그 항목을 쓸 수 없으면 작성일 최신순)
+        $boardOrder = $board === null ? null : app(PostFields::class)->boardOrder($board);
+        $boardOrderBy = $boardOrder['order_by'] ?? null;
+        $boardOrderDirection = $boardOrder['order_direction'] ?? null;
 
         return [
             'order_by' => $requestParams['sort_by']
@@ -1880,8 +1984,9 @@ class PostService
         // 잃었으면(회원전용으로 바뀜 등) 게시판 목록은 403 인데 이 목록이 제목·본문 미리보기를
         // 계속 내주던 우회로였다 — 읽을 수 없는 게시판의 행은 뺀다. 작성글(authored)은 본인 글이라
         // 권한 변화로 내 활동 기록이 사라지지 않게 그대로 둔다.
+        // 1.3.3: 행은 목록 판정(posts.list)이고, 목록만 볼 수 있는 게시판 행의 본문 일부는 아래에서 비운다
         $unreadableBoardIds = $activityType === 'commented'
-            ? $this->boardService->getUnreadableActiveBoardIds()
+            ? $this->boardService->getUnlistableActiveBoardIds()
             : [];
         $filters['exclude_board_ids'] = $unreadableBoardIds;
 
@@ -1905,6 +2010,12 @@ class PostService
         $extensions = PostQueryExtensions::collect(['user_activity'], ['audience' => 'user', 'subject_user_id' => $userId]);
 
         $result = $this->postRepository->getUserActivities($userId, $filters, $perPage, $extensions);
+
+        // 남이 쓴 글이 섞이는 「내가 댓글 단 글」은 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.3 B-3).
+        // 작성글(authored)은 본인 글이라 그대로 둔다
+        if ($activityType === 'commented') {
+            $this->hideBodyOfListOnlyRows($result);
+        }
 
         // 캐시 미적중 시 paginate 결과의 total을 캐시에 저장
         if (empty($boardSlug) && empty($search) && $cachedTotal === null) {
@@ -1935,9 +2046,16 @@ class PostService
 
         HookManager::doAction('sirsoft-board.post.before_user_activity_stats', $hookContext);
 
+        // 「작성한 댓글」은 「내 댓글」 목록과 같이 지금 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의 댓글을 뺀다(계획 D7).
+        // 뺄 게시판이 권한·그룹 명단에 따라 바뀌므로 캐시 키에 그 목록을 넣는다 — 목록 건수 캐시와 같은 방식.
+        // 뺄 게시판이 없으면 키는 종전 그대로다(캐시 변형 계약 key_unchanged_without_variant).
+        $excluded = app(BoardService::class)->getUnlistableActiveBoardIds();
+        sort($excluded);
+        $excludedKey = $excluded === [] ? '' : '_x'.md5(implode(',', $excluded));
+
         $stats = $this->cache->remember(
-            "user_activity_stats_{$userId}".PostQueryExtensions::cacheSuffix('user_activity_stats'),
-            function () use ($userId) {
+            "user_activity_stats_{$userId}{$excludedKey}".PostQueryExtensions::cacheSuffix('user_activity_stats'),
+            function () use ($userId, $excluded) {
                 $stats = $this->postRepository->getUserActivityStats(
                     $userId,
                     PostQueryExtensions::collect(['user_stats'], ['audience' => 'user', 'subject_user_id' => $userId])
@@ -1945,7 +2063,7 @@ class PostService
 
                 // 「작성한 댓글」은 내가 쓴 댓글 수다 — 내 글들에 달린 댓글 합(받은 댓글)이 아니라
                 // 「내가 쓴 댓글」 목록과 같은 조건으로 센다. 두 숫자가 어긋나면 탭 숫자와 목록 건수가 다르게 보인다.
-                $stats['total_comments'] = $this->commentRepository->countUserComments($userId);
+                $stats['total_comments'] = $this->commentRepository->countUserComments($userId, $excluded);
 
                 return $stats;
             },
@@ -1994,6 +2112,15 @@ class PostService
                 ? []
                 : $this->publicProfileExcludedBoardIds($userId),
         ]), $perPage, PostQueryExtensions::collect(['user_activity'], ['audience' => 'user', 'subject_user_id' => $userId]));
+
+        // 남의 프로필이면 목록만 볼 수 있는 게시판 행의 본문 일부를 비운다(1.3.3 B-3)
+        if ($viewerId === null || $viewerId !== $userId) {
+            // 글 읽기 범위(본인만·소유역할)가 목록 범위보다 좁아 이 작성자의 글을 열 수 없는 게시판도 본문을 비운다
+            $outOfReadScope = $viewerId === null ? [] : $this->boardService->getReadableActiveBoards()
+                ->whereIn('id', BoardReadScope::excludedBoardIdsForOwner($this->boardService->getReadableActiveBoards(), $userId))
+                ->pluck('slug')->map(fn ($slug) => (string) $slug)->values()->all();
+            $this->hideBodyOfListOnlyRows($posts, $outOfReadScope);
+        }
 
         $posts = HookManager::applyFilters('sirsoft-board.post.filter_user_public_list_result', $posts, $hookContext);
 
@@ -2055,7 +2182,8 @@ class PostService
      */
     private function publicProfileExcludedBoardIds(int $ownerId): array
     {
-        $excluded = $this->boardService->getUnreadableActiveBoardIds();
+        // 행은 목록 판정이다(1.3.3) — 목록을 볼 수 없는 게시판과, 목록 범위(본인만·소유역할) 밖인 게시판을 뺀다
+        $excluded = $this->boardService->getUnlistableActiveBoardIds();
 
         if (! Auth::check()) {
             return $excluded;
@@ -2063,8 +2191,32 @@ class PostService
 
         return array_values(array_unique(array_merge(
             $excluded,
-            BoardReadScope::excludedBoardIdsForOwner($this->boardService->getReadableActiveBoards(), $ownerId)
+            BoardReadScope::excludedBoardIdsForOwner($this->boardService->getListableActiveBoards(), $ownerId, 'posts.list')
         )));
+    }
+
+    /**
+     * 여러 게시판을 가로지르는 활동 목록에서, 목록만 볼 수 있는(글 읽기 권한이 없는) 게시판 행의 본문 일부를 비웁니다 (1.3.3).
+     *
+     * @param  LengthAwarePaginator  $paginator  활동 목록 (행은 `board_slug`·`content_plain` 을 가진 배열)
+     * @param  array<int, string>  $extraSlugs  더 비울 게시판 slug (읽기 범위 밖 등)
+     * @return void 반환값 없음
+     */
+    private function hideBodyOfListOnlyRows(LengthAwarePaginator $paginator, array $extraSlugs = []): void
+    {
+        $hidden = array_values(array_unique([...$this->boardService->getBodyHiddenActiveBoardSlugs(), ...$extraSlugs]));
+
+        if ($hidden === []) {
+            return;
+        }
+
+        $paginator->through(function ($row) use ($hidden) {
+            if (is_array($row) && in_array($row['board_slug'] ?? null, $hidden, true) && array_key_exists('content_plain', $row)) {
+                $row['content_plain'] = '';
+            }
+
+            return $row;
+        });
     }
 
     // =========================================================================
@@ -2085,53 +2237,6 @@ class PostService
             'views', 'popular' => ['view_count', 'desc'],
             default => ['created_at', 'desc'],
         };
-    }
-
-    /**
-     * 키워드로 게시글을 검색합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @param  string  $sort  정렬 옵션
-     * @param  int  $perPage  페이지당 항목 수
-     * @param  int  $page  페이지 번호
-     * @return BoundedPage 페이지 결과 (총 건수 정확도 포함)
-     */
-    public function searchByKeyword(string $slug, string $keyword, string $sort = 'latest', int $perPage = 10, int $page = 1): BoundedPage
-    {
-        [$orderBy, $direction] = $this->resolveSortColumn($sort);
-
-        return $this->postRepository->searchByKeyword(
-            $slug,
-            $keyword,
-            $orderBy,
-            $direction,
-            $perPage,
-            $page,
-            PostQueryExtensions::collect(['search'], [
-                'audience' => 'user',
-                'board' => fn () => $this->boardService->getBoardBySlug($slug, checkScope: false),
-            ])
-        );
-    }
-
-    /**
-     * 게시판에서 키워드와 일치하는 게시글 수를 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  string  $keyword  검색 키워드
-     * @return BoundedCount 일치하는 게시글 수 (정확도 포함)
-     */
-    public function countByKeyword(string $slug, string $keyword): BoundedCount
-    {
-        return $this->postRepository->countByKeyword(
-            $slug,
-            $keyword,
-            PostQueryExtensions::collect(['search'], [
-                'audience' => 'user',
-                'board' => fn () => $this->boardService->getBoardBySlug($slug, checkScope: false),
-            ])
-        );
     }
 
     /**
@@ -2230,10 +2335,12 @@ class PostService
      *
      * 게시글 생성/삭제 시 홈페이지 통계 및 최근 게시글 캐시를 무효화합니다.
      *
+     * 글 이동·복사는 원·대상 게시판마다 한 번씩 부른다(PostRelocationService).
+     *
      * @param  string  $slug  게시판 슬러그
      * @return void 반환값 없음
      */
-    private function invalidatePostCaches(string $slug): void
+    public function invalidatePostCaches(string $slug): void
     {
         // 게시판별 게시글 수는 개별 키로 관리 (slug별 독립)
         $this->cache->forget("posts_count_{$slug}");
@@ -2254,7 +2361,8 @@ class PostService
      */
     public function recordPostCooldown(string $slug, string|int $identifier, int $seconds): void
     {
-        $this->cache->put("post_cooldown_{$slug}_{$identifier}", true, $seconds);
+        // 값은 풀리는 시각(유닉스 초) — CooldownRule 이 남은 시간을 안내할 때 읽는다
+        $this->cache->put("post_cooldown_{$slug}_{$identifier}", now()->getTimestamp() + $seconds, $seconds);
     }
 
     /**

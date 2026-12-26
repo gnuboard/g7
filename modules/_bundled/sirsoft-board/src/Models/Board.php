@@ -33,6 +33,7 @@ class Board extends Model
         'per_page' => ['label_key' => 'sirsoft-board::activity_log.fields.per_page', 'type' => 'number'],
         'per_page_mobile' => ['label_key' => 'sirsoft-board::activity_log.fields.per_page_mobile', 'type' => 'number'],
         'order_by' => ['label_key' => 'sirsoft-board::activity_log.fields.order_by', 'type' => 'enum', 'enum' => BoardOrderBy::class],
+        'order_field_key' => ['label_key' => 'sirsoft-board::activity_log.fields.order_field_key', 'type' => 'text'],
         'order_direction' => ['label_key' => 'sirsoft-board::activity_log.fields.order_direction', 'type' => 'enum', 'enum' => OrderDirection::class],
         'type' => ['label_key' => 'sirsoft-board::activity_log.fields.type', 'type' => 'text'],
         'show_view_count' => ['label_key' => 'sirsoft-board::activity_log.fields.show_view_count', 'type' => 'boolean'],
@@ -66,6 +67,7 @@ class Board extends Model
         'use_ip_view' => ['label_key' => 'sirsoft-board::activity_log.fields.use_ip_view', 'type' => 'boolean'],
         'ip_view_mask_octets' => ['label_key' => 'sirsoft-board::activity_log.fields.ip_view_mask_octets', 'type' => 'number'],
         'use_search' => ['label_key' => 'sirsoft-board::activity_log.fields.use_search', 'type' => 'boolean'],
+        'show_relocation_history' => ['label_key' => 'sirsoft-board::activity_log.fields.show_relocation_history', 'type' => 'boolean'],
         'allow_post_template_choice' => ['label_key' => 'sirsoft-board::activity_log.fields.allow_post_template_choice', 'type' => 'boolean'],
     ];
 
@@ -156,6 +158,8 @@ class Board extends Model
         'slug',
         'is_active',
         'display_order',
+        // 소속 게시판 그룹 (없으면 그룹 없음) — 바꾸는 경로는 BoardService 가 그룹 역할 연결을 함께 맞춘다
+        'board_group_id',
         'description',
         // 목록 맨 아래(페이지 번호 밑)에 보이는 안내 글자 (다국어 JSON)
         'content_tail',
@@ -165,6 +169,8 @@ class Board extends Model
         'per_page_mobile',
         'order_by',
         'order_direction',
+        // 기본 정렬이 글 추가 항목(order_by = field)일 때 그 항목 키
+        'order_field_key',
         // 댓글 수 기준 글 수정·삭제 잠금 (0: 제한 없음). 관리 권한자는 통과한다.
         'comment_lock_modify_count',
         'comment_lock_delete_count',
@@ -206,6 +212,8 @@ class Board extends Model
 
         // 사이트 통합검색 포함 여부 (기본 true — 끄면 통합검색 결과와 게시판 선택 목록에서 빠진다)
         'use_search',
+        // 이동·복사 기록을 방문자에게도 표시할지 여부 (꺼짐이면 관리 권한자에게만 보인다)
+        'show_relocation_history',
 
         // 회원 글쓰기에서 양식 고르기 허용 여부 (꺼도 기본 양식은 깔린다)
         'allow_post_template_choice',
@@ -280,6 +288,7 @@ class Board extends Model
             'blocked_keywords' => 'array',
             'is_active' => 'boolean',
             'display_order' => 'integer',
+            'board_group_id' => 'integer',
             'show_view_count' => 'boolean',
             'use_comment' => 'boolean',
             'use_reply' => 'boolean',
@@ -325,6 +334,7 @@ class Board extends Model
             // IP 를 보일 자리 목록 (문자열 배열, 예: ["post","reply","comment"])
             'ip_view_targets' => 'array',
             'use_search' => 'boolean',
+            'show_relocation_history' => 'boolean',
             'allow_post_template_choice' => 'boolean',
         ];
     }
@@ -337,6 +347,16 @@ class Board extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * 소속 게시판 그룹과의 관계를 정의합니다.
+     *
+     * @return BelongsTo 게시판 그룹 관계 (그룹 없음이면 null)
+     */
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(BoardGroup::class, 'board_group_id');
     }
 
     /**

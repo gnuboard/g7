@@ -5,12 +5,12 @@
 ## 제공 컴포넌트
 
 <!-- @generated:components START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-컴포넌트 137개 (루트: `src/components`).
+컴포넌트 138개 (루트: `src/components`).
 
 | 분류 | 개수 |
 |---|---|
 | `basic` | 39개 |
-| `composite` | 91개 |
+| `composite` | 92개 |
 | `layout` | 5개 |
 | `modals` | 1개 |
 | `shared` | 1개 |
@@ -22,10 +22,14 @@
 쇼핑몰 모듈의 클레임·주문 상태 Enum)는 특정 아이콘 글꼴을 알지 않고 `status-request` · `status-pickup`
 같은 의미 토큰만 내보내며, 그 토큰을 이 템플릿의 글리프로 바꾸는 표는
 `templates/_bundled/sirsoft-admin_basic/src/components/basic/IconTypes.ts` 의 `iconNameMap` 한 곳이다. 어휘(21종 — 클레임 15 + 주문 전용 6)와 각 토큰의 뜻은
-쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/admin-claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
+쇼핑몰 모듈 API 문서(`modules/_bundled/sirsoft-ecommerce/docs/api/claims.md` "아이콘 의미 토큰 어휘")가 소유한다.
 
 표에 없는 토큰은 `fa-status-…` 로 떨어져 오류 없이 빈 네모가 그려진다 — 어휘가 늘면 이 표에
 먼저 더한다. 다른 아이콘 세트를 쓰는 템플릿은 같은 토큰을 자기 글리프로 해석하면 된다.
+
+## 아이콘 크기와 글자 줄 맞춤
+
+`w-5 h-5` 처럼 상자 크기를 준 아이콘은 `src/styles/main.css` 의 공용 규칙이 글리프를 상자 가운데에 둔다. 아이콘에 `flex items-center` 를 직접 달아도 듣지 않는다(`.fas` 의 `display` 가 이긴다). 위 맞춤 줄(`items-start`)의 아이콘은 `size` 대신 `text-*` 크기와 첫 줄 가운데 여백을 쓴다 — 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」.
 
 <!-- @intent START -->
 세 분류(basic/composite/layout)는 "얼마나 많이 조합됐는가"로 나뉩니다 — basic 은 HTML 태그를
@@ -390,7 +394,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 | 컴포넌트 | 설명 | 주요 Props | 바인딩 |
 |----------|------|-----------|--------|
 | `Input` | 텍스트 입력 | label, error | checkable |
-| `Select` | 선택 박스. `options` 를 주면 커스텀 드롭다운으로 그리며 펼침 목록은 트리거 폭을 하한으로 항목이 한 줄에 들어갈 만큼 넓어지고(상한 320px·화면 오른쪽 여유), 스크롤바 자리를 미리 확보한다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다 — 사용자 템플릿 Basic 의 Select 와 같은 계약. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable | - |
+| `Select` | 선택 박스. 선택지의 `iconClass` 는 라벨 앞 그림(국기 등)으로 목록과 닫힌 상자에 그린다. `options` 를 주면 커스텀 드롭다운으로 그리며 펼침 목록은 트리거 폭을 하한으로 항목이 한 줄에 들어갈 만큼 넓어지고(상한 320px·펼치는 쪽 화면 여유 — 오른쪽 여유가 좁은 트리거는 오른쪽 끝을 맞춰 왼쪽으로 펼친다), 스크롤바 자리를 미리 확보한다. 목록형 키보드: 단추에서 ↓(고른 값·없으면 첫 항목)·↑(고른 값·없으면 마지막 항목)로 열고 항목에 초점, 목록 안 ↓/↑(잠긴 항목 건너뛰며 순환)·Home·End, Enter·Space 로 고름, Esc 는 목록만 닫고 단추로(바깥 창 Esc 로 번지지 않음), Tab 은 닫고 단추 다음 칸으로, 펼쳤을 때만 단추 `aria-controls` 가 목록을 가리킨다 — 사용자 템플릿 Basic 의 Select 와 같은 계약. 회귀 테스트: `src/components/basic/__tests__/Select.keyboard.test.tsx` | label, error, options, searchable | - |
 | `Option` | Select 내부 옵션 | value | - |
 | `Optgroup` | Select 옵션 그룹화 | label | - |
 | `Textarea` | 텍스트 영역 | label, error | - |
@@ -618,6 +622,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 
 - `TabNavigationScroll` 의 `tabs` 항목에 `if` 를 실을 수 있다. 엔진이 `{{…}}` 를 값으로 풀어 넘기면 컴포넌트가 **키가 있고 값이 거짓인 항목**을 탭 버튼, 좁은 화면 선택 목록, 화살표 이동, Scroll Spy 에서 모두 뺀다(키가 없으면 늘 보인다). 확장이 `inject_props` 로 덧붙이는 탭(회원 상세 「반응」 등)이 데이터나 권한이 없을 때 버튼만 남지 않게 하는 용도다. `ActionMenu` 의 `items[].if` 는 `false` 일 때만 뺀다.
 - `TabNavigationScroll` 은 `enableScrollSpy` 일 때 **누른 탭을 사용자가 직접 스크롤(휠·터치·스크롤 키)할 때까지 활성으로 고정**한다. 스크롤 이동이 길거나 섹션이 맨 위까지 오지 못하는 페이지 바닥에서도 Scroll Spy 가 다른 탭으로 바꾸지 않는다. `onTabChange`·항목 `onClick` 을 줘도 Scroll Spy 를 쓰면 누른 탭을 바로 활성으로 그린다.
+- `TabNavigationScroll` 막대가 스스로 고정(`position: sticky`·`fixed`, 예: `sticky-tab-nav`)이면 탭 이동과 Scroll Spy 판정 때 막대의 실제 높이를 잰다. 이동 오프셋은 「고정 위치(`top`) + 막대 높이 + 17px」보다 작아지지 않고, 감지 오프셋은 막대 아래끝보다 작아지지 않는다. `scrollOffset`·`scrollSpyOffset` 은 그 하한으로 남으므로 한 줄 막대(39px)에 맞춘 `56`·좁은 화면 `84`/`80` 은 그대로 동작하고(더해지지 않는다), 탭이 줄을 넘겨 막대가 높아지면 그만큼 아래에 선다. 막대를 감싼 부모가 고정인 하위 탭(`sticky_header` 안)은 재지 않고 레이아웃 값만 쓴다. 탭 단추는 `data-tab-id` 에 탭 id 를 싣는다.
 - `ActionMenu` 는 WAI-ARIA 메뉴 버튼이다. children 으로 넘긴 트리거(목록의 회원 이름 등)도 `role="button"`·`tabindex=0`·`aria-haspopup="menu"`·`aria-expanded` 를 받고 Enter·Space·아래 화살표로 열린다. 키보드로 열면 첫 항목에 초점이 가고, 항목(`role="menuitem"`, 잠긴 항목은 `aria-disabled`)은 위아래 화살표·Home·End 로 옮겨 Enter·Space 로 고르며 Escape 로 닫고 트리거로 초점을 돌린다. children 트리거 안에 버튼·링크를 넣지 않는다(초점 자리가 겹친다). 글자 없는 아이콘 트리거(`triggerLabel=""`)는 `triggerAriaLabel`(같은 뜻의 `ariaLabel` 도 받는다)을 이름으로 달고, 주지 않으면 공용 문구 `common.more_actions`(엔진 밖 대체 `More actions`)로 채운다. 잠긴 항목은 위험 색을 빼고 회색으로 흐리게 그린다. DataGrid 행 메뉴(…)는 작업 열 머리말 문구(`actionsColumnHeader`)를 넘긴다.
 
 #### 모달/다이얼로그
@@ -634,6 +639,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 - `Modal` 의 `footer` 단추는 레이아웃 편집기에서 본문 children 과 같게 고르고 고칠 수 있다. 엔진이 `__componentContext.componentPath` 로 Modal 노드 경로를 주면 footer 단추마다 `{경로}.props.footer.{i}` 를 넘기고, 편집기는 이 표기를 `props.footer` 배열 항목으로 읽는다. 경로가 없는 일반 화면에서는 넘기지 않는다. `titlePrefix`·`titleSuffix` 는 편집기 경로 문법에 없어 넘기지 않는다. 회귀 테스트: `src/components/composite/__tests__/Modal.renderEnvironment.test.tsx`.
 - `Modal` 의 `titlePrefix`·`titleSuffix`·`footer` 는 `components.json` 의 `skipBindingKeys` 로 선언한다 — 엔진이 Modal 노드에서 그 안의 `{{…}}` 를 미리 풀지 않고 원문 정의를 넘겨, Modal 이 그리는 렌더러가 본문 children 과 같은 데이터 문맥(`__componentContext.parentDataContext`, 상태 범위 `__componentContext`)과 같은 격리 범위에서 평가한다. 종전에는 Modal 노드 렌더러가 미리 풀어 Modal 자신의 `isolatedState` 처럼 본문만 보는 값이 고정 하단에서 비었다. 회귀 테스트: `__tests__/layouts/modalFooterContextParity.test.tsx`
 - `Modal` 의 Esc 는 **창 안에 펼친 팝업이 있으면 팝업만 닫는다.** 펼친 팝업은 `aria-haspopup` 과 `aria-expanded="true"` 를 함께 단 요소로 판정하므로, 창 안에서 쓰는 드롭다운·메뉴·검색 목록은 이 두 속성을 트리거에 달고 자기 Esc 처리로 닫아야 한다. 자기 onKeyDown 으로 곧바로 닫는 팝업도 키를 누른 순간(캡처 단계)의 펼침 여부로 판정한다. `aria-haspopup` 없는 펼침(아코디언)과 창 밖 팝업은 창 닫기를 막지 않는다. 회귀 테스트: `src/components/composite/__tests__/Modal.popupEscape.test.tsx`.
+- `ConfirmDialog` 의 [취소]·[확인]과 `Modal` 의 닫기 단추는 `type="button"` 이다. 폼 안에서 연 창(첨부 업로더의 삭제 확인)의 단추가 바깥 폼을 제출하지 않는다. 회귀 테스트: `src/components/composite/__tests__/ConfirmDialog.test.tsx`.
 
 #### 관리자 UI
 
@@ -673,6 +679,7 @@ HTML 태그를 래핑하는 최소 단위 컴포넌트입니다. 모든 Basic �
 |----------|------|-----------|
 | `TemplateCard` | 템플릿 카드 (설치/활성화) | image, imageAlt, vendor, name, version, ... |
 | `ExtensionBadge` | 확장 섹션 뱃지 (identifier로 이름 자동 조회) | type, identifier, name, installedModules, installedPlugins, ... |
+| `GradeEmblem` | 회원등급 배지. 어느 등급이든 `size` 별로 같은 크기의 원이고 바탕은 등급 색 그대로다. 안에는 아이콘(클래스·이미지·SVG)을, 없거나 못 불러오면 이름 첫 글자를 그린다. 원은 장식이라 화면 낭독기가 읽지 않으므로 이름은 `namePlacement` 나 부르는 쪽 글자로 옆에 둔다 | name, color, iconSpec, size(xs 20·sm 28·md 40·lg 56·xl 80px), namePlacement(none·right·below) |
 | `ProductCard` | 상품 카드 (이미지, 제목, 가격, 액션) | imageUrl, imageAlt, title, subtitle, description, ... |
 
 #### 고급 기능

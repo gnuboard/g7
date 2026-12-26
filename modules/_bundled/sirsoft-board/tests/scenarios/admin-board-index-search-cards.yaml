@@ -1,0 +1,19 @@
+feature: 관리자 게시판 목록 — 검색하면 카드도 결과대로 바뀐다
+
+description: |
+  카드 표가 단순 경로(`{{boards.data.data}}`)로 목록을 읽어 엔진의 경로 캐시(30초)를 탔다. 그래서 검색 뒤
+  총 건수만 바뀌고 카드는 앞 목록이 남는 때가 있었다. `?.` 식으로 읽어 매번 응답을 따른다.
+
+axes:
+  case: [board_index_cards, all_lists, board_index_reset]
+
+effects:
+  - cards_follow_search_result
+  - no_list_reads_plain_cached_path
+  - reset_clears_pending_group_and_query
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-index-search-cards.test.ts
+
+validation:
+  browser_check: /admin/boards 를 새로 열고 곧바로 검색 → 카드 수가 총 건수와 같은지 6회 되풀이

@@ -172,48 +172,6 @@
                             }
                         },
                         {
-                            "comment": "D-070 (요청 사항: 숨김 처리)",
-                            "id": "d_070_excel_download",
-                            "type": "basic",
-                            "name": "Button",
-                            "if": false,
-                            "actions": [
-                                {
-                                    "comment": "모달은 별도 컨텍스트라 페이지의 _local 을 읽지 못한다(형제 _modal_preset_save 와 같은 규약). 다운로드 대상·필터를 여는 지점에서 _global 브리지에 실어 건넨다 — 이것이 없으면 '검색결과' 다운로드의 filters 가 빈 채로 나가 전건이 된다.",
-                                    "type": "click",
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "global",
-                                        "excelDownloadContext": "{{ { type: 'search', selectedItems: (_local.selectedItems ?? []), filter: _local.filter, total: (orders?.data?.pagination?.total ?? 0) } }}"
-                                    }
-                                },
-                                {
-                                    "type": "click",
-                                    "handler": "openModal",
-                                    "target": "modal_excel_download"
-                                }
-                            ],
-                            "props": {
-                                "type": "button",
-                                "className": "ecommerce-btn ecommerce-btn-outline ecommerce-btn-sm"
-                            },
-                            "children": [
-                                {
-                                    "type": "basic",
-                                    "name": "Icon",
-                                    "props": {
-                                        "name": "download",
-                                        "className": "ecommerce:text-base"
-                                    }
-                                },
-                                {
-                                    "type": "basic",
-                                    "name": "Span",
-                                    "text": "$t:sirsoft-ecommerce.admin.order.action.excel_download"
-                                }
-                            ]
-                        },
-                        {
                             "comment": "내보내기 — 방금 요청한 작업의 진행 표시와 [내보내기] 버튼. 버튼은 목록 응답의 `abilities.can_export`(내보내기 요청 권한 — 목록 API 가 이미 조회 권한을 요구한다)가 참인\n             운영자에게만 보인다. 묶음째 같은 조건이다 — 권한이 없을 때 빈 묶음이 도구 줄의 한 칸으로 남으면 칸 간격만큼 오른쪽 끝이 들여 보인다(진행 표시는\n             이 화면에서 요청한 작업만 보이므로 같은 권한이 전제다). 창은 상품·주문·마일리지 목록이 함께 쓰는 공용 창이다",
                             "id": "ecommerce_export_order_actions",
                             "type": "basic",
@@ -406,13 +364,13 @@
                         "pageHref": "/admin/ecommerce/orders?page={page}",
                         "pageHrefMergeQuery": true,
                         "rowLabelField": "order_number",
-                        "data": "{{orders?.data?.data || []}}",
+                        "data": "{{raw:orders?.data?.data || []}}",
                         "selectable": true,
                         "selectionScope": "page",
                         "selectedIds": "{{_local.selectedItems || []}}",
                         "showColumnSelector": false,
                         "selectedCountText": "",
-                        "visibleColumns": "{{_local.visibleColumns}}",
+                        "visibleColumns": "{{(_local.visibleColumns || []).filter(f => f !== 'desired_delivery_date' || orders?.data?.desired_delivery_enabled)}}",
                         "responsiveBreakpoint": 768,
                         "emptyMessage": "{{orders === undefined ? '' : $t('sirsoft-ecommerce.admin.order.message.no_orders')}}",
                         "pagination": true,
@@ -430,12 +388,6 @@
                                 "label": "$t:sirsoft-ecommerce.admin.order.action.view_detail",
                                 "iconName": "eye",
                                 "disabledField": "abilities.can_read"
-                            },
-                            {
-                                "id": "excel_download",
-                                "label": "$t:sirsoft-ecommerce.admin.order.action.excel_download",
-                                "iconName": "download",
-                                "if": false
                             }
                         ],
                         "columns": [
@@ -520,7 +472,7 @@
                                                     "thumbPreset": "sm",
                                                     "loading": "lazy",
                                                     "decoding": "async",
-                                                    "alt": "{{row.first_option?.product_name}}",
+                                                    "alt": "{{raw:row.first_option?.product_name}}",
                                                     "className": "ecommerce:w-10 ecommerce:h-10 ecommerce:rounded ecommerce:object-cover ecommerce:flex-shrink-0 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700"
                                                 }
                                             },
@@ -565,13 +517,13 @@
                                                                     "href": "{{'/admin/ecommerce/products/' + row.first_option?.product_code + '/edit'}}",
                                                                     "target": "_blank"
                                                                 },
-                                                                "text": "{{row.first_option?.product_name}}"
+                                                                "text": "{{raw:row.first_option?.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Span",
                                                                 "if": "{{!row.first_option?.product_code}}",
-                                                                "text": "{{row.first_option?.product_name}}"
+                                                                "text": "{{raw:row.first_option?.product_name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -591,7 +543,7 @@
                                                         "props": {
                                                             "className": "ecommerce-text-tertiary"
                                                         },
-                                                        "text": "{{row.first_option?.product_option_name}}"
+                                                        "text": "{{raw:row.first_option?.product_option_name}}"
                                                     },
                                                     {
                                                         "comment": "추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2)",
@@ -605,7 +557,7 @@
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Span",
-                                                                "text": "{{row.first_option?.additional_options_summary?.label}}"
+                                                                "text": "{{raw:row.first_option?.additional_options_summary?.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -685,11 +637,20 @@
                                             {
                                                 "type": "basic",
                                                 "name": "Span",
-                                                "if": "{{row.total_earned_points_amount > 0 && row.order_status !== 'cancelled' && !row.is_partially_cancelled}}",
+                                                "if": "{{(row.earned_points_done_amount ?? 0) > 0}}",
                                                 "props": {
                                                     "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
                                                 },
-                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.total_earned_points_amount_formatted}}"
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_done_short|amount={{row.earned_points_done_amount_formatted}}"
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{row.earned_points_remaining_amount !== undefined ? (row.earned_points_remaining_amount ?? 0) > 0 : (row.total_earned_points_amount > 0 && row.order_status !== 'cancelled' && !row.is_partially_cancelled)}}",
+                                                "props": {
+                                                    "className": "ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                                },
+                                                "text": "$t:defer:sirsoft-ecommerce.admin.order.column.points_earned_short|amount={{row.earned_points_remaining_amount_formatted ?? row.total_earned_points_amount_formatted}}"
                                             }
                                         ]
                                     }
@@ -879,7 +840,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.address?.orderer_name || row.user?.name}}"
+                                                                "text": "{{raw:row.address?.orderer_name || row.user?.name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -888,7 +849,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce:text-gray-600 ecommerce:dark:text-gray-300 ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.address?.orderer_name || row.user?.name}}"
+                                                                "text": "{{raw:row.address?.orderer_name || row.user?.name}}"
                                                             },
                                                             {
                                                                 "comment": "실명 보조 줄 — 서버가 회원의 실명 키를 줄 때만(회원 조회 권한이 있고 표시 이름과 다를 때) 그린다. 이 칸은 주문서에 적힌 주문자 이름을 먼저 보이므로, 그 이름이 실명과 같으면 같은 글자를 두 번 적지 않는다.",
@@ -898,10 +859,10 @@
                                                                 "props": {
                                                                     "data-testid": "real-name-sub",
                                                                     "role": "note",
-                                                                    "aria-label": "{{$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}",
+                                                                    "aria-label": "{{raw:$t('sirsoft-ecommerce.admin.common.real_name_sub', { name: row.user?.real_name })}}",
                                                                     "className": "ecommerce:text-xs ecommerce-text-muted ecommerce:truncate ecommerce:block"
                                                                 },
-                                                                "text": "{{row.user?.real_name}}"
+                                                                "text": "{{raw:row.user?.real_name}}"
                                                             },
                                                             {
                                                                 "comment": "첫구매 표시",
@@ -918,6 +879,66 @@
                                                 ]
                                             }
                                         ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "주문 당시 등급 — 주문을 넣을 때 동결한 등급 이름·배지 색(user_grade_snapshot). 지금 등급이 아니어서 등급 이름을 바꾸거나 지워도 주문 때 이름이 남는다. 비회원·등급 기능 전 주문은 null 이라 「-」",
+                                "field": "user_grade",
+                                "header": "$t:sirsoft-ecommerce.admin.order.column.user_grade",
+                                "width": "150px",
+                                "sortable": false,
+                                "required": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{!row.user_grade?.name}}",
+                                        "props": {
+                                            "className": "ecommerce-text-muted"
+                                        },
+                                        "text": "-"
+                                    },
+                                    {
+                                        "type": "composite",
+                                        "name": "GradeEmblem",
+                                        "if": "{{!!row.user_grade?.name}}",
+                                        "props": {
+                                            "name": "{{raw:row.user_grade?.name}}",
+                                            "color": "{{row.user_grade?.color}}",
+                                            "iconSpec": "{{row.user_grade?.icon_spec}}",
+                                            "size": "sm",
+                                            "namePlacement": "right",
+                                            "nameClassName": "ecommerce:text-xs"
+                                        }
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "할인 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) 합을 음수로 표기한다(total_list_discount_amount). 할인이 없으면 「-」",
+                                "field": "discount",
+                                "header": "$t:sirsoft-ecommerce.admin.order.column.discount",
+                                "width": "110px",
+                                "sortable": false,
+                                "required": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{!(Number(row.total_list_discount_amount ?? 0) > 0)}}",
+                                        "props": {
+                                            "className": "ecommerce-text-muted"
+                                        },
+                                        "text": "-"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{Number(row.total_list_discount_amount ?? 0) > 0}}",
+                                        "props": {
+                                            "className": "ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:tabular-nums ecommerce:whitespace-nowrap"
+                                        },
+                                        "text": "-{{row.total_list_discount_amount_formatted}}"
                                     }
                                 ]
                             },
@@ -964,6 +985,24 @@
                                         "type": "basic",
                                         "name": "Span",
                                         "text": "{{row.shipping?.shipping_type_label}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "희망배송일 — 주문서 항목 「희망배송일」을 켠 상점에서만 보인다. 열 선택의 동적 열이라 처음 보는 운영자에게 켜지고, 항목을 끄면 위 visibleColumns 가 이 열을 거른다",
+                                "field": "desired_delivery_date",
+                                "header": "$t:sirsoft-ecommerce.admin.order.column.desired_delivery_date",
+                                "width": "110px",
+                                "sortable": false,
+                                "required": false,
+                                "cellChildren": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "className": "ecommerce:whitespace-nowrap"
+                                        },
+                                        "text": "{{row.desired_delivery_date || '-'}}"
                                     }
                                 ]
                             },

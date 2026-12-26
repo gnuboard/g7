@@ -191,6 +191,15 @@
                                                     "text": "$t:sirsoft-ecommerce.admin.mileage_settings.currency.min_use_suffix"
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -230,6 +239,15 @@
                                                     "text": "$t:sirsoft-ecommerce.admin.mileage_settings.currency.use_unit_suffix"
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -260,7 +278,8 @@
                                                                 "target": "local",
                                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}",
                                                                 "hasChanges": true
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -338,7 +357,8 @@
                                                                 "target": "local",
                                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}",
                                                                 "hasChanges": true
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -395,6 +415,24 @@
                                                     ]
                                                 }
                                             ]
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']?.[0] ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -461,6 +499,24 @@
                                                 "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1"
                                             },
                                             "text": "$t:sirsoft-ecommerce.admin.mileage_settings.currency.earn_rounding_hint"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']?.[0] ?? ''}}"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']}}",
+                                            "props": {
+                                                "className": "ecommerce-form-error"
+                                            },
+                                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']?.[0] ?? ''}}"
                                         }
                                     ]
                                 },
@@ -676,7 +732,8 @@
                                                             "params": {
                                                                 "target": "local",
                                                                 "form.newMileageCurrency.max_use_type": "percent"
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {
@@ -750,7 +807,8 @@
                                                             "params": {
                                                                 "target": "local",
                                                                 "form.newMileageCurrency.max_use_type": "fixed"
-                                                            }
+                                                            },
+                                                            "preventDefault": false
                                                         }
                                                     ],
                                                     "props": {

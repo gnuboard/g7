@@ -15,7 +15,7 @@ return [
     'sitemap_regenerate_dispatched' => 'Sitemap 재생성을 시작했습니다. 완료까지 시간이 걸릴 수 있습니다.',
     'sitemap_regenerate_failed' => 'Sitemap 재생성에 실패했습니다.',
     'sitemap_regenerate_in_progress' => 'Sitemap 을 이미 생성하고 있습니다. 끝난 뒤 다시 시도해 주세요.',
-    'sitemap_regenerate_locked' => '다른 Sitemap 생성 작업이 대기 중이거나 이전 작업의 잠금이 남아 있습니다. 잠시 뒤 다시 시도하거나, 서버에서 `php artisan cache:clear` 를 실행한 뒤 다시 시도해 주세요.',
+    'sitemap_regenerate_locked' => '다른 Sitemap 생성 작업이 대기 중이거나 이전 작업의 잠금이 남아 있습니다. 잠시 뒤 다시 시도하거나, 서버에서 `:command` 를 실행한 뒤 다시 시도해 주세요.',
     'sitemap_disabled' => 'Sitemap 생성이 비활성화되어 있습니다.',
 
     // Sitemap 생성/서빙
@@ -50,4 +50,10 @@ return [
 
     // 관리자 화면 브라우저 탭 제목 접미사 — `{화면 제목}` 뒤에 붙는다({site_name} 은 사이트 이름)
     'admin_title_suffix' => ' - {site_name} 관리자',
+
+    // 편집기 봇 미리보기 — 계산하지 못한 식 경고 (7.2.3)
+    'preview' => [
+        'expression_failed' => ':source 의 식 :expression 을 계산하지 못해 봇 화면에서 이 값이 비어 나갑니다.',
+        'expression_failed_unknown' => '식 :expression 을 계산하지 못해 봇 화면에서 이 값이 비어 나갑니다.',
+    ],
 ];

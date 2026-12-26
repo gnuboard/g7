@@ -54,8 +54,9 @@
           </ul>
         </div>
       </div>
-      <!-- 배포 — CDN 주소와 배포 ID. 저장 디스크(버킷·자격)는 코어 S3 설정을 그대로 쓰므로 여기서 받지 않는다 -->
-      <div data-ref="section_basic_card" class="cdncf-card">
+      <!-- 배포 — CDN 주소와 배포 ID. 저장 디스크(버킷·자격)는 코어 S3 설정을 그대로 쓰므로 여기서 받지 않는다
+           저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="section_basic_card" inert="{{_local.isSaving === true}}" class="cdncf-card">
         <div data-ref="section_basic_header" class="cdncf-card__header">
           <h3 class="cdncf-card__title">$t:sirsoft-cdn_cloudfront.settings.section_basic</h3>
         </div>
@@ -85,7 +86,7 @@
         </div>
       </div>
       <!-- 캐시 무효화 — 자격 증명은 S3 키와 따로 받는다(비면 무효화를 보내지 않는다). 비밀 칸은 password 형식이라 화면에 드러나지 않는다 -->
-      <div data-ref="section_purge_card" class="cdncf-card">
+      <div data-ref="section_purge_card" inert="{{_local.isSaving === true}}" class="cdncf-card">
         <div data-ref="section_purge_header" class="cdncf-card__header">
           <h3 class="cdncf-card__title">$t:sirsoft-cdn_cloudfront.settings.section_purge</h3>
         </div>
@@ -227,9 +228,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                   <refetch-data-source dataSourceId="cdncfPurgeStatus"/>
                 </success>
                 <fail>

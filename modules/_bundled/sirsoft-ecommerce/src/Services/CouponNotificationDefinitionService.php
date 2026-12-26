@@ -255,6 +255,30 @@ class CouponNotificationDefinitionService
     }
 
     /**
+     * 쿠폰의 발급 알림 훅이 이 프로세스에 없으면 등록합니다.
+     *
+     * 큐 작업자는 시작할 때 있던 알림 정의만 구독한다. 그 뒤에 만든 쿠폰의 훅은 작업자가 모르는데, 발급 알림 리스너는
+     * 그 작업자 안에서 훅을 발화한다 — 등록하지 않으면 작업자가 다시 뜰 때까지 새 쿠폰의 알림이 기록도 없이 사라진다.
+     *
+     * @param  Coupon  $coupon  발급된 쿠폰
+     * @return void 반환값 없음
+     */
+    public function ensureHookRegistered(Coupon $coupon): void
+    {
+        if (array_filter(HookManager::getHooks()[$coupon->notificationHook()] ?? []) !== []) {
+            return;
+        }
+
+        $definition = $this->definitionRepository->findByType($coupon->notificationType());
+        if ($definition === null || ! $definition->is_active) {
+            return;
+        }
+
+        unset(self::$registeredInRequest[$definition->type]);
+        $this->registerHooksInCurrentRequest($definition);
+    }
+
+    /**
      * 정의의 훅을 이 요청에서 바로 구독합니다. (부팅 때 등록되지 않은 새 정의)
      *
      * @param  NotificationDefinition  $definition  알림 정의

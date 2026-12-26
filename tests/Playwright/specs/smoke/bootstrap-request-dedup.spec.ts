@@ -6,8 +6,7 @@
  * ~500KB 중복 / 부트 ~1.3s 연장이 발생했다. blade 주입 cache_version 시드가
  * 이를 제거했음을 실브라우저에서 잠근다.
  *
- * @scenario publish_state=published, artifact_integrity=intact, filesystem_writable=writable, environment=production, trigger=lifecycle, process_user=web
- * @effects no_duplicate_boot_requests, versioned_boot_urls
+ * 어느 조합·효과를 재는지는 각 test 바로 앞 주석에 적는다.
  */
 import { test, expect, type Page } from '@playwright/test';
 
@@ -54,6 +53,8 @@ function collectBootRequests(page: Page) {
 }
 
 test.describe('부트 이중 로드 제거 (공개 #122)', () => {
+  // @scenario publish_state=published, artifact_integrity=intact, filesystem_writable=writable, environment=production, trigger=lifecycle, process_user=web
+  // @effects no_duplicate_boot_requests, versioned_boot_urls
   test('@smoke stale localStorage 재방문 — routes 1회·lang 로케일당 1회·`_=` 0건·버전드 URL', async ({ page }) => {
     // stale 캐시버전 시드 (재방문자 시뮬레이션 — 종전엔 이중 로드 트리거)
     await page.addInitScript(() => {
@@ -101,6 +102,8 @@ test.describe('부트 이중 로드 제거 (공개 #122)', () => {
     expect(healed.stored).toBe(String(healed.injected));
   });
 
+  // @scenario publish_state=published, artifact_integrity=intact, filesystem_writable=writable, environment=production, trigger=lifecycle, process_user=web
+  // @effects no_duplicate_boot_requests, versioned_boot_urls
   test('@smoke 치유 후 재로드 — 요청 구성이 동일하고 이중 로드가 없다', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle', { timeout: 30_000 });

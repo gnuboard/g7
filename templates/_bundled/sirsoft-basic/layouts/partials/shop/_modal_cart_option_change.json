@@ -124,6 +124,12 @@
                                         "if": "{{error.error_code === 'required_fields_pending'}}"
                                     },
                                     {
+                                        "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                        "handler": "openModal",
+                                        "target": "guest_purchase_login_modal",
+                                        "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                    },
+                                    {
                                         "handler": "setState",
                                         "params": {
                                             "target": "global",
@@ -135,7 +141,7 @@
                                         "handler": "setState",
                                         "params": {
                                             "target": "$parent._local",
-                                            "optionErrors": "{{error.error_code === 'required_fields_pending' ? null : (error.errors?.code ? { _general: error.errors.message ?? error.message } : (error.errors ?? { _general: error.message }))}}"
+                                            "optionErrors": "{{error.error_code === 'required_fields_pending' || ['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code) ? null : (error.errors?.code ? { _general: error.errors.message ?? error.message } : (error.errors ?? { _general: error.message }))}}"
                                         }
                                     }
                                 ]
@@ -268,7 +274,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{$parent._local.optionModal.targetItem?.product_name}}",
+                                        "alt": "{{raw:$parent._local.optionModal.targetItem?.product_name}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 },
@@ -306,7 +312,7 @@
                                     "props": {
                                         "className": "font-medium text-gray-900 dark:text-white truncate"
                                     },
-                                    "text": "{{$parent._local.optionModal.targetItem?.product_name}}"
+                                    "text": "{{raw:$parent._local.optionModal.targetItem?.product_name}}"
                                 },
                                 {
                                     "type": "basic",
@@ -315,7 +321,7 @@
                                     "props": {
                                         "className": "text-sm text-muted mt-1"
                                     },
-                                    "text": "{{$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}"
+                                    "text": "{{raw:$parent._local.optionModal.targetItem?.option_name_localized ?? $localized($parent._local.optionModal.targetItem?.option_name)}}"
                                 },
                                 {
                                     "type": "basic",
@@ -330,7 +336,7 @@
                                             "props": {
                                                 "className": "text-sm font-medium text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{$parent._local.optionModal.targetItem?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.optionModal.targetItem?.unit_price_formatted}}"
+                                            "text": "{{$parent._local.optionModal.targetItem?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.optionModal.targetItem?.unit_price_formatted ?? (($parent._local.optionProduct?.is_phone_inquiry || $parent._local.optionModal.targetItem?.unavailable_reason === 'phone_inquiry') ? $t('shop.phone_inquiry.label') : '')}}"
                                         },
                                         {
                                             "comment": "보조 통화들",
@@ -399,7 +405,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-600 dark:text-gray-400 mb-1"
                                             },
-                                            "text": "{{group.name_localized ?? group.name}}"
+                                            "text": "{{raw:group.name_localized ?? group.name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -445,7 +451,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "aria-label": "{{group.name_localized ?? group.name}}",
+                                                "aria-label": "{{raw:group.name_localized ?? group.name}}",
                                                 "className": "{{$parent._local.optionErrors?.product_option_id ? 'w-full border-red-500 focus:ring-red-500 focus:border-red-500' : 'w-full'}}",
                                                 "value": "{{$parent._local.selectedOptions?.[group.name_localized] ?? ''}}",
                                                 "placeholder": "$t:shop.select",
@@ -511,7 +517,7 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
-                                                    "text": "{{addGroup.name}}"
+                                                    "text": "{{raw:addGroup.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -541,7 +547,7 @@
                                             ],
                                             "props": {
                                                 "data-testid": "modal-add-option-{{addGroup.id}}",
-                                                "aria-label": "{{addGroup.name}}",
+                                                "aria-label": "{{raw:addGroup.name}}",
                                                 "className": "w-full",
                                                 "value": "{{$parent._local.additionalSelections?.[addGroup.id] ?? ''}}",
                                                 "placeholder": "$t:shop.additional_option_placeholder",
@@ -583,7 +589,7 @@
                                                         "aria-label": "$t:common.row_cell|row={{addGroup.name ?? ''}}|column={{$t('shop.additional_option_custom_text_label')}}",
                                                         "type": "text",
                                                         "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                                                        "value": "{{$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}",
+                                                        "value": "{{raw:$parent._local.additionalCustomTexts?.[addGroup.id] ?? ''}}",
                                                         "placeholder": "$t:shop.additional_option_custom_text_placeholder",
                                                         "maxLength": 255
                                                     }
@@ -618,7 +624,7 @@
                                     "props": {
                                         "className": "text-sm text-gray-700 dark:text-gray-300"
                                     },
-                                    "text": "{{$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}"
+                                    "text": "{{raw:$parent._local.matchedOption?.option_name_localized ?? $localized($parent._local.matchedOption?.option_name)}}"
                                 },
                                 {
                                     "type": "basic",
@@ -633,7 +639,7 @@
                                             "props": {
                                                 "className": "text-sm font-bold text-gray-900 dark:text-white"
                                             },
-                                            "text": "{{$parent._local.matchedOption?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.matchedOption?.selling_price_formatted ?? ''}}"
+                                            "text": "{{$parent._local.matchedOption?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? $parent._local.matchedOption?.selling_price_formatted ?? (($parent._local.optionProduct?.is_phone_inquiry || $parent._local.optionModal.targetItem?.unavailable_reason === 'phone_inquiry') ? $t('shop.phone_inquiry.label') : '')}}"
                                         },
                                         {
                                             "comment": "보조 통화들",
@@ -690,7 +696,7 @@
                             "props": {
                                 "className": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? 'text-xs text-red-700 dark:text-red-400 mt-1 font-medium' : 'text-xs text-gray-600 dark:text-gray-400 mt-1'}}"
                             },
-                            "text": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? '$t:shop.cart.option_modal.out_of_stock' : '$t:shop.cart.option_modal.stock_count|count=' + ($parent._local.matchedOption?.stock_quantity ?? 0)}}"
+                            "text": "{{$parent._local.matchedOption?.stock_quantity <= 0 ? '$t:shop.cart.option_modal.out_of_stock' : $t('shop.cart.option_modal.stock_count', { count: $parent._local.matchedOption?.stock_quantity ?? 0 })}}"
                         },
                         {
                             "type": "basic",

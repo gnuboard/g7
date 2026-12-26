@@ -141,13 +141,13 @@
 | `{type}:update` (소스 자동) | 번들 기준 판정은 그대로 두고 「GitHub 조회 실패, 번들 기준으로 판정」 경고 한 줄 |
 | `{type}:check-updates [identifier]` | 실패 표(식별자·사유)를 출력하고 **종료 코드 1**. 그 확장의 DB `update_available`·`latest_version`·`update_source` 는 갱신하지 않는다 — 번들에 더 새 판이 있어도 번들 판은 출력에만 보인다 |
 
-`checkAll{Type}ForUpdates()` 결과에는 조회에 실패한 확장 목록 `failures`(`identifier`·`reason`)가 함께 실린다. 업데이트 미리보기(API `…/update/preview`, CLI `--dry-run --json`)는 같은 사유를 `check_error`(없으면 `null`)로 싣는다. GitHub 요청 한도(비인증 시간당 60회)에 걸리면 `.env` 의 `G7_UPDATE_GITHUB_TOKEN` 을 설정한다.
+`checkAll{Type}ForUpdates()` 결과에는 조회에 실패한 확장 목록 `failures`(`identifier`·`reason`)가 함께 실린다. 업데이트 미리보기(API `…/update/preview`, CLI `--dry-run --json`)는 같은 사유를 `check_error`(없으면 `null`)로 싣는다. 미리보기가 GitHub 새 판을 받아 두었으면 그 서명 판정을 `integrity`(`status`·`backend`, 7.2.3 — 없으면 `null`)로 함께 싣는다. 결과 창 표시용이며 미서명 확인·차단은 실제 업데이트가 다시 적용한다. GitHub 요청 한도(비인증 시간당 60회)에 걸리면 `.env` 의 `G7_UPDATE_GITHUB_TOKEN` 을 설정한다.
 
 확장이 `GithubHelper::fetchLatestRelease($owner, $repo, $token)` 를 직접 부르면 반환 배열의 `status`(7.2.0)로 같은 구분을 한다 — 응답을 받았을 때의 HTTP 상태 코드이고 연결 실패면 `null` 이다. `version` 이 `null` 일 때 `status` 가 404 면 「릴리스가 아직 없음」, 그 밖의 상태(403 요청 한도 초과·5xx 등)나 `null`(연결 실패, `error` 에 사유)은 조회 실패로 다룬다.
 
 `module:update` / `plugin:update` / `template:update` 는 실행 전에 확인을 묻습니다. cron, CI, 원격 명령, `--no-interaction` 처럼 확인에 답할 수 없는 실행에서 `--yes`·`--force` 가 없으면 업데이트를 시작하지 않은 사유와 안내를 출력하고 **종료 코드 1** 로 끝나므로(아무것도 바뀌지 않음, 7.1.6 부터 — 종전에는 종료 코드 0 이라 실행되지 않은 것을 알 수 없었습니다) 자동 실행에는 `--yes`(`-y`, 7.1.6)를 붙입니다 — 확인에만 「예」로 답하고 버전 비교는 그대로 합니다. 터미널에서 직접 「아니오」를 답한 취소는 종료 코드 0 입니다. 제거 명령(`module:uninstall` / `plugin:uninstall` / `template:uninstall` / `language-pack:uninstall`)도 같은 규칙입니다. `--force` 는 확인 생략에 더해 같은 판 재적용·다운그레이드 허용·코어 호환 검사 생략·같은 판 업그레이드 스텝 재실행·멈춘 업데이트 정리를 함께 켜므로, 그 효과가 필요한 경우에만 붙입니다. 언어팩 명령(`language-pack:update`)은 확인을 묻지 않지만, 확장 일괄 갱신 스크립트를 같은 형태로 돌릴 수 있도록 `--yes` 를 받습니다(효과 없음). `--yes` 를 가진 명령은 모두 `-y` 축약도 받습니다.
 
-**미서명 패키지 확인 (7.2.0~)**: GitHub·`--zip` 소스가 서명되지 않은 패키지(또는 이 서버에 sodium 이 없어 검증할 수 없는 패키지)면 업데이트 확인과 별도로 계속할지 한 번 더 묻습니다. 답할 수 없는 실행은 `--allow-unsigned` 가 없으면 아무것도 바꾸지 않고 **종료 코드 1** 로 끝나며, `--force`·`--yes` 는 이 확인을 대신하지 않습니다(`--yes` 를 준 대화형 실행도 이 확인은 묻습니다). 그래서 미서명 판을 받을 수 있는 자동 실행에는 `--force` 와 함께 `--allow-unsigned` 를 명시합니다. 환경설정 > 보안 「미서명 패키지 차단」이 켜져 있으면 `--allow-unsigned` 도 무시되고, 서명 불일치·신뢰하지 않는 키는 어떤 옵션으로도 진행하지 않습니다. `--source=bundled` 는 코어와 함께 배포된 원본이라 이 확인이 없습니다(기록 `bundled`). 상세: [패키지 서명](package-signing.md)
+**미서명 패키지 확인 (7.2.0~)**: GitHub·`--zip` 소스가 서명되지 않은 패키지(또는 이 서버에서 서명을 확인할 수 없는 패키지 — 7.2.3 부터는 sodium 확장이 없어도 순수 PHP 로 확인하므로 `.env` `G7_SIGNATURE_BACKEND=none`·`native` 인데 확장 없음일 때만)면 업데이트 확인과 별도로 계속할지 한 번 더 묻습니다. 답할 수 없는 실행은 `--allow-unsigned` 가 없으면 아무것도 바꾸지 않고 **종료 코드 1** 로 끝나며, `--force`·`--yes` 는 이 확인을 대신하지 않습니다(`--yes` 를 준 대화형 실행도 이 확인은 묻습니다). 그래서 미서명 판을 받을 수 있는 자동 실행에는 `--force` 와 함께 `--allow-unsigned` 를 명시합니다. 환경설정 > 보안 「미서명 패키지 차단」이 켜져 있으면 `--allow-unsigned` 도 무시되고, 서명 불일치·신뢰하지 않는 키는 어떤 옵션으로도 진행하지 않습니다. `--source=bundled` 는 코어와 함께 배포된 원본이라 이 확인이 없습니다(기록 `bundled`). 상세: [패키지 서명](package-signing.md)
 
 **활성 디렉토리만 사라진 확장의 복구 (7.2.0~)**: DB 에는 설치(활성 포함) 행이 남았는데 `modules/{id}`·`plugins/{id}`·`templates/{id}` 활성 디렉토리만 없으면, 번들 소스 업데이트(`{type}:update {id} --force --source=bundled`)와 기본 소스 업데이트가 `_pending`·`_bundled` 원본을 활성 디렉토리로 복사한 뒤 업데이트를 이어 갑니다. 활성 상태는 그대로입니다. 종전에는 업데이트는 「찾을 수 없습니다」, 설치는 「이미 설치되어 있습니다」로 막혀 되돌릴 길이 없었습니다. GitHub·ZIP 소스와 원본이 없는 확장은 종전처럼 실패합니다.
 
@@ -158,7 +158,7 @@
 | 값 | 동작 |
 | --- | --- |
 | `--zip=/path/to/ext.zip` | 지정 ZIP 을 추출하여 소스로 사용. `manifest.json`(module.json / plugin.json / template.json)의 `identifier` 가 대상 확장과 일치해야 하며, `version` 은 manifest 기준으로 자동 결정 |
-| `--signature=/path/to/ext.zip.sig.json` | `--zip` 의 서명 파일 (7.2.0). 생략하면 ZIP 옆 `<zip>.sig.json` 또는 `{base}.sig.json` 을 자동으로 쓰고, 그것도 없으면 미서명. 지정한 파일이 없으면 시작 전에 실패 |
+| `--signature=/path/to/ext.zip.sig.json` | `--zip` 의 서명 파일 (7.2.0). 생략하면 ZIP 옆 `<zip>.sig.json`, 없으면 `{base}.sig.json`(7.2.1+)을 자동으로 쓰고, 그것도 없으면 미서명. 지정한 파일이 없으면 시작 전에 실패 |
 | `--allow-unsigned` | 미서명·검증 불가 ZIP 을 확인 없이 계속 (7.2.0, 위 「미서명 패키지 확인」) |
 
 동작 요약:
@@ -220,6 +220,8 @@ GitHub 소스 업데이트 시 아카이브 URL 해석 → 다운로드 → 압�
 
 ```
 1. [가드] StuckUpdateRecovery::assertNotInProgress() — --force 면 멈춘 updating 을 먼저 정리 (→ 4. 멈춘 업데이트 정리)
+   + [공간] GitHub·--zip 소스는 받은 ZIP 을 풀기·백업 전에 DiskSpaceGuard::assertForZip() (7.2.3)
+     필요량 = 풀린 크기 + 지금 확장 폴더(백업 몫) + ZIP. 모자라면 아무것도 바꾸지 않고 실패
 2. [백업] ExtensionBackupHelper::createBackup()
    + [진행 기록] ExtensionUpdateJournal::begin() — 시작 판·목표 판 기록 (끝나지 않은 앞선 기록이 있으면 이어받음)
 3. [상태] status → Updating
@@ -235,6 +237,8 @@ GitHub 소스 업데이트 시 아카이브 URL 해석 → 다운로드 → 압�
 9. [업그레이드] runUpgradeSteps($module, $fromVersion, $toVersion, …, $journal) — 스텝마다 끝나면 진행 기록에 적음
 10. [마무리] 이전 상태 복원 + 백업 삭제(진행 기록도 삭제) + 캐시 무효화
 ```
+
+**공간 부족 (7.2.3)**: 위 사전 검사의 실패와, 풀기·복사 중 쓰기·폴더 만들기 실패 가운데 공간 부족으로 판정된 것(`DiskSpaceGuard::isSpaceError()`, 폴더 만들기는 `DiskSpaceGuard::ensureDirectory()`)은 `common.errors.disk_space_insufficient` — 「공간이 부족합니다 — 필요 약 …, 여유 …. 정리할 수 있는 임시 파일: …. 먼저 확인: `<PHP> artisan storage:prune-leftovers --dry-run --days=0`」로 알린다. 다른 쓰기 실패는 `zip_write_failed`·`file_write_failed` 로 구분한다. `.env` `G7_UPDATE_DISK_BUDGET`(MB)이 있으면 디스크 여유 대신 「한도 − 사이트 사용량」을 여유로 본다. 같은 검사가 언어팩 설치·업데이트, vendor 번들 설치, 코어 업데이트에도 걸린다.
 
 ### 진행 기록 (ExtensionUpdateJournal)
 
@@ -664,7 +668,7 @@ class Upgrade_2_0_0 implements UpgradeStepInterface
 │                                                                   │
 │  5. 업데이트 결과 검증 (테스트 실행)                              │
 │     php artisan test --filter=관련테스트                         │
-│     powershell -Command "npm run test:run -- 관련테스트"         │
+│     npm run test:run -- 관련테스트 (Windows: PowerShell 래퍼)    │
 └─────────────────────────────────────────────────────────────────┘
 ```
 

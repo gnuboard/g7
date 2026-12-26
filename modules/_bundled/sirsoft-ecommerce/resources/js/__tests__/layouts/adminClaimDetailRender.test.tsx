@@ -351,7 +351,7 @@ function renderCell(column: any, row: any): string {
  */
 function evaluate(expression: string, row: any): unknown {
   // eslint-disable-next-line no-new-func
-  return new Function('row', `"use strict"; try { return (${expression}); } catch (e) { return undefined; }`)(row);
+  return new Function('row', `"use strict"; try { return (${expression.replace(/^\s*raw:/, '')}); } catch (e) { return undefined; }`)(row);
 }
 
 /**
@@ -1326,6 +1326,31 @@ describe('결제 정보 · 환불 실행 섹션 — 유형별 렌더 (S9b · D17
   });
 
   /**
+   * @scenario case=claim_settlement_shows_restored_coupons
+   * @effects claim_settlement_shows_restored_coupons
+   */
+  it.each([
+    ['쿠폰이 있으면 이름·금액·안내를 보인다', [{ coupon_name: '봄맞이 쿠폰', discount_amount_formatted: '3,000원' }], true, false],
+    ['돌려줄 쿠폰이 없으면 「없음」 이다', [], true, true],
+    ['해당 없는 신청이면 줄이 없다', null, false, false],
+  ])('복원될 쿠폰 — %s', async (_label, coupons, shown, none) => {
+    const response = exchangeWithPayment() as Node;
+    response.data.settlement.restored_coupons = coupons;
+    const utils = await renderProbe(paymentSection as Node, response);
+
+    const row = document.querySelector('#cst_012_restored_coupons');
+    expect(row !== null).toBe(shown);
+    expect(document.querySelector('#cst_012a_restored_coupons_none') !== null).toBe(none);
+    expect(document.querySelector('#cst_012b_restored_coupons_notice') !== null).toBe(shown && !none);
+    if (shown && !none) {
+      expect(row!.textContent).toContain('봄맞이 쿠폰');
+      expect(row!.textContent).toContain('3,000원');
+    }
+
+    utils.cleanup();
+  });
+
+  /**
    * 환불에는 청구 축이 없고 교환·반품에는 환불 실행 축이 없다 — 정산 블록도 같은 축으로
    * 갈린다.
    *
@@ -1684,7 +1709,9 @@ describe('접수 시점 주문금액 비교표 — 정산 카드 · 취소 카�
     const table = card?.querySelector('[data-testid="claim-detail-comparison-table"]');
     const rows = Array.from(table?.querySelectorAll('[data-row]') ?? []).map((el) => el.getAttribute('data-row'));
 
-    expect(rows).toHaveLength(15);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(rows).toHaveLength(14);
+    expect(rows).not.toContain('total_code_discount_amount');
     expect(rows[rows.length - 1]).toBe('substituted');
     expect(table?.textContent).toContain('5,272원');
     expect(table?.textContent).toContain('2,636원');
@@ -1755,7 +1782,8 @@ describe('접수 시점 주문금액 비교표 — 정산 카드 · 취소 카�
     const table = card?.querySelector('[data-testid="claim-detail-comparison-table"]');
 
     expect(table).not.toBeNull();
-    expect(table?.querySelectorAll('[data-row]')).toHaveLength(14);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(table?.querySelectorAll('[data-row]')).toHaveLength(13);
     expect(table?.textContent).toContain('claim.detail.comparison.col_before_cancel');
     // 환불 금액 행 다음, 취소 일시 행 앞.
     const order = Array.from(card!.querySelectorAll('[id="cc_003_refund_amount"], [data-testid="claim-detail-comparison"], [id="cc_004_cancelled_at"]'))

@@ -276,8 +276,8 @@ describe('기능별 작성자 표시 이름 — 저장', () => {
     expect(Object.keys(body).sort()).toEqual(['_tab', 'display_name', 'inquiry', tab].sort());
     expect(JSON.stringify(body)).not.toContain('display_name_options');
     expect(JSON.stringify(body)).not.toContain('kind_label');
-    // 저장 뒤에는 설정을 다시 받아 서버 값으로 되맞춘다
-    expect(refetched).toEqual(['settings']);
+    // 저장 뒤에는 저장 응답으로 되맞춘다 — 다시 받으면 그 사이 고친 칸을 덮는다(adminEcommerceSettingsSaveKeepsEdits)
+    expect(refetched).toEqual([]);
     expect(t.getState()._local.hasChanges).toBe(false);
   });
 

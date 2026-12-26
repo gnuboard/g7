@@ -22,6 +22,11 @@ return [
     ],
 
     // 주문서 항목 집합(sirsoft-ecommerce.order_contact)의 이름과 이 모듈이 선언하는 항목
+    // 분류 추가 항목 집합(sirsoft-ecommerce.category)의 이름
+    'category' => [
+        'set_label' => '분류 추가 항목',
+    ],
+
     'order_contact' => [
         'set_label' => '주문서 항목',
         'locked' => '주문과 배송에 꼭 필요한 항목이라 사용과 필수를 바꿀 수 없습니다.',
@@ -36,5 +41,9 @@ return [
         'address' => ['name' => '배송 주소'],
         'address_detail' => ['name' => '상세 주소'],
         'shipping_memo' => ['name' => '배송 메모'],
+        'desired_delivery_date' => [
+            'name' => '희망배송일',
+            'description' => '고를 수 있는 날짜 범위는 주문설정의 희망배송일 카드에서 정합니다.',
+        ],
     ],
 ];

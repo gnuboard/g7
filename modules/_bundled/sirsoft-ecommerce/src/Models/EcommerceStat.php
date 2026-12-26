@@ -37,6 +37,10 @@ class EcommerceStat extends Model
         'sales_quantity',
         'sales_amount',
         'option_status_counts',
+        'personal_payment_count',
+        'personal_payment_amount',
+        'personal_payment_refund_amount',
+        'personal_payment_mileage_used',
     ];
 
     /**
@@ -51,6 +55,10 @@ class EcommerceStat extends Model
             'sales_quantity' => 'integer',
             'sales_amount' => 'decimal:2',
             'option_status_counts' => 'array',
+            'personal_payment_count' => 'integer',
+            'personal_payment_amount' => 'decimal:2',
+            'personal_payment_refund_amount' => 'decimal:2',
+            'personal_payment_mileage_used' => 'decimal:2',
         ];
     }
 }

@@ -1,0 +1,20 @@
+feature: 통화 환산 절사·올림의 이진 잔차
+
+description: |
+  환산값은 곱셈 결과라 정수여야 할 몫이 이진 부동소수 잔차로 한 칸 모자라거나 넘친다
+  (19.99 × 1300 = 25986.999999999996, 0.1 + 0.2 = 0.30000000000000004). 그대로 절사·올림하면 한 단위 어긋난다.
+  서버 두 사본(CurrencyConversionService·HasMultiCurrencyPrices)과 프런트 세 경로(calculateCurrencyPrices·
+  priceHandlers.calculateCurrencyPrice·productOptionHandlers.convertCurrencyPrice)가 몫을 소수 9자리로 다듬은 뒤
+  처리해 같은 값을 내는지 잰다. 잔차가 아닌 실제 끝자리는 그대로 절사·올림한다.
+
+axes:
+  case:
+    - server_floor_ceil_ignores_binary_residue
+    - frontend_floor_ceil_ignores_binary_residue
+
+effects:
+  - floor_ceil_ignore_binary_residue  # 잔차로 한 단위 덜·더 나오지 않음(25,987원·0.30달러), 실제 끝자리는 그대로 처리
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Services/CurrencyBinaryResidueRoundingTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/currencyPreviewDecimals.test.ts

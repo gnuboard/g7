@@ -8,7 +8,7 @@ description: |
   CBT(일본결제) 취소 요청과 결제 당시 자격증명 재구성을 Http::fake 로 검증한다.
 
 axes:
-  call: [mid, js_url, signature, authorize, net_cancel, cancel, inquiry, cbt_refund]
+  call: [mid, js_url, signature, authorize, net_cancel, pro_authorize, pro_net_cancel, cancel, inquiry, cbt_refund]
 
 effects:
   - get_mid_returns_test_mid_in_test_mode
@@ -23,6 +23,14 @@ effects:
   - authorize_payment_throws_on_http_error
   - send_net_cancel_posts_auth_token_to_net_cancel_url
   - send_net_cancel_does_not_throw_on_http_error
+  - rejected_net_cancel_is_logged_for_manual_reconciliation   # 망취소가 거절되면 승인이 남았을 수 있다
+  - chkfake_matches_the_official_pro_demo_value   # 이니시스 공식 PRO 데모 페이지가 만든 P_CHKFAKE 를 그대로 재현
+  - escrow_test_mid_uses_its_own_hash_key   # iniescrow0 은 설정·전환·결제 당시 자격증명 어느 경로든 전용 해시키
+  - authorize_pro_payment_posts_to_idc_host_and_parses_response
+  - authorize_pro_payment_rejects_unknown_idc_without_request   # 콜백의 P_IDCNAME 으로 임의 호스트 호출 불가(SSRF)
+  - authorize_pro_payment_throws_on_http_error
+  - send_pro_net_cancel_posts_signed_request_and_reports_success
+  - send_pro_net_cancel_returns_false_on_failure   # 시간 제한으로 실패할 수 있어 호출자가 일반 취소로 넘어간다
   - cancel_payment_sends_full_refund_request
   - cancel_payment_sends_partial_refund_request
   - cancel_payment_sends_the_refund_account_for_a_settled_virtual_account

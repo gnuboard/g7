@@ -20,11 +20,16 @@ use Modules\Sirsoft\Board\Http\Requests\Concerns\MapsBoardSettingAttributes;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\NamesContentMediaPolicyFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ReadsBoardLimits;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesBoardOrder;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesLengthRange;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesMemberFieldSettings;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BoardTypeValidationRule;
 use Modules\Sirsoft\Board\Rules\SlugUniqueRule;
+use Modules\Sirsoft\Board\Services\BoardCopyService;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class StoreBoardRequest extends FormRequest
 {
@@ -33,6 +38,7 @@ class StoreBoardRequest extends FormRequest
     use NamesContentMediaPolicyFields;
     use ProvidesFallbackRuleMessages;
     use ReadsBoardLimits;
+    use ValidatesBoardOrder;
     use ValidatesLengthRange;
     use ValidatesMemberFieldSettings;
 
@@ -54,7 +60,7 @@ class StoreBoardRequest extends FormRequest
      * 프론트엔드에서 값이 전달되지 않은 필드에 대해
      * 모듈 환경설정의 기본값을 자동으로 설정합니다.
      *
-     * @return void
+     * @return void 반환값 없음
      */
     protected function prepareForValidation(): void
     {
@@ -103,6 +109,7 @@ class StoreBoardRequest extends FormRequest
             'ip_view_mask_octets' => $settings['ip_view_mask_octets'] ?? 2,
             'ip_view_targets' => $settings['ip_view_targets'] ?? ['post', 'reply', 'comment'],
             'use_search' => $settings['use_search'] ?? true,
+            'show_relocation_history' => $settings['show_relocation_history'] ?? false,
             'allow_post_template_choice' => $settings['allow_post_template_choice'] ?? false,
             'notify_admin_on_post' => $settings['notify_admin_on_post'] ?? true,
             'notify_author' => $settings['notify_author'] ?? true,
@@ -111,6 +118,8 @@ class StoreBoardRequest extends FormRequest
 
         // 요청 데이터와 기본값 병합 (요청 데이터 우선)
         $data = array_merge($defaults, $this->all());
+
+        $data = $this->clearUnusedOrderField($data);
 
         // active_reaction_types 가 명시적 null 로 오면 빈 배열로 정규화한다 (validation 전).
         // boards.active_reaction_types 는 nullable·기본값 없음이라 값을 주지 않고 만든 게시판은
@@ -218,6 +227,8 @@ class StoreBoardRequest extends FormRequest
             'content_tail' => ['nullable', 'array', new TranslatableField(maxLength: 500)],
             'is_active' => ['sometimes', 'boolean'],
             'type' => ['required', 'string', 'max:50', new BoardTypeValidationRule],
+            // 소속 그룹 (1.3.3) — 상한(S17)·다른 확장 차단(S14)은 서비스가 본다. 복사본은 원본 그룹을 그대로 싣는다
+            'board_group_id' => ['nullable', 'integer', Rule::exists(BoardGroup::class, 'id')],
 
             // 관리자 메뉴 추가 토글 (DB 컬럼 아님 - Service에서 메뉴 등록에 사용)
             'add_to_menu' => ['sometimes', 'boolean'],
@@ -225,7 +236,8 @@ class StoreBoardRequest extends FormRequest
             // 목록 설정
             'per_page' => ['required', 'integer', "min:{$perPageMin}", "max:{$perPageMax}"],
             'per_page_mobile' => ['required', 'integer', "min:{$perPageMin}", "max:{$perPageMax}"],
-            'order_by' => ['required', 'in:created_at,view_count,title,author'],
+            // 글 추가 항목 기준 정렬(field)은 항목이 있는 원본을 복사할 때만 받는다 — 새 게시판에는 아직 항목이 없다
+            ...$this->boardOrderRules('required', $this->copySourceBoard()),
             'order_direction' => ['required', 'in:ASC,DESC'],
 
             // 분류 설정 (개수 상한은 config 기준, 빈/공백 이름 차단)
@@ -319,6 +331,8 @@ class StoreBoardRequest extends FormRequest
             // 복사로 만드는 게시판의 원본 번호 — 글쓰기 양식을 복제하는 데만 쓰고 컬럼으로 저장하지 않는다.
             // 복사 폼이 그대로 되돌려 보내는 값이라 존재 검증만 한다
             'copy_from_board_id' => ['nullable', 'integer', Rule::exists(Board::class, 'id')],
+            // 복사 범위(1.3.3) — 설정만(기본)·설정과 글 데이터. 복사로 만들 때만 의미가 있다
+            'copy_mode' => ['nullable', 'string', Rule::in(['settings', 'with_posts'])],
         ];
 
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
@@ -331,11 +345,43 @@ class StoreBoardRequest extends FormRequest
      * 길이 제한 필드의 min ≤ max 관계를 검증합니다.
      *
      * @param  Validator  $validator  검증기
-     * @return void
+     * @return void 반환값 없음
      */
     public function withValidator(Validator $validator): void
     {
         $this->applyLengthRangeValidation($validator);
+    }
+
+    /**
+     * 복사 원본에 대한 권한을 판정합니다 (1.3.3 결함 ⑤·S15).
+     *
+     * 원본 게시판의 조회 권한(`boards.read`)과 그 범위(본인만·역할)를 통과해야 그 게시판을 복사할 수 있다 — 종전에는 존재만
+     * 검사해 범위 밖 게시판의 설정·권한·관리자 명단을 번호만으로 복제할 수 있었다. 「설정과 글 데이터」면 원본의 관리자 글
+     * 조회 권한을 전체 범위로 가져야 한다. 막히면 403 이다(확인 창의 잠금(D23)과 별개로 주소 직접 입력·응답 변조 대비).
+     *
+     * @return void 반환값 없음
+     *
+     * @throws AccessDeniedHttpException 원본에 대한 권한이 없을 때
+     */
+    protected function passedValidation(): void
+    {
+        $sourceId = $this->input('copy_from_board_id');
+        if (! is_numeric($sourceId)) {
+            return;
+        }
+
+        $source = app(BoardRepositoryInterface::class)->find((int) $sourceId);
+        if ($source === null) {
+            return;
+        }
+
+        if (! app(BoardCopyService::class)->canViewSource($source)) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        if ($this->input('copy_mode') === 'with_posts' && ! app(BoardCopyService::class)->canCopyWithPosts($source)) {
+            throw new AccessDeniedHttpException(__('sirsoft-board::messages.boards.copy_with_posts_denied'));
+        }
     }
 
     /**
@@ -363,6 +409,7 @@ class StoreBoardRequest extends FormRequest
             ...$this->boardOptionAttributes(),
             // 복사 원본 번호 — 트레이트에도 있지만 정적 검사가 스프레드를 따라가지 못해 명시로 한 줄 둔다
             'copy_from_board_id' => __('sirsoft-board::validation.board_option_attributes.copy_from_board_id'),
+            'copy_mode' => __('sirsoft-board::validation.board_option_attributes.copy_mode'),
         ];
 
         // 정수/설정 필드의 표시명 매핑 — 수정 요청과 같은 매핑을 쓴다. 없으면 생성 화면 오류 문구에
@@ -431,6 +478,7 @@ class StoreBoardRequest extends FormRequest
             // 정렬 설정 검증 메시지
             'order_by.required' => __('sirsoft-board::validation.order_by.required'),
             'order_by.in' => __('sirsoft-board::validation.order_by.in'),
+            ...$this->boardOrderMessages(),
             'order_direction.required' => __('sirsoft-board::validation.order_direction.required'),
             'order_direction.in' => __('sirsoft-board::validation.order_direction.in'),
 

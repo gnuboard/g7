@@ -733,7 +733,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "flex-shrink-0 mt-0.5"
+                                        "className": "flex-shrink-0 self-start mt-[3px]"
                                     }
                                 },
                                 {
@@ -1088,7 +1088,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "text-xl flex-shrink-0 mt-0.5"
+                                                "className": "text-xl flex-shrink-0"
                                             }
                                         },
                                         {

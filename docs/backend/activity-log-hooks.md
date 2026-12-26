@@ -186,7 +186,9 @@ Service → doAction('hook.name') → ActivityLogListener → Log::channel('acti
 | `core.templates.after_version_update` | `handleTemplateAfterVersionUpdate` | `template.version_update` | Admin / System(CLI) | - |
 | `core.templates.after_refresh_layouts` | `handleTemplateAfterRefreshLayouts` | `template.refresh_layouts` | Admin | - |
 
-> **업데이트 기록의 레이아웃 처리 결과** — `module.update`·`plugin.update`·`template.version_update` 는 훅 `$result` 의 `layout_strategy`·`layout_source`·`layout_sync` 를 읽어 `properties.layout_strategy`, `properties.layout_source`(이번 실행의 레이아웃 설치 소스 `auto`|`json` — 관리자 창 '고급 설정'·CLI `--layout-source`·설정 `LAYOUT_INSTALL_SOURCE` 중 실제 적용값), `properties.layout_sync`(카운트만 — `applied_count`·`conflict_count`·`kept_*_count`·`modified_count`, entries 제외), `properties.layout_sync_conflicts`(겹친 단위 최대 50건 `{layout, unit, reason}`)를 싣는다. `changes` 에는 운영자 관련 화면마다 한 줄 — `field`·`label` = `{템플릿 식별자} · {화면 이름}`, `type: enum`, `old: operator_modified` → `new: {verdict}`, 라벨 키 `activity_log.layout_sync.operator_modified` / `extensions.layout_sync.verdict.{verdict}` — 이라 목록에서 행을 펼치면 변경 내역 표에 번역된 결과가 보인다. 보고할 화면이 없으면(덮어쓰기, 운영자 수정 없음) 붙지 않는다. 병합 규칙: [extension-update-system.md §10](../extension/extension-update-system.md#10-레이아웃-충돌-전략-3종-공통)
+> **업데이트 기록의 레이아웃 처리 결과** — `module.update`·`plugin.update`·`template.version_update` 는 훅 `$result` 의 `layout_strategy`·`layout_source`·`layout_sync` 를 읽어 `properties.layout_strategy`, `properties.layout_source`(이번 실행의 레이아웃 설치 소스 `auto`|`json` — 관리자 창 '고급 설정'·CLI `--layout-source`·설정 `LAYOUT_INSTALL_SOURCE` 중 실제 적용값 — 번들 자동 전환이 있었으면 `json`), `properties.layout_source_auto`(7.2.3 — 여유가 모자라 컴파일 없이 짝 `.json` 으로 등록한 디렉토리·사유 `{path, reason: memory|time}` 최대 20건, 전환이 없으면 키 자체가 없다), `properties.layout_sync`(카운트만 — `applied_count`·`conflict_count`·`kept_*_count`·`modified_count`, entries 제외), `properties.layout_sync_conflicts`(겹친 단위 최대 50건 `{layout, unit, reason}`)를 싣는다. `changes` 에는 운영자 관련 화면마다 한 줄 — `field`·`label` = `{템플릿 식별자} · {화면 이름}`, `type: enum`, `old: operator_modified` → `new: {verdict}`, 라벨 키 `activity_log.layout_sync.operator_modified` / `extensions.layout_sync.verdict.{verdict}` — 이라 목록에서 행을 펼치면 변경 내역 표에 번역된 결과가 보인다. 보고할 화면이 없으면(덮어쓰기, 운영자 수정 없음) 붙지 않는다. 병합 규칙: [extension-update-system.md §10](../extension/extension-update-system.md#10-레이아웃-충돌-전략-3종-공통)
+
+> **설치·레이아웃 갱신 기록의 번들 자동 전환 (7.2.3)** — `module.install`·`plugin.install`·`template.install` 은 훅 `$info`, `module.refresh_layouts`·`template.refresh_layouts` 는 훅 `$result` 의 `layout_source`·`layout_source_auto` 를 읽어, **전환이 있었을 때만** `properties.layout_source`(`json`)·`properties.layout_source_auto`(위와 같은 모양, 최대 20건)를 싣는다. 전환이 없으면 종전 모양 그대로다(설치는 `identifier`·`version`, 갱신은 `properties` 없음). 설치 완료 훅 `core.{modules|plugins|templates}.after_install` 의 `$info` 에는 이 두 칸(`layout_source` — 실제로 쓴 설치 소스, `layout_source_auto` — 전환 내역, 없으면 빈 배열)이 함께 실린다.
 
 ### Extension 공통 (1훅)
 
@@ -229,15 +231,15 @@ Service → doAction('hook.name') → ActivityLogListener → Log::channel('acti
 
 | 확장 | 훅 수 | 문서 |
 |------|------|------|
-| `sirsoft-ecommerce` | 152 | [docs/extension-points.md](../../modules/_bundled/sirsoft-ecommerce/docs/extension-points.md) |
-| `sirsoft-board` | 30 | [docs/extension-points.md](../../modules/_bundled/sirsoft-board/docs/extension-points.md) |
+| `sirsoft-ecommerce` | 164 | [docs/extension-points.md](../../modules/_bundled/sirsoft-ecommerce/docs/extension-points.md) |
+| `sirsoft-board` | 46 | [docs/extension-points.md](../../modules/_bundled/sirsoft-board/docs/extension-points.md) |
 | `sirsoft-page` | 7 | [docs/extension-points.md](../../modules/_bundled/sirsoft-page/docs/extension-points.md) |
 | `sirsoft-pay_kginicis` | 1 | [docs/extension-points.md](../../plugins/_bundled/sirsoft-pay_kginicis/docs/extension-points.md) |
 | `sirsoft-pay_nhnkcp` | 1 | [docs/extension-points.md](../../plugins/_bundled/sirsoft-pay_nhnkcp/docs/extension-points.md) |
 | `sirsoft-pay_nicepayments` | 1 | [docs/extension-points.md](../../plugins/_bundled/sirsoft-pay_nicepayments/docs/extension-points.md) |
-| **합계** | **192** | |
+| **합계** | **220** | |
 
-코어 71훅 + 확장 192훅 = **총 263훅**입니다.
+코어 71훅 + 확장 220훅 = **총 291훅**입니다.
 
 확장에 새 활동 로그 항목을 추가할 때는 **그 확장의 lang 파일**(`src/lang/{ko,en}/activity_log.php`)에
 action 라벨과 description 본문을 정의합니다. description 은 리스너가 `{확장}::activity_log.description.*`

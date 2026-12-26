@@ -134,6 +134,87 @@
                                         "target": "_local.refundBankHolder",
                                         "value": ""
                                     }
+                                },
+                                {
+                                    "comment": "고른 수단으로 주문서를 다시 계산한다 — 적립하지 않는 결제수단이면 적립 예정이 0 이 된다.\n                 수단을 _local.checkout 에 함께 두어 그 뒤에 쿠폰·마일리지·배송지를 바꿔 보내는 요청에도 같은 수단이 실린다.\n                 결제수단에 따라 판매가 할인·자동 쿠폰이 달라질 수 있어 다시 계산하는 동안 [결제하기] 를 잠근다(checkoutRecalculating)",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "checkout.payment_method": "{{method.id}}",
+                                        "checkoutRecalculating": true
+                                    }
+                                },
+                                {
+                                    "handler": "apiCall",
+                                    "target": "/api/modules/sirsoft-ecommerce/checkout",
+                                    "auth_mode": "optional",
+                                    "params": {
+                                        "method": "PUT",
+                                        "body": "{{_local.checkout}}"
+                                    },
+                                    "onSuccess": [
+                                        {
+                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                            "handler": "toast",
+                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "updateDataSource",
+                                            "params": {
+                                                "dataSourceId": "checkoutData",
+                                                "data": "{{response}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "checkoutRecalculating": false
+                                            }
+                                        },
+                                        {
+                                            "comment": "결제수단 할인으로 최소 주문금액에 못 미치면 고른 쿠폰이 빠져 총액이 오른다 — 이유를 알린다",
+                                            "handler": "toast",
+                                            "if": "{{(response.data?.validation_errors ?? []).length > 0}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.coupon_not_applied"
+                                            }
+                                        }
+                                    ],
+                                    "onError": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "checkoutRecalculating": false
+                                            }
+                                        },
+                                        {
+                                            "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "required_info_pending_modal",
+                                            "if": "{{error.error_code === 'required_fields_pending'}}"
+                                        },
+                                        {
+                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
+                                            "handler": "toast",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                            "params": {
+                                                "type": "error",
+                                                "message": "{{error.errors?.message ?? error.message}}"
+                                            }
+                                        }
+                                    ]
                                 }
                             ]
                         }
@@ -232,6 +313,56 @@
                             ]
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "comment": "결제수단 조건 할인이 붙었다 (V8) — 「무통장입금 결제 시 500원 추가 할인」. 서버가 고른 결제수단으로 다시 계산한 값이라 지금 고른 수단과 같을 때만 보인다",
+            "id": "checkout_payment_method_discount",
+            "type": "basic",
+            "name": "P",
+            "if": "{{(checkoutData?.data?.payment_method_discount?.amount ?? 0) > 0 && checkoutData?.data?.payment_method_discount?.payment_method === _computed.selectedPaymentMethod}}",
+            "props": {
+                "className": "mb-2 flex items-start gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "tag",
+                        "className": "text-xs shrink-0 mt-1"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:shop.sale.payment_method_discount|method={{$localized((_computed.selectablePaymentMethods ?? []).find(m => m.id === _computed.selectedPaymentMethod)?._cached_name) ?? _computed.selectedPaymentMethod}}|amount={{checkoutData?.data?.payment_method_discount?.amount_formatted ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "결제수단 조건 안내 — 결제수단을 조건으로 쓰는 판매가 할인·자동 적용 쿠폰이 있으면 「결제수단을 바꾸면 할인이 달라질 수 있다」 를 알린다",
+            "id": "checkout_payment_affects_price",
+            "type": "basic",
+            "name": "P",
+            "if": "{{checkoutData?.data?.calculation?.metadata?.payment_method_affects_price === true}}",
+            "props": {
+                "className": "mb-4 flex items-start gap-1.5 text-sm text-blue-700 dark:text-blue-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "text-xs shrink-0 mt-1"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "$t:shop.sale.payment_affects_price"
                 }
             ]
         },
@@ -373,7 +504,7 @@
                                 "aria-label": "$t:shop.checkout.depositor_name",
                                 "type": "text",
                                 "name": "depositor_name",
-                                "value": "{{_local.depositorName ?? _local.orderer?.name ?? ''}}",
+                                "value": "{{raw:_local.depositorName ?? _local.orderer?.name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.depositor_name_placeholder",
                                 "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }
@@ -468,7 +599,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:shop.checkout.refund_bank_account_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -497,7 +628,7 @@
                             "props": {
                                 "type": "text",
                                 "name": "refund_bank_holder",
-                                "value": "{{_local.refundBankHolder ?? ''}}",
+                                "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                 "placeholder": "$t:shop.checkout.refund_bank_holder_placeholder",
                                 "className": "w-full mt-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }
@@ -515,10 +646,10 @@
             ]
         },
         {
-            "comment": "무통장입금 선택 시 계좌 선택 및 입금자명",
+            "comment": "무통장입금 선택 시 계좌 선택 및 입금자명. 고를 수단이 0개면 기본 선택 계산값이 'dbank' 로 떨어지므로, 무통장이\n         실제로 고를 수 있는 수단일 때만 그린다 — 안 그러면 「고를 결제 방법이 없음」 안내 밑에 계좌 없는 입력 칸이 함께 보인다",
             "type": "basic",
             "name": "Div",
-            "if": "{{_computed.selectedPaymentMethod === 'dbank'}}",
+            "if": "{{_computed.selectedPaymentMethod === 'dbank' && (_computed.selectablePaymentMethods ?? []).length > 0}}",
             "responsive": {
                 "portable": {
                     "props": {
@@ -596,7 +727,7 @@
                                             "name": "Button",
                                             "actions": [
                                                 {
-                                                    "comment": "계좌 객체를 통째로 담는다 — 주문 생성 때 은행코드·계좌번호·예금주를 함께 보내기 때문",
+                                                    "comment": "계좌 객체를 통째로 담는다 — 주문 생성 때 은행코드·계좌번호·예금주를 함께 보내기 때문. 고른 표시도 세 값을 모두 견준다 —\n                     은행코드만 보면 같은 은행 계좌가 함께 켜지고, 거절 뒤 바뀐 계좌가 고르지 않았는데 고른 것으로 보인다",
                                                     "type": "click",
                                                     "handler": "setState",
                                                     "params": {
@@ -607,7 +738,7 @@
                                             ],
                                             "props": {
                                                 "type": "button",
-                                                "className": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'w-full p-3 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-left' : 'w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-gray-700'}}"
+                                                "className": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'w-full p-3 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-lg text-left' : 'w-full p-3 border border-gray-300 dark:border-gray-600 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-gray-700'}}"
                                             },
                                             "children": [
                                                 {
@@ -623,9 +754,9 @@
                                                             "type": "basic",
                                                             "name": "Icon",
                                                             "props": {
-                                                                "name": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'circle-check' : 'circle'}}",
-                                                                "iconStyle": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'solid' : 'regular'}}",
-                                                                "className": "{{_local.selectedDbank?.bank_code === bank.bank_code ? 'text-xl text-blue-500 dark:text-blue-400 flex-shrink-0' : 'text-xl text-muted flex-shrink-0'}}"
+                                                                "name": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'circle-check' : 'circle'}}",
+                                                                "iconStyle": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'solid' : 'regular'}}",
+                                                                "className": "{{['bank_code', 'account_number', 'account_holder'].every(key => _local.selectedDbank?.[key] === bank[key]) ? 'text-xl text-blue-500 dark:text-blue-400 flex-shrink-0' : 'text-xl text-muted flex-shrink-0'}}"
                                                             }
                                                         },
                                                         {
@@ -734,7 +865,7 @@
                                 "aria-label": "$t:shop.checkout.depositor_name",
                                 "type": "text",
                                 "name": "depositor_name",
-                                "value": "{{_local.depositorName ?? _computed.ordererDefaults?.name ?? ''}}",
+                                "value": "{{raw:_local.depositorName ?? _computed.ordererDefaults?.name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.depositor_name_placeholder",
                                 "className": "{{_local.errors?.depositor_name ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -838,7 +969,7 @@
                                     "props": {
                                         "type": "text",
                                         "name": "refund_bank_account",
-                                        "value": "{{_local.refundBankAccount ?? ''}}",
+                                        "value": "{{raw:_local.refundBankAccount ?? ''}}",
                                         "placeholder": "$t:shop.checkout.refund_bank_account_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -867,7 +998,7 @@
                             "props": {
                                 "type": "text",
                                 "name": "refund_bank_holder",
-                                "value": "{{_local.refundBankHolder ?? ''}}",
+                                "value": "{{raw:_local.refundBankHolder ?? ''}}",
                                 "placeholder": "$t:shop.checkout.refund_bank_holder_placeholder",
                                 "className": "w-full mt-3 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                             }

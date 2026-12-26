@@ -33,7 +33,7 @@
     </div>
     <div data-ref="validation_error" data-if="{{_global.formErrors}}" class="alert-danger">
       <div class="flex gap-3">
-        <icon name="triangle-exclamation" size="lg" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+        <icon name="triangle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
         <div>
           <h3 class="text-error-strong">$t:admin.menus.form.validation_error</h3>
           <p data-if="{{typeof _global.formErrors === 'string'}}" class="text-error-soft mt-2">{{_global.formErrors}}</p>
@@ -171,10 +171,10 @@
             <div class="flex-center gap-3">
               <span class="text-muted w-20">$t:admin.menus.info.creator</span>
               <div>
-                <span class="text-primary font-medium">{{_global.selectedMenu?.creator?.name ?? 'System'}}</span>
+                <span class="text-primary font-medium">{{raw:_global.selectedMenu?.creator?.name ?? 'System'}}</span>
                 <!-- 실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
-                <span data-ref="menu_form_creator_real_name" data-if="{{!!_global.selectedMenu?.creator?.real_name}}" title="$t:admin.common.real_name.label" class="block text-tertiary">{{_global.selectedMenu?.creator?.real_name}}</span>
-                <span data-if="{{_global.selectedMenu?.creator?.email}}" class="block text-tertiary">{{_global.selectedMenu?.creator?.email}}</span>
+                <span data-ref="menu_form_creator_real_name" data-if="{{!!_global.selectedMenu?.creator?.real_name}}" title="$t:admin.common.real_name.label" class="block text-tertiary">{{raw:_global.selectedMenu?.creator?.real_name}}</span>
+                <span data-if="{{_global.selectedMenu?.creator?.email}}" class="block text-tertiary">{{raw:_global.selectedMenu?.creator?.email}}</span>
               </div>
             </div>
             <div class="flex-center gap-3">

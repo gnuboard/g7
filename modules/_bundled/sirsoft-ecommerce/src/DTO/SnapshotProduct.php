@@ -19,7 +19,7 @@ class SnapshotProduct
 
     public string|array $name;
 
-    public int $selling_price;
+    public int|float $selling_price;
 
     public ?ProductTaxStatus $tax_status;
 

@@ -45,8 +45,10 @@ use Modules\Sirsoft\Ecommerce\Services\Concerns\RecordsClaimTracking;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\ReportsClaimRequestUpdate;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ClaimItemSpecs;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPhysicalGate;
+use Modules\Sirsoft\Ecommerce\Support\ClaimRequestPeriod;
 use Modules\Sirsoft\Ecommerce\Support\SystemActor;
 
 /**
@@ -200,7 +202,7 @@ class OrderReturnService
             ClaimTypeEnum::RETURN,
             $claimItems,
             $reason->fault_type,
-        ), $shippingFeeOverride, $order->currency_snapshot ?? []);
+        ), $shippingFeeOverride, $order->currency_snapshot ?? [], BaseMoney::forOrder($order));
 
         $adjustment = new ReturnAdjustment(
             returnItems: $claimItems,
@@ -208,7 +210,8 @@ class OrderReturnService
             chargeMethod: $chargeMethod,
         );
 
-        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority);
+        // 앞서 끝난 반품 줄은 이미 빠진 줄로 본다 — 이번 신청 몫만 넘기는 경로다(`OrderAdjustmentService::calculate()`).
+        $result = $this->adjustmentService->preview($order, $adjustment, $refundPriority, closeReturnedRows: true);
 
         $refundBeforeDeduction = $this->refundBeforeDeduction($order, $claimItems, $adjustment, $result, $refundPriority);
 
@@ -280,6 +283,7 @@ class OrderReturnService
             $order,
             new ReturnAdjustment(returnItems: $claimItems, collectionFee: 0, chargeMethod: null),
             $refundPriority,
+            closeReturnedRows: true,
         );
 
         return (float) $withoutDeduction->getTotalRefundAmount();
@@ -372,7 +376,7 @@ class OrderReturnService
                 ClaimTypeEnum::RETURN,
                 $claimItems,
                 $reason->fault_type,
-            ), $feeOverride, $lockedOrder->currency_snapshot ?? []);
+            ), $feeOverride, $lockedOrder->currency_snapshot ?? [], BaseMoney::forOrder($lockedOrder));
 
             $this->assertChargeMethodUsable($lockedOrder, $claimItems, $shippingFee, $chargeMethod, $refundPriority);
 
@@ -382,6 +386,7 @@ class OrderReturnService
                 $lockedOrder,
                 new ReturnAdjustment(returnItems: $claimItems, collectionFee: $shippingFee->fee, chargeMethod: $chargeMethod),
                 $refundPriority,
+                closeReturnedRows: true,
             );
 
             $return = $this->returnRepository->create([
@@ -1371,6 +1376,11 @@ class OrderReturnService
                 throw OrderClaimException::chargeMethodRequired();
             }
 
+            // 접수 때의 운영자 수정({@see self::applyShippingFeeOverride()})과 같은 자릿수로 맞춘다
+            $return->loadMissing('order');
+            $money = $return->order !== null ? BaseMoney::forOrder($return->order) : BaseMoney::forBaseCurrency();
+            $fee = (float) $money->round($fee);
+
             $snapshot = $return->shipping_fee_snapshot ?? [];
             $snapshot['admin_adjusted'] = true;
             $snapshot['admin_adjusted_from'] = (float) $return->claim_shipping_fee;
@@ -1382,7 +1392,6 @@ class OrderReturnService
             // 다통화 표기도 함께 움직인다 — 환율은 현재 설정이 아니라 주문 currency_snapshot 의
             // 동결 환율이며, 접수 시점(ClaimShippingFeeService)과 같은 변환기를 쓴다. 여기를 빼면
             // 기준 통화 청구액은 바뀌었는데 표시 통화 금액은 수정 전에 고정된다.
-            $return->loadMissing('order');
             $currencySnapshot = $return->order?->currency_snapshot ?? [];
             $mcFee = ! empty($currencySnapshot)
                 ? $this->currencyService->convertToMultiCurrencyWithSnapshot(
@@ -1601,6 +1610,10 @@ class OrderReturnService
                         // 완료분이 새 행으로 갈라져 나가고 원 행은 코스에 남으므로, 원 행에 적으면 아직
                         // 재고를 점유한 행이 "복구됨" 으로 보인다(validate P2 4).
                         $returnedOption = $this->markOrderOptionReturned($orderOption, (int) $item->return_quantity);
+
+                        // 판매가 할인 사용 원장을 반품 수량만큼 푼다 — 원장은 행 분할·병합을 따라가므로
+                        // 실제로 반품완료가 된 행(일부 수량이면 갈라져 나온 행)에서 푼다
+                        app(DiscountUsageService::class)->release((int) $order->id, [(int) $returnedOption->id => (int) $item->return_quantity]);
 
                         if ($options->shouldRestoreStock($item->id)) {
                             $this->restoreStockForItem($returnedOption, (int) $item->return_quantity, StockChangeContext::claimItem(StockChangeReason::RETURN, 'return', (int) $return->id, (int) $item->id));
@@ -1851,6 +1864,7 @@ class OrderReturnService
                 'refund_shipping_amount' => 0.0,
                 'deducted_shipping_fee' => 0.0,
                 'coupon_restore' => false,
+                'restored_coupons' => [],
                 'fully_completed' => false,
             ];
         }
@@ -1913,6 +1927,8 @@ class OrderReturnService
             'refund_shipping_amount' => $delta['refund_shipping_amount'],
             'deducted_shipping_fee' => $deductedFee,
             'coupon_restore' => $fullyCompleted && $result->restoredCouponIssueIds !== [],
+            // 쿠폰은 신청한 상품이 모두 반품될 때만 돌아간다 — 위 판정과 같은 조건으로 목록을 싣는다
+            'restored_coupons' => $fullyCompleted ? $result->restoredCoupons : [],
             'fully_completed' => $fullyCompleted,
         ];
     }
@@ -2034,7 +2050,7 @@ class OrderReturnService
      *
      * 기산점은 배송완료 시각(`delivered_at`)이 정본이고, 없으면 확정 시각(`confirmed_at`) →
      * 마지막 변경 시각(`updated_at`) 순으로 내려간다. 세 시각이 모두 없을 때만 판정하지
-     * 않는다 — 상세한 이유는 아래 기산점 주석 참조.
+     * 않는다 — 판정은 ClaimRequestPeriod 가 소유한다.
      *
      * @param  array<int, array{option: OrderOption, quantity: int}>  $resolved  해석된 대상
      * @return void 반환값 없음
@@ -2045,24 +2061,8 @@ class OrderReturnService
     {
         $days = (int) $this->settingsService->getSetting('claim.request_period_days', 7);
 
-        if ($days <= 0) {
-            return;
-        }
-
         foreach ($resolved as $entry) {
-            $option = $entry['option'];
-
-            // 기산점은 배송완료 시각이 정본이지만, `배송중 → 구매확정` 직접 전이가 허용되므로
-            // `delivered_at` 이 영영 null 인 옵션이 실재한다. 그것을 "판정 불가" 로 넘기면 기한 게이트가
-            // 그 옵션에 한해 영구히 열린 채가 된다. 확정 시각으로, 그마저 없으면(두 컬럼이 생기기 전
-            // 주문) 마지막 변경 시각으로 내려간다 — 어느 경우에도 창이 닫히고, 정상 신청은 막지 않는다.
-            $baseline = $option->delivered_at ?? $option->confirmed_at ?? $option->updated_at;
-
-            if ($baseline === null) {
-                continue;
-            }
-
-            if ($baseline->copy()->addDays($days)->isPast()) {
+            if (ClaimRequestPeriod::expired($entry['option'], $days)) {
                 throw OrderClaimException::requestPeriodExpired($days);
             }
         }
@@ -2099,7 +2099,8 @@ class OrderReturnService
         // 감사용 값은 전이 **전에** 캡처해야 신청 직전의 사실이 남는다.
         $originalStatus = $option->option_status;
         $originalQuantity = (int) $option->quantity;
-        $unitPrice = (float) $option->unit_price;
+        // 1개 금액은 추가옵션을 포함한다 — 신청 상세의 상품 줄이 이 값을 그대로 보인다
+        $unitPrice = array_sum($this->adjustmentService->accountingUnitAmounts($option));
 
         $transition = $this->orderOptionService->changeStatusWithQuantity(
             $option,
@@ -3335,6 +3336,7 @@ class OrderReturnService
                     $order,
                     new ReturnAdjustment(returnItems: $claimItems, collectionFee: $shippingFee->fee, chargeMethod: $chargeMethod),
                     $refundPriority,
+                    closeReturnedRows: true,
                 );
                 $updates['original_calculation_snapshot'] = $frozen->originalSnapshot;
                 $updates['recalculated_snapshot'] = $frozen->recalculatedSnapshot;
@@ -3403,15 +3405,16 @@ class OrderReturnService
      * @param  ClaimShippingFee  $shippingFee  산정 결과
      * @param  float|null  $override  운영자가 정한 배송비 (null 이면 산정값 그대로)
      * @param  array  $currencySnapshot  주문 통화 스냅샷
+     * @param  BaseMoney  $money  주문의 기준 통화 자릿수
      * @return ClaimShippingFee 덮은 결과
      */
-    protected function applyShippingFeeOverride(ClaimShippingFee $shippingFee, ?float $override, array $currencySnapshot): ClaimShippingFee
+    protected function applyShippingFeeOverride(ClaimShippingFee $shippingFee, ?float $override, array $currencySnapshot, BaseMoney $money): ClaimShippingFee
     {
         if ($override === null) {
             return $shippingFee;
         }
 
-        $fee = (int) round(max(0.0, $override));
+        $fee = $money->round(max(0.0, $override));
 
         return new ClaimShippingFee(
             fee: $fee,

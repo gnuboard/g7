@@ -364,7 +364,7 @@ return [
             'confirm' => 'This irreversibly changes the visit records already collected. Continue?',
             'cancelled' => 'Cancelled.',
             'confirm_unavailable' => 'Anonymization was not run because this run cannot answer the confirmation prompt (no terminal, or --no-interaction). (The visit records were not changed.)',
-            'confirm_unavailable_hint' => 'To proceed without confirmation from cron, CI or a remote command, run it again with the --force option. Example: php artisan analytics:anonymize --mask-octets=2 --force',
+            'confirm_unavailable_hint' => 'To proceed without confirmation from cron, CI or a remote command, run it again with the --force option. Example: :command',
             'failed' => 'Retroactive anonymization failed: :error',
             'done' => 'Anonymized :count visits.',
         ],
@@ -403,7 +403,7 @@ return [
             'confirm' => 'This deletes all visitor statistics records and aggregates. This cannot be undone. Continue?',
             'cancelled' => 'Cancelled.',
             'confirm_unavailable' => 'The visitor statistics were not deleted because this run cannot answer the confirmation prompt (no terminal, or --no-interaction). --confirm does not stand in for this confirmation.',
-            'confirm_unavailable_hint' => 'This deletion cannot be undone, so it asks for confirmation first. Run php artisan analytics:purge --confirm in a server terminal and answer the prompt, or, when it must delete without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: php artisan analytics:purge --confirm --yes',
+            'confirm_unavailable_hint' => 'This deletion cannot be undone, so it asks for confirmation first. Run :command in a server terminal and answer the prompt, or, when it must delete without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: :command2',
             'headers' => [
                 'target' => 'Target',
                 'deleted' => 'Deleted',
@@ -418,7 +418,7 @@ return [
             'confirm' => 'This deletes the visitor statistics conversions and dimension aggregates of :type :identifier. This cannot be undone. Continue?',
             'cancelled' => 'Cancelled.',
             'confirm_unavailable' => 'The statistics of :type :identifier were not deleted because this run cannot answer the confirmation prompt (no terminal, or --no-interaction). --confirm does not stand in for this confirmation.',
-            'confirm_unavailable_hint' => 'This deletion cannot be undone, so it asks for confirmation first. Run php artisan analytics:purge-extension :type :identifier --confirm in a server terminal and answer the prompt, or, when it must delete without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: php artisan analytics:purge-extension :type :identifier --confirm --yes',
+            'confirm_unavailable_hint' => 'This deletion cannot be undone, so it asks for confirmation first. Run :command in a server terminal and answer the prompt, or, when it must delete without confirmation (cron, CI, remote commands), run it again with --yes as well. Example: :command2',
             'failed' => 'The purge failed. Check the run history on the diagnostics screen and the application log for the reason.',
             'headers' => [
                 'target' => 'Target',

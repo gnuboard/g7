@@ -13,7 +13,7 @@
         <set-state target="local" state="verified"/>
       </success>
       <fail>
-        <set-state target="local" state="failed" error="{{error.message ?? ''}}"/>
+        <set-state target="local" state="failed" error="{{error.errors?.failure_code ? (error.message ?? '') : ''}}"/>
         <suppress/>
       </fail>
       <body token="{{query.token ?? ''}}"/>

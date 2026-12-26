@@ -65,3 +65,15 @@ export declare function solidChipColors(hex: string | null | undefined): {
     hoverBackground: string;
     color: string;
 } | null;
+/**
+ * 원형 배지 색 — 바탕은 데이터 색 그대로, 글자는 검정·흰색 중 대비가 큰 쪽.
+ *
+ * 마우스 올림이 없는 자리라 바탕을 짙힐 필요가 없다 — 어떤 색이든 둘 중 하나는 4.5 를 넘는다(최솟값 √21 ≈ 4.58).
+ *
+ * @param hex 데이터 색
+ * @returns 바탕·글자색(CSS 값), 색을 읽을 수 없으면 null
+ */
+export declare function discColors(hex: string | null | undefined): {
+    background: string;
+    color: string;
+} | null;

@@ -35,6 +35,7 @@ return [
     ],
     // 관리자 화면 전용 문구 — 회원 흐름의 같은 코드는 공통 문구(flow.provider_error)로 답한다.
     'admin' => [
+        'super_only' => '최고관리자만 바꿀 수 있는 항목입니다.',
         'discovery_failed' => 'discovery 문서를 받지 못했습니다. 주소와 제공자 상태를 확인해 주세요.',
         'discovery_incomplete' => 'discovery 문서에 필수 항목(issuer·인가·토큰·서명 키 주소)이 없습니다.',
     ],

@@ -409,3 +409,26 @@ describe('발급내역 모달 — 사용 주문 링크 (7.1.1 출시 전 실측)
         });
     });
 });
+
+describe('회원 이름은 쓴 글자 그대로', () => {
+    /**
+     * @scenario surface=direct_issue_modal
+     * @effects direct_issue_picked_member_name_is_raw
+     */
+    it('직접발급 창에서 고른 회원의 이름은 번역 면제로 묶는다', () => {
+        const text = JSON.stringify(directIssueModal);
+        expect(text).toContain('{{raw:selected.name}}');
+        expect(text).not.toContain('{{selected.name}}');
+    });
+
+    // 표는 넘겨받은 data 의 글자를 칸보다 먼저 번역한다 — 칸에만 raw: 를 붙이면 등록자 이름이 이미 바뀌어 있다
+    /**
+     * @scenario surface=coupon_list
+     * @effects coupon_list_grid_data_is_raw
+     */
+    it('등록자 이름을 그리는 쿠폰 표는 data 도 번역 면제로 묶는다', () => {
+        const grids = findAll(couponDatagrid, (n) => n?.name === 'DataGrid' && JSON.stringify(n).includes('raw:row.created_by_name'));
+        expect(grids.length).toBeGreaterThanOrEqual(1);
+        grids.forEach((grid) => expect(grid.props.data).toMatch(/^\{\{raw:/));
+    });
+});

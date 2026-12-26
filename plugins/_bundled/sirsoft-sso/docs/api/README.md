@@ -17,7 +17,7 @@
 
 | 코드 | 상태 | 뜻 |
 | --- | --- | --- |
-| `super_only` | 403 | 최고관리자만 바꿀 수 있는 칸을 바꾸려 했다(정책의 `enforce_site`, `enforce_roles`, `emergency_user_ids`, 관리자 역할 대상 역할 매핑과 동기화 방식) |
+| `super_only` | 403 | 최고관리자만 바꿀 수 있는 칸을 바꾸려 했다(정책의 `enforce_site`, `enforce_roles`, `emergency_user_ids`, 관리자 역할 대상 역할 매핑과 동기화 방식, 관리자가 연결된 IdP 의 연결 정보·비밀값·2단계 인증 방식·SP 키·SCIM 토큰) |
 | `emergency_required` | 422 | 정책 저장 결과 비상 계정이 0명이다 |
 | `site_enforce_requires_idp` | 422 | 사용 중인 IdP 가 없는데 사이트 전체 강제를 켜려 했다 |
 | `admin_target_manual_only` | 403 | 관리자 계정에 연결을 붙이려 했는데 행위자가 최고관리자가 아니다 |

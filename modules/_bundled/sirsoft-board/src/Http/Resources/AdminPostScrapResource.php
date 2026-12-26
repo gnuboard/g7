@@ -65,6 +65,8 @@ class AdminPostScrapResource extends BaseApiResource
             'post_status_label' => $isDeleted ? PostStatus::Deleted->label() : ($status?->label() ?? PostStatus::Published->label()),
             'is_deleted' => $isDeleted,
             'author_name' => $authorName,
+            // 작성자 이름 메뉴(회원정보 보기)의 근거. 비회원 글·탈퇴해 연결이 끊긴 글은 null 이다.
+            'author_uuid' => $post?->user_id && $post->relationLoaded('user') ? $post->user?->uuid : null,
             // 실명 보조 — 회원 조회 권한이 있고 표시 이름과 다를 때만 싣는다
             ...($authorRealName !== null ? ['author_real_name' => $authorRealName] : []),
             'scrapped_at' => $this->created_at ? $this->formatCreatedAtFormat(

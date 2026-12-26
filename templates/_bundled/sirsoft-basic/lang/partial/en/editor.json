@@ -55,6 +55,18 @@
     "lp_grouped": {
       "label": "Group by board"
     },
+    "lb_view": {
+      "label": "Layout",
+      "grid": "Grid",
+      "rail": "Row",
+      "list": "List"
+    },
+    "lb_show_title": {
+      "label": "Show title"
+    },
+    "lb_show_more": {
+      "label": "Show “More”"
+    },
     "lp_view": {
       "label": "View",
       "list": "List",
@@ -793,6 +805,11 @@
     "page_section": {
       "label": "Page Content Block"
     },
+    "label_products": {
+      "label": "Label products",
+      "label_info": "Label",
+      "products": "Products"
+    },
     "latest_posts": {
       "label": "Latest posts",
       "posts": "Post list",
@@ -1108,6 +1125,8 @@
     "search_tab_pages": "Pages tab",
     "cart_ordering": "Ordering",
     "checkout_summary_details": "Summary details expanded",
+    "checkout_guest_optional_fields": "Preferred delivery date and guest consent",
+    "phone_inquiry": "Phone inquiry product",
     "cart_summary_details": "Tax details expanded",
     "checkout_normal": "Normal checkout",
     "checkout_payment_error": "Payment error",
@@ -1129,14 +1148,16 @@
     "gdpr_cookie_banner_visible": "Cookie banner visible",
     "identity_challenge_inicis": "Identity verification modal (Inicis)",
     "modal_filled": "Modal content filled",
+    "relocate_move": "Move Posts",
+    "relocate_copy": "Copy Posts",
     "replies_expanded": "Replies expanded",
     "validation_failed": "Validation failed",
     "screen_filled": "Screen state filled",
     "two_factor_challenge": "Two-factor challenge",
     "comment_editing": "Comment being edited",
-    "page_placements_home_with_items": "With items",
-    "page_placements_home_empty_items": "No items",
-    "page_placements_home_empty_content": "Empty content"
+    "page_placements_home_with_items": "Page items",
+    "page_placements_home_empty_items": "No page items",
+    "page_placements_home_empty_content": "Empty page content"
   },
   "cell_border": {
     "side_all": "All",
@@ -1252,6 +1273,10 @@
     "content_media_target": "Content Media Upload Contract",
     "couponZone": "Coupon zone list",
     "current_user": "Current User",
+    "exhibition": "Exhibition detail",
+    "label": "Label",
+    "exhibitionCategories": "Exhibition categories",
+    "exhibitions": "Exhibition list",
     "form_data": "Form Data",
     "form_meta": "Form Meta",
     "home_boards": "Home Boards",
@@ -1285,6 +1310,7 @@
     "privacyContent": "Privacy Policy Content",
     "product": "Product",
     "productDownloadableCoupons": "Downloadable Coupons",
+    "shop_labels": "Label chips",
     "products": "Products",
     "profile": "Profile",
     "profileFields": "Profile fields",
@@ -1315,6 +1341,15 @@
     "user_notification_ws": "Notifications (Live)",
     "visitor_online": "Online visitor count",
     "visitor_summary": "Visitor summary",
-    "wishlist": "Wishlist"
+    "wishlist": "Wishlist",
+    "boardGroup": "Board group",
+    "groupLatest": "Group board recent posts",
+    "personalPayment": "Personal payment page",
+    "personalPayments": "Personal payment list",
+    "ongoingTimeSales": "Ongoing time sales",
+    "upcomingTimeSales": "Upcoming time sales",
+    "memberGrade": "My membership grade",
+    "memberGradeHistory": "Grade history",
+    "statement": "Transaction statement"
   }
 }

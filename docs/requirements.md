@@ -147,7 +147,7 @@ FcgidOutputBufferSize 0
 | 선택 | `maxminddb` | GeoIP 데이터베이스 조회 (접속 국가·타임존 감지) |
 | 선택 | `simplexml` | AWS SDK(S3/SES/SQS) 응답 파싱 |
 | 선택 | `libxml` | XML 파싱 기반 라이브러리 (`dom`·`simplexml` 의 토대) |
-| 선택 | `sodium` | 최신 암호화 라이브러리 — 확장·코어 업데이트·언어팩 패키지 서명(Ed25519) 검증에 쓴다. 없으면 서명이 있어도 「서명 검증 불가」로 미서명과 같이 다룬다(설치 마법사 권장 항목) |
+| 선택 | `sodium` | 최신 암호화 라이브러리 — 확장·코어 업데이트·언어팩 패키지 서명(Ed25519) 확인에 쓴다. 7.2.3 부터는 없어도 코어에 함께 든 순수 PHP 구현(`paragonie/sodium_compat`)으로 확인한다(더 느림). 7.2.2 이하 판이나 `.env` `G7_SIGNATURE_BACKEND=native`·`none` 이면 서명이 있어도 「서명 검증 불가」로 미서명과 같이 다룬다. 서명 만들기(`extension:keygen`·`extension:sign`)에는 확장이 있어야 한다(설치 마법사 권장 항목) |
 | 선택 | `phar` | Phar 아카이브 (Composer 실행) |
 | 선택 | `xmlwriter` | XML 문서 생성 |
 | 선택 | `zlib` | 데이터 압축 (gzip 응답 압축) |
@@ -423,9 +423,9 @@ Composer 로 직접 설치한다면 `composer install --no-dev --optimize-autolo
 
 | 프로세스 | 명령어 | 관리 도구 |
 |---------|--------|----------|
-| 큐 워커 | `php artisan queue:work {연결} --queue={큐,…}` (환경설정 → 드라이버 → 「큐 워커」 등록대로. 큐 드라이버가 `sync` 면 등록·워커 모두 필요 없음) | Supervisor 등 |
-| 긴 작업 워커(등록 시) | `php artisan queue:work database-long --queue=long --timeout=3600` | Supervisor 등 (`numprocs=1`) |
-| 사이트맵 워커 | `php artisan queue:work {연결} --queue=sitemap --timeout=1800` (사이트맵 생성 전용 큐 — 등록과 무관하게 늘 필요, 큐 드라이버가 `sync` 면 불필요) | Supervisor 등 (`numprocs=1`) |
+| 큐 워커 | `php artisan queue:work {연결} --queue={큐,…} --memory=512` (환경설정 → 드라이버 → 「큐 워커」 등록대로. 큐 드라이버가 `sync` 면 등록·워커 모두 필요 없음) | Supervisor 등 |
+| 긴 작업 워커(등록 시) | `php artisan queue:work database-long --queue=long --timeout=3600 --memory=512` | Supervisor 등 (`numprocs=1`) |
+| 사이트맵 워커 | `php artisan queue:work {연결} --queue=sitemap --timeout=1800 --memory=512` (사이트맵 생성 전용 큐 — 등록과 무관하게 늘 필요, 큐 드라이버가 `sync` 면 불필요) | Supervisor 등 (`numprocs=1`) |
 | 스케줄러 | `php artisan schedule:run` | cron (매분 실행) |
 | WebSocket | `php artisan reverb:start` | Supervisor 등 |
 
@@ -541,7 +541,7 @@ Daum 이 운영하는 서비스 SDK 를 쓰므로, 자체 호스팅해도 동작
 | 웹 ↔ CLI PHP 버전 | 메이저·마이너 일치 | 안내만 (설치 진행) |
 | OPcache | 활성화 여부 | 안내만 (설치 진행) |
 | HTTPS | 사용 여부 | 안내만 (설치 진행) |
-| 권장 확장 | `sodium` — 패키지 서명(Ed25519) 검증 (§1.4) | 안내만 (설치 진행) — 없을 때만 PHP 확장 카드에 경고와 사유를 표시 |
+| 권장 확장 | `sodium` — 패키지 서명(Ed25519) 확인·만들기 (§1.4) | 안내만 (설치 진행) — 없을 때만 PHP 확장 카드에 경고와 사유(7.2.3+: 순수 PHP 로 확인해 더 느림, 서명 만들기에는 필요)를 표시 |
 
 선택 확장은 설치를 막지 않으며 설치 단계에 표시하지도 않는다 — 설치 뒤 관리자 환경설정 > 정보 탭에서
 설치 여부를 확인한다. 예외는 권장 확장 `sodium` 이다 — 없으면 설치 단계에 경고로 표시하되 설치는 진행한다(7.2.0~). 설치 단계의 확장 선택 화면은 번들 확장이 요구하는 PHP 확장(§1.8)이 없으면 그 확장을

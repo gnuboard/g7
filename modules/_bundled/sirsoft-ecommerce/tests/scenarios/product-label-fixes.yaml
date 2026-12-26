@@ -1,0 +1,65 @@
+# 시나리오 매니페스트 — 상품에 붙인 라벨의 기간·뱃지·봇 캐시
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: product_label_fixes
+
+description: >-
+  상품 수정 화면에서 정한 라벨 기간이 저장되고 다시 열어도 보인다. 예정·종료 연결도 화면에 남아 저장해도 지워지지
+  않는다. 사용자 화면의 뱃지는 어디서나 켜져 있고 오늘 유효한 라벨만 같은 모양(slug·name·color)으로 나온다.
+  라벨을 바꾸면 뱃지가 보이는 봇 화면의 캐시를 비운다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductLabelAssignmentPeriodTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Models/ProductPublicLabelsTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Public/PublicProductLabelBadgeTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SeoProductLabelCacheListenerTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/handlers/__tests__/labelHandlers.test.ts
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productFormLabelPeriod.test.tsx
+
+axes:
+  case:
+    - period_saved                          # 저장 요청의 기간이 표에 남음
+    - admin_response_scheduled_and_expired  # 관리자 응답에 예정·종료 연결 포함
+    - round_trip                            # 응답을 그대로 되보내 저장
+    - public_detail_current_only            # 공개 상세는 오늘 유효한 것만
+    - public_labels_rule                    # 공개 라벨 규칙 한 곳
+    - badge_list                            # 목록 뱃지
+    - badge_detail                          # 상세 뱃지
+    - badge_search                          # 통합검색 뱃지
+    - badge_wishlist                        # 찜 뱃지
+    - seo_cache_hooks                       # 라벨 훅 → 봇 캐시
+    - seo_cache_layouts                     # 비우는 화면 목록
+    - sitemap_index                         # 라벨 변경 → 사이트맵 색인
+    - form_handlers                         # 기간 핸들러 칸 이름
+    - handler_guard                         # 대상 라벨이 없으면 무동작
+    - label_modal_save                      # 라벨 설정 창 저장 성공·실패
+    - form_period_shown                     # 수정 진입 시 저장된 기간 표시
+    - form_scheduled_ended                  # 예정·종료 표시
+    - form_copy                             # 복사 진입
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: period_saved, reason: "제외 없음 — 단일 축(기간 변종은 각 시험 안에서 상시·예정·종료를 함께 만든다)" }
+
+effects:
+  - label_period_persisted                    # start_date·end_date 가 연결 행에 저장
+  - admin_detail_carries_all_assignments      # 관리자 상세 응답이 기간 밖 연결도 실음
+  - scheduled_and_expired_survive_save        # 되보내 저장해도 연결 유지
+  - public_detail_labels_current_only         # 공개 상세 labels 는 유효한 것만
+  - public_labels_single_rule                 # 목록·상세·검색이 같은 배열
+  - disabled_label_hidden_on_detail           # 꺼진 라벨이 상세에 없음
+  - disabled_label_hidden_on_search           # 꺼진 라벨이 검색에 없음
+  - label_change_invalidates_bot_screens      # 라벨 변경 뒤 봇 화면 캐시 비움
+  - label_change_updates_sitemap_index        # 라벨 변경이 사이트맵 색인에 바로 반영
+  - label_period_shown_after_reload           # 수정 화면에 저장된 기간 표시
+  - scheduled_and_ended_labels_stay_selected  # 예정·종료 라벨이 선택된 채 남음
+  - label_period_sent_with_server_names       # 저장 본문의 칸 이름이 서버와 같음
+  - handler_ignores_missing_target            # 대상이 없으면 상태를 바꾸지 않음
+  - label_modal_reports_result                # 저장 결과 알림과 저장 중 표시 해제
+  - copy_keeps_label_shape                    # 복사 진입에서 라벨 모양 유지
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    수정 화면의 칩 문구와 봇 화면은 브라우저 실측이 함께 덮는다.

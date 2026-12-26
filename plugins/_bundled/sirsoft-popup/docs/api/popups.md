@@ -45,13 +45,15 @@
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 20) |
 | metrics_period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 행마다 실을 노출·클릭 합의 기간 프리셋(기본 `30d`) |
 | metrics_from · metrics_to | query | date | 아니오 | Y-m-d, `metrics_to` 는 `metrics_from` 이후, 최대 3,660일 | 성과 기간 직접 지정 — 주면 `metrics_period` 보다 우선. 3,660일을 넘으면 422 |
+| metrics_from | query | date | 아니오 | — | 행별 성과 직접 지정 기간 시작일(Y-m-d) — 주면 `metrics_period` 보다 우선 |
+| metrics_to | query | date | 아니오 | — | 행별 성과 직접 지정 기간 종료일(Y-m-d, `metrics_from` 이후). 비우면 `metrics_from` 하루 |
 
 > 이 엔드포인트는 확장이 목록 조건을 가공할 수 있습니다 (`sirsoft-popup.popup.filter_list_params`).
 
 **요청 예시**
 
 ```http
-GET /api/plugins/sirsoft-popup/admin/popups?status=active&device=pc&search=%EC%98%88%EC%8B%9C&sort_by=sort_order&sort_order=asc&page=1&per_page=20 HTTP/1.1
+GET /api/plugins/sirsoft-popup/admin/popups?status=active&device=pc&search=%EC%98%88%EC%8B%9C&sort_by=sort_order&sort_order=asc&page=1&per_page=20&metrics_from=2026-01-01&metrics_to=2026-01-01 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -204,8 +206,10 @@ HTTP/1.1 200
 | link_new_window | body | boolean | 아니오 | — | 링크를 새 창에서 열지(이미지형만, 기본 false) |
 | overlays | body | object | 아니오 | 기기별 max 10 | 이미지 위 글 상자 `{pc, mobile}`(이미지형만). 상자 모양·한도는 위 공통 사항 |
 | body_html | body | array | 예 | — | 직접 작성형 본문 `{언어: HTML}`(`content_type=html` 일 때만 필수). 사이트 기본 언어 값은 필수, 언어별 최대 65535자. 저장 전에 HTML 정화기로 허용 태그만 남깁니다 |
+| overlays.pc | body | array | 아니오 | max 10 | PC 이미지 위 글 상자 목록(이미지형만, 최대 10개). 상자 모양·한도는 위 공통 사항 |
+| overlays.mobile | body | array | 아니오 | max 10 | 모바일 이미지 위 글 상자 목록(이미지형만, 최대 10개). 상자 모양·한도는 위 공통 사항 |
 | temp_key | body | string | 예 | UUID | 등록 화면의 이미지 임시 묶음 키(`content_type=image` 일 때만 필수, UUID 형식만). 그 묶음에 PC 이미지가 올라와 있어야 합니다 |
-| pc_image_id | body | integer | 예 | — | 붙일 PC 이미지 ID(이미지형, 선택). 같은 `temp_key` 묶음의 PC 이미지여야 합니다. 보내지 않으면 묶음의 가장 최근 PC 이미지를 붙입니다 |
+| pc_image_id | body | integer | 아니오 | — | 붙일 PC 이미지 ID(이미지형, 선택). 같은 `temp_key` 묶음의 PC 이미지여야 합니다. 보내지 않으면 묶음의 가장 최근 PC 이미지를 붙입니다 |
 | mobile_image_id | body | integer | 아니오 | — | 붙일 모바일 이미지 ID(이미지형, 선택). 같은 묶음의 모바일 이미지여야 하고, null 이면 모바일 이미지를 붙이지 않습니다. 키를 보내지 않으면 묶음의 가장 최근 모바일 이미지를 붙입니다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-popup.popup.store_validation_rules`).
@@ -937,7 +941,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| popup | path | string | 예 | — | 삭제할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
+| popup | path | integer | 예 | — | 삭제할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
 
 **요청 예시**
 
@@ -1002,7 +1006,20 @@ HTTP/1.1 200
 | popup | path | integer | 예 | — | 팝업 ID |
 | period | query | string | 아니오 | `7d`, `30d`, `90d`, `12m`, `all` | 기간 프리셋(사이트 날짜 기준, 오늘까지). 기본 `30d`. `12m` 은 365일, `all` 은 최대 3,660일 |
 | from · to | query | date | 아니오 | Y-m-d, `to` 는 `from` 이후 | 직접 지정 기간 — 주면 `period` 보다 우선(최대 3,660일) |
+| from | query | date | 아니오 | — | 조회 시작 값 (기간/범위 하한) |
+| to | query | date | 아니오 | — | 조회 종료 값 (기간/범위 상한) |
 | unit | query | string | 아니오 | `day`, `month` | 추이 단위. 기본 `day` |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-popup.popup.metrics_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/plugins/sirsoft-popup/admin/popups/{popup}/metrics?period=7d&from=2026-01-01&to=2026-01-01&unit=day HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
@@ -1011,6 +1028,43 @@ HTTP/1.1 200
 | totals | object | `{"impressions":120,"clicks":6,"ctr":5.0}` | 기간 합계와 클릭률(%, 노출 0 이면 null) |
 | unit · from · to | string | `day` · `2026-10-30` · `2026-11-28` | 실제 단위와 기간 |
 | points[] | array | `[{"ts":"2026-11-28","impressions":4,"clicks":1,"partial":false}]` | 기간의 모든 칸(기록 없는 날·달은 0). 월 단위에서 달 전체가 기간에 들지 않으면 `partial: true` |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "팝업 성과를 불러왔습니다.",
+    "data": {
+        "totals": {
+            "impressions": 120,
+            "clicks": 6,
+            "ctr": 5.0
+        },
+        "unit": "day",
+        "from": "2026-11-22",
+        "to": "2026-11-28",
+        "points": [
+            {
+                "ts": "2026-11-22",
+                "impressions": 0,
+                "clicks": 0,
+                "partial": false
+            },
+            {
+                "ts": "2026-11-28",
+                "impressions": 4,
+                "clicks": 1,
+                "partial": false
+            }
+        ]
+    }
+}
+```
 
 **에러 응답**
 
@@ -1038,7 +1092,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| popup | path | string | 예 | — | 조회할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
+| popup | path | integer | 예 | — | 조회할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
 
 **요청 예시**
 
@@ -1071,8 +1125,8 @@ _단건 응답: `data` 객체의 필드._
 | filled_locales | array | `[]` | 내용이 입력된 언어 코드 목록(이미지형은 `image_alt`, 직접 작성형은 `body_html` 기준) |
 | created_at_display | string | `2026-01-15 10:00:00` | 등록 일시(사이트 시간대) |
 | revision | integer | `0` | 세대 번호 — 저장(수정·일괄 노출 변경)마다 1씩 오릅니다. 수정 요청에 그대로 보내 동시 수정 충돌(409)을 판정합니다 |
-| image_alt | array | `[]` | 이미지 대체 텍스트 (다국어 JSON `{언어: 텍스트}`, 값이 없으면 빈 객체) |
-| body_html | array | `[]` | 직접 작성형 본문 (다국어 JSON, 저장 때 정화한 HTML, 값이 없으면 빈 객체) |
+| image_alt | object | `{"ko":"여름 세일 안내","en":"Summer sale"}` | 이미지 대체 텍스트 (다국어 JSON `{언어: 텍스트}`, 값이 없으면 빈 객체) |
+| body_html | object | `{"ko":"<p>여름 세일</p>"}` | 직접 작성형 본문 (다국어 JSON `{언어: HTML}`, 저장 때 정화한 HTML, 값이 없으면 빈 객체) |
 | link_url | null | `null` | 이미지 클릭 시 이동 주소(사이트 경로 또는 http(s) 주소). 없으면 null |
 | link_new_window | boolean | `false` | 새 창에서 열기 |
 | overlays | object\|null | `null` | 이미지 위 글 상자 `{pc, mobile}` — 글은 언어별 원본 그대로(편집기가 받는다). 없으면 null |
@@ -1171,7 +1225,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| popup | path | string | 예 | — | 수정할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
+| popup | path | integer | 예 | — | 수정할 팝업 ID(정수, 라우트 제약 `whereNumber`) |
 | title | body | string | 예 | max 100 | 관리용 제목(앞뒤 공백 제거). 다국어가 아닙니다 |
 | is_active | body | boolean | 예 | — | 사용 여부 (true 사용 / false 사용 안 함) |
 | content_type | body | string | 예 | `image`, `html` | 내용 유형 — `image` 이미지형 / `html` 직접 작성형. `html` 로 바꾸면 붙어 있던 이미지를 떼어 지웁니다 |
@@ -1187,9 +1241,11 @@ HTTP/1.1 200
 | link_new_window | body | boolean | 아니오 | — | 링크를 새 창에서 열지(이미지형만, 기본 false) |
 | overlays | body | object | 아니오 | 기기별 max 10 | 이미지 위 글 상자 `{pc, mobile}`(이미지형만). 보낸 목록으로 통째로 바뀌고, 빈 목록이면 null — 규칙은 등록과 같습니다 |
 | body_html | body | array | 예 | — | 직접 작성형 본문 `{언어: HTML}`(`content_type=html` 일 때만 필수, 기본 언어 필수, 언어별 최대 65535자, 저장 전 HTML 정화) |
-| revision | body | integer | 예 | min 0 | 수정 화면이 받은 세대 번호(상세 응답의 `revision`). 지금 값과 다르면 검증보다 먼저 409 를 돌려줍니다. 키를 보내지 않으면 충돌 검사를 하지 않으므로 화면은 항상 보냅니다 |
+| overlays.pc | body | array | 아니오 | max 10 | PC 이미지 위 글 상자 목록(이미지형만, 최대 10개). 상자 모양·한도는 위 공통 사항 |
+| overlays.mobile | body | array | 아니오 | max 10 | 모바일 이미지 위 글 상자 목록(이미지형만, 최대 10개). 상자 모양·한도는 위 공통 사항 |
+| revision | body | integer | 아니오 | min 0 | 수정 화면이 받은 세대 번호(상세 응답의 `revision`). 지금 값과 다르면 검증보다 먼저 409 를 돌려줍니다. 키를 보내지 않으면 충돌 검사를 하지 않으므로 화면은 항상 보냅니다 |
 | temp_key | body | string | 아니오 | UUID | 수정 화면의 이미지 임시 묶음 키(이미지형, UUID 형식만). 새로 올린 이미지를 `pc_image_id`·`mobile_image_id` 로 고를 때 그 이미지가 이 묶음 것인지 확인하는 데 씁니다 |
-| pc_image_id | body | integer | 예 | — | 남길 PC 이미지 ID(이미지형, 선택). 이 팝업에 지금 붙은 PC 이미지이거나 같은 `temp_key` 묶음의 PC 이미지여야 하며 null 은 받지 않습니다. 보내지 않으면 PC 이미지를 그대로 둡니다(그때 팝업에 PC 이미지가 없으면 422) |
+| pc_image_id | body | integer | 아니오 | — | 남길 PC 이미지 ID(이미지형, 선택). 이 팝업에 지금 붙은 PC 이미지이거나 같은 `temp_key` 묶음의 PC 이미지여야 하며 null 은 받지 않습니다. 보내지 않으면 PC 이미지를 그대로 둡니다(그때 팝업에 PC 이미지가 없으면 422) |
 | mobile_image_id | body | integer | 아니오 | — | 남길 모바일 이미지 ID(이미지형, 선택). null 이면 모바일 이미지를 뗍니다. 보내지 않으면 그대로 둡니다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-popup.popup.update_validation_rules`).

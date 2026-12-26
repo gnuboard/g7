@@ -6,6 +6,7 @@ use App\Extension\HookManager;
 use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\DTO\ClaimCompletionOptions;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimChargeMethodEnum;
+use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
@@ -140,19 +141,18 @@ class SequentialReturnRestoresCouponTest extends ModuleTestCase
     }
 
     /**
-     * 반품 1건을 접수해 완료까지 보냅니다. (환불신청서까지 만들어 복원 경로를 탄다)
+     * 반품 1건을 접수해 회수완료(완료 처리 직전)까지 보냅니다.
      *
      * @param  Order  $order  주문
-     * @param  int  $optionId  주문 옵션 ID
      * @param  int  $quantity  반품 수량
-     * @return OrderReturn 완료된 신청서
+     * @param  int|null  $optionId  주문 옵션 ID (없으면 첫 상품)
+     * @return OrderReturn 회수완료 신청서
      */
-    private function completeReturnOf(Order $order, int $optionId, int $quantity): OrderReturn
+    private function collectedReturnOf(Order $order, int $quantity, ?int $optionId = null): OrderReturn
     {
         $service = app(OrderReturnService::class);
-
         $return = $service->requestReturn($order, [
-            'items' => [['order_option_id' => $optionId, 'quantity' => $quantity]],
+            'items' => [['order_option_id' => $optionId ?? (int) $order->options->first()->id, 'quantity' => $quantity]],
             'reason_code' => 'changed_mind',
             'charge_method' => ClaimChargeMethodEnum::DEDUCT_FROM_REFUND,
         ]);
@@ -165,6 +165,23 @@ class SequentialReturnRestoresCouponTest extends ModuleTestCase
         ] as $target) {
             $return = $service->transition($return, $target, $this->claimTrackingFor($target));
         }
+
+        return $return;
+    }
+
+    /**
+     * 반품 1건을 접수해 완료까지 보냅니다. (환불신청서까지 만들어 복원 경로를 탄다)
+     *
+     * @param  Order  $order  주문
+     * @param  int  $optionId  주문 옵션 ID
+     * @param  int  $quantity  반품 수량
+     * @param  OrderReturn|null  $requested  이미 회수완료까지 보낸 신청서 (없으면 새로 접수)
+     * @return OrderReturn 완료된 신청서
+     */
+    private function completeReturnOf(Order $order, int $optionId, int $quantity, ?OrderReturn $requested = null): OrderReturn
+    {
+        $service = app(OrderReturnService::class);
+        $return = $requested ?? $this->collectedReturnOf($order, $quantity, $optionId);
 
         $return->load('returnOptions');
         $ids = $return->returnOptions->pluck('id')->all();
@@ -252,5 +269,99 @@ class SequentialReturnRestoresCouponTest extends ModuleTestCase
                 .'할인을 다시 쓰게 됩니다. 실제 발화: '.json_encode($captured)
         );
         $this->assertSame('used', DB::table('ecommerce_promotion_coupon_issues')->find($this->couponIssueId)->status);
+    }
+
+    /**
+     * 복원 뒤 다른 주문이 다시 쓴 쿠폰은 미리보기에도 활동 로그에도 「복원될 쿠폰」 으로 나오지 않고 사용 상태가 유지된다.
+     *
+     * @scenario case=coupon_held_by_another_order_is_not_announced_as_restored
+     *
+     * @effects coupon_held_by_another_order_is_not_announced_as_restored
+     *
+     * @return void 반환값 없음
+     */
+    public function test_coupon_held_by_another_order_is_neither_previewed_nor_restored(): void
+    {
+        $order = $this->applyCouponSnapshot($this->deliveredClaimOrder(quantity: 1));
+        $other = $this->deliveredClaimOrder(quantity: 1);
+        DB::table('ecommerce_promotion_coupon_issues')->where('id', $this->couponIssueId)->update(['order_id' => $other->id]);
+
+        $captured = [];
+        $this->captureCouponRestores($captured);
+
+        $return = $this->collectedReturnOf($order, 1);
+        $preview = app(OrderReturnService::class)->previewCompletion($return);
+        $this->assertNull($preview['blocked_reason']);
+        $this->assertTrue($preview['fully_completed']);
+        $this->assertFalse($preview['coupon_restore']);
+        $this->assertSame([], $preview['restored_coupons']);
+
+        $this->completeReturnOf($order->fresh(['options']), (int) $order->options->first()->id, 1, $return);
+
+        $this->assertSame([], array_merge(...($captured ?: [[]])), '활동 로그를 남기는 훅에 실리지 않는다');
+        $issue = DB::table('ecommerce_promotion_coupon_issues')->find($this->couponIssueId);
+        $this->assertSame('used', $issue->status);
+        $this->assertSame((int) $other->id, (int) $issue->order_id);
+    }
+
+    /**
+     * 완료 미리보기는 신청한 상품이 모두 반품될 때만 이 주문의 쿠폰을 이름·할인액과 함께 싣고, 쿠폰함으로 돌아가지
+     * 않는 자동 적용·만료 쿠폰은 싣지 않는다.
+     *
+     * @scenario case=completion_preview_lists_only_coupons_returned_to_the_wallet
+     *
+     * @effects completion_preview_lists_only_coupons_returned_to_the_wallet
+     *
+     * @return void 반환값 없음
+     */
+    public function test_completion_preview_lists_only_coupons_returned_to_the_wallet(): void
+    {
+        $order = $this->applyCouponSnapshot($this->deliveredClaimOrder(quantity: 1));
+        $return = $this->collectedReturnOf($order, 1);
+        $issues = DB::table('ecommerce_promotion_coupon_issues')->where('id', $this->couponIssueId);
+        $service = app(OrderReturnService::class);
+
+        $listed = $service->previewCompletion($return->fresh())['restored_coupons'];
+        $this->assertCount(1, $listed);
+        $this->assertSame('order_amount', $listed[0]['target_type']);
+        $this->assertEquals(3000, $listed[0]['discount_amount']);
+        $this->assertSame('3,000원', $listed[0]['discount_amount_formatted']);
+
+        (clone $issues)->update(['issue_source' => 'auto_apply']);
+        $this->assertSame([], $service->previewCompletion($return->fresh())['restored_coupons'], '자동 적용 쿠폰');
+
+        (clone $issues)->update(['issue_source' => 'admin', 'expired_at' => now()->subDay()]);
+        $this->assertSame([], $service->previewCompletion($return->fresh())['restored_coupons'], '만료 쿠폰');
+    }
+
+    /**
+     * 반품 1회로 돌아온 쿠폰을 다른 주문에 쓴 뒤 남은 상품을 마저 반품해도, 그 쿠폰은 쓴 상태로 남고 복원 기록도 생기지 않는다.
+     *
+     * @scenario case=coupon_reused_by_another_order_stays_used
+     *
+     * @effects reuse_between_two_returns_is_kept, restore_log_only_for_returned_coupons
+     *
+     * @return void 반환값 없음
+     */
+    public function test_coupon_reused_between_two_returns_stays_used_and_is_not_logged(): void
+    {
+        // 최소 주문금액 50,000원 — 1개만 반품해도 남은 29,000원이 조건에 못 미쳐 첫 반품에서 쿠폰이 돌아온다
+        $order = $this->applyCouponSnapshot($this->deliveredClaimOrder(quantity: 2), 50_000);
+        $logs = fn (): array => DB::table('activity_logs')->where('action', 'coupon.restore')->where('loggable_id', $order->id)->pluck('properties')
+            ->map(fn (string $json) => json_decode($json, true)['restored_coupon_issue_ids'])->all();
+
+        $this->completeReturnOf($order, (int) $order->options->first()->id, 1);
+        $this->assertSame('available', DB::table('ecommerce_promotion_coupon_issues')->find($this->couponIssueId)->status, '첫 반품에서 돌아온다');
+        $this->assertSame([[$this->couponIssueId]], $logs(), '돌려준 쿠폰은 기록한다');
+
+        $other = $this->deliveredClaimOrder(quantity: 1);
+        DB::table('ecommerce_promotion_coupon_issues')->where('id', $this->couponIssueId)->update(['status' => 'used', 'used_at' => now(), 'order_id' => $other->id]);
+
+        $rest = $order->fresh(['options'])->options->first(fn ($row) => $row->option_status === OrderStatusEnum::DELIVERED);
+        $this->completeReturnOf($order->fresh(['options']), (int) $rest->id, 1);
+
+        $issue = DB::table('ecommerce_promotion_coupon_issues')->find($this->couponIssueId);
+        $this->assertSame(['used', (int) $other->id], [$issue->status, (int) $issue->order_id]);
+        $this->assertCount(1, $logs(), '돌려주지 않은 쿠폰은 기록하지 않는다');
     }
 }

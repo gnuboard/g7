@@ -35,11 +35,13 @@ use App\Http\Resources\TemplateResource;
 use App\Services\Extension\ExtensionInstallPreviewBuilder;
 use App\Services\LanguagePack\LanguagePackBundledRegistrar;
 use App\Services\LicenseService;
+use App\Services\TemplateCompat\TemplateCompatibilityService;
 use App\Services\TemplateService;
 use App\Support\SafeExceptionMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -734,10 +736,36 @@ class TemplateController extends AdminBaseController
                 $validated['to_version'] ?? null,
             );
 
-            return $this->success('template.fetch_success', ['changelog' => $changelog]);
+            return $this->success('templates.fetch_success', ['changelog' => $changelog]);
         } catch (\Exception $e) {
-            return $this->error('template.fetch_failed', 500, $e->getMessage(), ['error' => SafeExceptionMessage::for($e)]);
+            return $this->error('templates.fetch_failed', 500, $e->getMessage(), ['error' => SafeExceptionMessage::for($e)]);
         }
+    }
+
+    /**
+     * 템플릿이 지금 설치된 코어·확장과 맞는지 점검합니다 (읽기 전용).
+     *
+     * 점검 중 예외는 422 로 돌려준다 — 템플릿 파일이 깨졌을 때가 대부분이라 운영자가 사유를 보고 고칠 수 있어야 한다.
+     *
+     * @param  TemplateCompatibilityService  $compatibility  점검 서비스
+     * @param  string  $identifier  템플릿 식별자
+     * @return JsonResponse 점검 결과(요약·항목)를 담은 JSON 응답
+     */
+    public function compatCheck(TemplateCompatibilityService $compatibility, string $identifier): JsonResponse
+    {
+        try {
+            $result = $compatibility->check($identifier);
+        } catch (\Throwable $e) {
+            Log::error('템플릿 호환성 점검 실패', ['template' => $identifier, 'exception' => $e]);
+
+            return $this->error('template_compat.messages.failed', 422, null, ['error' => SafeExceptionMessage::for($e)]);
+        }
+
+        if ($result === null) {
+            return $this->error('template_compat.messages.not_installed', 404, null, ['identifier' => $identifier]);
+        }
+
+        return $this->success('template_compat.messages.checked', $result);
     }
 
     /**

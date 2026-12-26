@@ -103,8 +103,9 @@
                                     ],
                                     "props": {
                                         "placeholder": "$t:sirsoft-ecommerce.admin.brand.list.search_placeholder",
-                                        "value": "{{query.search || ''}}",
-                                        "className": "ecommerce:w-full"
+                                        "value": "{{raw:query.search || ''}}",
+                                        "className": "ecommerce:w-full",
+                                        "showButton": true
                                     }
                                 }
                             ]
@@ -317,7 +318,7 @@
                     "props": {
                         "itemHref": "/admin/ecommerce/brands?id={{row.id}}&mode=view",
                         "itemHrefMergeQuery": true,
-                        "items": "{{brands?.data?.data ?? []}}",
+                        "items": "{{raw:brands?.data?.data ?? []}}",
                         "selectedId": "{{_global.selectedBrandId}}",
                         "className": "ecommerce:p-2 ecommerce:max-h-[calc(90vh-140px)] ecommerce:overflow-y-auto",
                         "itemClassName": "ecommerce:py-1 ecommerce:px-5 ecommerce:mb-1 ecommerce:rounded-lg ecommerce:border",

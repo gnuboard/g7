@@ -12,8 +12,8 @@
  *  ③ 클레임 정보 — 원 주문 ↔ 이 클레임 대비 2행, 추가결제 내역, 환불 계좌(마스킹된 값)
  *  ④ 신청 사유 — 반려 사유·귀책·상세 사유·첨부 사진
  *
- * @scenario claim_type=exchange, claim_type=refund
- * @effects claim_detail_items_show_exchange_target,
+ * 다루는 조합(요약): claim_type=exchange, claim_type=refund
+ * 다루는 효과(요약): claim_detail_items_show_exchange_target,
  *   claim_detail_item_status_badge_only_when_different,
  *   claim_detail_shipping_card_absent_for_refund,
  *   claim_detail_contrast_axis_shows_both_sides,
@@ -1291,7 +1291,9 @@ describe('클레임 신청서 상세 — 렌더', () => {
     const table = container.querySelector('[data-testid="claim-detail-comparison-table"]');
     const rows = Array.from(table?.querySelectorAll('[data-row]') ?? []).map((el) => el.getAttribute('data-row'));
 
-    expect(rows).toHaveLength(15);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(rows).toHaveLength(14);
+    expect(rows).not.toContain('total_code_discount_amount');
     expect(rows[0]).toBe('item_count');
     expect(rows[rows.length - 1]).toBe('substituted');
     expect(text).toContain('주문금액 비교');
@@ -1352,7 +1354,8 @@ describe('클레임 신청서 상세 — 렌더', () => {
     active = utils;
     const arrows = Array.from(container.querySelectorAll('[data-testid="claim-detail-comparison-table"] [data-row] span'))
       .filter((el) => el.textContent === '→');
-    expect(arrows).toHaveLength(14);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(arrows).toHaveLength(13);
   });
 
   // @scenario claim_type=return, entry=with_token, screen=detail
@@ -1368,7 +1371,8 @@ describe('클레임 신청서 상세 — 렌더', () => {
       is_guest_request: true, requested_by: null, calculation_comparison: CALCULATION_COMPARISON,
     }));
     active = utils;
-    expect(container.querySelectorAll('[data-testid="claim-detail-comparison-table"] [data-row]')).toHaveLength(14);
+    // 할인코드 할인 줄은 비교 전·후가 모두 0 이면 서지 않는다(Q7 — 주문서가 할인코드를 받지 않는다). 이 픽스처는 0 → 0 이라 한 줄 적다.
+    expect(container.querySelectorAll('[data-testid="claim-detail-comparison-table"] [data-row]')).toHaveLength(13);
     expect(container.textContent).toContain('5,272원');
   });
 });

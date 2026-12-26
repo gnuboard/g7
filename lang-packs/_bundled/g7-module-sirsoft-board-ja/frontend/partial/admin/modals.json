@@ -2,12 +2,24 @@
   "copy": {
     "title": "掲示板をコピー",
     "message": "「{{name}}」掲示板をコピーしてよろしいですか？",
-    "info_copied": "設定・権限・管理者一覧がコピーされます。",
-    "info_excluded": "投稿・コメントはコピーされません。",
+    "info_copied": "設定・権限・管理者名簿・分類・投稿テンプレート・追加項目の定義が一緒にコピーされます。",
     "info_slug": "保存前にフォームで新しいスラッグを確認してください。",
+    "info_not_copied": "リアクション・スクラップ・通報・閲覧数はコピーしません。",
     "new_slug_label": "新しいスラッグ",
     "new_slug_placeholder": "例：notice-copy",
-    "confirm": "コピー"
+    "confirm": "コピー",
+    "scope_label": "コピー範囲",
+    "mode_settings": "設定のみ",
+    "mode_settings_hint": "投稿・コメントはコピーされません。",
+    "mode_with_posts": "設定と投稿データ",
+    "mode_with_posts_hint": "投稿・コメント・添付ファイルも一緒にコピーします。コピーが終わるまで新しい掲示板は使用しない状態です。",
+    "summary": "投稿 {{posts}}件 · コメント {{comments}}件 · 添付 {{attachments}}個({{size}})",
+    "summary_loading": "コピー元掲示板の規模を確認しています…",
+    "summary_failed": "コピー元掲示板の規模を確認できませんでした。ウィンドウを閉じてもう一度お試しください。",
+    "with_posts_locked": "コピー元掲示板の全体閲覧権限がないため、投稿データをコピーできません",
+    "category_cleared": "カテゴリー一覧にないカテゴリーの投稿は、カテゴリーなしでコピーされます: {{categories}}",
+    "secret_skipped": "秘密投稿モードが「使用しない」の場合、秘密投稿を含む投稿のまとまり（元の投稿・返信・コメント）はコピーされません。",
+    "sync_notice": "このサイトはキューワーカーなしで動作しています(sync)。投稿が多いと保存に時間がかかるため、キューワーカー(php artisan queue:work)を起動しておいてください。"
   },
   "delete": {
     "title": "掲示板を削除",

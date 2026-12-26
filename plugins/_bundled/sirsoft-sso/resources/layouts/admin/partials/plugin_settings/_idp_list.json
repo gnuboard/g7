@@ -86,7 +86,7 @@
                     },
                     "dataKey": "{{protocol.key}}",
                     "props": {
-                        "className": "{{protocol.available ? 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300' : 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300'}}"
+                        "className": "{{protocol.available ? 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300' : 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300'}}"
                     },
                     "text": "{{protocol.label + (protocol.available ? '' : ' — ' + $t('sirsoft-sso.admin.settings.idp.protocol_unavailable'))}}"
                 }
@@ -453,7 +453,7 @@
                                         "name": "Span",
                                         "if": "{{row.enabled}}",
                                         "props": {
-                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-green-100 sso:text-green-800 sso:dark:bg-green-900/30 sso:dark:text-green-300"
+                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-green-100 sso:text-green-800 sso:dark:bg-green-900/30 sso:dark:text-green-300"
                                         },
                                         "text": "$t:sirsoft-sso.admin.settings.idp.enabled"
                                     },
@@ -462,7 +462,7 @@
                                         "name": "Span",
                                         "if": "{{!row.enabled}}",
                                         "props": {
-                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300"
+                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300"
                                         },
                                         "text": "$t:sirsoft-sso.admin.settings.idp.disabled"
                                     },
@@ -471,7 +471,7 @@
                                         "name": "Span",
                                         "if": "{{!row.available}}",
                                         "props": {
-                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300"
+                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300"
                                         },
                                         "text": "$t:sirsoft-sso.admin.settings.idp.unavailable"
                                     },
@@ -480,7 +480,7 @@
                                         "name": "Span",
                                         "if": "{{row.enforce_owned_domains}}",
                                         "props": {
-                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-indigo-100 sso:text-indigo-800 sso:dark:bg-indigo-900/30 sso:dark:text-indigo-300"
+                                            "className": "sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-indigo-100 sso:text-indigo-800 sso:dark:bg-indigo-900/30 sso:dark:text-indigo-300"
                                         },
                                         "text": "$t:sirsoft-sso.admin.settings.idp.enforced"
                                     }

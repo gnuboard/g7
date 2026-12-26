@@ -12,6 +12,7 @@ effects:
   - declarations_syncable
   - legacy_timing_and_conditions_preserved
   - legacy_named_rows_adopted_on_format_upgrade
+  - issue1008_schedules_declared
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/ScheduleDeclarationTest.php

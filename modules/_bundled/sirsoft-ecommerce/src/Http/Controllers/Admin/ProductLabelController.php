@@ -10,6 +10,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ProductLabelOperationException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ProductLabelListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ProductLabelStoreRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ProductLabelUpdateRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ReorderProductLabelsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ProductLabelCollection;
 use Modules\Sirsoft\Ecommerce\Http\Resources\ProductLabelResource;
 use Modules\Sirsoft\Ecommerce\Services\ProductLabelService;
@@ -19,6 +20,11 @@ use Modules\Sirsoft\Ecommerce\Services\ProductLabelService;
  */
 class ProductLabelController extends AdminBaseController
 {
+    /**
+     * 컨트롤러를 생성합니다.
+     *
+     * @param  ProductLabelService  $service  상품 라벨 서비스
+     */
     public function __construct(
         private ProductLabelService $service
     ) {}
@@ -121,6 +127,23 @@ class ProductLabelController extends AdminBaseController
                 500
             );
         }
+    }
+
+    /**
+     * 라벨 순서 저장
+     *
+     * @param  ReorderProductLabelsRequest  $request  순서 저장 요청
+     * @return JsonResponse 순서를 바꾼 전체 라벨
+     */
+    public function reorder(ReorderProductLabelsRequest $request): JsonResponse
+    {
+        $labels = $this->service->reorderLabels($request->validated('ids'));
+
+        return ResponseHelper::moduleSuccess(
+            'sirsoft-ecommerce',
+            'messages.labels.reorder_success',
+            new ProductLabelCollection($labels)
+        );
     }
 
     /**

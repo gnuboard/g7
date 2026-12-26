@@ -1,4 +1,4 @@
-<!-- 상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한을 모았다.
+<!-- 상품 폼 — 기타정보 구획. 라벨(신상품·베스트 등)·구매 수량 한도·구매 대상 제한·등급할인 제외를 모았다.
   라벨은 상품에 붙이는 일과 라벨 자체를 만들고 고치는 일이 한자리에서 일어나는데, 그 창들이
   별도 컨텍스트라 넘길 값은 모두 _global 을 거친다. -->
 <partial description="Product Form - Other Info Section">
@@ -27,8 +27,8 @@
                     <field name="en" value=""/>
                   </field>
                   <field name="color" value="#6B7280"/>
-                  <field name="started_at" :value="null"/>
-                  <field name="ended_at" :value="null"/>
+                  <field name="start_date" :value="null"/>
+                  <field name="end_date" :value="null"/>
                 </field>
               </set-state>
               <open-modal target="modal_label_form"/>
@@ -38,7 +38,7 @@
         </div>
         <div data-ref="labels_chips" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
           <div data-each="label, labelIdx in {{product_labels?.data?.data ?? []}}" class="ecommerce:contents">
-            <chip-checkbox data-type="composite" value="{{String(label.id)}}" checked="{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}" label="{{$localized(label.name) + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.started_at ? ' (' + (_local.form.label_assignments ?? []).find(a => a.label_id === label.id).started_at.substring(5) + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.ended_at?.substring(5) ?? '') + ')' : '')}}" customColor="{{label.color ?? '#3B82F6'}}" disabled="{{_computed.isReadOnly}}">
+            <chip-checkbox data-type="composite" value="{{String(label.id)}}" checked="{{(_local.form.label_assignments ?? []).some(a => a.label_id === label.id)}}" label="{{raw:$localized(label.name) + (((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date) ? ' (' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.start_date?.substring(5) ?? '') + '~' + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.end_date?.substring(5) ?? '') + ')' : '') + ((_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'scheduled' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : (_local.form.label_assignments ?? []).find(a => a.label_id === label.id)?.period_status === 'ended' ? ' · ' + $t('sirsoft-ecommerce.admin.product.labels.period_ended') : '')}}" customColor="{{label.color ?? '#3B82F6'}}" disabled="{{_computed.isReadOnly}}">
               <on type="change">
                 <!-- 라벨 붙이기/떼기. 기간이 걸린 라벨을 뗄 때는 핸들러가 확인 창을 거치므로 여기서 바로 지우지 않는다 -->
                 <action handler="sirsoft-ecommerce.toggleLabelAssignment" labelId="{{label.id}}"/>
@@ -57,9 +57,11 @@
             <responsive on="portable" class="ecommerce-row-stack"/>
             <div class="ecommerce-flex-center ecommerce:gap-3">
               <!-- 라벨 칩 — 운영자 색은 바탕에만 쓰고 글자색은 Badge 가 바탕과 4.5 이상이 되도록 계산한다 -->
-              <badge data-type="composite" size="md" customColor="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}">{{$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}</badge>
-              <span data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}" class="ecommerce-text-label-subtle">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}</span>
-              <span data-if="{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at}}" class="ecommerce:text-sm ecommerce-text-muted ecommerce:italic">$t:sirsoft-ecommerce.admin.product.labels.no_period</span>
+              <badge data-type="composite" size="md" customColor="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}">{{raw:$localized((product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name) ?? ''}}</badge>
+              <span data-ref="label_period_text" data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}" class="ecommerce-text-label-subtle">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}} ~ {{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}</span>
+              <!-- 예정·종료 — 붙어 있지만 오늘은 사용자 화면에 보이지 않는 기간 -->
+              <span data-ref="label_period_status" data-if="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' || (_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'ended'}}" class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-amber-700 ecommerce:dark:text-amber-400">{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.period_status === 'scheduled' ? $t('sirsoft-ecommerce.admin.product.labels.period_scheduled') : $t('sirsoft-ecommerce.admin.product.labels.period_ended')}}</span>
+              <span data-if="{{!(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date &amp;&amp; !(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date}}" class="ecommerce:text-sm ecommerce-text-muted ecommerce:italic">$t:sirsoft-ecommerce.admin.product.labels.no_period</span>
             </div>
             <div class="ecommerce-flex-center ecommerce:gap-3 ecommerce:text-sm">
               <!-- 라벨 고치기 — 지금 값을 창 입력값으로 옮겨 담아 편집 모드로 연다 -->
@@ -70,8 +72,8 @@
                       <field name="label_id" value="{{_local.ui.lastClickedLabelId}}"/>
                       <field name="name" value="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.name ?? { ko: '', en: '' }}}"/>
                       <field name="color" value="{{(product_labels?.data?.data ?? []).find(l => l.id === _local.ui.lastClickedLabelId)?.color ?? '#6B7280'}}"/>
-                      <field name="started_at" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? null}}"/>
-                      <field name="ended_at" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? null}}"/>
+                      <field name="start_date" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? null}}"/>
+                      <field name="end_date" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? null}}"/>
                     </field>
                   </set-state>
                   <open-modal target="modal_label_form"/>
@@ -129,17 +131,17 @@
             </div>
             <div data-ref="period_date_inputs" class="ecommerce-flex-center ecommerce:gap-2">
               <responsive on="portable" class="ecommerce-row-stack"/>
-              <input type="date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.started_at ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.started_at" disabled="{{_computed.isReadOnly}}">
+              <input type="date" aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.start_date ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.started_at" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 노출 시작일 직접 지정 — 지금 고른 라벨의 배정에만 적용된다 -->
-                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="started_at" value="{{$event.target.value}}"/>
+                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="start_date" value="{{$event.target.value}}"/>
                 </on>
               </input>
               <span class="ecommerce-text-muted">~</span>
-              <input type="date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.ended_at ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.ended_at" disabled="{{_computed.isReadOnly}}">
+              <input type="date" aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.product.labels.title')}}" class="ecommerce-input" value="{{(_local.form.label_assignments ?? []).find(a => a.label_id === _local.ui.lastClickedLabelId)?.end_date ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.product.labels.ended_at" disabled="{{_computed.isReadOnly}}">
                 <on type="change">
                   <!-- 노출 종료일 직접 지정 -->
-                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="ended_at" value="{{$event.target.value}}"/>
+                  <action handler="sirsoft-ecommerce.updateLabelPeriodInline" labelId="{{_local.ui.lastClickedLabelId}}" field="end_date" value="{{$event.target.value}}"/>
                 </on>
               </input>
             </div>
@@ -216,6 +218,46 @@
           <span data-if="{{_local.errors?.allowed_roles}}" class="ecommerce-form-error">{{_local.errors?.allowed_roles?.[0] ?? ''}}</span>
         </div>
       </div>
+      <!-- 등급할인 제외 — 켜면 이 상품은 회원 등급 상시할인만 받지 않는다. 타임세일·기획전 할인은 그대로 받는다(D29) -->
+      <div data-ref="field_exclude_grade_discount" class="ecommerce:space-y-2">
+        <label class="ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" checked="{{_local.form.exclude_grade_discount === true}}" :autoBinding="false" class="ecommerce-checkbox" disabled="{{_computed.isReadOnly}}">
+            <on type="change">
+              <!-- 등급할인 제외 — 켜고 끌 때마다 폼 변경 표식을 켠다 -->
+              <set-state target="local" form.exclude_grade_discount="{{$event.target.checked === true}}" :hasChanges="true"/>
+            </on>
+          </input>
+          <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.product.grade_discount.exclude</span>
+        </label>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.grade_discount.exclude_hint</p>
+        <span data-if="{{_local.errors?.exclude_grade_discount}}" class="ecommerce-form-error-xs">{{_local.errors?.exclude_grade_discount?.[0] ?? ''}}</span>
+      </div>
+      <!-- 판매자 이메일 — 이 상품이 주문되면 이 주소로 자기 상품만 담은 주문 알림이 간다. 비우면 대표 분류의 값을 쓴다 -->
+      <div data-ref="field_seller_email" class="ecommerce:space-y-2">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.seller_email</label>
+        <input type="email" name="seller_email" aria-label="$t:sirsoft-ecommerce.admin.product.fields.seller_email" :maxLength="255" placeholder="seller@example.com" class="{{_local.errors?.seller_email ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{_computed.isReadOnly}}">
+          <on type="change">
+            <!-- 주소를 고치면 저장하지 않은 변경이 있다고 표시한다 -->
+            <set-state target="local" :hasChanges="true"/>
+          </on>
+        </input>
+        <p data-if="{{categories !== undefined &amp;&amp; !_computed.primaryCategorySellerEmail}}" class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint</p>
+        <p data-ref="seller_email_category_hint" data-if="{{!!_computed.primaryCategorySellerEmail}}" class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.seller_email_hint_with_category|email={{_computed.primaryCategorySellerEmail}}</p>
+        <span data-if="{{_local.errors?.seller_email}}" class="ecommerce-form-error-xs">{{_local.errors?.seller_email?.[0] ?? ''}}</span>
+      </div>
+      <!-- 상점 메모 — 관리자 화면(이 폼과 상품 목록)에서만 보인다. 쇼핑몰 응답에는 실리지 않는다 -->
+      <div data-ref="field_admin_memo" class="ecommerce:space-y-2">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.admin_memo</label>
+        <textarea name="admin_memo" aria-label="$t:sirsoft-ecommerce.admin.product.fields.admin_memo" :rows="3" :maxLength="5000" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.admin_memo" class="{{_local.errors?.admin_memo ? 'ecommerce-input ecommerce-input-error' : 'ecommerce-input'}}" disabled="{{_computed.isReadOnly}}">
+          <on type="change">
+            <!-- 메모를 고치면 저장하지 않은 변경이 있다고 표시한다 -->
+            <set-state target="local" :hasChanges="true"/>
+          </on>
+        </textarea>
+        <p class="ecommerce-form-hint">$t:sirsoft-ecommerce.admin.product.fields.admin_memo_hint</p>
+        <span data-if="{{_local.errors?.admin_memo}}" class="ecommerce-form-error-xs">{{_local.errors?.admin_memo?.[0] ?? ''}}</span>
+      </div>
+      <include src="_partial_related_products.g7.html"/>
     </div>
   </div>
 </partial>

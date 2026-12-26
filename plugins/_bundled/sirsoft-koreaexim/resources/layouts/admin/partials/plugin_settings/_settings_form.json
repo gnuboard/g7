@@ -195,7 +195,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "koreaexim:text-xl koreaexim:leading-none koreaexim:flex-shrink-0 koreaexim:mt-0.5"
+                                                "className": "koreaexim:text-xl koreaexim:flex-shrink-0"
                                             }
                                         },
                                         {

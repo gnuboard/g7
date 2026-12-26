@@ -143,6 +143,33 @@
 - 번들 일괄 업데이트는 잠금 저장소 장애를 만나면 첫 항목에서 멈추고 남은 항목 수를 한 번 알린다(docs/extension/extension-update-system.md 「작업 잠금」).
 - 적용 시점: 업데이트를 실행하는 것은 **설치된(이전) 판의 명령**이다. 7.1.4 → 7.1.5 업데이트에는 이 차단이 없고, 7.1.5 에서 그다음 판으로 올릴 때부터 적용된다.
 
+### 파일을 바꾸기 전 실패는 「업데이트 전 그대로」 (7.2.3+)
+
+명령줄 `core:update` 는 Step 3(유지보수 모드) 전에, 웹 시작(`POST /start`)은 실행을 등록하기 전에 여유 공간을 잰다(`CoreUpdatePreflight::checkDiskSpace()` → `DiskSpaceGuard`). 모자라면 `InsufficientDiskSpaceException` 문구(「공간이 부족합니다 — 필요 약 …, 여유 …」와 정리할 수 있는 임시 파일·`storage:prune-leftovers --dry-run --days=0` 안내)를 출력하고 아무것도 바꾸지 않은 채 종료 코드 `1` 로 끝난다. `.env` `G7_UPDATE_DISK_BUDGET`(MB)이 있으면 디스크 여유 대신 「예산 − 사이트 사용량」으로 판정한다. 잴 수 없으면 경고만 하고 진행한다.
+
+파일 적용 전 단계(내려받기·서명 확인·백업·유지보수 켜기)에서 실패하면 복원 절차로 가지 않는다:
+
+| 정리 | 내용 |
+| --- | --- |
+| 받은 배포본 | `_pending` 의 이번 실행분을 지운다 |
+| 이번 백업 | 이번 실행이 만든 백업을 지운다(이전 백업은 그대로) |
+| 유지보수 모드 | 이번 실행이 켰으면 푼다. 시작 전부터 켜져 있었으면 그대로 둔다 |
+| 출력 | `aborted_unchanged` 「파일을 바꾸기 전에 멈췄습니다. 사이트는 업데이트 전 그대로입니다 …」 + 실패 리포트 경로. 유지보수를 풀지 못하면 `aborted_unchanged_maintenance_kept` 와 `<PHP> artisan up` 명령 |
+| 지우지 못한 것 | 정리 뒤에도 배포본·백업 폴더가 남아 있으면(권한 등으로 일부만 지워짐) 「지웠습니다」 대신 `*_leftovers` 문구로 남은 경로를 알린다. 지울 것이 없었으면(받기 전 실패·`--no-backup`) 종전 문구다. 사유를 호출부가 이미 출력한 멈춤(사전 검사 막힘)은 `aborted_leftovers` 한 줄만 낸다 |
+
+복원·composer 안내는 파일을 적용한 뒤 실패했을 때만 낸다. 내려받은 뒤의 서명 거절(착수 전 판정이 릴리스 조회 실패 등으로 놓친 경우의 안전망)도 같은 정리를 거쳐, 계속할 수 있으면 `--allow-unsigned` 를 붙인 완성 명령을, 차단 스위치가 켜져 있으면 차단 안내를 낸다.
+
+### 실행 PHP 와 안내 명령 (7.2.3+)
+
+자식 프로세스(`core:execute-upgrade-steps`·`core:execute-bundled-updates`)와 출력하는 안내 명령(재시도·`artisan up`·종료 코드 75 의 재개 명령·`--allow-unsigned` 명령)은 `PhpBinaryResolver` 가 고른 PHP 로 만든다.
+
+| 용도 | 선택 순서 |
+| --- | --- |
+| 자식 프로세스 (`resolve()`) | `.env` `PHP_BINARY`(config `process.php_binary`)가 전체 경로면 그것 → 비었거나 `php` 면 콘솔은 지금 실행 중인 PHP(`PHP_BINARY` 상수), 웹은 자동 탐지한 CLI 경로(못 찾으면 `php`) |
+| 안내 명령 (`artisanCommand()`) | 콘솔은 지금 실행 중인 PHP → 웹은 자동 탐지한 CLI 경로 → `PHP_BINARY` 설정값 → `php`. 웹에서 결과가 `php` 그대로면 `artisanCommandNote()` 꼬리표(「php 는 이 서버의 PHP 8.2+ 경로로 바꿔 실행하세요」)를 따로 붙인다 |
+
+`core:update` 는 시작할 때 실행 중인 PHP 를 출력하고, `.env` `PHP_BINARY` 의 판 계열이 다르면 경고한다(`runtimeReport()`). `artisan` 자체는 PHP 8.2 미만으로 실행하면 전체 경로로 다시 실행하라는 안내와 함께 바로 멈춘다. 공유 호스팅처럼 명령줄 `php` 가 옛 판을 가리키는 서버의 절차: [INSTALL.md 「Cafe24 에서 업데이트」](../../INSTALL.md#cafe24-에서-업데이트)
+
 ### Step 1: 업데이트 확인
 
 | 모드 | 동작 |
@@ -324,10 +351,11 @@ v접두사 자동 감지 (resolveGithubArchiveUrl):
     그 클래스를 가리키는 동안 파일이 없으면 요청이 500 이 된다. 이번 배포본에 확장 디렉토리째 없는 경로도 건드리지 않는다.
   · 여러 판을 건너뛰어도 직전 목록 대 이번 목록 한 번의 비교다. 직전 목록이 없으면(설치 씨앗 전·7.1.x 에서 올리는 업데이트)
     지우지 않고 기록만 한다 — 7.1.x → 7.2.0 의 잔존 파일은 위 스텝 11 의 동결 목록이 맡는다.
+  · 목록이 없거나 다른 판의 것이던 7.2.x 사이트에 남은, 7.2.3 이 지운 파일은 7.2.3 스텝 `02_PruneStaleBundledFiles` 의 동결 목록이 맡는다.
   · 이번 목록은 배포본(대기 폴더의 압축 해제본) 자체에서 만든다(배포본이 곧 출하물 — 별도 생성 단계·커밋 목록과 어긋날 일이
     없다). 명령줄은 적용 직전에 한 번에, 관리자 화면은 적용 대상 산출 단계(`plan`)가 나눠 만들어 `web-run.shipped.json` 에
     두고 적용 단계가 넘긴다. 이번에 놓지 않는 공식 번들(skipPaths)은 목록에서 뺀다.
-  · 설치는 `core:deploy-ledger-seed`(설치기 마지막 단계)가 설치 직후 디스크로 목록을 씨앗한다(목록이 없을 때만).
+  · 설치는 `core:deploy-ledger-seed`(설치기 마지막 단계)가 설치 직후 디스크로 목록을 씨앗한다(목록이 없거나 다른 판의 것일 때 — 다시 설치한 사이트에는 설치 전 판의 목록이 남아 있을 수 있다).
   · 목록을 쓸 때 직전 목록을 `bundled-shipped.previous.json` 으로 남기고, 되돌리기(`restoreFromBackupChunk`)가 그것으로
     돌려놓는다. 지운 파일은 백업 복원이 되살린다. `--prune`·웹 고정값(증분)은 그대로다.
 - 자동 발견 폴백: targets 에 미등재된 source 최상위 항목도 스캔하여 적용
@@ -1014,7 +1042,7 @@ php artisan core:update [--yes] [--force] [--no-backup] [--prune] [--no-maintena
 | `--prune` | 코어가 제거한 파일 정리 + targets 전체 덮어쓰기(기존 방식). 미지정 시 코어가 실제 변경/추가한 파일만 적용(3-way)하고 나머지는 보존 |
 | `--no-maintenance` | 유지보수 모드 스킵 (Step 3) |
 | `--local` | 현재 코드베이스를 소스로 사용 (GitHub 스킵) |
-| `--source={path}` | 지정 디렉토리를 소스로 사용 (GitHub 스킵) |
+| `--source={path}` | 지정 디렉토리를 소스로 사용 (GitHub 스킵). 서명을 확인하지 않는다 — 운영자가 믿는 디렉토리에만 쓴다 |
 
 **종료 코드**:
 
@@ -1038,6 +1066,26 @@ php artisan core:update [--yes] [--force] [--no-backup] [--prune] [--no-maintena
 | 검색 인덱스 재생성 (기본 no) | 예외 지정 뒤 | 재생성하지 않음(`--rebuild-search-index` 로 켬) | 영향 없음 |
 
 `--force` 를 주면 번들 관련 질문은 모두 묻지 않고 위 비대화형 동작을 따른다. 진행 확인은 `--force` 로 건너뛰지 않는다.
+
+### core:doctor (7.2.3+)
+
+```bash
+php artisan core:doctor [--json]
+```
+
+업데이트 전에 막힐 만한 것을 한 번에 본다. 아무것도 바꾸지 않고, 출력에 비밀값(토큰·DB 비밀번호·`.env` 값)을 싣지 않는다. 항목마다 `ok`(✅)·`warn`(⚠️)·`block`(❌)이고, 하나라도 `block` 이면 종료 코드 `1`. `ok` 가 아닌 항목의 명령은 끝의 「다음에 할 일」에 모인다.
+
+| 항목 | 보는 것 | 판정 |
+| --- | --- | --- |
+| `php` | 실행 중인 PHP 경로·판·SAPI, 자식 프로세스 실행 파일, `.env` `PHP_BINARY` 와 그 판 | 8.2 미만 `block`, `PHP_BINARY` 판 계열이 다르면 `warn` |
+| `signature` | 서명 확인 방식(sodium 확장 / 순수 PHP / 확인 불가), sodium 확장 유무, 「미서명 패키지 차단」 | 확인 불가 `warn`, 확인 불가인데 차단이 켜짐 `block`(공식 서명 배포본도 받을 수 없음) |
+| `update` | GitHub 최신 판과 그 배포본의 서명 파일 유무 | 조회 실패 `warn` |
+| `disk` | 여유 공간(예산 또는 디스크 기준)·업데이트 필요량 추정·정리할 수 있는 임시 파일 크기 | 잴 수 없음 `warn`, 부족 `block` |
+| `writable` | 업데이트 대상 경로의 쓰기 권한(쓸 수 없는 경로 최대 10곳 표시) | 쓸 수 없는 경로가 있으면 `block` |
+| `layout` | 앱 루트와 진입 파일이 앱 루트 밖인지(`G7_BASE_PATH`) | 늘 `ok`(정보) |
+| `last_failure` | 마지막 코어 업데이트 실패 리포트 경로와 시각 | 늘 `ok`(정보) |
+
+`--json` 은 `{ok, items: {<항목>: {status, summary, details, command, data}}, next_steps}` 를 출력한다.
 
 ### core:check-updates
 
@@ -1094,6 +1142,8 @@ php artisan core:check-updates
     'excludes'      => [...],              // 제외 패턴
     'restore_ownership'                => [...], // sudo 실행 후 소유권을 원상 복원할 경로 (Step 11)
     'restore_ownership_group_writable' => [...], // 복원 직후 그룹 쓰기(g+w)까지 동기화할 경로
+    'signature_backend' => env('G7_SIGNATURE_BACKEND', 'auto'), // 서명 확인 방식 auto|native|compat|none (7.2.3)
+    'disk_budget_mb'    => env('G7_UPDATE_DISK_BUDGET'),         // 계정 용량 한도(MB) — 있으면 여유 = 한도 − 사이트 사용량 (7.2.3)
 ],
 ```
 
@@ -1465,6 +1515,23 @@ php-fpm `request_terminate_timeout`·프록시 응답 제한은 PHP 가 읽지 �
 복원합니다. 빠뜨리면 「진단은 통과했는데 적용에서 실패」가 재현되고, 그때는 이미 파일 적용이
 끝난 뒤라 되돌리기까지 부분 실패합니다.
 
+**서명도 착수 전에 판정합니다 (7.2.3).** GitHub 소스의 시작(`POST /start`)은 실행을 등록하기 전에
+`CoreUpdateService::preflightReleaseIntegrity()` 로 릴리스의 서명 문서를 받아 `PackageSignatureVerifier::inspectDocument()`
+(형식 → 기대 패키지 → 키 신뢰 → 이 서버의 확인 능력)로 판정합니다. 「확인 불가」(`unverifiable` — 확인 방식 `none`)는 409
+`can_continue`(차단 스위치가 켜져 있으면 차단), 서명 불일치·신뢰하지 않는 키는 422 로 **유지보수 모드를 켜기 전에** 멈춥니다.
+종전에는 sodium 이 없는 서버가 점검 모드로 들어간 뒤 내려받기 단계에서야 실패했습니다. 서명 문서를 받지 못하거나 릴리스를
+조회하지 못하면 착수 전에는 막지 않고 내려받기 단계가 같은 판정을 다시 합니다 — 그 단계의 거절은 실행 상태 `error.integrity`
+(`PackageIntegrityException::getPayload()`)와 `rollback.files_were_applied=false` 로 남고, 화면은 「미서명으로 계속해 다시 시작」
+(기록 정리 뒤 `allow_unsigned` 로 다시 시작) 또는 차단이면 보안 설정 링크를 보입니다. 확인 응답(`POST /check`)의
+`signature_verifiable`·`signature_backend` 로 화면은 시작 전에도 이 서버가 서명을 확인할 수 있는지 알립니다.
+
+상태 응답의 `commands`(`update`·`manual_update`·`up`·`check_compat`·`php_note`)는 화면이 보일 `php artisan …` 안내를
+이 서버의 PHP 경로로 만든 값입니다(7.2.3) — 위 「실행 PHP 와 안내 명령」. 공간 판정은 `G7_UPDATE_DISK_BUDGET` 이 있으면
+예산 기준입니다(`preflight.disk.source` = `budget`). 상태 응답의 공간 값은 트리를 훑지 않는 얕은 검사라 필요량(`required_bytes`)이
+`null` 이고, 여유가 0 일 때만(예산을 이미 다 씀) `ok: false` 와 「쓸 수 있는 공간이 남아 있지 않습니다」 문장을 냅니다. 실제 판정은
+시작(`POST /start`)이 실행을 등록하기 **전에** 콘솔과 같은 깊은 검사로 하고, 모자라면 422 `common.errors.disk_space_insufficient`
+로 멈춥니다(7.2.3 — 종전에는 실행을 등록한 뒤 첫 단계에서 멈췄습니다).
+
 ### 진행은 화면이 스스로 이어간다
 
 한 요청이 한 단계만 수행하므로 **반복 호출의 주체는 화면**입니다. 진행·되돌리기 상태를
@@ -1572,7 +1639,7 @@ php-fpm `request_terminate_timeout`·프록시 응답 제한은 PHP 가 읽지 �
 | 파일 | 경로 |
 |------|------|
 | CoreUpdateCommand | `app/Console/Commands/Core/CoreUpdateCommand.php` |
-| CoreCheckUpdatesCommand | `app/Console/Commands/Core/CoreCheckUpdatesCommand.php` |
+| CheckCoreUpdatesCommand | `app/Console/Commands/Core/CheckCoreUpdatesCommand.php` |
 | CoreUpdateService | `app/Services/CoreUpdateService.php` |
 | CoreUpdateController | `app/Http/Controllers/Api/Admin/CoreUpdateController.php` |
 | CoreVersionChecker | `app/Extension/CoreVersionChecker.php` |

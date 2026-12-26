@@ -2,7 +2,7 @@
   <!-- 필터 — 게시판 선택·유형 세그먼트·회원 필터 칩. 셋 다 URL 질의를 바꾸는 이동이라 고른 조건이 주소에 남는다(상태에 두면 새로고침에서 초기값으로 돌아가고 결과를 공유할 수 없다). 필터를 바꾸면 쪽 번호를 되돌린다 — 2쪽을 보던 중에 조건을 좁히면 결과가 1쪽뿐일 수 있다. -->
   <div class="flex flex-wrap items-center gap-2 mb-4">
     <!-- 게시판 선택 — 응답의 available_boards(열람 가능한 게시판만)로 채운다. 열람할 수 없는 게시판은 목록에 아예 없다. -->
-    <select data-ref="new_board_filter" data-testid="new-board-filter" aria-label="$t:board.new.filter.board" value="{{query.board ?? ''}}" options="{{[{ value: '', label: '$t:board.new.filter.all_boards' }].concat((newList?.data?.available_boards ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}" class="w-40 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+    <select data-ref="new_board_filter" data-testid="new-board-filter" aria-label="$t:board.new.filter.board" value="{{query.board ?? ''}}" options="{{raw:[{ value: '', label: $t('board.new.filter.all_boards') }].concat((newList?.data?.available_boards ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}" class="w-40 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
       <on type="change">
         <!-- 고른 게시판을 주소에 싣는다. 선택은 비운다 — 다른 행 집합으로 바뀌므로 화면에 없는 행이 선택된 채로 삭제에 실리면 안 된다. -->
         <set-state target="local" :newSelectedKeys="[]"/>

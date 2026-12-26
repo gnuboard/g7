@@ -11,6 +11,8 @@ enum CouponIssueCondition: string
     case SIGNUP = 'signup';                // 회원가입
     case FIRST_PURCHASE = 'first_purchase'; // 첫구매
     case BIRTHDAY = 'birthday';            // 생일
+    case GRADE_PERIODIC = 'grade_periodic';   // 등급 정기 지급
+    case GRADE_PROMOTION = 'grade_promotion'; // 승급 축하
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -44,6 +46,8 @@ enum CouponIssueCondition: string
             self::SIGNUP => 'blue',
             self::FIRST_PURCHASE => 'teal',
             self::BIRTHDAY => 'pink',
+            self::GRADE_PERIODIC => 'indigo',
+            self::GRADE_PROMOTION => 'amber',
         };
     }
 

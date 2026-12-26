@@ -1,0 +1,13 @@
+feature: 활동 로그 변경 내역의 항목 이름
+
+description: |
+  모델이 선언한 활동 로그 항목 이름 키가 모두 언어 파일에 있어, 변경 내역에 번역 키가 그대로 보이지 않는다.
+
+axes:
+  source: [model_declarations]
+
+effects:
+  - every_activity_log_field_has_label
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Lang/ActivityLogFieldLabelTest.php

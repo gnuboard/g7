@@ -10,7 +10,7 @@ return [
     'sitemap_regenerate_dispatched' => 'Sitemap 再生成を開始しました。完了まで時間がかかる場合があります。',
     'sitemap_regenerate_failed' => 'Sitemap 再生成に失敗しました。',
     'sitemap_regenerate_in_progress' => 'Sitemap はすでに生成中です。完了後に再度お試しください。',
-    'sitemap_regenerate_locked' => '別の Sitemap 生成ジョブが待機中か、以前のジョブのロックが残っています。しばらく後に再度お試しいただくか、サーバーで `php artisan cache:clear` を実行してから再度お試しください。',
+    'sitemap_regenerate_locked' => '別の Sitemap 生成ジョブが待機中か、以前のジョブのロックが残っています。しばらく後に再度お試しいただくか、サーバーで `:command` を実行してから再度お試しください。',
     'sitemap_disabled' => 'Sitemap 生成が無効化されています。',
     'sitemap_not_ready' => 'Sitemap を準備中です。しばらく後に再度お試しください。',
     'sitemap_generate_failed' => 'Sitemap 生成に失敗しました: :error',
@@ -41,4 +41,10 @@ return [
 
     // 管理画面のブラウザタブタイトル接尾辞 — 画面タイトルの後ろに付く({site_name} はサイト名)
     'admin_title_suffix' => ' - {site_name} 管理画面',
+
+    // エディターのボットプレビュー — 評価できなかった式の警告 (7.2.3)
+    'preview' => [
+        'expression_failed' => ':source の式 :expression を評価できなかったため、ボット画面ではこの値が空になります。',
+        'expression_failed_unknown' => '式 :expression を評価できなかったため、ボット画面ではこの値が空になります。',
+    ],
 ];

@@ -101,6 +101,8 @@
         "PasswordInput",
         "Label",
         "BrandMark",
+        "SaleCountdown",
+        "GradeEmblem",
         "Footer",
         "Header",
         "NotificationCenter",
@@ -108,7 +110,10 @@
         "ThemeToggle",
         "RecentSearchCombobox",
         "ProductRail",
-        "ChipRows"
+        "ChipRows",
+        "Fragment",
+        "ExhibitionNav",
+        "ScopedStylesheet"
       ]
     },
     "Nav": {
@@ -124,6 +129,7 @@
     "P": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon"
@@ -132,6 +138,7 @@
     "Span": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon"
@@ -154,6 +161,7 @@
     "Li": {
       "accepts": [
         "Span",
+        "GradeEmblem",
         "A",
         "Img",
         "Icon",
@@ -190,7 +198,10 @@
         "TabNavigation",
         "ChipRows",
         "MobileBuyBar",
-        "BottomSheet"
+        "BottomSheet",
+        "Fragment",
+        "ExhibitionNav",
+        "ScopedStylesheet"
       ]
     },
     "Flex": {

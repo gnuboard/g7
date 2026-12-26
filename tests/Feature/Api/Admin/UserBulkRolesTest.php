@@ -364,6 +364,34 @@ class UserBulkRolesTest extends TestCase
     }
 
     /**
+     * 다른 관리자가 남아 있어도 액터는 자기 admin 역할을 일괄 작업으로 뗄 수 없다 (self_admin 사유).
+     *
+     * @scenario mode=remove, target=self_admin, role=within_ceiling
+     *
+     * @effects self_admin_role_kept
+     *
+     * @return void 반환값 없음
+     */
+    public function test_remove_admin_always_skips_the_actor(): void
+    {
+        $admin = $this->grantToAdmin(['core.users.read' => null, 'core.users.update' => null]);
+        [$actor, $other, $remaining] = User::factory()->count(3)->create()->all();
+        foreach ([$actor, $other, $remaining] as $user) {
+            $user->roles()->attach([$admin->id, $this->withinCeilingRole()->id], ['assigned_at' => now()]);
+        }
+
+        $this->bulk($actor->fresh(), [$actor, $other], [$admin->id], 'remove')
+            ->assertOk()
+            ->assertJsonPath('data.updated_count', 1)
+            ->assertJsonPath('data.skipped_count', 1)
+            ->assertJsonPath('data.skipped.0.uuid', $actor->uuid)
+            ->assertJsonPath('data.skipped.0.reason', 'self_admin');
+
+        $this->assertContains($admin->id, $this->roleIdsOf($actor));
+        $this->assertNotContains($admin->id, $this->roleIdsOf($other));
+    }
+
+    /**
      * 빼면 역할이 하나도 남지 않는 회원은 last_role 사유로 건너뛰고, 다른 역할이 남는 회원만 뺀다.
      * 단건 회원 수정의 「역할을 하나 이상 선택」 규칙과 같다 — 일괄 제거가 단건 폼이 막는 상태를 만들지 않는다.
      *

@@ -7,7 +7,7 @@ description: |
   없어 기본 문구가 영어 대체 문구(「add」 등)로 나온다.
 
 axes:
-  area: [render, disabled, on_change, menu_portal, before_remove, creatable, select_only, max_items, filter, a11y_role, delimiter, no_options_prop, grouping, input_change, editor_attrs, style_csp, empty_value]
+  area: [render, disabled, on_change, menu_portal, before_remove, creatable, select_only, max_items, filter, a11y_role, delimiter, no_options_prop, grouping, input_change, editor_attrs, style_csp, empty_value, option_variant]
 
 effects:
   - tag_input_renders_values_and_counts
@@ -33,6 +33,9 @@ effects:
   - tag_input_empty_value_renders_no_chip
   - tag_input_empty_value_not_saved
   - tag_input_empty_value_keeps_real_values
+  # 선택지별 색(variant) — 메뉴 행 이름 글자와 고른 칩(tagVariants 가 우선, 없으면 defaultVariant). 결제수단 필터 켜짐/꺼짐
+  - tag_input_option_variant_colors_chip
+  - tag_input_option_variant_colors_menu_label
 
 test_files:
   - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/TagInput.test.tsx

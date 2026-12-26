@@ -315,7 +315,7 @@
                                             "type": "basic",
                                             "name": "Div",
                                             "props": {
-                                                "className": "board:flex-shrink-0 board:pt-0.5"
+                                                "className": "board:flex-shrink-0"
                                             },
                                             "children": [
                                                 {
@@ -336,7 +336,7 @@
                                                         "aria-label": "{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}",
                                                         "aria-expanded": "{{!!(_local.expandedNotifications ?? {})[def.id]}}",
                                                         "type": "button",
-                                                        "className": "board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors"
+                                                        "className": "board:flex board:items-center board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors"
                                                     },
                                                     "children": [
                                                         {
@@ -344,7 +344,7 @@
                                                             "name": "Icon",
                                                             "props": {
                                                                 "name": "{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}",
-                                                                "size": "sm"
+                                                                "className": "board:text-xs"
                                                             }
                                                         }
                                                     ]
@@ -480,7 +480,7 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "text": "{{rcpt.type === 'trigger_user' ? '$t:admin.settings.notification_definitions.recipients.types.trigger_user' : rcpt.type === 'related_user' ? '$t:admin.settings.notification_definitions.recipients.types.related_user' + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? '$t:admin.settings.notification_definitions.recipients.types.role' + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? '$t:admin.settings.notification_definitions.recipients.types.specific_users' + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? '$t:admin.settings.notification_definitions.recipients.types.site_admin_email' : rcpt.type}}"
+                                                                                    "text": "{{raw:rcpt.type === 'trigger_user' ? $t('admin.settings.notification_definitions.recipients.types.trigger_user') : rcpt.type === 'related_user' ? $t('admin.settings.notification_definitions.recipients.types.related_user') + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? $t('admin.settings.notification_definitions.recipients.types.role') + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? $t('admin.settings.notification_definitions.recipients.types.specific_users') + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? $t('admin.settings.notification_definitions.recipients.types.site_admin_email') : rcpt.type}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -522,6 +522,9 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
+                                                                                    "props": {
+                                                                                        "className": "board:wrap-anywhere"
+                                                                                    },
                                                                                     "text": "{{v.key}}"
                                                                                 },
                                                                                 {

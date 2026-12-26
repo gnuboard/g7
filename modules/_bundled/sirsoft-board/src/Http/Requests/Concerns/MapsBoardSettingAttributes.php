@@ -18,7 +18,7 @@ trait MapsBoardSettingAttributes
      * @var array<int, string>
      */
     private array $boardSettingAttributeFields = [
-        'per_page', 'per_page_mobile', 'order_by', 'order_direction',
+        'per_page', 'per_page_mobile', 'order_by', 'order_direction', 'order_field_key',
         'secret_mode', 'use_comment', 'use_reply', 'use_report',
         'use_scrap',
         'use_reaction', 'use_comment_reaction', 'active_reaction_types',
@@ -35,7 +35,7 @@ trait MapsBoardSettingAttributes
         'comment_lock_modify_count', 'comment_lock_delete_count', 'reply_order',
         'use_list_view', 'use_signature', 'content_tail',
         'use_ip_view', 'ip_view_mask_octets', 'ip_view_targets',
-        'use_search', 'allow_post_template_choice',
+        'use_search', 'show_relocation_history', 'allow_post_template_choice',
     ];
 
     /**

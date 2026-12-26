@@ -56,7 +56,7 @@
                                     "props": {
                                         "className": "block truncate"
                                     },
-                                    "text": "{{product.data?.category_name}}"
+                                    "text": "{{raw:product.data?.category_name}}"
                                 }
                             ]
                         },
@@ -73,33 +73,55 @@
                                     "props": {
                                         "className": "text-xl font-bold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                                     },
-                                    "text": "{{product.data?.name_localized}}"
+                                    "text": "{{raw:product.data?.name_localized}}"
                                 },
                                 {
-                                    "comment": "라벨 뱃지 — 바탕은 운영자 라벨 색 그대로, 글자는 그 바탕의 상대 휘도로 검정·흰색 중 대비가 큰 쪽을 고른다(어느 색이든 4.58 이상).\n            흰 글자 고정이면 밝은 라벨 색(초록·노랑 500 등)에서 2 안팎으로 읽히지 않았다. #rrggbb 가 아닌 값은 기본 회색으로 그린다(상품 카드와 같은 규칙).",
+                                    "comment": "라벨 뱃지 — 주소 이름이 있으면 그 라벨의 상품 목록으로 잇는다",
                                     "type": "basic",
                                     "name": "Div",
                                     "if": "{{product.data?.labels?.length > 0}}",
                                     "props": {
-                                        "className": "flex items-center gap-1 flex-wrap"
+                                        "className": "flex items-center gap-x-1 flex-wrap"
                                     },
                                     "children": [
                                         {
                                             "type": "basic",
-                                            "name": "Span",
+                                            "name": "Div",
                                             "iteration": {
                                                 "source": "{{product.data?.labels ?? []}}",
                                                 "item_var": "labelItem"
                                             },
-                                            "props": {
-                                                "className": "inline-block px-1.5 py-0.5 rounded text-[10px] font-medium",
-                                                "style": "background-color: {{String(labelItem.color ?? '').length === 7 && String(labelItem.color).startsWith('#') ? labelItem.color : '#6B7280'}}; color: {{((h) => ((c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) > 0.179 ? '#000000' : '#ffffff')([1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))))(String(labelItem.color ?? '').length === 7 && String(labelItem.color).startsWith('#') ? labelItem.color : '#6B7280')}}"
-                                            },
-                                            "text": "{{labelItem.name}}"
+                                            "children": [
+                                                {
+                                                    "partial": "./_label_badge.json"
+                                                }
+                                            ]
                                         }
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "comment": "기본설명 — 운영자가 상품에 적은 한 줄 소개. 없으면 그리지 않는다",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{!!product.data?.short_description_localized}}",
+                            "props": {
+                                "data-testid": "product-short-description",
+                                "className": "mt-1 text-sm text-gray-600 dark:text-gray-400 wrap-anywhere"
+                            },
+                            "text": "{{product.data?.short_description_localized}}"
+                        },
+                        {
+                            "comment": "조회수 — 상점이 「고객 화면에 조회수 보이기」를 켰을 때만 서버가 숫자를 싣는다(끄면 null 이라 그리지 않는다)",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{product.data?.view_count !== null && product.data?.view_count !== undefined}}",
+                            "props": {
+                                "data-testid": "product-view-count",
+                                "className": "mt-1 text-xs text-muted"
+                            },
+                            "text": "{{$t('shop.product.view_count', { count: Number(product.data?.view_count ?? 0).toLocaleString() })}}"
                         }
                     ]
                 },

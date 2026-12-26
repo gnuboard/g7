@@ -1,0 +1,18 @@
+feature: foreign_key_name_prefix
+
+description: |
+  외래키 이름에 DB 접두사를 붙여, 같은 DB 에 다른 접두사로 설치한 사이트와 겹치지 않게 한다.
+
+  조용히 깨지는 지점:
+    - 외래키 이름은 데이터베이스 전체에서 유일하다. 첫 설치에서는 드러나지 않고 두 번째 설치의 마이그레이션만 멈춘다.
+    - 이미 설치한 사이트의 외래키는 접두사 없는 이름으로 남아 있다. 새 이름만 찾으면 재실행이 같은 외래키를 하나 더 만든다.
+
+axes:
+  install: [second_prefix, existing_unprefixed_name]
+
+effects:
+  - second_prefix_install_creates_prefixed_foreign_keys
+  - legacy_foreign_key_name_is_recognized
+
+test_files:
+  - tests/Feature/Migrations/ForeignKeyNamePrefixTest.php

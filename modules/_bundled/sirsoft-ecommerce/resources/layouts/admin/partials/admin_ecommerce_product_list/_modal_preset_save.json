@@ -63,7 +63,8 @@
                                     "maxPrice": "{{_global.savingPresetConditions.maxPrice || ''}}",
                                     "minStock": "{{_global.savingPresetConditions.minStock || ''}}",
                                     "maxStock": "{{_global.savingPresetConditions.maxStock || ''}}",
-                                    "shippingPolicy": "{{_global.savingPresetConditions.shippingPolicy || ''}}"
+                                    "shippingPolicy": "{{_global.savingPresetConditions.shippingPolicy || ''}}",
+                                    "labelIds": "{{_global.savingPresetConditions.labelIds || []}}"
                                 }
                             }
                         },
@@ -102,6 +103,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_local.presetName || _local.presetName.trim() === ''}}"
@@ -130,7 +132,7 @@
                 "type": "text",
                 "placeholder": "$t:sirsoft-ecommerce.admin.product.modal.preset_save.placeholder",
                 "className": "ecommerce-input",
-                "value": "{{_local.presetName}}"
+                "value": "{{raw:_local.presetName}}"
             }
         }
     ]

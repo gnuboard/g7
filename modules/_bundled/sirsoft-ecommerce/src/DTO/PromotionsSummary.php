@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+
 /**
  * 프로모션 요약 DTO (상품별/주문별 분리)
  *
@@ -103,9 +105,9 @@ class PromotionsSummary
      *
      * @return int 상품/주문 프로모션 총 할인금액
      */
-    public function getTotalDiscount(): int
+    public function getTotalDiscount(): int|float
     {
-        return $this->productPromotions->getTotalDiscount() + $this->orderPromotions->getTotalDiscount();
+        return BaseMoney::tidy($this->productPromotions->getTotalDiscount() + $this->orderPromotions->getTotalDiscount());
     }
 
     /**

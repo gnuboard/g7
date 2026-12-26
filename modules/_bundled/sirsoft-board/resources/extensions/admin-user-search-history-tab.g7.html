@@ -33,7 +33,7 @@
         </p>
         <ul data-ref="board_search_history_list" data-if="{{((user?.data?.search_history?.scopes ?? {})['sirsoft-board.posts']?.items ?? []).length > 0}}" class="board:p-3 board:bg-gray-50 board:dark:bg-gray-900 board:rounded-lg board:divide-y board:divide-gray-200 board:dark:divide-gray-700">
           <li data-each="history in (user?.data?.search_history?.scopes ?? {})['sirsoft-board.posts']?.items ?? []" class="board:flex board:items-center board:justify-between board:gap-3 board:py-1.5">
-            <span class="board:text-sm board:text-gray-900 board:dark:text-white board:break-all board-break-all">{{history.keyword}}</span>
+            <span class="board:text-sm board:text-gray-900 board:dark:text-white board:break-all board-break-all">{{raw:history.keyword}}</span>
             <span class="board:text-xs board-text-muted board:whitespace-nowrap">{{history.searched_at ?? '-'}}</span>
           </li>
         </ul>

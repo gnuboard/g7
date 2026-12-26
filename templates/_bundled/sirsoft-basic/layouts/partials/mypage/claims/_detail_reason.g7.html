@@ -10,7 +10,7 @@
     </div>
     <!-- 반려 사유 — 운영자가 거절하며 적은 사유. 이 카드에서 가장 먼저 읽혀야 한다. 신청서 **전체가** 반려됐을 때만 선다(S3) — 일부 상품만 반려됐으면 사유는 그 상품 줄에 있고, 나머지 상품이 진행 중인데 이 카드가 반려를 외치면 구매자가 신청 전체가 거절된 것으로 읽는다. -->
     <div data-if="{{claim.data?.claim?.status === 'rejected' &amp;&amp; !!claim.data?.claim?.reject_reason}}" class="flex items-start gap-2 p-3 mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-      <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
+      <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
       <div class="min-w-0">
         <p class="text-sm font-medium text-red-800 dark:text-red-200">$t:claim.detail.reject_reason</p>
         <p class="text-sm text-red-700 dark:text-red-300 mt-0.5 whitespace-pre-line break-words">{{claim.data?.claim?.reject_reason}}</p>
@@ -28,7 +28,7 @@
       </div>
       <div data-if="{{!!claim.data?.claim?.reason_detail}}" class="pt-2">
         <p class="text-sm text-muted">$t:claim.detail.reason_detail</p>
-        <p class="text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line break-words">{{claim.data?.claim?.reason_detail}}</p>
+        <p class="text-sm text-gray-900 dark:text-white mt-1 whitespace-pre-line break-words">{{raw:claim.data?.claim?.reason_detail}}</p>
       </div>
     </div>
     <!-- 첨부 사진 — 클릭하면 확대해서 본다. 취소 이력에는 첨부가 없다(서버가 빈 배열을 내려준다). -->
@@ -50,7 +50,7 @@
             </set-state>
             <open-modal target="modal_claim_image_viewer"/>
           </on>
-          <img src="{{claimImage.download_url ?? ''}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{claimImage.original_name ?? ''}}" class="w-full h-full object-cover"/>
+          <img src="{{claimImage.download_url ?? ''}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{raw:claimImage.original_name ?? ''}}" class="w-full h-full object-cover"/>
         </button>
       </div>
     </div>

@@ -7,23 +7,31 @@ use App\Extension\HookManager;
 use App\Support\LocalizedValue;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
 use Modules\Sirsoft\Ecommerce\DTO\CartWithCalculationResult;
+use Modules\Sirsoft\Ecommerce\DTO\ItemCalculation;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
+use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartOperationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartQuantityLimitException;
 use Modules\Sirsoft\Ecommerce\Exceptions\CartUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
+use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 
@@ -135,6 +143,11 @@ class CartService
         int $usePoints = 0,
         ?array $selectedCartIds = null
     ): CartWithCalculationResult {
+        // 운영자가 비회원 장바구니를 껐으면 끄기 전에 담아 둔 것도 보이지 않는다(로그인하면 회원 장바구니로 합쳐진다)
+        if ($userId === null && ! GuestPurchasePolicy::cartAllowed()) {
+            return new CartWithCalculationResult(items: new Collection, calculation: new OrderCalculationResult);
+        }
+
         // 장바구니 목록 조회
         $items = $this->getCart($userId, $cartKey);
 
@@ -168,9 +181,13 @@ class CartService
 
         // 비정상 항목(판매중지/품절/출시예정/전시중지) 합계 제외 (U13②/U4 빈 안전망).
         // 응답 items 에는 남기되(2-f 플래그로 구분) 합계 계산에서만 제외한다.
+        // 지금 등급으로 살 수 없는 줄도 같은 방식으로 뺀다 —
+        // 선택 id 없이 받는 첫 조회와 선택 목록에 그 줄이 남은 경우에도 합계가 주문될 줄만 센다.
+        $eligibility = app(PurchaseEligibilityService::class);
         $itemsForCalculation = $itemsForCalculation->filter(
             fn ($cart) => $cart->product && $cart->product->isPurchasable()
                 && (! $cart->productOption || $cart->productOption->is_active)
+                && $eligibility->gradeAllows($cart->product, $userId)
         );
 
         // 비정상 항목 제외 후 계산 대상이 없으면 빈 계산 결과 반환
@@ -197,14 +214,18 @@ class CartService
         // 사용한다. 미전달 시 OrderCalculationService 가 'KR' 로 폴백해 장바구니 배송비가 항상 국내가로 계산되는
         // 회귀를 막는다(selected_shipping_country 표시와 배송비 계산 국가 일치). 우편번호 없는 미리보기이므로
         // 국가만으로 해당 국가 배송비를 산정한다(도서산간/주별 세부 차등은 결제 단계 주소 입력 시 반영).
+        // 회원 ID 를 넘겨야 등급 상시할인·등급 전용 판정이 주문서와 같아진다.
         $calculationInput = new CalculationInput(
             items: $calculationItems,
             couponIssueIds: $couponIssueIds,
             usePoints: $usePoints,
             shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
+            userId: $userId,
+            device: DiscountContext::requestDevice(),
         );
 
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
+        $this->markPriceChanges(array_values($itemsForCalculation->all()), $calculationResult->items);
 
         return new CartWithCalculationResult(
             items: $items,
@@ -289,9 +310,97 @@ class CartService
             ]);
         });
 
+        if (! $existingItem) {
+            $this->recordQuotedUnitPrices(collect([$cart]), isset($data['user_id']) ? (int) $data['user_id'] : null);
+        }
+
         HookManager::doAction('sirsoft-ecommerce.cart.after_add', $cart, $data);
 
         return $cart;
+    }
+
+    /**
+     * 판매가 할인 뒤 단가 = (소계 − 판매가 할인) ÷ 수량.
+     *
+     * @param  ItemCalculation  $item  계산 줄
+     * @return int|float 단가 (기준 통화 최소 단위 아래는 버린다)
+     */
+    private function saleUnitPriceOf($item): int|float
+    {
+        return $item->quantity > 0 ? BaseMoney::forBaseCurrency()->floor(max(0, $item->subtotal - $item->saleDiscountAmount) / $item->quantity) : 0;
+    }
+
+    /**
+     * 장바구니 줄에 담을 때 단가를 기록합니다. 실패해도 담기는 막지 않는다.
+     *
+     * @param  \Illuminate\Support\Collection  $carts  장바구니 줄
+     * @param  int|null  $userId  회원 ID
+     * @return void 반환값 없음
+     */
+    public function recordQuotedUnitPrices(\Illuminate\Support\Collection $carts, ?int $userId): void
+    {
+        $carts = $carts->filter(fn ($c) => $c instanceof Cart)->values();
+        if ($carts->isEmpty()) {
+            return;
+        }
+        try {
+            $result = $this->orderCalculationService->calculate(new CalculationInput(
+                items: $carts->map(fn (Cart $c) => new CalculationItem(
+                    productId: $c->product_id,
+                    productOptionId: $c->product_option_id,
+                    quantity: $c->quantity,
+                    cartId: $c->id,
+                    additionalOptionSelections: $c->additional_option_selections,
+                ))->all(),
+                shippingAddress: new ShippingAddress(countryCode: ResolveShippingCountry::getCountry()),
+                userId: $userId,
+                device: DiscountContext::requestDevice(),
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('장바구니 담을 때 단가 기록 실패', ['error' => $e->getMessage()]);
+
+            return;
+        }
+        $prices = [];
+        foreach ($carts as $i => $cart) {
+            $item = $result->items[$i] ?? null;
+            if ($item !== null && $item->productOptionId === (int) $cart->product_option_id) {
+                $prices[$cart->id] = $this->saleUnitPriceOf($item);
+            }
+        }
+        $this->cartRepository->updateQuotedUnitPrices($prices);
+    }
+
+    /**
+     * 담을 때 단가와 지금 단가를 비교하고, 붙은 판매가 할인 줄을 함께 줄에 표시값으로 답니다. 기록이 없던 줄은 지금 단가를 기록한다.
+     *
+     * @param  array<int, Cart>  $carts  계산한 장바구니 줄 (계산 입력 순서)
+     * @param  array  $items  계산 결과 줄
+     * @return void 반환값 없음
+     */
+    private function markPriceChanges(array $carts, array $items): void
+    {
+        $missing = [];
+        foreach ($carts as $i => $cart) {
+            $item = $items[$i] ?? null;
+            if ($item === null || $item->productOptionId !== (int) $cart->product_option_id) {
+                continue;
+            }
+            $cart->saleDiscountLines = $item->saleDiscounts;
+            $now = $this->saleUnitPriceOf($item);
+            if ($cart->quoted_unit_price === null) {
+                $missing[$cart->id] = $now;
+
+                continue;
+            }
+            $quoted = BaseMoney::tidy($cart->quoted_unit_price);
+            if ((float) $quoted !== (float) $now) {
+                $cart->priceChange = ['from' => $quoted, 'to' => $now];
+            }
+        }
+        if ($missing !== []) {
+            $this->cartRepository->updateQuotedUnitPrices($missing);
+        }
     }
 
     /**
@@ -806,10 +915,13 @@ class CartService
         // `null` 만 최상위로 보면 분할을 겪은 상품이 통째로 빠진다. 루프 이전에 걸러져
         // `skipped` 에도 안 잡혀 **조용히 사라졌다**(S1-D5 — 실측: 3상품 주문 재주문이
         // `added_count=1 · skipped=[]`, 분할된 2상품 소실).
+        //
+        // 교환으로 새로 생긴 줄은 뺀다 — 원래 산 줄이 「교환완료」로 남아 있어 함께 담으면 한 건이 둘이 된다.
         $topLevelOptions = $order->options->filter(
-            fn ($opt) => $opt->parent_option_id === null
-                || (int) $opt->parent_option_id === (int) $opt->id
+            fn ($opt) => ($opt->parent_option_id === null || (int) $opt->parent_option_id === (int) $opt->id)
+                && $opt->source_type !== OrderOptionSourceTypeEnum::EXCHANGE
         );
+        $purchasedQuantities = $this->purchasedQuantities($order->options);
 
         $locale = app()->getLocale();
         foreach ($topLevelOptions as $orderOption) {
@@ -820,7 +932,7 @@ class CartService
             } else {
                 $productName = (string) ($rawName ?? __('sirsoft-ecommerce::messages.cart.unknown_product'));
             }
-            $quantity = max(1, (int) $orderOption->quantity);
+            $quantity = max(1, $purchasedQuantities[(int) $orderOption->id] ?? (int) $orderOption->quantity);
 
             $productOption = $this->productOptionRepository->findById((int) $orderOption->product_option_id);
             if (! $productOption) {
@@ -839,6 +951,9 @@ class CartService
                     'quantity' => $quantity,
                     'user_id' => $userId,
                     'cart_key' => null,
+                    // 주문 때 고른 추가옵션과 직접 입력한 글도 함께 담는다 — 빼고 담으면 더 싼 다른 주문이 된다.
+                    // 지금은 없는 추가옵션이면 담기 검증이 거절해 사유와 함께 skipped 로 간다.
+                    'additional_option_selections' => $this->reorderSelections($orderOption->additional_options_snapshot),
                 ]);
                 $addedCount++;
             } catch (\Exception $e) {
@@ -867,7 +982,60 @@ class CartService
     }
 
     /**
-     * 장바구니 아이템 수 조회
+     * 최상위 줄마다 산 수량을 셉니다 — 나눠 취소·반품해 갈라져 나간 줄의 수량을 머리 줄에 되돌려 더합니다.
+     *
+     * 교환으로 생긴 줄이 갈라진 것은 그 교환 줄(최상위)로 모이므로 원래 산 줄의 수량에 섞이지 않는다.
+     *
+     * @param  Collection<int, OrderOption>  $options  주문의 모든 옵션 줄
+     * @return array<int, int> 최상위 줄 ID → 산 수량
+     */
+    private function purchasedQuantities(Collection $options): array
+    {
+        $parents = $options->mapWithKeys(fn ($option) => [(int) $option->id => $option->parent_option_id === null ? null : (int) $option->parent_option_id])->all();
+        $totals = [];
+
+        foreach ($options as $option) {
+            $rootId = (int) $option->id;
+            $seen = [];
+            while (($parent = $parents[$rootId] ?? null) !== null && $parent !== $rootId && array_key_exists($parent, $parents) && ! isset($seen[$parent])) {
+                $seen[$rootId] = true;
+                $rootId = $parent;
+            }
+            $totals[$rootId] = ($totals[$rootId] ?? 0) + (int) $option->quantity;
+        }
+
+        return $totals;
+    }
+
+    /**
+     * 주문에 남은 추가옵션 스냅샷을 장바구니 담기의 선택 모양으로 바꿉니다.
+     *
+     * @param  array<int, array<string, mixed>>|null  $snapshot  주문 옵션의 추가옵션 스냅샷
+     * @return array<int, array{additional_option_id: int, value_id: int, custom_text?: string}> 추가옵션 선택
+     */
+    private function reorderSelections(?array $snapshot): array
+    {
+        $selections = [];
+        foreach ($snapshot ?? [] as $entry) {
+            if (! is_array($entry) || empty($entry['value_id'])) {
+                continue;
+            }
+
+            $selection = [
+                'additional_option_id' => (int) ($entry['additional_option_id'] ?? 0),
+                'value_id' => (int) $entry['value_id'],
+            ];
+            if (($entry['custom_text'] ?? '') !== '') {
+                $selection['custom_text'] = (string) $entry['custom_text'];
+            }
+            $selections[] = $selection;
+        }
+
+        return $selections;
+    }
+
+    /**
+     * 장바구니 아이템 수 조회 (비회원 장바구니를 끈 상점의 비회원은 0)
      *
      * @param  int|null  $userId  회원 ID
      * @param  string|null  $cartKey  비회원 장바구니 키
@@ -875,6 +1043,10 @@ class CartService
      */
     public function getItemCount(?int $userId, ?string $cartKey): int
     {
+        if ($userId === null && ! GuestPurchasePolicy::cartAllowed()) {
+            return 0;
+        }
+
         return $this->cartRepository->countItems($userId, $cartKey);
     }
 
@@ -967,7 +1139,7 @@ class CartService
     /**
      * 상품 판매 가능 여부를 검증합니다. (담기/수량변경/옵션변경 시)
      *
-     * 판매중지/품절/출시예정/전시중지(hidden) 상품과, 상품은 판매 중이어도 판매 중지(비활성)된 옵션은 담을 수 없습니다.
+     * 판매중지/품절/출시예정/전시중지(hidden) 상품, 전화 문의 상품과, 상품은 판매 중이어도 판매 중지(비활성)된 옵션은 담을 수 없습니다.
      * 재고 검증보다 먼저 호출하여 판매상태 메시지를 우선 노출합니다.
      *
      * @param  int  $productOptionId  상품 옵션 ID
@@ -990,7 +1162,20 @@ class CartService
                 'product_id' => $option->product->id,
                 'product_option_id' => $productOptionId,
                 'name' => $option->product->getLocalizedName(),
-                'reason' => 'status',
+                // 상품은 살 수 있는데 옵션이 판매 중지면 판매 상태 사유다
+                'reason' => $option->product->purchaseBlockReason() ?? 'status',
+            ]]);
+        }
+
+        // 등급 전용 상품 — 담기·수량 변경도 주문과 같은 판정
+        $eligibility = app(PurchaseEligibilityService::class);
+        if (! $eligibility->gradeAllows($option->product, Auth::id() !== null ? (int) Auth::id() : null)) {
+            throw CartUnavailableException::fromItems([[
+                'product_id' => $option->product->id,
+                'product_option_id' => $productOptionId,
+                'name' => $option->product->getLocalizedName(),
+                'reason' => 'grade_restricted',
+                'min_grade_name' => $eligibility->gradeRestrictionOf($option->product, null)['min_grade_name'] ?? null,
             ]]);
         }
     }

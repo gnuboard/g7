@@ -1,0 +1,236 @@
+{
+    "comment": "개인결제 한 건 카드 — 마이페이지 「개인결제」 탭 목록과 주문 상세 「추가 결제」 칸이 같은 조각을 쓴다(두 벌로 두면 단추 규칙이 한쪽만 낡는다).\n     반복 변수 `pp` 하나만 읽는다 — 회원·비회원을 스스로 판단하지 않는다. 단추는 상태로 갈린다: 결제 대기 [결제하기] · 입금 대기 [입금 안내 보기](둘 다 결제 링크 화면) ·\n     결제 완료·부분 환불 [영수증](결제사 영수증 주소가 있을 때만). 별도 상세 화면은 없다(S19) — 결제 링크 화면이 곧 상세다.",
+    "meta": {
+        "is_partial": true,
+        "description": "개인결제 한 건 카드 (마이페이지 개인결제 탭 · 주문 상세 추가 결제 공용)"
+    },
+    "id": "pp_row_{{pp.payment_number}}",
+    "type": "basic",
+    "name": "Div",
+    "responsive": {
+        "portable": {
+            "props": {
+                "className": "card-plain p-4"
+            }
+        }
+    },
+    "props": {
+        "className": "card-plain p-5"
+    },
+    "children": [
+        {
+            "comment": "머리 줄 — 요청일·번호 · 상태 배지",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex items-center justify-between gap-3 mb-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "flex items-center gap-2 min-w-0 text-xs text-muted"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "whitespace-nowrap"
+                            },
+                            "text": "{{pp.created_at | date}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "min-w-0 truncate"
+                            },
+                            "text": "{{pp.payment_number ?? ''}}"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "classMap": {
+                        "base": "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap max-w-32 truncate",
+                        "key": "{{pp.status_variant}}",
+                        "variants": {
+                            "success": "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
+                            "warning": "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
+                            "info": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+                            "primary": "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300",
+                            "secondary": "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                        },
+                        "default": "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                    },
+                    "props": {
+                        "className": "shrink-0"
+                    },
+                    "text": "{{pp.status_label ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "내용 · 금액",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex items-start justify-between gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "min-w-0 text-sm font-medium text-gray-900 dark:text-white wrap-anywhere"
+                    },
+                    "text": "{{raw:pp.title ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "shrink-0 text-base font-bold text-gray-900 dark:text-white whitespace-nowrap"
+                    },
+                    "text": "{{pp.amount_formatted ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "기한(결제 대기·입금 대기) · 결제일(결제 완료 뒤) · 결제수단",
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-muted"
+            },
+            "children": [
+                {
+                    "id": "pp_row_due_{{pp.payment_number}}",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{['pending', 'waiting_deposit'].includes(pp.status) && !!pp.expires_at}}",
+                    "text": "$t:mypage.personal_payments.due|date={{pp.expires_at | datetime}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!pp.paid_at}}",
+                    "text": "$t:mypage.personal_payments.paid_at|date={{pp.paid_at | datetime}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!!pp.payment_method_label}}",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "{{pp.payment_method_label ?? ''}}"
+                }
+            ]
+        },
+        {
+            "comment": "마일리지 사용·적립 — 둘 중 하나라도 있을 때만",
+            "id": "pp_row_mileage_{{pp.payment_number}}",
+            "type": "basic",
+            "name": "P",
+            "if": "{{Number(pp.mileage_used ?? 0) > 0 || Number(pp.mileage_earned ?? 0) > 0}}",
+            "props": {
+                "className": "mt-1 text-xs text-green-700 dark:text-green-400"
+            },
+            "text": "{{[Number(pp.mileage_used ?? 0) > 0 ? $t('mypage.personal_payments.mileage_used', { amount: Number(pp.mileage_used ?? 0).toLocaleString() }) : '', Number(pp.mileage_earned ?? 0) > 0 ? $t('mypage.personal_payments.mileage_earned', { amount: Number(pp.mileage_earned ?? 0).toLocaleString() }) : ''].filter(v => v !== '').join(' · ')}}"
+        },
+        {
+            "comment": "환불액 — 부분 환불·환불 완료",
+            "type": "basic",
+            "name": "P",
+            "if": "{{Number(pp.refunded_amount ?? 0) > 0}}",
+            "props": {
+                "className": "mt-1 text-xs text-red-600 dark:text-red-400"
+            },
+            "text": "$t:mypage.personal_payments.refunded|amount={{Number(pp.refunded_amount ?? 0).toLocaleString()}}"
+        },
+        {
+            "comment": "단추",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(['pending', 'waiting_deposit'].includes(pp.status) && !!pp.link_url) || (['paid', 'partial_refunded'].includes(pp.status) && !!pp.receipt_url)}}",
+            "props": {
+                "className": "flex justify-end gap-2 mt-3"
+            },
+            "children": [
+                {
+                    "id": "pp_row_pay_{{pp.payment_number}}",
+                    "type": "basic",
+                    "name": "A",
+                    "if": "{{pp.status === 'pending' && !!pp.link_url}}",
+                    "actions": [
+                        {
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 결제 링크 화면으로 — 목록을 떠나 결제하는 화면이라 목록의 쪽·필터를 물려주지 않는다",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "{{pp.link_url}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "href": "{{pp.link_url}}",
+                        "className": "inline-flex items-center justify-center px-4 py-2 text-sm btn-primary rounded-lg font-medium cursor-pointer"
+                    },
+                    "text": "$t:mypage.personal_payments.pay"
+                },
+                {
+                    "id": "pp_row_deposit_{{pp.payment_number}}",
+                    "type": "basic",
+                    "name": "A",
+                    "if": "{{pp.status === 'waiting_deposit' && !!pp.link_url}}",
+                    "actions": [
+                        {
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 입금 안내(결제 링크 화면)로 — 목록을 떠나는 이동이다",
+                            "type": "click",
+                            "handler": "navigate",
+                            "params": {
+                                "path": "{{pp.link_url}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "href": "{{pp.link_url}}",
+                        "className": "inline-flex items-center justify-center px-4 py-2 text-sm btn btn-outline cursor-pointer"
+                    },
+                    "text": "$t:mypage.personal_payments.deposit_guide"
+                },
+                {
+                    "id": "pp_row_receipt_{{pp.payment_number}}",
+                    "type": "basic",
+                    "name": "A",
+                    "if": "{{['paid', 'partial_refunded'].includes(pp.status) && !!pp.receipt_url}}",
+                    "props": {
+                        "href": "{{pp.receipt_url}}",
+                        "target": "_blank",
+                        "rel": "noopener noreferrer",
+                        "className": "inline-flex items-center justify-center gap-1 px-4 py-2 text-sm btn btn-outline cursor-pointer"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "receipt",
+                                "className": "text-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:mypage.personal_payments.receipt"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

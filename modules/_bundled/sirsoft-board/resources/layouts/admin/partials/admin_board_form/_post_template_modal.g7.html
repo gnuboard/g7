@@ -8,7 +8,7 @@
           <span>$t:sirsoft-board.admin.form.post_templates.fields.name</span>
           <span class="board-text-required">*</span>
         </label>
-        <multilingual-input data-type="composite" data-ref="post_template_name_input" data-testid="board-form-post-template-name" layout="tabs" value="{{_global.postTemplateEdit?.name ?? {} }}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.name" :maxLength="100" :required="true" error="{{_global.postTemplateEdit?.errors?.name?.[0] ?? ''}}">
+        <multilingual-input data-type="composite" data-ref="post_template_name_input" data-testid="board-form-post-template-name" layout="tabs" value="{{raw:_global.postTemplateEdit?.name ?? {} }}" placeholder="$t:sirsoft-board.admin.form.post_templates.placeholders.name" :maxLength="100" :required="true" error="{{_global.postTemplateEdit?.errors?.name?.[0] ?? ''}}">
           <on event="onChange">
             <!-- 다국어 상자는 바뀐 전체 값을 돌려준다 — 그대로 담고 그 칸의 오류만 지운다 -->
             <set-state target="global" postTemplateEdit.name="{{$args[0]?.target?.value ?? _global.postTemplateEdit?.name}}" postTemplateEdit.errors="{{Object.fromEntries(Object.entries(_global.postTemplateEdit?.errors ?? {}).filter(([k]) => k !== 'name' &amp;&amp; !k.startsWith('name.')))}}"/>
@@ -69,7 +69,7 @@
 
       <div class="board:flex board:flex-wrap board:gap-x-4 board:gap-y-2">
         <label data-ref="post_template_is_active_field" class="board-flex-center board:gap-2 board:cursor-pointer">
-          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
+          <input type="checkbox" class="board-checkbox board:flex-shrink-0" data-testid="board-form-post-template-is-active" checked="{{_global.postTemplateEdit?.is_active !== false}}">
             <on type="change">
               <!-- 사용 여부 뒤집기 — 값이 없을 때를 「사용」으로 보므로 false 일 때만 켠다 -->
               <set-state target="global" postTemplateEdit.is_active="{{_global.postTemplateEdit?.is_active === false}}"/>
@@ -78,7 +78,7 @@
           <span>$t:sirsoft-board.admin.form.post_templates.fields.is_active</span>
         </label>
         <label data-ref="post_template_is_default_field" class="board-flex-center board:gap-2 board:cursor-pointer">
-          <input type="checkbox" class="board-checkbox-aligned" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
+          <input type="checkbox" class="board-checkbox board:flex-shrink-0" data-testid="board-form-post-template-is-default" checked="{{_global.postTemplateEdit?.is_default === true}}">
             <on type="change">
               <!-- 기본 양식 뒤집기 — 값이 없을 때를 「기본 아님」으로 보므로 true 일 때만 끈다 -->
               <set-state target="global" postTemplateEdit.is_default="{{_global.postTemplateEdit?.is_default !== true}}"/>
@@ -113,7 +113,7 @@
           </on>
           <span>$t:sirsoft-board.common.cancel</span>
         </button>
-        <button data-ref="post_template_save" data-testid="board-form-post-template-save" type="button" disabled="{{_global.postTemplateEdit?.isSaving === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
+        <button :lockRepeatClick="true" data-ref="post_template_save" data-testid="board-form-post-template-save" type="button" disabled="{{_global.postTemplateEdit?.isSaving === true}}" class="board-btn board-btn-primary board-flex-center board:gap-2">
           <on type="click">
             <!-- 저장 — id 가 있으면 수정(PUT), 없으면 추가(POST). 성공하면 창을 닫고 표를 다시 읽는다.
               실패하면 창을 열어 둔 채 칸 아래 오류를 보인다(입력을 다시 받게). -->

@@ -29,6 +29,7 @@ effects:
   - normalize_strips_signature
   - sign_only_canonical
   - use_custom_off_clears
+  - use_custom_survives_validation
   - settings_validation_rejects_non_candidate
   - target_shape_and_header_allowlist
 

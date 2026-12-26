@@ -34,8 +34,10 @@ effects:
   - review_admin_list_render_has_no_slot_or_binding_warnings   # 슬롯·바인딩 경고 없음
   - review_admin_list_grid_data_reads_reviews_data_path   # 표 data 가 reviews.data 경로
   - review_admin_list_selected_reviews_state_is_writable   # 선택 목록 상태 쓰기
+  - review_admin_reply_chains_toast_server_result   # 답변 등록·수정·삭제 성공·실패 안내(D12, 2026-12-19 실측)
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminEcommerceProductReviewIndex.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminReviewReplyFeedback.test.ts
   # 같은 화면의 하네스 렌더 시험 — 소유 없이 있던 것을 빈 문구 조건(받은 뒤에만 표시) 변경 때 등재한다
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin_ecommerce_product_review_index.test.tsx

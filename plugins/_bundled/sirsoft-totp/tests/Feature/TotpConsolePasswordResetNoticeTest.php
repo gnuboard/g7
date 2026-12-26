@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\Totp\Tests\Feature;
 
 use App\Extension\HookManager;
 use App\Models\User;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PHPUnit\Framework\Attributes\Test;
 use Plugins\Sirsoft\Totp\Listeners\ConsolePasswordResetNoticeListener;
@@ -70,6 +71,7 @@ class TotpConsolePasswordResetNoticeTest extends TestCase
      * 인증 앱 등록을 마친 회원이면 결과에 `totp:reset` 안내가 붙는다.
      *
      * @scenario enrollment=confirmed
+     *
      * @effects console_password_reset_shows_totp_reset_notice_for_enrolled_user
      *
      * @return void 반환값 없음
@@ -83,7 +85,7 @@ class TotpConsolePasswordResetNoticeTest extends TestCase
         $enrollment->confirm($user, Totp::codeAt($secret, Totp::timestepAt()));
 
         $this->artisan('user:reset-password', ['email' => $user->email])
-            ->expectsOutputToContain('php artisan totp:reset '.$user->email)
+            ->expectsOutputToContain(PhpBinaryResolver::artisanCommand('totp:reset '.$user->email))
             ->assertExitCode(0);
     }
 
@@ -91,6 +93,7 @@ class TotpConsolePasswordResetNoticeTest extends TestCase
      * 인증 앱을 등록하지 않은 회원에게는 안내를 붙이지 않는다.
      *
      * @scenario enrollment=none
+     *
      * @effects console_password_reset_omits_totp_notice_without_enrollment
      *
      * @return void 반환값 없음

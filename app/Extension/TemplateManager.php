@@ -38,7 +38,9 @@ use App\Extension\Helpers\StuckUpdateRecovery;
 use App\Extension\Integrity\ExtensionIntegrityRecorder;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Integrity\PackageVerification;
+use App\Extension\Layout\BundledLayoutSourceAutoSwitch;
 use App\Extension\Layout\DTO\LayoutSyncEntry;
+use App\Extension\Layout\LayoutCompileScope;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
@@ -56,9 +58,11 @@ use App\Services\LayoutService;
 use App\Services\TemplateService;
 use App\Services\TemplateSettingsService;
 use App\Support\BootDeferredLog;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionIntegrations;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 use App\Support\RuntimeRole;
 use App\Support\StateContracts;
 use App\Support\Template\ColorSchemeDeclaration;
@@ -254,7 +258,7 @@ class TemplateManager implements TemplateManagerInterface
                 Log::warning('템플릿 활성 디렉토리가 불완전합니다 (template.json 누락)', [
                     'template' => $templateName,
                     'directory' => $directory,
-                    'hint' => "복구: php artisan template:install {$templateName} --force",
+                    'hint' => __('extensions.incomplete_directory_recovery_hint', ['command' => PhpBinaryResolver::artisanCommand("template:install {$templateName} --force")]),
                 ]);
             }
 
@@ -555,9 +559,33 @@ class TemplateManager implements TemplateManagerInterface
      */
     public static function normalizeNecessaryStorage(mixed $declared, string $identifier, bool $reportWarnings = false): array
     {
+        [$result, $reasons, $invalid] = self::inspectNecessaryStorage($declared);
+
+        if ($reasons !== []) {
+            Log::warning('template.json necessary_storage 의 형식이 틀린 항목을 무시합니다', [
+                'template' => $identifier,
+                'invalid' => $invalid,
+            ]);
+            if ($reportWarnings) {
+                // 템플릿이 template.json 에 잘못 적은 값이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
+                LifecycleWarnings::current()->declaration('necessary_storage', $identifier, implode(' / ', $reasons));
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * `necessary_storage` 선언을 항목별로 검사합니다.
+     *
+     * @param  mixed  $declared  선언값
+     * @return array{0: array{localStorage: array<int, string>, sessionStorage: array<int, string>, cookie: array<int, string>}, 1: array<int, string>, 2: array<string, mixed>} [맞는 항목, 버린 사유, 버린 항목]
+     */
+    private static function inspectNecessaryStorage(mixed $declared): array
+    {
         $result = array_fill_keys(self::NECESSARY_STORAGE_SCOPES, []);
         if ($declared === null) {
-            return $result;
+            return [$result, [], []];
         }
 
         // 버린 이유별로 모은다 — 경고 문구가 「무엇을 왜 버렸는지」를 이유마다 한 덩어리로 말한다
@@ -595,18 +623,7 @@ class TemplateManager implements TemplateManagerInterface
             $reasons[] = LifecycleWarnings::reason('extensions.warnings.necessary_storage_invalid_key', ['items' => $items], $items);
         }
 
-        if ($reasons !== []) {
-            Log::warning('template.json necessary_storage 의 형식이 틀린 항목을 무시합니다', [
-                'template' => $identifier,
-                'invalid' => $invalid,
-            ]);
-            if ($reportWarnings) {
-                // 템플릿이 template.json 에 잘못 적은 값이라 다시 실행해도 같다 — 템플릿 개발자가 고칠 선언으로 표시한다
-                LifecycleWarnings::current()->declaration('necessary_storage', $identifier, implode(' / ', $reasons));
-            }
-        }
-
-        return $result;
+        return [$result, $reasons, $invalid];
     }
 
     /**
@@ -717,6 +734,39 @@ class TemplateManager implements TemplateManagerInterface
         }
 
         return [$reason];
+    }
+
+    /**
+     * 템플릿 선언 경고(설치·업데이트 때 알리는 것과 같은 검사)를 한 번에 모읍니다 — 사이트 템플릿 점검용.
+     *
+     * 검사를 새로 하지 않고 설치 경로가 부르는 검사를 그대로 부른다. 생명주기 경고 목록에는 남기지 않는다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @param  array<string, mixed>  $manifest  template.json 데이터
+     * @return array<int, array{check: string, reason: string}> 검사 이름과 사유 목록
+     */
+    public static function declarationDiagnostics(string $identifier, array $manifest): array
+    {
+        $owned = TemplateSettingsSchema::warningsFor($identifier);
+        $checks = [
+            'necessary_storage' => self::inspectNecessaryStorage($manifest['necessary_storage'] ?? null)[1],
+            'expose' => self::exposeDeclarationWarnings($manifest, $identifier),
+            'settings_css_scope' => self::settingsCssScopeWarnings($identifier, $manifest),
+            'preview_isolation' => self::previewIsolationWarnings($identifier, $manifest),
+            'template_settings_declaration' => $owned === [] ? [] : [__('templates.settings.warnings.owned_elsewhere', [
+                'template' => $identifier,
+                'fields' => implode(', ', $owned),
+            ])],
+        ];
+
+        $diagnostics = [];
+        foreach ($checks as $check => $reasons) {
+            foreach ($reasons as $reason) {
+                $diagnostics[] = ['check' => $check, 'reason' => (string) $reason];
+            }
+        }
+
+        return $diagnostics;
     }
 
     /**
@@ -993,7 +1043,9 @@ class TemplateManager implements TemplateManagerInterface
             Log::warning('템플릿 설정 기준 스냅샷 생성 실패', ['template' => $templateName, 'error' => $e->getMessage()]);
         }
 
-        HookManager::doAction('core.templates.after_install', $templateName, $this->getTemplateInfo($templateName) ?? []);
+        // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 설치 소스와 전환 내역을 함께 싣는다 — 활동 로그가 큐로 돌아도 실행 당시 값을 기록한다.
+        // 잠금을 쥔 동안(작업 범위 안)이라 이 작업의 전환 기록이 남아 있다. 전환이 없으면 두 칸이 비어 있다.
+        HookManager::doAction('core.templates.after_install', $templateName, ($this->getTemplateInfo($templateName) ?? []) + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
 
         return true;
     }
@@ -1993,6 +2045,7 @@ class TemplateManager implements TemplateManagerInterface
      * @return void 반환값 없음
      *
      * @throws \Exception 코어 버전이 선언 범위를 벗어날 때
+     * @throws \RuntimeException 의존 모듈·플러그인이 없거나 꺼져 있거나 버전이 맞지 않을 때
      */
     protected function checkDependencies(array $template): void
     {
@@ -2022,7 +2075,9 @@ class TemplateManager implements TemplateManagerInterface
         }
 
         if (! empty($unmetDependencies)) {
-            throw new \Exception(implode("\n", $unmetDependencies));
+            // 사용자가 고칠 수 있는 설치 거절이다 — \RuntimeException 이라야 서비스가 도메인 실패(422)로 승격한다
+            // (2차 브라우저 실측 D28 — 맨 \Exception 은 「수동 설치」 응답을 서버 오류(500)로 만들었다).
+            throw new \RuntimeException(implode("\n", $unmetDependencies));
         }
     }
 
@@ -3046,6 +3101,13 @@ class TemplateManager implements TemplateManagerInterface
      */
     public function refreshTemplateLayouts(string $identifier, bool|LayoutSyncMode $preserveModified = LayoutSyncMode::Keep, ?string $backupPath = null): array
     {
+        // 레이아웃 갱신은 작업 잠금을 잡지 않는다 — 갱신 한 번을 작업 범위로 열어 검증·확장점 등록이 컴파일 산출과 설치 소스 판정을
+        // 나눠 쓰게 하고, 번들 자동 전환(7.2.3)이 있었으면 그 기록을 결과에 싣는다(활동 로그·결과 창). 이미 범위 안(업데이트)이면 그대로 간다.
+        if (! LayoutCompileScope::active()) {
+            return LayoutCompileScope::run(fn (): array => $this->refreshTemplateLayouts($identifier, $preserveModified, $backupPath)
+                + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
+        }
+
         // 업데이트 미리보기는 새 판 디렉토리를 읽는다 — 그 동안 마크업 컴파일의 소유 확장을 이 템플릿으로 고정한다.
         if (LayoutSyncOptions::current()->sourceRoot !== null && $this->compileContextOverride === null) {
             return $this->withLayoutSourceContext($identifier, fn () => $this->refreshTemplateLayouts($identifier, $preserveModified, $backupPath));
@@ -3536,6 +3598,8 @@ class TemplateManager implements TemplateManagerInterface
         // _bundled에서 찾기
         if (isset($this->bundledTemplates[$templateName]) || ExtensionPendingHelper::isBundled($this->templatesPath, $templateName)) {
             $sourcePath = ExtensionPendingHelper::getBundledPath($this->templatesPath, $templateName);
+            // 번들 설치는 받는 단계가 없어 복사 전에 공간을 잰다 — ZIP 설치와 같은 판정·같은 문장(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForDirectory($sourcePath, null, $this->templatesPath);
             ExtensionPendingHelper::copyToActive($sourcePath, $targetPath, $onProgress);
             Log::info('템플릿을 _bundled에서 활성 디렉토리로 복사', ['template' => $templateName, 'force' => $force]);
 
@@ -4120,6 +4184,16 @@ class TemplateManager implements TemplateManagerInterface
             $integrityVerification = $acquired['verification'];
         }
 
+        // 번들 소스는 받는 단계가 없다 — 백업(지금 폴더)과 새 파일(번들 폴더) 몫을 상태를 바꾸기 전에 잰다
+        // (P6 「설치와 업데이트에도 코어와 같은 검사」, 7.2.3 계획 대조 3회차). 코어 업데이트 뒤 가장 흔한 경로다
+        if ($updateSource === 'bundled') {
+            app(DiskSpaceGuard::class)->assertForDirectory(
+                ExtensionPendingHelper::getBundledPath($this->templatesPath, $identifier),
+                $this->templatesPath.DIRECTORY_SEPARATOR.$identifier,
+                $this->templatesPath,
+            );
+        }
+
         $backupPath = null;
         $layoutSync = null;
         $settingsSync = null;
@@ -4368,7 +4442,8 @@ class TemplateManager implements TemplateManagerInterface
                 'integrity' => $integrityVerification->toArray(),
                 'layout_strategy' => $layoutStrategy,
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
-                'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
+                // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 json 과 전환 내역(layout_source_auto)을 싣는다.
+                ...BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))),
                 'layout_sync' => $layoutSync,
                 'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,

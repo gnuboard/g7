@@ -146,6 +146,11 @@
     scroll-padding-top: var(--g7-sticky-header-height, 0px);
   }
 
+  /* 다크 화면의 날짜·시간 칸 — 브라우저가 그리는 달력 아이콘과 펼친 달력도 어둡게 맞춘다(없으면 검은 아이콘이 바탕에 묻힌다) */
+  .dark input:is([type='date'], [type='datetime-local'], [type='time'], [type='month'], [type='week']) {
+    color-scheme: dark;
+  }
+
   /* 본문 HtmlContent 가 확대 가능으로 표시한 이미지(`data-g7-zoom`, role="button")는 확대 커서를 준다 */
   [data-g7-zoom] {
     cursor: zoom-in;
@@ -570,6 +575,67 @@ body.g7-bottom-sheet-open [data-mobile-buy-bar] {
   display: none;
 }
 
+/*
+ * 표 → 카드(층 밖) — 휴대폰에서 표의 줄마다 카드 하나로 보인다. 폭 분기는 레이아웃이 맡는다:
+ * `<table>` 에 `<responsive on="mobile" class-merge="table-cards"/>` 를 두고, 칸(`<td>`·`<th scope="row">`)에 열 이름을 `data-label` 로 적는다.
+ * 칸은 「이름표 | 값」 두 단이고, `data-label` 이 없는 칸(제목·빈 결과 안내)은 카드 폭을 다 쓴다.
+ * 값이 빈 칸은 이름표째 숨긴다. 끌어서 순서를 바꾸는 표는 `<tbody>` 없이 `<tr>` 이 바로 놓이므로 줄은 자손으로 고른다.
+ * 칸에 붙은 `px-3`·`whitespace-nowrap`·`text-right` 같은 유틸리티를 이겨야 해서 `@layer` 밖에 둔다.
+ */
+.table-cards,
+.table-cards > tbody {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  white-space: normal;
+}
+.table-cards > thead {
+  display: none;
+}
+.table-cards tr {
+  @apply block rounded-lg border border-gray-200 px-3 py-2 dark:border-gray-700;
+}
+.table-cards tr + tr,
+.table-cards > tbody + tbody {
+  @apply mt-3;
+}
+.table-cards tr > :is(td, th) {
+  @apply block w-auto min-w-0 max-w-none border-0 px-0 py-1.5 text-left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.table-cards tr > :is(td, th)[data-label] {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  justify-items: start;
+  align-items: baseline;
+}
+/* 스위치·체크박스는 글자 기준선이 없어 이름표와 가운데를 맞춘다 */
+.table-cards tr > :is(td, th)[data-label]:has([role="switch"], input[type="checkbox"]) {
+  align-items: center;
+}
+.table-cards tr > :is(td, th)[data-label]::before {
+  @apply text-xs font-medium text-gray-500;
+  content: attr(data-label);
+  grid-column: 1;
+  grid-row: 1 / span 12;
+  line-height: 1.25rem;
+  text-align: left;
+}
+/* 다크 짝은 따로 적는다 — `::before` 안의 `dark:` 는 의사 요소 뒤에 선택자가 붙어 빌드에서 버려진다 */
+.dark .table-cards tr > :is(td, th)[data-label]::before {
+  @apply text-gray-400;
+}
+.table-cards tr > :is(td, th)[data-label] > * {
+  grid-column: 2;
+  max-width: 100%;
+}
+.table-cards tr > :is(td, th):empty {
+  display: none;
+}
+
 /* 바텀시트가 아래에서 올라오는 움직임 — 컴포넌트의 `animate-[g7-sheet-up_…]` 이 이 이름에 의존한다. */
 @keyframes g7-sheet-up {
   from {
@@ -578,5 +644,16 @@ body.g7-bottom-sheet-open [data-mobile-buy-bar] {
 
   to {
     transform: translateY(0);
+  }
+}
+
+/* 상자 크기를 준 아이콘 — 글리프를 상자 가운데에 둔다.
+   FontAwesome 의 `.fas` 는 층 밖 규칙이라 `flex` 유틸리티가 듣지 않고, 상자(20px)가 글리프(14~16px)보다 크면
+   글리프가 위에 붙어 옆 글자보다 2~3px 떠 보인다. FontAwesome 이 읽는 `--fa-display` 로 표시 방식만 바꾼다. */
+@layer components {
+  :is(.fas, .far, .fab):is(.w-3.h-3, .w-3\.5.h-3\.5, .w-4.h-4, .w-5.h-5, .w-6.h-6, .w-8.h-8) {
+    --fa-display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }

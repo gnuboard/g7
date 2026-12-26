@@ -183,3 +183,24 @@ describe('정보주체 삭제 창', () => {
     expect(missing, '결과 건수 문구가 없는 로케일').toEqual([]);
   });
 });
+
+describe('방문자가 보낸 글자', () => {
+  // 브라우저·OS 버전은 방문자 브라우저가 신고한 글자, 봇 이름은 User-Agent 앞부분일 수 있다 — 번역하지 않는다
+  // @scenario screen=visitor_detail, state=normal, viewport=1440, locale=ko
+  // @effects visitor_reported_versions_are_raw
+  it('방문자 상세의 브라우저·OS 버전 두 자리를 raw: 로 묶는다', () => {
+    const bindings = [...stringify(loadLayout('admin_analytics_visitor_detail.json')).matchAll(/\{\{[^"]*browser_version[^"]*/g)].map((m) => m[0]);
+
+    expect(bindings).toHaveLength(2);
+    bindings.forEach((value) => expect(value).toMatch(/^\{\{raw:/));
+  });
+
+  // @scenario screen=bots, state=normal, viewport=1440, locale=ko
+  // @effects recent_bot_name_is_raw
+  it('봇 화면 「최근 요청」의 봇 이름을 raw: 로 묶는다', () => {
+    const bindings = [...stringify(loadLayout('admin_analytics_bots.json')).matchAll(/\{\{[^"]*row\.bot_name[^"]*/g)].map((m) => m[0]);
+
+    expect(bindings).toHaveLength(1);
+    expect(bindings[0]).toMatch(/^\{\{raw:/);
+  });
+});

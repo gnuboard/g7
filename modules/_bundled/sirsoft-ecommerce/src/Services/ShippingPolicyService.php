@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyClaimAddress;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyClaimAddressRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingPolicyRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
@@ -27,10 +28,12 @@ class ShippingPolicyService
      *
      * @param  ShippingPolicyRepositoryInterface  $repository  배송정책 Repository
      * @param  ShippingPolicyClaimAddressRepositoryInterface  $claimAddressRepository  교환·반품 회수지 Repository
+     * @param  ProductRepositoryInterface  $productRepository  상품 Repository
      */
     public function __construct(
         protected ShippingPolicyRepositoryInterface $repository,
         protected ShippingPolicyClaimAddressRepositoryInterface $claimAddressRepository,
+        protected ProductRepositoryInterface $productRepository,
     ) {}
 
     /**
@@ -73,6 +76,16 @@ class ShippingPolicyService
     public function getStatistics(): array
     {
         return $this->repository->getStatistics();
+    }
+
+    /**
+     * 사용 중인 기본 배송정책이 있는지 확인합니다.
+     *
+     * @return bool 있으면 true
+     */
+    public function hasActiveDefault(): bool
+    {
+        return $this->repository->hasActiveDefault();
     }
 
     /**
@@ -483,6 +496,8 @@ class ShippingPolicyService
         $result = DB::transaction(function () use ($shippingPolicy, $shippingPolicyId) {
             $this->repository->deleteCountrySettingsByPolicyIds([$shippingPolicyId]);
             $this->claimAddressRepository->deleteByPolicyIds([$shippingPolicyId]);
+            // 삭제 확인 창의 안내대로 이 정책을 쓰던 상품의 지정을 비운다 — 남기면 그 상품을 저장할 수 없다
+            $this->productRepository->clearShippingPolicies([$shippingPolicyId]);
 
             return $this->repository->delete($shippingPolicy);
         });
@@ -538,6 +553,7 @@ class ShippingPolicyService
         $count = DB::transaction(function () use ($ids) {
             $this->repository->deleteCountrySettingsByPolicyIds($ids);
             $this->claimAddressRepository->deleteByPolicyIds($ids);
+            $this->productRepository->clearShippingPolicies($ids);
 
             return $this->repository->bulkDelete($ids);
         });

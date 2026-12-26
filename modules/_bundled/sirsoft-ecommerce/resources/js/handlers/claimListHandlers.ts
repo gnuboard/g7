@@ -32,6 +32,7 @@ import type { ActionContext } from '../types';
 import { claimRequestConfig, claimText } from './claimImageHandlers';
 import { isUserFixableClaimError } from './claimApplyHandlers';
 import { claimPgDispatchAction, claimPgDispatchFailureMessage } from '../utils/claimPgDispatch';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:ClaimList')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:ClaimList]', ...args),
@@ -199,7 +200,7 @@ export async function withdrawClaimHandler(
 
         const message = error?.response?.data?.message
             ?? error?.data?.message
-            ?? error?.message
+            ?? thrownMessage(error)
             ?? claimText('sirsoft-ecommerce.user.claim.withdraw.failed', '신청 철회에 실패했습니다.');
         const userFixable = isUserFixableClaimError(error);
 
@@ -346,7 +347,7 @@ export async function payClaimOutstandingHandler(
 
         const message = error?.response?.data?.message
             ?? error?.data?.message
-            ?? error?.message
+            ?? thrownMessage(error)
             ?? claimText('sirsoft-ecommerce.user.claim.pay.failed', '결제를 시작하지 못했습니다.');
         const userFixable = isUserFixableClaimError(error);
 

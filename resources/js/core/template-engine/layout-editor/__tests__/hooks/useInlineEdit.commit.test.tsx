@@ -179,6 +179,48 @@ describe('useInlineEdit.commit — 평문+보간 키화 param 정규화 (라이�
 
   /**
    * @scenario hook=inline_edit_commit
+   * @effects inline_commit_returns_changed_components_for_history
+   *
+   * [case:state-closure-editor-history-after-await]
+   */
+  it('키화 결과는 바뀐 뒤의 화면 트리를 돌려준다 — 이력에 그대로 넣어 되돌리기가 한 단계씩 간다', async () => {
+    stubCreateKeyFetch();
+    const { getCommit, getComponents } = mount([
+      { type: 'basic', name: 'H2', text: '커뮤니티 가이드' } as EditorNode,
+      { type: 'basic', name: 'H2', text: '최근 게시글' } as EditorNode,
+    ]);
+
+    let first: any;
+    let second: any;
+    await act(async () => { first = await getCommit()([0], '가이드'); });
+    await act(async () => { second = await getCommit()([1], '새 글'); });
+
+    // 첫 이력에는 첫 고침만, 둘째 이력에는 둘 다 들어 있어야 한다
+    expect(first.nextComponents[0].text).toMatch(/^\$t:custom\./);
+    expect(first.nextComponents[1].text).toBe('최근 게시글');
+    expect(second.nextComponents[0].text).toBe(first.nextComponents[0].text);
+    expect(second.nextComponents[1].text).toMatch(/^\$t:custom\./);
+    expect(second.nextComponents).toEqual(getComponents());
+  });
+
+  /**
+   * @scenario hook=inline_edit_commit
+   * @effects inline_commit_returns_changed_components_for_history
+   */
+  it('칩 편집기의 키화도 바뀐 뒤의 화면 트리를 돌려준다', async () => {
+    stubCreateKeyFetch();
+    const { getKeyifyChipValue, getComponents } = mount([
+      { type: 'basic', name: 'P', text: '발행일: {{date}}' } as EditorNode,
+    ]);
+    let result: any;
+    await act(async () => { result = await getKeyifyChipValue()([0], '발행: {p0}'); });
+    expect(result.kind).toBe('created');
+    expect(result.nextComponents[0].text).toContain('|p0={{date}}');
+    expect(result.nextComponents).toEqual(getComponents());
+  });
+
+  /**
+   * @scenario hook=inline_edit_commit
    * @effects keyify_lang_key_with_data_avoids_raw_t_in_value
    */
   it('D-44: "공통 문구 + 데이터"(lang 키 + 보간) 키화 → 키 값에 raw $t: 미박힘 (재귀 폭증 차단)', async () => {

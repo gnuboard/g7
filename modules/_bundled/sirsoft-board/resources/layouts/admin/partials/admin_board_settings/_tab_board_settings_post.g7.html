@@ -86,19 +86,19 @@
             </div>
           </div>
           <div data-ref="field_blocked_keywords">
-            <div class="board:px-3 board:py-2">
-              <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2">
-                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}" disabled="{{!_computed.canBulkApply}}">
-                  <on type="change">
-                    <!-- 「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
-                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"/>
-                  </on>
-                </input>
-                <div>
-                  <span>$t:sirsoft-board.admin.settings.fields.blocked_keywords</span>
-                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords</p>
-                </div>
-              </label>
+            <label class="board-flex-start board:gap-2 board-text-heading board:cursor-pointer board:mb-2">
+              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords')}}" disabled="{{!_computed.canBulkApply}}">
+                <on type="change">
+                  <!-- 「금지어 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('blocked_keywords') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'blocked_keywords') : [...(_local.bulkApplyFields ?? []), 'blocked_keywords']}}"/>
+                </on>
+              </input>
+              <div>
+                <span>$t:sirsoft-board.admin.settings.fields.blocked_keywords</span>
+                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.blocked_keywords</p>
+              </div>
+            </label>
+            <div class="board-row-content-indent">
               <tag-input aria-label="$t:sirsoft-board.admin.settings.fields.blocked_keywords" data-type="composite" name="basic_defaults.blocked_keywords" placeholder="$t:sirsoft-board.admin.settings.fields.blocked_keywords_placeholder" :creatable="true" class="board:w-full" disabled="{{_computed.isReadOnly}}"/>
             </div>
           </div>
@@ -295,6 +295,25 @@
               <div class="board:flex-shrink-0">
                 <input aria-label="$t:sirsoft-board.admin.settings.fields.new_retention_days" type="number" name="basic_defaults.new_retention_days" min="{{_local?.form?._meta?.limits?.new_retention_days_min ?? 0}}" max="{{_local?.form?._meta?.limits?.new_retention_days_max ?? 3650}}" class="{{(_local.errors?.['basic_defaults.new_retention_days']) ? 'board:w-32 board-input-error' : 'board:w-32'}}" disabled="{{_computed.isReadOnly}}"/>
                 <span data-if="{{_local.errors?.['basic_defaults.new_retention_days']}}" class="board-form-error">{{(Array.isArray(_local.errors?.['basic_defaults.new_retention_days']) ? _local.errors['basic_defaults.new_retention_days'][0] : _local.errors?.['basic_defaults.new_retention_days']) ?? ''}}</span>
+              </div>
+            </div>
+          </div>
+          <div data-ref="field_show_relocation_history">
+            <div class="board-flex-center board:gap-4">
+              <label class="board-flex-start board:gap-2 board-text-heading board:flex-1 board:cursor-pointer">
+                <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('show_relocation_history')}}" disabled="{{!_computed.canBulkApply}}">
+                  <on type="change">
+                    <!-- 「이동·복사 기록 표시」를 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                    <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('show_relocation_history') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'show_relocation_history') : [...(_local.bulkApplyFields ?? []), 'show_relocation_history']}}"/>
+                  </on>
+                </input>
+                <div>
+                  <span>$t:sirsoft-board.admin.settings.fields.show_relocation_history</span>
+                  <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.show_relocation_history</p>
+                </div>
+              </label>
+              <div data-testid="settings-show-relocation-history" class="board:flex-shrink-0">
+                <toggle ariaLabel="$t:sirsoft-board.admin.settings.fields.show_relocation_history" data-type="composite" name="basic_defaults.show_relocation_history" disabled="{{_computed.isReadOnly}}"/>
               </div>
             </div>
           </div>

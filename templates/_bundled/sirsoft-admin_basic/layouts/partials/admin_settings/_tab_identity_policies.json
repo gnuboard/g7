@@ -243,26 +243,12 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "범위 필터 — 빈 값은 쿼리에서 빼고 페이지를 1로 되돌린다.\n                 대기 표시는 표 카드에만 걸고, 이동 뒤 이 구획 머리로 스크롤을 되돌린다.",
+                                    "comment": "담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다.",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/settings",
-                                        "replace": true,
-                                        "mergeQuery": true,
-                                        "transition_overlay_target": "policy_table_card",
-                                        "refetch_data_sources": "policies",
-                                        "query": {
-                                            "tab": "identity",
-                                            "scope": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        },
-                                        "scroll": {
-                                            "container": "#right_content_area",
-                                            "to": "#identity_section_policies",
-                                            "offset": 180,
-                                            "block": "start"
-                                        }
+                                        "target": "local",
+                                        "identityPolicyScope": "{{$event.target.value}}"
                                     }
                                 }
                             ],
@@ -270,7 +256,7 @@
                                 "name": "filter.scope",
                                 "aria-label": "$t:admin.identity.policies.col.scope",
                                 "autoBinding": false,
-                                "value": "{{query.scope ?? ''}}",
+                                "value": "{{_local.identityPolicyScope ?? query.scope ?? ''}}",
                                 "className": "text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm",
                                 "options": [
                                     {
@@ -302,26 +288,12 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "출처 필터(코어/모듈/플러그인/운영자) — 범위 필터와 같은 형태다.",
+                                    "comment": "담아만 둔다 — 조회는 검색 버튼·Enter 때 다른 조건과 함께 한다.",
                                     "type": "change",
-                                    "handler": "navigate",
+                                    "handler": "setState",
                                     "params": {
-                                        "path": "/admin/settings",
-                                        "replace": true,
-                                        "mergeQuery": true,
-                                        "transition_overlay_target": "policy_table_card",
-                                        "refetch_data_sources": "policies",
-                                        "query": {
-                                            "tab": "identity",
-                                            "source_type": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        },
-                                        "scroll": {
-                                            "container": "#right_content_area",
-                                            "to": "#identity_section_policies",
-                                            "offset": 180,
-                                            "block": "start"
-                                        }
+                                        "target": "local",
+                                        "identityPolicySource": "{{$event.target.value}}"
                                     }
                                 }
                             ],
@@ -329,7 +301,7 @@
                                 "name": "filter.source_type",
                                 "aria-label": "$t:admin.identity.policies.col.source_type",
                                 "autoBinding": false,
-                                "value": "{{query.source_type ?? ''}}",
+                                "value": "{{_local.identityPolicySource ?? query.source_type ?? ''}}",
                                 "className": "text-primary w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-sm",
                                 "options": [
                                     {
@@ -387,6 +359,8 @@
                                         "refetch_data_sources": "policies",
                                         "query": {
                                             "tab": "identity",
+                                            "scope": "{{(_local.identityPolicyScope ?? query.scope) || undefined}}",
+                                            "source_type": "{{(_local.identityPolicySource ?? query.source_type) || undefined}}",
                                             "search": "{{$event.target.value || undefined}}",
                                             "page": 1
                                         },
@@ -403,7 +377,7 @@
                                 "type": "text",
                                 "name": "filter.search",
                                 "autoBinding": false,
-                                "value": "{{_local.identityPolicySearch ?? query.search ?? ''}}",
+                                "value": "{{raw:_local.identityPolicySearch ?? query.search ?? ''}}",
                                 "placeholder": "$t:admin.identity.policies.search_placeholder",
                                 "className": "input"
                             }
@@ -424,6 +398,8 @@
                                         "refetch_data_sources": "policies",
                                         "query": {
                                             "tab": "identity",
+                                            "scope": "{{(_local.identityPolicyScope ?? query.scope) || undefined}}",
+                                            "source_type": "{{(_local.identityPolicySource ?? query.source_type) || undefined}}",
                                             "search": "{{(_local.identityPolicySearch ?? query.search) || undefined}}",
                                             "page": 1
                                         },
@@ -459,7 +435,9 @@
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "identityPolicySearch": ""
+                                        "identityPolicySearch": "",
+                                        "identityPolicyScope": "",
+                                        "identityPolicySource": ""
                                     }
                                 },
                                 {

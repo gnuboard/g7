@@ -125,6 +125,28 @@ class MemberDisplayNameTest extends PluginTestCase
     }
 
     /**
+     * 회원 한정(이름 메뉴의 「이 회원으로 검색」)은 그 회원의 연결만, 없는 회원이면 빈 목록을 준다.
+     *
+     * @scenario case=list_member_filter
+     *
+     * @effects account_list_filters_by_member_uuid
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_filters_by_member_uuid(): void
+    {
+        $idp = $this->makeIdp('corp');
+        $member = $this->makeMember(['name' => '홍길동']);
+        $this->linkAccount($member, $idp);
+        $this->linkAccount($this->makeMember(['name' => '홍길동']), $idp);
+        Sanctum::actingAs($this->makeAdmin(['sirsoft-sso.accounts.view']));
+
+        $this->assertSame([$member->uuid], $this->getJson(self::BASE.'?user_uuid='.$member->uuid)->assertOk()->json('data.data.*.user.uuid'));
+        $this->getJson(self::BASE.'?user_uuid=00000000-0000-4000-8000-000000000000')->assertOk()->assertJsonCount(0, 'data.data');
+        $this->getJson(self::BASE.'?user_uuid=abc')->assertStatus(422);
+    }
+
+    /**
      * 새로 남기는 활동 로그의 회원 이름은 그 시점의 관리자 영역 표시 이름이다(연결 추가, 사전 등록).
      *
      * @scenario case=activity_log_member_name

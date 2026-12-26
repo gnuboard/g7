@@ -34,6 +34,9 @@ axes:
     - html_content_long_url
     - user_info_long_name
     - mobile_nav_long_names
+    - order_detail_long_contact
+    - review_card_long_author
+    - order_line_long_option_text
 # 폭(297/320/375/414/768/1024/1280)은 축이 아니라 각 테스트의 측정 조건이다 — E2E 가 폭별로 반복하고, 전 폭 매트릭스는 Chrome MCP 실측이 맡는다.
 
 effects:

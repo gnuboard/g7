@@ -45,7 +45,7 @@
       },
       "editor_height": {
         "label": "エディター高さ (px)",
-        "hint": "エディターの最小高さをピクセル単位で設定します。(200 〜 2000 px)"
+        "hint": "エディターの最小高さをピクセル単位で設定します。(100 〜 2000 px)"
       }
     },
     "guide": {
@@ -75,7 +75,6 @@
       "reference_notice": "参照状態は投稿・ページ・商品説明などの登録されたコンテンツを確認して判定します。参照ソースを登録していない外部拡張のコンテンツのみで使用されている画像は「未参照」と表示される場合があるため、削除前に確認してください。",
       "scan_limited_notice": "参照状態フィルターは最近{{count}}件を基準として判定します。それより古い画像はこのリストに表示されません。",
       "empty": "アップロードされた画像がありません。",
-      "real_name_sub": "実名 {{name}}",
       "col": {
         "thumbnail": "プレビュー",
         "original_name": "元のファイル名",
@@ -95,8 +94,7 @@
         "referenced_only": "参照済みのみ",
         "unreferenced_only": "未参照のみ",
         "date_from": "開始日",
-        "date_to": "終了日",
-        "clear": "フィルターをリセット"
+        "date_to": "終了日"
       },
       "delete": {
         "button": "削除",
@@ -111,6 +109,15 @@
         "confirm_title": "選択した画像を削除しますか?",
         "confirm_message": "選択した{{count}}件のファイルと記録が一緒に削除されます。この操作は取り消せません。"
       }
+    },
+    "list_tools": {
+      "total_count": "合計 {{count}}件",
+      "per_page": "{{count}}件",
+      "view_member": "会員情報を見る",
+      "search_member": "この会員で検索",
+      "member_filter_notice": "会員1名の記録のみ表示しています。",
+      "member_filter_clear": "会員フィルターを解除",
+      "real_name": "実名 {{name}}"
     }
   },
   "plugin_read_only": "このプラグイン設定を変更する権限がないため、読み取り専用で表示されます。"

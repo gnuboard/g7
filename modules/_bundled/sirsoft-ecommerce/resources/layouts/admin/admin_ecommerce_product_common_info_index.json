@@ -88,7 +88,6 @@
         }
     ],
     "initLocal": {
-        "contentMediaTempKey": "{{$uuid()}}",
         "form": {
             "name": {
                 "ko": "",
@@ -147,6 +146,16 @@
             "commonInfos"
         ]
     },
+    "init_actions": [
+        {
+            "comment": "본문 미디어 임시 키 — 화면 첫 상태(init-local)에 두면 식이 풀리지 않아 글자 그대로 저장 요청에 실린다",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "contentMediaTempKey": "{{$uuid()}}"
+            }
+        }
+    ],
     "slots": {
         "content": [
             {

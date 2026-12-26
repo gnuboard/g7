@@ -700,4 +700,41 @@ class BoardRssFeedTest extends ModuleTestCase
 
         $this->assertStringContainsString('Gnuboard7', (string) $xml->channel->generator);
     }
+
+    /**
+     * 비회원 읽기 권한·본문 길이 상한을 바꾸면 통합 피드의 ETag 도 달라진다 — 게시판 집합은 그대로라 종전에는 304 로 옛 본문이 남았다.
+     *
+     * @scenario feed=all, use_rss=on
+     *
+     * @effects rss_combined_etag_follows_body_visibility
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function combined_feed_etag_changes_when_guest_read_is_revoked(): void
+    {
+        $slug = $this->publicBoard->slug;
+        $list = Permission::firstOrCreate(
+            ['identifier' => "sirsoft-board.{$slug}.posts.list"],
+            ['name' => ['ko' => '목록 보기', 'en' => 'View list'], 'type' => 'user']
+        );
+        $guest = Role::where('identifier', 'guest')->firstOrFail();
+        $guest->permissions()->syncWithoutDetaching([$list->id]);
+        $this->publicBoard->update(['rss_include_content' => true]);
+        $this->makePost($this->publicBoard, '[지문] 글', ['content' => '지문 본문']);
+        PermissionMiddleware::clearGuestRoleCache();
+
+        $first = $this->get(self::COMBINED_URL)->assertOk();
+        $this->assertStringContainsString('지문 본문', $first->getContent());
+
+        $this->splitMirrorPaused = true;
+        $guest->permissions()->detach(Permission::where('identifier', "sirsoft-board.{$slug}.posts.read")->value('id'));
+        PermissionMiddleware::clearGuestRoleCache();
+
+        $second = $this->withHeaders(['If-None-Match' => $first->headers->get('ETag')])->get(self::COMBINED_URL);
+        $second->assertOk();
+        $this->assertStringContainsString('[지문] 글', $second->getContent(), '목록은 그대로 볼 수 있다');
+        $this->assertStringNotContainsString('지문 본문', $second->getContent());
+        $this->assertNotSame($first->headers->get('ETag'), $second->headers->get('ETag'));
+    }
 }

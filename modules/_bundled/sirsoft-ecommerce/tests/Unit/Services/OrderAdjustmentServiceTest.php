@@ -8328,7 +8328,7 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
         $input = new CalculationInput(items: [
             new CalculationItem(productId: $productA->id, productOptionId: $optionA->id, quantity: 1),
             new CalculationItem(productId: $productB->id, productOptionId: $optionB->id, quantity: 1),
-        ]);
+        ], userId: User::factory()->create()->id); // 비회원은 적립 대상이 아니다
 
         $order = $this->createOrderFromCalculation($input);
         $originalEarnedSum = (int) $order->options->sum('subtotal_earned_points_amount');
@@ -8437,6 +8437,7 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
             ],
             couponIssueIds: [$couponIssue->id],
             usePoints: 3000,
+            userId: User::factory()->create()->id, // 비회원은 적립 대상이 아니다
         );
 
         $order = $this->createOrderFromCalculation($input);
@@ -9326,7 +9327,9 @@ class OrderAdjustmentServiceTest extends ModuleTestCase
             file_put_contents($path, $json);
         }
 
-        $this->assertSame(file_get_contents($path), $json, "미리보기 출력이 변경 전 픽스처({$name})와 다릅니다.");
+        // 정수 0 과 실수 0.0 은 같은 금액이다 — PHP 의 min()/max() 가 같은 값일 때 어느 쪽 형을 돌려주는지는 버전마다 달라 값으로 견준다
+        $plain = fn (string $text): string => json_encode(json_decode($text, true), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $this->assertSame($plain(file_get_contents($path)), $plain($json), "미리보기 출력이 변경 전 픽스처({$name})와 다릅니다.");
     }
 
     /**

@@ -18,6 +18,32 @@
 
 ---
 
+
+## 회원 등급 현황 유형 `member_grades` (1.5.0)
+
+관리자 「회원등급」 화면의 「현황」 탭·등급 목록 [내보내기]가 쓰는 유형이다. 엔드포인트는 다른 유형과 같고 `type=member_grades` 만 다르다.
+
+- 원본 조회 권한: `sirsoft-ecommerce.member-grade-assignments.read`(회원 등급 조회). 이름·이메일 열은 개인정보 필드라 `exports.personal_data` 도 필요하다.
+- 행 단위: `member`(회원 1명당 1행). 조회 기간이 없다(`period` 불필요, 날짜 유형 없음).
+- 목록 조건(`filters`): `grade_id`(등급 ID), `search`(이름·이메일·닉네임 부분 일치, 최대 100자), `locked`(`true` 고정 회원만 · `false` 고정 아닌 회원만). 탈퇴 회원은 빠지고, 등급 행이 없는 회원은 가입 등급으로 본다.
+- 화면 컬럼(`screen_columns`)과 실제 열:
+
+| 화면 컬럼 | 열(필드 키) | 라벨 | 개인정보 |
+| --- | --- | --- | --- |
+| `member` | `member_grade.member_uuid` | 회원 ID | 아니오 |
+| `member` | `member_grade.member_name` | 이름 | 예 |
+| `member` | `member_grade.member_email` | 이메일 | 예 |
+| `grade` | `member_grade.grade_name` | 등급 | 아니오 |
+| `lock` | `member_grade.locked` · `member_grade.locked_until` | 고정 · 고정 종료일 | 아니오 |
+| `metrics` | `member_grade.purchase_amount` · `member_grade.order_count` · `member_grade.last_confirmed_at` | 집계 금액 · 집계 주문 수 · 마지막 구매확정일 | 아니오 |
+| `changed` | `member_grade.assigned_at` | 등급 변경일 | 아니오 |
+
+확장은 필터 훅 `sirsoft-ecommerce.export.member_grades.fields` 로 열을, `sirsoft-ecommerce.member_grade.export_list_validation_rules` 로 목록 조건을 더할 수 있다.
+
+주문(`orders`)·주문상품 유형에는 1.5.0 에서 판매가 할인 열(타임세일·기획전·등급 할인 합계, 판매가 할인 합계)과 주문상품 영세 금액 열이 더해졌다.
+
+---
+
 ### GET /api/modules/sirsoft-ecommerce/admin/exports/catalog
 <!-- @generated:start:api.modules.sirsoft-ecommerce.admin.exports.catalog -->
 - **라우트명**: `api.modules.sirsoft-ecommerce.admin.exports.catalog`
@@ -28,9 +54,9 @@
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | query | string | 예 | `orders` · `products` · `mileage` · 확장 등록 유형 | 내보내기 유형 |
-| start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
-| end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
+| type | query | string | 예 | `orders` · `products` · `mileage` · `member_grades` · 확장 등록 유형 | 내보내기 유형 |
+| start_date | query | date | 아니오 | `Y-m-d` | 목록의 조회 기간 시작일 (`list_period_usable` 판정에만 쓴다) |
+| end_date | query | date | 아니오 | `Y-m-d` | 목록의 조회 기간 종료일 (`list_period_usable` 판정에만 쓴다) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.export.catalog_validation_rules`).
 
@@ -185,7 +211,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한(주문=`orders.read` 등)이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | `type` 이 없거나 등록되지 않은 유형인 경우, 날짜 형식이 틀린 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `type` 이 없거나 등록되지 않은 유형인 경우, 날짜 형식이 틀린 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -199,7 +225,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | query | string | 예 | `orders` · `products` · `mileage` · 확장 등록 유형 | 내보내기 유형 |
+| type | query | string | 예 | `orders` · `products` · `mileage` · `member_grades` · 확장 등록 유형 | 내보내기 유형 |
 | start_date · end_date | query | string | 아니오 | `Y-m-d` | 목록의 조회 기간 — 그대로 쓸 수 있는지(`list_period_usable`) 판정에만 쓴다 |
 
 **응답 필드** (`data` 내부)
@@ -233,22 +259,22 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
+| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, `member_grades`(1.5.0), 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
 | format | body | string | 예 | — | 파일 형식 키 (카탈로그 `formats[].key`, 기본 제공은 `csv`) |
-| column_mode | body | string | 예 | — | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
-| screen_columns | body | array | 아니오 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
-| fields | body | array | 아니오 | — | `column_mode=custom` 일 때 필수. 그 행 단위의 필드 키 목록 (각 150자 이하, 고른 순서가 열 순서). 알 수 없는 키가 있으면 422 |
+| column_mode | body | string | 예 | `current`, `custom` | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
+| screen_columns | body | array | 조건부 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
+| fields | body | array | 조건부 | — | `column_mode=custom` 일 때 필수. 그 행 단위의 필드 키 목록 (각 150자 이하, 고른 순서가 열 순서). 알 수 없는 키가 있으면 422 |
 | row_unit | body | string | 아니오 | — | 행 단위 키 (카탈로그 `row_units[].key`). 생략하면 그 유형의 기본 행 단위 |
-| scope | body | string | 예 | — | 조회 범위 한정 키 |
+| scope | body | string | 예 | `filter`, `selected`, `all` | 조회 범위 (현재 검색 조건 / 선택한 행 / 조건 없음) |
 | filters | body | array | 아니오 | — | 추가 필터 조건 맵 (필드별 조건) |
-| selected_ids | body | array | 아니오 | max 1000 | selected 식별자 배열 |
+| selected_ids | body | array | 조건부 | max 1000 | 대상 ID 배열 (`scope=selected` 일 때 필수, 각 1 이상의 정수) |
 | period | body | array | 아니오 | — | 기간 객체 `{mode, date_type, start_date, end_date}`. 기간이 필수인 유형(주문, 마일리지)은 기간이 걸려야 하며 어느 방식이든 시작일 포함 1년까지. `scope=selected` 면 보지 않는다 |
-| period.mode | body | string | 아니오 | — | `current` 목록의 조회 기간(`filters.start_date`, `filters.end_date`)을 쓴다(기본), `custom` 이 객체의 `start_date`, `end_date` 를 쓴다 (`custom` 은 두 날짜 모두 필수) |
+| period.mode | body | string | 아니오 | `current`, `custom` | `current` 목록의 조회 기간(`filters.start_date`, `filters.end_date`)을 쓴다(기본), `custom` 이 객체의 `start_date`, `end_date` 를 쓴다 (`custom` 은 두 날짜 모두 필수) |
 | period.date_type | body | string | 아니오 | — | 기간 기준 키 (카탈로그 `date_types[].key`, 예: 주문 `ordered_at`, 마일리지 `created_at`) |
-| period.start_date | body | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
-| period.end_date | body | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
-| locale_mode | body | string | 예 | — | 다국어 데이터 형식. `locale` 한 언어로, `per_column` 언어별 열, `single_column` 한 열에 모든 언어 |
-| locale | body | string | 아니오 | — | 로케일 코드 (표시 언어/지역) |
+| period.start_date | body | date | 아니오 | `Y-m-d` | 조회 기간 시작일 (이 날짜 이후 데이터) |
+| period.end_date | body | date | 아니오 | `Y-m-d`, `period.start_date` 이후 | 조회 기간 종료일 (이 날짜 이전 데이터) |
+| locale_mode | body | string | 예 | `locale`, `per_column`, `single_column` | 다국어 데이터 형식. `locale` 한 언어로, `per_column` 언어별 열, `single_column` 한 열에 모든 언어 |
+| locale | body | string | 아니오 | 카탈로그 `locales[].code` | `locale` 모드의 데이터 언어 코드 |
 | include_totals | body | boolean | 아니오 | — | 참이면 마지막 줄에 금액 합계 행을 붙인다 (통화별) |
 | reason | body | string | 아니오 | max 500 | 다운로드 사유. 예상 건수 계산은 이 값을 보지 않는다 |
 
@@ -286,7 +312,7 @@ Content-Type: application/json
     "period.date_type": "예시값",
     "period.start_date": "2026-01-01",
     "period.end_date": "2026-01-01",
-    "locale_mode": "ko",
+    "locale_mode": "locale",
     "locale": "ko",
     "include_totals": true,
     "reason": "예시값"
@@ -321,7 +347,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한(주문=`orders.read` 등)이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | 검증 실패 (`error.errors` 의 키: `type`, `format`, `fields` 또는 `screen_columns`(비었거나 알 수 없음), `selected_ids`, `period`(필수, 순서, 1년 상한), `filters.*`(그 목록의 검증 규칙)) |
+| 422 | Unprocessable Entity | 검증 실패 (`errors` 의 키: `type`, `format`, `fields` 또는 `screen_columns`(비었거나 알 수 없음), `selected_ids`, `period`(필수, 순서, 1년 상한), `filters.*`(그 목록의 검증 규칙)) |
 | 429 | Too Many Requests | 운영자당 분당 60회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-estimate`) |
 | 500 | Internal Server Error | 건수 계산 중 예외 (`exceptions.operation_failed`) |
 
@@ -357,22 +383,22 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
+| type | body | string | 예 | — | 내보내기 유형 키 (`orders`, `products`, `mileage`, `member_grades`(1.5.0), 확장이 등록한 유형). 없거나 등록되지 않은 키면 422 |
 | format | body | string | 예 | — | 파일 형식 키 (카탈로그 `formats[].key`, 기본 제공은 `csv`) |
-| column_mode | body | string | 예 | — | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
-| screen_columns | body | array | 아니오 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
-| fields | body | array | 아니오 | — | `column_mode=custom` 일 때 필수. 그 행 단위의 필드 키 목록 (각 150자 이하, 고른 순서가 열 순서). 알 수 없는 키가 있으면 422 |
+| column_mode | body | string | 예 | `current`, `custom` | 열 구성 방식. `current` 현재 화면 컬럼, `custom` 데이터 선택 |
+| screen_columns | body | array | 조건부 | — | `column_mode=current` 일 때 필수. 내보낼 화면 컬럼 키 목록 (카탈로그 `screen_columns[].key`) |
+| fields | body | array | 조건부 | — | `column_mode=custom` 일 때 필수. 그 행 단위의 필드 키 목록 (각 150자 이하, 고른 순서가 열 순서). 알 수 없는 키가 있으면 422 |
 | row_unit | body | string | 아니오 | — | 행 단위 키 (카탈로그 `row_units[].key`). 생략하면 그 유형의 기본 행 단위 |
-| scope | body | string | 예 | — | 조회 범위 한정 키 |
+| scope | body | string | 예 | `filter`, `selected`, `all` | 조회 범위 (현재 검색 조건 / 선택한 행 / 조건 없음) |
 | filters | body | array | 아니오 | — | 추가 필터 조건 맵 (필드별 조건) |
-| selected_ids | body | array | 아니오 | max 1000 | selected 식별자 배열 |
+| selected_ids | body | array | 조건부 | max 1000 | 대상 ID 배열 (`scope=selected` 일 때 필수, 각 1 이상의 정수) |
 | period | body | array | 아니오 | — | 기간 객체 `{mode, date_type, start_date, end_date}`. 기간이 필수인 유형(주문, 마일리지)은 기간이 걸려야 하며 어느 방식이든 시작일 포함 1년까지. `scope=selected` 면 보지 않는다 |
-| period.mode | body | string | 아니오 | — | `current` 목록의 조회 기간(`filters.start_date`, `filters.end_date`)을 쓴다(기본), `custom` 이 객체의 `start_date`, `end_date` 를 쓴다 (`custom` 은 두 날짜 모두 필수) |
+| period.mode | body | string | 아니오 | `current`, `custom` | `current` 목록의 조회 기간(`filters.start_date`, `filters.end_date`)을 쓴다(기본), `custom` 이 객체의 `start_date`, `end_date` 를 쓴다 (`custom` 은 두 날짜 모두 필수) |
 | period.date_type | body | string | 아니오 | — | 기간 기준 키 (카탈로그 `date_types[].key`, 예: 주문 `ordered_at`, 마일리지 `created_at`) |
-| period.start_date | body | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
-| period.end_date | body | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
-| locale_mode | body | string | 예 | — | 다국어 데이터 형식. `locale` 한 언어로, `per_column` 언어별 열, `single_column` 한 열에 모든 언어 |
-| locale | body | string | 아니오 | — | 로케일 코드 (표시 언어/지역) |
+| period.start_date | body | date | 아니오 | `Y-m-d` | 조회 기간 시작일 (이 날짜 이후 데이터) |
+| period.end_date | body | date | 아니오 | `Y-m-d`, `period.start_date` 이후 | 조회 기간 종료일 (이 날짜 이전 데이터) |
+| locale_mode | body | string | 예 | `locale`, `per_column`, `single_column` | 다국어 데이터 형식. `locale` 한 언어로, `per_column` 언어별 열, `single_column` 한 열에 모든 언어 |
+| locale | body | string | 아니오 | 카탈로그 `locales[].code` | `locale` 모드의 데이터 언어 코드 |
 | include_totals | body | boolean | 아니오 | — | 참이면 마지막 줄에 금액 합계 행을 붙인다 (통화별) |
 | reason | body | string | 아니오 | max 500 | 다운로드 사유. 고른 필드에 개인정보 필드가 들어가면 필수 (비면 422 `reason`) |
 
@@ -412,7 +438,7 @@ Content-Type: application/json
     "period.date_type": "예시값",
     "period.start_date": "2026-01-01",
     "period.end_date": "2026-01-01",
-    "locale_mode": "ko",
+    "locale_mode": "locale",
     "locale": "ko",
     "include_totals": true,
     "reason": "예시값"
@@ -530,7 +556,7 @@ HTTP/1.1 202
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나, 그 유형의 원본 조회 권한이 없거나, 개인정보 필드를 골랐는데 `exports.personal_data` 권한이 없는 경우 (`exceptions.export.domain_permission_required`, 활동 로그 `export.request_denied`) |
-| 422 | Unprocessable Entity | 검증 실패 (`error.errors` 의 키: `type`(유형, 대기와 진행중 합계 3건 상한), `period`, `fields` 또는 `screen_columns`, `selected_ids`, `reason`(개인정보 필드인데 사유 없음), `idempotency_key`(헤더 없음, 64자 초과, 허용 문자 밖), `filters.*`) |
+| 422 | Unprocessable Entity | 검증 실패 (`errors` 의 키: `type`(유형, 대기와 진행중 합계 3건 상한), `period`, `fields` 또는 `screen_columns`, `selected_ids`, `reason`(개인정보 필드인데 사유 없음), `idempotency_key`(헤더 없음, 64자 초과, 허용 문자 밖), `filters.*`) |
 | 429 | Too Many Requests | 운영자당 분당 5회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-request`) |
 | 500 | Internal Server Error | 큐 발행 실패 (`exceptions.export.enqueue_failed`, 작업은 실패 상태로 남는다) 또는 그 밖의 처리 오류 (`exceptions.operation_failed`) |
 
@@ -585,11 +611,11 @@ HTTP/1.1 202
 | statuses | query | array | 아니오 | — | 진행 상황 한정 (`pending`, `processing`, `completed`, `failed`, `expired` 중 여럿) |
 | types | query | array | 아니오 | — | 작업 유형 한정 (등록된 유형 키 중 여럿) |
 | personal | query | string | 아니오 | `all` · `with` · `without` | 개인정보 포함 여부 |
-| start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
-| end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
+| start_date | query | date | 아니오 | `Y-m-d` | 요청일 시작 (보는 사람 시간대의 하루) |
+| end_date | query | date | 아니오 | `Y-m-d`, `start_date` 이후 | 요청일 종료 (보는 사람 시간대의 하루) |
 | mine | query | boolean | 아니오 | — | 내 요청만 |
-| sort_by | query | string | 아니오 | — | 정렬 기준 필드명 |
-| sort_order | query | string | 아니오 | — | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| sort_by | query | string | 아니오 | `requested_at` · `completed_at` · `file_size` · `download_count` | 정렬 기준 필드명 |
+| sort_order | query | string | 아니오 | `asc` · `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순) |
 | per_page | query | integer | 아니오 | min 10, max 100 | 페이지당 항목 수 |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 
@@ -613,7 +639,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | number | integer | `13` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | id | integer | `22` | 기본 키 (내부 식별자) |
 | uuid | string | `897d3a02-7280-4bc1-9fa7-b8ad3cdde8cf` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
-| type | string | `products` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, 확장 유형 키) |
+| type | string | `products` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, member_grades=회원 등급 현황, 확장 유형 키) |
 | type_label | string | `상품내역` | `type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | format | string | `csv` | 파일 형식 키 (csv, 확장 형식 키) |
 | status | string | `completed` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
@@ -638,7 +664,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | completed_at | string | `2026-10-29 02:23:46` | completed 일시 |
 | expires_at | string | `2026-11-05 02:23:46` | expires 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
-| abilities | object | `{"can_view_downloads":true,"can_download":true,"can_delet…` | `{"can_delete":true,"can_create":true}` 목록 수준 권한 |
+| abilities | object | `{"can_view_downloads":true,"can_download":true,"can_delet…` | 이 작업에 대한 동작 권한 (`can_view_downloads`, `can_download`, `can_delete`, `can_retry`, `retry_needs_reason`). 목록 수준 권한 `{can_delete, can_create}` 은 `data.abilities` 에 따로 실린다 |
 
 **응답 예시**
 
@@ -784,7 +810,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | `statuses[]`, `types[]` 에 알 수 없는 값이 있거나 정렬, 쪽 크기 등이 규칙을 벗어난 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `statuses[]`, `types[]` 에 알 수 없는 값이 있거나 정렬, 쪽 크기 등이 규칙을 벗어난 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -817,7 +843,7 @@ HTTP/1.1 200
 | abilities | object | `{"can_delete":true,"can_create":true}` 목록 수준 권한 |
 | has_active | boolean | 대기·진행중 작업이 있는지 — 화면이 참이면 몇 초마다 다시 받고 거짓이면 멈춘다 |
 | warnings[] | array | `[{"code":"queue_sync","message":"…"}]` 설치 경고 + 「대기 지연」(`pending_stalled`, 10분 넘게 대기) |
-| pagination | object | `current_page` · `per_page` · `has_more_pages` · `last_page` · `total` |
+| pagination | object | `current_page` · `per_page` · `from` · `to` · `has_more_pages` · `last_page` · `total` |
 
 **작업 필드** (`data.data[]` · 상세 · 요청 응답 공통)
 
@@ -870,7 +896,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- | --- |
 | id | integer | `10` | 기본 키 (내부 식별자) |
 | uuid | string | `22d5f796-401d-403f-9571-d45056d92108` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
-| type | string | `orders` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, 확장 유형 키) |
+| type | string | `orders` | 내보내기 유형 키 (orders=주문내역, products=상품내역, mileage=마일리지 내역, member_grades=회원 등급 현황, 확장 유형 키) |
 | type_label | string | `주문내역` | `type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | format | string | `csv` | 파일 형식 키 (csv, 확장 형식 키) |
 | status | string | `completed` | 상태 값 (도메인별 상태 집합 — 사람이 읽는 라벨은 status_label, UI 변형은 status_variant 참조) |
@@ -885,7 +911,7 @@ _단건 응답: `data` 객체의 필드._
 | download_count | integer | `7` | download 개수 (집계) |
 | contains_personal_data | boolean | `true` | 개인정보 필드 포함 여부 (1=포함, 0=미포함) |
 | reason | string | `정기 정산 자료` | 다운로드 사유 (개인정보 포함 요청에서 필수) |
-| warnings | array | `[]` | 요청 시점 경고 코드 목록 (queue_sync=큐 미설정, storage_public=공개 저장소) |
+| warnings | array | `[]` | 요청 시점 경고 `{code, label}` 목록 (`queue_sync`=큐 미설정, `storage_public`=공개 저장소) |
 | error_code | null | `null` | 실패 사유 키 (예외 원문은 저장하지 않음) |
 | error_message | null | `null` | 실패 사유 문장 (`error_code` 의 다국어 문구, 실패가 아니면 `null`) |
 | summary | object | `{"scope":"현재 검색 조건","period":"2026-09-28 ~ 2026-10-28","r…` | 요청 조건 요약 `{scope, period, row_unit, locale_mode, include_totals, field_count, selected_count}`. `period` 는 실제로 걸린 기간 |
@@ -895,7 +921,7 @@ _단건 응답: `data` 객체의 필드._
 | completed_at | string | `2026-10-28 23:02:50` | completed 일시 |
 | expires_at | string | `2026-11-04 23:02:50` | expires 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
-| abilities | object | `{"can_view_downloads":true,"can_download":true,"can_delet…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| abilities | object | `{"can_view_downloads":true,"can_download":true,"can_delet…` | 이 작업에 대한 동작 권한 (`can_view_downloads`, `can_download`, `can_delete`, `can_retry`, `retry_needs_reason`) |
 
 **응답 예시**
 
@@ -1164,8 +1190,9 @@ Content-Disposition: attachment; filename="주문내역_20261028_230249.csv"
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 404 | Not Found | 토큰이 64자 영숫자가 아니라 라우트에 맞지 않는 경우, 저장소에 파일이 없는 경우 (`exceptions.export.file_missing`) |
 | 403 | Forbidden | 토큰 주인에게 지금 `exports.download` 권한이나 범위가 없는 경우 (`exceptions.export.scope_denied`), 원본 조회 권한 또는 개인정보 권한과 그 범위가 모자란 경우 (`exceptions.export.domain_permission_required`) |
-| 410 | Gone | 만료됐거나 이미 쓴 토큰 (`exceptions.export.download_link_expired`), 보관 기간이 지난 작업 (`exceptions.export.file_expired`) |
+| 410 | Gone | 만료됐거나 이미 쓴 토큰 (`exceptions.export.download_link_expired`), 아직 완료되지 않은 작업 (`exceptions.export.not_downloadable`), 보관 기간이 지난 작업 (`exceptions.export.file_expired`) |
 | 429 | Too Many Requests | 분당 30회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-file`) |
+| 500 | Internal Server Error | 파일 전송 준비 중 예외 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->
 
@@ -1415,10 +1442,11 @@ HTTP/1.1 202
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.create`)이 없거나 작업이 조회 권한 범위 밖인 경우 (`exceptions.export.scope_denied`), 그 유형의 원본 조회 권한이나 개인정보 권한이 없는 경우 (`exceptions.export.domain_permission_required`) |
-| 422 | Unprocessable Entity | 사유가 필요한데 비었거나 500자를 넘은 경우 (`error.errors.reason`), 유형을 지금 쓸 수 없는 경우 (`exceptions.export.type_unavailable`), 지금 조건에 내보낼 행이 없는 경우 (`exceptions.export.no_rows`, 새 작업을 만들지 않음) |
+| 422 | Unprocessable Entity | 사유가 필요한데 비었거나 500자를 넘은 경우 (`errors.reason`), 유형을 지금 쓸 수 없는 경우 (`exceptions.export.type_unavailable`), 지금 조건에 내보낼 행이 없는 경우 (`exceptions.export.no_rows`, 새 작업을 만들지 않음) |
 | 404 | Not Found | 없거나 이미 지운 작업 번호인 경우 (`messages.export.not_found`) |
 | 409 | Conflict | 실패 상태가 아닌 작업 (`exceptions.export.not_retryable`) |
 | 429 | Too Many Requests | 운영자당 분당 5회를 넘은 경우 (`throttle:sirsoft-ecommerce.export-request`) |
+| 500 | Internal Server Error | 큐 발행 실패 (`exceptions.export.enqueue_failed`) 또는 그 밖의 처리 오류 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->
 
@@ -1541,7 +1569,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.exports.delete`)이 없는 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 정수가 아닌 값이 섞인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘는 경우, 정수가 아닌 값이 섞인 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`exceptions.operation_failed`) |
 
 <!-- @generated:end -->

@@ -59,8 +59,8 @@ node scripts/extension-css/convert-layout-classes.mjs <확장경로> [--dry-run]
 ### 대상
 
 - `resources/layouts/**`·`resources/extensions/**` 의 `.g7.html`·`.json`
-  - `.g7.html`: `class`·`className`·`*ClassName` 속성, `<class-map>` 의 `base`·`default` 속성과 `<variant>`·`<default>` 본문. 주석 안은 보지 않는다.
-  - `.json`: 키 `className`·`*ClassName` 의 문자열 값, `classMap` 의 `base`·`default`·`variants.*`. 텍스트 위치 치환이라 들여쓰기·키 순서가 그대로 남는다.
+  - `.g7.html`: `class`·`class-merge`·`className`·`*ClassName` 속성, `<class-map>` 의 `base`·`default` 속성과 `<variant>`·`<default>` 본문. 주석 안은 보지 않는다.
+  - `.json`: 키 `className`·`classMerge`·`*ClassName` 의 문자열 값, `classMap` 의 `base`·`default`·`variants.*`. 텍스트 위치 치환이라 들여쓰기·키 순서가 그대로 남는다.
   - `.g7.html` 과 짝 `.json` 에 같은 매핑이 적용된다.
 - `--php` 로 준 PHP 파일
 

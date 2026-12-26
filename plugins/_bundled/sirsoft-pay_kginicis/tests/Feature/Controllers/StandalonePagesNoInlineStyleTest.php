@@ -133,7 +133,7 @@ class StandalonePagesNoInlineStyleTest extends PluginTestCase
     /**
      * 결제창 CSS 를 싣는 결제사 호스트를 스타일 정책 자동 허용 대상으로 선언한다.
      *
-     * 이니시스 결제창·구매확인 창은 결제사 스크립트가 자기 호스트의 CSS 파일을 스스로 싣는다. 선언이 빠지면 스타일
+     * 이니시스 결제창(표준·INIpay PRO)·구매확인 창은 결제사 스크립트가 자기 호스트의 CSS 파일을 스스로 싣는다. 선언이 빠지면 스타일
      * 정책을 강제한 사이트에서 결제창이 화면을 덮지 못하고 페이지 아래 띠로 밀려 결제할 수 없다(2026-11-11 실측).
      * 스크립트 선언과 같은 호스트 집합이어야 하고(결제사가 SDK 와 CSS 를 같은 호스트에서 내준다) 사유가 있어야 한다.
      *
@@ -149,7 +149,7 @@ class StandalonePagesNoInlineStyleTest extends PluginTestCase
         $styleHosts = $manifest['trusted_style_hosts'] ?? [];
         $reasons = $manifest['trusted_style_hosts_reason'] ?? [];
 
-        $this->assertEqualsCanonicalizing(['stdpay.inicis.com', 'stgstdpay.inicis.com'], $styleHosts);
+        $this->assertEqualsCanonicalizing(['stdpay.inicis.com', 'stgstdpay.inicis.com', 'paypro.inicis.com'], $styleHosts);
         $this->assertEqualsCanonicalizing($manifest['trusted_script_hosts'] ?? [], $styleHosts, '스크립트 선언과 스타일 선언의 호스트가 어긋났다');
         foreach ($styleHosts as $host) {
             $this->assertNotEmpty($reasons[$host] ?? null, "{$host} 사유가 없다");

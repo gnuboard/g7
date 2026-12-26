@@ -8,14 +8,20 @@ description: |
     - 네 자리가 모두 is_active 만 봐서, 포인트결제가 켜진 상점(옛 설정·API 저장)에선 주문서에 「포인트결제」 가 나오고
       기본 선택도 될 수 있었다. 서버는 그 주문을 422(payment_method_not_selectable)로 거절한다 — 고를 수 있는 것처럼
       보이는 수단으로 결제할 수 없었다. 체크아웃 계산값 `selectablePaymentMethods` 하나를 네 자리가 함께 쓴다.
+    - (브라우저 실측 캠페인 D9) 고를 수단이 0개면 기본 선택이 'dbank' 로 떨어져, 빈 목록 안내 밑에 계좌 없는
+      무통장 입력 칸이 함께 그려졌다(설치 기본값 상점). 무통장 칸은 고를 수단이 있을 때만 그린다.
+    - 고른 계좌 표시가 은행 코드만 봐서 같은 은행 계좌가 함께 켜지고, 계좌를 바꾼 상점에서는 보내는 값과 다른
+      계좌가 고른 것으로 보였다. 은행·계좌번호·예금주를 모두 견준다.
 
 axes:
-  method_set: [point_active, only_non_selectable]
+  method_set: [point_active, only_non_selectable, dbank_accounts]
 
 effects:
   - non_selectable_hidden                    # 포인트결제·예치금결제·무료는 결제수단 칸에 없음
   - default_selection_skips_non_selectable   # 기본 선택은 첫 고객 선택 가능 수단
   - empty_notice_and_pay_locked              # 고를 수단이 없으면 안내 + 결제하기 잠금(SB-155)
+  - dbank_form_hidden_when_none_selectable   # 고를 수단이 없으면 무통장 입력 칸도 그리지 않음(D9)
+  - only_the_picked_account_looks_selected   # 은행·계좌번호·예금주가 모두 같은 계좌 하나만 고른 것으로 보임
 
 test_files:
   - templates/_bundled/sirsoft-basic/src/__tests__/layouts/checkout-payment-method-selectable.test.ts

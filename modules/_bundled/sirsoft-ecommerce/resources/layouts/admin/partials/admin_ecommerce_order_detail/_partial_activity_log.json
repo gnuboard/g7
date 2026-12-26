@@ -316,7 +316,7 @@
                                                                                 "aria-hidden": "true",
                                                                                 "className": "ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
                                                                             },
-                                                                            "text": "{{(log.user?.name ?? 'S').charAt(0).toUpperCase()}}"
+                                                                            "text": "{{raw:(log.user?.name ?? 'S').charAt(0).toUpperCase()}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -326,7 +326,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-primary ecommerce:text-sm"
                                                                     },
-                                                                    "text": "{{log.user?.name ?? ''}}"
+                                                                    "text": "{{raw:log.user?.name ?? ''}}"
                                                                 }
                                                             ]
                                                         }
@@ -363,7 +363,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-primary ecommerce:text-sm"
                                                             },
-                                                            "text": "{{log.user?.name ?? '$t:sirsoft-ecommerce.admin.order.detail.activity_log.system'}}"
+                                                            "text": "{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.order.detail.activity_log.system')}}"
                                                         }
                                                     ]
                                                 }
@@ -382,7 +382,7 @@
                                                     "props": {
                                                         "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                     },
-                                                    "text": "{{log.localized_description ?? ''}}"
+                                                    "text": "{{raw:log.localized_description ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -451,7 +451,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                                     },
-                                                                    "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                                    "text": "{{raw:change.old_label ?? change.old ?? '-'}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -459,7 +459,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                                     },
-                                                                    "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                                    "text": "{{raw:change.new_label ?? change.new ?? '-'}}"
                                                                 }
                                                             ]
                                                         }
@@ -544,7 +544,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                                             },
-                                                                            "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                                            "text": "{{raw:change.old_label ?? change.old ?? '-'}}"
                                                                         },
                                                                         {
                                                                             "type": "basic",
@@ -552,7 +552,7 @@
                                                                             "props": {
                                                                                 "className": "ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                                             },
-                                                                            "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                                            "text": "{{raw:change.new_label ?? change.new ?? '-'}}"
                                                                         }
                                                                     ]
                                                                 }
@@ -630,7 +630,7 @@
                                                                                 "aria-hidden": "true",
                                                                                 "className": "ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300"
                                                                             },
-                                                                            "text": "{{(log.user?.name ?? 'S').charAt(0).toUpperCase()}}"
+                                                                            "text": "{{raw:(log.user?.name ?? 'S').charAt(0).toUpperCase()}}"
                                                                         }
                                                                     ]
                                                                 },
@@ -640,7 +640,7 @@
                                                                     "props": {
                                                                         "className": "ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium"
                                                                     },
-                                                                    "text": "{{log.user?.name ?? ''}}"
+                                                                    "text": "{{raw:log.user?.name ?? ''}}"
                                                                 }
                                                             ]
                                                         }
@@ -677,7 +677,7 @@
                                                             "props": {
                                                                 "className": "ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium"
                                                             },
-                                                            "text": "{{log.user?.name ?? '$t:sirsoft-ecommerce.admin.order.detail.activity_log.system'}}"
+                                                            "text": "{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.order.detail.activity_log.system')}}"
                                                         }
                                                     ]
                                                 }
@@ -699,7 +699,7 @@
                                     "props": {
                                         "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:block"
                                     },
-                                    "text": "{{log.localized_description ?? ''}}"
+                                    "text": "{{raw:log.localized_description ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -768,7 +768,7 @@
                                                     "props": {
                                                         "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                     },
-                                                    "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                    "text": "{{raw:change.old_label ?? change.old ?? '-'}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -776,7 +776,7 @@
                                                     "props": {
                                                         "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                     },
-                                                    "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                    "text": "{{raw:change.new_label ?? change.new ?? '-'}}"
                                                 }
                                             ]
                                         }
@@ -861,7 +861,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400"
                                                             },
-                                                            "text": "{{change.old_label ?? change.old ?? '-'}}"
+                                                            "text": "{{raw:change.old_label ?? change.old ?? '-'}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -869,7 +869,7 @@
                                                             "props": {
                                                                 "className": "ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400"
                                                             },
-                                                            "text": "{{change.new_label ?? change.new ?? '-'}}"
+                                                            "text": "{{raw:change.new_label ?? change.new ?? '-'}}"
                                                         }
                                                     ]
                                                 }

@@ -27,7 +27,7 @@
 
 ✅ 독립 레이아웃 components 최상단에 호스트 컴포넌트 직접 추가
    - Toast: { id, type: "composite", name: "Toast",
-              props: { toasts: "{{_global.toasts}}", position, duration } }
+              props: { toasts: "{{raw:_global.toasts}}", position, duration } }
    - 베이스 레이아웃의 호스트 컴포넌트 정의를 그대로 복사하는 것을 권장
 ```
 

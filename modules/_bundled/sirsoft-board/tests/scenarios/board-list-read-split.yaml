@@ -1,0 +1,112 @@
+feature: 게시판 목록 보기·글 읽기 권한 분리
+
+description: |
+  1.3.2 까지 한 권한(`posts.read`)이던 「게시글 조회」를 목록 보기(`posts.list`)와 글 읽기(`posts.read`)로 나눈다.
+  목록만 받은 사람은 목록에서 제목·작성자·날짜만 보고(본문 미리보기·썸네일·추가 항목 값은 빈 값), 검색은 제목만 찾으며,
+  상세·댓글 목록·첨부 내려받기는 글 읽기가 있어야 열린다. 회원의 상세 403 은 「글을 읽을 권한이 없습니다」이고 목록 보기가
+  있을 때만 `errors.list_only: true` 를 싣는다. 기존 시험은 업그레이드 규칙(목록 보기 ← 게시글 조회)으로 권한을 비춰 그대로
+  돌고(ModuleTestCase::mirrorSplitBoardPermissions), 분리 진리표 시험만 비추기를 끈다.
+
+  `actor: self_scope` 는 글 읽기(`posts.read`) 범위가 「본인 글만」인 역할만 가진 회원이다(목록은 범위 전체 또는 본인 — 시험마다 적는다).
+
+  `access` 축은 「막혀야 하는 것이 막히는가」와 「열려야 하는 것이 열리는가」를 쌍으로 잰다.
+
+axes:
+  actor: [guest, member, self_scope]
+  list: [granted, denied]
+  read: [granted, denied]
+  access: [allowed, denied]
+
+exclusions:
+  - actor: guest
+    list: denied
+    read: denied
+    access: allowed
+    reason: "비회원이 목록도 읽기도 없으면 열리는 경로가 없다 — 막히는 쪽(access=denied, 목록·상세 401)만 잰다"
+  - actor: member
+    list: denied
+    read: denied
+    access: allowed
+    reason: "목록도 읽기도 없으면 열리는 경로가 없다 — 막히는 쪽(access=denied)만 잰다"
+  - actor: guest
+    list: granted
+    read: granted
+    access: denied
+    reason: "비회원이 둘 다 가지면 이 축에서 막히는 경로가 없다 — 그룹 제한과 곱한 막힘은 member 케이스(group_restriction_multiplies_list_read)가 잰다"
+  - actor: self_scope
+    list: denied
+    reason: "self_scope 축은 목록이 있는 회원의 읽기 범위(본인 글만)를 잰다 — 목록이 없는 본인 범위 회원은 member 의 list=denied 행과 같은 판정이다"
+
+effects:
+  - list_only_hides_body_fields
+  - read_only_cannot_list
+  - read_denied_message_with_list_only
+  - comments_and_attachments_need_read
+  - list_only_search_title_only
+  - list_only_keeps_attachment_and_secret_shape
+  - sitemap_guest_list_only_board_url_only
+  - list_role_change_fires_read_roles_hook
+  - role_list_change_resyncs_sitemap
+  - board_new_comment_body_needs_comments_read
+  - self_read_scope_body_search_own_only
+  - read_scope_denied_is_403
+  - list_only_line_needs_no_read_permission
+  - group_restriction_multiplies_list_read
+  - my_report_excerpt_needs_read
+  - my_report_body_search_needs_read
+  - permission_name_dictionary_covers_definitions
+  - upgrade_parity_responses_unchanged
+  - notification_body_masked_without_read
+  - notification_secret_masked_for_recipient
+  - notification_actor_permission_not_mixed
+  - notification_title_hidden_without_list
+  - notification_new_post_admin_unchanged
+  - inquiry_list_denied_hides_title
+  - inquiry_read_denied_hides_body
+  - inquiry_own_always_visible
+  - inquiry_default_unchanged
+  - upgrade_copies_roles_and_scope
+  - upgrade_keeps_customized_rows
+  - upgrade_backfills_saved_defaults
+  - upgrade_copies_board_manager_step_group_roles
+  - group_role_attach_covers_21_keys
+  - upgrade_order_independent_of_sync
+  - new_board_has_21_permissions_with_defaults
+  - navigation_neighbors_need_list
+  - search_board_filter_follows_list
+  - rss_body_needs_guest_read
+  - rss_head_link_follows_guest_list
+  - recent_popular_rows_list_body_read
+  - board_directories_follow_list
+  - board_info_can_list_mirrors_list
+  - my_lists_rows_list_body_read
+  - public_profile_rows_list_body_read
+  - read_side_routes_need_read
+  - inquiry_blinded_hides_body
+  - notification_masked_through_dispatch
+  - upgrade_steps_flush_cache_without_hooks
+  # 댓글 조회 범위·주변 경로(CommentReadScopeTest)
+  - comment_body_follows_comment_scope
+  - comment_body_search_follows_comment_scope
+  - notification_texts_follow_recipient_locale
+  - list_row_signature_needs_read
+  - my_comments_title_search_skips_blinded_posts
+  - inactive_board_blocks_comments_and_attachments
+  - form_meta_blocks_unavailable_post
+  - reply_store_follows_read_scope
+  - own_thread_reply_ignores_read_scope
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListReadSplitExposureTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListReadSplitParityTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListOnlyRowFieldsTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListReadSitemapTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ReadScopeDeniedStatusTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/BoardNewBodyGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListReadSearchTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/MyReportExcerptGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/PermissionNameDictionaryTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Notification/NotificationBodyMaskTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Ecommerce/InquiryListGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Upgrade/Upgrade133SplitPermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/CommentReadScopeTest.php

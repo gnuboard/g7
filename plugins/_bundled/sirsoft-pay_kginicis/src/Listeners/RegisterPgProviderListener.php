@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Plugins\Sirsoft\PayKginicis\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
+use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
+use Plugins\Sirsoft\PayKginicis\Support\ShopRedirectUrl;
 
 class RegisterPgProviderListener implements HookListenerInterface
 {
@@ -19,13 +21,6 @@ class RegisterPgProviderListener implements HookListenerInterface
     private const CBT_AUTH_URL_TEST = 'https://devcbt.inicis.com/cbtauth';
 
     private const CBT_AUTH_URL_LIVE = 'https://cbt.inicis.com/cbtauth';
-
-    private const DOMESTIC_EASY_PAY_SETTINGS = [
-        'kginicis_samsung_pay' => 'easy_pay_samsung_pay',
-        'kginicis_naverpay' => 'easy_pay_naverpay',
-        'kginicis_lpay' => 'easy_pay_lpay',
-        'kginicis_kakaopay' => 'easy_pay_kakaopay',
-    ];
 
     /**
      * 이 리스너가 구독하는 훅 정의를 반환합니다.
@@ -125,7 +120,13 @@ class RegisterPgProviderListener implements HookListenerInterface
                 'mobile_signature' => SiteUrl::absolute('/api/plugins/sirsoft-pay_kginicis/payment/mobile/signature'),
                 'mobile_callback' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/mobile/callback'),
                 'mobile_vbank_notify' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/mobile/vbank-notify'),
+                'pro_callback' => SiteUrl::absolute('/plugins/sirsoft-pay_kginicis/payment/pro/callback'),
+                'pro_close' => ScreenUrl::toAbsolute(ShopRedirectUrl::resolve($settings['redirect_fail_url'] ?? ShopRedirectUrl::DEFAULT_FAIL_URL)),
             ],
+            // INIpay PRO 는 운영자가 켜고(「INIpay PRO 결제창 사용」) 금액위변조 해시키가 있을 때만 연다.
+            // 끄면 PC 표준결제창·모바일 결제창을 그대로 쓴다. 해시키는 PRO 와 모바일 결제창이 함께 쓴다.
+            'pro_enabled' => (bool) ($settings['use_inipay_pro'] ?? false) && $this->isMobileConfigured($settings, $isTest),
+            'pro_sdk_url' => KgInicisApiService::PRO_JS_URL,
             'japan_enabled' => $settings['japan_enabled'] ?? false,
             'japan_restrict_jpy_payment_methods' => (bool) ($settings['japan_restrict_jpy_payment_methods'] ?? false),
             'japan_configured' => $this->isJapanConfigured($settings, $isTest),
@@ -138,7 +139,6 @@ class RegisterPgProviderListener implements HookListenerInterface
             'cbt_extra_data' => $this->buildCbtExtraData($settings),
             'use_credit_point' => (bool) ($settings['use_credit_point'] ?? false),
             'easy_pay_show_brand_button' => (bool) ($settings['easy_pay_show_brand_button'] ?? false),
-            'easy_pay_enabled_methods' => $this->enabledDomesticEasyPayMethods($settings),
         ]);
     }
 
@@ -246,24 +246,6 @@ class RegisterPgProviderListener implements HookListenerInterface
 
         return trim((string) ($settings['live_mid'] ?? '')) !== ''
             && trim((string) ($settings['live_mobile_hash_key'] ?? '')) !== '';
-    }
-
-    /**
-     * 국내 간편결제 중 플러그인 설정에서 활성화된 수단 ID 목록을 반환합니다.
-     *
-     * @param  array<string, mixed>  $settings
-     * @return list<string>
-     */
-    private function enabledDomesticEasyPayMethods(array $settings): array
-    {
-        $enabled = [];
-        foreach (self::DOMESTIC_EASY_PAY_SETTINGS as $method => $settingKey) {
-            if ((bool) ($settings[$settingKey] ?? false)) {
-                $enabled[] = $method;
-            }
-        }
-
-        return $enabled;
     }
 
     /**

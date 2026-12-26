@@ -33,6 +33,8 @@
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -117,7 +119,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.admin.privacy.dormant-targets -->
 - **라우트명**: `api.admin.privacy.dormant-targets`
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\PrivacyTargetController@dormant`
-- **인증/권한**: `auth:sanctum` + `admin` + `core.settings.read` + `core.users.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.settings.read|core.users.read`
 
 **요청 파라미터**
 
@@ -127,10 +129,12 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
-GET /api/admin/privacy/dormant-targets/convert?page=1&per_page=20 HTTP/1.1
+GET /api/admin/privacy/dormant-targets/{stage}?page=1&per_page=1 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -198,7 +202,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.admin.privacy.password-expiry-targets -->
 - **라우트명**: `api.admin.privacy.password-expiry-targets`
 - **컨트롤러**: `App\Http\Controllers\Api\Admin\PrivacyTargetController@passwordExpiry`
-- **인증/권한**: `auth:sanctum` + `admin` + `core.settings.read` + `core.users.read`
+- **인증/권한**: `auth:sanctum` + `permission:core.settings.read|core.users.read`
 
 **요청 파라미터**
 
@@ -208,10 +212,12 @@ HTTP/1.1 200
 | page | query | integer | 아니오 | 1 이상 | 페이지 번호 (기본 1) |
 | per_page | query | integer | 아니오 | 1~100 | 페이지 크기 (기본 20) |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.privacy.target_list_validation_rules`).
+
 **요청 예시**
 
 ```http
-GET /api/admin/privacy/password-expiry-targets/notice?page=1&per_page=20 HTTP/1.1
+GET /api/admin/privacy/password-expiry-targets/{stage}?page=1&per_page=1 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -413,6 +419,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | enabled | boolean | `false` | 자동 실행 토글 (보유기간·휴면은 꺼져 있어도 직권 실행을 처리하고, `password_expiry:*` 는 꺼져 있으면 접수가 409) |
 | supports_skip_waiting | boolean | `true` | 대기기간 생략 지원 여부 |
 | skip_waiting | boolean | `true` | 이 건수가 생략 모집단인지 — 생략을 지원하지 않는 대상이면 요청값과 무관하게 `false` |
+| total | integer | `3` | (상한이 있는 대상만 — 비밀번호 만료 두 단계) 상한을 적용하기 전 전체 대상 수. `count` 와 **같은 응답에서** 센다 — 확인 창의 「전체 N명 중 이번 M명」·남은 인원은 이 값으로 계산한다(페이지를 열 때 받은 다른 건수와 섞지 않는다, 7.1.0) |
+| batch_size | integer | `2` | (상한이 있는 대상만) 한 번 실행의 처리 상한 (0 = 상한 없음) |
 
 **응답 예시**
 

@@ -59,7 +59,7 @@
     ],
     "props": {
         "rowLabelField": "subject",
-        "data": "{{memberNotifications?.data?.data}}",
+        "data": "{{raw:memberNotifications?.data?.data}}",
         "pagination": true,
         "serverSidePagination": true,
         "pageHref": "/admin/member-notifications?page={page}",
@@ -113,7 +113,7 @@
                                 "props": {
                                     "className": "text-body whitespace-pre-line"
                                 },
-                                "text": "{{row.body_excerpt}}"
+                                "text": "{{raw:row.body_excerpt}}"
                             },
                             {
                                 "type": "basic",
@@ -173,7 +173,7 @@
                                 "props": {
                                     "className": "text-sm font-mono text-gray-600 dark:text-gray-400 break-all"
                                 },
-                                "text": "{{row.url}}"
+                                "text": "{{raw:row.url}}"
                             }
                         ]
                     }
@@ -259,6 +259,7 @@
                                 "type": "basic",
                                 "name": "Div",
                                 "props": {
+                                    "title": "{{raw:[row.member.real_name ? $t('admin.common.real_name.with_label', { name: row.member.real_name }) : '', row.member.email ?? ''].filter(Boolean).join(' · ')}}",
                                     "className": "flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors"
                                 },
                                 "children": [
@@ -283,28 +284,18 @@
                                                 "props": {
                                                     "className": "font-medium text-gray-900 dark:text-gray-100 truncate block text-sm"
                                                 },
-                                                "text": "{{row.member.name}}"
+                                                "text": "{{raw:row.member.name}}"
                                             },
                                             {
-                                                "comment": "실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
+                                                "comment": "이름은 한 줄만 보인다 — 실명·이메일은 툴팁과 낭독기용 줄로 알린다. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다.",
                                                 "id": "member_notification_member_real_name_{{$rowNumber}}",
                                                 "type": "basic",
                                                 "name": "Span",
                                                 "if": "{{!!row.member?.real_name}}",
                                                 "props": {
-                                                    "title": "$t:admin.common.real_name.label",
-                                                    "className": "text-tertiary truncate block"
+                                                    "className": "sr-only"
                                                 },
-                                                "text": "{{row.member.real_name}}"
-                                            },
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "if": "{{!!row.member.email}}",
-                                                "props": {
-                                                    "className": "text-tertiary truncate block"
-                                                },
-                                                "text": "({{row.member.email}})"
+                                                "text": "{{raw:$t('admin.common.real_name.with_label', { name: row.member.real_name })}}"
                                             }
                                         ]
                                     }
@@ -340,7 +331,7 @@
                         "props": {
                             "className": "text-body line-clamp-1"
                         },
-                        "text": "{{row.subject ?? '-'}}"
+                        "text": "{{raw:row.subject ?? '-'}}"
                     }
                 ]
             },
@@ -358,7 +349,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "className": "{{row.is_read ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'}}"
+                                    "className": "{{row.is_read ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'}}"
                                 },
                                 "text": "{{row.is_read ? '$t:admin.member_notification.badge.read' : '$t:admin.member_notification.badge.unread'}}"
                             },

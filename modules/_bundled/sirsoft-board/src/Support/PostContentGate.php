@@ -7,6 +7,7 @@ use App\Helpers\PermissionHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
@@ -50,25 +51,76 @@ class PostContentGate
     }
 
     /**
-     * 사용자 목록 검색에서 이 게시판의 **모든** 비밀글 본문으로 걸려도 되는 사람인지 판정합니다.
+     * 목록 검색에서 이 게시판의 **모든** 비밀글 본문으로 걸려도 되는 사람인지 판정합니다.
      *
-     * 게시판 관리 권한(manager·admin.manage) 보유자, 또는 비밀글 열람 권한(posts.read-secret)을 게시판 전체 범위로 가진 사람만
-     * 참. 「본인만/소유 역할」 범위·비밀번호로 연 비회원 글·스레드 경로 독자는 거짓 — 검색 쿼리에서 글마다 SecretContentGate 를
+     * 사용자 화면: 게시판 관리 권한(manager·admin.manage) 보유자, 또는 비밀글 열람 권한(posts.read-secret)을 게시판 전체 범위로
+     * 가진 사람만 참. 관리자 화면: 관리자용 권한(admin.manage·admin.posts.read-secret)만 본다 — 관리자 글 상세와 같은 규칙. 「본인만/소유 역할」 범위·비밀번호로 연 비회원 글·스레드 경로 독자는 거짓 — 검색 쿼리에서 글마다 SecretContentGate 를
      * 돌릴 수 없어 좁게 연다(본문 매칭이 덜 될 뿐, 제목 검색과 내 비밀글 본문 검색은 그대로 걸린다).
      *
      * @param  string  $slug  게시판 슬러그
+     * @param  bool  $admin  관리자 화면 검색 여부
      * @return bool 모든 비밀글 본문 매칭 허용 여부
      */
-    public function canSearchAllSecretBodies(string $slug): bool
+    public function canSearchAllSecretBodies(string $slug, bool $admin = false): bool
     {
-        if ($this->hasBoardManagePermission($slug)) {
+        if ($admin ? $this->checkBoardPermission($slug, 'admin.manage') : $this->hasBoardManagePermission($slug)) {
             return true;
         }
 
-        $identifier = "sirsoft-board.{$slug}.posts.read-secret";
+        $action = $admin ? 'admin.posts.read-secret' : 'posts.read-secret';
 
-        return $this->checkBoardPermission($slug, 'posts.read-secret', PermissionType::User)
-            && PermissionHelper::getEffectiveScope($identifier) === null;
+        return $this->checkBoardPermission($slug, $action, $admin ? PermissionType::Admin : PermissionType::User)
+            && PermissionHelper::getEffectiveScope("sirsoft-board.{$slug}.{$action}") === null;
+    }
+
+    /**
+     * 목록 검색에서 이 게시판의 **모든** 블라인드 글 본문으로 걸려도 되는 사람인지 판정합니다.
+     *
+     * 블라인드 글 열람(canViewBlinded)과 같은 권한 — 사용자 화면은 게시판 관리자(manager), 관리자 화면은 admin.manage 만
+     * 참이다. 비밀글 열람 권한은 인정하지 않는다(운영 제재). 작성자 본인의 글은 검색 쿼리가 따로 연다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  bool  $admin  관리자 화면 검색 여부
+     * @return bool 모든 블라인드 글 본문 매칭 허용 여부
+     */
+    public function canSearchAllBlindedBodies(string $slug, bool $admin = false): bool
+    {
+        return $admin
+            ? $this->checkBoardPermission($slug, 'admin.manage')
+            : $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+    }
+
+    /**
+     * 여러 글의 댓글을 섞어 보이는 목록(내 반응·관리자 반응)에서 댓글 본문을 보여도 되는지 판정합니다.
+     *
+     * 댓글 작성자 본인이거나, 댓글이 달린 글과 댓글을 모두 볼 수 있어야 한다 — 본문 검색 범위
+     * (PostBodySearchScope::whereReadableComment)와 같은 기준이다. 글에는 board 관계가 실려 있어야 한다.
+     *
+     * @param  Comment  $comment  대상 댓글
+     * @param  Post|null  $post  댓글이 달린 글
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return bool 댓글 본문 열람 가능 여부
+     */
+    public function canReadCommentBody(Comment $comment, ?Post $post, Request $request, ?string $slug): bool
+    {
+        if ($comment->user_id !== null && (int) $comment->user_id === (int) Auth::id()) {
+            return true;
+        }
+
+        if ($post === null || ! $this->canReadBody($post, $request, $slug)) {
+            return false;
+        }
+
+        if ($comment->deleted_at && ! $this->canViewDeleted($request, $slug)) {
+            return false;
+        }
+
+        if ($comment->status === PostStatus::Blinded && ! $this->canViewBlinded(null, $request, $slug)) {
+            return false;
+        }
+
+        return ! $comment->is_secret || app(SecretContentGate::class)->canViewSecretComment($comment, $post, $request);
     }
 
     /**

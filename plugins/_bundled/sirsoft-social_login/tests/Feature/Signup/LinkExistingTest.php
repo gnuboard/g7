@@ -181,6 +181,31 @@ class LinkExistingTest extends PluginTestCase
     }
 
     /**
+     * 자동 연결 정책이라도 관리자 계정은 자동으로 연결하지 않고 확인 단계로 보낸다. 권한 행이 없는 최고관리자도 같다.
+     * 일반 회원의 자동 연결은 그대로다(앞 시험).
+     *
+     * @scenario case=privileged_account_never_auto_linked
+     *
+     * @effects privileged_account_never_auto_linked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_privileged_account_is_not_auto_linked(): void
+    {
+        $this->setPluginSettings(['email_conflict_policy' => 'auto_link_verified', 'allow_admin_social_login' => true, 'two_factor_enabled' => false]);
+        $super = User::factory()->create(['email' => $this->uniqueEmail('auto-super')]);
+        $super->forceFill(['is_super' => true])->save();
+
+        foreach (['k-auto-admin' => $this->makeAdminUser(['email' => $this->uniqueEmail('auto-admin')]), 'k-auto-super' => $super] as $uid => $user) {
+            $query = $this->arrive($user, $uid);
+
+            $this->assertArrayNotHasKey('login_handoff', $query);
+            $this->assertSame('existing', $query['social_step'] ?? null, $uid);
+            $this->assertSame(0, SocialAccount::query()->where('user_id', $user->id)->count(), '연결 행이 생기지 않는다');
+        }
+    }
+
+    /**
      * 「연결하지 않음」은 확인 단계 없이 새 계정 가입으로 가고, 겹치는 이메일은 쓰지 않는다(다른 이메일 입력).
      *
      * @scenario policy=never_link

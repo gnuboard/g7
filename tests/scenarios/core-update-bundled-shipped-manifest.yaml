@@ -9,7 +9,7 @@ description: |
 coverage_strategy: full
 
 axes:
-  case: [prune_rules, collect_and_restore, web_plan_step, apply_and_rollback, rollback_before_apply, manual_seed, upgrade_step_seed]
+  case: [prune_rules, collect_and_restore, web_plan_step, apply_and_rollback, rollback_before_apply, manual_seed, reinstall_seed, upgrade_step_seed]
 
 effects:
   - shipped_then_removed_file_deleted
@@ -32,6 +32,8 @@ effects:
   - update_excludes_not_listed_nor_pruned
   - manual_seed_skips_bundled_manifest
   - installer_seed_writes_bundled_manifest
+  - reinstall_replaces_manifest_of_other_version
+  - installer_rerun_keeps_same_version_manifest
   - upgrade_step_seeds_from_release
   - upgrade_step_skips_without_release_or_when_present
 

@@ -5,9 +5,17 @@ description: |
     전량·comment_page 두 경로 모두 권한이 없으면 댓글을 싣지 않는다.
   - 엔드포인트 읽기 권한: 신고·스크랩·반응 엔드포인트가 로그인만 확인했다. 글 대상은 posts.read, 댓글 대상은 posts.read + comments.read 를 요구한다.
   - 관리자 진입 링크(can_access_admin)는 게시판 관리 권한에 더해 관리자 게시판 화면의 레이아웃 권한(boards.read)이 있어야 켜진다.
+  - 목록 보기·글 읽기 분리(게시판 1.3.3): 「게시글 조회」가 목록 보기(posts.list)와 글 읽기(posts.read)로 나뉜다.
+    분리 축 list × read × actor 는 sub_flow `list_read_split` 에 적는다 — 이 매니페스트의 기존 `case` 마킹을 깨지 않으려고
+    최상위 축으로 곱하지 않았다(지문은 축 전체 정확 일치라 기존 시험의 마킹을 모두 고쳐야 한다). 축 전개(진리표)는
+    board-list-read-split.yaml(actor×list×read×access)이 재고, 여기서는 그 효과를 이 게이트의 하위 흐름으로 묶는다.
+    목록만 있는 비회원의 실제 화면(행에 미리보기·썸네일 없음, 제목 클릭 → 로그인 안내 → 로그인 화면)은 `case` 의 두 값으로
+    Playwright 가 잰다. 막힌 게시판에서 볼 수 있는 게시판으로 화면 안 이동할 때 앞 거부 문구가 남지 않는지도 `case` 한 값으로 잰다.
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/User/UserBoardReadPermissionGateTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Permission/ListReadSplitExposureTest.php
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/user/board-list-read-split.spec.ts
 
 axes:
   case:
@@ -16,6 +24,25 @@ axes:
     - post_actions_without_posts_read
     - comment_actions_without_comments_read
     - admin_link_without_boards_read
+    - list_only_guest_list_screen
+    - list_only_guest_title_click
+    - member_denied_to_open_board_spa
+
+sub_flows:
+  - id: list_read_split
+    description: |
+      목록 보기·글 읽기 분리 진리표 — list [granted, denied] × read [granted, denied] × actor [guest, member].
+      비회원 둘 다 없음은 1.3.2 과 같은 401(위 case 들이 잰다). 목록만: 목록 200·본문 필드 빈 값·상세 401(비회원)/403(회원,
+      list_only true). 읽기만: 목록 401/403·상세 200. 댓글 목록·첨부 내려받기는 글 읽기가 있어야 한다(결함 ①②).
+    axes:
+      list: [granted, denied]
+      read: [granted, denied]
+      actor: [guest, member]
+    effects:
+      - list_only_hides_body_fields
+      - read_only_cannot_list
+      - read_denied_message_with_list_only
+      - comments_and_attachments_need_read
 
 effects:
   - comments_not_exposed_without_read
@@ -23,3 +50,6 @@ effects:
   - post_actions_require_posts_read
   - comment_actions_require_comments_read
   - admin_link_requires_admin_screen_permission
+  - guest_list_only_row_has_no_preview_or_thumbnail
+  - guest_list_only_title_click_prompts_login
+  - denied_notice_cleared_on_board_switch

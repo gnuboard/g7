@@ -118,7 +118,7 @@
                   <refetch-data-source dataSourceId="templates"/>
                   <!-- GitHub 최신 판 조회에 실패한 확장(응답 failures)은 「최신」이 아니라 「확인하지 못함」이다 — 실패가 있으면
                        「모두 최신」을 띄우지 않고 경고로 개수·식별자·첫 사유를 알린다. 새 판을 찾았으면 그 성공 문구는 함께 띄운다. -->
-                  <toast if="{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}" type="success" message="{{response.data?.updated_count > 0 ? '$t:admin.templates.check_updates_success|count=' + response.data.updated_count : '$t:admin.templates.check_updates_no_updates'}}"/>
+                  <toast if="{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}" type="success" message="{{response.data?.updated_count > 0 ? $t('admin.templates.check_updates_success', { count: response.data.updated_count }) : '$t:admin.templates.check_updates_no_updates'}}"/>
                   <toast if="{{(response.data?.failures ?? []).length !== 0}}" type="warning" message="$t:extensions.alerts.check_updates_github_failed|count={{(response.data?.failures ?? []).length}}|names={{(response.data?.failures ?? []).map(f =&gt; f.identifier).join(', ')}}|reason={{response.data?.failures?.[0]?.reason ?? ''}}"/>
                 </success>
                 <fail>
@@ -168,7 +168,7 @@
             <div>
               <div data-each="banner_item in {{auto_deactivated_banner?.data?.items?.templates ?? []}}" class="flex-between gap-2 text-warning-soft">
                 <span class="font-mono">{{banner_item.identifier}} — $t:defer:extensions.banner.item_required|required={{banner_item.incompatible_required_version ?? ''}}</span>
-                <button type="button" class="text-warning-soft hover:underline" aria-label="$t:extensions.banner.dismiss">
+                <button type="button" class="inline-flex items-center h-5 text-warning-soft hover:underline" aria-label="$t:extensions.banner.dismiss">
                   <on type="click">
                     <!-- 배너에서 이 줄만 지운다(템플릿은 비활성 상태 그대로다). -->
                     <api-call :auth_required="true" target="/api/admin/extensions/template/{{banner_item.identifier}}/dismiss" method="POST">
@@ -213,9 +213,10 @@
               </div>
               <p class="text-xs text-info-soft mt-2">$t:extensions.unplaced_bundled.command_label</p>
               <code data-ref="unplaced_bundled_notice_command" class="block mt-1 px-2 py-1 rounded font-mono text-xs break-all select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200">{{unplaced_bundled_notice?.data?.commands?.templates ?? ''}}</code>
+              <p data-ref="unplaced_bundled_notice_php_note" data-if="{{!!unplaced_bundled_notice?.data?.php_note}}" class="text-xs text-info-soft mt-1">{{unplaced_bundled_notice?.data?.php_note ?? ''}}</p>
             </div>
           </div>
-          <button data-ref="unplaced_bundled_notice_dismiss" type="button" class="shrink-0 text-info-soft hover:underline" aria-label="$t:extensions.unplaced_bundled.dismiss">
+          <button data-ref="unplaced_bundled_notice_dismiss" type="button" class="inline-flex items-center h-5 shrink-0 text-info-soft hover:underline" aria-label="$t:extensions.unplaced_bundled.dismiss">
             <on type="click">
               <!-- 이 관리자에게서만 템플릿 안내를 닫는다(번들 자체는 그대로 미배치다).
                    성공하면 안내 소스만 다시 받아 블록이 사라졌는지 확인한다. -->

@@ -87,7 +87,10 @@ class FileServingHelperSourceContractTest extends TestCase
     // (파일별 집계에서 한쪽에만 있는 서빙 메서드는 이것 하나다).
     // 48 → 49: 웹서버 파일 위임 2단계 프로브(`SettingsController::fileDelegationProbe()`)가 들어왔다 —
     // 코어 헬퍼 `fileResponse()` 를 지난다.
-    private const MIN_FILE_SERVING_METHODS = 49;
+    // 49 → 50: 쇼핑몰 기획전 공개 이미지 서빙(`ExhibitionImageController::download()`)이 들어왔다 —
+    // `streamedFileResponseFromMeta()` 를 지난다. 같은 기획전의 공개 스타일 파일(`ExhibitionController::stylesheet()`)은
+    // 문자열 자산이라 `inlineContentResponse()` 로 내고, 그 통로는 이 모집단의 서빙 신호에 걸리지 않는다(실측).
+    private const MIN_FILE_SERVING_METHODS = 50;
 
     /**
      * 컨트롤러 소스 파일 전수 (코어 + 번들 확장).

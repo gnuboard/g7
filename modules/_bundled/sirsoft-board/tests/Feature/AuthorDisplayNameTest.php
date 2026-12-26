@@ -628,8 +628,9 @@ class AuthorDisplayNameTest extends BoardTestCase
 
         $this->updateBoardSettings(['display_name_setting' => ['mode' => 'fixed', 'kind' => 'nickname']]);
 
-        $bySlug = array_column($service->getBoardRecentPosts($this->board->slug, 5), 'author_name', 'id');
-        $this->assertSame('길동이', $bySlug[$postId] ?? null);
+        // 슬러그 경로(getBoardRecentPosts)는 1.3.3 에서 지웠다 — 설정을 바꾼 뒤 같은 ID 경로로 다시 본다
+        $after = array_column($service->getBoardRecentPostsById($this->board->id, 5, $this->board->fresh()), 'author_name', 'id');
+        $this->assertSame('길동이', $after[$postId] ?? null);
     }
 
     // ==========================================

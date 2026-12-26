@@ -150,7 +150,7 @@ HTTP/1.1 200
                 {
                     "connection": "database",
                     "queues": "default,notifications",
-                    "command": "php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600"
+                    "command": "php artisan queue:work database --queue=default,notifications --sleep=3 --tries=3 --max-time=3600 --memory=512"
                 }
             ],
             "placement": {

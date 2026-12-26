@@ -98,7 +98,7 @@ class UnplacedBundledNoticeTest extends TestCase
             ->assertJsonPath('data.items.modules.0.identifier', 'g7test-unplaced_mod')
             ->assertJsonPath('data.items.templates.0.identifier', 'g7test-unplaced_tpl')
             ->assertJsonPath('data.items.language_packs.0.identifier', 'g7-plugin-g7test-unplaced_probe-ja')
-            ->assertJsonPath('data.commands.plugins', 'php artisan core:bundled-sources place g7test-unplaced_probe')
+            ->assertJsonPath('data.commands.plugins', PHP_BINARY.' artisan core:bundled-sources place g7test-unplaced_probe')
             ->assertJsonCount(1, 'data.items.plugins');
         $this->assertNotNull($response->json('data.hash'));
     }

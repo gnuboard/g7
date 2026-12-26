@@ -54,7 +54,7 @@
               <!-- audit:allow layout-list-context-navigate-merge-query 주문 항목 → 상품 상세 이동 — 주문 목록과 다른 클러스터(상품)로 나가는 이동이다. -->
               <navigate/>
             </on>
-            <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$localized(item.product_name)}}" class="w-full h-full object-cover"/>
+            <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$localized(item.product_name)}}" class="w-full h-full object-cover"/>
             <div data-if="{{!item.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
               <icon name="image" size="lg" class="text-muted"/>
             </div>
@@ -66,7 +66,7 @@
               <!-- audit:allow layout-list-context-navigate-merge-query 주문 항목 → 상품 상세 이동 — 주문 목록과 다른 클러스터(상품)로 나가는 이동이다. -->
               <navigate path="{{_global.shopBase}}/products/{{item.product_snapshot?.product_code ?? item.product_id}}"/>
             </on>
-            <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$localized(item.product_name)}}" class="w-full h-full object-cover"/>
+            <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$localized(item.product_name)}}" class="w-full h-full object-cover"/>
             <div data-if="{{!item.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
               <icon name="image" size="lg" class="text-muted"/>
             </div>
@@ -79,7 +79,7 @@
                 <!-- audit:allow layout-list-context-navigate-merge-query 주문 항목 → 상품 상세 이동 — 주문 목록과 다른 클러스터(상품)로 나가는 이동이다. -->
                 <navigate/>
               </on>
-              {{$localized(item.product_name)}}
+              {{raw:$localized(item.product_name)}}
             </a>
             <!-- 비회원 갈래는 단추로 둔다 — 비회원 조회 토큰은 탭에 묶여 새 탭에 실리지 않는다 -->
             <button type="button" data-if="{{_local.isGuest}}" class="justify-start text-left text-base font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1 cursor-pointer">
@@ -88,14 +88,14 @@
                 <!-- audit:allow layout-list-context-navigate-merge-query 주문 항목 → 상품 상세 이동 — 주문 목록과 다른 클러스터(상품)로 나가는 이동이다. -->
                 <navigate path="{{_global.shopBase}}/products/{{item.product_snapshot?.product_code ?? item.product_id}}"/>
               </on>
-              {{$localized(item.product_name)}}
+              {{raw:$localized(item.product_name)}}
             </button>
-            <p data-if="{{item.option_snapshot?.option_name}}" class="text-sm text-muted mt-1">{{$localized(item.option_snapshot?.option_name)}}</p>
+            <p data-if="{{item.option_snapshot?.option_name}}" class="wrap-anywhere text-sm text-muted mt-1">{{raw:$localized(item.option_snapshot?.option_name)}}</p>
             <!-- 품목 과세 종류 — 면세·영세만 표시하고 과세는 표시하지 않는다(주문 시점 확정값) -->
             <span data-if="{{item.tax_status === 'tax_free' || item.tax_status === 'zero_rated'}}" class="inline-flex items-center mt-1 px-2 py-0.5 rounded-full text-xs font-medium {{item.tax_status === 'zero_rated' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}}">{{item.tax_status_label}}</span>
             <!-- 선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래) -->
             <div data-if="{{item.additional_options?.length > 0}}" class="mt-0.5 space-y-0.5">
-              <p data-each="addOpt in {{item.additional_options ?? []}}" class="text-xs text-muted">{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
+              <p data-each="addOpt in {{item.additional_options ?? []}}" class="text-xs text-muted wrap-anywhere">{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}</p>
             </div>
             <p class="text-sm text-muted mt-0.5">{{item.unit_price_formatted ?? ''}} × {{item.quantity ?? 0}}$t:common.count_suffix</p>
             <!-- 모바일: 상태 뱃지 + 배송정보 (인라인) -->
@@ -105,10 +105,12 @@
               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium {{item.option_status_variant === 'success' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : item.option_status_variant === 'danger' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : item.option_status_variant === 'warning' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : item.option_status_variant === 'secondary' ? 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}}">
                 <icon data-if="{{!!item.option_status_icon}}" name="{{item.option_status_icon ?? ''}}" class="text-xs"/>
                 <span>{{item.option_status_label ?? ''}}</span>
+                <!-- 자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품 -->
+                <span data-if="{{item.option_status === 'confirmed' &amp;&amp; item.confirm_source === 'auto'}}" data-testid="order-item-auto-confirmed">· $t:mypage.order_detail.auto_confirmed</span>
               </span>
               <!-- 배송사 + 운송장 (모바일) -->
-              <a data-if="{{!!item.carrier_name &amp;&amp; !!item.tracking_url}}" href="{{item.tracking_url}}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all">{{item.carrier_name}} {{item.tracking_number ?? ''}}</a>
-              <span data-if="{{!!item.carrier_name &amp;&amp; !item.tracking_url}}" class="text-xs text-muted">{{item.carrier_name}} {{item.tracking_number ?? ''}}</span>
+              <a data-if="{{!!item.carrier_name &amp;&amp; !!item.tracking_url}}" href="{{item.tracking_url}}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all">{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}</a>
+              <span data-if="{{!!item.carrier_name &amp;&amp; !item.tracking_url}}" class="text-xs text-muted">{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}</span>
             </div>
             <!-- 모바일: 구매확정/리뷰 버튼 -->
             <div data-if="{{true}}" class="flex gap-2 mt-2">
@@ -126,6 +128,8 @@
                         <field name="thumbnail_url" value="{{item.thumbnail_url ?? ''}}"/>
                         <field name="subtotal_earned_points_amount" value="{{item.subtotal_earned_points_amount ?? 0}}"/>
                         <field name="subtotal_earned_points_amount_formatted" value="{{item.subtotal_earned_points_amount_formatted ?? ''}}"/>
+                        <field name="remaining_earn_points_amount" value="{{item.remaining_earn_points_amount ?? null}}"/>
+                        <field name="remaining_earn_points_amount_formatted" value="{{item.remaining_earn_points_amount_formatted ?? null}}"/>
                       </field>
                     </set-state>
                     <open-modal target="modal_confirm_purchase"/>
@@ -163,12 +167,32 @@
                 <span>$t:mypage.order_detail.review_deadline_passed</span>
               </span>
             </div>
+            <!-- 판매가 할인 내역 — 이 상품에 붙은 타임세일·기획전·등급 할인 줄. 처음 접힘, [할인 내역 N] 으로 편다. 규칙 이름은 주문 때 굳은 값이다 -->
+            <div data-if="{{(item.sale_discounts ?? []).length > 0}}" data-ref="order_item_sale_discounts_{{item.id}}" class="mt-1.5">
+              <button type="button" aria-expanded="{{!!(_local.saleDetailOpen ?? {})[item.id]}}" class="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 cursor-pointer">
+                <on type="click">
+                  <!-- 이 상품의 할인 내역을 접었다 편다 -->
+                  <set-state target="local" saleDetailOpen="{{({ ...(_local.saleDetailOpen ?? {}), [item.id]: !(_local.saleDetailOpen ?? {})[item.id] })}}"/>
+                </on>
+                <icon name="tag" size="xs"/>
+                <span>$t:mypage.order_detail.sale_discount_detail|count={{(item.sale_discounts ?? []).length}}|amount={{item.sale_discount_amount_formatted ?? ''}}</span>
+                <icon name="{{(_local.saleDetailOpen ?? {})[item.id] ? 'chevron-up' : 'chevron-down'}}" size="xs"/>
+              </button>
+              <ul data-if="{{!!(_local.saleDetailOpen ?? {})[item.id]}}" class="ml-4 mt-1 space-y-0.5">
+                <!-- 규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다 -->
+                <li class="text-xs text-muted">$t:mypage.order_detail.sale_discount_order_time_basis</li>
+                <li data-each="saleLine in {{item.sale_discounts ?? []}}" class="flex items-start gap-1.5 text-xs text-muted">
+                  <grade-emblem data-type="composite" data-if="{{!!saleLine.grade_badge}}" name="{{raw:saleLine.grade_badge?.name}}" color="{{saleLine.grade_badge?.badge_color}}" iconSpec="{{saleLine.grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                  <span class="min-w-0 leading-5 wrap-anywhere">{{saleLine.kind === 'grade' &amp;&amp; saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{raw:saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' &amp;&amp; saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}</span>
+                </li>
+              </ul>
+            </div>
             <!-- 적용 프로모션 목록 (쿠폰/할인코드) -->
             <div data-if="{{(item.subtotal_discount_amount_value ?? 0) > 0}}" class="mt-1.5 space-y-1">
-              <!-- 적용 쿠폰 목록 -->
-              <div data-if="{{(item.promotions_applied_snapshot?.coupons ?? []).length > 0}}" data-each="coupon in {{item.promotions_applied_snapshot?.coupons ?? []}}" class="flex items-center gap-1.5">
-                <icon name="ticket" class="text-red-500 dark:text-red-400" size="xs"/>
-                <span class="text-xs text-red-600 dark:text-red-400">{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}</span>
+              <!-- 적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다 -->
+              <div data-if="{{(item.applied_coupons ?? []).length > 0}}" data-each="coupon in {{item.applied_coupons ?? []}}" class="flex items-center gap-1.5">
+                <icon name="{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs text-teal-600 dark:text-teal-400')}}"/>
+                <span class="text-xs text-red-600 dark:text-red-400">{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}</span>
               </div>
               <!-- 적용 할인코드 목록 -->
               <div data-if="{{(item.promotions_applied_snapshot?.discount_codes ?? []).length > 0}}" data-each="discountCode in {{item.promotions_applied_snapshot?.discount_codes ?? []}}" class="flex items-center gap-1.5">
@@ -184,7 +208,7 @@
             <!-- 적용 배송정책 — 「그 상품만 샀을 때 배송비」는 부분취소·재활성 재계산 때 남은 수량 기준으로 갱신된다. 취소된 행은 남은 행과 같은 상품 옵션을 공유해 그 갱신된 배송비가 붙으므로(이미 취소한 상품에 「2,500원」), 취소 행에서는 줄을 세우지 않는다. -->
             <div data-if="{{item.option_status !== 'cancelled' &amp;&amp; (order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)}}" class="mt-1.5 flex items-center gap-1.5">
               <icon name="truck" class="text-gray-500 dark:text-gray-500" size="xs"/>
-              <span class="text-xs text-muted">{{(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}</span>
+              <span class="text-xs text-muted">{{raw:(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}</span>
               <span class="text-xs text-muted">/</span>
               <!-- 배송비가 있을 때 -->
               <span data-if="{{((order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.standalone_shipping_amount ?? 0) > 0}}" class="text-xs text-muted">{{(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.standalone_shipping_amount_formatted ?? ''}}</span>
@@ -220,12 +244,14 @@
               <responsive on="desktop" data-if="{{true}}"/>
               <icon data-if="{{!!item.option_status_icon}}" name="{{item.option_status_icon ?? ''}}" class="text-xs"/>
               <span>{{item.option_status_label ?? ''}}</span>
+              <!-- 자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품 -->
+              <span data-if="{{item.option_status === 'confirmed' &amp;&amp; item.confirm_source === 'auto'}}" data-testid="order-item-auto-confirmed">· $t:mypage.order_detail.auto_confirmed</span>
             </span>
             <!-- 배송사 + 운송장번호 (PC만 표시) -->
             <div data-if="{{false}}" class="flex items-center gap-1 text-xs text-muted">
               <responsive on="desktop" data-if="{{!!item.carrier_name}}"/>
               <icon name="truck" size="xs"/>
-              <span>{{item.carrier_name}}</span>
+              <span>{{raw:item.carrier_name}}</span>
               <a data-if="{{!!item.tracking_number &amp;&amp; !!item.tracking_url}}" href="{{item.tracking_url}}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline break-all">{{item.tracking_number}}</a>
               <span data-if="{{!!item.tracking_number &amp;&amp; !item.tracking_url}}" class="text-blue-600 dark:text-blue-400">{{item.tracking_number}}</span>
             </div>
@@ -243,6 +269,8 @@
                       <field name="thumbnail_url" value="{{item.thumbnail_url ?? ''}}"/>
                       <field name="subtotal_earned_points_amount" value="{{item.subtotal_earned_points_amount ?? 0}}"/>
                       <field name="subtotal_earned_points_amount_formatted" value="{{item.subtotal_earned_points_amount_formatted ?? ''}}"/>
+                      <field name="remaining_earn_points_amount" value="{{item.remaining_earn_points_amount ?? null}}"/>
+                      <field name="remaining_earn_points_amount_formatted" value="{{item.remaining_earn_points_amount_formatted ?? null}}"/>
                     </field>
                   </set-state>
                   <open-modal target="modal_confirm_purchase"/>

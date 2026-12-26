@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
@@ -180,6 +181,48 @@ interface OrderOptionRepositoryInterface
     public function getIdsByOrderId(int $orderId): array;
 
     /**
+     * 여러 주문의 주문옵션 행을 한 번에 조회합니다 (주문 목록의 합계 적립 계산용).
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @return Collection<int, OrderOption> 주문옵션 행 (빈 목록이면 빈 컬렉션)
+     */
+    public function getByOrderIds(array $orderIds): Collection;
+
+    /**
+     * 주문상품 한 행을 배타 잠금합니다. (트랜잭션 안에서만 뜻이 있다)
+     *
+     * @param  int  $id  주문상품 ID
+     * @return OrderOption|null 잠근 행의 최신 값 (없으면 null)
+     */
+    public function lockById(int $id): ?OrderOption;
+
+    /**
+     * 한 주문의 상품 행 전부를 잠그며 최신 값으로 읽습니다.
+     *
+     * 이미 열린 트랜잭션 안에서는 일반 조회가 트랜잭션을 연 시점의 값을 돌려주므로, 잠근 뒤의 판단에는 이 조회를 쓴다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return Collection<int, OrderOption> 상품 행 (ID 오름차순)
+     */
+    public function getByOrderIdForUpdate(int $orderId): Collection;
+
+    /**
+     * 주문에 아직 살아 있는(취소·반품완료·교환완료가 아닌) 주문상품 행이 있는지 봅니다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return bool 살아 있는 행이 하나라도 있으면 true
+     */
+    public function hasLiveOptions(int $orderId): bool;
+
+    /**
+     * 주문에서 취소 상태인 주문상품 행 ID 를 가져옵니다.
+     *
+     * @param  int  $orderId  주문 ID
+     * @return array<int, int> 주문옵션 ID 목록
+     */
+    public function getCancelledIdsByOrderId(int $orderId): array;
+
+    /**
      * 주문에 딸린 주문 옵션 행의 칸을 모델 이벤트·수정 시각 갱신 없이 덮어씁니다. (개인정보 보유기간 처리)
      *
      * 파기는 행의 변경이 아니라서 수정 시각을 건드리지 않는다. 무엇을 지울지는 호출한 서비스가 정한다.
@@ -199,4 +242,40 @@ interface OrderOptionRepositoryInterface
      * @return int 삭제된 행 수
      */
     public function deleteByOrderId(int $orderId): int;
+
+    /**
+     * 자동 구매확정(또는 예고) 대상 후보 주문상품을 조회합니다.
+     *
+     * 배송완료 상태이고 기산 시각(주문상품 → 배송 행의 마지막 delivered_at)이 기준 시각 이전이며 주문이 취소·환불 계열이 아닌 행.
+     * 열린 클레임 수량은 호출자가 `ClaimQuantityGuard` 로 거른다. 결과 행에 `auto_confirm_basis_at`(기산 시각)이 실린다.
+     *
+     * @param  CarbonImmutable  $dueBefore  기산 시각 상한 (지금 − N×24시간)
+     * @param  int  $limit  최대 행 수
+     * @param  bool  $onlyUnnotified  예고를 보내지 않은 행만
+     * @param  OrderOption|null  $after  이 행 다음부터 (주문 ID·행 ID 순 이어 읽기, null 이면 처음부터)
+     * @param  CarbonImmutable|null  $dueAfter  기산 시각 하한 (이 시각보다 뒤, null 이면 제한 없음)
+     * @return Collection<int, OrderOption> 후보 (주문 로드, 주문 ID·행 ID 순)
+     */
+    public function findAutoConfirmCandidates(CarbonImmutable $dueBefore, int $limit, bool $onlyUnnotified = false, ?OrderOption $after = null, ?CarbonImmutable $dueAfter = null): Collection;
+
+    /**
+     * 자동 구매확정 예고를 보낸 시각을 기록합니다.
+     *
+     * @param  array<int, int>  $optionIds  주문상품 ID
+     * @return int 갱신 행 수
+     */
+    public function markAutoConfirmNotified(array $optionIds): int;
+
+    /**
+     * 지정한 주문상품 행의 상태만 옮깁니다.
+     *
+     * 주문 단위 배송완료·구매확정 동기화에서 상품 단위 전이 규칙으로 갈 수 없는 행을 종전 raw 동기화와 같게
+     * 옮길 때 쓴다. 취소·클레임 등 동기화 제외 상태의 행은 건드리지 않는다. 시각은 비어 있을 때만 채우고,
+     * 이미 확정된 행의 확정 주체는 덮지 않는다.
+     *
+     * @param  array<int, int>  $optionIds  주문상품 ID 배열
+     * @param  string  $status  변경할 상태값
+     * @return int 변경된 옵션 개수
+     */
+    public function bulkSyncStatusByIds(array $optionIds, string $status): int;
 }

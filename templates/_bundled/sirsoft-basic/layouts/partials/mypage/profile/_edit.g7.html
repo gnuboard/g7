@@ -23,7 +23,7 @@
       <p class="text-sm text-red-800 dark:text-red-200">$t:mypage.profile.status_blocked_notice</p>
     </div>
     <div data-if="{{user.data?.status === 'withdrawn'}}" class="flex items-center gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-      <icon name="circle-xmark" size="lg" class="text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
+      <icon name="circle-xmark" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"/>
       <div class="flex flex-col gap-1">
         <p class="text-sm text-yellow-800 dark:text-yellow-200">$t:mypage.profile.status_withdrawn_notice</p>
         <p data-if="{{user.data?.withdrawn_at}}" class="text-xs text-yellow-700 dark:text-yellow-300">$t:mypage.profile.withdrawn_at: {{user.data?.withdrawn_at}}</p>
@@ -60,7 +60,7 @@
     <!-- 어느 칸에도 속하지 않는 오류만 모으는 상자 — 칸에 속한 오류는 그 칸 아래에 뜬다. 가르는 계산은 화면의 computed profileOrphanErrors. -->
     <div data-if="{{($computed.profileOrphanErrors ?? []).length > 0}}" data-ref="profile_orphan_errors" class="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
       <div class="flex items-start gap-3">
-        <icon name="circle-exclamation" size="lg" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+        <icon name="circle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
         <div class="flex-1">
           <h4 class="text-sm font-semibold text-red-800 dark:text-red-200 mb-2">$t:common.validation_error_title</h4>
           <ul class="list-disc list-inside space-y-1 text-sm text-red-700 dark:text-red-300">
@@ -104,7 +104,7 @@
                용량 상한은 사이트 설정(avatar_max_size_kb)을 서버와 같이 보고, 올릴 권한이 없으면(can_upload_avatar false) 지우기 단추만 보인다. -->
           <div data-ref="profile_edit_avatar" class="flex items-center gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
             <responsive on="portable" class-merge="flex-col gap-3"/>
-            <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true" maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}" canUpload="{{user.data?.can_upload_avatar !== false}}">
+            <avatar-uploader data-type="composite" src="{{user.data?.avatar}}" fallbackText="{{raw:user.data?.name?.charAt(0) ?? 'U'}}" size="xl" :showDeleteButton="true" :confirmDelete="true" maxSizeKb="{{_global.settings?.member?.avatar_max_size_kb ?? 2048}}" canUpload="{{user.data?.can_upload_avatar !== false}}">
               <responsive on="portable" size="lg"/>
               <prop name="uploadSuccessActions">
                 <item>
@@ -163,7 +163,7 @@
           <div class="space-y-1">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">$t:mypage.profile.email</label>
             <div class="relative">
-              <input type="email" aria-label="$t:mypage.profile.email" value="{{user.data?.email}}" :readOnly="true" class="w-full px-4 py-2.5 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-muted cursor-not-allowed"/>
+              <input type="email" aria-label="$t:mypage.profile.email" value="{{raw:user.data?.email}}" :readOnly="true" class="w-full px-4 py-2.5 pr-10 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-muted cursor-not-allowed"/>
               <div class="absolute right-3 top-1/2 transform -translate-y-1/2">
                 <icon name="lock" size="sm" class="text-gray-500 dark:text-gray-500"/>
               </div>
@@ -181,7 +181,7 @@
                고른 종류가 닉네임이 필요한 종류면 닉네임을 입력해야 한다고 알린다(비워 두면 서버가 닉네임 칸 아래에 오류를 준다). -->
           <div data-if="{{profileFields?.data?.display_name?.can_choose === true}}" data-ref="profile_display_name_field" class="space-y-1">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">$t:member.display_name.label</label>
-            <select data-ref="profile_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{(profileFields?.data?.display_name?.options ?? []).some(function(o) { return o.value === _local.profileEditForm?.display_name_kind; }) ? _local.profileEditForm?.display_name_kind : ''}}" disabled="{{_local.isSavingProfile}}" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{[{ value: '', label: $t('member.display_name.option_default', { label: profileFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((profileFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
+            <select data-ref="profile_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{(profileFields?.data?.display_name?.options ?? []).some(function(o) { return o.value === _local.profileEditForm?.display_name_kind; }) ? _local.profileEditForm?.display_name_kind : ''}}" disabled="{{_local.isSavingProfile}}" class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{raw:[{ value: '', label: $t('member.display_name.option_default', { label: profileFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((profileFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
               <on type="change">
                 <!-- 고른 종류를 폼 상태에 담고, 폼에 입력해 둔 이름과 닉네임으로 종류별 미리보기 이름을 서버에서 다시 받아 둔다. -->
                 <sequence>
@@ -195,7 +195,7 @@
               </on>
             </select>
             <p data-ref="profile_display_name_unavailable" data-if="{{profileFields?.data?.display_name?.value_unavailable === true &amp;&amp; !(profileFields?.data?.display_name?.options ?? []).some(function(o) { return o.value === _local.profileEditForm?.display_name_kind; })}}" role="status" class="text-xs text-yellow-700 dark:text-yellow-400 break-words">{{$t('member.display_name.reselect', { kind: profileFields?.data?.display_name?.unavailable_kind?.label ?? '', fallback: profileFields?.data?.display_name?.default_kind_label ?? '' })}}</p>
-            <p data-ref="profile_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="text-xs text-muted break-words">{{$t('member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
+            <p data-ref="profile_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="text-xs text-muted break-words">{{raw:$t('member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
             <p data-ref="profile_display_name_nickname_required" data-if="{{$computed.displayNameSelected?.requires_nickname === true}}" class="text-xs text-muted break-words">$t:member.display_name.requires_nickname</p>
             <span data-if="{{_local.profileErrors?.display_name_kind}}" data-ref="profile_display_name_error" class="text-red-600 dark:text-red-400 text-xs">{{_local.profileErrors?.display_name_kind?.[0] ?? ''}}</span>
           </div>

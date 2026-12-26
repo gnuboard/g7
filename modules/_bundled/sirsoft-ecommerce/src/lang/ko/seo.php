@@ -16,5 +16,7 @@ return [
         'product_price' => '판매가',
         'category_image' => '카테고리 대표 이미지',
         'category_name' => '카테고리 이름',
+        'exhibition_banner' => '기획전 배너 (PC)',
+        'exhibition_title' => '기획전 제목',
     ],
 ];

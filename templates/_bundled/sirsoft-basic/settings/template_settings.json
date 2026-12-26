@@ -109,9 +109,13 @@
     "slots": {
         "content": [
             {
+                "comment": "저장·되돌리기가 끝나고 설정을 다시 받을 때까지 화면을 잠근다(inert) — 다시 받은 값이 폼을 덮어, 그사이 고친 칸이 소리 없이 사라지지 않게 한다",
                 "id": "template_settings_content",
                 "type": "basic",
                 "name": "Div",
+                "props": {
+                    "inert": "{{_local.isSaving === true || _local.isResetting === true}}"
+                },
                 "children": [
                     {
                         "id": "template_settings_screen",

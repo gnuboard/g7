@@ -5,6 +5,7 @@ namespace Tests\Feature\Console\Commands\Extension;
 use App\Console\Helpers\ArtisanCommandRunner;
 use App\Extension\Settings\SettingsSyncSummary;
 use App\Models\Template;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -198,7 +199,7 @@ class StageApplyToLiveCommandTest extends TestCase
         $direction = strpos($output, __('common.console.stage_apply.direction'));
         $this->assertNotFalse($direction);
         $this->assertStringContainsString(__('common.console.stage_apply.not_copy'), $output);
-        $this->assertStringContainsString(__('common.console.stage_apply.core_first'), $output);
+        $this->assertStringContainsString(__('common.console.stage_apply.core_first', ['command' => PhpBinaryResolver::artisanCommand('core:update')]), $output);
         $this->assertLessThan(strpos($output, __('common.console.stage_apply.done')), $direction, '방향 안내는 결과보다 먼저');
     }
 
@@ -267,7 +268,7 @@ class StageApplyToLiveCommandTest extends TestCase
         [$code, $output] = $this->runApply(['--yes' => true]);
 
         $this->assertSame(1, $code);
-        $this->assertStringContainsString(__('common.console.stage_apply.cleanup_failed_hint'), $output);
+        $this->assertStringContainsString(__('common.console.stage_apply.cleanup_failed_hint', ['command' => PhpBinaryResolver::artisanCommand('extension:apply-deferred-cleanup')]), $output);
     }
 
     /**
@@ -288,7 +289,7 @@ class StageApplyToLiveCommandTest extends TestCase
 
         $this->assertSame(1, $code);
         $this->assertSame([], $runner->calls);
-        $this->assertStringContainsString(__('common.console.stage_apply.confirm_hint'), $output);
+        $this->assertStringContainsString(__('common.console.stage_apply.confirm_hint', ['command' => PhpBinaryResolver::artisanCommand('stage:apply-to-live --yes')]), $output);
     }
 
     /**

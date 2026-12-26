@@ -8,7 +8,8 @@
  *
  * 상품 목록 머리의 새로고침 버튼은 이름에 더해 **눌러도 아무 일이 없었다**(처리기 없음) — 목록을 다시 부르게 한다.
  *
- * 예시 값만 박힌 골격 화면(개인결제·입금·결제 실패·엑셀 내려받기·할인코드)은 배선 때 함께 다루므로 여기서 제외한다.
+ * 예시 값만 박힌 골격 화면(입금·결제 실패·엑셀 내려받기·할인코드)은 배선 때 함께 다루므로 여기서 제외한다.
+ * 개인결제 세 화면은 배선을 마쳐 모집단에 넣었다.
  *
  * @vitest-environment node
  */
@@ -22,6 +23,34 @@ const LAYOUTS = resolve(__dirname, '../../../layouts/admin');
 const FILES = [
     'admin_ecommerce_product_list',
     'admin_ecommerce_promotion_coupon_form',
+    'admin_ecommerce_personal_payment',
+    'admin_ecommerce_personal_payment_create',
+    'admin_ecommerce_personal_payment_detail',
+    'partials/admin_ecommerce_personal_payment/_modal_bulk_confirm',
+    'partials/admin_ecommerce_personal_payment/_modal_bulk_result',
+    'partials/admin_ecommerce_personal_payment/_modal_preset_delete_confirm',
+    'partials/admin_ecommerce_personal_payment/_modal_preset_edit',
+    'partials/admin_ecommerce_personal_payment/_modal_preset_manage',
+    'partials/admin_ecommerce_personal_payment/_modal_preset_save',
+    'partials/admin_ecommerce_personal_payment/_modal_row_action',
+    'partials/admin_ecommerce_personal_payment/_partial_bulk_action_section',
+    'partials/admin_ecommerce_personal_payment/_partial_datagrid',
+    'partials/admin_ecommerce_personal_payment/_partial_filter_section',
+    'partials/admin_ecommerce_personal_payment_create/_modal_leave_confirm',
+    'partials/admin_ecommerce_personal_payment_create/_modal_order_search',
+    'partials/admin_ecommerce_personal_payment_detail/_modal_cash_receipt',
+    'partials/admin_ecommerce_personal_payment_detail/_modal_confirm_deposit',
+    'partials/admin_ecommerce_personal_payment_detail/_modal_refund',
+    'partials/admin_ecommerce_personal_payment_detail/_modal_send',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_activity_log',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_basic_info',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_cash_receipt',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_link',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_memo',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_mileage',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_payment_info',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_recipient',
+    'partials/admin_ecommerce_personal_payment_detail/_partial_refunds',
     'partials/admin_ecommerce_product_form/_partial_basic_info',
     'partials/admin_ecommerce_product_form/_partial_product_options',
     'partials/admin_ecommerce_product_list/_modal_preset_manage',

@@ -52,7 +52,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myPostsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -106,7 +106,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "flex-1 flex gap-2"
+                        "className": "flex-1 min-w-0 flex gap-2"
                     },
                     "children": [
                         {
@@ -184,7 +184,7 @@
                             "props": {
                                 "type": "text",
                                 "placeholder": "$t:mypage.board_activities.search_placeholder",
-                                "value": "{{_global.myPostsSearch ?? ''}}",
+                                "value": "{{raw:_global.myPostsSearch ?? ''}}",
                                 "className": "flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                             }
                         },
@@ -296,7 +296,7 @@
                             "props": {
                                 "className": "font-medium"
                             },
-                            "text": "\"{{myPosts?.data?.query?.search}}\""
+                            "text": "\"{{raw:myPosts?.data?.query?.search}}\""
                         },
                         {
                             "type": "basic",
@@ -402,7 +402,7 @@
                                                     "props": {
                                                         "className": "inline-block px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded flex-shrink-0 truncate max-w-32"
                                                     },
-                                                    "text": "{{post.board_name}}"
+                                                    "text": "{{raw:post.board_name}}"
                                                 },
                                                 {
                                                     "comment": "제목",
@@ -411,7 +411,7 @@
                                                     "props": {
                                                         "className": "text-base font-medium text-gray-900 dark:text-white truncate"
                                                     },
-                                                    "text": "{{post.title}}"
+                                                    "text": "{{raw:post.title}}"
                                                 },
                                                 {
                                                     "comment": "확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다",
@@ -460,7 +460,7 @@
                                     "props": {
                                         "className": "mt-2 text-sm text-gray-600 dark:text-gray-300 line-clamp-2 break-words"
                                     },
-                                    "text": "{{post.content_plain}}"
+                                    "text": "{{raw:post.content_plain}}"
                                 },
                                 {
                                     "comment": "하단: 조회수 + 댓글수",

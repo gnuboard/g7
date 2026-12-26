@@ -1,0 +1,18 @@
+feature: KG이니시스 결제 콜백 직렬화 락
+
+description: |
+  같은 주문의 콜백이 겹치면 이중 승인과 잘못된 망취소로 번질 수 있어 주문 단위 락으로 직렬화한다.
+  락은 승인·망취소·취소 API 가 모두 제한 시간까지 걸려도 처리가 끝나기 전에 풀리면 안 된다.
+  락을 얻지 못한 콜백의 안내는 callback-lock-busy.yaml 이 고정한다.
+
+axes:
+  concern: [serialization, release, key_scope, ttl]
+
+effects:
+  - same_order_callbacks_do_not_overlap
+  - released_lock_admits_the_next_callback
+  - lock_key_is_scoped_by_context_and_order
+  - lock_outlives_the_slowest_callback
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_kginicis/tests/Feature/Concerns/SerializesPaymentCallbacksTest.php

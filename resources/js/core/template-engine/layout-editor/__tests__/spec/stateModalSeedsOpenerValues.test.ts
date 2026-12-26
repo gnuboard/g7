@@ -141,14 +141,12 @@ function defaultItem(items: Json[]): Json | undefined {
  * 7.1.0 실측 범위 밖(이커머스 화면) 창의 기존 결손 — `창id :: 키`. 줄기만 한다.
  */
 const KNOWN_GAPS = new Set<string>([
-  'download_history_modal :: selectedItem',
   'modal_bulk_price :: bulkPriceUnit',
   'modal_bulk_price :: bulkPriceValue',
   'modal_bulk_price :: modules',
   'modal_bulk_stock :: bulkStockValue',
   'modal_claim_bulk_confirm :: claimBulkConfirmData',
   'modal_claim_images_clear :: claimImagesClearContext',
-  'modal_excel_download :: excelDownloadContext',
   'extra_fee_template :: selectedTemplateIds',
   'cart_delete_confirm_modal :: deleteModal',
   'cart_option_change_modal :: matchedOption',

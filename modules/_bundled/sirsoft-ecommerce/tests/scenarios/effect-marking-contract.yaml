@@ -1,0 +1,22 @@
+feature: 시험 표지 규약 — 거절을 이름에 담은 효과는 거절을 단언하는 시험만 단다
+
+description: |
+  시나리오 커버리지는 표지가 있는지만 세고, 그 시험이 무엇을 단언하는지는 읽지 않는다.
+  성공만 단언하는 시험이 거절 효과를 달면 거절이 망가져도 커버리지가 초록으로 남으므로 따로 검사한다.
+
+  - 검사 대상은 이 모듈의 시험 폴더를 훑어 모은다. 대상을 못 찾으면 실패한다.
+  - 「반려」처럼 거절이 정상 업무인 효과는 예외 목록에 사유와 함께 둔다.
+  - 매니페스트에서 사라진 효과는 예외 목록에 남을 수 없다.
+
+axes:
+  check: [population, marking, exception_list]
+
+effects:
+  - effect_marking_population_is_found
+  - refusal_effects_marked_only_by_refusal_assertions
+  - marking_exceptions_are_still_declared
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Scenarios/NegativeControlEffectMarkingTest.php
+
+# E2E axis 없음: 시험 파일과 매니페스트만 읽는 정적 검사라 화면이 없다.

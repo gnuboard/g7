@@ -20,13 +20,14 @@ axes:
   dependency: [none, direct, transitive, template_to_module, installed]
   selection: [none, all, ids, pick, option, invalid, noninteractive_default, empty_candidates]
   update_mode: [incremental, prune, no_backup]
-  source_kind: [source, zip, local, github, github_unavailable, version_mismatch]
+  source_kind: [source, zip, local, github, github_unavailable, version_mismatch, github_unverifiable, zip_integrity]
   hidden: [true, false]
   action: [list, place, prune]
   force: [true, false]
   modified: [true, false]
 
 effects:
+  - github_release_signature_consent_follows_core_update_rules        # 배포본 서명 확인은 core:update 와 같은 규칙 — 대화형 질문, 비대화형 exit 1 + --allow-unsigned, --zip 은 풀기 전 검증 (7.2.3)
   # skipPaths (CoreBackupHelper·FilePermissionHelper·CoreUpdateService)
   - skip_paths_exclude_unplaced_bundle_from_apply_list
   - skip_paths_do_not_match_same_name_at_other_depth

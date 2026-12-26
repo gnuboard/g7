@@ -73,7 +73,7 @@
                                 "portable": {
                                     "props": {
                                         "type": "text",
-                                        "value": "{{$localized(_global.editingAddress?.name) ?? ''}}",
+                                        "value": "{{raw:$localized(_global.editingAddress?.name) ?? ''}}",
                                         "placeholder": "$t:mypage.addresses.form.label_placeholder",
                                         "required": true,
                                         "className": "{{_local.addressErrors?.name ? 'w-full px-3 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors text-base' : 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors text-base'}}"
@@ -94,7 +94,7 @@
                             "props": {
                                 "aria-label": "$t:mypage.addresses.form.label",
                                 "type": "text",
-                                "value": "{{$localized(_global.editingAddress?.name) ?? ''}}",
+                                "value": "{{raw:$localized(_global.editingAddress?.name) ?? ''}}",
                                 "placeholder": "$t:mypage.addresses.form.label_placeholder",
                                 "required": true,
                                 "error": "{{_local.addressErrors?.name?.[0] ?? ''}}",
@@ -144,7 +144,7 @@
                                 "name": "country_code",
                                 "aria-label": "$t:shop.checkout.shipping_country",
                                 "value": "{{_global.editingAddress?.country_code ?? 'KR'}}",
-                                "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code) }))}}",
+                                "options": "{{(_global.modules?.['sirsoft-ecommerce']?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: ($localized(c.name) || c.code), iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}",
                                 "className": "w-full"
                             }
                         }
@@ -221,7 +221,7 @@
                                         "aria-label": "$t:mypage.addresses.form.recipient",
                                         "type": "text",
                                         "name": "recipient_name",
-                                        "value": "{{_global.editingAddress?.recipient_name ?? ''}}",
+                                        "value": "{{raw:_global.editingAddress?.recipient_name ?? ''}}",
                                         "placeholder": "$t:mypage.addresses.form.recipient_placeholder",
                                         "required": true,
                                         "error": "{{_local.addressErrors?.recipient_name?.[0] ?? ''}}",
@@ -295,7 +295,7 @@
                                         "aria-label": "$t:mypage.addresses.form.phone",
                                         "type": "tel",
                                         "name": "recipient_phone",
-                                        "value": "{{_global.editingAddress?.recipient_phone ?? ''}}",
+                                        "value": "{{raw:_global.editingAddress?.recipient_phone ?? ''}}",
                                         "placeholder": "$t:mypage.addresses.form.phone_placeholder",
                                         "required": true,
                                         "error": "{{_local.addressErrors?.recipient_phone?.[0] ?? ''}}",
@@ -376,7 +376,7 @@
                                                 "aria-label": "$t:shop.checkout.zipcode",
                                                 "type": "text",
                                                 "name": "zipcode",
-                                                "value": "{{_global.editingAddress?.zipcode ?? ''}}",
+                                                "value": "{{raw:_global.editingAddress?.zipcode ?? ''}}",
                                                 "placeholder": "$t:shop.checkout.zipcode_placeholder",
                                                 "className": "{{_local.addressErrors?.zipcode ? 'w-28 px-3 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-28 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}",
                                                 "readOnly": "{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}"
@@ -427,7 +427,7 @@
                                         "aria-label": "$t:shop.checkout.address",
                                         "type": "text",
                                         "name": "address",
-                                        "value": "{{_global.editingAddress?.address ?? ''}}",
+                                        "value": "{{raw:_global.editingAddress?.address ?? ''}}",
                                         "placeholder": "$t:shop.checkout.address_placeholder",
                                         "className": "{{_local.addressErrors?.address ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}",
                                         "readOnly": "{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}"
@@ -495,7 +495,7 @@
                                 "aria-label": "$t:mypage.addresses.form.address",
                                 "type": "text",
                                 "name": "address_line_1",
-                                "value": "{{_global.editingAddress?.address_line_1 ?? ''}}",
+                                "value": "{{raw:_global.editingAddress?.address_line_1 ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_address1_placeholder",
                                 "className": "{{_local.addressErrors?.address_line_1 ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}"
                             }
@@ -518,7 +518,7 @@
                                 "aria-label": "$t:shop.checkout.detail_address",
                                 "type": "text",
                                 "name": "address_line_2",
-                                "value": "{{_global.editingAddress?.address_line_2 ?? ''}}",
+                                "value": "{{raw:_global.editingAddress?.address_line_2 ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_address2_placeholder",
                                 "className": "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
                             }
@@ -555,7 +555,7 @@
                                         "aria-label": "$t:shop.checkout.intl_city",
                                         "type": "text",
                                         "name": "intl_city",
-                                        "value": "{{_global.editingAddress?.intl_city ?? ''}}",
+                                        "value": "{{raw:_global.editingAddress?.intl_city ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_city_placeholder",
                                         "className": "{{_local.addressErrors?.intl_city ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}"
                                     }
@@ -578,7 +578,7 @@
                                         "aria-label": "$t:shop.checkout.intl_state",
                                         "type": "text",
                                         "name": "intl_state",
-                                        "value": "{{_global.editingAddress?.intl_state ?? ''}}",
+                                        "value": "{{raw:_global.editingAddress?.intl_state ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_state_placeholder",
                                         "className": "w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm"
                                     }
@@ -603,7 +603,7 @@
                                 "aria-label": "$t:shop.checkout.intl_postal_code",
                                 "type": "text",
                                 "name": "intl_postal_code",
-                                "value": "{{_global.editingAddress?.intl_postal_code ?? ''}}",
+                                "value": "{{raw:_global.editingAddress?.intl_postal_code ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_postal_code_placeholder",
                                 "className": "{{_local.addressErrors?.intl_postal_code ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm'}}"
                             }
@@ -661,7 +661,7 @@
                                 "aria-label": "$t:mypage.addresses.form.detail_address",
                                 "type": "text",
                                 "name": "address_detail",
-                                "value": "{{_global.editingAddress?.address_detail ?? ''}}",
+                                "value": "{{raw:_global.editingAddress?.address_detail ?? ''}}",
                                 "placeholder": "$t:mypage.addresses.form.detail_placeholder",
                                 "className": "{{_local.addressErrors?.address_detail ? 'w-full px-4 py-2.5 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 transition-colors' : 'w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors'}}"
                             }

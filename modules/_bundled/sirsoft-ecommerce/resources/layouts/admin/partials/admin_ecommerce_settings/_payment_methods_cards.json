@@ -87,7 +87,7 @@
                                 "type": "basic",
                                 "name": "Span",
                                 "props": {
-                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:truncate"
+                                    "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:min-w-0 ecommerce:break-keep ecommerce:break-words"
                                 },
                                 "text": "{{$localized($method._cached_name, 'sirsoft-ecommerce::settings.payment_methods.' + ($method.id ?? '') + '.name') || $method.id}}"
                             },

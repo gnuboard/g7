@@ -1,0 +1,486 @@
+{
+    "comment": "기획전 상세 — 머리 줄(제목·상태·부제·기간·조회수) + 배너 + 운영자가 쌓은 구역(본문·이미지·상품 묶음·쿠폰). 구역은 응답 순서 그대로 그린다.\n     탭이 있으면 공통 구역 아래에 따라오는 이동 줄(탭 + 묶음 이동)을 두고 그 아래에 고른 탭의 구역을 그린다. 탭이 없으면 이동 줄은\n     응답 `nav.before_index` 번째 공통 구역 앞에 놓인다. 탭은 주소 `?tab=` 이라 공유·뒤로 가기가 그 탭을 되살린다.\n     운영자 본문 스타일은 서버가 구역 안으로 가둬 같은 출처의 스타일 파일로 주고(`ScopedStylesheet` 가 문서 머리에 링크로 붙인다),\n     페이지 안에 `<style>` 요소는 만들지 않는다(CSP). 보이지 않는 기획전(숨김·시작 전·종료 후 숨김·없는 주소)은 본문 자리가 404 화면이 된다.",
+    "version": "1.0.0",
+    "layout_name": "shop/exhibition",
+    "extends": "_user_base",
+    "meta": {
+        "seo": {
+            "enabled": true,
+            "page_type": "exhibition",
+            "toggle_setting": "$module_settings:sirsoft-ecommerce:seo.seo_exhibition",
+            "priority": 0.7,
+            "changefreq": "daily",
+            "extensions": [
+                {
+                    "type": "module",
+                    "id": "sirsoft-ecommerce"
+                }
+            ],
+            "data_sources": [
+                "exhibition"
+            ],
+            "vars": {
+                "exhibition_title": "{{exhibition.data.title ?? ''}}",
+                "exhibition_subtitle": "{{exhibition.data.subtitle ?? ''}}",
+                "site_name": "$core_settings:general.site_name",
+                "shopBase": "$module_settings:sirsoft-ecommerce:basic_info.route_path"
+            },
+            "og": {
+                "type": "website",
+                "title": "{{raw:_seo.exhibition.title ?? exhibition.data.title ?? ''}}",
+                "description": "{{_seo.exhibition.description ?? exhibition.data.subtitle ?? ''}}"
+            }
+        }
+    },
+    "data_sources": [
+        {
+            "id": "exhibition",
+            "label_key": "$t:editor.data_source.exhibition",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/exhibitions/{{route.slug}}",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "params": {
+                "tab": "{{Number(query.tab) > 0 ? query.tab : ''}}"
+            },
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "errorCode": 403,
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "errorCode": 404,
+                        "target": "content"
+                    }
+                },
+                "422": {
+                    "comment": "주소의 탭 값이 정수가 아니면(예: ?tab=1.5) 서버가 거부한다 — 없는 페이지와 같이 다룬다",
+                    "handler": "showErrorPage",
+                    "params": {
+                        "errorCode": 404,
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "comment": "기획전 본체 — 머리 정보·배너·스타일 파일 주소·탭·공통 구역(`sections`)·고른 탭의 구역(`tab_sections`)·이동 줄(`nav`).\n       탭은 주소 `?tab=` 에서 읽어 함께 보낸다(없거나 모르는 탭이면 서버가 첫 탭을 고른다). 탭을 누르면 주소가 바뀌어 이 소스를 다시 받는데,\n       같은 화면이라 받는 동안 앞 값이 그대로 보이고 공통 구역은 같은 값으로 다시 그려진다. 이 조회가 조회수를 올린다 — 같은 방문자는\n       24시간에 한 번만 센다(서버가 거른다). 숫자가 아닌 탭 값은 보내지 않는다(서버가 422 로 거부한다)"
+        }
+    ],
+    "permissions": [],
+    "init_actions": [
+        {
+            "comment": "더보기로 이어 받은 상품(`sectionExtra`)·남은 상품 여부(`sectionMore`)는 구역 id 별 맵이다. 빈 객체로 두면 앞 값과 합쳐져\n         지워지지 않으므로 null 로 비운다(읽는 쪽은 `?? {}`)",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "downloadedIds": [],
+                "downloadingId": null,
+                "sectionExtra": null,
+                "sectionMore": null,
+                "loadingMoreId": null
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "type": "layout",
+                "name": "Container",
+                "responsive": {
+                    "portable": {
+                        "props": {
+                            "className": "py-4"
+                        }
+                    }
+                },
+                "props": {
+                    "className": "py-8"
+                },
+                "children": [
+                    {
+                        "comment": "운영자 본문 스타일 파일 — 가둔 스타일이 하나라도 있을 때만 주소가 온다. 화면을 떠나거나 주소가 바뀌면 링크를 뗀다",
+                        "id": "exhibition_stylesheet",
+                        "type": "basic",
+                        "name": "ScopedStylesheet",
+                        "if": "{{!!exhibition?.data?.stylesheet_url}}",
+                        "props": {
+                            "href": "{{exhibition?.data?.stylesheet_url}}"
+                        }
+                    },
+                    {
+                        "comment": "머리 줄 — 목록으로 · 제목 · 상태 뱃지 · 기획전 할인 배지 / 부제 / 기간 · 조회수",
+                        "id": "exhibition_header",
+                        "type": "basic",
+                        "name": "Div",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "exhibition"
+                        },
+                        "props": {
+                            "className": "mb-6"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "flex items-start gap-2 min-w-0"
+                                },
+                                "children": [
+                                    {
+                                        "id": "exhibition_back_link",
+                                        "type": "basic",
+                                        "name": "A",
+                                        "props": {
+                                            "href": "{{_global.shopBase}}/exhibitions",
+                                            "mergeQuery": true,
+                                            "aria-label": "$t:shop.exhibitions.back_to_list",
+                                            "className": "shrink-0 inline-flex items-center justify-center p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrow-left",
+                                                    "className": "text-xl"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "exhibition_title",
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "props": {
+                                            "className": "min-w-0 flex-1 text-2xl font-bold text-gray-900 dark:text-white wrap-anywhere"
+                                        },
+                                        "text": "{{raw:exhibition?.data?.title ?? ''}}"
+                                    },
+                                    {
+                                        "id": "exhibition_status_badge",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{!!exhibition?.data?.status_label}}",
+                                        "props": {
+                                            "className": "shrink-0 max-w-32 truncate mt-1.5 px-2 py-0.5 rounded text-xs font-semibold {{exhibition?.data?.is_ended === true ? 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200' : 'bg-blue-600 text-white dark:bg-blue-600'}}"
+                                        },
+                                        "text": "{{exhibition?.data?.status_label}}"
+                                    },
+                                    {
+                                        "comment": "기획전 할인 배지 — 보는 사람에게 적용되는 할인율의 최댓값(묶음 덮어쓰기 포함). 할인이 꺼졌거나 기간 밖이면 서버가 null 을 줘 그리지 않는다",
+                                        "id": "exhibition_discount_badge",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{Number(exhibition?.data?.discount_badge_rate ?? 0) > 0}}",
+                                        "props": {
+                                            "className": "shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap"
+                                        },
+                                        "text": "$t:shop.exhibitions.discount_badge|rate={{exhibition?.data?.discount_badge_rate}}"
+                                    },
+                                    {
+                                        "comment": "정액 할인 줄의 최대 1개당 금액 — 율 배지와 따로 보인다",
+                                        "id": "exhibition_discount_badge_amount",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{Number(exhibition?.data?.discount_badge_amount ?? 0) > 0}}",
+                                        "props": {
+                                            "className": "shrink-0 mt-1.5 px-2 py-0.5 rounded text-xs font-semibold bg-red-600 text-white dark:bg-red-500 whitespace-nowrap"
+                                        },
+                                        "text": "$t:shop.exhibitions.discount_badge_amount|amount={{exhibition?.data?.discount_badge_amount_formatted ?? ''}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "exhibition_subtitle",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{!!exhibition?.data?.subtitle}}",
+                                "props": {
+                                    "className": "mt-1 text-gray-600 dark:text-gray-400 break-words"
+                                },
+                                "text": "{{exhibition?.data?.subtitle}}"
+                            },
+                            {
+                                "id": "exhibition_meta",
+                                "type": "basic",
+                                "name": "P",
+                                "if": "{{exhibition !== undefined && !!exhibition?.data}}",
+                                "props": {
+                                    "className": "mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "{{(exhibition?.data?.starts_on || exhibition?.data?.ends_on) ? ((exhibition?.data?.starts_on ?? '') + ' ~ ' + (exhibition?.data?.ends_on ?? '')) : '$t:shop.exhibitions.always_on'}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "props": {
+                                            "aria-hidden": "true"
+                                        },
+                                        "text": "·"
+                                    },
+                                    {
+                                        "id": "exhibition_view_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:shop.exhibitions.view_count|views={{Number(exhibition?.data?.view_count).toLocaleString()}}"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "배너 — 폭 768 미만은 모바일 배너(없으면 PC 배너), 그 이상은 PC 배너. 배너가 없으면 자리 자체를 그리지 않는다",
+                        "id": "exhibition_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!(exhibition?.data?.banner_pc_url || exhibition?.data?.banner_mobile_url)}}",
+                        "props": {
+                            "className": "mb-6 rounded-xl overflow-hidden"
+                        },
+                        "children": [
+                            {
+                                "id": "exhibition_banner_image",
+                                "type": "basic",
+                                "name": "Img",
+                                "responsive": {
+                                    "0-767": {
+                                        "props": {
+                                            "src": "{{exhibition?.data?.banner_mobile_url ?? exhibition?.data?.banner_pc_url}}"
+                                        }
+                                    }
+                                },
+                                "props": {
+                                    "src": "{{exhibition?.data?.banner_pc_url ?? exhibition?.data?.banner_mobile_url}}",
+                                    "alt": "{{raw:exhibition?.data?.title ?? ''}}",
+                                    "className": "block w-full h-auto"
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "종료 안내 — 「종료 표시로 남김」 기획전일 때만",
+                        "id": "exhibition_ended_notice",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{exhibition?.data?.is_ended === true}}",
+                        "props": {
+                            "className": "mb-6 flex items-start gap-2 p-4 rounded-lg bg-gray-100 dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "circle-info",
+                                    "className": "mt-0.5 shrink-0 text-muted"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "min-w-0 break-words"
+                                },
+                                "text": "$t:shop.exhibitions.ended_notice"
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "구역 — 공통 구역, (탭이 있으면) 이동 줄과 고른 탭의 구역. 이동 줄이 이 칸 안에서 헤더 아래에 붙어 따라오도록 구역을 감싸개 없이(Fragment) 나란히 둔다",
+                        "id": "exhibition_sections",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "space-y-8"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Fragment",
+                                "iteration": {
+                                    "source": "{{exhibition?.data?.sections ?? []}}",
+                                    "item_var": "section",
+                                    "index_var": "sectionIdx"
+                                },
+                                "children": [
+                                    {
+                                        "comment": "탭이 없을 때의 이동 줄 — 제목 있는 첫 상품 묶음(`nav.before_index`) 앞. 묶음이 1개 이하면 서버가 show=false 로 준다",
+                                        "id": "exhibition_nav_common_{{sectionIdx}}",
+                                        "type": "composite",
+                                        "name": "ExhibitionNav",
+                                        "if": "{{(exhibition?.data?.tabs ?? []).length === 0 && exhibition?.data?.nav?.show === true && exhibition?.data?.nav?.before_index === sectionIdx}}",
+                                        "props": {
+                                            "items": "{{raw:exhibition?.data?.nav?.items ?? []}}",
+                                            "show": true,
+                                            "ariaLabel": "$t:shop.exhibitions.nav_label"
+                                        }
+                                    },
+                                    {
+                                        "partial": "partials/shop/exhibitions/_section_content.json"
+                                    },
+                                    {
+                                        "partial": "partials/shop/exhibitions/_section_image.json"
+                                    },
+                                    {
+                                        "partial": "partials/shop/exhibitions/_section_products.json"
+                                    },
+                                    {
+                                        "partial": "partials/shop/exhibitions/_section_coupons.json"
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "탭이 있을 때의 이동 줄 — 1단 탭, 2단 고른 탭의 묶음 이동",
+                                "id": "exhibition_nav_tabs",
+                                "type": "composite",
+                                "name": "ExhibitionNav",
+                                "if": "{{(exhibition?.data?.tabs ?? []).length > 0}}",
+                                "actions": [
+                                    {
+                                        "comment": "탭 이동 — 같은 화면 주소에 `?tab=` 을 바꿔 싣는다. 히스토리에 쌓여 뒤로 가기가 앞 탭을 되살리고, 주소가 바뀌면 상세 소스가 그 탭으로 다시 받아 탭 구역만 바뀐다.\n                 목록에서 이어 온 분류·쪽(`category`·`page`)은 그대로 다시 실어 「목록으로」가 보던 목록으로 돌아가게 한다(빈 값은 주소에서 빠진다)",
+                                        "event": "onTabChange",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "{{route.path}}",
+                                            "query": {
+                                                "tab": "{{$args[0]}}",
+                                                "category": "{{query.category ?? ''}}",
+                                                "page": "{{query.page ?? ''}}"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "tabs": "{{raw:exhibition?.data?.tabs ?? []}}",
+                                    "activeTabId": "{{exhibition?.data?.active_tab_id ?? null}}",
+                                    "items": "{{raw:exhibition?.data?.nav?.items ?? []}}",
+                                    "show": "{{exhibition?.data?.nav?.show !== false}}",
+                                    "ariaLabel": "$t:shop.exhibitions.nav_label"
+                                }
+                            },
+                            {
+                                "id": "exhibition_tab_sections",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{(exhibition?.data?.tabs ?? []).length > 0}}",
+                                "children": [
+                                    {
+                                        "comment": "탭을 바꿔 다시 받는 동안 탭 구역만 흐린다(공통 구역·이동 줄은 그대로)",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "blur_until_loaded": {
+                                            "enabled": true,
+                                            "data_sources": "exhibition"
+                                        },
+                                        "props": {
+                                            "className": "space-y-8"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Fragment",
+                                                "iteration": {
+                                                    "source": "{{exhibition?.data?.tab_sections ?? []}}",
+                                                    "item_var": "section",
+                                                    "index_var": "sectionIdx"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "partial": "partials/shop/exhibitions/_section_content.json"
+                                                    },
+                                                    {
+                                                        "partial": "partials/shop/exhibitions/_section_image.json"
+                                                    },
+                                                    {
+                                                        "partial": "partials/shop/exhibitions/_section_products.json"
+                                                    },
+                                                    {
+                                                        "partial": "partials/shop/exhibitions/_section_coupons.json"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "보일 구역이 하나도 없음 — 받은 뒤에만",
+                                "id": "exhibition_preparing",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{exhibition !== undefined && !!exhibition?.data && (exhibition?.data?.sections ?? []).length === 0 && (exhibition?.data?.tab_sections ?? []).length === 0}}",
+                                "props": {
+                                    "className": "card-plain p-8 text-center"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "bullhorn",
+                                            "size": "3x",
+                                            "className": "mx-auto text-gray-500 dark:text-gray-500 mb-3"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "text-muted"
+                                        },
+                                        "text": "$t:shop.exhibitions.preparing"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "modals": [
+        {
+            "comment": "비회원이 쿠폰 [받기]를 누르면 여는 안내 창 — 쿠폰존·상품 상세와 같은 창이다",
+            "partial": "partials/shop/detail/_modal_login_required.json"
+        }
+    ]
+}

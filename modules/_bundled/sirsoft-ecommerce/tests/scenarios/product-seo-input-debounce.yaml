@@ -44,6 +44,7 @@ effects:
   - seo_image_mount_prefix_applied_once              # 하위 폴더 마운트에서 og:image, schema.image 에 접두사가 한 번만 붙음
   - seo_image_unchanged_without_mount_prefix         # 접두사 없는 표준 배치에서는 종전 값과 동일
   - seo_image_leaves_non_site_paths_alone            # 프로토콜 상대, 상대 경로, data: URI 는 그대로 두고 리터럴 사이트 경로에만 접두사를 채움
+  - seo_price_is_the_sale_price                      # 판매가 할인 중이면 OG·구조화 데이터 가격이 할인가
   - structured_data_handles_multilingual_array       # 구조화 데이터도 다국어 배열 안전 처리
   - og_default_meta_declares_data_path_and_label     # seoOgDefaultMeta 가 데이터 경로와 다국어 라벨을 선언
   - structured_data_meta_declares_dotted_paths       # seoStructuredDataMeta 가 점 경로 키별 데이터 경로를 선언

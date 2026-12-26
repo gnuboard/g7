@@ -83,7 +83,22 @@
                     "props": {
                         "className": "{{field.type === 'textarea' ? 'text-primary text-sm whitespace-pre-line break-words' : 'text-primary text-sm break-words'}}"
                     },
-                    "text": "{{field.display_value || '-'}}"
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!(field.display_icon_class || field.display_country)}}",
+                            "props": {
+                                "className": "{{(field.display_icon_class || ('fi fi-' + (field.display_country ?? '').toLowerCase())) + ' mr-1.5'}}",
+                                "aria-hidden": "true"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{raw:field.display_value || '-'}}"
+                        }
+                    ]
                 },
                 {
                     "comment": "파일, 이미지 — 올라가 있는 파일 이름 목록. 없으면 「-」.",
@@ -155,7 +170,7 @@
                                                     "props": {
                                                         "className": "block truncate"
                                                     },
-                                                    "text": "{{fieldFile.name}}"
+                                                    "text": "{{raw:fieldFile.name}}"
                                                 }
                                             ]
                                         }

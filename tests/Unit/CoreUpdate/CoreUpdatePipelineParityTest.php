@@ -50,6 +50,10 @@ class CoreUpdatePipelineParityTest extends TestCase
         // (§7 R25 · A-7 설계 3). 서비스의 in-process 호출은 CLI 의 spawn 실패 폴백이다.
         'runUpgradeSteps' => '웹은 러너 경유 — 요청 경계가 신버전 부팅을 보장한다',
 
+        // 명령줄 「파일을 바꾸기 전 실패」 정리가 남은 배포본 폴더를 잴 때 쓰는 정적 경로 판정(7.2.3, D40) — 단계가 아니다.
+        // 웹은 같은 정리를 오케스트레이터가 하고 화면 문구가 「지웠다」고 말하지 않는다
+        'stagingRootOf' => '명령줄 정리 결과(남은 폴더) 판정용 정적 경로 계산 — 파이프라인 단계 아님',
+
         // 콘솔이 실패·성공 로그 파일 이름을 만드는 자리. 웹은 같은 사실을 진행 기록과
         // 실패 리포트 경로(`generateFailureReport()` 반환값)로 화면에 나른다.
 

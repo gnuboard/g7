@@ -44,7 +44,7 @@
 </data-source>
 <!-- 이력 탭에서만 실행 이력을 받는다 — 페이지·결과·계기·기간을 전부 쿼리에서 읽으므로 필터 변경은 navigate 로만 한다. 종료일이 시작일보다 앞선 기간은 서버가 422 로 거절하므로 조회하지 않는다(필터 아래 안내가 이유를 적는다) -->
 <data-source id="koreaeximRuns" if="{{query.tab === 'history' &amp;&amp; !(query.date_from &amp;&amp; query.date_to &amp;&amp; query.date_to &lt; query.date_from)}}" label_key="$t:sirsoft-koreaexim.history_tab" type="api" endpoint="/api/plugins/sirsoft-koreaexim/admin/runs" method="GET" :auto_fetch="true" :auth_required="true">
-<params page="{{query.page ?? 1}}" :per_page="20" status="{{query.status}}" trigger="{{query.trigger}}" date_from="{{query.date_from}}" date_to="{{query.date_to}}"/>
+<params page="{{query.page ?? 1}}" per_page="{{query.per_page || 20}}" status="{{query.status}}" trigger="{{query.trigger}}" date_from="{{query.date_from}}" date_to="{{query.date_to}}"/>
 <fallback>
 <field name="data">
 <field name="data" :value="[]"/>
@@ -133,7 +133,8 @@
 </div>
 <div data-ref="koreaexim_read_only_banner" data-if="{{_computed.isReadOnly &amp;&amp; !!koreaeximStatus?.data}}" role="status" class="koreaexim-alert-info koreaexim:mb-4">$t:sirsoft-koreaexim.read_only</div>
 <div data-ref="koreaexim_settings_forbidden" data-if="{{_local.koreaeximSettingsForbidden === true}}" role="status" class="koreaexim-alert-warning koreaexim:mb-4">$t:sirsoft-koreaexim.settings_forbidden</div>
-<div data-ref="koreaexim_tab_content" class="koreaexim-tab-content">
+<!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+<div data-ref="koreaexim_tab_content" inert="{{_local.isSaving === true}}" class="koreaexim-tab-content">
 <include src="partials/plugin_settings/_tab_settings.g7.html"/>
 <include src="partials/plugin_settings/_tab_history.g7.html"/>
 </div>
@@ -151,8 +152,10 @@
 <set-state target="local" :isSaving="true" :errors="null"/>
 <api-call target="/api/admin/plugins/sirsoft-koreaexim/settings" method="PUT" body="{{_local.form}}" :auth_required="true">
 <success>
-<set-state target="local" :isSaving="false" :hasChanges="false"/>
+<set-state target="local" :hasChanges="false"/>
 <refetch-data-source dataSourceId="settings"/>
+<!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+<set-state target="local" :isSaving="false"/>
 <refetch-data-source dataSourceId="koreaeximStatus"/>
 <toast type="success" message="$t:sirsoft-koreaexim.saved"/>
 </success>

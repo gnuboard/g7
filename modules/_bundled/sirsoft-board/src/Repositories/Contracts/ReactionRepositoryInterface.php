@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\Models\Reaction;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 반응 이력 Repository 인터페이스
@@ -142,18 +143,20 @@ interface ReactionRepositoryInterface
      * @param  int  $userId  사용자 ID
      * @param  array<string, mixed>  $filters  필터 (target_type·reaction_type_id·board_slug·search·search_field·sort)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글과 내 글만)
      * @return LengthAwarePaginator 반응 목록
      */
-    public function paginateByUser(int $userId, array $filters, int $perPage): LengthAwarePaginator;
+    public function paginateByUser(int $userId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator;
 
     /**
      * 관리자 반응 관리 목록을 조회합니다 (전 회원).
      *
      * @param  array<string, mixed>  $filters  필터 (user_id·board_id·reaction_type_id·target_type·기간·검색)
      * @param  int  $perPage  페이지당 건수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글만)
      * @return Paginator 반응 목록
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator;
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator;
 
     /**
      * ID 로 반응 1건을 조회합니다.
@@ -230,7 +233,30 @@ interface ReactionRepositoryInterface
      * 회원의 반응 요약(총계·대상별·최근)을 반환합니다.
      *
      * @param  int  $userId  사용자 ID
+     * @param  array<int, int>  $excludeBoardIds  열람자가 읽을 수 없어 「내 반응」 목록에서도 빼는 게시판 ID (게시판이 지워진 행은 남김)
      * @return array{count: int, post_count: int, comment_count: int, latest_reacted_at: mixed}
      */
-    public function summaryByUser(int $userId): array;
+    public function summaryByUser(int $userId, array $excludeBoardIds = []): array;
+
+    /**
+     * 대상(글·댓글)들에 달린 반응이 가리키는 게시판을 바꿉니다 (글 이동).
+     *
+     * @param  string  $targetType  대상 종류 (post | comment)
+     * @param  array<int, int>  $targetIds  대상 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int;
+
+    /**
+     * 게시판의 반응을 모두 지웁니다 (게시판 영구 삭제).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @return int 지운 행 수
+     *
+     * @since 1.3.3
+     */
+    public function deleteByBoardId(int $boardId): int;
 }

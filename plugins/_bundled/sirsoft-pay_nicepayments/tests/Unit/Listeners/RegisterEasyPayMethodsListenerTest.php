@@ -151,8 +151,8 @@ class RegisterEasyPayMethodsListenerTest extends PluginTestCase
         $kakaopay = collect($methods)->firstWhere('id', 'nicepay_kakaopay');
         $payco = collect($methods)->firstWhere('id', 'nicepay_payco');
 
-        $this->assertSame('네이'."\u{200B}".'버페이 (나이스페이먼츠)', $naverpay['name']['ko'] ?? null);
-        $this->assertSame('카카'."\u{200B}".'오페이로 결제 (나이스페이먼츠)', $kakaopay['description']['ko'] ?? null);
+        $this->assertSame('네이버페이 (나이스페이먼츠)', $naverpay['name']['ko'] ?? null);
+        $this->assertSame('카카오페이로 결제 (나이스페이먼츠)', $kakaopay['description']['ko'] ?? null);
         $this->assertSame('PAYCO (NicePayments)', $payco['name']['en'] ?? null);
     }
 
@@ -196,43 +196,34 @@ class RegisterEasyPayMethodsListenerTest extends PluginTestCase
     }
 
     /**
-     * 간편결제 표시 문구가 다른 PG 의 브랜드명 매처에 걸리지 않도록 폭 없는 공백으로 끊겨 있는지 검증한다.
+     * 간편결제 이름·설명에 눈에 보이지 않는 문자(폭 없는 공백 등)가 없는지 검증한다.
+     *
+     * 종전에는 「네이·버페이」 처럼 글자 사이에 폭 없는 공백이 끼어 있어, 화면에서 이름을 복사해 검색하거나
+     * 관리자 결제수단 필터에 「네이버페이」를 쳐도 찾지 못했다.
      *
      * @scenario contract=display_labels
      *
-     * @effects easy_pay_labels_avoid_other_pg_brand_matchers
+     * @effects easy_pay_labels_have_no_invisible_characters
      *
      * @return void 반환값 없음
      */
-    public function test_easy_pay_method_labels_avoid_other_pg_brand_matchers(): void
+    public function test_easy_pay_method_labels_have_no_invisible_characters(): void
     {
-        $listener = new RegisterEasyPayMethodsListener;
-
-        $methods = $listener->injectEasyPayMethods([
+        $methods = collect((new RegisterEasyPayMethodsListener)->injectEasyPayMethods([
             ['id' => 'phone'],
             ['id' => 'point'],
-        ]);
+        ]))->filter(fn (array $method): bool => str_starts_with((string) $method['id'], 'nicepay_'));
 
-        $guardedTexts = [];
-        foreach (['nicepay_naverpay', 'nicepay_kakaopay', 'nicepay_samsungpay', 'nicepay_lpay'] as $methodId) {
-            $method = collect($methods)->firstWhere('id', $methodId);
-
-            $guardedTexts[] = $method['name']['ko'] ?? '';
-            $guardedTexts[] = $method['description']['ko'] ?? '';
-            $guardedTexts[] = $method['name']['en'] ?? '';
-            $guardedTexts[] = $method['description']['en'] ?? '';
+        $this->assertCount(8, $methods);
+        foreach ($methods as $method) {
+            foreach ([...array_values($method['name']), ...array_values($method['description'])] as $text) {
+                $this->assertDoesNotMatchRegularExpression('/\p{Cf}/u', $text, $method['id']);
+            }
         }
 
-        $joined = implode(' ', $guardedTexts);
-
-        $this->assertStringContainsString("\u{200B}", $joined);
-        $this->assertStringNotContainsString('네이버페이', $joined);
-        $this->assertStringNotContainsString('카카오페이', $joined);
-        $this->assertStringNotContainsString('삼성페이', $joined);
-        $this->assertStringNotContainsString('Naver Pay', $joined);
-        $this->assertStringNotContainsString('Kakao Pay', $joined);
-        $this->assertStringNotContainsString('Samsung Pay', $joined);
-        $this->assertStringNotContainsString('L.pay', $joined);
+        $byId = $methods->keyBy('id');
+        $this->assertSame('네이버페이 (나이스페이먼츠)', $byId['nicepay_naverpay']['name']['ko']);
+        $this->assertSame('L.pay (NicePayments)', $byId['nicepay_lpay']['name']['en']);
     }
 
     /**

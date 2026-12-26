@@ -465,7 +465,7 @@ export function applyEdits(value, edits) {
 /**
  * JSON 텍스트에서 클래스 값 문자열의 원문 위치를 찾는다(파싱·재직렬화 없이 형식 보존).
  *
- * 대상 키: `className`·`*ClassName`, 그리고 `classMap` 의 `base`·`default`·`variants.*`.
+ * 대상 키: `className`·`*ClassName`·`classMerge`(폭별 덧붙임), 그리고 `classMap` 의 `base`·`default`·`variants.*`.
  *
  * @param {string} text JSON 원문
  * @returns {RawSlot[]} 값 위치(따옴표 안쪽)
@@ -518,7 +518,7 @@ export function scanJsonClassSlots(text) {
 export function isClassPath(keys) {
   const last = keys[keys.length - 1];
   if (typeof last !== 'string') return false;
-  if (last === 'className' || /^[a-z][A-Za-z0-9]*ClassName$/.test(last)) return true;
+  if (last === 'className' || last === 'classMerge' || /^[a-z][A-Za-z0-9]*ClassName$/.test(last)) return true;
   if (keys[keys.length - 2] === 'classMap' && (last === 'base' || last === 'default')) return true;
   if (keys[keys.length - 3] === 'classMap' && keys[keys.length - 2] === 'variants') return true;
   return false;
@@ -527,7 +527,7 @@ export function isClassPath(keys) {
 /**
  * `.g7.html` 텍스트에서 클래스 값의 원문 위치를 찾는다.
  *
- * 대상: 태그의 `class`·`className`·`*ClassName` 속성, `<class-map>` 의 `base`·`default` 속성,
+ * 대상: 태그의 `class`·`class-merge`·`className`·`*ClassName` 속성, `<class-map>` 의 `base`·`default` 속성,
  * `<class-map>` 안 `<variant>`·`<default>` 의 본문, 데이터 필드 `<field name="className|*ClassName" value="…">` 의
  * `value`(짝 `.json` 에서는 같은 이름의 키가 된다). 주석(`<!-- -->`) 안은 보지 않는다.
  *
@@ -567,7 +567,7 @@ export function scanHtmlClassSlots(text) {
       let m;
       while ((m = attrRe.exec(tag))) {
         const attr = m[1];
-        const isClass = attr === 'class' || isClassName(attr)
+        const isClass = attr === 'class' || attr === 'class-merge' || isClassName(attr)
           || (name === 'class-map' && (attr === 'base' || attr === 'default'))
           || (isClassField && attr === 'value');
         if (!isClass) continue;

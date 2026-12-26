@@ -10,12 +10,19 @@ use App\Models\User;
 use App\Support\ContentMedia\ContentMediaPolicyRules;
 use App\Support\GuestRoleResolver;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Enums\BoardOrderBy;
+use Modules\Sirsoft\Board\Enums\OrderDirection;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardCopyService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
+use Modules\Sirsoft\Board\Support\BoardGroupAccess;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
@@ -48,6 +55,9 @@ class BoardResource extends BaseApiResource
             'is_active' => $this->is_active,
             'display_order' => (int) $this->display_order,
             'type' => $this->type,
+            // 소속 그룹 (1.3.3) — 관리자 폼은 board_group_id 를 select 값으로 쓴다
+            'board_group_id' => $this->resource instanceof Board ? $this->resource->board_group_id : null,
+            'group' => $this->adminGroupArray(),
             'description' => $isFormRequest ? $this->description : $this->getLocalizedDescription(),
             // 하단 내용 — 설명과 같은 규칙. 폼 요청은 다국어 원본, 그 밖에는 현 언어 글자
             'content_tail' => $isFormRequest ? $this->content_tail : $this->getLocalizedContentTail(),
@@ -55,8 +65,7 @@ class BoardResource extends BaseApiResource
             // 페이지네이션 설정
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
-            'order_by' => $this->order_by,
-            'order_direction' => $this->order_direction,
+            ...$this->orderForResponse(),
             // 게시판 설정 소항목 — 관리자 폼이 네 탭(기본·글·목록·양식)에서 읽는 값
             'use_list_view' => (bool) $this->use_list_view,
             'reply_order' => $this->reply_order,
@@ -69,6 +78,7 @@ class BoardResource extends BaseApiResource
                 ? $this->resource->ipViewTargets()
                 : ($this->ip_view_targets ?? ['post', 'reply', 'comment']),
             'use_search' => (bool) $this->use_search,
+            'show_relocation_history' => (bool) $this->show_relocation_history,
             'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
 
             // 분류
@@ -206,11 +216,12 @@ class BoardResource extends BaseApiResource
             'content_tail' => $this->getLocalizedContentTail(),
             'type' => $this->type,
             'categories' => $this->categories ?? [],
+            // 소속 그룹 (1.3.3) — 사용 중 그룹의 slug·이름만(관리용 값은 싣지 않는다)
+            'group' => $this->publicGroupArray(),
 
             'per_page' => $this->per_page,
             'per_page_mobile' => $this->per_page_mobile,
-            'order_by' => $this->order_by,
-            'order_direction' => $this->order_direction,
+            ...$this->orderForResponse(),
 
             // 게시판 설정 소항목 — 화면 조건에 쓰이는 값만 (설정 원본은 관리자 폼 응답에 있다)
             'use_list_view' => (bool) $this->use_list_view,
@@ -263,6 +274,10 @@ class BoardResource extends BaseApiResource
 
             'new_display_hours' => $this->new_display_hours ?? 24,
 
+            // 글 추가 항목 — 글쓰기 칸의 계약, 목록에 보일 항목, 검색 대상 항목 (항목이 없으면 빈 배열)
+            'post_fields' => app(PostFields::class)->formSchema($this->resource),
+            ...app(PostFields::class)->boardSummary($this->resource),
+
             'category_post_counts' => isset($this->category_post_counts)
                 ? $this->category_post_counts
                 : null,
@@ -295,8 +310,72 @@ class BoardResource extends BaseApiResource
             'slug' => $this->getValue('slug'),
             'description' => $this->getLocalizedDescription(),
             'posts_count' => $this->getValue('posts_count') ?? 0,
+            // 소속 그룹 (1.3.3) — 사용 중 그룹만 싣고, 그룹이 없거나 사용 안 함이면 null(S3: 「기타」 묶음)
+            'group' => $this->publicGroupArray(),
             ...$this->resourceMeta($request),
         ];
+    }
+
+    /**
+     * 사용자 화면용 소속 그룹 (slug·이름·순서). 그룹이 없거나 사용 안 함이면 null.
+     *
+     * @return array{slug: string, name: string, display_order: int}|null 그룹
+     */
+    public function publicGroupArray(): ?array
+    {
+        $group = $this->groupModel();
+
+        if ($group === null || ! $group->is_active) {
+            return null;
+        }
+
+        return [
+            'slug' => (string) $group->slug,
+            'name' => $group->getLocalizedName(),
+            'display_order' => (int) $group->display_order,
+        ];
+    }
+
+    /**
+     * 관리자 화면용 소속 그룹 (id·slug·이름·사용 여부·제한 여부). 그룹이 없으면 null.
+     *
+     * @return array{id: int, slug: string, name: string, is_active: bool, use_access_restriction: bool}|null 그룹
+     */
+    public function adminGroupArray(): ?array
+    {
+        $group = $this->groupModel();
+
+        if ($group === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $group->id,
+            'slug' => (string) $group->slug,
+            'name' => $group->getLocalizedName(),
+            'is_active' => (bool) $group->is_active,
+            'use_access_restriction' => (bool) $group->use_access_restriction,
+        ];
+    }
+
+    /**
+     * 게시판의 그룹 모델 (적재돼 있으면 그대로, 아니면 관계 조회 — 그룹 없는 게시판은 조회하지 않는다).
+     *
+     * @return BoardGroup|null 그룹
+     */
+    private function groupModel(): ?BoardGroup
+    {
+        // 컬렉션(BoardCollection)은 항목을 이미 BoardResource 로 감싸 넘긴다 — 한 겹 벗겨 모델을 본다.
+        // 벗기지 않으면 관리자 목록의 모든 행이 그룹 없음(null)으로 나가 묶기·배지가 사라진다.
+        $board = $this->resource instanceof JsonResource ? $this->resource->resource : $this->resource;
+
+        if (! $board instanceof Board || $board->board_group_id === null) {
+            return null;
+        }
+
+        $group = $board->group;
+
+        return $group instanceof BoardGroup ? $group : null;
     }
 
     /**
@@ -314,18 +393,29 @@ class BoardResource extends BaseApiResource
     public function toAdminListArray(?Request $request = null): array
     {
         $request = $request ?? request();
+        $list = $this->toListArray($request);
 
         return [
-            ...$this->toListArray($request),
+            ...$list,
 
             'type' => $this->getValue('type'),
             'is_active' => (bool) $this->getValue('is_active'),
             'display_order' => (int) $this->getValue('display_order'),
             'categories' => $this->getValue('categories') ?? [],
+            'board_group_id' => $this->getValue('board_group_id'),
+            'group' => $this->adminGroupArray(),
 
             // 관리자 목록 화면은 「등록일」 컬럼을 그린다(admin_board_index.json). `toListArray` 에는
             // 없는 값이라 여기서 명시적으로 싣는다 — 빠지면 예외도 오류도 없이 그 칸만 공란이 된다.
             'created_at' => $this->formatDateTimeStringForUser($this->created_at),
+
+            // 복사 확인 창의 「설정과 글 데이터」 라디오 잠금(1.3.3 D23·S15) — 게시판 만들기 + 원본 조회 범위 +
+            // 원본 관리자 글 조회 전체 범위. 저장 요청은 이 값과 별개로 같은 판정을 다시 한다
+            'abilities' => [
+                ...($list['abilities'] ?? []),
+                'can_copy_with_posts' => ($board = $this->underlyingBoard()) !== null
+                    && app(BoardCopyService::class)->canCopyWithPosts($board),
+            ],
         ];
     }
 
@@ -383,8 +473,9 @@ class BoardResource extends BaseApiResource
                 'use_signature' => (bool) $this->use_signature,
                 'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
                 'new_display_hours' => $this->new_display_hours,
-                'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
-                'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
+                ...$this->orderForResponse(),
+                // 글 추가 항목 — 목록에 보일 항목과 검색 대상 항목 (항목이 없으면 빈 배열)
+                ...app(PostFields::class)->boardSummary($this->resource),
             ],
         ];
     }
@@ -431,8 +522,11 @@ class BoardResource extends BaseApiResource
                 'comment_lock_delete_count' => (int) ($this->comment_lock_delete_count ?? 0),
                 'use_signature' => (bool) $this->use_signature,
                 'allow_post_template_choice' => (bool) $this->allow_post_template_choice,
-                'order_by' => $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? 'created_at'),
-                'order_direction' => $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? 'desc'),
+                ...$this->orderForResponse(),
+                // 글 추가 항목 — 목록에 보일 항목과 검색 대상 항목 (항목이 없으면 빈 배열)
+                ...app(PostFields::class)->boardSummary($this->resource),
+                // 관리자 목록의 정렬 고르기에 붙일 항목
+                'post_field_sort' => app(PostFields::class)->sortOptions($this->resource),
             ],
         ];
     }
@@ -440,6 +534,27 @@ class BoardResource extends BaseApiResource
     // =========================================================================
     // 헬퍼 메서드 - 요청 판단
     // =========================================================================
+
+    /**
+     * 기본 정렬 설정을 응답 모양으로 반환합니다.
+     *
+     * 정렬 기준이던 글 추가 항목이 꺼졌거나 없어졌으면 목록이 실제로 쓰는 작성일 최신순을 싣는다 — 관리자 폼이 이 값을
+     * 그대로 다시 보내므로, 쓸 수 없는 항목을 실으면 다른 설정까지 저장되지 않는다.
+     *
+     * @return array{order_by: string, order_direction: string, order_field_key: string|null} 정렬 기준, 방향, 항목 키
+     */
+    public function orderForResponse(): array
+    {
+        $orderBy = $this->order_by instanceof \BackedEnum ? $this->order_by->value : ($this->order_by ?? BoardOrderBy::CreatedAt->value);
+        $direction = $this->order_direction instanceof \BackedEnum ? $this->order_direction->value : ($this->order_direction ?? OrderDirection::Desc->value);
+        $isField = $orderBy === BoardOrderBy::Field->value;
+
+        if ($isField && app(PostFields::class)->sortDefinition($this->resource, PostFields::QUERY_PREFIX.$this->order_field_key) === null) {
+            return ['order_by' => BoardOrderBy::CreatedAt->value, 'order_direction' => OrderDirection::Desc->value, 'order_field_key' => null];
+        }
+
+        return ['order_by' => $orderBy, 'order_direction' => $direction, 'order_field_key' => $isField ? $this->order_field_key : null];
+    }
 
     /**
      * 폼 데이터 요청 여부를 확인합니다.
@@ -600,6 +715,21 @@ class BoardResource extends BaseApiResource
         return $result;
     }
 
+    /**
+     * 감싼 게시판 모델을 반환합니다 — 목록 컬렉션은 리소스를 한 번 더 리소스로 감싸 넘긴다(`BoardCollection`).
+     *
+     * @return Board|null 게시판 (모델이 아니면 null)
+     */
+    private function underlyingBoard(): ?Board
+    {
+        $resource = $this->resource;
+        while ($resource instanceof self) {
+            $resource = $resource->resource;
+        }
+
+        return $resource instanceof Board ? $resource : null;
+    }
+
     // =========================================================================
     // 권한 관련 메서드
     // =========================================================================
@@ -675,6 +805,8 @@ class BoardResource extends BaseApiResource
         // 컨텍스트에 맞는 permissionMap 구성 (PostResource.resolveAbilities()와 동일 키)
         $permissionMap = $isAdminRoute
             ? [
+                // 관리자 화면은 목록과 읽기가 같은 관리자 권한이다(S10)
+                'can_list' => "sirsoft-board.{$slug}.admin.posts.read",
                 'can_read' => "sirsoft-board.{$slug}.admin.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.admin.posts.write",
                 'can_read_secret' => "sirsoft-board.{$slug}.admin.posts.read-secret",
@@ -685,8 +817,14 @@ class BoardResource extends BaseApiResource
                 'can_manage' => "sirsoft-board.{$slug}.admin.manage",
             ]
             : [
+                // 목록 보기(posts.list)와 글 읽기(posts.read)는 1.3.3 에서 나뉘었다 — 목록 화면·[목록] 버튼은 can_list 를 본다
+                'can_list' => "sirsoft-board.{$slug}.posts.list",
                 'can_read' => "sirsoft-board.{$slug}.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.posts.write",
+                // 게시판 단위 답변 권한 — 글별 값(작성자 예외 포함)은 PostResource 의 abilities.can_write_reply
+                'can_write_reply' => "sirsoft-board.{$slug}.posts.write-reply",
+                // 글쓰기 화면의 편집기 선택 게이트 — 아래에서 서버 판정(canUseHtml)으로 다시 맞춘다
+                'can_use_html' => "sirsoft-board.{$slug}.posts.use-html",
                 'can_read_secret' => "sirsoft-board.{$slug}.posts.read-secret",
                 'can_read_comments' => "sirsoft-board.{$slug}.comments.read",
                 'can_write_comments' => "sirsoft-board.{$slug}.comments.write",
@@ -760,10 +898,25 @@ class BoardResource extends BaseApiResource
             $result['can_write_notice'] = $user !== null && $this->canSetNotice((string) $slug);
             // 관리자 글쓰기는 게시판 링크 사용이 켜져 있으면 늘 링크를 넣을 수 있다(관리자 글 저장 경로와 같은 판정)
             $result['can_write_link'] = $user !== null;
+            // 관리자 글쓰기 편집기 — HTML 사용 권한 또는 관리 권한(S10). 관리자 저장 요청의 422 판정과 같다
+            $result['can_use_html'] = $user !== null && $this->canUseHtml((string) $slug, true);
+            // 관리자 화면 답변은 관리자 글쓰기 권한이다(S10)
+            $result['can_write_reply'] = $result['can_write'] ?? false;
         } else {
             // 링크 칸 노출은 서버 저장 판정(canWriteLink: 관리 권한 또는 링크 입력 권한)과 같은 값이어야 한다 —
             // 관리 권한만 가진 게시판 관리자도 링크를 넣을 수 있다
             $result['can_write_link'] = $this->canWriteLink((string) $slug);
+            $result['can_use_html'] = $this->canUseHtml((string) $slug);
+
+            // 게시판 그룹의 접근 제한 — 명단 밖이면 사용자 유형 권한(읽기·쓰기·관리)을 모두 끈다(계획 D1·S1).
+            // 관리자 화면 진입 게이트(can_access_admin = admin.manage)는 관리자 유형이라 그대로 둔다.
+            if (! BoardGroupAccess::allowsSlug((string) $slug, $user)) {
+                foreach (array_keys($result) as $canKey) {
+                    if ($canKey !== 'can_access_admin') {
+                        $result[$canKey] = false;
+                    }
+                }
+            }
         }
 
         return $result;

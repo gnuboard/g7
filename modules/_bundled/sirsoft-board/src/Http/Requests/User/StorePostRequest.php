@@ -13,6 +13,8 @@ use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ResolvesAllowedExtensions;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesHtmlPermission;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Models\Post;
@@ -36,11 +38,16 @@ class StorePostRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
     use ResolvesAllowedExtensions;
     use ValidatesAttachmentCount;
+    use ValidatesHtmlPermission;
+    use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
 
     /**
      * 사용자가 이 요청을 수행할 권한이 있는지 확인
+     *
+     * 글쓰기·답변 권한(새 글=posts.write, 답변=posts.write-reply 또는 회원 원글 작성자 예외, D4·S12)은
+     * 라우트 미들웨어 `EnsurePostWriteOrReply` 가 판정한다.
      *
      * @return bool 항상 true (권한은 미들웨어에서 검증)
      */
@@ -180,6 +187,9 @@ class StorePostRequest extends FormRequest
         // 링크·첨부 설명 (게시판 링크 사용이 켜졌고 링크 입력 권한이 있을 때만 링크 내용을 검증한다 — 권한 없으면 무시, S3)
         $rules += $this->postLinkRules($board, null, $this->canWriteLink((string) $slug));
 
+        // 게시판이 정한 글 추가 항목 (요청 키 `post_fields.{항목 키}`)
+        $rules += $this->postFieldRules($board);
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.user_post.store_validation_rules', $rules, $this);
     }
@@ -204,7 +214,7 @@ class StorePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->guestFieldTexts('messages') + $this->postLinkMessages() + [
+        return $this->guestFieldTexts('messages') + $this->postFieldTexts('messages') + $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -235,7 +245,7 @@ class StorePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->guestFieldTexts('attributes') + $this->postLinkAttributes() + [
+        return $this->guestFieldTexts('attributes') + $this->postFieldTexts('attributes') + $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),
@@ -310,6 +320,7 @@ class StorePostRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
             $this->validateAttachmentTotal($validator, $board);
+            $this->validateHtmlPermission($validator, (string) $this->route('slug'), false);
         });
     }
 }

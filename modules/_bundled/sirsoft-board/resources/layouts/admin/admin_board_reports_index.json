@@ -235,7 +235,7 @@
                                                         "props": {
                                                             "type": "text",
                                                             "placeholder": "$t:sirsoft-board.admin.reports.search_placeholder",
-                                                            "value": "{{_local.searchQuery || ''}}",
+                                                            "value": "{{raw:_local.searchQuery || ''}}",
                                                             "className": "board-input board:flex-1 board:min-w-[120px]"
                                                         }
                                                     }
@@ -429,7 +429,7 @@
                                         "props": {
                                             "type": "text",
                                             "placeholder": "$t:sirsoft-board.admin.reports.search_placeholder",
-                                            "value": "{{_local.searchQuery || ''}}",
+                                            "value": "{{raw:_local.searchQuery || ''}}",
                                             "className": "board-input board:flex-1 board:min-w-[200px]"
                                         }
                                     },
@@ -568,7 +568,7 @@
                                                     }
                                                 },
                                                 "props": {
-                                                    "className": "board-flex-center board:gap-3"
+                                                    "className": "board:flex board:items-start board:gap-3"
                                                 },
                                                 "children": [
                                                     {
@@ -583,14 +583,14 @@
                                                         "type": "basic",
                                                         "name": "Div",
                                                         "props": {
-                                                            "className": "board:flex board:flex-wrap board:gap-3"
+                                                            "className": "board-filter-options"
                                                         },
                                                         "children": [
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -624,7 +624,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -658,7 +658,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -692,7 +692,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -726,7 +726,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -772,7 +772,7 @@
                                                     }
                                                 },
                                                 "props": {
-                                                    "className": "board-flex-center board:gap-3"
+                                                    "className": "board:flex board:items-start board:gap-3"
                                                 },
                                                 "children": [
                                                     {
@@ -787,14 +787,14 @@
                                                         "type": "basic",
                                                         "name": "Div",
                                                         "props": {
-                                                            "className": "board:flex board:flex-wrap board:gap-3"
+                                                            "className": "board-filter-options"
                                                         },
                                                         "children": [
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -828,7 +828,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -874,7 +874,7 @@
                                                     }
                                                 },
                                                 "props": {
-                                                    "className": "board-flex-center board:gap-3"
+                                                    "className": "board:flex board:items-start board:gap-3"
                                                 },
                                                 "children": [
                                                     {
@@ -889,14 +889,14 @@
                                                         "type": "basic",
                                                         "name": "Div",
                                                         "props": {
-                                                            "className": "board:flex board:flex-wrap board:gap-3"
+                                                            "className": "board-filter-options"
                                                         },
                                                         "children": [
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -930,7 +930,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -964,7 +964,7 @@
                                                                 "type": "basic",
                                                                 "name": "Label",
                                                                 "props": {
-                                                                    "className": "board-flex-center board:gap-1.5 board:cursor-pointer board-text-label"
+                                                                    "className": "board-filter-option board-text-label"
                                                                 },
                                                                 "children": [
                                                                     {
@@ -1886,6 +1886,88 @@
                         ]
                     },
                     {
+                        "comment": "건수·쪽당 개수 줄 — 형제 관리자 목록과 같은 자리",
+                        "id": "table_header_bar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "board-flex-between board:flex-wrap board:gap-3 board:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "reports"
+                                },
+                                "props": {
+                                    "className": "board-text-label"
+                                },
+                                "text": "$t:sirsoft-board.admin.posts.total_count|count={{reports?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다",
+                                        "type": "change",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "selectedIds": []
+                                                }
+                                            },
+                                            {
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards/reports",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "reports_data_grid__body",
+                                                    "query": {
+                                                        "per_page": "{{$event.target.value}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "name": "per_page",
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "board:w-36",
+                                    "value": "{{query.per_page || '15'}}",
+                                    "options": [
+                                        {
+                                            "value": "15",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.15"
+                                        },
+                                        {
+                                            "value": "30",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.30"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    {
                         "id": "reports_data_grid",
                         "type": "composite",
                         "name": "DataGrid",
@@ -1999,7 +2081,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/boards/reports?page={page}",
                             "rowLabelField": "board.title",
-                            "data": "{{reports?.data?.data}}",
+                            "data": "{{raw:reports?.data?.data}}",
                             "sortable": true,
                             "sortField": "created_at",
                             "sortDirection": "{{query.sort_order || 'desc'}}",
@@ -2106,7 +2188,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.status === 'pending' ? 'board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-200' : row.status === 'review' ? 'board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : row.status === 'rejected' ? 'board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200' : row.status === 'suspended' ? 'board:bg-red-100 board:text-red-800 board:dark:bg-red-900 board:dark:text-red-200' : row.status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
+                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.status === 'pending' ? 'board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-200' : row.status === 'review' ? 'board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : row.status === 'rejected' ? 'board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200' : row.status === 'suspended' ? 'board:bg-red-100 board:text-red-800 board:dark:bg-red-900 board:dark:text-red-200' : row.status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
                                             },
                                             "text": "{{row.status_label}}"
                                         }
@@ -2122,7 +2204,7 @@
                                             "name": "Span",
                                             "if": "{{row.target_status}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
+                                                "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
                                             },
                                             "text": "{{row.target_status_label}}"
                                         }
@@ -2138,7 +2220,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "props": {
-                                                "className": "{{row.target_type === 'post' ? 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200'}}"
+                                                "className": "{{row.target_type === 'post' ? 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200'}}"
                                             },
                                             "text": "{{row.target_type_label}}"
                                         }
@@ -2156,7 +2238,7 @@
                                             "props": {
                                                 "className": "board:text-sm"
                                             },
-                                            "text": "{{row.board?.name}}"
+                                            "text": "{{raw:row.board?.name}}"
                                         }
                                     ]
                                 },
@@ -2189,7 +2271,7 @@
                                                         "href": "/admin/board/{{row.board?.slug}}/post/{{row.post_id}}",
                                                         "className": "board:font-medium board:truncate board:cursor-pointer board:hover:underline"
                                                     },
-                                                    "text": "{{row.board?.title}}"
+                                                    "text": "{{raw:row.board?.title}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -2198,7 +2280,7 @@
                                                     "props": {
                                                         "className": "board:font-medium board:truncate"
                                                     },
-                                                    "text": "{{row.board?.title}}"
+                                                    "text": "{{raw:row.board?.title}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -2247,10 +2329,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author?.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}",
+                                                                "title": "{{raw:row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author?.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}",
                                                                 "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                                            "text": "{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                                         }
                                                     ]
                                                 },
@@ -2261,7 +2343,7 @@
                                                     "props": {
                                                         "className": "board-text-heading"
                                                     },
-                                                    "text": "{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}"
+                                                    "text": "{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -2281,9 +2363,9 @@
                                                     "props": {
                                                         "data-testid": "author-real-name",
                                                         "className": "board-text-tertiary board:sr-only",
-                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}"
+                                                        "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}"
                                                     },
-                                                    "text": "{{row.author?.real_name}}"
+                                                    "text": "{{raw:row.author?.real_name}}"
                                                 }
                                             ]
                                         }
@@ -2323,10 +2405,10 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "title": "{{row.reporter?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name }) + ' · ' + (row.reporter?.email ?? '') : (row.reporter?.email ?? '')}}",
+                                                                "title": "{{raw:row.reporter?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name }) + ' · ' + (row.reporter?.email ?? '') : (row.reporter?.email ?? '')}}",
                                                                 "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.reporter?.name}}"
+                                                            "text": "{{raw:row.reporter?.name}}"
                                                         }
                                                     ]
                                                 },
@@ -2337,7 +2419,7 @@
                                                     "props": {
                                                         "className": "board-text-heading"
                                                     },
-                                                    "text": "{{row.reporter?.name}}"
+                                                    "text": "{{raw:row.reporter?.name}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -2346,9 +2428,9 @@
                                                     "props": {
                                                         "data-testid": "author-real-name",
                                                         "className": "board-text-tertiary board:sr-only",
-                                                        "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}"
+                                                        "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}"
                                                     },
-                                                    "text": "{{row.reporter?.real_name}}"
+                                                    "text": "{{raw:row.reporter?.real_name}}"
                                                 }
                                             ]
                                         }
@@ -2693,7 +2775,7 @@
                                             "name": "Span",
                                             "if": "{{_global.statusCountsData?.changeable_status_counts?.pending}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-300"
+                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-300"
                                             },
                                             "text": "{{_global.statusCountsData?.changeable_status_counts?.pending?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.pending?.count}}"
                                         },
@@ -2702,7 +2784,7 @@
                                             "name": "Span",
                                             "if": "{{_global.statusCountsData?.changeable_status_counts?.review}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-300"
+                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-300"
                                             },
                                             "text": "{{_global.statusCountsData?.changeable_status_counts?.review?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.review?.count}}"
                                         },
@@ -2711,7 +2793,7 @@
                                             "name": "Span",
                                             "if": "{{_global.statusCountsData?.changeable_status_counts?.rejected}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-300"
+                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-300"
                                             },
                                             "text": "{{_global.statusCountsData?.changeable_status_counts?.rejected?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.rejected?.count}}"
                                         },
@@ -2720,7 +2802,7 @@
                                             "name": "Span",
                                             "if": "{{_global.statusCountsData?.changeable_status_counts?.suspended}}",
                                             "props": {
-                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-300"
+                                                "className": "board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-300"
                                             },
                                             "text": "{{_global.statusCountsData?.changeable_status_counts?.suspended?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.suspended?.count}}"
                                         }
@@ -2754,7 +2836,7 @@
                                 "className": "board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800",
                                 "rows": 3,
                                 "placeholder": "$t:sirsoft-board.admin.reports.modals.reason_placeholder",
-                                "value": "{{_global.bulkActionReason || ''}}"
+                                "value": "{{raw:_global.bulkActionReason || ''}}"
                             }
                         }
                     ]

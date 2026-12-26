@@ -18,6 +18,12 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
  */
 export declare function getDefaultTheme(): ThemeMode;
 /**
+ * 번들이 실릴 때 저장된 테마를 먼저 입힌다.
+ *
+ * 레이아웃의 `initTheme` 은 레이아웃을 받은 뒤에야 돌아, 그 전에 엔진이 그리는 받는 중 덮개와 오류 화면이 밝게 번쩍였다.
+ */
+export declare function applyInitialTheme(): void;
+/**
  * 저장된 테마를 로드하여 적용합니다.
  *
  * 템플릿 초기화 시 호출되어 localStorage에 저장된 테마를 즉시 적용합니다.

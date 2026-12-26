@@ -489,7 +489,7 @@
                         ]
                     },
                     {
-                        "comment": "탭 본문. 첫 응답 전에는 흐리게 막아 입력을 받지 않는다 — 폼 초기값(initLocal)이 응답 도착 시\n           덮어쓰므로, 그 전에 누른 선택은 저장 버튼만 켠 채 사라진다(보내는 값은 서버 값).",
+                        "comment": "탭 본문. 첫 응답 전에는 흐리게 막아 입력을 받지 않는다 — 폼 초기값(initLocal)이 응답 도착 시\n           덮어쓰므로, 그 전에 누른 선택은 저장 버튼만 켠 채 사라진다(보내는 값은 서버 값).\n           저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "analytics_settings_tab_content",
                         "type": "basic",
                         "name": "Div",
@@ -498,6 +498,7 @@
                             "data_sources": "analytics_settings"
                         },
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "tab-content"
                         },
                         "children": [
@@ -522,7 +523,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "triangle-exclamation",
-                                                    "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
+                                                    "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
                                                 }
                                             },
                                             {
@@ -3560,7 +3561,6 @@
                                                         "handler": "setState",
                                                         "params": {
                                                             "target": "local",
-                                                            "isSaving": false,
                                                             "hasChanges": false
                                                         }
                                                     },
@@ -3583,6 +3583,14 @@
                                                         "handler": "refetchDataSource",
                                                         "params": {
                                                             "dataSourceId": "analytics_settings"
+                                                        }
+                                                    },
+                                                    {
+                                                        "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": false
                                                         }
                                                     },
                                                     {

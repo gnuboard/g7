@@ -58,6 +58,8 @@ const page = (rows: any[]) => ({ data: { data: rows, pagination: { current_page:
 const CASES: Case[] = [
   { screen: '전체 게시판', file: 'board/boards.json', find: { ifIncludes: 'boardList.data.length === 0' }, source: 'boardList', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
   { screen: '인기글', file: 'partials/board/popular/_popular_list.json', find: { ifIncludes: 'popularPosts.data ?? []).length === 0' }, source: 'popularPosts', kind: 'node', empty: { data: [] }, rows: { data: [{ id: 1 }] } },
+  // 그룹 메인(게시판 모듈 1.3.3) — 읽을 수 있는 게시판이 0개일 때의 빈 안내
+  { screen: '그룹 메인 · 게시판 없음', file: 'board/group.json', find: { id: 'board_group_empty' }, source: 'boardGroup', kind: 'node', empty: { data: { boards: [] } }, rows: { data: { boards: [{ id: 1, slug: 'free' }] } } },
   { screen: '홈 · 인기 게시판', file: 'partials/home/_popular_boards.json', find: { ifIncludes: 'popular_boards.data.length === 0' }, source: 'popular_boards', kind: 'node', empty: { data: [] }, rows: { data: [{ slug: 'free' }] } },
   // 홈 · 최근 글은 빈 안내를 레이아웃이 아니라 위젯(`sirsoft-board.LatestPosts`)이 가진다 —
   // 손으로 짠 행을 위젯으로 갈아끼웠기 때문이다(제품 결정 2026-12-04). 레이아웃은 받는 중 여부만
@@ -78,11 +80,20 @@ const CASES: Case[] = [
   // 회원 화면 — 쿠폰함·내 리뷰·활동 기록·쿠폰존
   { screen: '마이페이지 · 쿠폰함', file: 'partials/mypage/coupons/_list.json', find: { id: 'coupon_empty' }, source: 'user_coupons', kind: 'node', empty: { data: { coupons: { data: [] } } }, rows: { data: { coupons: { data: [{ id: 1 }] } } } },
   { screen: '마이페이지 · 내 리뷰', file: 'partials/mypage/reviews/_list.json', find: { id: 'review_empty' }, source: 'myReviews', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
+  { screen: '마이페이지 · 개인결제', file: 'partials/mypage/personal_payments/_list.json', find: { id: 'pp_empty' }, source: 'personalPayments', kind: 'node', empty: page([]), rows: page([{ payment_number: 'PP20261220-0001', status: 'pending' }]) },
   { screen: '마이페이지 · 활동 기록', file: 'partials/mypage/activity/_list.json', find: { id: 'activity_empty' }, source: 'myActivity', kind: 'node', empty: { data: { activities: [] } }, rows: { data: { activities: [{ id: 1 }] } } },
   { screen: '쿠폰존', file: 'partials/shop/coupons/_grid.json', find: { id: 'coupon_zone_empty' }, source: 'couponZone', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  // 기획전 — 목록 빈 안내, 상세의 「준비 중인 기획전입니다」(보일 구역 0개). 상세 받기 실패는 「준비 중」이 아니다 —
+  // 404·403·422 는 본문 자리를 오류 화면으로 바꾸고, 그 밖의 실패에서 「준비 중」이라고 말하면 거짓 안내다(showOnError: false)
+  { screen: '기획전 목록', file: 'shop/exhibitions.json', find: { id: 'exhibition_list_empty' }, source: 'exhibitions', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  { screen: '기획전 상세 · 준비 중', file: 'shop/exhibition.json', find: { id: 'exhibition_preparing' }, source: 'exhibition', kind: 'node', empty: { data: { sections: [], tab_sections: [] } }, rows: { data: { sections: [{ id: 1, type: 'content' }], tab_sections: [] } }, showOnError: false },
+  // 타임세일 진행 중·예정 탭, 내 등급 이력
+  { screen: '타임세일 · 진행 중', file: 'shop/time_sales.json', find: { id: 'time_sale_ongoing_empty' }, source: 'ongoingTimeSales', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 1 }] } } },
+  { screen: '타임세일 · 진행 예정', file: 'shop/time_sales.json', find: { id: 'time_sale_upcoming_empty' }, source: 'upcomingTimeSales', kind: 'node', empty: { data: { data: [] } }, rows: { data: { data: [{ id: 2 }] } } },
+  { screen: '마이페이지 · 내 등급 이력', file: 'mypage/grade.json', find: { id: 'my_grade_history_empty' }, source: 'memberGradeHistory', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
   { screen: '장바구니', file: 'partials/shop/_cart_list.json', find: { ifIncludes: 'cartItems.data.items.length === 0' }, source: 'cartItems', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },
   { screen: '상품 목록', file: 'partials/shop/list/_product_grid.json', find: { ifIncludes: 'products?.data?.data ?? []).length === 0' }, source: 'products', kind: 'node', empty: page([]), rows: page([{ id: 1 }]) },
-  { screen: '상품 상세 · 문의 탭', file: 'partials/shop/detail/_tab_qna.json', find: { ifIncludes: 'qna.data.items.length === 0' }, source: 'qna', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1 }] } } },
+  { screen: '상품 상세 · 문의 탭', file: 'partials/shop/detail/_tab_qna.json', find: { id: 'qna_empty' }, source: 'qna', kind: 'node', empty: { data: { items: [] } }, rows: { data: { items: [{ id: 1, title: '문의' }] } } },
   { screen: '상품 상세 · 후기 탭', file: 'partials/shop/detail/_tab_reviews.json', find: { ifIncludes: 'reviews.data.reviews.data.length === 0' }, source: 'reviews', kind: 'node', empty: { data: { reviews: { data: [] } } }, rows: { data: { reviews: { data: [{ id: 1 }] } } } },
   { screen: '리뷰 모아보기', file: 'shop/reviews.json', find: { ifIncludes: 'reviewFeed?.data?.reviews?.data ?? []).length === 0' }, source: 'reviewFeed', kind: 'node', empty: { data: { reviews: { data: [] } } }, rows: { data: { reviews: { data: [{ id: 1 }] } } } },
   { screen: '주문 상세 · 무료배송 표기', file: 'partials/mypage/orders/_payment.json', find: { ifIncludes: 'total_shipping_amount ?? 0) === 0' }, source: 'order', kind: 'node', empty: { data: { total_shipping_amount: '0.00' } }, rows: { data: { total_shipping_amount: 3000 } }, showOnError: false },
@@ -345,6 +356,7 @@ describe('사용자 목록 — 전수', () => {
     { file: 'partials/mypage/claims/_list.json', match: '!!claims.data', reason: '받은 응답이 있어야 참 / 반복 항목(claim.items)' },
     { file: 'partials/search/', match: 'searchResults', reason: '`query?.q && searchResults?.data` 감싸개 안 — 받은 뒤에만 그린다' },
     { file: 'partials/shop/_checkout_payment.json', match: 'paymentSettings?.data', reason: '받은 응답이 있어야 참' },
+    { file: 'shop/personal_payment.json', match: '!!personalPayment?.data', reason: '받은 응답이 있어야 참(고를 결제수단 0개 안내)' },
     { file: 'partials/shop/detail/_purchase_card.json', match: 'product.data', reason: 'product 는 상품 상세에서 blocking' },
     { file: 'partials/shop/detail/_purchase_options.json', match: 'product.data', reason: 'product 는 상품 상세에서 blocking (구매 카드에서 떼어 낸 옵션 조각)' },
     { file: 'partials/board/show/_comment_section.json', match: 'can_write_comments', reason: '받은 응답의 댓글 작성 권한이 있어야 참' },
@@ -356,6 +368,7 @@ describe('사용자 목록 — 전수', () => {
     { file: 'partials/mypage/claims/_detail', match: 'claim.data', reason: 'claim 은 클레임 상세에서 blocking' },
     { file: 'mypage/required-info.json', match: '!!profileFields?.data &&', reason: '빈 안내가 아니라 남은 항목 0개 진입의 이동 방아쇠 — 받은 응답이 있어야 참' },
     { file: 'partials/board/new/_list.json', match: '!!newList?.data &&', reason: '받은 응답이 있어야 참 — 받는 중에는 `newList` 가 undefined 라 안내가 뜨지 않는다(빈 목록·검색 결과 없음 두 갈래 모두 같은 감싸개)' },
+    { file: 'shop/exhibition.json', match: 'exhibition?.data?.nav?.before_index === sectionIdx', reason: '빈 안내가 아니라 탭 없는 기획전의 이동 줄 자리 — `nav.show === true` 가 받은 응답이 있어야 참' },
   ];
 
   /**

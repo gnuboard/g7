@@ -60,6 +60,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{_local.isUpdatingClaimItems === true}}"
@@ -146,7 +147,7 @@
                                     "props": {
                                         "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate"
                                     },
-                                    "text": "{{qtyRow.label}}"
+                                    "text": "{{raw:qtyRow.label}}"
                                 },
                                 {
                                     "type": "basic",

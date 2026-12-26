@@ -31,14 +31,38 @@ export const RAW_MARKER_END = '\uFDD1';
 /** 번역 면제 플레이스홀더 마커 (혼합 보간 시 사용) */
 export const RAW_PLACEHOLDER_MARKER = '\uFDD2';
 
-/** 문자열을 raw 마커로 래핑 */
+/**
+ * 문자열을 raw 마커로 래핑
+ *
+ * 이미 표식이 있는 값(확장 자리가 `{{raw:…}}` 로 넘긴 값을 받는 쪽이 다시 `raw:` 로 읽는 경우)은 겹쳐 씌우지 않는다.
+ * 벗길 때 한 겹만 벗기므로 겹치면 표식 글자가 화면에 남는다 (engine-v1.103.0).
+ *
+ * @param value 대상 글자
+ * @returns 표식을 한 겹만 두른 글자
+ */
 export function wrapRaw(value: string): string {
-  return RAW_MARKER_START + value + RAW_MARKER_END;
+  const text = value.includes(RAW_MARKER_START) || value.includes(RAW_MARKER_END)
+    ? value.split(RAW_MARKER_START).join('').split(RAW_MARKER_END).join('')
+    : value;
+  return RAW_MARKER_START + text + RAW_MARKER_END;
 }
 
-/** raw 마커 존재 여부 확인 (O(1) - charCodeAt 비교) */
+/**
+ * 글자 전체가 raw 마커 한 쌍으로 둘러싸였는지 확인
+ *
+ * `{{raw:이름}} {{raw:메일}}` 처럼 raw 구간 여럿이 처음과 끝에 있으면 한 덩어리가 아니다 — 구간 밖 글자는 번역하고 표식은
+ * 구간마다 벗겨야 하므로 혼합 보간(`containsRawMarker`)으로 다룬다 (engine-v1.103.0).
+ *
+ * @param value 대상 글자
+ * @returns 한 쌍으로 둘러싸였으면 true
+ */
 export function isRawWrapped(value: string): boolean {
-  return value.length >= 2 && value.charCodeAt(0) === 0xFDD0 && value.charCodeAt(value.length - 1) === 0xFDD1;
+  return (
+    value.length >= 2 &&
+    value.charCodeAt(0) === 0xFDD0 &&
+    value.charCodeAt(value.length - 1) === 0xFDD1 &&
+    value.indexOf(RAW_MARKER_START, 1) === -1
+  );
 }
 
 /** raw 마커 내부에 포함 여부 확인 (혼합 보간용) */

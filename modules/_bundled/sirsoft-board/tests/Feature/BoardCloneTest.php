@@ -5,15 +5,27 @@ namespace Modules\Sirsoft\Board\Tests\Feature;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../ModuleTestCase.php';
 
+use App\Contracts\Extension\StorageInterface;
+use App\Extension\HookManager;
+use App\Fields\FieldSetRegistry;
+use App\Models\FieldDefinition;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\FieldDefinitionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
+use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\BoardType;
+use Modules\Sirsoft\Board\Models\PostTemplate;
+use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Services\BoardService;
+use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaStore;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 
 /**
@@ -424,5 +436,255 @@ class BoardCloneTest extends ModuleTestCase
         $this->assertStringNotContainsString('add to menu', (string) $message);
         $this->assertStringNotContainsString('add_to_menu', (string) $message);
         $this->assertStringContainsString('관리자 메뉴에 표시', (string) $message);
+    }
+
+    /**
+     * 복제 폼 데이터(form-data?copy_id)를 그대로 새 슬러그로 저장하고 복사본을 돌려줍니다.
+     *
+     * @param  Board  $source  원본 게시판
+     * @param  string  $slug  복사본 슬러그
+     * @return Board 복사본 게시판
+     */
+    private function saveCopy(Board $source, string $slug): Board
+    {
+        $form = $this->actingAs($this->adminUser)
+            ->getJson('/api/modules/sirsoft-board/admin/boards/form-data?copy_id='.$source->id)
+            ->assertStatus(200)
+            ->json('data');
+        $form['slug'] = $slug;
+
+        $res = $this->actingAs($this->adminUser)->postJson('/api/modules/sirsoft-board/admin/boards', $form);
+        $this->assertSame(201, $res->status(), (string) json_encode($res->json('errors'), JSON_UNESCAPED_UNICODE));
+
+        return Board::where('slug', $slug)->firstOrFail();
+    }
+
+    /**
+     * 게시판에 글 추가 항목 하나를 정의합니다.
+     *
+     * @param  Board  $board  게시판
+     * @param  string  $key  항목 키
+     * @return FieldDefinition 항목
+     */
+    private function defineField(Board $board, string $key): FieldDefinition
+    {
+        app(FieldSetRegistry::class)->flush();
+        $set = app(FieldSetRegistry::class)->get(PostFields::setKey($board));
+        $this->assertNotNull($set, '게시판의 글 추가 항목 집합이 등록돼 있어야 한다');
+
+        return app(FieldDefinitionService::class)->create($set, [
+            'key' => $key,
+            'type' => 'text',
+            'name' => ['ko' => $key.' 이름', 'en' => $key.' name'],
+            'enabled' => true,
+            'required' => false,
+        ]);
+    }
+
+    /**
+     * 순서·잠금·운영자 수정 기록을 원본 기본값과 다르게 매긴 항목 두 개를 원본에 만들고 복사합니다.
+     *
+     * @param  string  $suffix  슬러그 꼬리
+     * @return array{0: Board, 1: Board} 원본, 복사본
+     */
+    private function copyWithTunedFields(string $suffix): array
+    {
+        $manager = User::factory()->create(['name' => 'Manager Fields']);
+        $source = $this->createSourceBoardWithManager('clone-src-'.$suffix, $manager);
+        $first = $this->defineField($source, 'cf_first');
+        $second = $this->defineField($source, 'cf_second');
+        // 만든 순서와 반대로 순서를 매기고 잠금·운영자 수정 기록을 붙인다 — 만들기 경로의 기본값과 다른 값
+        FieldDefinition::whereKey($first->id)->toBase()->update([
+            'sort_order' => 7,
+            'locks' => json_encode(['required' => 'fields.locks.default']),
+            'user_overrides' => json_encode(['name.ko', 'required']),
+        ]);
+        FieldDefinition::whereKey($second->id)->toBase()->update(['sort_order' => 3]);
+
+        return [$source, $this->saveCopy($source, 'clone-dst-'.$suffix)];
+    }
+
+    /**
+     * 게시판의 항목 정의를 키 순으로 [키, 순서, 잠금, 운영자 수정 기록] 으로 읽습니다.
+     *
+     * @param  Board  $board  게시판
+     * @return array<int, array{0: string, 1: int, 2: mixed, 3: mixed}> 항목 목록
+     */
+    private function fieldShape(Board $board): array
+    {
+        return FieldDefinition::query()->where('field_set', PostFields::setKey($board))->orderBy('key')->get()
+            ->map(fn (FieldDefinition $d) => [$d->key, (int) $d->sort_order, $d->locks, $d->user_overrides])->all();
+    }
+
+    /**
+     * 결함 ⑦: 복사는 글 추가 항목 정의의 순서(sort_order)·잠금(locks)을 원본 그대로 옮긴다. 만들기 경로는 순서를 맨 끝 값으로
+     * 새로 매기고 잠금을 받지 않아, 종전 복사본은 순서가 뒤섞이고 잠금이 풀렸다.
+     *
+     * @scenario mode=settings, ability=allowed, outcome=completed
+     *
+     * @effects clone_post_field_definitions_keep_sort_order_locks_overrides
+     *
+     * @return void 반환값 없음
+     */
+    public function test_copy_keeps_field_definition_sort_order_and_locks(): void
+    {
+        [$source, $copy] = $this->copyWithTunedFields('fields');
+
+        $pick = fn (array $rows) => array_map(fn (array $r) => [$r[0], $r[1], $r[2]], $rows);
+        $this->assertSame([
+            ['cf_first', 7, ['required' => 'fields.locks.default']],
+            ['cf_second', 3, null],
+        ], $pick($this->fieldShape($copy)));
+        $this->assertSame($pick($this->fieldShape($source)), $pick($this->fieldShape($copy)));
+    }
+
+    /**
+     * 결함 ⑦: 복사는 글 추가 항목 정의의 운영자 수정 기록(user_overrides)도 원본 그대로 옮긴다(계획 C-6 「user_overrides 를 넘기게」).
+     *
+     * @scenario mode=settings, ability=allowed, outcome=completed
+     *
+     * @effects clone_post_field_definitions_keep_sort_order_locks_overrides
+     *
+     * @return void 반환값 없음
+     */
+    public function test_copy_keeps_field_definition_user_overrides(): void
+    {
+        [$source, $copy] = $this->copyWithTunedFields('fields-ov');
+
+        $pick = fn (array $rows) => array_map(fn (array $r) => [$r[0], $r[3]], $rows);
+        $this->assertSame([
+            ['cf_first', ['name.ko', 'required']],
+            ['cf_second', null],
+        ], $pick($this->fieldShape($copy)), '복사본 항목의 운영자 수정 기록이 원본과 다르다');
+    }
+
+    /**
+     * 결함 ⑦: 복사는 글쓰기 양식 본문의 본문 미디어를 복사본 게시판 폴더의 새 파일로 복제하고 주소를 바꿔 쓴다.
+     * 원본 게시판을 지워 원본 파일이 사라져도 복사본 양식의 그림 파일은 남는다.
+     *
+     * @scenario mode=settings, ability=allowed, outcome=completed
+     *
+     * @effects clone_post_template_content_media_rewritten, clone_post_template_media_visible_to_writers
+     *
+     * @return void 반환값 없음
+     */
+    public function test_copy_duplicates_template_media_and_rewrites_address(): void
+    {
+        $storage = (fn () => $this->storage)->call(app(PostRelocationService::class));
+        $this->assertInstanceOf(StorageInterface::class, $storage);
+
+        $manager = User::factory()->create(['name' => 'Manager Template']);
+        $source = $this->createSourceBoardWithManager('clone-src-tpl', $manager);
+
+        $stored = Str::uuid()->toString().'.png';
+        $sourcePath = 'clone-src-tpl/content-media/2026/12/21/'.$stored;
+        $storage->put('attachments', $sourcePath, 'png-bytes');
+        // 양식 본문 그림은 글에 매이지 않은 행(board_id 0·글 없음)이다
+        $media = Attachment::create([
+            'board_id' => 0, 'post_id' => null, 'temp_key' => null, 'original_filename' => 'tpl.png',
+            'stored_filename' => $stored, 'disk' => $storage->getDisk(), 'path' => $sourcePath,
+            'mime_type' => 'image/png', 'size' => 9, 'collection' => Attachment::COLLECTION_CONTENT_MEDIA, 'order' => 1,
+        ]);
+        $sourceUrl = '/api/modules/sirsoft-board/boards/clone-src-tpl/content-media/'.$media->hash;
+        PostTemplate::create([
+            'board_id' => $source->id, 'name' => ['ko' => '그림 양식', 'en' => 'Image template'],
+            'content' => '<p>양식</p><img src="'.$sourceUrl.'">', 'content_mode' => 'html',
+            'is_default' => false, 'is_active' => true, 'sort_order' => 1,
+        ]);
+
+        $copy = $this->saveCopy($source, 'clone-dst-tpl');
+
+        $content = (string) PostTemplate::where('board_id', $copy->id)->value('content');
+        $this->assertStringNotContainsString('/boards/clone-src-tpl/', $content, '복사본 양식이 원본 게시판 주소를 가리킨다');
+        $this->assertSame(1, preg_match('#/boards/clone-dst-tpl/content-media/([A-Za-z0-9]{12})#', $content, $m), '복사본 양식이 새 주소를 가리킨다');
+        $this->assertNotSame($media->hash, $m[1], '새 해시');
+
+        $copiedRow = Attachment::where('hash', $m[1])->firstOrFail();
+        $this->assertStringStartsWith('clone-dst-tpl/content-media/', (string) $copiedRow->path);
+        $this->assertNotSame($sourcePath, $copiedRow->path, '새 파일');
+
+        // 글을 쓰려고 양식을 불러온 회원에게 복사본 양식 그림이 보이고, 글을 올리면 자기 글로 복제할 수 있다
+        $copyUrl = '/api/modules/sirsoft-board/boards/clone-dst-tpl/content-media/'.$m[1];
+        $member = $this->createUser();
+        $this->actingAs($member)->get($copyUrl)->assertOk();
+        $store = app(BoardContentMediaStore::class);
+        $this->assertTrue($store->mayClone($store->context('clone-dst-tpl', $copy), $copiedRow), '글을 올릴 때 양식 그림을 복제하지 못한다');
+
+        // 편집 중인 남의 임시 그림(임시 키 있음)은 주소를 알아도 보이지 않는다
+        $temp = app(AttachmentRepositoryInterface::class)->duplicate($copiedRow, ['temp_key' => 'someone-else']);
+        $this->actingAs($member)->get('/api/modules/sirsoft-board/boards/clone-dst-tpl/content-media/'.$temp->hash)->assertForbidden();
+
+        // 게시판을 읽지도 쓰지도 못하는 사람에게는 양식 그림도 보이지 않는다
+        $permissionIds = Permission::whereIn('identifier', ['sirsoft-board.clone-dst-tpl.posts.read', 'sirsoft-board.clone-dst-tpl.posts.write'])->pluck('id');
+        Role::query()->get()->each(fn (Role $role) => $role->permissions()->detach($permissionIds));
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(User::findOrFail($member->id))->get($copyUrl)->assertForbidden();
+
+        // 원본 게시판을 지우면 원본 폴더(그림 포함)가 사라지지만 복사본 양식 그림은 남는다
+        $this->boardService->deleteBoard($source->id);
+        $this->assertFalse($storage->exists('attachments', $sourcePath), '전제 — 원본 그림 파일이 지워졌다');
+        $this->assertTrue($storage->exists('attachments', (string) $copiedRow->path), '원본 삭제 뒤 복사본 양식 그림 파일이 사라졌다');
+
+        $storage->delete('attachments', (string) $copiedRow->path);
+    }
+
+    /**
+     * S23: 「설정만」 복사도 끝에 게시판 단위 훅 `sirsoft-board.board.after_copy` 를 한 번(mode=settings) 내고, 활동 로그
+     * `board.copy` 를 한 줄 남긴다 — 설명은 「원본 → 복사본, 설정만」(board_copy) 이고 인자에 source_name·board_name·posts 가 있다.
+     *
+     * @scenario mode=settings, ability=allowed, outcome=completed
+     *
+     * @effects settings_copy_fires_after_copy_hook_once, settings_copy_activity_logged
+     *
+     * @return void 반환값 없음
+     */
+    public function test_settings_copy_fires_after_copy_hook_and_activity_log(): void
+    {
+        $calls = [];
+        HookManager::addAction('sirsoft-board.board.after_copy', function ($source, $target, $mode, $counts = []) use (&$calls): void {
+            $calls[] = [(int) $source->id, (string) $target->slug, $mode, $counts];
+        });
+
+        $manager = User::factory()->create(['name' => 'Manager Hook']);
+        $source = $this->createSourceBoardWithManager('clone-src-hook', $manager);
+
+        $copy = $this->saveCopy($source, 'clone-dst-hook');
+
+        $this->assertSame([[(int) $source->id, 'clone-dst-hook', 'settings', []]], $calls, 'after_copy 훅 1회(mode=settings)');
+
+        $logs = DB::table('activity_logs')->where('action', 'board.copy')
+            ->where('loggable_type', $copy->getMorphClass())->where('loggable_id', $copy->id)->get();
+        $this->assertCount(1, $logs, '활동 로그 board.copy 1건');
+        $this->assertSame('sirsoft-board::activity_log.description.board_copy_settings', $logs[0]->description_key);
+        $params = json_decode((string) $logs[0]->description_params, true);
+        $this->assertSame(['source_name', 'board_name', 'posts'], array_keys($params));
+        $this->assertSame(0, $params['posts']);
+        $this->assertStringContainsString('복제원본 clone-src-hook', (string) json_encode($params['source_name'], JSON_UNESCAPED_UNICODE));
+        $properties = json_decode((string) $logs[0]->properties, true);
+        $this->assertSame('settings', $properties['mode']);
+        $this->assertSame((int) $source->id, (int) $properties['source_board_id']);
+        $this->assertSame((int) $this->adminUser->id, (int) $logs[0]->user_id);
+    }
+
+    /**
+     * 1.3.2 까지 남은 복사 로그(복사본 이름만 실은 `board_copy`)는 새 문구로 바뀌지 않아 자리표시자 없이 그대로 읽힌다.
+     *
+     * @scenario mode=settings, ability=allowed, outcome=completed
+     *
+     * @effects settings_copy_activity_logged
+     *
+     * @return void 반환값 없음
+     */
+    public function test_legacy_copy_log_rows_render_without_placeholders(): void
+    {
+        foreach (['ko', 'en'] as $locale) {
+            $legacy = __('sirsoft-board::activity_log.description.board_copy', ['board_name' => 'OLD'], $locale);
+            $this->assertStringContainsString('OLD', $legacy);
+            $this->assertStringNotContainsString(':', str_replace(['OLD'], '', $legacy), "{$locale} 옛 로그 문구에 치환되지 않은 자리표시자가 없다");
+
+            $settings = __('sirsoft-board::activity_log.description.board_copy_settings', ['source_name' => 'SRC', 'board_name' => 'DST', 'posts' => 0], $locale);
+            $this->assertStringContainsString('SRC', $settings);
+            $this->assertStringContainsString('DST', $settings);
+        }
     }
 }

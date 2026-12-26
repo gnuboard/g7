@@ -20,6 +20,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Models\ContentMedia;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ContentMediaRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 
 /**
@@ -298,6 +299,10 @@ class EcommerceContentMediaStore implements ContentMediaStore
         if ($row->owner_type === ContentMediaOwnerType::CommonInfo) {
             return true;
         }
+        // 기획전 본문 — 사용자에게 보이는 기획전이거나 기획전 조회 권한
+        if ($row->owner_type === ContentMediaOwnerType::Exhibition) {
+            return $row->owner_id !== null && ($this->isPublicExhibition($row->owner_id) || $this->canReadExhibitions($context));
+        }
         if ($row->owner_type !== ContentMediaOwnerType::Product || $row->owner_id === null) {
             return false;
         }
@@ -325,6 +330,9 @@ class EcommerceContentMediaStore implements ContentMediaStore
         if ($ownerType === ContentMediaOwnerType::CommonInfo) {
             return true;
         }
+        if ($ownerType === ContentMediaOwnerType::Exhibition) {
+            return $ownerId !== null && $this->isPublicExhibition($ownerId);
+        }
         if ($ownerType !== ContentMediaOwnerType::Product || $ownerId === null) {
             return false;
         }
@@ -348,7 +356,11 @@ class EcommerceContentMediaStore implements ContentMediaStore
             return false;
         }
 
-        $resource = $this->ownerTypeOf($context) === ContentMediaOwnerType::Product ? 'products' : 'product-common-infos';
+        $resource = match ($this->ownerTypeOf($context)) {
+            ContentMediaOwnerType::Product => 'products',
+            ContentMediaOwnerType::Exhibition => 'exhibitions',
+            default => 'product-common-infos',
+        };
 
         return $user->hasPermission("sirsoft-ecommerce.{$resource}.create", PermissionType::Admin)
             || $user->hasPermission("sirsoft-ecommerce.{$resource}.update", PermissionType::Admin);
@@ -454,5 +466,31 @@ class EcommerceContentMediaStore implements ContentMediaStore
         $user = $this->actor($context);
 
         return $user !== null && $user->hasPermission('sirsoft-ecommerce.products.read', PermissionType::Admin);
+    }
+
+    /**
+     * 요청자가 기획전 조회 권한을 가졌는지.
+     *
+     * @param  ContentMediaContext  $context  문맥
+     * @return bool 가졌으면 true
+     */
+    private function canReadExhibitions(ContentMediaContext $context): bool
+    {
+        $user = $this->actor($context);
+
+        return $user !== null && $user->hasPermission('sirsoft-ecommerce.exhibitions.read', PermissionType::Admin);
+    }
+
+    /**
+     * 본문 미디어를 소유한 기획전이 사용자에게 보이는지.
+     *
+     * @param  int  $exhibitionId  기획전 ID
+     * @return bool 보이면 true
+     */
+    private function isPublicExhibition(int $exhibitionId): bool
+    {
+        $exhibition = app(ExhibitionRepositoryInterface::class)->findById($exhibitionId);
+
+        return $exhibition !== null && $exhibition->isPubliclyVisible();
     }
 }

@@ -35,8 +35,12 @@ function collect(node: any, match: (n: any) => boolean, out: any[] = []): any[] 
   return out;
 }
 
+/** 상세 레이아웃 계산 purchaseSoldOut 과 같은 판정(재고로 품절) — 계산식에 $computed 가 들어가 평가 범위에 넣는다 */
+const soldOutOf = (product: any): boolean => (product?.options ?? []).length > 0 && (product?.options ?? []).every((o: any) => o.is_sold_out === true || (o.stock_quantity != null && o.stock_quantity <= 0) || o.is_active === false);
+
 function evaluate(expression: string, scope: Record<string, any>): any {
   const body = expression.replace(/^\{\{/, '').replace(/\}\}$/, '');
+  scope = { $computed: { purchaseSoldOut: soldOutOf(scope.product?.data) }, $t: (k: string) => k, ...scope };
   const names = Object.keys(scope);
   return new Function(...names, `return (${body});`)(...names.map((n) => scope[n]));
 }
@@ -195,7 +199,7 @@ describe('하단 구매바 — 주문 권한', () => {
   // @scenario case=c26
   // @effects bar_buy_locked_without_order_permission
   it('주문 권한이 없으면 바의 바로구매가 본문 단추처럼 잠긴다 — 장바구니 담기는 잠기지 않는다', () => {
-    const scope = (product: any) => ({ product, _local: {} });
+    const scope = (product: any) => ({ product, _local: {}, _computed: {} });
 
     expect(evaluate(bar.props.buyDisabled, scope(multi({ abilities: { can_order: false } })))).toBe(true);
     expect(evaluate(bar.props.buyDisabled, scope(multi({ abilities: undefined })))).toBe(true);
@@ -271,8 +275,11 @@ describe('장바구니 — 하단 구매바', () => {
     expect(actionOf(orderButton, 'type', 'click').actionRef).toBe('cartCheckout');
     expect(actionOf(cartBar, 'event', 'onPrimary').actionRef).toBe('cartCheckout');
 
-    const action = cart.named_actions.cartCheckout;
+    // 앞 갈래는 비회원 구매를 끈 상점의 비회원을 로그인으로 보내고, 나머지는 종전처럼 임시 주문을 만든다
+    const [toLogin, action] = cart.named_actions.cartCheckout.actions;
+    expect(toLogin).toMatchObject({ handler: 'navigate', if: '{{_computed.guestCheckoutBlocked}}', params: { path: '/login' } });
     expect(action.handler).toBe('sequence');
+    expect(action.if).toBe('{{!_computed.guestCheckoutBlocked}}');
     expect(action.actions[0]).toMatchObject({ handler: 'setState', params: { target: 'local', isOrdering: true } });
     expect(action.actions[1]).toMatchObject({ handler: 'apiCall', target: '/api/modules/sirsoft-ecommerce/checkout' });
     expect(JSON.stringify(action)).toContain('cart_unavailable_modal');
@@ -303,5 +310,33 @@ describe('구매 옵션 칸의 오류 표시', () => {
       expect(String(n.props?.className)).toMatch(/text-red-600/);
       expect(String(n.props?.className)).toMatch(/dark:text-red-400/);
     }
+  });
+});
+
+describe('판매가 할인 상품의 가격', () => {
+  const $t = (key: string) => key;
+  const data = { selling_price: 10000, selling_price_formatted: '10,000원', sale_price: 8000, sale_price_formatted: '8,000원' };
+  const price = (product: any, _local: any, sale = true) => {
+    const scope: any = { product: { data: { ...data, ...product } }, _local, _global: {}, $t };
+    scope._computed = { saleActive: sale, totalAmountFormatted: '20,000원' };
+    scope._computed.regularPriceText = evaluate(show.computed.regularPriceText, scope);
+    scope._computed.buyBarShowsUnitSale = evaluate(show.computed.buyBarShowsUnitSale, scope);
+    return { text: evaluate(bar.props.priceText, scope), caption: evaluate(bar.props.captionText, scope) };
+  };
+  const many = { has_options: true, options: [{ id: 1 }, { id: 2 }] };
+
+  // @scenario case=c29
+  // @effects bar_and_sheet_show_sale_price
+  it('고르기 전과 옵션 없는 상품 1개는 할인가, 그 밖의 합계에는 할인 전 안내가 붙는다', () => {
+    expect(price(many, { selectedOptionItems: [] })).toEqual({ text: '8,000원', caption: '' });
+    expect(price({ has_options: false }, { noOptionQuantity: 1 })).toEqual({ text: '8,000원', caption: '' });
+    expect(price({ has_options: false }, { noOptionQuantity: 2 }).caption).toBe('shop.sale.total_before_sale_short');
+    expect(price(many, { selectedOptionItems: [row()] }).caption).toBe('shop.sale.total_before_sale_short');
+    expect(price(many, { selectedOptionItems: [] }, false)).toEqual({ text: '10,000원', caption: '' });
+
+    const note = byTestId(sheet, 'sheet-sale-note');
+    expect(note.text).toBe('$t:shop.sale.total_before_sale_note');
+    expect(evaluate(note.if, { _computed: { saleActive: true } })).toBe(true);
+    expect(evaluate(note.if, { _computed: { saleActive: false } })).toBe(false);
   });
 });

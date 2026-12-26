@@ -131,13 +131,15 @@ class KcpSoapServiceTest extends PluginTestCase
      */
     public function test_soap_available_proceeds_to_existing_flow(): void
     {
-        $this->assertTrue(class_exists(\SoapClient::class), '이 테스트는 soap 확장이 있는 PHP 에서 기존 흐름을 확인한다');
-
         $service = $this->makeService(true);
         $reflection = new \ReflectionMethod(KcpSoapService::class, 'soapAvailable');
 
         $this->assertTrue($reflection->isProtected(), '테스트가 덮을 수 있도록 protected 로 둔다');
-        $this->assertTrue($reflection->invoke(new KcpSoapService($this->createMock(PluginSettingsService::class))));
+        // soap 확장이 없는 서버(REST 전용)에서도 판정이 그 서버의 확장 유무를 그대로 따르는지 본다
+        $this->assertSame(
+            class_exists(\SoapClient::class),
+            $reflection->invoke(new KcpSoapService($this->createMock(PluginSettingsService::class))),
+        );
         $this->assertInstanceOf(KcpSoapService::class, $service);
     }
 }

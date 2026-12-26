@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 use App\Http\Resources\BaseApiCollection;
 use App\Http\Resources\Traits\HasAbilityCheck;
 use Illuminate\Http\Request;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 
@@ -17,6 +18,7 @@ class ProductCollection extends BaseApiCollection
 {
     use HasAbilityCheck;
     use HasMultiCurrencyPrices;
+    use MasksPhoneInquiryPrice;
 
     /**
      * 컬렉션 레벨 능력(can_*) 매핑을 반환합니다.
@@ -57,6 +59,27 @@ class ProductCollection extends BaseApiCollection
     }
 
     /**
+     * 관리자 상품 목록의 등급 배지 값 — 상품명 옆 「○○ 이상」(구매 가능 등급)·「숨김(등급)」·「등급할인 제외」.
+     *
+     * 관리자 목록 판(`withStatistics()` — 관리자 상품 목록)에만 싣는다. 공개 목록(`toArray()`)은 보는 사람 기준 `grade_restriction` 을 쓴다.
+     *
+     * @param  mixed  $product  상품 모델
+     * @return array{min_grade_name: string|null, min_grade_badge: array<string, mixed>|null, grade_restriction_mode: string|null, exclude_grade_discount: bool} 배지 값
+     */
+    private function adminGradeFields($product): array
+    {
+        $mode = $product->grade_restriction_mode instanceof \BackedEnum ? $product->grade_restriction_mode->value : $product->grade_restriction_mode;
+        $grade = $product->min_grade_id !== null && $product->relationLoaded('minGrade') ? $product->minGrade : null;
+
+        return [
+            'min_grade_name' => $grade?->getLocalizedName(),
+            'min_grade_badge' => $grade?->badge(),
+            'grade_restriction_mode' => $product->min_grade_id !== null ? $mode : null,
+            'exclude_grade_discount' => (bool) $product->exclude_grade_discount,
+        ];
+    }
+
+    /**
      * 이번 응답이 그릴 분류 경로의 조상 카테고리를 한 번에 예열합니다.
      *
      * 상품마다 예열하면 예열 쿼리가 상품 수만큼 반복됩니다. 카테고리는 이미 적재돼
@@ -86,7 +109,7 @@ class ProductCollection extends BaseApiCollection
 
         return [
             'data' => $this->mapWithRowNumber(function ($product) {
-                return (new ProductListResource($product))->resolve(request());
+                return [...(new ProductListResource($product))->resolve(request()), ...$this->adminGradeFields($product)];
             }),
             'abilities' => $this->resolveAbilitiesFromMap($this->abilityMap(), request()->user()),
             'statistics' => $statistics,
@@ -106,7 +129,7 @@ class ProductCollection extends BaseApiCollection
                 'id' => $product->id,
                 'name' => $product->getLocalizedName(),
                 'product_code' => $product->product_code,
-                'selling_price' => $this->roundToBaseCurrency($product->selling_price),
+                'selling_price' => $this->shouldMaskPhoneInquiryPrice($product) ? null : $this->roundToBaseCurrency($product->selling_price),
             ];
         })->toArray();
     }

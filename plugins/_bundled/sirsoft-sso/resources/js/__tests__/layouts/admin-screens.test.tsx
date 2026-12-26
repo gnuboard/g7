@@ -67,8 +67,8 @@ describe('SSO 운영 화면', () => {
     const grid = byId(accounts, 'accounts_datagrid');
     expect(JSON.stringify(grid.props.columns)).not.toContain('_computed');
 
-    const button = flatten(grid.props.columns).find((n) => n?.id === 'unlink_{{row.id}}');
-    const disabled: string = button.props.disabled;
+    const item = grid.props.rowActions.find((a: any) => a.id === 'unlink');
+    const disabled: string = item.disabled;
     const evaluate = (abilities: unknown) =>
       new Function('ssoAccounts', '_computed', `return (${disabled.replace(/^\{\{|\}\}$/g, '')});`)({ data: { abilities } }, {});
     expect(evaluate({ can_unlink: true })).toBe(false);
@@ -96,7 +96,12 @@ describe('SSO 운영 화면', () => {
   it('마지막 수단 해제는 서버의 last_method 를 받아 경고 뒤 confirm_last_method 로 다시 지운다', () => {
     const s = text(accounts);
     expect(s).toContain("error.errors?.code === 'last_method'");
-    expect(s).toContain('confirm_last_method: true');
+    expect(s).toContain('confirm_last_method: _global.ssoUnlinkLastMethod === true');
+    // 행 메뉴는 바로 지우지 않고 확인 창을 먼저 연다 — 창을 열 때마다 앞 행의 경고 상태를 비운다
+    const row = JSON.stringify(byId(accounts, 'accounts_datagrid').actions.find((a: any) => a.event === 'onRowAction'));
+    expect(row).toContain('unlink_confirm_modal');
+    expect(row).toContain('"ssoUnlinkLastMethod":false');
+    expect(row).not.toContain('"DELETE"');
   });
 
   /**
@@ -109,5 +114,30 @@ describe('SSO 운영 화면', () => {
     expect(s).toContain('/api/plugins/sirsoft-sso/admin/logs/attempts');
     expect(s).toContain('/api/plugins/sirsoft-sso/admin/logs/scim');
     expect(logs.permissions).toEqual(['sirsoft-sso.logs.view']);
+  });
+
+  /**
+   * 관리자가 지은 IdP 이름에 `$t:` 모양 글자가 있어도 번역 문구로 풀지 않는다 — 글로 보이는 자리는 모두 raw 로 낸다.
+   *
+   * @scenario screen=accounts|logs
+   * @effects idp_name_shown_as_written
+   */
+  it('IdP 이름은 적은 그대로 보인다', () => {
+    const files = [
+      'resources/layouts/admin/sso_accounts',
+      'resources/layouts/admin/sso_logs',
+      'resources/extensions/admin-user-detail-sso-tab',
+      'resources/extensions/mypage-sso-accounts-card',
+    ];
+    for (const file of files) {
+      const names = flatten(load(file))
+        .map((n) => n?.text)
+        .filter((value) => typeof value === 'string' && /^\{\{.*(idp\??\.|idp_|\)\?\.)label/.test(value));
+      expect(names.length, file).toBeGreaterThan(0);
+      expect(names.filter((value) => !value.startsWith('{{raw:')), file).toEqual([]);
+      // 표에는 목록째로 raw 를 붙인다 — 칸에만 붙이면 표가 받은 행을 먼저 번역한다
+      const grids = flatten(load(file)).filter((n) => n?.name === 'DataGrid').map((n) => String(n.props?.data));
+      expect(grids.filter((data) => !data.startsWith('{{raw:')), file).toEqual([]);
+    }
   });
 });

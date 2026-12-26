@@ -53,6 +53,41 @@ final class EcommerceScreenUrl
     }
 
     /**
+     * 라벨 상품 목록 — `{shop}/label/{slug}`.
+     *
+     * @param  string  $slug  라벨 주소 이름
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function label(string $slug, bool $absolute = false): string
+    {
+        return self::make('ecommerce.label', ShopPathResolver::path('label/{slug}'), ['slug' => $slug], $absolute);
+    }
+
+    /**
+     * 기획전 목록 — `{shop}/exhibitions`.
+     *
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function exhibitions(bool $absolute = false): string
+    {
+        return self::make('ecommerce.exhibitions', ShopPathResolver::path('exhibitions'), [], $absolute);
+    }
+
+    /**
+     * 기획전 상세 — `{shop}/exhibition/{slug}`.
+     *
+     * @param  string  $slug  기획전 주소 식별자
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function exhibition(string $slug, bool $absolute = false): string
+    {
+        return self::make('ecommerce.exhibition', ShopPathResolver::path('exhibition/{slug}'), ['slug' => $slug], $absolute);
+    }
+
+    /**
      * 주문서 — `{shop}/checkout`.
      *
      * @param  bool  $absolute  절대 URL 여부
@@ -186,6 +221,31 @@ final class EcommerceScreenUrl
     public static function mypageReviews(bool $absolute = false): string
     {
         return self::make('mypage.reviews', '/mypage/reviews', [], $absolute);
+    }
+
+    /**
+     * 마이페이지 내 회원등급 — `/mypage/grade`.
+     *
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function mypageGrade(bool $absolute = false): string
+    {
+        return self::make('mypage.grade', '/mypage/grade', [], $absolute);
+    }
+
+    /**
+     * 타임세일 전용 페이지 — 상점 주소 하위 `time-sales`. 세일을 주면 그 세일로 스크롤하는 조각을 붙인다.
+     *
+     * @param  int|null  $timeSaleId  세일 ID
+     * @param  bool  $absolute  절대 URL 여부
+     * @return string 주소
+     */
+    public static function timeSales(?int $timeSaleId = null, bool $absolute = false): string
+    {
+        $url = self::make('ecommerce.time-sales', ShopPathResolver::path('time-sales'), [], $absolute);
+
+        return $timeSaleId !== null ? $url.'#time-sale-'.$timeSaleId : $url;
     }
 
     /**

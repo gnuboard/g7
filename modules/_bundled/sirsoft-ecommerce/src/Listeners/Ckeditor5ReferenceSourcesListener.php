@@ -38,6 +38,7 @@ class Ckeditor5ReferenceSourcesListener implements HookListenerInterface
      * 이 메서드는 인터페이스 요구사항 충족을 위해서만 존재합니다.
      *
      * @param  mixed  ...$args  훅에서 전달된 인수들
+     * @return void
      */
     public function handle(...$args): void {}
 
@@ -51,6 +52,8 @@ class Ckeditor5ReferenceSourcesListener implements HookListenerInterface
     {
         $sources[] = ['table' => 'ecommerce_products', 'columns' => ['description']];
         $sources[] = ['table' => 'ecommerce_product_common_infos', 'columns' => ['content']];
+        // 기획전 본문 구역 — <style> 은 따로 떼어 저장하므로 배경 그림 주소가 든 CSS 도 함께 본다
+        $sources[] = ['table' => 'ecommerce_exhibition_sections', 'columns' => ['content', 'content_css']];
 
         return $sources;
     }

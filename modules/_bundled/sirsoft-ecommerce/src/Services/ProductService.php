@@ -6,11 +6,13 @@ use App\Contracts\Extension\CacheInterface;
 use App\Extension\HookManager;
 use App\Helpers\TimezoneHelper;
 use App\Search\SearchPagePolicy;
+use App\Seo\BotDetector;
 use App\Support\LocalizedValue;
 use App\Support\Query\BoundedCount;
 use App\Support\Query\BoundedPage;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +21,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ContentMediaOwnerType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
+use Modules\Sirsoft\Ecommerce\Enums\RelatedFillMode;
 use Modules\Sirsoft\Ecommerce\Enums\RelatedProductOrder;
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
@@ -29,13 +32,19 @@ use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException
 use Modules\Sirsoft\Ecommerce\Exceptions\StockMismatchException;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryProductOrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ExhibitionSectionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductAdditionalOptionValueRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductCommonInfoRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductLabelRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRelationRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductWishlistRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\TimeSaleRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Services\Concerns\PurifiesHtml;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeRecorder;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
@@ -61,12 +70,19 @@ class ProductService
         'oldest' => ['created_at', 'asc'],
         'price_asc' => ['selling_price', 'asc'],
         'price_desc' => ['selling_price', 'desc'],
+        'views' => ['view_count', 'desc'],
     ];
 
     /**
      * 커서(키셋) 경계로 쓸 수 있는 실제 컬럼 선언
+     *
+     * 판매가는 넣지 않는다 — 커서 문자열에 경계 상품의 판매가가 그대로 들어가 전화 문의 상품의 가격이 드러난다.
+     * 가격순 검색은 offset 으로 응답하고 총 건수 상한이 깊은 페이지를 막는다.
      */
-    public const SEARCH_CURSOR_COLUMNS = ['created_at', 'selling_price'];
+    public const SEARCH_CURSOR_COLUMNS = ['created_at'];
+
+    /** 같은 방문자의 상품 조회를 한 번으로 세는 시간(초) — 기획전 조회수와 같다 */
+    private const VIEW_DEDUPE_SECONDS = 86400;
 
     /**
      * 관련 상품 ID 캐시 태그 — 순서·만료 설정을 바꾸면 이 태그로 한꺼번에 비운다.
@@ -74,6 +90,20 @@ class ProductService
      * @var string
      */
     public const RELATED_CACHE_TAG = 'sirsoft-ecommerce.related_products';
+
+    /**
+     * 상품 하나에 직접 지정할 수 있는 관련상품 수 상한 — 화면 자리는 8칸, 공개 개수 상한은 50.
+     *
+     * @var int
+     */
+    public const MANUAL_RELATION_LIMIT = 20;
+
+    /**
+     * 직전 저장에서 「서로 연결」 상대 줄을 만들지 못한 상품 ID (상한 초과)
+     *
+     * @var array<int, int>
+     */
+    protected array $lastMutualRelationSkipped = [];
 
     /**
      * 시스템 기본통화 코드 조회
@@ -208,6 +238,33 @@ class ProductService
     }
 
     /**
+     * 라벨 하나와 그 라벨이 붙은 상품을 함께 조회합니다 (「라벨 상품 진열」 블록).
+     *
+     * 라벨을 비웠거나 꺼졌거나 없으면 `label` 이 null 이고 상품이 비어 있다 — 「상품 0개」와 「라벨이 정해지지 않음」을 가른다.
+     *
+     * @param  string|null  $slug  라벨 주소 이름
+     * @param  string  $sort  정렬 (공개 목록과 같은 값)
+     * @param  int  $limit  최대 개수
+     * @return array{label: ProductLabel|null, products: Collection<int, Product>} 라벨과 상품
+     */
+    public function getLabelProducts(?string $slug, string $sort, int $limit): array
+    {
+        HookManager::doAction('sirsoft-ecommerce.product.before_label_list', $slug, $sort, $limit);
+
+        $label = filled($slug) ? $this->productLabelRepository->findActiveBySlug($slug) : null;
+        $result = [
+            'label' => $label,
+            'products' => $label ? $this->repository->getLabelProducts((string) $label->slug, $sort, $limit) : new Collection,
+        ];
+
+        $result = HookManager::applyFilters('sirsoft-ecommerce.product.filter_label_list_result', $result, $slug);
+
+        HookManager::doAction('sirsoft-ecommerce.product.after_label_list', $result);
+
+        return $result;
+    }
+
+    /**
      * 최근 30일 판매량 기준 인기 상품 컬렉션을 조회합니다.
      *
      * before/after_popular_list 훅과 filter_popular_list_result 훅을 발화합니다.
@@ -231,10 +288,12 @@ class ProductService
     /**
      * 관련 상품(상품 상세 「이 상품은 어떠세요?」)을 조회합니다.
      *
-     * 대표 분류 → 그 상위 분류 → … 단계로 채우고, 단계 안 순서는 환경설정 `product_display.related_order`
+     * 관리자가 상품 수정 화면에서 직접 고른 관련상품을 먼저 싣고, 환경설정 `product_display.related_fill_mode`
+     * 가 「직접 고른 것만」이 아니면(또는 고른 상품이 없으면) 남은 칸을 자동 산정으로 채운다.
+     * 자동 산정은 대표 분류 → 그 상위 분류 → … 단계로 채우고, 단계 안 순서는 환경설정 `product_display.related_order`
      * (기본 무작위)를 따른다. 고른 ID 는 `product_display.related_cache_hours`(기본 24시간, 0 이면 캐시 안 함) 동안
      * 코어 캐시 드라이버에 둔다 — 무작위여도 그 사이에는 같은 목록이다. 상품 정보는 캐시하지 않고 매번 읽으므로
-     * 그 사이 숨긴 상품은 빠지고 가격·재고는 지금 값이다.
+     * 그 사이 숨기거나 판매중지한 상품은 빠지고 가격·재고는 지금 값이다.
      *
      * @param  Product  $product  기준 상품
      * @param  int  $limit  최대 개수
@@ -244,18 +303,41 @@ class ProductService
     {
         $order = RelatedProductOrder::fromSetting(g7_module_settings('sirsoft-ecommerce', 'product_display.related_order', RelatedProductOrder::RANDOM->value));
         $hours = max(0, (int) g7_module_settings('sirsoft-ecommerce', 'product_display.related_cache_hours', 24));
+        $fillMode = RelatedFillMode::fromSetting(g7_module_settings('sirsoft-ecommerce', 'product_display.related_fill_mode', RelatedFillMode::MANUAL_THEN_AUTO->value));
 
         HookManager::doAction('sirsoft-ecommerce.product.before_related_list', $product);
 
-        $resolve = fn () => $this->repository->getRelatedProductIds($product, $order, $limit);
-        $ids = $hours > 0
-            ? app(CacheInterface::class)->remember(
-                sprintf('related_products.%d.%s.%d', $product->id, $order->value, $limit),
-                $resolve,
-                $hours * 3600,
-                [self::RELATED_CACHE_TAG]
-            )
-            : $resolve();
+        // 1) 관리자가 직접 고른 관련상품(목록 대상만, 진열 순서) — 매번 읽으므로 지정·판매상태 변경이 바로 반영된다
+        $manualIds = array_slice($this->relations()->listableRelatedIds((int) $product->id), 0, max(0, $limit));
+
+        // 2) 「직접 고른 것만」이고 고른 상품이 있으면 거기서 끝. 고른 상품이 없으면 자동으로 채운다(자리가 비지 않게)
+        if ($fillMode === RelatedFillMode::MANUAL_ONLY && $manualIds !== []) {
+            $ids = $manualIds;
+        } else {
+            // 3) 남은 칸을 자동 산정으로 채운다 — 캐시 키에 수동 지정 목록을 넣어 지정이 바뀌면 키가 바뀐다.
+            // 자동 산정은 보는 사람 등급이 볼 수 있는 상품만 고르므로(「숨기기」 등급 전용 상품, S28) 등급 집합도 키에 넣는다
+            $remaining = $limit - count($manualIds);
+            $resolve = fn () => $remaining > 0
+                ? $this->repository->getRelatedProductIds($product, $order, $remaining, $manualIds)
+                : [];
+            $autoIds = $hours > 0
+                ? app(CacheInterface::class)->remember(
+                    sprintf(
+                        'related_products.%d.%s.%d.%s.%s',
+                        $product->id,
+                        $order->value,
+                        $limit,
+                        md5(implode(',', $manualIds)),
+                        app(MemberGradeService::class)->viewerScopeKey(auth()->id() !== null ? (int) auth()->id() : null)
+                    ),
+                    $resolve,
+                    $hours * 3600,
+                    [self::RELATED_CACHE_TAG]
+                )
+                : $resolve();
+
+            $ids = [...$manualIds, ...array_values(array_diff(array_map('intval', (array) $autoIds), $manualIds))];
+        }
 
         $products = $this->repository->findByIds($ids);
 
@@ -348,6 +430,53 @@ class ProductService
         if (Auth::id() !== null) {
             $collection->load('currentUserWishlist');
         }
+
+        $this->attachPriceQuotes($collection);
+    }
+
+    /**
+     * 공개 응답용 판매가 할인 견적·등급 제한을 붙입니다.
+     *
+     * 등급 가격은 로그인 회원에게만 싣는다(S29) — 비회원·검색봇은 비회원 가격만.
+     *
+     * @param  Collection  $products  상품 컬렉션
+     * @param  bool  $withVariants  결제수단별·수량별 금액도 싣는다 (상품 상세)
+     * @return void 반환값 없음
+     */
+    public function attachPriceQuotes(\Illuminate\Support\Collection $products, bool $withVariants = false): void
+    {
+        app(PriceQuoteService::class)->attach($products, Auth::id() !== null ? (int) Auth::id() : null, $withVariants);
+    }
+
+    /**
+     * 상품 상세에 곧 시작할 타임세일을 붙입니다 — `upcoming_time_sale` {id, starts_at, starts_at_display, notify_enabled, subscribed}.
+     *
+     * 진행 중인 세일이 있어도 다음 예정 세일은 따로 보인다(알림 신청은 예정 세일에만 된다). 없으면 null.
+     * 진행 중인 한정 수량 세일의 수량 상태 `time_sale_quota` {time_sale_id, quota, remaining, sold_out}(없으면 null)도 붙인다 —
+     * 다 팔리면 세일가가 빠지고 「세일 수량이 모두 팔렸어요」를 보인다(V9).
+     *
+     * @param  Product  $product  상품
+     * @return void
+     */
+    public function attachUpcomingTimeSale(Product $product): void
+    {
+        $product->setAttribute('time_sale_quota', app(TimeSaleService::class)->quotaStatusFor([(int) $product->id])[(int) $product->id] ?? null);
+        $repo = app(TimeSaleRepositoryInterface::class);
+        $sale = $repo->findUpcomingForProduct((int) $product->id, now());
+        if ($sale === null) {
+            $product->setAttribute('upcoming_time_sale', null);
+
+            return;
+        }
+        $userId = Auth::id();
+        $product->setAttribute('upcoming_time_sale', [
+            'id' => (int) $sale->id,
+            'name' => $sale->getLocalizedName(),
+            'starts_at' => $sale->starts_at?->toIso8601String(),
+            'starts_at_display' => TimezoneHelper::toSiteDateTimeString($sale->starts_at),
+            'notify_enabled' => (bool) $sale->notify_enabled,
+            'subscribed' => $userId !== null && in_array((int) $sale->id, $repo->subscribedSaleIds((int) $userId, [(int) $sale->id]), true),
+        ]);
     }
 
     /**
@@ -400,6 +529,9 @@ class ProductService
         // SEO 동기화 플래그 적용 (서버 SSoT — ON 이면 name/description 으로 meta_* 채움)
         $data = $this->applySeoSync($data);
 
+        // 「기본값 따라가기」면 저장 번호를 지금의 기본 공통정보로 맞춘다 (고객 화면은 늘 그때의 기본값을 읽는다)
+        $data = $this->applyDefaultCommonInfo($data);
+
         // 통화 코드 자동 설정
         $data['currency_code'] = $this->getCurrencyCode();
 
@@ -410,7 +542,7 @@ class ProductService
         $product = DB::transaction(function () use ($data) {
             $productData = collect($data)->except([
                 'options', 'category_ids', 'images', 'label_assignments',
-                'notice_items', 'additional_options', 'image_temp_key',
+                'notice_items', 'additional_options', 'image_temp_key', 'related_products',
             ])->toArray();
             $product = $this->repository->create($productData);
 
@@ -451,6 +583,9 @@ class ProductService
             // 상품정보제공고시 동기화 (템플릿은 UI용, 저장하지 않음)
             $this->syncNotice($product, $data['notice_items'] ?? null);
 
+            // 관련상품 직접 지정 — 키가 없으면 건드리지 않는다
+            $this->syncManualRelations($product, $data['related_products'] ?? null);
+
             $product = $product->load(['activeOptions', 'categories', 'images', 'additionalOptions']);
 
             // 상품 설명이 참조한 본문 미디어만 잇는다 — 문서당 최대 개수를 넘으면 422 로 저장 전체를 되돌린다
@@ -488,6 +623,11 @@ class ProductService
         // 스냅샷 캡처 (활동 로그 변경 감지용)
         $snapshot = $product->toArray();
 
+        // 관련상품 직접 지정을 보낸 수정이면 수정 전 요약을 함께 남긴다 — 활동 로그 리스너가 바뀐 내용을 기록한다
+        if (array_key_exists('related_products', $data)) {
+            $snapshot['related_products'] = $this->relations()->logSummaryForProduct((int) $product->id);
+        }
+
         // 데이터 가공 훅
         $data = HookManager::applyFilters('sirsoft-ecommerce.product.filter_update_data', $data, $product);
 
@@ -497,13 +637,16 @@ class ProductService
         // SEO 동기화 플래그 적용 (서버 SSoT — 필드 미전송 시 기존 상품값으로 폴백)
         $data = $this->applySeoSync($data, $product);
 
+        // 「기본값 따라가기」면 저장 번호를 지금의 기본 공통정보로 맞춘다 (고객 화면은 늘 그때의 기본값을 읽는다)
+        $data = $this->applyDefaultCommonInfo($data);
+
         // 수정자 정보 추가
         $data['updated_by'] = Auth::id();
 
         $product = DB::transaction(function () use ($product, $data, $snapshot) {
             $productData = collect($data)->except([
                 'options', 'category_ids', 'images', 'label_assignments',
-                'notice_items', 'additional_options',
+                'notice_items', 'additional_options', 'related_products',
             ])->toArray();
             $product = $this->repository->update($product, $productData);
 
@@ -535,6 +678,11 @@ class ProductService
             // 상품정보제공고시 동기화 (템플릿은 UI용, 저장하지 않음)
             if (array_key_exists('notice_items', $data)) {
                 $this->syncNotice($product, $data['notice_items'] ?? null);
+            }
+
+            // 관련상품 직접 지정 — 키가 없으면 건드리지 않는다
+            if (array_key_exists('related_products', $data)) {
+                $this->syncManualRelations($product, $data['related_products'] ?? []);
             }
 
             $product = $product->load(['activeOptions', 'categories', 'images', 'additionalOptions']);
@@ -579,6 +727,8 @@ class ProductService
                 'options' => $product->options()->count(),
                 'additionalOptions' => $product->additionalOptions()->count(),
                 'labelAssignments' => $product->labelAssignments()->count(),
+                'manualRelations' => $this->relations()->countForProduct((int) $product->id),
+                'exhibitions' => app(ExhibitionSectionRepositoryInterface::class)->countExhibitionsByProductId((int) $product->id),
             ],
         ];
     }
@@ -648,6 +798,18 @@ class ProductService
             );
             $product->additionalOptions()->delete();
 
+            // 4-1. 관련상품 직접 지정 줄 삭제 — 이 상품이 기준이거나 관련상품인 줄 모두(양방향)
+            $this->relations()->deleteByProductId((int) $product->id);
+
+            // 4-2. 분류 안 상품 수동 순서 줄 삭제
+            app(CategoryProductOrderRepositoryInterface::class)->deleteByProductId((int) $product->id);
+
+            // 4-3. 기획전 상품 묶음에서 이 상품 연결 삭제
+            app(ExhibitionSectionRepositoryInterface::class)->deleteProductLinksByProductId((int) $product->id);
+
+            // 4-4. 타임세일 상품 연결 삭제 (세일 본체는 남는다)
+            app(TimeSaleRepositoryInterface::class)->deleteProductLinksByProductId((int) $product->id);
+
             // 5. 라벨 할당 삭제
             $product->labelAssignments()->delete();
 
@@ -669,6 +831,105 @@ class ProductService
 
             return $result;
         });
+    }
+
+    /**
+     * 관련상품 직접 지정 저장소를 해석합니다.
+     *
+     * @return ProductRelationRepositoryInterface 관련상품 지정 저장소
+     */
+    protected function relations(): ProductRelationRepositoryInterface
+    {
+        return app(ProductRelationRepositoryInterface::class);
+    }
+
+    /**
+     * 관리자가 직접 고른 관련상품을 저장합니다.
+     *
+     * 이 상품의 줄을 보낸 순서로 전부 갈아 끼운다. 「서로 연결」을 체크한 줄은 상대 상품의 끝에도 이 상품을 붙이고
+     * (이미 있으면 그대로), 이번 저장으로 빠졌거나 체크가 풀린 상대 줄 중 「서로 연결」로 붙은 것만 지운다.
+     * 상대 상품이 이미 상한(20개)이면 상대 줄은 만들지 않고 건너뛴다. `$rows` 가 null 이면 아무것도 하지 않는다.
+     *
+     * @param  Product  $product  기준 상품
+     * @param  array<int, array{product_id: int|string, is_mutual?: bool|int|string}>|null  $rows  보낸 관련상품 줄 (배열 순서가 진열 순서)
+     * @return array<int, int> 상한 때문에 상대 줄을 만들지 못한 상품 ID
+     */
+    protected function syncManualRelations(Product $product, ?array $rows): array
+    {
+        if ($rows === null) {
+            return [];
+        }
+
+        $productId = (int) $product->id;
+        $repository = $this->relations();
+
+        $previous = $repository->getForProduct($productId)
+            ->mapWithKeys(fn ($row) => [(int) $row->related_product_id => (bool) $row->is_mutual])
+            ->all();
+
+        $next = [];
+        foreach ($rows as $row) {
+            $relatedId = (int) ($row['product_id'] ?? 0);
+            if ($relatedId <= 0 || $relatedId === $productId || isset($next[$relatedId])) {
+                continue;
+            }
+            $next[$relatedId] = filter_var($row['is_mutual'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        }
+
+        $repository->replaceForProduct($productId, array_map(
+            fn (int $id, bool $mutual) => ['product_id' => $id, 'is_mutual' => $mutual],
+            array_keys($next),
+            array_values($next),
+        ));
+
+        // 상대 줄 붙이기 — 체크한 줄마다 (상대 → 이 상품) 줄이 없으면 상대 목록 끝에 넣는다
+        $skipped = [];
+        foreach ($next as $relatedId => $mutual) {
+            if (! $mutual || $repository->findPair($relatedId, $productId) !== null) {
+                continue;
+            }
+            if ($repository->countForProduct($relatedId) >= self::MANUAL_RELATION_LIMIT) {
+                $skipped[] = $relatedId;
+
+                continue;
+            }
+            $repository->appendForProduct($relatedId, $productId, true);
+        }
+
+        // 상대 줄 지우기 — 빠졌거나 체크가 풀린 줄의 상대 줄 중 「서로 연결」로 붙은 것만
+        foreach ($previous as $relatedId => $wasMutual) {
+            if (($next[$relatedId] ?? false) === true) {
+                continue;
+            }
+            $repository->deleteMutualPair($relatedId, $productId);
+        }
+
+        $this->lastMutualRelationSkipped = $skipped;
+
+        return $skipped;
+    }
+
+    /**
+     * 관리자가 직접 고른 관련상품 줄을 상품에 실어 둡니다 (관리자 상세 응답용).
+     *
+     * @param  Product  $product  상품
+     * @return Product 관련상품 줄 관계(manualRelations)가 채워진 상품
+     */
+    public function loadManualRelations(Product $product): Product
+    {
+        return $product->setRelation('manualRelations', $this->relations()->getForProduct((int) $product->id));
+    }
+
+    /**
+     * 직전 저장에서 상한(20개) 때문에 「서로 연결」 상대 줄을 만들지 못한 상품 ID 를 반환합니다.
+     *
+     * 컨트롤러가 저장 응답의 안내 문구를 만들 때 읽는다.
+     *
+     * @return array<int, int> 상대 상품 ID
+     */
+    public function lastMutualRelationSkipped(): array
+    {
+        return $this->lastMutualRelationSkipped;
     }
 
     /**
@@ -751,6 +1012,36 @@ class ProductService
             'updated_count' => $updatedCount,
             'requested_count' => count($ids),
         ];
+    }
+
+    /**
+     * 다수 상품에 라벨을 일괄로 붙이거나 뗍니다.
+     *
+     * before/after_bulk_label_update 훅을 발화합니다. 상품 저장의 라벨 처리(전부 지우고 다시 만들기)와 달리 고르지
+     * 않은 라벨은 건드리지 않습니다. 이미 붙은 라벨은 이번 기간으로 덮어씁니다.
+     *
+     * @param  array{ids: array<int, int>, action: string, label_ids: array<int, int>, start_date?: string|null, end_date?: string|null}  $data  요청 데이터
+     * @return array{attached: int, updated: int, detached: int, requested_count: int} 붙임·기간 변경·뗀 쌍의 수와 요청 상품 수
+     */
+    public function bulkUpdateLabels(array $data): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $data['ids'])));
+        $labelIds = array_values(array_unique(array_map('intval', $data['label_ids'])));
+        $action = $data['action'];
+
+        $this->assertAllWithinScope($this->repository->findByIdsKeyed($ids), 'sirsoft-ecommerce.products.update');
+
+        HookManager::doAction('sirsoft-ecommerce.product.before_bulk_label_update', $ids, $action, $labelIds, $data);
+
+        $counts = DB::transaction(fn () => $action === 'detach'
+            ? ['detached' => $this->productLabelRepository->detachFromProducts($ids, $labelIds)]
+            : $this->productLabelRepository->attachToProducts($ids, $labelIds, $data['start_date'] ?? null, $data['end_date'] ?? null));
+
+        $result = [...['attached' => 0, 'updated' => 0, 'detached' => 0], ...$counts, 'requested_count' => count($ids)];
+
+        HookManager::doAction('sirsoft-ecommerce.product.after_bulk_label_update', $ids, $action, $labelIds, $result);
+
+        return $result;
     }
 
     /**
@@ -1177,7 +1468,7 @@ class ProductService
             return;
         }
 
-        if ((int) $product->selling_price !== (int) $defaultOption->selling_price) {
+        if ((float) $product->selling_price !== (float) $defaultOption->selling_price) {
             $product->update(['selling_price' => $defaultOption->selling_price]);
         }
     }
@@ -1372,7 +1663,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $group->values()->create([
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,
@@ -1453,7 +1744,7 @@ class ProductService
         foreach ($values as $index => $valueData) {
             $payload = [
                 'name' => $valueData['name'],
-                'price_adjustment' => max(0, (int) ($valueData['price_adjustment'] ?? 0)),
+                'price_adjustment' => max(0, (float) ($valueData['price_adjustment'] ?? 0)),
                 'is_default' => $valueData['is_default'] ?? false,
                 'is_active' => $valueData['is_active'] ?? true,
                 'allow_custom_text' => $valueData['allow_custom_text'] ?? false,
@@ -1903,6 +2194,60 @@ class ProductService
     }
 
     /**
+     * 「기본값 따라가기」를 켠 저장 요청의 공통정보 번호를 지금의 기본 공통정보로 맞춥니다.
+     *
+     * 번호는 켠 때의 기본값 기록일 뿐이고 고객 화면은 늘 그때의 기본값을 읽는다({@see Product::effectiveCommonInfo()}).
+     * 기본 공통정보가 없으면 보낸 번호를 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $data  저장할 값
+     * @return array<string, mixed> 맞춘 값
+     */
+    private function applyDefaultCommonInfo(array $data): array
+    {
+        if (! empty($data['use_default_common_info'])) {
+            $default = app(ProductCommonInfoRepositoryInterface::class)->findDefault()?->id;
+            if ($default !== null) {
+                $data['common_info_id'] = $default;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * 상품 상세를 본 것을 조회수로 셉니다.
+     *
+     * 검색봇은 세지 않고, 같은 방문자(로그인했으면 회원, 아니면 IP)는 24시간에 한 번만 센다 — 기획전 조회수와 같은 규칙이다.
+     * 조회수는 상품 수정이 아니므로 수정 시각·활동 로그·검색 색인을 건드리지 않는다.
+     *
+     * @param  Product  $product  본 상품
+     * @param  Request  $request  HTTP 요청
+     * @return bool 셌으면 true
+     */
+    public function recordView(Product $product, Request $request): bool
+    {
+        if (app(BotDetector::class)->isBot($request)) {
+            return false;
+        }
+
+        $userId = Auth::guard('sanctum')->id() ?? $request->user()?->id;
+        $visitor = $userId !== null ? 'u'.$userId : 'ip'.sha1((string) $request->ip());
+
+        // 같은 방문자 열쇠가 남아 있으면 세지 않는다 — 열쇠는 24시간 뒤 만료된다
+        $cache = app(CacheInterface::class);
+        $dedupeKey = 'product_view.'.$product->id.'.'.$visitor;
+        if ($cache->has($dedupeKey)) {
+            return false;
+        }
+        $cache->put($dedupeKey, 1, self::VIEW_DEDUPE_SECONDS);
+
+        $this->repository->incrementViewCount((int) $product->id);
+        $product->view_count = (int) $product->view_count + 1;
+
+        return true;
+    }
+
+    /**
      * 상품 수정 폼의 초기 데이터를 위한 모든 관계 포함 배열을 반환합니다.
      *
      * `findWithAllRelations` 결과를 폼 모델에 맞게 직렬화한 형태입니다.
@@ -1921,10 +2266,15 @@ class ProductService
         return [
             'id' => $product->id,
             'name' => $product->name,
+            'short_description' => $product->short_description,
             'product_code' => $product->product_code,
             'sales_product_code' => $product->sales_product_code,
             'sku' => $product->sku,
             'brand_id' => $product->brand_id,
+            // 등급 칸 — 복사 화면이 그대로 등록 요청에 싣는다
+            'exclude_grade_discount' => (bool) $product->exclude_grade_discount,
+            'min_grade_id' => $product->min_grade_id,
+            'grade_restriction_mode' => $product->grade_restriction_mode instanceof \BackedEnum ? $product->grade_restriction_mode->value : $product->grade_restriction_mode,
             'category_ids' => $product->categories->pluck('id')->toArray(),
             'primary_category_id' => $product->categories->where('pivot.is_primary', true)->first()?->id,
             // 화면 값 — 보는 사람 시간대 (상품 수정·복사 화면)
@@ -1940,6 +2290,7 @@ class ProductService
             'tax_rate' => $product->tax_rate,
             'sales_status' => $product->sales_status->value ?? $product->sales_status,
             'display_status' => $product->display_status->value ?? $product->display_status,
+            'is_phone_inquiry' => (bool) $product->is_phone_inquiry,
 
             'options' => $product->options->map(fn ($opt) => [
                 'id' => $opt->id,
@@ -1973,6 +2324,8 @@ class ProductService
                     'price_adjustment' => $val->price_adjustment,
                     'is_default' => $val->is_default,
                     'is_active' => $val->is_active,
+                    // 직접입력 허용 — 빠지면 복사한 상품의 선택지가 구매자의 글을 받지 못한다
+                    'allow_custom_text' => (bool) $val->allow_custom_text,
                     'sort_order' => $val->sort_order,
                 ])->values()->toArray() ?? [],
             ])->toArray() ?? [],
@@ -2014,7 +2367,8 @@ class ProductService
                 'fee_summary' => $product->shippingPolicy->getFeeSummary(),
                 'country_settings' => $product->shippingPolicy->country_settings,
             ] : null,
-            'common_info_id' => $product->common_info_id,
+            'common_info_id' => $product->use_default_common_info ? $product->effectiveCommonInfo()?->id : $product->common_info_id,
+            'use_default_common_info' => (bool) $product->use_default_common_info,
 
             'label_assignments' => $product->labelAssignments?->map(fn ($la) => [
                 'label_id' => $la->label_id,
@@ -2031,6 +2385,8 @@ class ProductService
 
             'meta_title' => $product->meta_title,
             'meta_description' => $product->meta_description,
+            // 폼의 검색 키워드 칸은 meta_keywords 를 읽는다 (seo_tags 는 종전 응답 키로 함께 남긴다)
+            'meta_keywords' => $product->meta_keywords ?? [],
             'seo_tags' => $product->meta_keywords ?? [],
             // SEO 동기화 의도 복원 (재로드 시 토글 상태 유지)
             'seo_sync_title' => (bool) $product->seo_sync_title,
@@ -2038,6 +2394,12 @@ class ProductService
 
             'barcode' => $product->barcode,
             'hs_code' => $product->hs_code,
+            'manufacturer' => $product->manufacturer,
+            'origin' => $product->origin,
+            'model_name' => $product->model_name,
+
+            'seller_email' => $product->seller_email,
+            'admin_memo' => $product->admin_memo,
         ];
     }
 
@@ -2106,6 +2468,7 @@ class ProductService
             $data['tax_rate'] = VatCalculator::DEFAULT_RATE;
             $data['sales_status'] = ProductSalesStatus::ON_SALE->value;
             $data['display_status'] = ProductDisplayStatus::VISIBLE->value;
+            $data['is_phone_inquiry'] = false;
             // 옵션 과세 종류도 판매 정보다 — 지정을 지우고 상품 기본값(과세)을 따르게 한다
             foreach ($data['options'] as &$option) {
                 $option['tax_status'] = null;
@@ -2126,15 +2489,18 @@ class ProductService
         // 공통 정보
         if (! ($copyOptions['common_info'] ?? true)) {
             $data['common_info_id'] = null;
+            $data['use_default_common_info'] = false;
         }
 
-        // 기타 정보 (라벨, 구매제한)
+        // 기타 정보 (라벨, 구매제한, 판매자 이메일, 상점 메모)
         if (! ($copyOptions['other_info'] ?? true)) {
             $data['label_assignments'] = [];
             $data['min_purchase_qty'] = 1;
             $data['max_purchase_qty'] = 0;
             $data['purchase_restriction'] = 'none';
             $data['allowed_roles'] = [];
+            $data['seller_email'] = null;
+            $data['admin_memo'] = null;
         }
 
         // 배송 정책
@@ -2146,6 +2512,7 @@ class ProductService
         if (! ($copyOptions['seo'] ?? false)) {
             $data['meta_title'] = null;
             $data['meta_description'] = null;
+            $data['meta_keywords'] = [];
             $data['seo_tags'] = [];
             // SEO 미복사 시 동기화 의도는 기본 ON 으로 리셋 (복사 상품이 상품명 기준 자동 채움)
             $data['seo_sync_title'] = true;
@@ -2262,6 +2629,7 @@ class ProductService
             'oldest' => ['created_at', 'asc'],
             'price_asc' => ['selling_price', 'asc'],
             'price_desc' => ['selling_price', 'desc'],
+            'views' => ['view_count', 'desc'],
             default => ['created_at', 'desc'],
         };
     }

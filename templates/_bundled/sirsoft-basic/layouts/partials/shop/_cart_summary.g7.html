@@ -63,17 +63,74 @@
           </div>
           <!-- 할인 상세 (항상 펼침) -->
           <div class="ml-4 mt-1 space-y-1">
+            <!-- 등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 빠진 배송비. 「할인 합계」(summary.total_discount)에 들어 있으므로(4-H-3)
+                 배송비 상세가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치) -->
+            <div data-if="{{(cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" data-ref="cart_grade_shipping_row" class="flex justify-between text-xs">
+              <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{raw:cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{raw:cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_shipping_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade_shipping')}}</span>
+              </span>
+              <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_shipping_discount_formatted ?? cartItems.data.calculation?.summary?.grade_shipping_discount_formatted ?? '-'}}</span>
+            </div>
+            <!-- 판매가 할인 — 타임세일·기획전·등급 할인. 쿠폰과 따로 보인다. 종류별 금액도 선택 통화로 보인다 -->
+            <div data-if="{{(cartItems.data.calculation?.summary?.sale_discount ?? 0) > 0}}" data-ref="cart_sale_discount_row" class="flex justify-between text-xs">
+              <span class="text-muted">$t:shop.sale.summary_sale_discount</span>
+              <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.sale_discount_formatted ?? cartItems.data.calculation?.summary?.sale_discount_formatted ?? '-'}}</span>
+            </div>
+            <div data-if="{{(cartItems.data.calculation?.summary?.sale_discount ?? 0) > 0}}" class="ml-3 space-y-0.5">
+              <div data-if="{{(cartItems.data.calculation?.summary?.timesale_discount ?? 0) > 0}}" class="flex justify-between text-xs">
+                <span class="text-muted">$t:shop.sale.summary_timesale</span>
+                <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.timesale_discount_formatted ?? cartItems.data.calculation?.summary?.timesale_discount_formatted ?? '-'}}</span>
+              </div>
+              <div data-if="{{(cartItems.data.calculation?.summary?.exhibition_discount ?? 0) > 0}}" class="flex justify-between text-xs">
+                <span class="text-muted">$t:shop.sale.summary_exhibition</span>
+                <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.exhibition_discount_formatted ?? cartItems.data.calculation?.summary?.exhibition_discount_formatted ?? '-'}}</span>
+              </div>
+              <div data-if="{{(cartItems.data.calculation?.summary?.grade_discount ?? 0) > 0}}" class="flex justify-between text-xs">
+                <span class="flex min-w-0 items-center gap-1.5 text-muted">
+                  <grade-emblem data-type="composite" data-if="{{!!cartItems.data.calculation?.metadata?.user_grade_badge}}" name="{{raw:cartItems.data.calculation?.metadata?.user_grade_badge?.name}}" color="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_color}}" iconSpec="{{cartItems.data.calculation?.metadata?.user_grade_badge?.badge_icon_spec}}" size="xs" class="shrink-0"/>
+                  <span class="min-w-0 wrap-anywhere">{{raw:cartItems.data.calculation?.metadata?.user_grade_snapshot?.name ? $t('shop.sale.summary_grade_named', { grade: $localized(cartItems.data.calculation?.metadata?.user_grade_snapshot?.name) }) : $t('shop.sale.summary_grade')}}</span>
+                </span>
+                <span class="text-muted">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.grade_discount_formatted ?? cartItems.data.calculation?.summary?.grade_discount_formatted ?? '-'}}</span>
+              </div>
+            </div>
             <div data-if="{{(cartItems.data.calculation?.summary?.product_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.coupon_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+                <span>$t:shop.cart.coupon_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.product_coupon_discount_formatted ?? '-'}}</span>
+            </div>
+            <!-- 적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄) -->
+            <div data-if="{{(cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []).length > 0}}" class="ml-3 space-y-0.5">
+              <div data-each="cartCoupon in {{cartItems.data.calculation?.promotions?.product_promotions?.coupons ?? []}}" class="flex justify-between text-xs">
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{cartCoupon.target_type === 'shipping_fee' ? 'truck' : (cartCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cartCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{raw:cartCoupon.name}}{{cartCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
+                <span class="text-muted shrink-0">-{{cartCoupon.total_discount_formatted}}</span>
+              </div>
             </div>
             <div data-if="{{(cartItems.data.calculation?.summary?.code_discount ?? 0) > 0}}" class="flex justify-between text-xs">
               <span class="text-muted">$t:shop.cart.code_discount</span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.code_discount_formatted ?? '-'}}</span>
             </div>
             <div data-if="{{(cartItems.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}" class="flex justify-between text-xs">
-              <span class="text-muted">$t:shop.cart.order_discount</span>
+              <span class="flex min-w-0 items-center gap-1 text-muted">
+                <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+                <span>$t:shop.cart.order_discount</span>
+              </span>
               <span class="text-red-600 dark:text-red-400">-{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.order_coupon_discount_formatted ?? '-'}}</span>
+            </div>
+            <!-- 적용된 쿠폰 이름 — 어느 쿠폰이 얼마인지(주문서 요약과 같은 줄) -->
+            <div data-if="{{((cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')).length > 0}}" class="ml-3 space-y-0.5">
+              <div data-each="cartOrderCoupon in {{(cartItems.data.calculation?.promotions?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}" class="flex justify-between text-xs">
+                <span class="flex min-w-0 items-start gap-1 min-w-0 text-muted wrap-anywhere mr-2">
+                  <icon name="{{cartOrderCoupon.target_type === 'shipping_fee' ? 'truck' : (cartOrderCoupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}" class="{{cartOrderCoupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs mt-0.5 text-orange-600 dark:text-orange-400' : (cartOrderCoupon.target_type === 'order_amount' ? 'shrink-0 text-xs mt-0.5 text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs mt-0.5 text-teal-600 dark:text-teal-400')}}"/>
+                  <span class="min-w-0 wrap-anywhere">{{raw:cartOrderCoupon.name}}{{cartOrderCoupon.auto_applied ? ' · ' + $t('shop.sale.auto_coupon_mark') : ''}}</span>
+                </span>
+                <span class="text-muted shrink-0">-{{cartOrderCoupon.total_discount_formatted}}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -84,7 +141,7 @@
             <span class="font-medium {{(cartItems.data.calculation?.summary?.total_shipping ?? 0) === 0 ? 'text-green-700 dark:text-green-400' : 'text-gray-900 dark:text-white'}}"><blur-until-loaded sources="cartItems"/>{{(cartItems.data.calculation?.summary?.total_shipping ?? 0) === 0 ? '$t:shop.free_shipping' : (cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.total_shipping_formatted ?? cartItems.data.calculation?.summary?.shipping_fee_formatted)}}</span>
           </div>
           <!-- 배송비 상세 (항상 펼침, 배송비가 있을 때만) -->
-          <div data-if="{{(cartItems.data.calculation?.summary?.total_shipping ?? 0) > 0 || (cartItems.data.calculation?.summary?.shipping_discount ?? 0) > 0}}" class="ml-4 mt-1 space-y-1">
+          <div data-if="{{(cartItems.data.calculation?.summary?.total_shipping ?? 0) > 0 || (cartItems.data.calculation?.summary?.shipping_discount ?? 0) > 0 || (cartItems.data.calculation?.summary?.grade_shipping_discount ?? 0) > 0}}" class="ml-4 mt-1 space-y-1">
             <div data-if="{{(cartItems.data.calculation?.summary?.base_shipping_total ?? 0) > 0}}" class="flex justify-between text-xs">
               <span class="text-muted">$t:shop.cart.base_shipping</span>
               <span class="text-gray-600 dark:text-gray-400">{{cartItems.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.base_shipping_total_formatted ?? '-'}}</span>
@@ -124,10 +181,10 @@
     </div>
     <!-- 배송 불가 안내 (D1 — 혼재 시 전체 차단). 배송 불가 상품 1개라도 있으면 주문하기 비활성. -->
     <div data-if="{{cartItems.data.has_unshippable_items === true}}" class="mb-3 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-400">$t:shop.shippability.blocks_order</div>
-    <p data-if="{{cartItems.data?.abilities?.can_order === false}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
+    <p data-if="{{cartItems.data?.abilities?.can_order === false &amp;&amp; !_computed.guestCheckoutBlocked}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
     <!-- 주문하기 — 먼저 화면을 잠그고(중복 클릭 차단) 임시 주문을 만든다. 비로그인이면 곧바로 주문서로
          가지 않고 로그인을 거치는데, 임시 주문은 cart_key 로 남아 있어 돌아와도 그 주문서가 이어진다 -->
-    <button type="button" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" data-ref="cart_order_button" disabled="{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || cartItems.data?.abilities?.can_order !== true}}">
+    <button type="button" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium text-center disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer" data-ref="cart_order_button" disabled="{{(_local.isOrdering || !cartItems.data.items || cartItems.data.items.length === 0 || !_local.selectedItems || _local.selectedItems.length === 0 || cartItems.data.has_unshippable_items === true) || (cartItems.data?.abilities?.can_order !== true &amp;&amp; !_computed.guestCheckoutBlocked)}}">
       <on type="click">
         <action-ref name="cartCheckout"/>
       </on>

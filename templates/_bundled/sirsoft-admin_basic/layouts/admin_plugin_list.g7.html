@@ -116,7 +116,7 @@
                   <refetch-data-source dataSourceId="plugins"/>
                   <!-- GitHub 최신 판 조회에 실패한 확장(응답 failures)은 「최신」이 아니라 「확인하지 못함」이다 — 실패가 있으면
                        「모두 최신」을 띄우지 않고 경고로 개수·식별자·첫 사유를 알린다. 새 판을 찾았으면 그 성공 문구는 함께 띄운다. -->
-                  <toast if="{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}" type="success" message="{{response.data?.updated_count > 0 ? '$t:admin.plugins.check_updates_success|count=' + response.data.updated_count : '$t:admin.plugins.check_updates_no_updates'}}"/>
+                  <toast if="{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}" type="success" message="{{response.data?.updated_count > 0 ? $t('admin.plugins.check_updates_success', { count: response.data.updated_count }) : '$t:admin.plugins.check_updates_no_updates'}}"/>
                   <toast if="{{(response.data?.failures ?? []).length !== 0}}" type="warning" message="$t:extensions.alerts.check_updates_github_failed|count={{(response.data?.failures ?? []).length}}|names={{(response.data?.failures ?? []).map(f =&gt; f.identifier).join(', ')}}|reason={{response.data?.failures?.[0]?.reason ?? ''}}"/>
                 </success>
                 <fail>
@@ -169,7 +169,7 @@
               <div class="row-stack">
                 <div data-each="banner_item in {{auto_deactivated_banner?.data?.items?.plugins ?? []}}" class="flex-between gap-2 text-warning-soft">
                   <span class="font-mono">{{banner_item.identifier}} — $t:defer:extensions.banner.item_required|required={{banner_item.incompatible_required_version ?? ''}}</span>
-                  <button type="button" class="text-warning-soft hover:underline" aria-label="$t:extensions.banner.dismiss">
+                  <button type="button" class="inline-flex items-center h-5 text-warning-soft hover:underline" aria-label="$t:extensions.banner.dismiss">
                     <on type="click">
                       <!-- 배너에서 이 줄만 지운다(플러그인은 비활성 상태 그대로다). -->
                       <api-call :auth_required="true" target="/api/admin/extensions/plugin/{{banner_item.identifier}}/dismiss" method="POST">
@@ -215,9 +215,10 @@
               </div>
               <p class="text-xs text-info-soft mt-2">$t:extensions.unplaced_bundled.command_label</p>
               <code data-ref="unplaced_bundled_notice_command" class="block mt-1 px-2 py-1 rounded font-mono text-xs break-all select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200">{{unplaced_bundled_notice?.data?.commands?.plugins ?? ''}}</code>
+              <p data-ref="unplaced_bundled_notice_php_note" data-if="{{!!unplaced_bundled_notice?.data?.php_note}}" class="text-xs text-info-soft mt-1">{{unplaced_bundled_notice?.data?.php_note ?? ''}}</p>
             </div>
           </div>
-          <button data-ref="unplaced_bundled_notice_dismiss" type="button" class="shrink-0 text-info-soft hover:underline" aria-label="$t:extensions.unplaced_bundled.dismiss">
+          <button data-ref="unplaced_bundled_notice_dismiss" type="button" class="inline-flex items-center h-5 shrink-0 text-info-soft hover:underline" aria-label="$t:extensions.unplaced_bundled.dismiss">
             <on type="click">
               <!-- 이 관리자에게서만 플러그인 안내를 닫는다(번들 자체는 그대로 미배치다).
                    성공하면 안내 소스만 다시 받아 블록이 사라졌는지 확인한다. -->
@@ -258,6 +259,7 @@
                   </button>
                 </div>
               </div>
+              <p data-ref="bootstrap_cache_banner_php_note" data-if="{{!!auto_deactivated_banner?.data?.bootstrap_cache?.php_note}}" class="text-xs text-warning-soft">{{auto_deactivated_banner?.data?.bootstrap_cache?.php_note ?? ''}}</p>
             </div>
           </div>
         </div>
@@ -314,7 +316,7 @@
         <label data-ref="include_hidden_toggle" data-if="{{current_user?.data?.is_super === true}}" class="flex-center gap-2 text-body cursor-pointer select-none">
           <input type="checkbox" checked="{{query.include_hidden === '1'}}" class="w-4 h-4 rounded text-blue-600 dark:text-blue-400 dark:focus:ring-blue-400">
             <on type="change">
-              <!-- 숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다 -->
+              <!-- audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 갤러리·목록 보기처럼 숨긴 확장까지 펼쳐 볼지 정하는 최고관리자 전용 보기 스위치라 켜는 즉시 바뀐다 — 숨김 포함 여부는 다른 필터처럼 주소에 싣는다 — 화면 상태(_local)에 두면 페이지를 넘길 때 풀려, 체크는 켜진 채 숨김을 뺀 목록을 받았다. 주소를 바꾸면 목록을 다시 받으므로 따로 재조회하지 않는다 -->
               <navigate path="/admin/plugins" :mergeQuery="true">
                 <query include_hidden="{{$event.target.checked ? '1' : undefined}}" :page="1"/>
               </navigate>
@@ -323,9 +325,9 @@
           <span>$t:admin.plugins.include_hidden</span>
         </label>
         <!-- 너비는 이 래퍼가 맡는다 — SearchBar 는 받은 class 를 안쪽 input 에만 걸고 바깥 div 는 내용 폭이라, 한 줄 flex 툴바에서 늘어나지 않는다. 모바일은 전폭으로 다음 줄에 내려간다. -->
-        <div data-ref="search_bar_box" class="w-64">
+        <div data-ref="search_bar_box" class="w-80">
           <responsive on="portable" class="w-full"/>
-          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.plugins.search_placeholder" value="{{_local.searchQuery || ''}}" class="w-full">
+          <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.plugins.search_placeholder" value="{{raw:_local.searchQuery || ''}}" class="w-full" :showButton="true">
             <on type="change">
               <set-state searchQuery="{{$event.target.value}}"/>
             </on>

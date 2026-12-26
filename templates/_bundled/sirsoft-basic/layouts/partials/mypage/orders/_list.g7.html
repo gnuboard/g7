@@ -174,7 +174,7 @@
               <!-- 상품 이미지 -->
               <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
                 <responsive on="portable" class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0"/>
-                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{item.product_name}}" class="w-full h-full object-cover"/>
+                <img data-if="{{item.thumbnail_url}}" src="{{item.thumbnail_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:item.product_name}}" class="w-full h-full object-cover"/>
                 <div data-if="{{!item.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
                   <icon name="image" size="lg" class="text-muted"/>
                 </div>
@@ -183,12 +183,12 @@
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
                   <responsive on="portable" class-merge="text-xs"/>
-                  {{item.product_name}}
+                  {{raw:item.product_name}}
                 </p>
-                <p class="text-xs text-muted mt-0.5">{{item.product_option_name}}</p>
+                <p class="text-xs text-muted mt-0.5">{{raw:item.product_option_name}}</p>
                 <!-- 추가옵션 요약 — 첫 1건(직접입력 병기) + 외 N건 (Q-E2) -->
                 <p data-if="{{item.additional_options_summary}}" class="text-xs text-muted mt-0.5">
-                  <span>{{item.additional_options_summary?.label}}</span>
+                  <span>{{raw:item.additional_options_summary?.label}}</span>
                   <!-- 「외 N건」 은 번역 키로 — 한국어를 이어 붙이면 다른 언어 화면에 한국어가 섞인다. -->
                   <span data-if="{{(item.additional_options_summary?.extra_count ?? 0) > 0}}" class="ml-1">$t:mypage.orders.additional_options_more|count={{item.additional_options_summary?.extra_count ?? 0}}</span>
                 </p>
@@ -229,8 +229,9 @@
               </div>
               <!-- 마일리지 사용 (있을 때만) — base_currency 단일 정산 -->
               <p data-if="{{(order.total_points_used_amount ?? 0) > 0}}" class="text-xs text-red-600 dark:text-red-400 mt-0.5">$t:mypage.orders.points_used -{{order.total_points_used_amount_formatted}}</p>
-              <!-- 적립 예정 마일리지 (있을 때만) -->
-              <p data-if="{{(order.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.status !== 'cancelled' &amp;&amp; !order.is_partially_cancelled}}" class="text-xs text-blue-600 dark:text-blue-400">$t:mypage.orders.points_earning +{{order.total_earned_points_amount_formatted}}</p>
+              <!-- 적립 마일리지 — 클레임 뒤 실제 기준(Q13): 적립된 몫과 남은 적립 예정을 따로 보인다(있을 때만). 필드가 없는 옛 응답은 종전 목표액 -->
+              <p data-if="{{(order.earned_points_done_amount ?? 0) > 0}}" class="text-xs text-blue-600 dark:text-blue-400">$t:mypage.orders.points_earned +{{order.earned_points_done_amount_formatted}}</p>
+              <p data-if="{{order.earned_points_remaining_amount !== undefined ? (order.earned_points_remaining_amount ?? 0) > 0 : ((order.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.status !== 'cancelled' &amp;&amp; !order.is_partially_cancelled)}}" class="text-xs text-blue-600 dark:text-blue-400">$t:mypage.orders.points_earning +{{order.earned_points_remaining_amount_formatted ?? order.total_earned_points_amount_formatted}}</p>
             </div>
             <!-- 배송 조회 — 송장 조회 주소가 있는 주문만. 택배사 조회 화면을 새 창으로 연다 -->
             <a data-if="{{!!order.shipping?.tracking_url}}" href="{{order.shipping?.tracking_url}}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition-colors mr-2">
@@ -272,7 +273,7 @@
         </a>
       </div>
       <!-- 페이지네이션 -->
-      <pagination pageHref="/mypage/orders?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((orders.data.pagination.last_page ?? 0) > 1) || (orders.data.pagination.has_more_pages === true) || ((orders.data.pagination.current_page ?? 1) > 1)}}" currentPage="{{orders.data.pagination.current_page}}" totalPages="{{orders.data.pagination.last_page ?? null}}" hasMorePages="{{orders.data.pagination.has_more_pages ?? false}}" class="mt-4">
+      <pagination pageHref="/mypage/orders?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((orders.data.pagination.last_page ?? 0) > 1) || (orders.data.pagination.has_more_pages === true) || ((orders.data.pagination.current_page ?? 1) > 1)}}" currentPage="{{orders.data.pagination.current_page}}" totalPages="{{orders.data.pagination.last_page ?? null}}" hasMorePages="{{orders.data.pagination.has_more_pages ?? false}}" class="mt-4 justify-center">
         <responsive on="portable" currentPage="{{orders.data.pagination.current_page}}" totalPages="{{orders.data.pagination.last_page ?? null}}" hasMorePages="{{orders.data.pagination.has_more_pages ?? false}}" class="mt-3"/>
         <on event="onPageChange">
           <set-state target="local" ordersPage="{{$args[0]}}"/>

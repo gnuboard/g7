@@ -119,6 +119,13 @@
         </div>
         <div data-ref="page_header_actions" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:justify-start ecommerce:w-full">
           <responsive on="641-" class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3"/>
+          <button data-ref="refresh_button" type="button" class="ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0" aria-label="$t:common.refresh" title="$t:common.refresh">
+            <on type="click">
+              <!-- 새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다 -->
+              <refetch-data-source dataSourceId="transactions"/>
+            </on>
+            <icon name="arrows-rotate" class="ecommerce:text-xl"/>
+          </button>
           <button data-ref="manual_action_button" type="button" disabled="{{transactions?.data?.abilities?.can_manage !== true}}" class="ecommerce-btn ecommerce-btn-primary ecommerce:text-sm ecommerce:shrink-0 ecommerce:whitespace-nowrap">
             <on type="click">
               <!-- 수동 지급/회수 창을 연다. 창이 지난번 입력을 물고 뜨지 않도록 열기 전에 입력값 전체를 처음 상태로 깔아 둔다(창은 별도 컨텍스트라 이 값들이 _global 이어야 한다).

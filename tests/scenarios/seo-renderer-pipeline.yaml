@@ -21,6 +21,8 @@ effects:
   - renderer_render_from_resolved_returns_null_without_seo_config
   - renderer_render_from_resolved_default_locale_falls_back_to_app_locale
   - renderer_render_delegates_to_render_from_resolved
+  - renderer_grouped_length_condition_renders_section  # (a ?? []).length + (b ?? []).length > 0 조건 묶음이 봇 화면에 그려진다(공개 #168 — 모바일 서랍 「정보·정책」)
+  - renderer_nth_item_computed_resolves                # 편집기 「n번째 항목」 computed 식((목록 ?? [])[n]?.속성)이 값을 낸다(공개 #168)
   - renderer_render_product_detail_returns_complete_html
   - renderer_marks_degraded_render   # 해석기의 일시 장애 데이터 소스 id 를 요청 속성 seo_render_degraded 로
   - renderer_exposes_degraded_sources_to_layout_context   # 같은 id 목록을 렌더 문맥 _global.seoDegradedSources 로도 싣는다

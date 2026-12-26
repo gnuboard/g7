@@ -51,4 +51,12 @@ class TextareaType extends AbstractFieldType
             'constraints.rows' => ['nullable', 'integer', 'min:2', 'max:20'],
         ];
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        return $this->reversedPair($constraints, 'min_length', 'max_length');
+    }
 }

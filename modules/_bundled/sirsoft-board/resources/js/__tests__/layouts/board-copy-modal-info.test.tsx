@@ -1,10 +1,11 @@
 /**
  * @file board-copy-modal-info.test.tsx
- * @description 게시판 복사 확인 모달 - 안내 박스(배지 박스 + 불릿 3항목) 레이아웃 JSON 구조 검증
+ * @description 게시판 복사 확인 모달 - 안내 박스(배지 박스 + 불릿 2항목) 레이아웃 JSON 구조 검증
  *
  * 16 후속(요청): 복사 모달 안내를 "설정·권한·관리자 복사 / 게시글·댓글 제외 /
- * 새 슬러그 확인" 3항목으로 구조화. 안내 박스가 테두리+배경 컨테이너 안에 불릿 3개를
- * 포함하는지 JSON 트리로 검증한다 (DOM 비의존 구조 검증).
+ * 새 슬러그 확인" 3항목으로 구조화했다. 1.3.3 에서 복사 범위(설정만·설정과 글 데이터)를 고르게 되면서
+ * 「게시글·댓글 제외」는 모드마다 달라 안내 박스에서 빠지고 「설정만」 장의 설명(mode_settings_hint)으로 옮겼다.
+ * 안내 박스가 테두리+배경 컨테이너 안에 불릿 2개를 포함하는지 JSON 트리로 검증한다 (DOM 비의존 구조 검증).
  */
 
 import { describe, it, expect } from 'vitest';
@@ -66,20 +67,18 @@ describe('게시판 복사 모달 - 안내 박스 (JSON 구조 검증)', () => {
     });
 
     // @effects copy_modal_info_lists_three_items
-    it('안내 박스 안에 불릿 3항목(복사됨/제외/슬러그)이 모두 존재한다', () => {
+    it('안내 박스 안에 불릿 2항목(복사됨/슬러그)이 있고, 「제외」는 「설정만」 장 설명으로 옮겨졌다 (1.3.3)', () => {
         const box = findById(indexLayout, 'copy_info_box');
         expect(box).not.toBeNull();
 
-        const copied = findById(box, 'copy_info_copied');
-        const excluded = findById(box, 'copy_info_excluded');
-        const slug = findById(box, 'copy_info_slug');
+        expect(findById(box, 'copy_info_copied')).not.toBeNull();
+        expect(findById(box, 'copy_info_slug')).not.toBeNull();
+        // 글까지 복사하는 모드가 생겨 「게시글·댓글은 복사되지 않습니다」를 늘 보이면 틀린 안내가 된다
+        expect(findById(box, 'copy_info_excluded')).toBeNull();
+        expect(findAllByText(findById(indexLayout, 'copy_scope_settings'), 'modals.copy.mode_settings_hint').length).toBe(1);
 
-        expect(copied).not.toBeNull();
-        expect(excluded).not.toBeNull();
-        expect(slug).not.toBeNull();
-
-        // 메모리 규칙: 운영자 안내 박스는 3항목 이하 — 정확히 3개
-        expect(box.children?.length).toBe(3);
+        // 메모리 규칙: 운영자 안내 박스는 3항목 이하
+        expect(box.children?.length).toBe(2);
     });
 
     // @effects copy_modal_info_items_use_split_translation_keys
@@ -87,7 +86,7 @@ describe('게시판 복사 모달 - 안내 박스 (JSON 구조 검증)', () => {
         const box = findById(indexLayout, 'copy_info_box');
 
         expect(findAllByText(box, 'modals.copy.info_copied').length).toBe(1);
-        expect(findAllByText(box, 'modals.copy.info_excluded').length).toBe(1);
+        expect(findAllByText(box, 'modals.copy.info_excluded').length).toBe(0);
         expect(findAllByText(box, 'modals.copy.info_slug').length).toBe(1);
     });
 

@@ -17,6 +17,11 @@
                     "today_comments": 0
                 }
             },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                }
+            },
             "comment": "상단 「오늘」 배지 두 개(새 글·새 댓글)만 쓰는 값 — 실패해도 0 으로 떨어져 배지가 사라지지 않는다"
         },
         {
@@ -38,6 +43,11 @@
                     "updated_at_display": ""
                 }
             },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
+                }
+            },
             "comment": "막대 차트와 그 위 총계·증감률이 함께 쓰는 값 — 증감률은 비교 기준이 없을 때 `null` 이고 화면은 그것을 «—» 로 구분해 보여준다(0% 와 다르다)"
         },
         {
@@ -51,6 +61,11 @@
             "fallback": {
                 "data": {
                     "data": []
+                }
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
                 }
             },
             "comment": "최신 글 카드 — 게시판을 가리지 않고 최근 순으로 받아, 행을 누르면 그 글의 관리자 상세로 보낸다"
@@ -67,6 +82,11 @@
                 "data": {
                     "items": [],
                     "total": 0
+                }
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "suppress"
                 }
             },
             "comment": "아직 처리하지 않은 신고 — 목록(`items`)과 총건수(`total`)를 따로 쓴다. 총건수는 제목 옆 괄호 숫자라 목록이 잘려도 실제 대기량이 보인다"
@@ -556,7 +576,7 @@
                                                             "props": {
                                                                 "className": "board:text-sm board:font-medium board:text-slate-900 board:dark:text-white board:truncate"
                                                             },
-                                                            "text": "{{post?.title ?? ''}}"
+                                                            "text": "{{raw:post?.title ?? ''}}"
                                                         },
                                                         {
                                                             "id": "latest_post_meta_{{i}}",
@@ -572,7 +592,7 @@
                                                                     "props": {
                                                                         "className": "board:min-w-0 board:truncate"
                                                                     },
-                                                                    "text": "{{(post?.board_name ?? '') + ' · ' + (post?.author_name ?? '')}}"
+                                                                    "text": "{{raw:(post?.board_name ?? '') + ' · ' + (post?.author_name ?? '')}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -593,9 +613,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board:text-xs board:text-slate-600 board:dark:text-slate-400 board:truncate",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: post?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.real_name })}}"
                                                             },
-                                                            "text": "{{$t('sirsoft-board.common.real_name_label', { name: post?.real_name })}}"
+                                                            "text": "{{raw:$t('sirsoft-board.common.real_name_label', { name: post?.real_name })}}"
                                                         }
                                                     ]
                                                 }
@@ -731,7 +751,7 @@
                                                                     "props": {
                                                                         "className": "board:flex-1 board:min-w-0 board:text-sm board:font-medium board:text-slate-900 board:dark:text-white board:truncate"
                                                                     },
-                                                                    "text": "{{report?.target_title ?? $t('sirsoft-board.admin.dashboard.community.untitled')}}"
+                                                                    "text": "{{raw:report?.target_title ?? $t('sirsoft-board.admin.dashboard.community.untitled')}}"
                                                                 },
                                                                 {
                                                                     "id": "report_status_badge_{{i}}",
@@ -752,7 +772,7 @@
                                                             "props": {
                                                                 "className": "board:text-xs board:text-slate-600 board:dark:text-slate-400"
                                                             },
-                                                            "text": "{{(report?.board_name ?? '') + ' · ' + (report?.author_name ?? $t('sirsoft-board.admin.dashboard.community.anonymous')) + ' · ' + (report?.last_reported_at ?? '')}}"
+                                                            "text": "{{raw:(report?.board_name ?? '') + ' · ' + (report?.author_name ?? $t('sirsoft-board.admin.dashboard.community.anonymous')) + ' · ' + (report?.last_reported_at ?? '')}}"
                                                         },
                                                         {
                                                             "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
@@ -763,9 +783,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board:text-xs board:text-slate-600 board:dark:text-slate-400 board:truncate",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: report?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: report?.real_name })}}"
                                                             },
-                                                            "text": "{{$t('sirsoft-board.common.real_name_label', { name: report?.real_name })}}"
+                                                            "text": "{{raw:$t('sirsoft-board.common.real_name_label', { name: report?.real_name })}}"
                                                         }
                                                     ]
                                                 }

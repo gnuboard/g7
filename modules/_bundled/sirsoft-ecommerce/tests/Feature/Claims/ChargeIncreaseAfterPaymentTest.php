@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Claims;
 use Modules\Sirsoft\Ecommerce\DTO\ClaimCompletionOptions;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimChargeMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimPaymentStatusEnum;
+use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
@@ -160,10 +161,35 @@ class ChargeIncreaseAfterPaymentTest extends ModuleTestCase
             $this->admin->complete($return->fresh(), [], new ClaimCompletionOptions(restoreStockByItem: [], createRefundRequest: true));
             $this->fail('미수납인 채로 완료됐습니다.');
         } catch (OrderClaimException $e) {
-            $this->assertSame(__('sirsoft-ecommerce::exceptions.claim_payment_outstanding'), $e->getMessage());
+            $this->assertSame(__('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding'), $e->getMessage());
         }
 
         $this->assertNotSame(ReturnStatusEnum::COMPLETED, $return->fresh()->return_status);
+    }
+
+    /**
+     * 미수납 건은 완료 미리보기에서도 「완료 가능」으로 세지 않는다 — 실제 완료(`complete`)가 같은 이유로
+     * 막히는데 미리보기만 환불 예정액·완료 가능 행을 예고하면 운영자는 실행해 본 뒤에야 거절을 안다.
+     * 미리보기는 그 건을 건너뛴 건(skipped)으로 돌리고 거절 문구를 그대로 싣는다.
+     *
+     * @scenario charge_method=pay_on_request, stage=after_payment
+     *
+     * @effects claim_completion_preview_skips_outstanding
+     *
+     * @return void 반환값 없음
+     */
+    public function test_completion_preview_skips_the_claim_while_outstanding(): void
+    {
+        $return = $this->paidReturn();
+        $this->admin->updateAmounts($return, ['claim_shipping_fee' => 5000]);
+        $return = $this->collected($return);
+
+        $preview = $this->admin->completionPreview(ClaimTypeEnum::RETURN, [['id' => $return->id]], true);
+
+        $this->assertSame([], $preview['claims'], '미수납 건이 완료 가능으로 예고됐습니다.');
+        $this->assertSame($return->id, $preview['skipped'][0]['id'] ?? null);
+        $this->assertSame(__('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding'), $preview['skipped'][0]['message'] ?? null);
+        $this->assertSame(0, $preview['totals']['claim_count']);
     }
 
     /**

@@ -52,7 +52,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myCommentsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -102,7 +102,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "flex-1 flex gap-2"
+                        "className": "flex-1 min-w-0 flex gap-2"
                     },
                     "children": [
                         {
@@ -176,7 +176,7 @@
                             "props": {
                                 "type": "text",
                                 "placeholder": "$t:mypage.board_activities.search_placeholder_comments",
-                                "value": "{{_global.myCommentsSearch ?? ''}}",
+                                "value": "{{raw:_global.myCommentsSearch ?? ''}}",
                                 "className": "flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                             }
                         },
@@ -288,7 +288,7 @@
                             "props": {
                                 "className": "font-medium"
                             },
-                            "text": "\"{{myComments?.data?.query?.search}}\""
+                            "text": "\"{{raw:myComments?.data?.query?.search}}\""
                         },
                         {
                             "type": "basic",

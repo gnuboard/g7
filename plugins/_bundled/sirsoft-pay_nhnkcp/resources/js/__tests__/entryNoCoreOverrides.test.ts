@@ -66,6 +66,7 @@ describe('NHN KCP 플러그인 엔트리', () => {
 
         expect(registered.map((r) => r.name).sort()).toEqual([
             'sirsoft-pay_nhnkcp.copyToClipboard',
+            'sirsoft-pay_nhnkcp.readPemFile',
             'sirsoft-pay_nhnkcp.requestPayment',
             'sirsoft-pay_nhnkcp.setPaymentMethod',
         ]);
@@ -80,7 +81,7 @@ describe('NHN KCP 플러그인 엔트리', () => {
         registered = [];
         (window as any).__SirsoftNhnkcp.initPlugin();
 
-        expect(registered).toHaveLength(3);
+        expect(registered).toHaveLength(4);
         expect(post).not.toHaveBeenCalled();
     });
 });

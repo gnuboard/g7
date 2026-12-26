@@ -53,7 +53,7 @@
                             "props": {
                                 "className": "font-semibold text-gray-900 dark:text-white min-w-0 wrap-anywhere"
                             },
-                            "text": "{{board.name}}"
+                            "text": "{{raw:board.name}}"
                         }
                     ]
                 },
@@ -75,7 +75,7 @@
             "props": {
                 "className": "text-sm text-gray-600 dark:text-gray-400 line-clamp-2 break-words mb-3"
             },
-            "text": "{{board.description ?? ''}}"
+            "text": "{{raw:board.description ?? ''}}"
         },
         {
             "comment": "게시판으로 이동 버튼",

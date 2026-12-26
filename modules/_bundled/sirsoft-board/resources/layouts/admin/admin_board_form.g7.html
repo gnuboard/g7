@@ -1,13 +1,28 @@
-<!-- 게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/알림 5탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다 -->
+<!-- 게시판 생성·편집 화면. 한 레이아웃이 세 갈래를 겸한다 — 신규(`route.slug` 없음) · 편집 · 복제(`query.copy_id`). 본문은 기본/권한/목록/글/추가 항목/양식/알림 7탭을 조각으로 나눠 싣고, 저장은 하단 고정 버튼 하나로 모은다(글 추가 항목과 양식만 전용 API 로 바로 저장한다) -->
 <layout name="admin_board_form" version="1.0.0" extends="_admin_base">
   <meta leave_guard="{{_local.hasChanges === true}}" _e2e_allow="e2e:allow F6 정정 — initLocal 과 동일한 죽은 state 키 제거뿐(2026-09-17 저작 트랙 게이트), 화면 동작 변화 없음" title="{{route?.slug ? '$t:sirsoft-board.admin.form.title_edit' : '$t:sirsoft-board.admin.form.title_create'}}" description="$t:sirsoft-board.admin.form.description"/>
   <!-- 폼 한 벌을 통째로 받아 `_local.form` 을 채운다(initLocal) — 신규는 기본값, 편집은 `board_slug`, 복제는 `copy_id` 로 갈린다. 권한 없음(403)·없는 게시판(404)은 화면 자리에 오류 페이지를 세워 빈 폼이 뜨지 않게 한다 -->
   <data-source id="boards" label_key="$t:sirsoft-board.editor.data_source.boards" type="api" endpoint="/api/modules/sirsoft-board/admin/boards/form-data" method="GET" :auto_fetch="true" :auth_required="true" :cache="false" loading_strategy="blocking" :refetchOnMount="true">
-    <params board_slug="{{route?.slug}}" copy_id="{{query?.copy_id}}"/>
+    <params board_slug="{{route?.slug}}" copy_id="{{query?.copy_id}}" copy_mode="{{query?.copy_mode}}"/>
     <init-local>
       <field name="_merge" value="replace"/>
       <field name="form" value="{{data}}"/>
     </init-local>
+    <success>
+      <!-- 글 추가 항목의 집합 이름에는 게시판 번호가 들어가 폼 데이터를 받은 뒤에야 주소가 선다. 이름을 담아 두고 그 게시판의 항목을 받는다. 새 게시판과 복사 중에는 집합이 없다 -->
+      <sequence>
+        <set-state target="local" postFieldSet="{{response.data.data?.post_field_set ?? null}}"/>
+        <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+        <refetch-data-source if="{{!!response.data.data?.post_field_set}}" dataSourceId="post_field_defs"/>
+        <!-- 글 포함 복사로 채워지는 중이면 끝났는지 5초마다 본다. 화면을 떠나면 아래 폼 래퍼가 멈춘다. 주기 이름은 게시판 목록과 다르게 두어, 화면을 옮길 때 앞 화면의 정리가 뒤 화면의 주기를 멈추지 않게 한다 -->
+        <start-interval if="{{response.data.data?.copy_in_progress === true}}" id="board_form_copy_timer" :intervalMs="5000">
+          <actions>
+            <refetch-data-source dataSourceId="board_form_copy_poll"/>
+          </actions>
+        </start-interval>
+        <stop-interval if="{{response.data.data?.copy_in_progress !== true}}" id="board_form_copy_timer"/>
+      </sequence>
+    </success>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -25,6 +40,32 @@
             <show-error-page errorCode="{{error.status}}" target="content"/>
           </else>
         </conditions>
+      </default>
+    </error-handling>
+  </data-source>
+  <!-- 복사 중인 복사본의 5초 주기 조회 전용 — 끝나면 폼을 한 번 다시 받아 잠금을 풀고 폼에서 고른 활성 상태를 보인다. 실패로 복사본이
+       지워졌으면(404) 폼 소스가 없는 게시판 화면을 세운다. 주기마다 `boards` 를 부르지 않는 까닭: 화면을 떠난 뒤 같은 이름의 소스를 가진
+       다른 화면을 다시 읽게 되고, 받을 때마다 폼이 새로 채워진다 -->
+  <data-source id="board_form_copy_poll" label_key="$t:sirsoft-board.editor.data_source.board_copy_jobs" type="api" endpoint="/api/modules/sirsoft-board/admin/boards/form-data" method="GET" :auto_fetch="false" :auth_required="true" :cache="false" loading_strategy="progressive">
+    <params board_slug="{{route?.slug}}"/>
+    <success>
+      <stop-interval if="{{response.data.data?.copy_in_progress !== true}}" id="board_form_copy_timer"/>
+      <refetch-data-source if="{{response.data.data?.copy_in_progress !== true}}" dataSourceId="boards"/>
+    </success>
+    <error-handling>
+      <on-code code="401">
+        <stop-interval id="board_form_copy_timer"/>
+      </on-code>
+      <on-code code="403">
+        <stop-interval id="board_form_copy_timer"/>
+      </on-code>
+      <on-code code="404">
+        <stop-interval id="board_form_copy_timer"/>
+        <refetch-data-source dataSourceId="boards"/>
+      </on-code>
+      <default>
+        <!-- 그 밖의 조회 실패(끊김·서버 오류)는 다음 회차가 다시 본다 -->
+        <suppress/>
       </default>
     </error-handling>
   </data-source>
@@ -54,6 +95,28 @@
     대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「빈 목록을 받은 성공」 으로 들어와 실패 기록(`_dataSourceErrors`)이
     남지 않고, 「양식」 탭이 받지 못한 목록을 「아직 양식이 없습니다 · 0개」 로 그린다. -->
   <data-source id="postTemplates" label_key="$t:sirsoft-board.editor.data_source.postTemplates" type="api" endpoint="/api/modules/sirsoft-board/admin/boards/{{route.slug}}/post-templates" method="GET" :auto_fetch="true" :auth_required="true" if="{{!!route?.slug}}"/>
+  <!-- 이 게시판의 글 추가 항목 — 표의 행(`fields`), 낡은 표 판정용 정의 버전(`fields_version`), 「항목 추가」에서 고를 유형(`types`), 바꿀 권한(`abilities.can_update`).
+    주소에 집합 이름(`_local.postFieldSet`)이 필요해 스스로 받지 않고 `boards` 가 폼 데이터를 받은 뒤 부른다. 표의 조작은 저장하자마자 이 소스만 다시 받는다.
+    대체 값(fallback)은 두지 않는다 — 두면 조회 실패가 「항목이 없습니다」로 보인다(양식 목록과 같은 이유). -->
+  <data-source id="post_field_defs" label_key="$t:sirsoft-board.editor.data_source.post_field_defs" type="api" endpoint="/api/admin/field-sets/{{_local.postFieldSet}}/fields" method="GET" :auto_fetch="false" :auth_required="true">
+    <success>
+      <!-- 「저장 중」 표식과 끌어 놓은 순서의 임시 값을 지운다 — 요청 쪽이 아니라 여기서 지우는 까닭: 새 정의 버전이 도착하기 전에 다음 조작이 나가면 낡은 버전을 실어 409 로 거부된다.
+           받은 항목은 화면의 표에 알린다. 기본 정렬이던 항목이 사라졌으면 폼의 정렬 값을 되돌려야 하는데, 여기(데이터소스 성공 처리)에는 컴포넌트 문맥이 없어 조건에서 화면의 `_local` 이 비어 보인다 -->
+      <sequence>
+        <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+        <emit-event event="sirsoft-board:post-fields-loaded">
+          <field name="data">
+            <field name="fields" value="{{response.data.data?.fields ?? []}}"/>
+          </field>
+        </emit-event>
+      </sequence>
+    </success>
+    <fail>
+      <set-state target="global" :postFieldBusy="null" :postFieldOrder="null"/>
+    </fail>
+  </data-source>
+  <!-- 비회원 작성자 항목의 유형 목록과 정의 버전 — 항목 추가·수정 창이 읽는다. 표의 행은 게시판 폼 데이터가 준다 -->
+  <data-source id="guest_author_field_defs" label_key="$t:sirsoft-board.editor.data_source.guest_author_field_defs" type="api" endpoint="/api/admin/field-sets/sirsoft-board.guest_author/fields" method="GET" :auto_fetch="true" :auth_required="true"/>
   <init-local>
     <field name="activeTab" value="section_basic_card"/>
     <field name="isSaving" :value="false"/>
@@ -64,7 +127,14 @@
     <field name="managerSearchResults" :value="[]"/>
     <field name="stepSearchResults" :value="[]"/>
   </init-local>
-  <computed name="isReadOnly">{{!!boards?.data &amp;&amp; (route?.slug ? boards?.data?.abilities?.can_update !== true : boards?.data?.abilities?.can_create !== true)}}</computed>
+  <computed name="isReadOnly">{{!!boards?.data &amp;&amp; (route?.slug ? (boards?.data?.abilities?.can_update !== true || boards?.data?.copy_in_progress === true) : boards?.data?.abilities?.can_create !== true)}}</computed>
+  <computed name="postFields">{{(function() { const f = post_field_defs?.data?.fields ?? []; const o = _global.postFieldOrder; if (!Array.isArray(o)) return f; return [...f].sort((a, b) =&gt; o.indexOf(a.id) - o.indexOf(b.id)); })()}}</computed>
+  <computed name="postFieldsReadOnly">{{post_field_defs?.data?.abilities?.can_update !== true || boards?.data?.copy_in_progress === true}}</computed>
+  <computed name="postFieldsVersion">{{post_field_defs?.data?.fields_version ?? null}}</computed>
+  <computed name="postFieldsMax">{{Number(_local.form?._meta?.limits?.post_fields_max ?? 20)}}</computed>
+  <computed name="postFieldsListMax">{{Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}</computed>
+  <computed name="postFieldsListFull">{{(post_field_defs?.data?.fields ?? []).filter(f =&gt; f.admin_list_column === true).length &gt;= Number(_local.form?._meta?.limits?.post_fields_list_max ?? 3)}}</computed>
+  <computed name="postFieldSortOptions">{{post_field_defs?.data?.fields ? post_field_defs.data.fields.filter(f =&gt; f.enabled === true &amp;&amp; ['text', 'number', 'date', 'datetime', 'choice', 'boolean', 'phone', 'email'].includes(f.type)).map(f =&gt; ({key: f.key, label: f.label ?? f.key})) : (_local.form?.post_field_sort_options ?? [])}}</computed>
   <permissions>
     <permission>sirsoft-board.boards.read</permission>
   </permissions>
@@ -77,12 +147,23 @@
     <set-state target="local" :hasChanges="false"/>
     <!-- 생성 모드: 게시판 수정 화면에서 SPA 로 넘어오면 같은 레이아웃(admin_board_form)이라 엔진이 `_local` 을 비우지 않아 직전 게시판의 form(다국어 이름 등)이 남는다. form=null 로 먼저 지운다(객체 대신 null 로 덮어써 완전 삭제). boards 데이터소스의 initLocal(_merge: replace)이 이 뒤에 병합돼 서버가 준 새 게시판 폼(복사 진입 포함)만 남는다 — 문자열 initLocal 은 엔진이 기존 form 과 깊은 병합해 두므로 replace 가 함께 필요하다. -->
     <set-state if="{{!route?.slug}}" target="local" :form="null" :hasChanges="false"/>
+    <!-- 게시판 생성 완료 안내 — 생성 저장이 전체 이동으로 `/admin/boards/{slug}/edit?created=1` 에 내려 준다(이동 전 토스트는 이동에 지워진다).
+         안내 뒤 주소에서 표식만 지워(빈 값은 병합에서 빠진다, 다른 쿼리는 그대로) 새로고침·공유한 주소에서 다시 뜨지 않게 한다 -->
+    <toast if="{{!!route?.slug &amp;&amp; query?.created === '1'}}" type="success" message="$t:sirsoft-board.admin.board.messages.create_success"/>
+    <replace-url if="{{!!route?.slug &amp;&amp; query?.created === '1'}}" path="{{'/admin/boards/' + route.slug + '/edit'}}" :mergeQuery="true">
+      <query created=""/>
+    </replace-url>
   </init>
   <slot name="content">
     <div data-ref="board_form_wrapper" data-key="form" data-track-changes class="board-admin-page-content">
+      <on event="unmount">
+        <!-- 화면을 떠나면 복사 진행 주기 조회를 멈춘다 -->
+        <stop-interval id="board_form_copy_timer"/>
+      </on>
       <div data-ref="read_only_banner" data-if="{{_computed.isReadOnly}}" class="board-alert-warning">
         <icon name="lock" class="board:text-xl board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0"/>
-        <span class="board:text-xs board-tone-warning">{{route?.slug ? '$t:sirsoft-board.admin.form.read_only_message' : '$t:sirsoft-board.admin.form.create_read_only_message'}}</span>
+        <!-- 글 포함 복사 진행 중인 복사본(1.3.3 S17)은 수정 권한이 있어도 읽기 전용이다 — 끝나면 폼에서 고른 활성 상태로 바뀌므로 그 사이 「사용」을 켜 반쯤 복사된 게시판을 공개하지 않게 한다(서버도 409) -->
+        <span class="board:text-xs board-tone-warning">{{route?.slug ? (boards?.data?.copy_in_progress === true ? '$t:sirsoft-board.admin.board.index.copy_locked_menu' : '$t:sirsoft-board.admin.form.read_only_message') : '$t:sirsoft-board.admin.form.create_read_only_message'}}</span>
       </div>
       <div data-ref="page_header" class="board:flex board:justify-between board:mb-6 board:-mx-6 board:px-6 board:bg-gray-50 board:dark:bg-gray-900 board:flex-col board:items-start board:gap-4">
         <responsive on="641-" class="board:flex board:items-center board:justify-between board:mb-6 board:-mx-6 board:px-6 board:bg-gray-50 board:dark:bg-gray-900"/>
@@ -91,12 +172,63 @@
           <p class="board-page-description">$t:sirsoft-board.admin.form.description</p>
         </div>
       </div>
-      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="board-sticky-tab-nav board-tab-nav-default" activeTabId="{{_local.activeTab ?? 'section_basic_card'}}" :enableScrollSpy="true" :scrollSpyOffset="56" sectionIdPrefix="">
+      <!-- 복사로 만들 때의 안내 띠와 복사 범위(1.3.3) — 확인 창에서 고른 값을 이어받아 여기서 바꿀 수 있고, 저장하면 `copy_mode` 로 간다.
+           원본 전체 조회 권한이 없으면 「설정과 글 데이터」를 잠근다(D23, 확인 창과 같은 값·같은 문구) -->
+      <div data-ref="copy_scope_band" data-testid="board-form-copy-band" data-if="{{!route?.slug &amp;&amp; !!_local.form?.copy_source}}" class="board-alert-info board:mb-6 board:items-start">
+        <icon name="copy" class="board:mt-0.5 board:shrink-0"/>
+        <div class="board:flex board:flex-col board:gap-2 board:flex-1">
+          <span class="board:text-sm board:leading-relaxed">$t:sirsoft-board.admin.board.create.copy_band|name={{_local.form?.copy_source?.name ?? ''}}</span>
+          <div role="radiogroup" aria-label="$t:sirsoft-board.admin.modals.copy.scope_label" class="board:flex board:flex-wrap board:items-start board:gap-x-6 board:gap-y-2">
+            <span class="board:text-sm board:font-semibold">$t:sirsoft-board.admin.modals.copy.scope_label</span>
+            <label class="board:flex board:items-center board:gap-2 board:text-sm board:cursor-pointer">
+              <input type="radio" :autoBinding="false" name="_boardFormCopyMode" id="board_form_copy_mode_settings" value="settings" class="board-radio" checked="{{_local.form?.copy_mode !== 'with_posts'}}" aria-describedby="board_form_copy_settings_hint">
+                <on type="change">
+                  <!-- 설정만 복사로 되돌린다 — 저장하면 글 복사 작업을 만들지 않는다 -->
+                  <set-state target="local" form.copy_mode="settings"/>
+                </on>
+              </input>
+              <span>$t:sirsoft-board.admin.modals.copy.mode_settings</span>
+              <span id="board_form_copy_settings_hint" class="board-text-tertiary">($t:sirsoft-board.admin.modals.copy.mode_settings_hint)</span>
+            </label>
+            <div class="board:flex board:flex-col board:gap-1">
+              <label class="{{_local.form?.copy_source?.can_copy_with_posts !== true ? 'board:flex board:items-center board:gap-2 board:text-sm board:cursor-not-allowed board:opacity-60' : 'board:flex board:items-center board:gap-2 board:text-sm board:cursor-pointer'}}">
+                <input type="radio" :autoBinding="false" name="_boardFormCopyMode" id="board_form_copy_mode_with_posts" value="with_posts" class="board-radio" checked="{{_local.form?.copy_mode === 'with_posts'}}" disabled="{{_local.form?.copy_source?.can_copy_with_posts !== true}}" aria-describedby="{{_local.form?.copy_source?.can_copy_with_posts !== true ? 'board_form_copy_with_posts_locked' : 'board_form_copy_with_posts_hint'}}">
+                  <on type="change">
+                    <!-- 설정과 글 데이터를 함께 복사한다 — 저장하면 글 복사 작업이 뒤에서 시작된다 -->
+                    <set-state target="local" form.copy_mode="with_posts"/>
+                  </on>
+                </input>
+                <span>$t:sirsoft-board.admin.modals.copy.mode_with_posts</span>
+              </label>
+              <span id="board_form_copy_with_posts_hint" class="board-text-tertiary board:ml-6">$t:sirsoft-board.admin.modals.copy.mode_with_posts_hint</span>
+              <span data-if="{{_local.form?.copy_source?.can_copy_with_posts !== true}}" id="board_form_copy_with_posts_locked" data-testid="board-form-copy-with-posts-locked" class="board-text-tertiary board:ml-6 board:flex board:items-start board:gap-1.5">
+                <icon name="lock" class="board:mt-0.5 board:shrink-0" aria-hidden="true"/>
+                <span>$t:sirsoft-board.admin.modals.copy.with_posts_locked</span>
+              </span>
+            </div>
+          </div>
+          <!-- 비밀글을 끈 게시판에는 비밀글이 든 글 묶음을 복사하지 않는다 — 저장 전에 알린다 -->
+          <span data-if="{{_local.form?.copy_mode === 'with_posts' && _local.form?.secret_mode === 'disabled'}}" data-ref="copy_secret_skipped" data-testid="board-form-copy-secret-skipped" role="status" class="board:flex board:items-start board:gap-1.5 board:text-sm">
+            <icon name="exclamation-triangle" class="board:mt-0.5 board:shrink-0" aria-hidden="true"/>
+            <span>$t:sirsoft-board.admin.modals.copy.secret_skipped</span>
+          </span>
+          <!-- 원본 글이 쓰는데 이 폼의 분류 목록에는 없는 분류 — 그 글은 분류 없이 복사된다고 저장 전에 알린다 -->
+          <span data-if="{{_local.form?.copy_mode === 'with_posts' &amp;&amp; (_local.form?.copy_source?.used_categories ?? []).filter(c =&gt; !(_local.form?.categories ?? []).includes(c)).length &gt; 0}}" data-ref="copy_category_cleared" data-testid="board-form-copy-category-cleared" role="status" class="board:flex board:items-start board:gap-1.5 board:text-sm">
+            <icon name="exclamation-triangle" class="board:mt-0.5 board:shrink-0" aria-hidden="true"/>
+            <span class="board:min-w-0 board-break-words">$t:sirsoft-board.admin.modals.copy.category_cleared|categories={{(_local.form?.copy_source?.used_categories ?? []).filter(c =&gt; !(_local.form?.categories ?? []).includes(c)).join(', ')}}</span>
+          </span>
+        </div>
+      </div>
+      <!-- 탭 막대는 스크롤 영역(right_content_area — 관리자 상단 바 바로 아래) 맨 위에 고정된다. 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px,
+           좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다 — 부품 기본값 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다. 이커머스 상세·상품 폼과 같은 값이다. -->
+      <tab-navigation-scroll data-type="composite" data-ref="tab_navigation" class="board-sticky-tab-nav board-tab-nav-default" activeTabId="{{_local.activeTab ?? 'section_basic_card'}}" :enableScrollSpy="true" scrollContainerId="right_content_area" :scrollOffset="56" :scrollSpyOffset="56" sectionIdPrefix="">
+        <responsive on="-767" :scrollOffset="84" :scrollSpyOffset="80"/>
         <prop name="tabs">
           <item id="section_basic_card" label="$t:sirsoft-board.admin.form.tabs.basic"/>
           <item id="section_permissions_card" label="$t:sirsoft-board.admin.form.tabs.permissions"/>
           <item id="section_list_card" label="$t:sirsoft-board.admin.form.tabs.list"/>
           <item id="section_post_card" label="$t:sirsoft-board.admin.form.tabs.post"/>
+          <item id="section_post_fields_card" label="$t:sirsoft-board.admin.form.tabs.post_fields"/>
           <item id="section_post_templates_card" label="$t:sirsoft-board.admin.form.tabs.post_templates"/>
           <item id="section_notification_card" label="$t:sirsoft-board.admin.form.tabs.notification"/>
         </prop>
@@ -121,6 +253,7 @@
           <include src="partials/admin_board_form/_tab_permissions.g7.html"/>
           <include src="partials/admin_board_form/_tab_list.g7.html"/>
           <include src="partials/admin_board_form/_tab_post.g7.html"/>
+          <include src="partials/admin_board_form/_tab_post_fields.g7.html"/>
           <include src="partials/admin_board_form/_tab_post_templates.g7.html"/>
           <include src="partials/admin_board_form/_tab_notification.g7.html"/>
         </div>
@@ -145,7 +278,7 @@
             </on>
             <span>$t:common.cancel</span>
           </a>
-          <button data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.slug &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_computed.isReadOnly || _local.isSaving || (!!route?.slug &amp;&amp; !_local.hasChanges)}}" class="board-btn board-btn-primary board-flex-center board:gap-1.5">
             <on type="click">
               <!-- 저장 — 신규는 POST 후 발급된 slug 의 편집 화면으로 갈아타고(그래야 이어지는 저장이 PUT 이 된다), 편집은 PUT 하고 그 자리에 머문다. 성공하면 변경 표시를 지워 저장 버튼이 다시 잠긴다 -->
               <sequence>
@@ -153,11 +286,14 @@
                 <api-call target="{{route?.slug ? '/api/modules/sirsoft-board/admin/boards/' + route.slug : '/api/modules/sirsoft-board/admin/boards'}}" :auth_required="true" method="{{route?.slug ? 'PUT' : 'POST'}}" body="{{_local.form}}">
                   <success>
                     <set-state target="local" :isSaving="false" :hasChanges="false" :errors="null"/>
-                    <toast type="success" message="{{route?.slug ? '$t:sirsoft-board.admin.board.messages.update_success' : '$t:sirsoft-board.admin.board.messages.create_success'}}"/>
-                    <open-window :bypassLeaveGuard="true" if="{{!route?.slug}}" path="{{'/admin/boards/' + result.data.slug + '/edit'}}" target="_self"/>
+                    <!-- 수정 저장은 그 자리에 머물러 바로 안내한다. 생성 저장은 전체 이동(새 게시판 역할이 권한 탭에 바로 보이도록 화면을 새로 받는다)이라
+                         여기서 띄운 안내는 그려지기 전에 지워진다 — 착지 주소에 생성 표식(created=1)을 싣고 편집 화면 init 이 안내한다 -->
+                    <toast if="{{!!route?.slug}}" type="success" message="$t:sirsoft-board.admin.board.messages.update_success"/>
+                    <open-window :bypassLeaveGuard="true" if="{{!route?.slug}}" path="{{'/admin/boards/' + result.data.slug + '/edit?created=1'}}" target="_self"/>
                   </success>
                   <fail>
-                    <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>
+                    <!-- sync 큐에서 글 포함 복사가 실패하면 errors 는 {copy_failed: 사유 코드} 다 — 입력 오류가 아니라 코드이므로 상자에 담지 않는다(사유 문장은 토스트가 보인다) -->
+                    <set-state target="local" :isSaving="false" errors="{{error.errors?.copy_failed ? null : error.errors}}"/>
                     <toast type="error" message="{{error.message}}"/>
                   </fail>
                 </api-call>
@@ -208,8 +344,12 @@
         </sequence>
       </fail>
     </api-call>
-  </action>  <!-- 비회원 작성자 항목 추가 창 — 「글 설정」 탭의 비회원 작성자 항목 표에서 연다 -->
-  <modal src="partials/admin_board_form/_guest_author_field_add_modal.g7.html"/>
+  </action>  <!-- 비회원 작성자 항목 추가·수정 창 — 「추가 항목」 탭의 비회원 작성자 항목 표에서 연다 -->
+  <modal src="partials/admin_board_form/_guest_author_field_form_modal.g7.html"/>
+  <!-- 글 추가 항목 추가·수정·보기 창 — 「추가 항목」 탭의 「항목 추가」와 행의 「수정」이 상태를 채워 연다 -->
+  <modal src="partials/admin_board_form/_post_field_form_modal.g7.html"/>
+  <!-- 글 추가 항목 삭제 확인 창 — 「추가 항목」 탭 행의 「삭제」가 연다 -->
+  <modal src="partials/admin_board_form/_post_field_delete_modal.g7.html"/>
   <!-- 양식 추가·수정 창 — 「양식」 탭의 「추가」·행의 「수정」이 값을 채워 연다 -->
   <modal src="partials/admin_board_form/_post_template_modal.g7.html"/>
   <!-- 양식 삭제 확인 창 — 「양식」 탭 행의 「삭제」가 지울 양식을 담아 연다 -->

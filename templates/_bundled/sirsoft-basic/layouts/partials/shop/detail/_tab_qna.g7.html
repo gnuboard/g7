@@ -40,6 +40,11 @@
         <span>$t:shop.qna.write</span>
       </button>
     </div>
+    <!-- 문의 게시판 목록 보기 권한이 없을 때 — 남의 문의는 서버가 제목까지 비워 보내므로 행을 그리지 않고 이 안내를 둔다. 본인 문의는 그대로 보인다 -->
+    <div data-ref="qna_list_denied" data-testid="qna-list-denied" data-if="{{qna.data.meta.board_settings?.list_denied === true}}" role="status" class="mb-3 flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+      <icon name="lock" size="sm" class="flex-shrink-0"/>
+      <span>$t:shop.qna.list_denied</span>
+    </div>
     <!-- Q&A 테이블 -->
     <div class="bg-white dark:bg-gray-800 rounded-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
       <!-- 테이블 헤더 -->
@@ -53,6 +58,8 @@
       <!-- 문의 행 목록 -->
       <div data-if="{{qna.data.items &amp;&amp; qna.data.items.length > 0}}" class="divide-y divide-gray-100 dark:divide-gray-700">
         <div data-each="item, idx in {{qna.data.items ?? []}}">
+          <!-- 목록 보기 권한이 없으면 남의 문의 행은 그리지 않는다 -->
+          <div data-if="{{item.is_owner || (qna.data.meta.board_settings?.list_denied !== true &amp;&amp; (item.title ?? null) !== null)}}">
           <!-- Q행 - 비밀글 비소유자: 토스트 / 그 외: 인라인 토글 -->
           <button type="button" class="justify-start w-full text-left flex items-start px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
             <responsive on="portable" class="w-full text-left flex flex-col items-start gap-1.5 px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"/>
@@ -72,16 +79,16 @@
                   <!-- 내 문의 배지 (본인 글일 때만) -->
                   <span data-if="{{!!item.is_owner}}" class="shrink-0 inline-flex items-center px-1.5 py-0.5 text-xs font-medium bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-400 rounded">$t:shop.qna.my_inquiry</span>
                   <!-- 카테고리 배지 -->
-                  <span data-if="{{!!item.category}}" class="inline-block truncate max-w-32 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0">{{item.category ?? ''}}</span>
+                  <span data-if="{{!!item.category}}" class="inline-block truncate max-w-32 px-1.5 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded shrink-0">{{raw:item.category ?? ''}}</span>
                   <!-- 제목 또는 내용 미리보기 (비밀글: can_update 또는 소유자만 노출) -->
-                  <span class="text-sm text-gray-900 dark:text-white truncate">{{(item.is_secret &amp;&amp; !item.is_owner &amp;&amp; !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}</span>
+                  <span class="text-sm text-gray-900 dark:text-white truncate">{{raw:(item.is_secret &amp;&amp; !item.is_owner &amp;&amp; !(qna.data.meta.abilities.can_update)) ? $t('shop.qna.secret_content') : (item.title ?? item.content ?? '')}}</span>
                 </div>
               </div>
             </div>
             <!-- 작성자 셀 (데스크톱): 본인이면 '나', 아니면 마스킹된 이름 -->
             <div class="w-24 text-center shrink-0 flex items-center justify-center">
               <responsive on="portable" class="hidden"/>
-              <span class="text-xs text-gray-600 dark:text-gray-300">{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
+              <span class="text-xs text-gray-600 dark:text-gray-300">{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
             </div>
             <!-- 날짜 셀 (데스크톱) -->
             <div class="w-28 text-center shrink-0 flex items-center justify-center">
@@ -98,14 +105,19 @@
             <div class="hidden">
               <responsive on="portable" class="flex items-center gap-2"/>
               <!-- 모바일 작성자: 본인이면 '나', 아니면 마스킹된 이름 -->
-              <span class="text-xs text-gray-600 dark:text-gray-300">{{item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
+              <span class="text-xs text-gray-600 dark:text-gray-300">{{raw:item.is_owner ? $t('shop.qna.me') : (item.author_name ?? $t('shop.qna.member'))}}</span>
               <span class="text-xs text-gray-600 dark:text-gray-300">{{item.created_at | date}}</span>
               <span data-if="{{!!item.updated_at &amp;&amp; item.updated_at !== item.created_at}}" class="text-xs text-gray-600 dark:text-gray-300">$t:shop.qna.updated_label</span>
               <span class="{{item.is_answered ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-400' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}}">{{item.is_answered ? $t('shop.qna.answered') : $t('shop.qna.pending')}}</span>
             </div>
           </button>
           <!-- 인라인 상세 패널 (본인, 공개글, 또는 can_update 권한자) -->
-          <div data-if="{{_local.qnaOpenId === item.id &amp;&amp; (!item.is_secret || item.is_owner || !!(qna.data.meta.abilities.can_update))}}" class="border-t border-gray-200 dark:border-gray-600">
+          <div data-ref="qna_content_hidden_{{idx}}" data-if="{{_local.qnaOpenId === item.id &amp;&amp; !item.is_owner &amp;&amp; (qna.data.meta.board_settings?.content_hidden === true || ((item.content ?? null) === null &amp;&amp; (!item.is_secret || !!(qna.data.meta.abilities.can_update))))}}" class="border-t border-gray-200 dark:border-gray-600 pl-10 pr-4 py-4 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+            <!-- 문의 게시판 글 읽기 권한이 없을 때 — 서버가 본문·답변을 비워 보낸다. 빈 본문·「답변 대기」로 보이지 않게 안내만 둔다 -->
+            <icon name="lock" size="sm" class="flex-shrink-0"/>
+            <span>$t:shop.qna.content_hidden</span>
+          </div>
+          <div data-if="{{_local.qnaOpenId === item.id &amp;&amp; (!item.is_secret || item.is_owner || !!(qna.data.meta.abilities.can_update)) &amp;&amp; !(!item.is_owner &amp;&amp; (qna.data.meta.board_settings?.content_hidden === true || ((item.content ?? null) === null &amp;&amp; (!item.is_secret || !!(qna.data.meta.abilities.can_update)))))}}" class="border-t border-gray-200 dark:border-gray-600">
             <!-- 문의 내용 -->
             <div class="pl-10 pr-4 pt-4 pb-3">
               <!-- Q 레이블 + 수정/삭제 버튼 (한 줄) -->
@@ -180,7 +192,7 @@
               </div>
               <!-- 문의 본문 박스 -->
               <div class="rounded-lg bg-gray-50 dark:bg-gray-900 px-4 py-3">
-                <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{item.content ?? ''}}</p>
+                <p class="text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed">{{raw:item.content ?? ''}}</p>
               </div>
             </div>
             <!-- 판매자 답변 영역 (답변 있을 때) -->
@@ -222,7 +234,7 @@
               </div>
               <!-- 답변 인라인 수정 폼 (can_update + 수정 버튼 클릭 시) -->
               <div data-if="{{_local.qnaReplyEditId === item.id &amp;&amp; !!(qna.data.meta.abilities.can_update)}}" class="space-y-2">
-                <textarea aria-label="$t:common.row_cell|row={{item.title ?? ''}}|column={{$t('shop.qna.reply_content')}}" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :rows="4" placeholder="$t:shop.qna.reply_inline_placeholder" value="{{_local.qnaReplyContent ?? ''}}" disabled="{{_local.qnaReplySubmitting ?? false}}">
+                <textarea aria-label="$t:common.row_cell|row={{item.title ?? ''}}|column={{$t('shop.qna.reply_content')}}" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :rows="4" placeholder="$t:shop.qna.reply_inline_placeholder" value="{{raw:_local.qnaReplyContent ?? ''}}" disabled="{{_local.qnaReplySubmitting ?? false}}">
                   <on event="onChange">
                     <!-- 인라인 수정 폼의 본문 — 창이 아니라 이 조각 안이므로 값이 `_local` 에 산다 -->
                     <set-state target="local" qnaReplyContent="{{$event.target.value}}"/>
@@ -284,7 +296,7 @@
               <span data-if="{{_local.qnaReplyInputId !== item.id}}" class="text-sm text-gray-500 dark:text-gray-300">$t:shop.qna.no_reply_yet</span>
               <!-- 답변 인라인 작성 폼 (can_update + 등록 버튼 클릭 후) -->
               <div data-if="{{!!(qna.data.meta.abilities.can_update) &amp;&amp; _local.qnaReplyInputId === item.id}}" class="space-y-2">
-                <textarea aria-label="$t:common.row_cell|row={{item.title ?? ''}}|column={{$t('shop.qna.reply_content')}}" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :rows="4" placeholder="$t:shop.qna.reply_inline_placeholder" value="{{_local.qnaNewReplyContent ?? ''}}" disabled="{{_local.qnaNewReplySubmitting ?? false}}">
+                <textarea aria-label="$t:common.row_cell|row={{item.title ?? ''}}|column={{$t('shop.qna.reply_content')}}" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :rows="4" placeholder="$t:shop.qna.reply_inline_placeholder" value="{{raw:_local.qnaNewReplyContent ?? ''}}" disabled="{{_local.qnaNewReplySubmitting ?? false}}">
                   <on event="onChange">
                     <!-- 새 답변 본문 — 수정 폼과 담는 자리를 나눠, 한쪽을 쓰다 다른 쪽을 열어도 글이 섞이지 않게 한다 -->
                     <set-state target="local" qnaNewReplyContent="{{$event.target.value}}"/>
@@ -324,10 +336,11 @@
               </div>
             </div>
           </div>
+          </div>
         </div>
       </div>
       <!-- 문의 없음 -->
-      <div data-if="{{qna !== undefined &amp;&amp; (!qna.data.items || qna.data.items.length === 0)}}" class="py-12 text-center">
+      <div data-ref="qna_empty" data-if="{{qna !== undefined &amp;&amp; (!qna.data.items || qna.data.items.filter(i => i.is_owner || (qna.data.meta?.board_settings?.list_denied !== true &amp;&amp; (i.title ?? null) !== null)).length === 0) &amp;&amp; qna.data.meta?.board_settings?.list_denied !== true}}" class="py-12 text-center">
         <icon name="comment" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
         <p class="text-muted">$t:shop.qna.empty</p>
       </div>

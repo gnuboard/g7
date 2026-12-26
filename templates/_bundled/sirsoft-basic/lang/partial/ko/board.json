@@ -136,6 +136,9 @@
   "guest_password_post_delete_message": "비회원 게시글을 삭제하시려면 비밀번호를 입력해주세요.",
   "guest_password_comment_edit_message": "비회원 댓글을 수정하시려면 비밀번호를 입력해주세요.",
   "guest_password_comment_delete_message": "비회원 댓글을 삭제하시려면 비밀번호를 입력해주세요.",
+  "post_fields": {
+    "group_label": "글 추가 항목"
+  },
   "guest_fields": {
     "group_label": "비회원 작성자 추가 정보"
   },
@@ -201,6 +204,7 @@
     "category": "카테고리",
     "select_category": "카테고리 선택",
     "reply_to": "답글 대상",
+    "parent_hidden": "원글을 볼 권한이 없습니다",
     "view_original": "원문 보기",
     "show_full_content": "전체 내용 보기",
     "hide_content": "접기",
@@ -217,7 +221,8 @@
       "replace_title": "양식 바꾸기",
       "replace_message": "쓴 내용이 지워집니다. 괜찮으세요?",
       "replace_confirm": "바꾸기"
-    }
+    },
+    "html_downgraded": "HTML 사용 권한이 없어 글자 모드로 고칩니다. 저장하면 서식이 사라집니다."
   },
   "popular": {
     "title": "인기글",
@@ -324,5 +329,49 @@
   },
   "sibling_list": {
     "heading": "이 게시판의 글"
+  },
+  "relocate": {
+    "move": "이동",
+    "copy": "복사",
+    "move_title": "게시물 이동",
+    "copy_title": "게시물 복사",
+    "move_intro": "선택한 글 {{count}}개를 다른 게시판으로 옮깁니다. 답변글과 댓글, 첨부도 함께 갑니다.",
+    "copy_intro": "선택한 글 {{count}}개를 다른 게시판에 복사합니다. 답변글과 댓글, 첨부도 함께 복사됩니다.",
+    "target_label": "대상 게시판",
+    "targets_label": "대상 게시판 (최대 5개)",
+    "target_placeholder": "게시판을 선택하세요",
+    "loading": "게시판 목록을 불러오는 중입니다.",
+    "checking": "결과를 미리 확인하는 중입니다.",
+    "retry": "다시 시도",
+    "no_boards": "관리 권한이 있는 다른 게시판이 없습니다.",
+    "move_summary": "옮겨지는 글 {{count}}개",
+    "copy_summary": "복사되는 글 {{count}}개",
+    "bundle": "함께 처리: 답변글 {{replies}} · 댓글 {{comments}} · 첨부와 본문 이미지 {{attachments}}",
+    "skipped": "건너뛰는 글 {{count}}개",
+    "warnings": "알림",
+    "warning_row": "{{label}} ({{count}}개)",
+    "missing_category": "대상 게시판에 없는 분류: {{names}}",
+    "missing_category_label": "없는 분류의 처리 방법",
+    "no_category": "분류 없음",
+    "copy_notice": "복사본은 반응·스크랩·조회수가 0에서 시작합니다.",
+    "history_move": "{{board}}에서 이동됨 · {{date}} · {{name}}",
+    "history_copy": "{{board}}에서 복사됨 · {{date}} · {{name}}",
+    "select_all": "전체 선택",
+    "selected_count": "{{count}}개 선택",
+    "select_post": "{{title}} 선택",
+    "processing": "처리 중...",
+    "result_title": "건너뛴 글"
+  },
+  "group": {
+    "breadcrumb": "경로",
+    "home": "홈",
+    "empty": "이 그룹에서 볼 수 있는 게시판이 없습니다.",
+    "no_posts": "아직 글이 없습니다.",
+    "recent_not_included": "이 게시판의 최근 글은 여기에 표시되지 않습니다. 「더보기」에서 확인하세요.",
+    "etc": "기타",
+    "main_link": "그룹 메인"
+  },
+  "access_denied": {
+    "list_only": "이 게시판은 목록만 볼 수 있습니다."
   }
 }

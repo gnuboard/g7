@@ -106,7 +106,7 @@ trait FiltersAdminClaimList
      * 관리자 목록 필터를 쿼리에 적용합니다.
      *
      * @param  Builder  $query  대상 쿼리
-     * @param  array  $filters  필터 (statuses / from / to / fault_types / charge_methods / reason_code / requester_type / search_field / search_keyword / min_amount / max_amount / currency_code / charge_payment_methods / request_source / collection_overdue / pending_refund)
+     * @param  array  $filters  필터 (statuses / from / to / fault_types / charge_methods / reason_code / requester_type / requester_uuid / search_field / search_keyword / min_amount / max_amount / currency_code / charge_payment_methods / request_source / collection_overdue / pending_refund)
      * @return void 쿼리를 제자리에서 수정한다
      */
     protected function applyAdminClaimFilters(Builder $query, array $filters): void
@@ -145,6 +145,11 @@ trait FiltersAdminClaimList
             $query->whereHas('order', fn ($q) => $q->whereNotNull('user_id'));
         } elseif (($filters['requester_type'] ?? null) === 'guest') {
             $query->whereHas('order', fn ($q) => $q->whereNull('user_id'));
+        }
+
+        // 회원 한정 — 이름은 겹치므로 회원 고유번호로 거른다. 판정은 위와 같이 주문의 주인이다.
+        if (! empty($filters['requester_uuid'])) {
+            $query->whereHas('order.user', fn ($q) => $q->where('uuid', (string) $filters['requester_uuid']));
         }
 
         $this->applyAdminClaimAmountRange($query, $filters, $columns);

@@ -110,7 +110,8 @@ const REPLY_POST = {
   content: null,
   thread_password_available: true,
   board: { use_reply: true, max_reply_depth: 5 },
-  abilities: { can_write: true },
+  // 1.3.3 — [답변] 버튼은 답변글 작성 권한(can_write_reply)으로 판정한다
+  abilities: { can_write: true, can_write_reply: true },
 };
 
 let current: ReturnType<typeof createLayoutTest> | null = null;

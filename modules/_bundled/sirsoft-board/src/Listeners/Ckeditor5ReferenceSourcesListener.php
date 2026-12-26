@@ -52,6 +52,7 @@ class Ckeditor5ReferenceSourcesListener implements HookListenerInterface
     public function addBoardSources(array $sources): array
     {
         $sources[] = ['table' => 'board_posts', 'columns' => ['content']];
+        $sources[] = ['table' => 'board_post_templates', 'columns' => ['content']];
 
         return $sources;
     }

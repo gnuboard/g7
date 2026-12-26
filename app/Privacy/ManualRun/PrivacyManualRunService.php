@@ -10,6 +10,7 @@ use App\Extension\HookManager;
 use App\Jobs\RunPrivacyManualActionJob;
 use App\Models\PrivacyManualRun;
 use App\Models\User;
+use App\Privacy\Contracts\PrivacyManualRunBatchedInterface;
 use App\Privacy\Contracts\PrivacyManualRunnerInterface;
 use App\Privacy\Contracts\PrivacyManualRunReadableInterface;
 use App\Privacy\Contracts\PrivacyManualRunRequiresEnabledInterface;
@@ -81,20 +82,28 @@ class PrivacyManualRunService
      *
      * @param  PrivacyManualRunnerInterface  $runner  대상
      * @param  bool  $skipWaiting  대기기간 생략 (지원하지 않는 대상은 무시)
-     * @return array{count: int, mode: string|null, enabled: bool, supports_skip_waiting: bool, skip_waiting: bool} 확인 창 데이터
+     * @return array{count: int, mode: string|null, enabled: bool, supports_skip_waiting: bool, skip_waiting: bool, total?: int, batch_size?: int} 확인 창 데이터 (상한 있는 대상은 total·batch_size 를 함께)
      */
     public function preview(PrivacyManualRunnerInterface $runner, bool $skipWaiting = false): array
     {
         $supports = $runner->supportsSkipWaiting();
         $skipWaiting = $skipWaiting && $supports;
 
-        return [
+        $preview = [
             'count' => $runner->count($skipWaiting),
             'mode' => $runner->mode(),
             'enabled' => $runner->isEnabled(),
             'supports_skip_waiting' => $supports,
             'skip_waiting' => $skipWaiting,
         ];
+
+        // 상한이 있는 대상은 전체 수·상한을 같은 응답에서 센다 — 창이 다른 시점의 건수와 섞지 않게 한다
+        if ($runner instanceof PrivacyManualRunBatchedInterface) {
+            $preview['total'] = $runner->total($skipWaiting);
+            $preview['batch_size'] = $runner->batchSize();
+        }
+
+        return $preview;
     }
 
     /**

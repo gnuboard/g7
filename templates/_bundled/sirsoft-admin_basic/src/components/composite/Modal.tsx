@@ -355,6 +355,8 @@ export const Modal: React.FC<ModalProps> = ({
             </Div>
             {showCloseButton && (
               <Button
+                // 폼 안에서 띄운 창(첨부 삭제 확인 등)의 단추가 그 폼을 제출하지 않게 한다
+                type="button"
                 onClick={onClose}
                 className="modal-close-btn"
                 aria-label={t('common.close_modal')}

@@ -231,7 +231,6 @@ import orderInfoPartial from '../../../layouts/admin/partials/admin_ecommerce_or
 import paymentInfoPartial from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_partial_payment_info.json';
 import activityLogPartial from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_partial_activity_log.json';
 import batchChangeModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_batch_change_confirm.json';
-import smsModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_send_sms.json';
 import emailModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_send_email.json';
 import resetGuestPasswordModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_reset_guest_password.json';
 import adminClaimRequestModal from '../../../layouts/admin/partials/admin_ecommerce_order_detail/_modal_admin_claim_request.json';
@@ -465,7 +464,6 @@ describe('admin_ecommerce_order_detail.json (메인 레이아웃)', () => {
             expect(new Set(partialPaths)).toEqual(
                 new Set([
                     'partials/admin_ecommerce_order_detail/_modal_batch_change_confirm.json',
-                    'partials/admin_ecommerce_order_detail/_modal_send_sms.json',
                     'partials/admin_ecommerce_order_detail/_modal_send_email.json',
                     'partials/admin_ecommerce_order_detail/_modal_cancel_order.json',
                     'partials/admin_ecommerce_order_detail/_modal_issue_cash_receipt.json',
@@ -590,21 +588,6 @@ describe('admin_ecommerce_order_detail.json (메인 레이아웃)', () => {
 
             testUtils.openModal('modal_batch_change_confirm');
             expect(testUtils.getModalStack()).toContain('modal_batch_change_confirm');
-        });
-
-        /**
-         * @scenario surface=shell
-         * @effects shell_modals_open_by_id
-         */
-        it('SMS 모달을 열 수 있다', async () => {
-            testUtils.mockApi('order', {
-                response: { data: mockOrderData },
-            });
-
-            await testUtils.render();
-
-            testUtils.openModal('modal_send_sms');
-            expect(testUtils.getModalStack()).toContain('modal_send_sms');
         });
 
         /**
@@ -830,7 +813,7 @@ describe('Partial 레이아웃 구조 검증', () => {
             const json = JSON.stringify(orderInfoPartial);
             // A 컴포넌트가 product_name 텍스트를 포함하고 있어야 함
             expect(json).toContain('"name":"A"');
-            expect(json).toContain('"text":"{{row.product_name}}"');
+            expect(json).toContain('"text":"{{raw:row.product_name}}"');
             // A 태그의 href에 상품수정 경로가 포함되어야 함
             expect(json).toContain("row.product_snapshot?.product_code");
         });
@@ -869,6 +852,19 @@ describe('Partial 레이아웃 구조 검증', () => {
             expect(json).not.toContain('_computed.totalEarnedPoints');
             expect(json).not.toContain('_computed.totalListPrice');
             expect(json).not.toContain('_computed.optionCount');
+        });
+
+        /**
+         * 같은 옵션을 두 줄로 담은 주문 — 스냅샷의 쿠폰 금액은 옵션 합계라 줄마다 같다.
+         *
+         * @scenario case=coupon_label_shows_line_share
+         * @effects coupon_label_shows_line_share
+         */
+        it('상품 줄의 쿠폰 금액은 줄이 받은 몫(applied_coupons)을 쓴다', () => {
+            const json = JSON.stringify(orderInfoPartial);
+            expect(json).toContain('"source":"{{row.applied_coupons ?? []}}"');
+            expect(json).toContain("{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}");
+            expect(json).not.toContain('row.promotions_applied_snapshot?.coupons');
         });
 
         /**
@@ -1422,16 +1418,7 @@ describe('Partial 레이아웃 구조 검증', () => {
 
         /**
          * @scenario surface=modals
-         * @effects sms_and_email_modals_bind_their_recipient_fields
-         */
-        it('SMS 모달에 smsPhone 바인딩이 있다', () => {
-            const json = JSON.stringify(smsModal);
-            expect(json).toContain('smsPhone');
-        });
-
-        /**
-         * @scenario surface=modals
-         * @effects sms_and_email_modals_bind_their_recipient_fields
+         * @effects email_modal_binds_its_recipient_field
          */
         it('이메일 모달에 emailAddress 바인딩이 있다', () => {
             const json = JSON.stringify(emailModal);
@@ -1715,6 +1702,11 @@ describe('직권 접수 — 청구 미리보기 금액 표기', () => {
     expect(JSON.stringify(charge)).toContain('previewFormatted?.total_charge_amount');
     expect(refund.if).toContain("type === 'return'");
     expect(JSON.stringify(refund)).toContain('previewFormatted?.refund_total');
+    // 돌려줄 마일리지가 있으면 결제수단·마일리지 몫을 따로 보인다 — 우선순위를 바꾼 결과가 보여야 한다 (@effects admin_return_request_shows_refund_split)
+    const split = nodes.find((n) => n.id === 'acr_016_refund_split');
+    expect(split.if).toContain('refund_points_amount ?? 0) > 0');
+    expect(JSON.stringify(split)).toContain('previewFormatted?.refund_amount');
+    expect(JSON.stringify(split)).toContain('previewFormatted?.refund_points_amount');
     expect(JSON.stringify(adminClaimRequestModal)).not.toContain('total_refund_amount_formatted');
     expect(JSON.stringify(adminClaimRequestModal)).not.toContain('mc_total_charge_amount_formatted');
 

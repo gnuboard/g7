@@ -30,7 +30,6 @@ use Modules\Sirsoft\Ecommerce\Support\PaymentMethodFilterClause;
  * 값이 이긴다.
  *
  * scoped 로 등록되어 요청(큐 작업) 내 카탈로그 조회를 1회로 캐시한다.
- *
  */
 class PaymentMethodResolver
 {
@@ -547,6 +546,27 @@ class PaymentMethodResolver
         $value = trim($value);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * 구매자가 실제로 고른 결제수단 id 를 정합니다.
+     *
+     * 주문서는 플러그인이 더한 수단(`toss_kakaopay` 등)을 코어 수단(`card`)으로 바꿔 보내므로, 고른 수단 id 를 따로 받는다.
+     * 보낸 코어 수단과 짝이 맞는 카탈로그 항목일 때만 믿고, 없거나 어긋나면 코어 수단을 쓴다.
+     *
+     * @param  string  $coreMethodId  요청이 보낸 코어 결제수단 id
+     * @param  mixed  $selectedId  요청이 함께 보낸 고른 수단 id (옛 화면은 보내지 않는다)
+     * @return string 고른 결제수단 id
+     *
+     * @since 1.4.3
+     */
+    public function resolveSelectedId(string $coreMethodId, mixed $selectedId): string
+    {
+        if (! is_string($selectedId) || $selectedId === $coreMethodId) {
+            return $coreMethodId;
+        }
+
+        return $this->catalogValue($selectedId, 'core_payment_method') === $coreMethodId ? $selectedId : $coreMethodId;
     }
 
     /**

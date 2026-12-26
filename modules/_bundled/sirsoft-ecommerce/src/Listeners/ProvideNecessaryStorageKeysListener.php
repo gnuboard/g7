@@ -47,6 +47,12 @@ class ProvideNecessaryStorageKeysListener implements HookListenerInterface
             // 토큰 만료 시각
             'g7_guest_order_expires_at',
         ],
+        'cookie' => [
+            // 개인결제 복귀 표(60분, HttpOnly) — 결제를 시작한 브라우저임을 증명해, 서명 없는 PG 복귀가 번호만으로
+            // 결제 링크를 얻거나 남의 결제 시도를 닫지 못하게 한다(결제 이행·보안, Art.6(1)(b)). 빠지면 결제창 닫힘·실패 뒤
+            // 결제 링크로 돌아오지 못하고 마이페이지로 간다.
+            'g7_pp_return',
+        ],
     ];
 
     /**

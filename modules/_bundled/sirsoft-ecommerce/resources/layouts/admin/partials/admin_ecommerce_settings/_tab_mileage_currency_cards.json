@@ -127,6 +127,15 @@
                                 "className": "ecommerce-input ecommerce:w-full",
                                 "disabled": "{{_computed.isReadOnly}}"
                             }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.point_value']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.point_value']?.[0] ?? ''}}"
                         }
                     ]
                 },
@@ -154,6 +163,15 @@
                                 "className": "ecommerce-input ecommerce:w-full",
                                 "disabled": "{{_computed.isReadOnly}}"
                             }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']?.[0] ?? ''}}"
                         }
                     ]
                 },
@@ -181,6 +199,15 @@
                                 "className": "ecommerce-input ecommerce:w-full",
                                 "disabled": "{{_computed.isReadOnly}}"
                             }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']?.[0] ?? ''}}"
                         }
                     ]
                 },
@@ -208,7 +235,7 @@
                                     "name": "Label",
                                     "actions": [
                                         {
-                                            "comment": "마일리지 사용 한도 방식 — 비율(%). 라디오 자체는 클릭을 받지 않게 두고(pointer-events-none) 감싼 label 이 값을 정한다.",
+                                            "comment": "마일리지 사용 한도 방식 — 비율(%). 감싼 label 이 값을 정하되 기본 동작을 막지 않는다(preventDefault false) — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다. 라디오 자신의 change 도 같은 값을 쓴다.",
                                             "type": "click",
                                             "handler": "setState",
                                             "if": "{{!_computed.isReadOnly}}",
@@ -216,7 +243,8 @@
                                                 "target": "local",
                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}",
                                                 "hasChanges": true
-                                            }
+                                            },
+                                            "preventDefault": false
                                         }
                                     ],
                                     "props": {
@@ -294,7 +322,8 @@
                                                 "target": "local",
                                                 "form.mileage.currency_rules": "{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}",
                                                 "hasChanges": true
-                                            }
+                                            },
+                                            "preventDefault": false
                                         }
                                     ],
                                     "props": {
@@ -351,6 +380,24 @@
                                     ]
                                 }
                             ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']?.[0] ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']?.[0] ?? ''}}"
                         }
                     ]
                 },
@@ -422,6 +469,24 @@
                                 "className": "ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1"
                             },
                             "text": "$t:sirsoft-ecommerce.admin.mileage_settings.currency.earn_rounding_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']?.[0] ?? ''}}"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']}}",
+                            "props": {
+                                "className": "ecommerce-form-error"
+                            },
+                            "text": "{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']?.[0] ?? ''}}"
                         }
                     ]
                 }
@@ -582,7 +647,8 @@
                                             "params": {
                                                 "target": "local",
                                                 "form.newMileageCurrency.max_use_type": "percent"
-                                            }
+                                            },
+                                            "preventDefault": false
                                         }
                                     ],
                                     "props": {
@@ -656,7 +722,8 @@
                                             "params": {
                                                 "target": "local",
                                                 "form.newMileageCurrency.max_use_type": "fixed"
-                                            }
+                                            },
+                                            "preventDefault": false
                                         }
                                     ],
                                     "props": {

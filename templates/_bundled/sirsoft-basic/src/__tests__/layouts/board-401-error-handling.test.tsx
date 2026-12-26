@@ -105,11 +105,12 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
 
     /**
      * @scenario layout=board_show, status=forbidden
-     * @effects error_status_shows_error_page
+     * @effects forbidden_shows_board_denied_fragment
      */
-    it('기존 403 핸들러가 유지되어야 한다', () => {
+    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.3)', () => {
       expect(dsErrorHandling?.['403']).toBeDefined();
-      expect(dsErrorHandling?.['403']?.handler).toBe('showErrorPage');
+      expect(dsErrorHandling?.['403']?.handler).toBe('setState');
+      expect(String(dsErrorHandling?.['403']?.params?.boardDenied)).toContain('error?.message');
     });
 
     /**
@@ -118,7 +119,9 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
      */
     it('기존 404 핸들러가 유지되어야 한다', () => {
       expect(dsErrorHandling?.['404']).toBeDefined();
-      expect(dsErrorHandling?.['404']?.handler).toBe('showErrorPage');
+      // 옮겨진 글이면 새 주소로 넘기고, 그 밖에는 종전처럼 오류 화면을 연다
+      expect(dsErrorHandling?.['404']?.handler).toBe('conditions');
+      expect(JSON.stringify(dsErrorHandling?.['404'])).toContain('"showErrorPage"');
     });
 
     /**
@@ -205,11 +208,12 @@ describe('게시판 401 errorHandling — sequence + redirect 방식', () => {
 
     /**
      * @scenario layout=board_list, status=forbidden
-     * @effects error_status_shows_error_page
+     * @effects forbidden_shows_board_denied_fragment
      */
-    it('기존 403 핸들러가 유지되어야 한다', () => {
+    it('403 핸들러는 게시판 거부 상태(boardDenied)에 서버 문구를 담는다 (1.3.3)', () => {
       expect(dsErrorHandling?.['403']).toBeDefined();
-      expect(dsErrorHandling?.['403']?.handler).toBe('showErrorPage');
+      expect(dsErrorHandling?.['403']?.handler).toBe('setState');
+      expect(String(dsErrorHandling?.['403']?.params?.boardDenied)).toContain('error?.message');
     });
 
     // 없는 게시판 — 게시판 API 가 권한보다 먼저 404 를 돌려준다(7.1.1). 목록에만 404 갈래가 없어 오류 화면이 뜨지 않았다

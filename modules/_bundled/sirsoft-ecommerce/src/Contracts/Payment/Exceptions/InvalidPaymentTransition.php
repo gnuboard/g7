@@ -22,7 +22,10 @@ class InvalidPaymentTransition extends RuntimeException
     /** 결제 실패 때 돌려준 쿠폰을 다시 쓸 수 없음(만료·회수·다른 주문 사용) — 1.4.2 */
     public const COUPON_UNAVAILABLE = 'coupon_unavailable';
 
-    /** @var string 사유 코드(PAID_HISTORY, PARTIAL_CANCEL_HISTORY, COUPON_UNAVAILABLE) */
+    /** 결제 실패로 풀린 판매가 할인 한도(한정 수량·1인·월 한도)가 그새 소진되어 할인가로 다시 결제할 수 없음 — 1.5.0 */
+    public const DISCOUNT_LIMIT_EXHAUSTED = 'discount_limit_exhausted';
+
+    /** @var string 사유 코드(PAID_HISTORY, PARTIAL_CANCEL_HISTORY, COUPON_UNAVAILABLE, DISCOUNT_LIMIT_EXHAUSTED) */
     public string $reason = '';
 
     /**
@@ -41,5 +44,23 @@ class InvalidPaymentTransition extends RuntimeException
         $exception->reason = $reason;
 
         return $exception;
+    }
+
+    /**
+     * 고객이 직접 할 일이 있는 사유면 고객에게 보일 안내 문구를 돌려줍니다 (쿠폰 사용 불가·할인 한도 소진 — 새로 주문하도록 안내).
+     *
+     * 결제사 플러그인이 재결제 준비 실패 응답에 그대로 싣는다. 그 밖의 사유(결제·부분 취소 이력)는 null — 플러그인의 일반 문구를 쓴다.
+     *
+     * @since 1.5.0
+     *
+     * @return string|null 안내 문구
+     */
+    public function customerMessage(): ?string
+    {
+        if (! in_array($this->reason, [self::COUPON_UNAVAILABLE, self::DISCOUNT_LIMIT_EXHAUSTED], true)) {
+            return null;
+        }
+
+        return __('sirsoft-ecommerce::exceptions.payment_contract.customer_messages.'.$this->reason);
     }
 }

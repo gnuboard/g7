@@ -1,0 +1,19 @@
+feature: 이커머스 환경설정 — 저장한 뒤 이어서 고친 칸 지키기 (7.2.3 실측 X3-D2)
+
+description: |
+  저장 뒤 설정을 다시 받으면 도착한 값(initLocal)이 폼을 통째로 덮는다. 그 사이 고친 칸은 저장 요청에 실리지 않고,
+  다음 저장이 앞서 저장한 값을 옛값으로 되돌리기도 했다. 저장 응답(전체 설정)으로 폼과 데이터소스를 바로 맞추고
+  다시 받지 않는다. 응답에 없는 권한·입력 한도는 받아 둔 값을 지킨다.
+
+axes:
+  save_follow_up: [edit_next_field, edit_while_saving, stay, bank_modal_with_unsaved_edits]
+
+effects:
+  - ecommerce_settings_save_does_not_refetch_form
+  - ecommerce_settings_form_follows_save_response
+  - ecommerce_settings_source_follows_save_response
+  - bank_modal_save_keeps_unsaved_settings
+  - settings_inputs_locked_while_saving   # 저장 요청이 도는 동안 탭 본문을 잠가, 그 사이 입력이 응답 처리에 묻혀 사라지지 않게 한다
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminEcommerceSettingsSaveKeepsEdits.test.ts

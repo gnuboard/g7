@@ -6,23 +6,23 @@
       <!-- 상품 정보 -->
       <div class="flex gap-3">
         <div class="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
-          <img data-if="{{$parent._local.confirmTarget?.thumbnail_url}}" src="{{$parent._local.confirmTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$parent._local.confirmTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
+          <img data-if="{{$parent._local.confirmTarget?.thumbnail_url}}" src="{{$parent._local.confirmTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$parent._local.confirmTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
           <div data-if="{{!$parent._local.confirmTarget?.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
             <icon name="image" size="lg" class="text-muted"/>
           </div>
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">{{$parent._local.confirmTarget?.product_name ?? ''}}</p>
-          <p data-if="{{$parent._local.confirmTarget?.option_name}}" class="text-xs text-muted mt-0.5">$t:mypage.order_detail.confirm_modal.option_label: {{$parent._local.confirmTarget?.option_name ?? ''}}</p>
+          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-2">{{raw:$parent._local.confirmTarget?.product_name ?? ''}}</p>
+          <p data-if="{{$parent._local.confirmTarget?.option_name}}" class="text-xs text-muted mt-0.5">$t:mypage.order_detail.confirm_modal.option_label: {{raw:$parent._local.confirmTarget?.option_name ?? ''}}</p>
         </div>
       </div>
       <!-- 적립 예정 포인트 -->
-      <div data-if="{{($parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}" class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
+      <div data-if="{{($parent._local.confirmTarget?.remaining_earn_points_amount ?? $parent._local.confirmTarget?.subtotal_earned_points_amount ?? 0) > 0}}" class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4">
         <div class="flex items-center gap-2">
           <icon name="gift" class="text-base text-blue-600 dark:text-blue-400"/>
           <span class="text-sm font-medium text-blue-700 dark:text-blue-300">$t:mypage.order_detail.confirm_modal.earned_points</span>
         </div>
-        <p class="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1 ml-6">{{$parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}</p>
+        <p class="text-lg font-bold text-blue-700 dark:text-blue-300 mt-1 ml-6">{{$parent._local.confirmTarget?.remaining_earn_points_amount_formatted ?? $parent._local.confirmTarget?.subtotal_earned_points_amount_formatted ?? ''}}</p>
       </div>
       <!-- 경고 문구 -->
       <div class="flex items-start gap-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg p-3">

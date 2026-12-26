@@ -8,6 +8,7 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 
 /**
  * KG이니시스 과세 구분(부가세 `tax`·비과세 `taxfree`) 승인 표식과 부분취소 분할.
@@ -55,17 +56,19 @@ trait SplitsInicisTax
     /**
      * 부분취소 금액을 부가세·비과세로 나눕니다.
      *
-     * 승인 표식이 없으면(면세분 없는 결제·이 표식 이전의 결제) null — 과세 구분을 싣지 않는다. 비과세는 취소 금액을 주문의
-     * 면세:과세 비율로 나눈 몫이고, 승인 면세액에서 이미 취소한 면세분을 뺀 잔여 예산을 넘지 않는다(주문 합계는 환불마다
-     * 잔여로 줄어 회차별 몫의 합이 승인 면세액을 넘을 수 있다 — 토스 S1-D14 와 같은 상한). 부가세는 나머지 과세분을
-     * 주문 부가세 비율로 뗀다.
+     * 승인 표식이 없으면(면세분 없는 결제·이 표식 이전의 결제) null — 과세 구분을 싣지 않는다. 비과세 몫은 이번 환불 기록의
+     * 취소 전후 세금 값 차이(면세 + 영세, 과세, 부가세)의 비율로 정한다 — 주문의 잔여 비율로 나누면 과세 상품만 취소해도
+     * 비과세가 섞여 나간다(KCP P-D8 과 같은 규칙). 환불 기록이 없거나 세금 값을 담지 않은 기록(교환 차액 환불)이면 주문의
+     * 면세:과세 비율로 나눈다. 어느 쪽이든 승인 면세액에서 이미 취소한 면세분을 뺀 잔여 예산을 넘지 않는다(토스 S1-D14 와
+     * 같은 상한). 부가세는 나머지 과세분을 같은 근거의 부가세 비율로 뗀다.
      *
      * @param  Order  $order  주문 (훅 인자 — 계약 계산에 그대로 넘긴다)
      * @param  OrderPayment  $payment  결제 레코드 (훅 인자, 승인 표식의 출처)
      * @param  int  $cancelAmount  이번 부분취소 금액
+     * @param  OrderRefund|null  $refund  이번 환불 기록 (훅 인자, 취소 전후 세금 값의 출처)
      * @return array{tax: int, taxFree: int}|null 부가세·비과세, 표식이 없으면 null
      */
-    private function resolvePartialTaxSplit(Order $order, OrderPayment $payment, int $cancelAmount): ?array
+    private function resolvePartialTaxSplit(Order $order, OrderPayment $payment, int $cancelAmount, ?OrderRefund $refund = null): ?array
     {
         $split = is_array($payment->payment_meta) ? ($payment->payment_meta['tax_split'] ?? null) : null;
         if (! is_array($split) || $cancelAmount <= 0) {
@@ -73,10 +76,8 @@ trait SplitsInicisTax
         }
 
         $budget = max(0, (int) ($split['tax_free_amount'] ?? 0) - (int) ($split['tax_free_cancelled'] ?? 0));
-        // 승인 때와 같은 분류 — 면세 = 면세 + 영세, 과세 = 영세를 뺀 과세 합계. 훅 인자 주문 값으로 계산한다.
-        $taxSplit = $this->bridge->pgTaxSplit($order);
-        $taxFreeTotal = (int) round($taxSplit->taxFree);
-        $taxableTotal = (int) round($taxSplit->taxable);
+        [$taxFreeTotal, $taxableTotal, $vatTotal] = $this->refundTaxDifference($refund)
+            ?? $this->orderTaxTotals($order);
         $classified = $taxFreeTotal + $taxableTotal;
 
         $share = match (true) {
@@ -87,13 +88,73 @@ trait SplitsInicisTax
         $taxFree = max(0, min($share, $cancelAmount, $budget));
 
         $taxablePart = $cancelAmount - $taxFree;
-        $vatTotal = (int) round($taxSplit->vat);
         $vatRatio = $taxableTotal > 0
             ? $vatTotal / $taxableTotal
             : self::$inicisDefaultVatRate / (100 + self::$inicisDefaultVatRate);
         $tax = $taxablePart > 0 ? min($taxablePart, (int) round($taxablePart * $vatRatio)) : 0;
 
         return ['tax' => $tax, 'taxFree' => $taxFree];
+    }
+
+    /**
+     * 환불 기록의 취소 전후 세금 값 차이를 읽습니다.
+     *
+     * 이커머스 부분 환불은 `original_calculation_snapshot`(취소 전)·`recalculated_snapshot`(취소 후)에 주문 세금 합계를 남긴다.
+     * 두 값이 모두 없거나 세금 차이가 없으면(교환 차액 환불 기록 등) null 이다.
+     *
+     * @param  OrderRefund|null  $refund  이번 환불 기록
+     * @return array{0: int, 1: int, 2: int}|null [비과세(면세 + 영세), 과세(영세 제외), 부가세] 차이, 읽을 수 없으면 null
+     */
+    private function refundTaxDifference(?OrderRefund $refund): ?array
+    {
+        $before = $refund?->original_calculation_snapshot;
+        $after = $refund?->recalculated_snapshot;
+        if (! is_array($before) || ! is_array($after)) {
+            return null;
+        }
+
+        $taxFree = max(0, $this->snapshotTaxFree($before) - $this->snapshotTaxFree($after));
+        $taxable = max(0, $this->snapshotTaxable($before) - $this->snapshotTaxable($after));
+        $vat = max(0, (int) round((float) ($before['total_vat_amount'] ?? 0)) - (int) round((float) ($after['total_vat_amount'] ?? 0)));
+
+        return $taxFree + $taxable > 0 ? [$taxFree, $taxable, $vat] : null;
+    }
+
+    /**
+     * 주문의 결제사 과세 구분 합계를 읽습니다.
+     *
+     * 승인 때와 같은 분류 — 면세 = 면세 + 영세, 과세 = 영세를 뺀 과세 합계. 훅 인자 주문 값으로 이커머스 계약이 계산한다.
+     *
+     * @param  Order  $order  주문 (훅 인자)
+     * @return array{0: int, 1: int, 2: int} [비과세, 과세, 부가세]
+     */
+    private function orderTaxTotals(Order $order): array
+    {
+        $taxSplit = $this->bridge->pgTaxSplit($order);
+
+        return [(int) round($taxSplit->taxFree), (int) round($taxSplit->taxable), (int) round($taxSplit->vat)];
+    }
+
+    /**
+     * 세금 스냅샷의 비과세 금액(면세 + 영세)을 읽습니다.
+     *
+     * @param  array<string, mixed>  $snapshot  취소 전 또는 취소 후 세금 값
+     * @return int 비과세 합계
+     */
+    private function snapshotTaxFree(array $snapshot): int
+    {
+        return (int) round((float) ($snapshot['total_tax_free_amount'] ?? 0) + (float) ($snapshot['total_zero_rated_amount'] ?? 0));
+    }
+
+    /**
+     * 세금 스냅샷의 과세 금액(영세를 뺀 과세 합계, 부가세 포함)을 읽습니다.
+     *
+     * @param  array<string, mixed>  $snapshot  취소 전 또는 취소 후 세금 값
+     * @return int 과세 합계(영세 제외)
+     */
+    private function snapshotTaxable(array $snapshot): int
+    {
+        return (int) round(max(0.0, (float) ($snapshot['total_tax_amount'] ?? 0) - (float) ($snapshot['total_zero_rated_amount'] ?? 0)));
     }
 
     /**

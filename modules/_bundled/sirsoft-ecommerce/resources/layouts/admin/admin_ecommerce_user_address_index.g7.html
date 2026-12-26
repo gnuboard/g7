@@ -132,6 +132,13 @@
           <h1 class="ecommerce:text-xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"><responsive on="640-" class="ecommerce:text-2xl ecommerce:font-semibold ecommerce:text-gray-900 ecommerce:dark:text-white"/>$t:sirsoft-ecommerce.admin.user_addresses.title</h1>
           <p class="ecommerce-text-label-subtle ecommerce:mt-1">$t:sirsoft-ecommerce.admin.user_addresses.description</p>
         </div>
+        <button data-ref="refresh_button" type="button" class="ecommerce-btn ecommerce-btn-icon ecommerce:shrink-0" aria-label="$t:common.refresh" title="$t:common.refresh">
+          <on type="click">
+            <!-- 새로고침 — 보고 있던 목록(같은 조건·쪽)을 다시 부른다 -->
+            <refetch-data-source dataSourceId="addresses"/>
+          </on>
+          <icon name="arrows-rotate" class="ecommerce:text-xl"/>
+        </button>
       </div>
       <include src="partials/admin_ecommerce_user_address_index/_partial_filter_section.g7.html"/>
       <include src="partials/admin_ecommerce_user_address_index/_partial_address_datagrid.g7.html"/>

@@ -125,7 +125,7 @@ class CoreUpdateResultExposureTest extends TestCase
             'type' => 'module',
             'identifier' => 'sirsoft-board',
             'reason' => 'boom',
-            'retry_command' => 'php artisan module:update sirsoft-board --source=bundled --force --layout-strategy=keep',
+            'retry_command' => PHP_BINARY.' artisan module:update sirsoft-board --source=bundled --force --layout-strategy=keep',
         ]], $result['failed_items']);
         $this->assertSame(['status' => 'rebuilt', 'message' => '2 indexes rebuilt'], $result['search_index']);
     }
@@ -149,7 +149,7 @@ class CoreUpdateResultExposureTest extends TestCase
         $this->assertCount(1, $items);
         $this->assertSame('g7-core-ja', $items[0]['identifier']);
         $this->assertSame((string) __('extensions.commands.bundled_update.item_process_aborted', ['code' => 255]), $items[0]['reason']);
-        $this->assertSame('php artisan language-pack:update g7-core-ja --source=bundled', $items[0]['retry_command']);
+        $this->assertSame(PHP_BINARY.' artisan language-pack:update g7-core-ja --source=bundled', $items[0]['retry_command']);
         $this->assertSame([], CoreUpdateOrchestrator::bundledFailedItems($item, ['success' => 1, 'failed' => 0], 0, true));
     }
 

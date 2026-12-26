@@ -32,6 +32,7 @@
 | per_page | query | integer | 아니오 | 1 ~ 100 | 페이지 크기 (기본 20). 참조 판정을 페이지 단위로 수행하므로 이 값이 곧 판정 비용의 상한이다. |
 | search | query | string | 아니오 | max 255 | 원본 파일명 또는 해시 부분 일치 |
 | referenced | query | string | 아니오 | `all`, `referenced`, `unreferenced` | 참조 상태 필터 (기본 `all`) |
+| uploader_uuid | query | string(uuid) | 아니오 | uuid | 올린 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | date_from | query | date | 아니오 | — | 업로드 시작일 (그날 00:00:00 포함 — 날짜는 보는 사람의 시간대 하루로 해석) |
 | date_to | query | date | 아니오 | — | 업로드 종료일 (그날 23:59:59 포함 — 날짜는 보는 사람의 시간대 하루로 해석) |
 | sort_by | query | string | 아니오 | `created_at`, `file_size`, `original_name` | 정렬 컬럼 (기본 `created_at`). 목록 밖 컬럼은 422 |
@@ -58,6 +59,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | data[].file_size | integer | `78310` | 파일 크기 (bytes) |
 | data[].mime_type | string | `image/png` | MIME 타입 |
 | data[].uploaded_by | integer\|null | `1` | 업로드한 사용자 ID (탈퇴·미상이면 null) |
+| data[].uploader_uuid | string\|null | `a21d03b4-df0b-4aa6-ab7a-f51143f6375a` | 올린 회원의 UUID. 이름 메뉴(회원정보 보기, 이 회원으로 검색)가 쓴다. 올린 회원이 없으면 null |
 | data[].uploader_name | string\|null | `관리자` | 올린 사람의 이름. 관리자 화면의 표시 이름(환경설정 > 회원의 관리자 화면 설정)이다. 올린 사람이 없으면 null |
 | data[].uploader_real_name | string | `홍길동` | 올린 사람의 실명. 보는 운영자에게 회원 조회 권한이 있고 실명이 `uploader_name` 과 다를 때만 실린다(조건에 맞지 않으면 키가 없다) |
 | data[].created_at | string | `2026-08-14 19:20:11` | 업로드 일시 (요청자 시간대 기준 포맷) |
@@ -72,7 +74,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | pagination.to | integer\|null | `3` | 현재 페이지 마지막 항목 순번 (비어 있으면 null) |
 | meta.scan_limited | boolean | `false` | 참조 상태 필터가 스캔 윈도우 상한에 걸렸는지. true 면 그보다 오래된 이미지는 목록에 포함되지 않는다 |
 | meta.scan_window | integer | `500` | 참조 상태 필터가 훑는 최신 업로드 건수 상한 |
-| meta.reference_sources_incomplete | boolean | `false` | 설치돼 있으나 비활성인 모듈이 있어 참조 판정이 불완전할 수 있는지. true 면 그 모듈 콘텐츠에서만 쓰이는 이미지가 「미참조」로 오판될 수 있으므로 화면은 경고를 표시해야 한다 |
+| meta.reference_sources_incomplete | boolean | `false` | 설치돼 있으나 비활성인 모듈(또는 참조 소스를 등록하는 플러그인)이 있어 참조 판정이 불완전할 수 있는지. true 면 그 모듈 콘텐츠에서만 쓰이는 이미지가 「미참조」로 오판될 수 있으므로 화면은 경고를 표시해야 한다 |
 
 **응답 예시**
 

@@ -71,10 +71,12 @@
             ]
         },
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "enforcement_section",
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -354,6 +356,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-4"
             },
             "children": [
@@ -407,7 +410,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{emergency.name}}"
+                                            "text": "{{raw:emergency.name}}"
                                         },
                                         {
                                             "comment": "실명 보조 줄 — 이름은 관리자 영역 표시 이름이고, 회원 조회 권한이 있으며 실명이 다를 때만 응답에 실린다",
@@ -417,10 +420,10 @@
                                             "props": {
                                                 "data-testid": "emergency-real-name-sub",
                                                 "role": "note",
-                                                "aria-label": "{{$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}",
+                                                "aria-label": "{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: emergency.real_name })}}",
                                                 "className": "sso:block sso:text-xs sso-text-muted"
                                             },
-                                            "text": "{{emergency.real_name}}"
+                                            "text": "{{raw:emergency.real_name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -428,7 +431,7 @@
                                             "props": {
                                                 "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                             },
-                                            "text": "{{emergency.email ?? ''}}"
+                                            "text": "{{raw:emergency.email ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -512,7 +515,7 @@
                                 "type": "text",
                                 "name": "emergencySearchBox",
                                 "className": "sso-input sso:flex-1 sso:min-w-0",
-                                "value": "{{_local.emergencySearch}}",
+                                "value": "{{raw:_local.emergencySearch}}",
                                 "placeholder": "$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder",
                                 "aria-label": "$t:sirsoft-sso.admin.settings.policy.emergency_search_placeholder"
                             }
@@ -600,7 +603,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                             },
-                                            "text": "{{candidate.name}}"
+                                            "text": "{{raw:candidate.name}}"
                                         },
                                         {
                                             "comment": "후보는 코어 회원 목록 응답 — 같은 규칙의 실명 보조 값이 온다",
@@ -610,10 +613,10 @@
                                             "props": {
                                                 "data-testid": "emergency-candidate-real-name-sub",
                                                 "role": "note",
-                                                "aria-label": "{{$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}",
+                                                "aria-label": "{{raw:$t('sirsoft-sso.admin.common.real_name_sub', { name: candidate.real_name })}}",
                                                 "className": "sso:block sso:text-xs sso-text-muted"
                                             },
-                                            "text": "{{candidate.real_name}}"
+                                            "text": "{{raw:candidate.real_name}}"
                                         },
                                         {
                                             "type": "basic",
@@ -621,7 +624,7 @@
                                             "props": {
                                                 "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                             },
-                                            "text": "{{candidate.email ?? ''}}"
+                                            "text": "{{raw:candidate.email ?? ''}}"
                                         }
                                     ]
                                 },
@@ -665,6 +668,7 @@
             "type": "basic",
             "name": "Div",
             "props": {
+                "inert": "{{_local.isSavingPolicy === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -863,8 +867,8 @@
                                 "query": {
                                     "enforce_site": "{{_local.policyForm?.policy?.enforce_site ? 1 : 0}}",
                                     "enforce_linked": "{{_local.policyForm?.policy?.enforce_linked ? 1 : 0}}",
-                                    "enforce_roles[]": "{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}",
-                                    "emergency_user_ids[]": "{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"
+                                    "enforce_roles": "{{(_local.policyForm?.policy?.enforce_roles ?? []).length > 0 ? _local.policyForm.policy.enforce_roles : undefined}}",
+                                    "emergency_user_ids": "{{_local.policyForm?.policy?.emergency_user_ids ?? []}}"
                                 }
                             },
                             "onSuccess": {
@@ -908,7 +912,7 @@
                     "props": {
                         "type": "button",
                         "className": "sso-btn sso-btn-primary sso:text-sm",
-                        "disabled": "{{!_computed.canUpdate || _local.isSavingPolicy}}"
+                        "disabled": "{{!_computed.canUpdate || !_computed.policyChanged || _local.isSavingPolicy}}"
                     },
                     "children": [
                         {

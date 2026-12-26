@@ -55,10 +55,13 @@ class CoreDeployLedgerSeedCommand extends Command
         // 번들 출하 목록도 같은 시점(설치 직후 디스크 = 배포본)을 기준선으로 씨앗한다 — 다음 코어 업데이트가 새 판이 지운
         // 번들 파일을 정리하는 근거다. 설치기(`--fresh-install`)만 한다: 손으로 돌리는 시점의 디스크에는 운영자가 넣은 파일·
         // 이전 판 잔존이 있을 수 있고, 그것이 「출하했던 파일」로 기록되면 다음 업데이트가 지울 수 있다(목록이 없으면 다음
-        // 업데이트는 지우지 않고 목록만 남긴다 — 그쪽이 안전하다). 이미 있으면 건드리지 않는다. 실패해도 설치를 막지 않는다.
-        if ($this->option('fresh-install') && BundledShippedManifest::read() === null) {
+        // 업데이트는 지우지 않고 목록만 남긴다 — 그쪽이 안전하다). 같은 판의 목록이 이미 있으면 건드리지 않는다. 다른 판의 목록은
+        // 다시 설치하기 전 사이트의 것이라 새로 쓴다 — 남기면 다음 업데이트의 대조가 빗나가 지워진 파일이 남는다.
+        // 실패해도 설치를 막지 않는다.
+        $version = CoreUpdateService::readSourceVersion(base_path()) ?? (string) config('app.version');
+        if ($this->option('fresh-install') && (BundledShippedManifest::read() === null || BundledShippedManifest::readVersion() !== $version)) {
             try {
-                if (BundledShippedManifest::write(BundledShippedManifest::collect(base_path()), (string) config('app.version'), keepPrevious: false)) {
+                if (BundledShippedManifest::write(BundledShippedManifest::collect(base_path()), $version, keepPrevious: false)) {
                     $this->info(__('settings.core_update.console.bundled_manifest_seeded'));
                 }
             } catch (\Throwable $e) {

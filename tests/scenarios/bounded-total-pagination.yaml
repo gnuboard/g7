@@ -121,6 +121,7 @@ effects:
   # 검증도 통과하므로, 운영자에게는 "바꿨는데 안 바뀐다" 로만 나타난다.
   - pagination_limits_persist_from_admin_settings
   - advanced_tab_persists_every_merged_category
+  - tab_save_uses_only_its_own_key_map
   # ── 목록 집계값의 정확도 (P1) ──
   # 평점·리뷰 수는 조회 시 조인으로 붙는 집계다. 값이 비었는지로 판정하면 "집계를 안 했다" 와
   # "집계했더니 0건이다" 가 같은 0 으로 뭉개져, 리뷰가 달린 상품도 평점 0.0 으로 나간다.

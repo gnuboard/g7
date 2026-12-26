@@ -4,6 +4,7 @@
     "layout_name": "plugin_settings",
     "extends": "_admin_base",
     "meta": {
+        "leave_guard": "{{_local.hasChanges === true || (!!_local.editingKey && JSON.stringify(_local.providerForm) !== JSON.stringify(_local.providerFormOrigin)) || (_local.showAddForm === true && [_local.newProvider?.key, _local.newProvider?.client_id, _local.newProvider?.client_secret, _local.newProvider?.discovery_url].some(v => !!v))}}",
         "title": "$t:sirsoft-social_login.settings.title",
         "description": "$t:sirsoft-social_login.settings.description"
     },
@@ -140,6 +141,7 @@
         "isPluginReadOnly": "{{settings?.data?.abilities?.can_update !== true}}",
         "isNotificationReadOnly": "{{slNotificationDefinitions?.data?.abilities?.can_update !== true}}",
         "canEditProviders": "{{providers?.data?.abilities?.can_update === true}}",
+        "isSuperAdmin": "{{providers?.data?.abilities?.is_super === true}}",
         "sortableKeys": "{{(providers?.data?.providers ?? []).filter(p => !p.read_only).map(p => p.key)}}"
     },
     "permissions": [
@@ -779,7 +781,7 @@
                                                 "props": {
                                                     "className": "sl:text-xs sl-text-muted"
                                                 },
-                                                "text": "{{$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}"
+                                                "text": "{{raw:$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}"
                                             },
                                             {
                                                 "id": "provider_test_result_{{provider.key}}",
@@ -796,7 +798,7 @@
                                                         "name": "Icon",
                                                         "props": {
                                                             "name": "{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}",
-                                                            "className": "sl:flex-shrink-0"
+                                                            "className": "sl:flex-shrink-0 sl:self-start sl:mt-[3px]"
                                                         }
                                                     },
                                                     {
@@ -821,7 +823,7 @@
                                                                 "props": {
                                                                     "className": "sl:text-xs"
                                                                 },
-                                                                "text": "{{$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}"
+                                                                "text": "{{raw:$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}"
                                                             }
                                                         ]
                                                     }

@@ -51,7 +51,7 @@ return [
         'rebuild_confirm' => 'Rebuild the indexes listed above?',
         'rebuild_after_bulk_confirm' => 'Rebuild search indexes after the bulk update? (default: no — on a live site, run it during a maintenance window)',
         'rebuild_skipped' => 'Skipping the rebuild.',
-        'stale_hint' => 'Some indexes hold no indexed content. Rebuild them with `php artisan search:index --repair`.',
+        'stale_hint' => 'Some indexes hold no indexed content. Rebuild them with `:command`.',
         'stale_after_update' => ':count search index holds no indexed content, so that search returns nothing.|:count search indexes hold no indexed content, so those searches return nothing.',
         'rebuilt_item' => 'Rebuilt: :index',
         'rebuild_failed_item' => 'Rebuild failed: :index — :error',
@@ -60,7 +60,7 @@ return [
         'persistent_stale' => [
             'title' => 'Some tables still have unindexed rows after the rebuild. This happens when the table\'s hidden document-ID mapping (FTS_DOC_ID) is out of sync; rebuilding the index does not fix it — the table itself must be rebuilt. The commands below are not run automatically.',
             'item' => ':target — :command',
-            'caution' => 'A table rebuild copies the whole table, so large tables take a long time and writes to that table are blocked meanwhile. Back up the database, run it from a database client during a maintenance window, then re-check with `php artisan search:index`.',
+            'caution' => 'A table rebuild copies the whole table, so large tables take a long time and writes to that table are blocked meanwhile. Back up the database, run it from a database client during a maintenance window, then re-check with `:command`.',
         ],
         'degraded_hint' => '"Partial" may come from the engine tokenizer, so it is not rebuilt automatically. Inspect individually if needed.',
 

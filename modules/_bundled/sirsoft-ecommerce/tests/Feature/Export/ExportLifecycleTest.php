@@ -147,7 +147,7 @@ class ExportLifecycleTest extends ExportTestCase
     }
 
     /**
-     * 「내보내기 관리」 메뉴는 이커머스 하위 맨 뒤에 조회 권한으로 걸리고, 정리 예약 작업은 등록된 명령을 가리킨다.
+     * 「내보내기 관리」 메뉴는 이커머스 하위에 겹치지 않는 순서와 조회 권한으로 걸리고, 정리 예약 작업은 등록된 명령을 가리킨다.
      *
      * @return void 반환값 없음
      *
@@ -164,7 +164,7 @@ class ExportLifecycleTest extends ExportTestCase
         $this->assertNotNull($menu);
         $this->assertSame('/admin/ecommerce/exports', $menu['url']);
         $this->assertSame('sirsoft-ecommerce.exports.read', $menu['permission']);
-        $this->assertSame($children->max('order'), $menu['order'], '다른 하위 메뉴의 순서를 밀어내면 안 됩니다.');
+        $this->assertSame([$menu['slug']], $children->where('order', $menu['order'])->pluck('slug')->all(), '다른 하위 메뉴와 순서가 겹치면 안 됩니다.');
 
         $schedule = collect($module->getSchedules())->firstWhere('name', 'prune-exports');
         $this->assertNotNull($schedule);

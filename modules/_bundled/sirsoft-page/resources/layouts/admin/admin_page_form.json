@@ -1872,6 +1872,7 @@
                                     }
                                 ],
                                 "props": {
+                                    "lockRepeatClick": true,
                                     "type": "button",
                                     "disabled": "{{_local.saving}}",
                                     "className": "page-btn page-btn-primary page-flex-center page:gap-1.5"

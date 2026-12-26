@@ -135,9 +135,10 @@
                         ]
                     },
                     {
-                        "comment": "게시판 그리드",
+                        "comment": "게시판 그리드 — 사이트에 사용 중 그룹이 없으면(응답에 meta.groups 가 없다) 지금까지와 같은 한 덩어리 격자다. 받는 중(boardList === undefined)에도 이 격자를 그려 그룹이 없는 사이트의 받는 중 모습이 전과 같다",
                         "type": "basic",
                         "name": "Div",
+                        "if": "{{boardList === undefined || !(boardList?.meta?.groups ?? []).length}}",
                         "responsive": {
                             "portable": {
                                 "props": {
@@ -160,6 +161,134 @@
                                 "children": [
                                     {
                                         "partial": "partials/board/boards/_board_card.json"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "그룹 구획(게시판 모듈 1.3.3) — 사용 중 그룹 순서대로 그룹 머리(폴더 + 이름 → 「그룹 메인 ›」)와 그 그룹 게시판 카드를 두고, 그룹 없는 게시판은 마지막 「기타」 구획에 모은다. 응답의 그룹 목록은 보는 사람이 접근할 수 있는 그룹만이고, 읽을 수 있는 게시판이 없는 구획은 그리지 않는다(접근 제한 그룹은 명단 회원에게만 보인다). 제한 여부는 화면에 표시하지 않는다",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{(boardList?.meta?.groups ?? []).length > 0}}",
+                        "responsive": {
+                            "portable": {
+                                "props": {
+                                    "className": "flex flex-col gap-6"
+                                }
+                            }
+                        },
+                        "props": {
+                            "data-testid": "boards-group-sections",
+                            "className": "flex flex-col gap-8"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "iteration": {
+                                    "source": "{{[...(boardList?.meta?.groups ?? []).map(g => ({key: g.slug, group: g, boards: (boardList?.data ?? []).filter(b => b?.group?.slug === g.slug)})), {key: '__etc', group: null, boards: (boardList?.data ?? []).filter(b => !b?.group || !(boardList?.meta?.groups ?? []).some(g => g.slug === b.group.slug))}].filter(sec => sec.boards.length > 0)}}",
+                                    "item_var": "section",
+                                    "index_var": "sectionIdx"
+                                },
+                                "props": {
+                                    "data-testid": "boards-group-section-{{section.key}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "flex items-center justify-between gap-2 mb-3"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "flex items-center gap-2 min-w-0"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "{{section.group ? 'folder' : 'folder-tree'}}",
+                                                            "className": "text-muted"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H2",
+                                                        "props": {
+                                                            "className": "text-lg font-semibold text-gray-900 dark:text-white truncate"
+                                                        },
+                                                        "text": "{{raw:section.group ? section.group.name : $t('board.group.etc')}}"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "A",
+                                                "if": "{{!!section.group}}",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "navigate"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "href": "/boards/group/{{section.group?.slug}}",
+                                                    "data-testid": "boards-group-main-link-{{section.key}}",
+                                                    "className": "text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer flex-shrink-0"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:board.group.main_link"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "chevron-right",
+                                                            "className": "text-xs"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "portable": {
+                                                "props": {
+                                                    "className": "grid grid-cols-1 gap-3"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "grid grid-cols-2 gap-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "iteration": {
+                                                    "source": "{{section.boards}}",
+                                                    "item_var": "board",
+                                                    "index_var": "index"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "partial": "partials/board/boards/_board_card.json"
+                                                    }
+                                                ]
+                                            }
+                                        ]
                                     }
                                 ]
                             }

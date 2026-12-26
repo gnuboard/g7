@@ -11,7 +11,7 @@ return [
     ],
     'diagnose_title' => '서버가 동적 응답을 가로채는지 확인하려면 아래 두 요청을 비교하세요:',
     'diagnose_hint' => '첫 번째만 실패하고 두 번째가 성공하면 정적 최적화 설정이 가로채는 것입니다 → extensionless 로 전환하세요.',
-    'switch_hint' => '전환: php artisan g7:asset-url-mode extensionless',
+    'switch_hint' => '전환: :command',
 
     // CLI 전환
     'invalid' => '알 수 없는 방식입니다: :mode (extension 또는 extensionless)',

@@ -367,4 +367,33 @@ class ProductOptionRepository implements ProductOptionRepositoryInterface
 
         return (int) $query->sum('stock_quantity');
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function defaultOptionsByProduct(array $productIds): Collection
+    {
+        if ($productIds === []) {
+            return $this->model->newCollection();
+        }
+
+        // audit:allow query-unbounded-get reason: 한 쪽에 보이는 상품들의 활성 옵션만 — 상품 수는 목록 쪽 크기에 묶인다
+        return $this->model
+            ->whereIn('product_id', $productIds)
+            ->where('is_active', true)
+            ->orderByDesc('is_default')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->unique('product_id')
+            ->keyBy('product_id');
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findByIdsForCalculation(array $ids): Collection
+    {
+        return $this->model->with(['product.categories', 'product.shippingPolicy'])->whereIn('id', $ids)->get();
+    }
 }

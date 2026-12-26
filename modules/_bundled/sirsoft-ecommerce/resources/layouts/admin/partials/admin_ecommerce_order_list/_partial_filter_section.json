@@ -147,7 +147,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -173,7 +173,7 @@
                                         "name": "startDate",
                                         "value": "{{_local.filter.startDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.start_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -207,7 +207,7 @@
                                         "name": "endDate",
                                         "value": "{{_local.filter.endDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.end_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -796,7 +796,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -816,7 +816,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.delivery_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('deliveryMethod')}}"
                             }
                         },
@@ -841,7 +841,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -853,7 +853,7 @@
                                         "item_var": "option"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -880,7 +880,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{option.label}}"
+                                            "text": "{{raw:option.label}}"
                                         }
                                     ]
                                 }
@@ -903,7 +903,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -923,7 +923,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.payment_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('paymentMethod')}}"
                             }
                         },
@@ -948,48 +948,38 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce:flex-1 ecommerce:min-w-0 ecommerce:w-full"
                             },
                             "children": [
                                 {
-                                    "comment": "F-091 동적 결제수단 체크박스",
-                                    "type": "basic",
-                                    "name": "Label",
-                                    "iteration": {
-                                        "source": "_computed.availablePaymentMethods",
-                                        "item_var": "method"
-                                    },
-                                    "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
-                                    },
-                                    "children": [
+                                    "comment": "F-091 결제수단 다중 선택(TagInput) — 개인결제 목록과 같은 기준: 선택지는 목록 응답 payment_methods\n            (고객 선택 가능 후보 수단 전부, 꺼진 수단은 is_active=false)이고 꺼진 수단은 이름 뒤에 「(꺼짐)」을 붙인다 — 지금 꺼진 수단으로 받은 지난 주문도\n            찾을 수 있어야 한다. 값은 이름이 아니라 id 다(이름은 언어에 따라 바뀐다). 목록 응답 전에는 URL 에서 되읽은 값만큼 「…」 태그로 두고 입력을 잠근다",
+                                    "id": "payment_method_tag_input",
+                                    "type": "composite",
+                                    "name": "TagInput",
+                                    "actions": [
                                         {
-                                            "type": "basic",
-                                            "name": "Input",
-                                            "actions": [
-                                                {
-                                                    "comment": "결제수단은 활성화된 것만 내려오므로 목록이 설치마다 다르다. 값에 이름이 아니라 id 를 담는 이유는 이름이 언어에 따라 바뀌기 때문이다.",
-                                                    "type": "change",
-                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
-                                                    "params": {
-                                                        "target": "_local",
-                                                        "path": "filter.paymentMethods",
-                                                        "value": "{{method.id}}"
-                                                    }
-                                                }
-                                            ],
-                                            "props": {
-                                                "type": "checkbox",
-                                                "className": "ecommerce-checkbox",
-                                                "checked": "{{(_local.filter.paymentMethods || []).includes(method.id)}}"
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "_local",
+                                                "filter.paymentMethods": "{{($event.target.value ?? []).map(String)}}"
                                             }
-                                        },
-                                        {
-                                            "type": "basic",
-                                            "name": "Span",
-                                            "text": "{{method.name}}"
                                         }
-                                    ]
+                                    ],
+                                    "props": {
+                                        "name": "paymentMethods",
+                                        "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.payment_method",
+                                        "value": "{{_local.filter.paymentMethods || []}}",
+                                        "options": "{{_computed.paymentMethodOptions ?? []}}",
+                                        "disabled": "{{!orders?.data?.payment_methods}}",
+                                        "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.payment_method_placeholder",
+                                        "noOptionsMessage": "$t:sirsoft-ecommerce.admin.order.filter.payment_method_no_options",
+                                        "isMulti": true,
+                                        "isClearable": true,
+                                        "isSearchable": true,
+                                        "className": "ecommerce:w-full",
+                                        "defaultVariant": "blue"
+                                    }
                                 }
                             ]
                         }
@@ -1082,7 +1072,7 @@
                                         "value": "{{_local.filter.category1}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category1Options ?? []}}"
+                                        "options": "{{raw:_computed.category1Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1109,7 +1099,7 @@
                                         "value": "{{_local.filter.category2}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category2Options ?? []}}"
+                                        "options": "{{raw:_computed.category2Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1135,7 +1125,7 @@
                                         "value": "{{_local.filter.category3}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category3Options ?? []}}"
+                                        "options": "{{raw:_computed.category3Options ?? []}}"
                                     }
                                 },
                                 {
@@ -1160,7 +1150,7 @@
                                         "value": "{{_local.filter.category4}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.filter.category_placeholder",
                                         "className": "ecommerce:w-32",
-                                        "options": "{{_computed.category4Options ?? []}}"
+                                        "options": "{{raw:_computed.category4Options ?? []}}"
                                     }
                                 }
                             ]
@@ -1322,7 +1312,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1342,7 +1332,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.country",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('country')}}"
                             }
                         },
@@ -1367,7 +1357,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1379,7 +1369,7 @@
                                         "item_var": "country"
                                     },
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1436,7 +1426,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1456,7 +1446,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.device",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('device')}}"
                             }
                         },
@@ -1481,7 +1471,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1490,7 +1480,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1527,7 +1517,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1638,7 +1628,7 @@
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.shipping_policy",
                                 "className": "ecommerce:!w-48",
                                 "value": "{{_local.filter.shippingPolicy || ''}}",
-                                "options": "{{_computed.shippingPolicyOptions ?? [{ value: '', label: '$t:common.all' }]}}"
+                                "options": "{{raw:_computed.shippingPolicyOptions ?? [{ value: '', label: $t('common.all') }]}}"
                             }
                         }
                     ]
@@ -1881,7 +1871,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.orderer",
-                                        "options": "{{_local.ordererSearchResults ?? []}}",
+                                        "options": "{{raw:_local.ordererSearchResults ?? []}}",
                                         "value": "{{_local.filter.ordererUuid || ''}}",
                                         "triggerLabel": "$t:sirsoft-ecommerce.admin.order.filter.orderer_select",
                                         "searchPlaceholder": "$t:sirsoft-ecommerce.admin.order.filter.orderer_search_placeholder",
@@ -2022,6 +2012,159 @@
                     ]
                 },
                 {
+                    "comment": "F-180 ~ F-181 주문 당시 등급 필터 — 주문을 넣을 때 동결한 회원 등급으로 거른다(지금 등급이 아니다). 여러 등급을 함께 고를 수 있고\n        URL 에는 쉼표로 이어 `user_grade_ids=3,5` 로 실린다. 「등급 없음」(0)은 비회원·등급 기능 전 주문이다.\n        등급 목록을 받지 못하면(등급 읽기 권한 없음 등) 행을 숨긴다",
+                    "id": "user_grade_filter_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(_computed.memberGradeOptions ?? []).length > 0}}",
+                    "slot": "{{(_local.visibleFilters || []).includes('userGrade') ? 'basic_filters' : 'detail_filters'}}",
+                    "slotOrder": 16,
+                    "responsive": {
+                        "portable": {
+                            "props": {
+                                "className": "ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"
+                            }
+                        }
+                    },
+                    "props": {
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
+                    },
+                    "children": [
+                        {
+                            "comment": "E-016 편집모드 체크박스",
+                            "type": "basic",
+                            "name": "Input",
+                            "actions": [
+                                {
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "_local",
+                                        "visibleFilters": "{{(_local.visibleFilters || []).includes('userGrade') ? (_local.visibleFilters || []).filter(f => f !== 'userGrade') : [...(_local.visibleFilters || []), 'userGrade']}}"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "checkbox",
+                                "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.user_grade",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "checked": "{{(_local.visibleFilters || []).includes('userGrade')}}"
+                            }
+                        },
+                        {
+                            "comment": "F-180",
+                            "id": "f_180_user_grade_label",
+                            "type": "basic",
+                            "name": "Span",
+                            "responsive": {
+                                "768-": {
+                                    "props": {
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                    }
+                                }
+                            },
+                            "props": {
+                                "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-20"
+                            },
+                            "text": "$t:sirsoft-ecommerce.admin.order.filter.user_grade"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-filter-options"
+                            },
+                            "children": [
+                                {
+                                    "comment": "F-181 등급 체크박스 — 값은 등급 id(숫자). 이름은 언어마다 바뀌므로 담지 않는다",
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "iteration": {
+                                        "source": "_computed.memberGradeOptions",
+                                        "item_var": "grade"
+                                    },
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "주문 당시 등급 — 고른 등급 id 를 필터 목록에 넣거나 뺀다",
+                                                    "type": "change",
+                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "path": "filter.userGradeIds",
+                                                        "value": "{{grade.id}}"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.userGradeIds || []).includes(grade.id)}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "composite",
+                                            "name": "GradeEmblem",
+                                            "props": {
+                                                "name": "{{raw:grade.name}}",
+                                                "color": "{{grade.color}}",
+                                                "iconSpec": "{{grade.icon}}",
+                                                "size": "xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "{{raw:grade.name}}"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "등급 없음 — 비회원 주문과 등급 기능이 생기기 전 주문",
+                                                    "type": "change",
+                                                    "handler": "sirsoft-ecommerce.toggleArrayValue",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "path": "filter.userGradeIds",
+                                                        "value": 0
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "checkbox",
+                                                "className": "ecommerce-checkbox",
+                                                "checked": "{{(_local.filter.userGradeIds || []).includes(0)}}"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-ecommerce.admin.order.filter.user_grade_none"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
                     "comment": "F-200 ~ F-2xx 클레임 기준 필터 (D22) — 이 주문에 접수된 클레임의 유무·유형별 상태·귀책·신청일로 주문을 거른다",
                     "id": "claim_filter_row",
                     "type": "basic",
@@ -2056,7 +2199,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.order.filter.claim.presence",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-1' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('claim')}}"
                             }
                         },
@@ -3371,9 +3514,22 @@
                     "name": "Button",
                     "actions": [
                         {
+                            "comment": "관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다",
                             "type": "click",
-                            "handler": "openModal",
-                            "target": "modal_preset_manage"
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "savingPresetConditions": "{{_local.filter}}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "modal_preset_manage"
+                                }
+                            ]
                         }
                     ],
                     "props": {
@@ -3451,7 +3607,8 @@
                                             "claimCancelTypes": "{{preset.conditions?.claimCancelTypes || []}}",
                                             "claimFaultTypes": "{{preset.conditions?.claimFaultTypes || []}}",
                                             "claimRequestedFrom": "{{preset.conditions?.claimRequestedFrom || ''}}",
-                                            "claimRequestedTo": "{{preset.conditions?.claimRequestedTo || ''}}"
+                                            "claimRequestedTo": "{{preset.conditions?.claimRequestedTo || ''}}",
+                                            "userGradeIds": "{{preset.conditions?.userGradeIds || []}}"
                                         }
                                     }
                                 },
@@ -3487,6 +3644,7 @@
                                             "max_shipping_amount": "{{preset.conditions?.maxShippingFee || null}}",
                                             "orderer_uuid": "{{preset.conditions?.ordererUuid || null}}",
                                             "member_type": "{{preset.conditions?.memberType || null}}",
+                                            "user_grade_ids": "{{(preset.conditions?.userGradeIds || []).length > 0 ? preset.conditions.userGradeIds.join(',') : null}}",
                                             "claim_presence": "{{preset.conditions?.claimPresence || null}}",
                                             "claim_exchange_statuses[]": "{{(preset.conditions?.claimExchangeStatuses || []).length > 0 ? preset.conditions?.claimExchangeStatuses : null}}",
                                             "claim_return_statuses[]": "{{(preset.conditions?.claimReturnStatuses || []).length > 0 ? preset.conditions?.claimReturnStatuses : null}}",
@@ -3651,10 +3809,11 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "order_filter_keyword",
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.order.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",
-                                        "value": "{{_local.filter.searchKeyword}}"
+                                        "value": "{{raw:_local.filter.searchKeyword}}"
                                     }
                                 },
                                 {
@@ -3686,7 +3845,7 @@
                     },
                     "children": [
                         {
-                            "comment": "F-003. props.id 는 유지한다 — 이 id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 그것이 없으면 컬럼 선택이 저장되지 않아 새로고침마다 초기화된다(#8b36c8488 이 그 버그를 고치며 도입). 아래 onColumnVisibilityChange 는 사람이 누른 순간 말고도 마운트 복원·동적 컬럼 자동 포함으로 발화한다. 지금은 그 액션이 주소를 쓰지 않고 setState 하나뿐이라 출처를 가릴 이유가 없다",
+                            "comment": "F-003. props.id 는 유지한다 — 이 id 가 저장 키(g7_columns_{id}_{uuid})를 만들고, 그것이 없으면 컬럼 선택이 저장되지 않아 새로고침마다 초기화된다(#8b36c8488 이 그 버그를 고치며 도입). 아래 onColumnVisibilityChange 는 사람이 누른 순간 말고도 마운트 복원·동적 컬럼 자동 포함으로 발화한다. 지금은 그 액션이 주소를 쓰지 않고 setState 하나뿐이라 출처를 가릴 이유가 없다\n             희망배송일 열은 주문서 항목 「희망배송일」을 켠 상점에서만 열 선택에 올린다(동적 열). 동적 열이라 그 열을 처음 보는 운영자에게는 스스로 켜지고, 운영자가 끄면 그 선택이 브라우저에 남아 다시 켜지지 않는다 — 정적 열로 두면 컬럼 선택을 한 번이라도 만진 운영자에게는 끝내 뜨지 않는다",
                             "id": "f_003_column_selector",
                             "type": "composite",
                             "name": "ColumnSelector",
@@ -3705,6 +3864,8 @@
                             "props": {
                                 "id": "admin_order_list_columns",
                                 "visibleColumns": "{{_local.visibleColumns}}",
+                                "dynamicColumns": "{{orders?.data?.desired_delivery_enabled ? [{ field: 'desired_delivery_date', header: $t('sirsoft-ecommerce.admin.order.column.desired_delivery_date') }] : []}}",
+                                "dynamicColumnsInsertAfter": "delivery_method",
                                 "triggerLabel": "$t:sirsoft-ecommerce.admin.order.search.column_select",
                                 "menuTitle": "$t:common.column_selector_title",
                                 "menuDescription": "$t:common.column_selector_description",
@@ -3739,6 +3900,14 @@
                                         "header": "$t:sirsoft-ecommerce.admin.order.column.orderer"
                                     },
                                     {
+                                        "field": "user_grade",
+                                        "header": "$t:sirsoft-ecommerce.admin.order.column.user_grade"
+                                    },
+                                    {
+                                        "field": "discount",
+                                        "header": "$t:sirsoft-ecommerce.admin.order.column.discount"
+                                    },
+                                    {
                                         "field": "payment_method",
                                         "header": "$t:sirsoft-ecommerce.admin.order.column.payment_method"
                                     },
@@ -3766,6 +3935,8 @@
                                     "order_amount",
                                     "order_status",
                                     "orderer",
+                                    "user_grade",
+                                    "discount",
                                     "payment_method",
                                     "delivery_method",
                                     "country",
@@ -4041,7 +4212,8 @@
                                                             "claimCancelTypes": [],
                                                             "claimFaultTypes": [],
                                                             "claimRequestedFrom": "",
-                                                            "claimRequestedTo": ""
+                                                            "claimRequestedTo": "",
+                                                            "userGradeIds": []
                                                         }
                                                     }
                                                 },

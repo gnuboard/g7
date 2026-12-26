@@ -767,6 +767,29 @@ describe('클레임 수정 — 저장', () => {
     /**
      * @scenario claim_type=exchange, screen=edit, entry=detail
      *
+     * @effects claim_edit_asks_charge_method_when_a_new_charge_appears
+     */
+    it('고른 방식이 없던 신청서에 청구가 새로 생겼을 때만 고른 청구 방식을 함께 보낸다', async () => {
+        const save = async (snapshotMethod: string | null, total: number) => {
+            mockG7Core.api.patch.mockClear();
+            mockG7Core.api.patch.mockResolvedValue({ success: true, data: {} });
+            mockLocalState.claimEditSaving = false;
+            mockLocalState.claimEditSnapshot = { charge_method: snapshotMethod };
+            mockLocalState.claimChargeMethod = 'pay_on_approval';
+            mockLocalState.claimEstimate = { total_charge_amount: total };
+            await saveClaimEditHandler({ handler: 'saveClaimEdit', params: { claimEditApiBase: MEMBER_CLAIM_BASE } }, {} as any);
+
+            return mockG7Core.api.patch.mock.calls[0][1].charge_method;
+        };
+
+        expect(await save(null, 6000)).toBe('pay_on_approval');
+        expect(await save(null, 0)).toBeUndefined();
+        expect(await save('pay_on_request', 6000)).toBeUndefined();
+    });
+
+    /**
+     * @scenario claim_type=exchange, screen=edit, entry=detail
+     *
      * @effects claim_edit_save_sends_only_editable_fields
      */
     it('교환 재발송지는 구매자가 세운 값이 있을 때만, 그리고 수정 표식과 함께 보낸다', async () => {

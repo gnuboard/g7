@@ -30,10 +30,16 @@
       "manage_desc": "Can manage others' posts/comments, blind, restore, and set notices."
     },
     "posts": {
-      "read": "View Posts",
-      "read_desc": "Can view post list and details.",
+      "list": "View List",
+      "list_desc": "See titles, authors and dates in the post list. Opening a post also needs \"Read Posts\"",
+      "read": "Read Posts",
+      "read_desc": "View post details (body, attachments and comments)",
       "write": "Create/Edit/Delete Posts",
       "write_desc": "Can create posts and edit/delete own posts.",
+      "write-reply": "Write Replies",
+      "write-reply_desc": "Write reply posts. A member who wrote the original post can reply within their own thread without this permission",
+      "use-html": "Use HTML",
+      "use-html_desc": "Write post and reply bodies with the HTML editor. Without it only the text editor is shown and saving HTML is refused",
       "read-secret": "View Secret Posts",
       "read-secret_desc": "Can view secret posts without entering password.",
       "write-notice": "Create Notice Posts",

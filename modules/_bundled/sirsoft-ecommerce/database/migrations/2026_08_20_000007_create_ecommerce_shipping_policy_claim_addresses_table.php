@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -39,7 +40,7 @@ return new class extends Migration
             // 짧은 이름을 명시한다 (country_settings 테이블과 동일 규율).
             $table->unique(['shipping_policy_id', 'claim_type'], 'uniq_policy_claim_type');
             $table->index('claim_type', 'idx_ca_claim_type');
-            $table->foreign('shipping_policy_id', 'fk_ca_shipping_policy_id')
+            $table->foreign('shipping_policy_id', DB::getTablePrefix().'fk_ca_shipping_policy_id')
                 ->references('id')->on('ecommerce_shipping_policies')->cascadeOnDelete();
 
             $table->comment('배송정책별 클레임 회수지');

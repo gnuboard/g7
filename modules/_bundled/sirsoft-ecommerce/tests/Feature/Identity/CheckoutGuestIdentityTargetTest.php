@@ -37,6 +37,7 @@ class CheckoutGuestIdentityTargetTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $helper = app(IdentityPolicySyncHelper::class);
         $module = new Module('sirsoft-ecommerce', $this->getModuleBasePath());

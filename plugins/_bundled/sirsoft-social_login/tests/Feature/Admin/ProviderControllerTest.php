@@ -111,6 +111,90 @@ class ProviderControllerTest extends PluginTestCase
     }
 
     /**
+     * 관리자 계정이 연결된 제공자의 신원 칸(클라이언트 ID·비밀값·주소·웹훅 앱 ID)은 최고관리자만 바꾼다. 값이 같거나 라벨 같은 다른
+     * 칸이면 통과하고, 거절된 요청은 아무것도 저장하지 않는다.
+     *
+     * @scenario case=identity_change_refused_when_admin_linked
+     *
+     * @effects identity_change_refused_when_admin_linked, refused_update_changes_nothing, other_fields_editable_when_locked, identity_locked_exposed
+     *
+     * @return void 반환값 없음
+     */
+    public function test_identity_fields_are_locked_when_admin_is_linked(): void
+    {
+        $kakao = SocialLoginProvider::query()->where('key', 'kakao')->firstOrFail();
+        $kakao->forceFill(['client_id' => 'k-id', 'client_secret' => 'k-secret', 'admin_key' => 'k-admin', 'extra' => ['app_id' => '111']])->save();
+        $oidc = SocialLoginProvider::query()->create([
+            'key' => 'corp', 'driver' => 'oidc', 'type' => 'custom', 'enabled' => false, 'sort_order' => 90, 'label' => ['ko' => '사내', 'en' => 'Corp'],
+            'client_id' => 'c-id', 'client_secret' => 'c-secret', 'signup_allowed' => true, 'email_missing_policy' => 'ask', 'email_trust' => 'flag',
+            'discovery_url' => 'https://example.com/.well-known/openid-configuration', 'authorize_url' => 'https://example.com/a',
+            'token_url' => 'https://example.com/t', 'userinfo_url' => 'https://example.com/u', 'jwks_url' => 'https://example.com/j', 'issuer' => 'https://example.com',
+        ]);
+        $linkedAdmin = $this->makeAdminUser(['email' => $this->uniqueEmail('linked-admin')]);
+        foreach (['kakao', 'corp'] as $key) {
+            SocialAccount::query()->create(['user_id' => $linkedAdmin->id, 'provider_key' => $key, 'provider_user_id' => 'adm-'.$key, 'linked_at' => now()]);
+        }
+
+        Sanctum::actingAs($this->makeAdminUser(['email' => $this->uniqueEmail('locked-editor')], self::BOTH));
+        $list = $this->getJson(self::BASE)->assertOk();
+        $this->assertFalse($list->json('data.abilities.is_super'));
+        $locked = array_column($list->json('data.providers'), 'identity_locked', 'key');
+        $this->assertSame([true, true, false], [$locked['kakao'], $locked['corp'], $locked['naver']]);
+
+        $changes = [
+            'kakao' => [['client_id' => 'x'], ['client_secret' => 'x'], ['client_secret' => ''], ['admin_key' => 'x'], ['webhook_app_id' => '222']],
+            'corp' => [['client_id' => 'x'], ['client_secret' => 'x'], ['discovery_url' => 'https://example.org/d'], ['authorize_url' => 'https://example.org/a'],
+                ['token_url' => 'https://example.org/t'], ['userinfo_url' => 'https://example.org/u'], ['jwks_url' => 'https://example.org/j'], ['issuer' => 'https://example.org']],
+        ];
+        foreach ($changes as $key => $inputs) {
+            $before = SocialLoginProvider::query()->where('key', $key)->firstOrFail()->getRawOriginal();
+            foreach ($inputs as $input) {
+                $field = array_key_first($input);
+                $this->putJson(self::BASE.'/'.$key, $input + ['label' => ['ko' => '바뀐 이름']])
+                    ->assertStatus(403)
+                    ->assertJsonPath('errors.code', 'super_only')
+                    ->assertJsonPath('errors.'.$field.'.0', __('sirsoft-social_login::exceptions.admin.super_only'));
+            }
+            $this->assertSame($before, SocialLoginProvider::query()->where('key', $key)->firstOrFail()->getRawOriginal(), $key.' 행이 그대로다');
+        }
+
+        $this->putJson(self::BASE.'/corp', [
+            'client_id' => 'c-id', 'client_secret' => SensitiveSettingMask::MASK, 'discovery_url' => $oidc->discovery_url, 'authorize_url' => $oidc->authorize_url,
+            'token_url' => $oidc->token_url, 'userinfo_url' => $oidc->userinfo_url, 'jwks_url' => $oidc->jwks_url, 'issuer' => $oidc->issuer, 'label' => ['ko' => '새 이름'],
+        ])->assertOk()->assertJsonPath('data.label.ko', '새 이름');
+        $this->putJson(self::BASE.'/kakao', ['webhook_app_id' => '111', 'webhook_ip_allowlist_enabled' => false, 'signup_allowed' => false])->assertOk();
+    }
+
+    /**
+     * 연결된 관리자가 없으면(일반 회원만 연결) 일반 관리자도 신원 칸을 바꾸고, 최고관리자는 연결 여부와 무관하게 바꾼다.
+     * 권한 행이 없는 최고관리자가 연결돼 있어도 잠긴다.
+     *
+     * @scenario case=identity_editable_without_admin_link
+     *
+     * @effects identity_editable_without_admin_link, super_edits_locked_identity, super_link_locks_identity
+     *
+     * @return void 반환값 없음
+     */
+    public function test_identity_lock_depends_on_linked_admin_and_actor(): void
+    {
+        $member = User::factory()->create(['email' => $this->uniqueEmail('linked-member')]);
+        SocialAccount::query()->create(['user_id' => $member->id, 'provider_key' => 'naver', 'provider_user_id' => 'm-1', 'linked_at' => now()]);
+        $super = User::factory()->create(['email' => $this->uniqueEmail('linked-super')]);
+        $super->forceFill(['is_super' => true])->save();
+        SocialAccount::query()->create(['user_id' => $super->id, 'provider_key' => 'google', 'provider_user_id' => 's-1', 'linked_at' => now()]);
+
+        Sanctum::actingAs($this->makeAdminUser(['email' => $this->uniqueEmail('free-editor')], self::BOTH));
+        $this->putJson(self::BASE.'/naver', ['client_id' => 'n-new'])->assertOk()->assertJsonPath('data.identity_locked', false);
+        $this->putJson(self::BASE.'/google', ['client_id' => 'g-new'])->assertStatus(403);
+
+        $actor = $this->makeAdminUser(['email' => $this->uniqueEmail('super-editor')], self::BOTH);
+        $actor->forceFill(['is_super' => true])->save();
+        Sanctum::actingAs($actor);
+        $this->assertTrue($this->getJson(self::BASE)->json('data.abilities.is_super'));
+        $this->putJson(self::BASE.'/google', ['client_id' => 'g-new'])->assertOk()->assertJsonPath('data.client_id', 'g-new');
+    }
+
+    /**
      * 제공자 편집 칸은 드라이버별 고정 칸이다 — 드라이버 5종의 `credentialSchema()` 키가 모두 편집 칸 입력(name)으로 있어야 한다.
      * 드라이버에 자격증명 칸을 더하고 화면을 잊으면 red.
      *
@@ -332,5 +416,28 @@ class ProviderControllerTest extends PluginTestCase
         $rows = collect($this->getJson(self::BASE)->assertOk()->json('data.providers'));
 
         return $rows->firstWhere('key', 'kakao');
+    }
+
+    /**
+     * 관리자가 연결된 제공자라도 순서 바꾸기는 되고, 비밀값이 없는 제공자의 폼을 빈 비밀값 그대로 다시 저장하는 것도 된다.
+     *
+     * @scenario case=identity_change_refused_when_admin_linked
+     *
+     * @effects locked_provider_reorder_and_blank_secret_pass
+     *
+     * @return void 반환값 없음
+     */
+    public function test_locked_provider_can_be_reordered_and_resaved_without_secret(): void
+    {
+        $linkedAdmin = $this->makeAdminUser(['email' => $this->uniqueEmail('order-admin')]);
+        SocialAccount::query()->create(['user_id' => $linkedAdmin->id, 'provider_key' => 'kakao', 'provider_user_id' => 'adm-order', 'linked_at' => now()]);
+        Sanctum::actingAs($this->makeAdminUser(['email' => $this->uniqueEmail('order-editor')], self::BOTH));
+        $this->assertTrue($this->kakaoRow()['identity_locked']);
+
+        $this->postJson(self::BASE.'/reorder', ['keys' => ['naver', 'kakao', 'google', 'facebook']])->assertOk();
+        $this->assertSame(['naver', 'kakao'], array_slice(array_column($this->getJson(self::BASE)->json('data.providers'), 'key'), 0, 2));
+
+        $this->putJson(self::BASE.'/kakao', ['client_secret' => '', 'admin_key' => '', 'label' => ['ko' => '카카오톡']])
+            ->assertOk()->assertJsonPath('data.client_secret', null)->assertJsonPath('data.label.ko', '카카오톡');
     }
 }

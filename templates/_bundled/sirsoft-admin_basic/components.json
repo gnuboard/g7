@@ -1140,6 +1140,51 @@
         }
       },
       {
+        "name": "GradeEmblem",
+        "type": "composite",
+        "description": "회원등급 엠블럼 — 등급 색을 바탕으로 한 고정 크기 원. 안에 아이콘을, 없거나 깨지면 이름 첫 글자를 그린다",
+        "path": "src/components/composite/GradeEmblem.tsx",
+        "props": {
+          "name": {
+            "type": "string",
+            "required": false,
+            "description": "등급 이름 (현재 언어)"
+          },
+          "color": {
+            "type": "string",
+            "required": false,
+            "description": "등급 색 (#RRGGBB)"
+          },
+          "iconSpec": {
+            "type": "object",
+            "required": false,
+            "description": "등급 배지 아이콘 badge_icon_spec ({type:'class',value} | {type:'image',url} | {type:'svg',value})"
+          },
+          "size": {
+            "type": "string",
+            "required": false,
+            "default": "md",
+            "description": "원 지름 — xs 20 · sm 28 · md 40 · lg 56 · xl 80px"
+          },
+          "namePlacement": {
+            "type": "string",
+            "required": false,
+            "default": "none",
+            "description": "등급 이름 자리 — none | right | below. none 이면 배지 옆에 이름을 글자로 따로 둔다"
+          },
+          "nameClassName": {
+            "type": "string",
+            "required": false,
+            "description": "이름 글자 클래스"
+          },
+          "className": {
+            "type": "string",
+            "required": false,
+            "description": "사용자 정의 클래스"
+          }
+        }
+      },
+      {
         "name": "MenuIconField",
         "type": "composite",
         "description": "관리자 메뉴 아이콘 입력 필드 — 미리보기·유형 라벨 + 선택/직접 입력/업로드/SVG 코드 탭. 값은 icon_spec 객체",
@@ -4094,7 +4139,7 @@
           "options": {
             "type": "array",
             "required": true,
-            "description": "선택 가능한 옵션 목록 (TagOption[])"
+            "description": "선택 가능한 옵션 목록 (TagOption[] — { value, label, count?, isDisabled?, group?, description?, variant? }). variant('blue' | 'green' | 'amber' | 'red' | 'purple' | 'gray')는 메뉴 행 이름 글자색과 고른 태그 색에 쓰인다(태그는 tagVariants 가 우선, 없으면 defaultVariant)"
           },
           "onChange": {
             "type": "function",

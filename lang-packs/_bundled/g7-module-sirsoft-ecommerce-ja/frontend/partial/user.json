@@ -23,6 +23,10 @@
     "description": "注文および決済情報を入力します",
     "placeholder": "注文·決済フォームがここに表示されます"
   },
+  "confirm_purchase": {
+    "success": "購入確定が完了しました。",
+    "failed": "購入確定に失敗しました。"
+  },
   "review": {
     "validation": {
       "rating_required": "評価を選択してください",
@@ -30,7 +34,8 @@
     },
     "image_upload_partial_fail": "一部の画像アップロードに失敗しました",
     "submit_success": "レビューが登録されました",
-    "submit_failed": "レビュー登録に失敗しました"
+    "submit_failed": "レビュー登録に失敗しました",
+    "submit_pending": "レビューを受け付けました。管理者の確認後に表示されます。"
   },
   "claim": {
     "image": {
@@ -66,5 +71,12 @@
   },
   "guest_order": {
     "auth_required": "ゲスト注文の確認が必要です。注文照会をやり直してから再度お試しください。"
+  },
+  "personal_payment": {
+    "pay": {
+      "failed": "決済を開始できませんでした。",
+      "success": "決済が完了しました。",
+      "server_error": "決済を処理できませんでした。しばらくしてから再度お試しください。"
+    }
   }
 }

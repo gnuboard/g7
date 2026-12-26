@@ -2,14 +2,26 @@
 
 namespace Modules\Sirsoft\Board\Tests\Feature\LanguagePack;
 
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/04_SeedSplitBoardPermissions.php';
+require_once __DIR__.'/../../../upgrades/data/1.3.3/migrations/05_FillBoardPermissionTranslations.php';
+
 use App\Enums\LanguagePackScope;
 use App\Enums\LanguagePackSourceType;
 use App\Enums\LanguagePackStatus;
 use App\Extension\HookManager;
+use App\Extension\UpgradeContext;
 use App\Models\LanguagePack;
+use App\Models\Permission;
+use App\Providers\LanguagePackServiceProvider;
 use App\Services\LanguagePack\LanguagePackRegistry;
+use App\Services\LanguagePack\LanguagePackSeedInjector;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\FillBoardPermissionTranslations;
+use App\Upgrades\Data\Ext\Modules\SirsoftBoard\V1_3_3\Migrations\SeedSplitBoardPermissions;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Services\BoardPermissionService;
 use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 
 /**
@@ -180,5 +192,112 @@ class BoardLanguagePackSeederTriggerTest extends ModuleTestCase
             'app.locale_names' => $registry->getLocaleNames(),
             'app.translatable_locales' => $registry->getActiveCoreLocales(),
         ]);
+    }
+
+    /**
+     * ja 언어팩을 켜면 이미 있는 게시판의 권한 이름에도 ja 가 채워진다 (역할 관리 화면).
+     *
+     * @scenario entity=board_permissions,override=none
+     *
+     * @effects lang_pack_activation_injects_ja_into_board_permission_names
+     *
+     * @return void 반환값 없음
+     */
+    public function test_lang_pack_activation_translates_board_permission_names(): void
+    {
+        $board = Board::factory()->create(['slug' => 'ja-perm-'.uniqid(), 'name' => ['ko' => '자유', 'en' => 'Free']]);
+        app(BoardPermissionService::class)->ensureBoardPermissions($board);
+        $name = fn (string $suffix) => Permission::where('identifier', "sirsoft-board.{$board->slug}{$suffix}")->firstOrFail()->name;
+        $this->assertArrayNotHasKey('ja', $name('.posts.read'));
+
+        $this->createBoardJaLanguagePack(LanguagePackStatus::Active);
+        $this->refreshLanguagePackRegistry();
+        HookManager::doAction('core.language_packs.activated', LanguagePack::where('identifier', 'g7-module-sirsoft-board-ja')->firstOrFail());
+
+        $this->assertSame('投稿を読む', $name('.posts.read')['ja'] ?? null);
+        $this->assertSame('글 읽기', $name('.posts.read')['ko']);
+        $this->assertSame(['ko' => '자유 게시판', 'en' => 'Free board'], array_intersect_key($name(''), ['ko' => 1, 'en' => 1]));
+        $this->assertStringEndsWith('掲示板', $name('')['ja'] ?? '');
+    }
+
+    /**
+     * 언어팩을 이미 켜 둔 사이트가 모듈을 업데이트하면 권한 이름에 번역이 채워지는지 검증합니다.
+     *
+     * 모듈 업데이트는 시더를 다시 돌리지 않고 04 스텝이 「글 읽기」를 한국어·영어로 다시 쓴다. 05 스텝이 그 뒤에 번역을 더한다.
+     *
+     * @scenario entity=board_permissions,override=none
+     *
+     * @effects module_upgrade_keeps_ja_board_permission_names
+     *
+     * @return void 반환값 없음
+     */
+    public function test_module_upgrade_fills_board_permission_translations(): void
+    {
+        $board = Board::factory()->create(['slug' => 'ja-upg-'.uniqid(), 'name' => ['ko' => '자유', 'en' => 'Free']]);
+        app(BoardPermissionService::class)->ensureBoardPermissions($board);
+        $texts = fn (): array => Permission::where('identifier', "sirsoft-board.{$board->slug}")
+            ->orWhere('identifier', 'like', "sirsoft-board.{$board->slug}.%")
+            ->orderBy('identifier')->get()
+            ->mapWithKeys(fn (Permission $p) => [substr($p->identifier, strlen("sirsoft-board.{$board->slug}")) => ['name' => $p->name, 'description' => $p->description]])
+            ->all();
+        $upgrade = function (): void {
+            $context = new UpgradeContext('1.3.2', '1.3.3', 'test', 'single');
+            (new SeedSplitBoardPermissions)->run($context);
+            (new FillBoardPermissionTranslations)->run($context);
+        };
+
+        $before = $texts();
+        $upgrade();
+        $this->assertSame($before, $texts(), '켜진 언어팩이 없으면 아무것도 바꾸지 않는다');
+
+        $this->createBoardJaLanguagePack(LanguagePackStatus::Active);
+        $this->refreshLanguagePackRegistry();
+        app()->getProvider(LanguagePackServiceProvider::class)->registerExtensionSeedFilters(app(LanguagePackSeedInjector::class));
+        $upgrade();
+
+        $after = $texts();
+        $this->assertCount(count((array) config('sirsoft-board.board_permission_definitions')) + 1, $after);
+        foreach ($after as $key => $text) {
+            foreach (['name', 'description'] as $field) {
+                $this->assertNotSame('', (string) ($text[$field]['ja'] ?? ''), "{$key} {$field}");
+                $this->assertEquals($before[$key][$field], array_diff_key($text[$field], ['ja' => 1]), "{$key} {$field}: 한국어·영어는 그대로");
+            }
+        }
+        $this->assertSame('投稿を読む', $after['.posts.read']['name']['ja']);
+        $this->assertSame('자유 掲示板', $after['']['name']['ja']);
+
+        $upgrade();
+        $this->assertSame($after, $texts(), '다시 돌려도 같다');
+    }
+
+    /**
+     * 시더가 콘솔에 쓰는 문구 키가 ko·en 과 일본어 언어팩에 모두 있는지 검증합니다 (없으면 키 이름이 그대로 찍힌다).
+     *
+     * @scenario entity=board_permissions,override=none
+     *
+     * @effects seeder_console_messages_exist_in_every_locale
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seeder_console_message_keys_exist_in_every_locale(): void
+    {
+        $module = dirname(__DIR__, 3);
+        $keys = [];
+        foreach (File::allFiles($module.'/database/seeders') as $file) {
+            preg_match_all("/__\\('sirsoft-board::messages\\.([a-z0-9_.]+)'/", $file->getContents(), $matches);
+            $keys = [...$keys, ...$matches[1]];
+        }
+        $this->assertContains('seeders.board_permission_name.synced', $keys);
+
+        $files = [
+            'ko' => $module.'/src/lang/ko/messages.php',
+            'en' => $module.'/src/lang/en/messages.php',
+            'ja' => base_path('lang-packs/_bundled/g7-module-sirsoft-board-ja/backend/ja/messages.php'),
+        ];
+        foreach ($files as $locale => $path) {
+            $messages = require $path;
+            $missing = array_values(array_filter(array_unique($keys), fn (string $key) => data_get($messages, $key) === null));
+            $this->assertSame([], $missing, $locale);
+        }
     }
 }

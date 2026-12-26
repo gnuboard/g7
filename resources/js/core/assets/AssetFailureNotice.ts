@@ -23,6 +23,7 @@
 
 import { createLogger } from '../utils/Logger';
 import { measureViewportWidth } from '../template-engine/viewportMeasure';
+import { getColorSchemeSignal } from '../theme/ColorSchemeSignal';
 
 const logger = createLogger('AssetFailureNotice');
 
@@ -226,14 +227,14 @@ export async function retryAssetFailures(): Promise<void> {
 }
 
 /**
- * 다크 모드 여부를 판정합니다.
+ * 다크 모드 여부를 판정합니다 — 템플릿이 선언한 다크 방식을 따르는 중립 표식 기준 (engine-v1.101.0).
  *
  * @return bool 다크 모드이면 true
  * @since engine-v1.62.0
  */
 function isDarkMode(): boolean {
     try {
-        return document.documentElement.classList.contains('dark');
+        return getColorSchemeSignal().get() === 'dark';
     } catch {
         return false;
     }

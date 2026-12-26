@@ -1,0 +1,62 @@
+<!-- 타임세일 일괄 변경 확인 창 (V1). 대상(`_global.timeSaleBulkIds`)과 작업(`_global.timeSaleBulkAction` = show|hide|delete)은
+  목록 아래 일괄 변경 줄이 정한다. 노출 켜기·끄기는 PATCH bulk-visibility, 삭제는 DELETE bulk 로 간다.
+  `timeSaleBulkRunning` 이 단추 잠금을 쥐고 있어 성공·실패 양쪽에서 푼다. 성공하면 체크·작업을 비우고 목록을 다시 받는다. -->
+<partial description="Time Sale Bulk Change Confirm Modal">
+  <modal data-type="composite" data-ref="time_sale_bulk_modal" title="$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p data-if="{{_global.timeSaleBulkAction === 'show'}}" class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_show|count={{(_global.timeSaleBulkIds || []).length}}</p>
+      <p data-if="{{_global.timeSaleBulkAction === 'hide'}}" class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_hide|count={{(_global.timeSaleBulkIds || []).length}}</p>
+      <p data-if="{{_global.timeSaleBulkAction === 'delete'}}" class="ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_delete|count={{(_global.timeSaleBulkIds || []).length}}</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.timeSaleBulkRunning}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="time_sale_bulk_confirm_button" type="button" class="{{_global.timeSaleBulkAction === 'delete' ? 'ecommerce-btn ecommerce-btn-danger' : 'ecommerce-btn ecommerce-btn-primary'}}" disabled="{{_global.timeSaleBulkRunning}}">
+        <on type="click">
+          <!-- 실행 — 삭제면 DELETE bulk, 노출 켜기·끄기면 PATCH bulk-visibility -->
+          <sequence>
+            <set-state target="global" :timeSaleBulkRunning="true"/>
+            <conditions>
+              <when if="{{_global.timeSaleBulkAction === 'delete'}}">
+                <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/time-sales/bulk" method="DELETE">
+                  <body ids="{{_global.timeSaleBulkIds || []}}"/>
+                  <success>
+                    <set-state target="global" :timeSaleBulkRunning="false" :timeSaleBulkIds="[]" timeSaleBulkAction=""/>
+                    <toast type="success" message="{{response?.message}}"/>
+                    <close-modal/>
+                    <refetch-data-source dataSourceId="timeSales"/>
+                  </success>
+                  <fail>
+                    <set-state target="global" :timeSaleBulkRunning="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </fail>
+                </api-call>
+              </when>
+              <else>
+                <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/time-sales/bulk-visibility" method="PATCH">
+                  <body ids="{{_global.timeSaleBulkIds || []}}" is_visible="{{_global.timeSaleBulkAction === 'show'}}"/>
+                  <success>
+                    <set-state target="global" :timeSaleBulkRunning="false" :timeSaleBulkIds="[]" timeSaleBulkAction=""/>
+                    <toast type="success" message="{{response?.message}}"/>
+                    <close-modal/>
+                    <refetch-data-source dataSourceId="timeSales"/>
+                  </success>
+                  <fail>
+                    <set-state target="global" :timeSaleBulkRunning="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </fail>
+                </api-call>
+              </else>
+            </conditions>
+          </sequence>
+        </on>
+        <span data-if="{{!_global.timeSaleBulkRunning}}">$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.confirm</span>
+        <span data-if="{{_global.timeSaleBulkRunning}}">$t:common.loading</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

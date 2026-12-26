@@ -13,24 +13,28 @@
         <div data-each="unavailableItem, unavailableIdx in {{$parent._local.unavailableModal.items ?? []}}" class="space-y-2">
           <div class="flex items-center gap-3 p-2 bg-white dark:bg-gray-800 rounded">
             <div class="w-12 h-12 rounded overflow-hidden bg-gray-100 dark:bg-gray-600 flex-shrink-0">
-              <img data-if="{{unavailableItem.thumbnail}}" src="{{unavailableItem.thumbnail}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{unavailableItem.name}}" class="w-full h-full object-cover"/>
+              <img data-if="{{unavailableItem.thumbnail}}" src="{{unavailableItem.thumbnail}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:unavailableItem.name}}" class="w-full h-full object-cover"/>
               <div data-if="{{!unavailableItem.thumbnail}}" class="w-full h-full flex items-center justify-center">
                 <icon name="image" size="md" class="text-gray-500 dark:text-gray-300"/>
               </div>
             </div>
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{unavailableItem.name}}</p>
+              <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{raw:unavailableItem.name}}</p>
               <p data-if="{{unavailableItem.option}}" class="text-xs text-muted">{{unavailableItem.option}}</p>
               <!-- 재고부족 표시 -->
               <p data-if="{{unavailableItem.reason === 'stock'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.insufficient_stock_item|name={{unavailableItem.name}}|option={{unavailableItem.option}}|stock={{unavailableItem.stock}}|quantity={{unavailableItem.quantity}}</p>
               <!-- 판매중지 표시 -->
               <p data-if="{{unavailableItem.reason === 'status'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.not_on_sale</p>
+              <!-- 전화 문의 상품 표시 -->
+              <p data-if="{{unavailableItem.reason === 'phone_inquiry'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.phone_inquiry.cart_item</p>
               <!-- 최대 구매수량 초과 표시 -->
               <p data-if="{{unavailableItem.reason === 'max_qty'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.max_qty_item|limit={{unavailableItem.limit}}|requested={{unavailableItem.requested ?? unavailableItem.quantity}}</p>
               <!-- 최소 구매수량 미달 표시 -->
               <p data-if="{{unavailableItem.reason === 'min_qty'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.min_qty_item|limit={{unavailableItem.limit}}|requested={{unavailableItem.requested ?? unavailableItem.quantity}}</p>
               <!-- 구매 대상 제한 표시 -->
               <p data-if="{{unavailableItem.reason === 'restricted'}}" class="text-xs text-red-600 dark:text-red-400">$t:shop.cart.restricted_item</p>
+              <!-- 등급 전용 상품 — 회원 등급이 모자라 담거나 살 수 없다 -->
+              <p data-if="{{unavailableItem.reason === 'grade_restricted'}}" class="text-xs text-red-600 dark:text-red-400">{{raw:unavailableItem.min_grade_name ? $t('shop.sale.grade_locked', { grade: unavailableItem.min_grade_name }) : $t('shop.sale.grade_locked_generic')}}</p>
             </div>
           </div>
         </div>

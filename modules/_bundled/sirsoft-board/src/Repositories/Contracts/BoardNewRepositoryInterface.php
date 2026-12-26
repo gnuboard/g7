@@ -111,4 +111,16 @@ interface BoardNewRepositoryInterface
      * @return int 행 수
      */
     public function countRows(?string $newableType = null): int;
+
+    /**
+     * 대상(글·댓글)들의 집계 행이 가리키는 게시판을 바꿉니다 (글 이동).
+     *
+     * @param  string  $newableType  대상 모델 타입
+     * @param  array<int, int>  $newableIds  대상 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function updateBoardIdFor(string $newableType, array $newableIds, int $boardId): int;
 }

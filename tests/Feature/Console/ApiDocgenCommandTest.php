@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console;
 
+use App\Console\Commands\ApiDocgenCommand;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Support\ApiDoc\ApiDocScaffolder;
 use App\Support\ApiDoc\ApiRouteInventory;
@@ -334,6 +335,43 @@ class ApiDocgenCommandTest extends TestCase
             if ($backup !== null) {
                 File::put($target, $backup);
             }
+        }
+    }
+
+    /**
+     * 라우트명의 하위 리소스 이름과 같은 문서(`boards.new.index` → `new.md`)가 이미 그 블록을 갖고 있으면 그 문서에 둔다.
+     *
+     * 회귀: 게시판 새글 모음 문서(`new.md`)의 사용자용 두 블록이 도메인 관례(`boards` → `boards.md`)를 따라 재생성마다
+     * boards.md 로 옮겨 가, new.md 의 「사용자용」 절이 빈 제목만 남았다. 도메인이 바뀐 라우트(하위 리소스 문서가
+     * 아닌 문서에 블록이 있음)는 지금처럼 관례 문서로 옮겨 간다.
+     *
+     * @scenario stage=route_inventory
+     *
+     * @effects routes_collected_and_routed_by_owner
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 하위_리소스_문서에_있는_블록은_그_문서에_둔다(): void
+    {
+        $dir = storage_path('framework/testing/apidoc-subresource');
+        File::deleteDirectory($dir);
+        File::ensureDirectoryExists($dir);
+
+        try {
+            File::put($dir.'/new.md', "# New\n\n### GET /x/boards/new\n<!-- @generated:start:api.modules.x.boards.new.index -->\n<!-- @generated:end -->\n");
+            File::put($dir.'/old.md', "# Old\n\n### GET /x/boards/moved\n<!-- @generated:start:api.modules.x.boards.moved -->\n<!-- @generated:end -->\n");
+
+            $command = new ApiDocgenCommand;
+            $method = new \ReflectionMethod($command, 'subResourceFile');
+
+            $route = static fn (string $name): array => ['name' => $name, 'uri' => '/x', 'method' => 'GET'];
+
+            $this->assertSame($dir.'/new.md', $method->invoke($command, $route('api.modules.x.boards.new.index'), $dir.'/boards.md'), '하위 리소스 문서의 블록이 관례 문서로 옮겨 갔다');
+            $this->assertSame($dir.'/boards.md', $method->invoke($command, $route('api.modules.x.boards.moved'), $dir.'/boards.md'), '하위 리소스 문서가 아닌 곳의 블록은 관례 문서로 옮겨 가야 한다');
+            $this->assertSame($dir.'/boards.md', $method->invoke($command, $route('api.modules.x.boards.new.destroy'), $dir.'/boards.md'), '블록이 없는 라우트는 관례 문서다');
+        } finally {
+            File::deleteDirectory($dir);
         }
     }
 

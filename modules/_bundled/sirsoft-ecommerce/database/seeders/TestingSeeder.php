@@ -178,6 +178,7 @@ class TestingSeeder extends Seeder
             ['identifier' => 'sirsoft-ecommerce.user-claims.read', 'name' => ['ko' => '클레임 조회', 'en' => 'View Claims']],
             ['identifier' => 'sirsoft-ecommerce.user-claims.withdraw', 'name' => ['ko' => '클레임 철회', 'en' => 'Withdraw Claim']],
             ['identifier' => 'sirsoft-ecommerce.user-claims.pay', 'name' => ['ko' => '클레임 추가결제', 'en' => 'Pay Claim Charge']],
+            ['identifier' => 'sirsoft-ecommerce.user-personal-payments.read', 'name' => ['ko' => '내 개인결제 조회', 'en' => 'Read My Personal Payments']],
         ];
 
         $permissionIds = [];

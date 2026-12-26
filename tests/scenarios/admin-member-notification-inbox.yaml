@@ -64,6 +64,7 @@ effects:
   # 백엔드
   - admin_member_notifications_requires_read_permission
   - admin_member_notifications_lists_all_members
+  - admin_member_notifications_hides_secret_links
   # 「종류」는 data.type 의 알림 정의 이름 — type 열(모든 행이 같은 알림 클래스명)이 아니다.
   - admin_member_notifications_type_label_from_definition
   - admin_member_notifications_read_only_cannot_delete
@@ -121,12 +122,15 @@ effects:
   - member_detail_tab_makes_no_extra_request
   - member_detail_tab_links_to_member_scoped_list
   - member_detail_section_precedes_extension_slot
+  - admin_member_notifications_search_ignores_masked_values
+  - secret_link_masker_masks_query_and_path_tokens
 
 test_files:
   - tests/Feature/Api/Admin/MemberNotificationControllerTest.php
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-member-notification-list.test.tsx
   - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-user-detail-notifications-tab.test.tsx
   - tests/Playwright/specs/admin/member-notifications.spec.ts
+  - tests/Unit/Support/SecretLinkMaskerTest.php
 
 validation:
   audit_rule: test-scenario-coverage

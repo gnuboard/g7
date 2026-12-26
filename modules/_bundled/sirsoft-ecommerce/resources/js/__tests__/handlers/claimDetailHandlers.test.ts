@@ -1122,6 +1122,8 @@ describe('환불 실행 (D18·D19)', () => {
             // 수단별 판정이 없는 응답이면 계좌 줄은 값이 있을 때 보인다(종전 동작).
             refundAccountUsed: true,
             pointsNotDeducted: false,
+            // 결과 불명 처리 선택이 없는 실행이다(1.4.3).
+            pgResultResolution: '',
         });
         expect(mockG7Core.modal.open).toHaveBeenCalledWith('modal_claim_refund_execute');
     });
@@ -2076,6 +2078,29 @@ describe('신청 내용 수정 (S15)', () => {
         expect(mockGlobalState.claimRequestEditContext).toBeNull();
         expect(mockGlobalState.isEditingClaimRequest).toBe(false);
         expect(refetchedSources()).toEqual(['claim', 'claim_logs']);
+    });
+
+    /**
+     * 청구 방식이 없는 신청을 열 때만 선택지를 싣고, 고른 값이 있을 때만 보낸다.
+     *
+     * @effects claim_request_edit_sends_chosen_charge_method
+     */
+    it('고른 청구 방식을 함께 보내고, 다시 열면 비운다', async () => {
+        const chargeMethodOptions = [{ value: 'deduct_from_refund', label: '환불금에서 차감' }];
+        mockGlobalState.claimRequestEditChargeMethod = 'pay_on_request';
+        openClaimRequestEditHandler(
+            { handler: 'sirsoft-ecommerce.openClaimRequestEdit', params: { pathSegment: 'returns', claimId: 12, reasonCode: 'defective', chargeMethodOptions } },
+            mockContext,
+        );
+        expect(mockGlobalState.claimRequestEditContext.chargeMethodOptions).toEqual(chargeMethodOptions);
+        expect(mockGlobalState.claimRequestEditChargeMethod).toBe('');
+
+        mockG7Core.api.patch.mockResolvedValueOnce({ success: true, data: {} });
+        await updateClaimRequestOnBehalfHandler(
+            { handler: 'sirsoft-ecommerce.updateClaimRequestOnBehalf', params: { pathSegment: 'returns', claimId: 12, reasonCode: 'changed_mind', reasonDetail: '', chargeMethod: 'deduct_from_refund' } },
+            mockContext,
+        );
+        expect(lastCall('patch')[1]).toEqual({ reason_code: 'changed_mind', reason_detail: '', charge_method: 'deduct_from_refund' });
     });
 
     /**

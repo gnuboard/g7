@@ -60,6 +60,7 @@ import {
 } from './support/scriptSrcPolicy';
 import { resetLocalInitTracking } from './template-engine/localInitSlot';
 import { buildProgressiveDataInit, isSameScreen, type RenderedScreen } from './template-engine/helpers/dataContextCarryOver';
+import { paramSourceOptions } from './template-engine/helpers/translationParamSources';
 import { beginLocaleSwitchHandoff, closeLocaleSwitchHandoff, clearLocaleSwitchHandoff } from './template-engine/localeSwitchHandoff';
 import { createPublicApi, createTracker, type TrackerHandle } from './analytics';
 import { defaultConsentRuntimeDeps, getConsentRuntime, installConsentRuntime } from './consent';
@@ -3509,8 +3510,8 @@ export class TemplateApp {
             return;
         }
 
-        // 다크 모드 감지
-        const isDark = document.documentElement.classList.contains('dark');
+        // 다크 모드 감지 — 템플릿이 선언한 방식(클래스·시스템 설정)을 따르는 중립 표식으로 본다 (engine-v1.101.0)
+        const isDark = getColorSchemeSignal().get() === 'dark';
 
         // 스타일별 CSS 생성
         let bgCss: string;
@@ -3646,7 +3647,7 @@ export class TemplateApp {
         // 기존 스켈레톤 오버레이 제거
         this.hideSkeletonOverlay();
 
-        const isDark = document.documentElement.classList.contains('dark');
+        const isDark = getColorSchemeSignal().get() === 'dark';
         const bgColor = isDark ? 'rgb(17,24,39)' : 'rgb(249,250,251)';
 
         // Step 1: 런타임 CSS 규칙으로 즉시 이전 컨텐츠 가림 (동기, 즉시 반영 — <style> 요소 없이, 공개 #163)
@@ -3945,7 +3946,7 @@ export class TemplateApp {
         // 막혀 스피너가 보이지 않는다(공개 #163). 색은 종전대로 CSS 변수 --g7-overlay-bg·--g7-spinner-color 로 바꾼다.
         // 배경 기본값은 다른 덮개와 같은 판정으로 다크 모드면 gray-900 이다 — 수식 클래스 g7-spinner-overlay--dark 의
         // 규칙(g7-core.css)이 준다. --g7-overlay-bg 를 정의하는 곳이 없어 종전에는 다크 모드에서도 밝은 회색이 그려졌다
-        const isDark = document.documentElement.classList.contains('dark');
+        const isDark = getColorSchemeSignal().get() === 'dark';
         const fallbackOverlay = document.createElement('div');
         fallbackOverlay.className = isDark ? 'g7-spinner-overlay g7-spinner-overlay--dark' : 'g7-spinner-overlay';
         const fallbackSpinner = document.createElement('div');
@@ -4366,6 +4367,7 @@ export class TemplateApp {
         indicator.setAttribute('data-g7-auth-check-indicator', '');
         indicator.setAttribute('role', 'status');
         indicator.setAttribute('aria-live', 'polite');
+        // 중립 표식이 아니라 시스템 설정을 본다 — 인증 확인 중에는 템플릿 JS 가 아직 다크 클래스를 달기 전이라 선언을 따를 수 없다
         const isDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
         indicator.style.cssText = [
             'position:fixed', 'top:16px', 'left:50%', 'transform:translateX(-50%)', 'z-index:2147483646',
@@ -4793,12 +4795,12 @@ export class TemplateApp {
             payload,
             mode: isAdmin ? 'admin' : 'user',
             getLocale: () => this.config.locale ?? null,
-            translate: (text, context) => {
+            translate: (text, context, source) => {
                 const state = getState();
                 if (!state.translationEngine || !state.translationContext) {
                     return null;
                 }
-                return state.translationEngine.resolveTranslations(text, state.translationContext, context);
+                return state.translationEngine.resolveTranslations(text, state.translationContext, context, paramSourceOptions(text, source));
             },
             // 사용자 템플릿: 레이아웃 편집기(캔버스) 경로에서는 관리자 편집기 탭 제목을 바꾸지 않는다.
             // 관리자 템플릿: 편집기 경로로 부팅하면 위 편집기 모드에서 이미 돌아가 이 컨트롤러가 켜지지 않는다.
@@ -6069,7 +6071,8 @@ export class TemplateApp {
         // 검색·정렬·페이지 이동(`navigate` + `replace: true`)이 전부 이 경로라 하위 폴더
         // 배치에서 주소창만 마운트 밖으로 교체됐다(새로고침·북마크 시 다른 사이트가
         // 열린다). `withBasePrefix` 는 멱등이라 이미 붙은 값이 와도 안전하다.
-        window.history.replaceState(null, '', withBasePrefix(newPath));
+        // 항목 state(앱 안 깊이 `g7Depth`)는 그대로 둔다 — 지우면 navigateBack fallbackPath 이 바로 연 화면으로 오판한다 (engine-v1.102.0)
+        window.history.replaceState(window.history.state, '', withBasePrefix(newPath));
         // 주소를 읽어 href 를 만드는 `:mergeQuery` 링크가 props 변화 없이도 다시 그려지게 알린다 (engine-v1.82.1)
         notifyLocationReplaced();
         logger.log('URL updated via replaceState');

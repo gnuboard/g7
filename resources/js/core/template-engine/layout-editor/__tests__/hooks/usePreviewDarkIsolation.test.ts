@@ -13,6 +13,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { usePreviewDarkIsolation } from '../../hooks/usePreviewDarkIsolation';
+import { getColorSchemeSignal } from '../../../../theme/ColorSchemeSignal';
 
 describe('usePreviewDarkIsolation', () => {
   beforeEach(() => {
@@ -22,6 +23,8 @@ describe('usePreviewDarkIsolation', () => {
     document.documentElement.classList.remove('dark');
   });
 
+  // @scenario case=preview_isolation_c03
+  // @effects preview_isolation_uses_declared_dark_class
   it('마운트 시 html.dark 를 제거하고 언마운트 시 복원한다 (원래 dark 였던 경우)', () => {
     document.documentElement.classList.add('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -36,6 +39,8 @@ describe('usePreviewDarkIsolation', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
+  // @scenario case=preview_isolation_c03
+  // @effects preview_isolation_uses_declared_dark_class
   it('마운트 후 늦게 재부착된 html.dark 도 제거한다 (MutationObserver, 어드민 테마 늦은 init)', async () => {
     // 마운트 시점엔 dark 없음 (어드민 테마 init 이 아직 안 됨)
     expect(document.documentElement.classList.contains('dark')).toBe(false);
@@ -53,6 +58,8 @@ describe('usePreviewDarkIsolation', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
+  // @scenario case=preview_isolation_c03
+  // @effects preview_isolation_uses_declared_dark_class
   it('원래 dark 가 아니었고 한 번도 부착 안 됐으면 언마운트 시 dark 를 추가하지 않는다', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
 
@@ -62,5 +69,48 @@ describe('usePreviewDarkIsolation', () => {
     unmount();
     // 라이트 환경이었으면 복원 시에도 라이트 유지
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  // @scenario case=preview_isolation_c01
+  // @effects preview_isolation_uses_declared_dark_class
+  it('관리자 템플릿이 다른 클래스로 다크를 켜면(단일 클래스 선택자 선언) 그 클래스를 격리·복원한다', async () => {
+    const signal = getColorSchemeSignal();
+    signal.start({ strategy: 'ancestor-class', selector: '.theme-dark' });
+    document.documentElement.classList.add('theme-dark', 'dark');
+
+    const { unmount } = renderHook(() => usePreviewDarkIsolation());
+    expect(document.documentElement.classList.contains('theme-dark')).toBe(false);
+    // 이 템플릿의 다크 클래스가 아닌 것은 건드리지 않는다
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    document.documentElement.classList.add('theme-dark');
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('theme-dark')).toBe(false);
+    });
+
+    unmount();
+    expect(document.documentElement.classList.contains('theme-dark')).toBe(true);
+    document.documentElement.classList.remove('theme-dark');
+    signal.stop();
+  });
+
+  // @scenario case=preview_isolation_c02
+  // @effects preview_isolation_uses_declared_dark_class
+  it.each([
+    ['복합 선택자', { strategy: 'ancestor-class', selector: 'html.night .x' }],
+    ['시스템 설정', { strategy: 'media-query' }],
+  ])('%s 선언이면 종전처럼 .dark 를 격리한다', (_label, declaration) => {
+    const signal = getColorSchemeSignal();
+    signal.start(declaration);
+    document.documentElement.classList.add('dark');
+
+    const { unmount } = renderHook(() => usePreviewDarkIsolation());
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    unmount();
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    signal.stop();
+    signal.start(undefined);
+    signal.stop();
   });
 });

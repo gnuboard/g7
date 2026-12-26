@@ -23,9 +23,9 @@
         <span class="paykginicis:font-semibold paykginicis:text-xs paykginicis:text-blue-700 paykginicis:dark:text-blue-300">$t:sirsoft-pay_kginicis.admin.cbt_reconciliation_amount</span>
         <span class="paykginicis:font-mono paykginicis:text-red-950 paykginicis:dark:text-red-100">{{kginicis_cbt_reconciliation.data?.amount ?? '-'}}</span>
         <span class="paykginicis:font-semibold paykginicis:text-xs paykginicis:text-blue-700 paykginicis:dark:text-blue-300">$t:sirsoft-pay_kginicis.admin.cbt_reconciliation_reason</span>
-        <span class="paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"><responsive on="640-" class-merge="paykginicis:col-span-3"/>{{kginicis_cbt_reconciliation.data?.reason ?? '-'}}</span>
+        <span class="paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"><responsive on="640-" class-merge="paykginicis:col-span-3"/>{{raw:kginicis_cbt_reconciliation.data?.reason ?? '-'}}</span>
         <span data-if="{{kginicis_cbt_reconciliation.data?.refund_error}}" class="paykginicis:font-semibold paykginicis:text-xs paykginicis:text-blue-700 paykginicis:dark:text-blue-300">$t:sirsoft-pay_kginicis.admin.cbt_reconciliation_refund_error</span>
-        <span data-if="{{kginicis_cbt_reconciliation.data?.refund_error}}" class="paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"><responsive on="640-" class-merge="paykginicis:col-span-3"/>{{kginicis_cbt_reconciliation.data?.refund_error}}</span>
+        <span data-if="{{kginicis_cbt_reconciliation.data?.refund_error}}" class="paykginicis:text-red-950 paykginicis:dark:text-red-100 paykginicis:col-span-1 paykginicis:break-all pay-kginicis-break-all"><responsive on="640-" class-merge="paykginicis:col-span-3"/>{{raw:kginicis_cbt_reconciliation.data?.refund_error}}</span>
         <span class="paykginicis:font-semibold paykginicis:text-xs paykginicis:text-blue-700 paykginicis:dark:text-blue-300">$t:sirsoft-pay_kginicis.admin.cbt_reconciliation_updated_at</span>
         <span class="paykginicis:font-mono paykginicis:text-red-950 paykginicis:dark:text-red-100">{{kginicis_cbt_reconciliation.data?.updated_at_formatted ?? '-'}}</span>
         <span class="paykginicis:font-semibold paykginicis:text-xs paykginicis:text-blue-700 paykginicis:dark:text-blue-300">$t:sirsoft-pay_kginicis.admin.cbt_reconciliation_retry_count</span>
@@ -91,8 +91,8 @@
             <responsive on="640-" class-merge="paykginicis:grid-cols-[150px_90px_1fr_80px]"/>
             <span class="paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100">{{notify.received_at_formatted ?? '-'}}</span>
             <span class="paykginicis:font-semibold pay-kginicis-tone-info-strong">{{notify.result ?? '-'}}</span>
-            <span class="paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100 paykginicis:break-all pay-kginicis-break-all">{{(notify.reason ?? '-') + ' / ' + (notify.tid ?? '-')}}</span>
-            <span class="paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100">{{(notify.amount ?? '-') + ' ' + (notify.currency ?? '')}}</span>
+            <span class="paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100 paykginicis:break-all pay-kginicis-break-all">{{raw:(notify.reason ?? '-') + ' / ' + (notify.tid ?? '-')}}</span>
+            <span class="paykginicis:font-mono paykginicis:text-blue-950 paykginicis:dark:text-blue-100">{{raw:(notify.amount ?? '-') + ' ' + (notify.currency ?? '')}}</span>
           </div>
         </div>
       </div>
@@ -236,7 +236,7 @@
               <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_inquiry_at</span>
               <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{(_local._kginicisResult ?? kginicis_status.data)?._inquiry_at ?? '-'}}</span>
               <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_result_code</span>
-              <span class="paykginicis:font-mono paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:col-span-1"><responsive on="640-" class="paykginicis:font-mono paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:col-span-3"/>{{((_local._kginicisResult ?? kginicis_status.data)?.resultCode ?? '') + ' ' + ((_local._kginicisResult ?? kginicis_status.data)?.resultMsg ?? '')}}</span>
+              <span class="paykginicis:font-mono paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:col-span-1"><responsive on="640-" class="paykginicis:font-mono paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:col-span-3"/>{{raw:((_local._kginicisResult ?? kginicis_status.data)?.resultCode ?? '') + ' ' + ((_local._kginicisResult ?? kginicis_status.data)?.resultMsg ?? '')}}</span>
             </div>
             <div data-if="{{['Card','WCard','card','wcard'].includes((_local._kginicisResult ?? kginicis_status.data)?._pay_method ?? '')}}" class="paykginicis:mt-3 paykginicis:pt-3 paykginicis:border-t paykginicis:border-dashed paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
               <div class="paykginicis:text-xs paykginicis:font-semibold paykginicis:text-gray-700 paykginicis:dark:text-gray-300 paykginicis:mb-2">$t:sirsoft-pay_kginicis.admin.section_card</div>
@@ -265,7 +265,7 @@
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_vbank_num</span>
                 <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{(_local._kginicisResult ?? kginicis_status.data)?._vbank_num ?? '-'}}</span>
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_vbank_holder</span>
-                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{(_local._kginicisResult ?? kginicis_status.data)?._vbank_holder ?? '-'}}</span>
+                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{raw:(_local._kginicisResult ?? kginicis_status.data)?._vbank_holder ?? '-'}}</span>
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_vbank_expire_date</span>
                 <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{(_local._kginicisResult ?? kginicis_status.data)?._vbank_expire_date ?? '-'}}</span>
                 <span data-if="{{(_local._kginicisResult ?? kginicis_status.data)?._vbank_paid_at}}" class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_vbank_paid_at</span>
@@ -297,11 +297,11 @@
               <div class="paykginicis:grid paykginicis:grid-cols-[120px_1fr] paykginicis:gap-x-4 paykginicis:gap-y-1.5 paykginicis:text-xs">
                 <responsive on="640-" class-merge="paykginicis:grid-cols-[140px_1fr_140px_1fr]"/>
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_buyer_name</span>
-                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_name ?? '-'}}</span>
+                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_name ?? '-'}}</span>
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_buyer_email</span>
-                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_email ?? '-'}}</span>
+                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_email ?? '-'}}</span>
                 <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.result_buyer_tel</span>
-                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{(_local._kginicisResult ?? kginicis_status.data)?._buyer_tel ?? '-'}}</span>
+                <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{raw:(_local._kginicisResult ?? kginicis_status.data)?._buyer_tel ?? '-'}}</span>
               </div>
             </div>
             <div data-if="{{(_local._kginicisResult ?? kginicis_status.data)?._cancel_price &amp;&amp; Number((_local._kginicisResult ?? kginicis_status.data)._cancel_price) > 0}}" class="paykginicis:mt-3 paykginicis:pt-3 paykginicis:border-t paykginicis:border-dashed paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
@@ -318,6 +318,7 @@
               <div class="paykginicis:text-xs paykginicis:font-semibold paykginicis:text-gray-700 paykginicis:dark:text-gray-300 paykginicis:mb-2">$t:sirsoft-pay_kginicis.admin.section_part_cancel_list</div>
               <div class="paykginicis:overflow-x-auto">
                 <table class="paykginicis:w-full paykginicis:text-xs paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700 paykginicis:rounded">
+                  <responsive on="mobile" class-merge="pay-kginicis-table-cards"/>
                   <thead>
                     <tr class="paykginicis:bg-gray-100 paykginicis:dark:bg-gray-800">
                       <th class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-left paykginicis:text-gray-600 paykginicis:dark:text-gray-300 paykginicis:font-medium">#</th>
@@ -328,10 +329,10 @@
                   </thead>
                   <tbody>
                     <tr data-each="pcItem, pcIdx in {{(_local._kginicisResult ?? kginicis_status.data)?._part_cancel_list ?? []}}" class="paykginicis:border-t paykginicis:border-gray-100 paykginicis:dark:border-gray-700">
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-text-muted paykginicis:font-mono">{{pcIdx + 1}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-tone-danger paykginicis:font-mono">{{pcItem.price ?? '-'}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{pcItem.date ?? '-'}}</td>
-                      <td class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-700 paykginicis:dark:text-gray-300">{{pcItem.msg ?? '-'}}</td>
+                      <td data-label="#" class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-text-muted paykginicis:font-mono">{{pcIdx + 1}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_price" class="paykginicis:px-2 paykginicis:py-1.5 pay-kginicis-tone-danger paykginicis:font-mono">{{pcItem.price ?? '-'}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_date" class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-900 paykginicis:dark:text-gray-100 paykginicis:font-mono">{{pcItem.date ?? '-'}}</td>
+                      <td data-label="$t:sirsoft-pay_kginicis.admin.result_cancel_msg" class="paykginicis:px-2 paykginicis:py-1.5 paykginicis:text-gray-700 paykginicis:dark:text-gray-300">{{raw:pcItem.msg ?? '-'}}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -347,7 +348,7 @@
                 <icon data-if="{{_local._kginicisShowRaw}}" name="chevron-down" class="paykginicis:text-xs paykginicis:leading-none"/>
                 <span>$t:sirsoft-pay_kginicis.admin.raw_response_toggle</span>
               </button>
-              <pre data-if="{{_local._kginicisShowRaw}}" class="paykginicis:mt-2 paykginicis:p-3 paykginicis:bg-gray-900 paykginicis:dark:bg-black paykginicis:text-green-300 paykginicis:text-[11px] paykginicis:rounded paykginicis:overflow-x-auto paykginicis:font-mono paykginicis:leading-relaxed paykginicis:max-h-96">{{JSON.stringify(_local._kginicisResult ?? kginicis_status.data, null, 2)}}</pre>
+              <pre data-if="{{_local._kginicisShowRaw}}" class="paykginicis:mt-2 paykginicis:p-3 paykginicis:bg-gray-900 paykginicis:dark:bg-black paykginicis:text-green-300 paykginicis:text-[11px] paykginicis:rounded paykginicis:overflow-x-auto paykginicis:font-mono paykginicis:leading-relaxed paykginicis:max-h-96">{{raw:JSON.stringify(_local._kginicisResult ?? kginicis_status.data, null, 2)}}</pre>
             </div>
           </div>
         </div>
@@ -372,7 +373,7 @@
           <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.escrow_delivery_courier_info</span>
           <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{kginicis_escrow_delivery.data.registered_delivery.ex_name ?? '-'}}</span>
           <span class="pay-kginicis-text-muted">$t:sirsoft-pay_kginicis.admin.escrow_delivery_recv_addr</span>
-          <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{kginicis_escrow_delivery.data.registered_delivery.recv_addr ?? '-'}}</span>
+          <span class="paykginicis:text-gray-900 paykginicis:dark:text-gray-100">{{raw:kginicis_escrow_delivery.data.registered_delivery.recv_addr ?? '-'}}</span>
         </div>
       </div>
       <div class="paykginicis:space-y-2">

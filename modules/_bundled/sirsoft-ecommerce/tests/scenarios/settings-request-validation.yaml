@@ -9,9 +9,10 @@ description: |
   같은 기준으로 맞췄다. 이 과정에서 두 기존 테스트 파일을 고쳐 매니페스트를 세우고 구역별로 효과를 매핑했다.
 
 axes:
-  area: [banks_modal, tab, basic_info, order_settings, banks, shipping, mileage, claim, site_locale]
+  area: [banks_modal, tab, basic_info, order_settings, banks, shipping, mileage, claim, site_locale, typed_fields]
 
 effects:
+  - typed_setting_errors_use_screen_labels  # 직접 치는 칸의 거절 사유가 내부 칸 이름 대신 화면 이름을 쓴다
   - bank_list_shape_validated
   - bank_name_required_locale_is_site_locale
   - settings_request_tab_field_scopes_validation
@@ -24,6 +25,7 @@ effects:
   - catalog_names_require_site_locale
 
 test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Http/Requests/StoreEcommerceSettingsNumericLabelsTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Requests/StoreBanksRequestTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Requests/StoreEcommerceSettingsRequestTest.php
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Requests/SiteLocaleRequiredNamesTest.php

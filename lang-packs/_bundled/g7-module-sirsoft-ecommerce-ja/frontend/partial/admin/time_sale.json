@@ -1,0 +1,198 @@
+{
+  "title": "タイムセール",
+  "description": "期間限定のセール価格を設定し、限定数量・1人当たりの上限・ランク追加割引を管理します。",
+  "actions": {
+    "create": "タイムセール登録",
+    "edit": "編集",
+    "copy": "コピー",
+    "delete": "削除"
+  },
+  "status": {
+    "all": "すべて",
+    "upcoming": "予定",
+    "ongoing": "開催中",
+    "ended": "終了"
+  },
+  "filter": {
+    "status": "ステータス",
+    "search": "名前検索",
+    "search_placeholder": "タイムセール名",
+    "reset": "初期化"
+  },
+  "table": {
+    "total_count": "合計 {{count}}件",
+    "column_select": "列の選択",
+    "empty": "タイムセールがありません。",
+    "remaining_days": "残り時間 {{days}}日{{hours}}時間",
+    "remaining_hours": "残り時間 {{hours}}時間{{minutes}}分",
+    "quota_limited": "限定数量",
+    "quota_none": "制限なし",
+    "visible_on": "表示",
+    "visible_off": "非表示",
+    "columns": {
+      "name": "名前",
+      "status": "ステータス",
+      "period": "期間",
+      "products_count": "商品数",
+      "quota": "限定数量",
+      "visible": "表示",
+      "actions": "管理",
+      "subscribers": "通知申込"
+    }
+  },
+  "delete_modal": {
+    "title": "タイムセール削除",
+    "message": "「{{name}}」タイムセールを削除しますか？",
+    "ongoing_warning": "開催中のセールです。削除すると、商品価格はすぐに元に戻ります。",
+    "warning": "商品一覧・通知申込も一緒に削除され、元に戻せません。すでに注文された割引の記録は注文に残ります。"
+  },
+  "zero_price_modal": {
+    "title": "販売金額0で保存しますか？",
+    "message": "割引後の販売金額が0になる商品が{{count}}個あります。",
+    "message_more": "割引後の販売金額が0になる商品が{{count}}個を超えています。",
+    "more": "ほか{{count}}個",
+    "warning": "セール期間中、お客様はこの商品を無料で注文できます。",
+    "warning_discount": "この割引を受けるお客様は、これらの商品を無料で注文できます。",
+    "confirm": "0で保存"
+  },
+  "messages": {
+    "created": "タイムセールを登録しました。",
+    "updated": "タイムセールを保存しました。",
+    "deleted": "タイムセールを削除しました。"
+  },
+  "form": {
+    "title_create": "タイムセール登録",
+    "title_edit": "タイムセール編集",
+    "description_create": "期間と商品別のセール価格を設定し、新しいタイムセールを作成します。",
+    "description_edit": "タイムセールの期間・商品・上限を編集します。",
+    "ongoing_warning": "開催中のセールです。保存すると、顧客に表示される価格と数量がすぐに変わります。",
+    "copy_notice": "コピーしたセールです。期間を新しく設定してから保存してください。",
+    "section": {
+      "basic_info": "基本情報",
+      "products": "商品",
+      "grade_rates": "ランク追加割引",
+      "limits": "数量・上限",
+      "options": "その他"
+    },
+    "field": {
+      "name": "名前",
+      "badge_text": "バッジの文言",
+      "description": "説明",
+      "period": "期間",
+      "starts_at": "開始日時",
+      "ends_at": "終了日時",
+      "is_visible": "表示",
+      "discount_type": "基本の割引方式",
+      "quota_mode": "限定数量",
+      "sold_out_action": "数量完売時",
+      "per_user_limit": "1人当たりの購入上限",
+      "allow_guest": "非会員の購入を許可",
+      "exclusive": "重複適用不可",
+      "coupon_blocked": "クーポン使用不可",
+      "notify_enabled": "開始通知の申込を受け付ける",
+      "rounding": "端数処理 ({{currency}})",
+      "rounding_unit": "端数処理単位",
+      "rounding_method": "端数処理方式"
+    },
+    "placeholder": {
+      "name": "例: 週末限定セール",
+      "badge_text": "例: 限定セール",
+      "description": "タイムセールページに表示する説明",
+      "per_user_limit": "上限なし"
+    },
+    "hint": {
+      "badge_text": "空欄にすると、基本の「タイムセール」バッジを使用します。20文字まで。",
+      "period": "開始・終了の両方が必要です。同じ商品が期間の重なる他のセールに含まれている場合は保存できません。",
+      "is_visible": "オフにすると、タイムセールページに表示されず、価格の割引も適用されません。",
+      "grade_rates": "商品行の基本割引後の金額に、ランク別の追加割引を重ねます。行ごとに定率(%)と1個あたりの定額を選択できます。例: セール価格8,000ウォン + ゴールド5% → 7,600ウォン、ゴールド1個あたり500ウォン → 7,500ウォン。最大割引額は、そのランクが注文1件で受けられる追加割引の上限で、空欄にすると制限はありません。表にないランクと非会員には基本割引のみ適用されます。",
+      "quota_mode": "限定数量の場合は、商品ごとに数量を入力します。決済待ちの注文も数量を確保し、キャンセルされると戻します。",
+      "sold_out_action": "売り切れた商品のセール価格はどちらの場合も停止します。「一覧から非表示」はその商品をタイムセール一覧から外し、「通常価格で販売」は一覧に残したまま通常価格で販売します。",
+      "per_user_limit": "会員は会員単位、非会員は注文書のメールアドレス単位で、注文を分けても合算します。空欄の場合は上限なしです。",
+      "allow_guest": "オフにすると、非会員は元の価格で購入します。",
+      "exclusive": "オンにすると、特集割引と重なるときは割引の大きい方のみ適用されます。ランク常時割引は一緒に適用されます。",
+      "coupon_blocked": "オンにすると、セール価格が適用された商品にはクーポン割引が適用されません。",
+      "notify_enabled": "会員が開始前のセールの通知を申し込むと、開始時に通知を送信します。",
+      "rounding": "割引後の金額の端数処理を設定します。「ショッピングモールの基本」の場合は、基準通貨の四捨五入設定に従います。",
+      "discount_type": "商品ごとに割引方式を個別に選択でき、選択していない商品は基本の割引方式に従います。定額は商品1個あたりの割引金額なので数量分を掛け、販売価格を超える場合は0になるまで割引します。定率・定額の場合は、商品ごとに最大割引額(この商品が注文1件で受けられる上限)を入力でき、空欄にすると制限はありません。"
+    },
+    "option": {
+      "discount_type_price": "セール価格",
+      "discount_type_rate": "定率(%)",
+      "quota_none": "数量制限なし",
+      "quota_limited": "限定数量",
+      "sold_out_end_sale": "一覧から非表示",
+      "sold_out_regular_price": "通常価格で販売",
+      "rounding_default": "ショッピングモールの基本",
+      "rounding_floor": "切り捨て",
+      "rounding_round": "四捨五入",
+      "rounding_ceil": "切り上げ",
+      "discount_type_fixed": "定額(1個あたり)"
+    },
+    "products": {
+      "count": "商品{{count}}件",
+      "add": "商品追加",
+      "bulk_price": "セール価格一括",
+      "bulk_rate": "定率一括(%)",
+      "bulk_apply": "選択した商品に適用",
+      "remove_selected": "選択を外す",
+      "empty": "[商品追加] でセール対象の商品を追加してください。",
+      "select_all": "すべて選択",
+      "check_row": "{{name}}を選択",
+      "selling_price": "販売価格 {{amount}}",
+      "sale_price": "セール価格",
+      "discount_rate": "定率(%)",
+      "quota": "限定数量",
+      "rate_preview": "→ 約 {{amount}}",
+      "order_group": "{{name}} の順序",
+      "move_up": "{{name}}を上へ",
+      "move_down": "{{name}}を下へ",
+      "remove": "{{name}}を外す",
+      "bulk_amount": "定額一括(1個あたり)",
+      "discount_amount": "定額(1個あたり)",
+      "max_discount_amount": "最大割引額",
+      "max_placeholder": "最大割引額",
+      "line_type": "割引方式",
+      "line_type_inherit": "基本の方式に従う",
+      "bulk_type": "一括割引方式",
+      "bulk_type_keep": "方式を変更しない",
+      "zero_price_notice": "割引後の販売金額が0です。",
+      "no_discount_notice": "セール価格が販売価格より低くないため、割引は適用されません。"
+    },
+    "grade_rates": {
+      "grade": "ランク",
+      "rate": "追加割引値",
+      "empty": "ランク追加割引がありません。すべての会員に同じセール価格が適用されます。",
+      "select_grade": "ランクを選択",
+      "add": "ランク追加",
+      "remove": "{{name}}を外す",
+      "unavailable": "ランク一覧を読み込めないため、ランクを追加できません(会員ランクの閲覧権限が必要)。",
+      "type": "追加割引方式",
+      "type_rate": "定率(%)",
+      "type_fixed": "定額(1個あたり)",
+      "amount": "追加定額(1個あたり)",
+      "amount_suffix": "{{currency}} / 1個",
+      "max_discount_amount": "最大割引額",
+      "unlimited": "制限なし"
+    },
+    "button": {
+      "list": "一覧",
+      "save": "保存",
+      "saving": "保存中..."
+    }
+  },
+  "bulk": {
+    "selected_count": "{{count}}件選択",
+    "select_action": "一括変更",
+    "show": "表示をオン",
+    "hide": "表示をオフ",
+    "delete": "削除",
+    "apply": "適用"
+  },
+  "bulk_modal": {
+    "title": "タイムセール一括変更",
+    "message_show": "選択したタイムセール{{count}}件をユーザー画面に表示します。",
+    "message_hide": "選択したタイムセール{{count}}件をユーザー画面で非表示にします。非表示のセールは価格にも適用されません。",
+    "message_delete": "選択したタイムセール{{count}}件を削除します。商品一覧・通知申込も一緒に削除され、元に戻せません。",
+    "confirm": "適用"
+  }
+}

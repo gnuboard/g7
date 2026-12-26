@@ -723,6 +723,10 @@
     display: none;
   }
 
+  .verificationnhnkcp\:\[\&_\.btn\]\:\!w-auto .verification-nhnkcp-btn {
+    width: auto !important;
+  }
+
   .verificationnhnkcp\:\[\&_\.btn\]\:w-full .verification-nhnkcp-btn {
     width: 100%;
   }
@@ -855,6 +859,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.verificationnhnkcp\:leading-none, .verificationnhnkcp\:text-2xl, .verificationnhnkcp\:text-3xl, .verificationnhnkcp\:text-sm, .verificationnhnkcp\:text-xl) {
+i:is(.verificationnhnkcp\:leading-none, .verificationnhnkcp\:text-2xl, .verificationnhnkcp\:text-3xl, .verificationnhnkcp\:text-base, .verificationnhnkcp\:text-sm, .verificationnhnkcp\:text-xl) {
   line-height: 1;
 }

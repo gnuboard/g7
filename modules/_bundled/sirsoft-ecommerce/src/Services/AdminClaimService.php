@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\StockChangeReason;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
+use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
@@ -567,7 +568,10 @@ class AdminClaimService
      */
     protected function divertApprovalToPayment(OrderExchange|OrderReturn $claim, string $target, ?int $processedBy): bool
     {
+        // 끝난 신청서(반려·철회·완료)는 결제로 돌리지 않는다 — 돌리면 신청서는 끝난 채 결제 건만 새로 생겨 회원이 그 돈을
+        // 내고 돌려받을 자리가 없다. 뒤이은 전이가 「바꿀 수 없는 상태」로 거절한다.
         if ($target !== 'approved'
+            || $claim->isFinal()
             || ! $claim->requiresAdditionalPayment()
             || $this->paymentService->outstandingAmount($claim) <= 0) {
             return false;
@@ -625,6 +629,13 @@ class AdminClaimService
      */
     public function requestPayment(OrderExchange|OrderReturn $claim, ?int $processedBy = null): OrderExchange|OrderReturn
     {
+        // 끝난 신청서에는 결제를 요청하지 않는다(`divertApprovalToPayment()` 와 같은 이유)
+        if ($claim->isFinal()) {
+            $status = $claim instanceof OrderExchange ? $claim->exchange_status : $claim->return_status;
+
+            throw OrderClaimException::transitionNotAllowed($status->label(), $status::PAYMENT_PENDING->label());
+        }
+
         if (! $claim->requiresAdditionalPayment() || $this->paymentService->outstandingAmount($claim) <= 0) {
             throw OrderClaimException::paymentNotRequired();
         }
@@ -968,7 +979,7 @@ class AdminClaimService
         // 그 돈은 어디에도 청구되지 않는다. 차감 방식·청구 0원은 대상이 아니다. 승인 게이트
         // (`divertApprovalToPayment()`)와 같은 층·같은 판정이다 — 운영자 지시의 입구에서 막는다.
         if ($claim->requiresAdditionalPayment() && $this->paymentService->outstandingAmount($claim) > 0) {
-            throw OrderClaimException::paymentOutstanding();
+            throw OrderClaimException::completionPaymentOutstanding();
         }
 
         return $claim instanceof OrderExchange
@@ -1293,7 +1304,7 @@ class AdminClaimService
      * 단건 상세 전용이다 — 목록 응답의 행마다 부르면 주문 재계산이 행 수만큼 돈다.
      *
      * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
-     * @return array{refund_amount: float, refund_amount_formatted: string, refund_points_amount: float, refund_points_amount_formatted: string, deducted_shipping_fee: float, deducted_shipping_fee_formatted: string, refund_product_amount: float|null, refund_product_amount_formatted: string|null, refund_shipping_amount: float|null, refund_shipping_amount_formatted: string|null, blocked_reason: string|null, already_filed: bool, earn_recovery: bool, currency_code: string}|null 정산 근거 (환불신청서는 null)
+     * @return array{refund_amount: float, refund_amount_formatted: string, refund_points_amount: float, refund_points_amount_formatted: string, deducted_shipping_fee: float, deducted_shipping_fee_formatted: string, refund_product_amount: float|null, refund_product_amount_formatted: string|null, refund_shipping_amount: float|null, refund_shipping_amount_formatted: string|null, restored_coupons: array<int, array{coupon_name: string, target_type: string|null, discount_amount: float, discount_amount_formatted: string}>|null, blocked_reason: string|null, already_filed: bool, earn_recovery: bool, currency_code: string}|null 정산 근거 (환불신청서는 null)
      */
     public function settlementFor(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim): ?array
     {
@@ -1343,6 +1354,9 @@ class AdminClaimService
                 ? (float) $preview['refund_shipping_amount'] : null,
             'refund_shipping_amount_formatted' => isset($preview['refund_shipping_amount'])
                 ? $format((float) $preview['refund_shipping_amount']) : null,
+            // 반품 완료로 쿠폰함에 돌아갈 쿠폰 — 접수할 것이 없거나 쿠폰을 돌려주지 않는 교환이면 null 이라 화면이 줄을 그리지 않는다
+            'restored_coupons' => $claim instanceof OrderReturn && $preview['blocked_reason'] === null
+                ? $preview['restored_coupons'] : null,
             'blocked_reason' => $preview['blocked_reason'],
             'already_filed' => (bool) ($preview['already_filed']
                 ?? ($preview['blocked_reason'] === 'claim_refund_request_exists')),
@@ -1353,18 +1367,50 @@ class AdminClaimService
     }
 
     /**
+     * 추가결제 건의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다. (B2-2 — 위임)
+     *
+     * @param  string  $paymentNumber  결제 번호
+     * @param  string  $resolution  처리 (`settled` | `not_refunded`)
+     * @param  int|null  $processedBy  처리 관리자 ID
+     * @return array{payment: ClaimPayment, claim: OrderExchange|OrderReturn|null} 처리된 결제 건과 그 신청서
+     *
+     * @throws OrderClaimException 결제 건 없음 / 표식 없음
+     */
+    public function resolveClaimPaymentRefundResult(string $paymentNumber, string $resolution, ?int $processedBy = null): array
+    {
+        $payment = $this->paymentService->findByPaymentNumber($paymentNumber);
+
+        if ($payment === null) {
+            throw OrderClaimException::claimNotFound();
+        }
+
+        return [
+            'payment' => $this->paymentService->resolveRefundResultUnknown($payment, $resolution, $processedBy),
+            'claim' => $this->paymentService->resolveClaim($payment),
+        ];
+    }
+
+    /**
      * 승인된 환불신청서의 환불을 실행합니다. ('환불하기' — 위임)
+     *
+     * 실행할 수 있는 상태(승인)일 때만 결제 취소 본인인증 정책을 먼저 묻는다 — 어차피 거절될 신청서에서
+     * 인증 창부터 띄우지 않는다.
      *
      * @param  OrderRefund  $refund  환불신청서
      * @param  array  $overrides  실행 시점 금액 (refund_amount? / refund_points_amount? / refund_method?)
      * @param  int|null  $processedBy  처리 관리자 ID
+     * @param  string|null  $pgResultResolution  결과 불명 표식 처리 (`settled` | `not_refunded`)
      * @return OrderRefund 실행 완료된 환불신청서
      *
-     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행
+     * @throws OrderClaimException 실행 불가 출처·상태 / D19 상한 초과 / 재실행 / 결과 불명 처리 미선택
      */
-    public function executeRefund(OrderRefund $refund, array $overrides = [], ?int $processedBy = null): OrderRefund
+    public function executeRefund(OrderRefund $refund, array $overrides = [], ?int $processedBy = null, ?string $pgResultResolution = null): OrderRefund
     {
-        return $this->refundRequestService->executeRefund($refund, $overrides, $processedBy);
+        if ($refund->refund_status === RefundStatusEnum::APPROVED) {
+            app(OrderCancellationService::class)->guardRefundExecution($refund);
+        }
+
+        return $this->refundRequestService->executeRefund($refund, $overrides, $processedBy, pgResultResolution: $pgResultResolution);
     }
 
     /**
@@ -1413,6 +1459,17 @@ class AdminClaimService
             }
 
             $claim->loadMissing('order');
+
+            // 완료 실행(`complete()`)과 같은 미수납 가드 — 받아야 할 청구액이 남은 건은 실행이 거절되므로
+            // 미리보기도 완료 가능으로 예고하지 않고 건너뛴 건으로 돌린다(같은 거절 문구).
+            if ($claim->requiresAdditionalPayment() && $this->paymentService->outstandingAmount($claim) > 0) {
+                $skipped[] = [
+                    'id' => $id,
+                    'message' => __('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding'),
+                ];
+
+                continue;
+            }
 
             // 표기 통화는 거래 시점에 동결된 값이다 — 신청서 자신의 통화(교환·반품 컬럼)를
             // 우선하고, 없으면 주문 스냅샷의 기준 통화로 폴백한다. 자릿수·절사 규칙도
@@ -1869,7 +1926,7 @@ class AdminClaimService
      * 배송비가 다시 계산되면 기존 정산 경로(`settleChargeDifference()`)가 이어진다.
      *
      * @param  OrderExchange|OrderReturn|OrderRefund  $claim  신청서
-     * @param  array  $payload  수정 페이로드 (reason_code? / reason_detail? / redelivery_address?)
+     * @param  array  $payload  수정 페이로드 (reason_code? / reason_detail? / redelivery_address? / charge_method?)
      * @return OrderExchange|OrderReturn|OrderRefund 수정된 신청서
      *
      * @throws OrderClaimException 수정 불가 단계 / 사유 부재

@@ -19,7 +19,7 @@ import { analyticsLayoutFiles, loadLayout } from './analyticsLayoutTestUtils';
 const CONTROLS = new Set(['Input', 'Select', 'Toggle', 'RadioGroup', 'Textarea', 'MultiSelect', 'SearchableDropdown']);
 
 /** 조건이 아닌 질의 키 — 보기 선택·쪽 번호 */
-const NOT_FILTER = new Set(['page', 'failures_page', 'runs_page', 'per_page', 'tab', 'minutes', 'metric', 'dimension']);
+const NOT_FILTER = new Set(['page', 'failures_page', 'runs_page', 'per_page', 'failures_per_page', 'runs_per_page', 'tab', 'minutes', 'metric', 'dimension']);
 
 type Node = Record<string, any>;
 
@@ -78,7 +78,9 @@ function areasOf(file: string): Area[] {
     const isCard = typeof node.props?.className === 'string' && /(^|\s)admin-card(\s|$)/.test(node.props.className);
     const here = isCard ? node : card;
 
-    if (typeof node.name === 'string' && CONTROLS.has(node.name) && here) {
+    // 선택 상자가 값을 담기만 하는 카드는 검색 버튼이 조건을 주소로 옮긴다 — 그 버튼도 조건의 출처로 센다
+    const isSearchButton = node.name === 'Button' && /search_button$/.test(String(node.id ?? ''));
+    if (typeof node.name === 'string' && (CONTROLS.has(node.name) || isSearchButton) && here) {
       const actions = flattenActions(node.actions, named);
       const keys = actions.flatMap(navigateKeys).filter((k) => !NOT_FILTER.has(k));
       const locals = actions.flatMap(localStateKeys);

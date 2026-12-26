@@ -156,6 +156,7 @@
     "description": "게시글을 작성하거나 수정합니다",
     "read_only_message": "보기 권한만 있습니다. 수정이 필요한 경우 관리자에게 문의하세요.",
     "author_info": "작성자",
+    "post_fields_label": "추가 항목",
     "author": "작성자명",
     "email": "이메일",
     "created_at": "작성일",
@@ -209,7 +210,8 @@
     "link_title_label": "링크 {{n}} 표시 이름",
     "link_url_placeholder": "https://",
     "link_title_placeholder": "표시 이름 (선택)",
-    "attachment_description_placeholder": "파일 설명 (선택)"
+    "attachment_description_placeholder": "파일 설명 (선택)",
+    "html_downgraded": "HTML 사용 권한이 없어 글자 모드로 고칩니다. 저장하면 서식이 사라집니다."
   },
   "messages": {
     "create_success": "게시글이 성공적으로 작성되었습니다",
@@ -302,10 +304,14 @@
     "latest": "최신순",
     "oldest": "오래된순",
     "view_count_high": "조회수 높은순",
-    "view_count_low": "조회수 낮은순"
+    "view_count_low": "조회수 낮은순",
+    "field_asc": "{{name}} 오름차순",
+    "field_desc": "{{name}} 내림차순"
   },
   "per_page": {
+    "10": "10개씩 보기",
     "15": "15개씩 보기",
+    "20": "20개씩 보기",
     "30": "30개씩 보기",
     "50": "50개씩 보기",
     "100": "100개씩 보기"
@@ -332,8 +338,37 @@
       "description": "아래 {{count}}개 게시글은 처리하지 않았습니다."
     }
   },
+  "relocate": {
+    "move": "이동",
+    "copy": "복사",
+    "move_title": "게시물 이동",
+    "copy_title": "게시물 복사",
+    "move_intro": "선택한 글 {{count}}개를 다른 게시판으로 옮깁니다. 답변글과 댓글, 첨부도 함께 갑니다.",
+    "copy_intro": "선택한 글 {{count}}개를 다른 게시판에 복사합니다. 답변글과 댓글, 첨부도 함께 복사됩니다.",
+    "target_label": "대상 게시판",
+    "targets_label": "대상 게시판 (최대 5개)",
+    "target_placeholder": "게시판을 선택하세요",
+    "targets_placeholder": "게시판을 선택하세요",
+    "loading": "게시판 목록을 불러오는 중입니다.",
+    "checking": "결과를 미리 확인하는 중입니다.",
+    "retry": "다시 시도",
+    "no_boards": "관리 권한이 있는 다른 게시판이 없습니다.",
+    "move_summary": "옮겨지는 글 {{count}}개",
+    "copy_summary": "복사되는 글 {{count}}개",
+    "bundle": "함께 처리: 답변글 {{replies}} · 댓글 {{comments}} · 첨부와 본문 이미지 {{attachments}}",
+    "skipped": "건너뛰는 글 {{count}}개",
+    "warnings": "알림",
+    "warning_row": "{{label}} ({{count}}개)",
+    "missing_category": "대상 게시판에 없는 분류: {{names}}",
+    "missing_category_label": "없는 분류의 처리 방법",
+    "no_category": "분류 없음",
+    "copy_notice": "복사본은 반응·스크랩·조회수가 0에서 시작합니다.",
+    "history_move": "{{board}}에서 이동됨 · {{date}} · {{name}}",
+    "history_copy": "{{board}}에서 복사됨 · {{date}} · {{name}}"
+  },
   "cell": {
     "view_member": "회원정보 보기",
     "search_member": "이 회원으로 검색"
-  }
+  },
+  "total_count": "총 {{count}}건"
 }

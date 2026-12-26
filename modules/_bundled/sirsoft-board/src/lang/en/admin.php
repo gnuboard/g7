@@ -22,4 +22,7 @@ return [
     'guest_author_fields' => [
         'set_label' => 'Board guest author fields',
     ],
+    'post_fields' => [
+        'set_label' => 'Extra Post Fields',
+    ],
 ];

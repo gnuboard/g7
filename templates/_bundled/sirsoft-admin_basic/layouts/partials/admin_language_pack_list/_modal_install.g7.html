@@ -66,7 +66,7 @@
       </div>
       <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
         <div class="flex-start gap-2">
-          <icon name="info-circle" class="text-blue-500 mt-0.5" size="sm"/>
+          <icon name="info-circle" class="text-xs text-blue-500 mt-0.5"/>
           <div>
             <p class="text-info-soft">$t:admin.language_packs.install_modal.file_requirements</p>
             <p class="mt-1 text-sm font-mono text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded inline-block">language-pack.json</p>
@@ -89,7 +89,7 @@
       </div>
       <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
         <div class="flex-start gap-2">
-          <icon name="info-circle" class="text-blue-500 mt-0.5" size="sm"/>
+          <icon name="info-circle" class="text-xs text-blue-500 mt-0.5"/>
           <div>
             <p class="text-info-soft">$t:admin.language_packs.install_modal.github_requirements</p>
             <p class="mt-1 text-sm font-mono text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded inline-block">language-pack.json</p>
@@ -129,7 +129,7 @@
       <div data-ref="language_pack_signature_url_field" class="row-stack">
         <div>
           <label class="form-label">$t:admin.package_integrity.signature_url_label</label>
-          <input type="url" placeholder="https://example.com/language-pack.zip.sig.json" value="{{_global.languagePackSignatureUrl ?? ''}}" class="{{_global.languagePackInstallErrors?.signature_url ? 'input-error' : ''}}">
+          <input type="url" placeholder="https://example.com/language-pack.sig.json" value="{{_global.languagePackSignatureUrl ?? ''}}" class="{{_global.languagePackInstallErrors?.signature_url ? 'input-error' : ''}}">
             <on type="change">
               <!-- 서명 파일 주소(선택) — 같은 요청에 `signature_url` 로 실린다. 고치면 지난 거절을 지운다. -->
               <set-state target="global" languagePackSignatureUrl="{{$event.target.value}}" :languagePackInstallError="null" :languagePackInstallErrors="null" :packageIntegrity="null" :packageIntegrityMessage="null"/>
@@ -141,7 +141,7 @@
       </div>
       <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
         <div class="flex-start gap-2">
-          <icon name="info-circle" class="text-blue-500 mt-0.5" size="sm"/>
+          <icon name="info-circle" class="text-xs text-blue-500 mt-0.5"/>
           <div>
             <p class="text-info-soft">$t:admin.language_packs.install_modal.url_requirements</p>
             <p class="mt-1 text-sm font-mono text-blue-700 dark:text-blue-400 bg-blue-100 dark:bg-blue-900/40 px-2 py-1 rounded inline-block">language-pack.json</p>

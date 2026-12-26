@@ -32,4 +32,25 @@ describe('회원 상세 — 오류 화면 전환 범위', () => {
       expect(handler.some((a) => a.handler === 'showErrorPage' && a.params?.target === 'content'), `user ${code}`).toBe(true);
     }
   });
+
+  /**
+   * 이름·이메일이 빈 값이면 번역 엔진이 자리표시자를 남기므로, 값이 있을 때만 이름이 든 안내문을 쓴다.
+   *
+   * @scenario failing_source=user
+   * @effects detail_description_never_shows_placeholders
+   */
+  it('회원 정보가 없으면 자리표시자 대신 이름 없는 안내문을 보인다', () => {
+    const found: any[] = [];
+    const walk = (node: any): void => {
+      if (!node || typeof node !== 'object') return;
+      if (typeof node.text === 'string' && node.text.startsWith('$t:admin.users.detail.page_description')) found.push(node);
+      Object.values(node).forEach(walk);
+    };
+    walk(detail);
+
+    const withInfo = found.find((n) => n.text.includes('page_description_with_info'));
+    const plain = found.find((n) => n.text === '$t:admin.users.detail.page_description');
+    expect(withInfo?.if).toBe('{{!!user?.data?.name && !!user?.data?.email}}');
+    expect(plain?.if).toBe('{{!!user?.data && !(user?.data?.name && user?.data?.email)}}');
+  });
 });

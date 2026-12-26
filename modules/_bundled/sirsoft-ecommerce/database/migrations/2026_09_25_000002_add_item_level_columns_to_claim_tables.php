@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -102,7 +103,7 @@ return new class extends Migration
                 $blueprint->index('refund_id', 'ecommerce_order_rt_opts_refund_id_index');
             }
             if (! $this->hasForeignKey($table, 'fk_rt_opt_refund_id')) {
-                $blueprint->foreign('refund_id', 'fk_rt_opt_refund_id')
+                $blueprint->foreign('refund_id', DB::getTablePrefix().'fk_rt_opt_refund_id')
                     ->references('id')->on('ecommerce_order_refunds')->nullOnDelete();
             }
         });
@@ -168,7 +169,7 @@ return new class extends Migration
                 $blueprint->index(['exchange_mode', 'collection_due_at'], 'ecommerce_order_exchanges_mode_due_index');
             }
             if (! $this->hasForeignKey($table, 'fk_ex_mode_set_by')) {
-                $blueprint->foreign('exchange_mode_set_by', 'fk_ex_mode_set_by')
+                $blueprint->foreign('exchange_mode_set_by', DB::getTablePrefix().'fk_ex_mode_set_by')
                     ->references('id')->on('users')->nullOnDelete();
             }
         });
@@ -206,32 +207,48 @@ return new class extends Migration
 
         Schema::table($table, function (Blueprint $blueprint) use ($table, $requesterForeignKey, $withdrawerForeignKey, $withRequester) {
             if ($withRequester && $requesterForeignKey !== null && ! $this->hasForeignKey($table, $requesterForeignKey)) {
-                $blueprint->foreign('requested_by_admin', $requesterForeignKey)
+                $blueprint->foreign('requested_by_admin', DB::getTablePrefix().$requesterForeignKey)
                     ->references('id')->on('users')->nullOnDelete();
             }
             if (! $this->hasForeignKey($table, $withdrawerForeignKey)) {
-                $blueprint->foreign('withdrawn_by_admin', $withdrawerForeignKey)
+                $blueprint->foreign('withdrawn_by_admin', DB::getTablePrefix().$withdrawerForeignKey)
                     ->references('id')->on('users')->nullOnDelete();
             }
         });
     }
 
     /**
-     * 지정한 이름의 외래키가 이미 존재하는지 확인합니다.
+     * 지정한 이름의 외래키가 이미 있는지 확인합니다. (접두사 없이 만든 이전 설치본의 이름도 있는 것으로 본다)
      *
      * @param  string  $table  테이블명 (프리픽스 없는 논리명)
-     * @param  string  $name  외래키 제약 이름
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
      * @return bool 존재하면 true
      */
     private function hasForeignKey(string $table, string $name): bool
     {
-        foreach (Schema::getForeignKeys($table) as $foreignKey) {
-            if (($foreignKey['name'] ?? null) === $name) {
-                return true;
+        return $this->foreignKeyName($table, $name) !== null;
+    }
+
+    /**
+     * 지정한 외래키의 실제 이름을 찾습니다. (DB 접두사를 붙인 이름 먼저, 없으면 접두사 없이 만든 이전 설치본의 이름)
+     *
+     * 외래키 이름은 테이블이 아니라 데이터베이스 전체에서 유일해야 해서, 새로 만들 때는 DB 접두사를 붙인다.
+     *
+     * @param  string  $table  테이블명 (프리픽스 없는 논리명)
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
+     * @return string|null 실제 이름 (없으면 null)
+     */
+    private function foreignKeyName(string $table, string $name): ?string
+    {
+        $names = array_column(Schema::getForeignKeys($table), 'name');
+
+        foreach ([DB::getTablePrefix().$name, $name] as $candidate) {
+            if (in_array($candidate, $names, true)) {
+                return $candidate;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -282,7 +299,7 @@ return new class extends Migration
         Schema::table($table, function (Blueprint $blueprint) use ($table, $constraints) {
             foreach ($constraints as $name => $kind) {
                 if ($kind === 'foreign' && $this->hasForeignKey($table, $name)) {
-                    $blueprint->dropForeign($name);
+                    $blueprint->dropForeign($this->foreignKeyName($table, $name));
                 }
             }
         });

@@ -35,7 +35,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -54,7 +54,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('owner')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.owner"
                             }
@@ -76,14 +76,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -124,7 +124,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -165,7 +165,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -206,7 +206,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -247,7 +247,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -379,7 +379,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -398,7 +398,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('type')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.type"
                             }
@@ -420,14 +420,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -467,7 +467,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -507,7 +507,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -547,7 +547,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -587,7 +587,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -641,7 +641,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -660,7 +660,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('status')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.status"
                             }
@@ -682,14 +682,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -729,7 +729,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -769,7 +769,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -823,7 +823,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -842,7 +842,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('lastResult')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.last_result"
                             }
@@ -864,14 +864,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -911,7 +911,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -951,7 +951,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -991,7 +991,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1031,7 +1031,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1085,7 +1085,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -1104,7 +1104,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('frequency')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.frequency"
                             }
@@ -1126,14 +1126,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1173,7 +1173,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1213,7 +1213,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1253,7 +1253,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1293,7 +1293,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1333,7 +1333,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1373,7 +1373,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1413,7 +1413,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1467,7 +1467,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -1486,7 +1486,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('dispatchMode')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.dispatch_mode"
                             }
@@ -1508,14 +1508,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1555,7 +1555,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1595,7 +1595,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1649,7 +1649,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -1668,7 +1668,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('overlap')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.without_overlapping"
                             }
@@ -1690,14 +1690,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1737,7 +1737,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1777,7 +1777,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1831,7 +1831,7 @@
                         }
                     },
                     "props": {
-                        "className": "flex flex-row gap-2 items-center"
+                        "className": "flex flex-row gap-2 items-start"
                     },
                     "children": [
                         {
@@ -1850,7 +1850,7 @@
                             ],
                             "props": {
                                 "type": "checkbox",
-                                "className": "{{_local.isEditMode ? 'checkbox mr-2' : 'hidden'}}",
+                                "className": "{{_local.isEditMode ? 'checkbox mr-2 mt-0.5' : 'hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('historyMode')}}",
                                 "aria-label": "$t:admin.schedules.filter.show_in_basic|label=$t:admin.schedules.filter.history_mode"
                             }
@@ -1872,14 +1872,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1919,7 +1919,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -1959,7 +1959,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "flex-center gap-1 cursor-pointer"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -2456,7 +2456,7 @@
                                 "name": "searchKeyword",
                                 "className": "input flex-1 min-w-[200px]",
                                 "placeholder": "$t:admin.schedules.search_input_placeholder",
-                                "value": "{{_local.filter.searchKeyword || ''}}"
+                                "value": "{{raw:_local.filter.searchKeyword || ''}}"
                             }
                         }
                     ]

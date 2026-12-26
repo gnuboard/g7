@@ -12,7 +12,7 @@
       <div class="ecommerce:border-b ecommerce:border-gray-200 ecommerce:dark:border-gray-700">
         <!-- 이름 + 별점 + 날짜 -->
         <div class="ecommerce-flex-between">
-          <span class="ecommerce-text-primary ecommerce:font-medium ecommerce:text-sm">{{_global.reviewForModal?.userName ?? ''}}</span>
+          <span class="ecommerce-text-primary ecommerce:font-medium ecommerce:text-sm">{{raw:_global.reviewForModal?.userName ?? ''}}</span>
           <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:shrink-0">
             <!-- 별점 아이콘 -->
             <div class="ecommerce-flex-center ecommerce:gap-0.5">
@@ -26,12 +26,12 @@
         <!-- 옵션 배지 (있을 때만) -->
         <div data-if="{{(_global.reviewForModal?.optionValues ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1">
           <span data-each="opt in {{_global.reviewForModal?.optionValues ?? []}}">
-            <span data-if="{{!(opt.key?.ko === '기본' &amp;&amp; opt.value?.ko === '기본')}}" class="ecommerce-text-secondary ecommerce:dark:text-gray-300 ecommerce:inline-block ecommerce:text-xs ecommerce:px-2 ecommerce:py-0.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded">{{$localized(opt.key)}}: {{$localized(opt.value)}}</span>
+            <span data-if="{{!(opt.key?.ko === '기본' &amp;&amp; opt.value?.ko === '기본')}}" class="ecommerce-text-secondary ecommerce:dark:text-gray-300 ecommerce:inline-block ecommerce:text-xs ecommerce:px-2 ecommerce:py-0.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded">{{raw:$localized(opt.key)}}: {{raw:$localized(opt.value)}}</span>
           </span>
         </div>
         <div>
           <!-- 리뷰 내용 (2줄 말줄임) -->
-          <p class="ecommerce-text-body ecommerce:line-clamp-2">{{_global.reviewForModal?.content ?? ''}}</p>
+          <p class="ecommerce-text-body ecommerce:line-clamp-2">{{raw:_global.reviewForModal?.content ?? ''}}</p>
         </div>
       </div>
       <!-- 이미지 슬라이더 영역 -->

@@ -12,9 +12,9 @@ description: |
 
 # axis 의미:
 #   stage — 리스너의 단계. hook_registration 은 훅 구독·검증 규칙, search 는 검색 실행,
-#           build_response 는 응답 조립이다.
+#           format_result 는 상품 한 건 변환, build_response 는 응답 조립이다.
 axes:
-  stage: [hook_registration, search, build_response]
+  stage: [hook_registration, search, format_result, build_response]
 
 effects:
   - product_search_listener_subscribes_expected_hooks
@@ -27,6 +27,7 @@ effects:
   - product_search_response_adds_pagination_for_products_tab
   - product_search_response_sets_products_count
   - product_search_response_keeps_rating_fields
+  - product_search_result_carries_sale_price
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/tests/Unit/Listeners/SearchProductsListenerTest.php

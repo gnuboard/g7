@@ -1,0 +1,16 @@
+feature: 요청 실패 안내 문구
+
+description: |
+  파일 올리기·순서 바꾸기·본인인증 시작 같은 요청이 끊기거나 거절되면, 영문 내부 문자열이 아니라 서버가 준
+  문구나 번역된 안내가 보인다.
+
+axes:
+  error: [network, server_message, no_body_response, thrown_message]
+
+effects:
+  - request_failure_text_is_translated
+  - untranslated_guide_falls_back_to_default_text   # 공용 안내가 번역되지 않으면 키 대신 기본 문구
+  - screens_do_not_pick_error_message_directly      # 화면 소스가 error.message 와 기본 문구를 직접 고르지 않는다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/support/__tests__/requestErrorMessage.test.ts

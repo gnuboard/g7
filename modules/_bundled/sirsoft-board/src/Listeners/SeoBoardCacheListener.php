@@ -12,7 +12,11 @@ use App\Support\GuestRoleResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Enums\PostStatus;
+use Modules\Sirsoft\Board\Models\BoardGroup;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Services\BoardGroupService;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 
@@ -35,6 +39,16 @@ use Modules\Sirsoft\Board\Support\BoardSitemapVisibility;
 class SeoBoardCacheListener implements HookListenerInterface
 {
     /**
+     * 진행 중인 일괄 작업 수 — 0 보다 크면 사이트맵 파일 다시 쓰기를 끝날 때로 미룬다
+     */
+    private static int $bulkDepth = 0;
+
+    /**
+     * 일괄 작업 중에 미룬 사이트맵 다시 쓰기가 있는지
+     */
+    private static bool $sitemapPending = false;
+
+    /**
      * 구독할 훅 목록 반환
      *
      * @return array 훅 이름 → 메서드/우선순위 매핑
@@ -42,6 +56,18 @@ class SeoBoardCacheListener implements HookListenerInterface
     public static function getSubscribedHooks(): array
     {
         return [
+            // 일괄 블라인드·복구·삭제의 시작과 끝 — 그사이 글마다 맞춘 색인을 사이트맵 파일에 한 번만 반영한다.
+            // 시작은 본인 인증 가드(15)보다 뒤에 두어, 가드가 막은 요청에서는 켜지지 않게 한다
+            'sirsoft-board.post.before_bulk_action' => [
+                'method' => 'onBulkActionStart',
+                'priority' => 100,
+                'sync' => true,
+            ],
+            'sirsoft-board.post.after_bulk_action' => [
+                'method' => 'onBulkActionEnd',
+                'priority' => 20,
+                'sync' => true,
+            ],
             'sirsoft-board.post.after_create' => [
                 'method' => 'onPostCreate',
                 'priority' => 20,
@@ -66,6 +92,22 @@ class SeoBoardCacheListener implements HookListenerInterface
             ],
             'sirsoft-board.post.after_restore' => [
                 'method' => 'onPostUpdate',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.post.after_move' => [
+                'method' => 'onPostMove',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.post.after_copy' => [
+                'method' => 'onPostCopy',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            // 사이트맵 파일은 글마다가 아니라 요청당 한 번만 다시 쓴다
+            'sirsoft-board.post.after_relocate' => [
+                'method' => 'onPostsRelocated',
                 'priority' => 20,
                 'sync' => true,
             ],
@@ -106,6 +148,37 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 게시판 그룹(1.3.3) — 그룹 이름·설명·제한·명단·순서·삭제가 바뀌면 그룹 메인과 게시판 모음의 구획이 달라진다
+            'sirsoft-board.group.after_create' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_update' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_delete' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_access_change' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.group.after_reorder' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
+            'sirsoft-board.board.after_group_change' => [
+                'method' => 'onGroupChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
             // 게시판 삭제 트랜잭션 안에서 1,000건 청크마다 발화 — 같은 트랜잭션에서 색인을 걷어내야
             // 삭제가 롤백될 때 색인도 함께 남는다. 저비용 whereIn 삭제라 동기 실행한다.
             'sirsoft-board.board.posts.before_force_delete' => [
@@ -138,6 +211,12 @@ class SeoBoardCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 글 포함 복사(1.3.3)가 끝나 복사본이 폼에서 고른 활성 상태가 되면 게시판 주소 색인을 맞춘다
+            'sirsoft-board.board.after_copy' => [
+                'method' => 'onBoardCopied',
+                'priority' => 20,
+                'sync' => true,
+            ],
         ];
     }
 
@@ -150,6 +229,41 @@ class SeoBoardCacheListener implements HookListenerInterface
     public function handle(...$args): void
     {
         // 개별 메서드에서 처리
+    }
+
+    /**
+     * 일괄 작업이 시작되면 사이트맵 파일 다시 쓰기를 작업이 끝날 때까지 모읍니다.
+     *
+     * 큐가 sync 면 사이트맵 재생성은 요청 안에서 돌고 한 번에 수 초가 걸린다 — 글마다 다시 쓰면 일괄 블라인드가
+     * 글 수만큼 길어졌다. 글마다의 색인 갱신은 그대로 하고 파일만 끝에 한 번 쓴다.
+     *
+     * @param  mixed  ...$args  훅 인자 (게시판 slug, 처리 종류, 대상 ID, 사유)
+     * @return void 반환값 없음
+     */
+    public function onBulkActionStart(...$args): void
+    {
+        self::$bulkDepth++;
+    }
+
+    /**
+     * 일괄 작업이 끝나면 모아 둔 사이트맵 다시 쓰기를 한 번 보냅니다.
+     *
+     * 끝 훅에서는 진행 수를 0 으로 되돌린다 — 시작 뒤 예외로 끝 훅이 빠진 요청이 있어도 다음 일괄 작업이 끝날 때 풀린다.
+     *
+     * @param  mixed  ...$args  훅 인자 (게시판 slug, 처리 종류, 처리한 ID, 건너뛴 항목)
+     * @return void 반환값 없음
+     */
+    public function onBulkActionEnd(...$args): void
+    {
+        self::$bulkDepth = 0;
+
+        if (! self::$sitemapPending) {
+            return;
+        }
+
+        self::$sitemapPending = false;
+
+        DB::afterCommit(fn () => GenerateSitemapJob::dispatch());
     }
 
     /**
@@ -200,6 +314,74 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
+     * 글이 옮겨지면 옛·새 주소의 SEO 캐시를 지우고 사이트맵 색인을 새 주소로 다시 씁니다.
+     *
+     * 함께 간 답변글마다 처리한다 — 색인은 글 번호를 키로 쓰므로 새 주소로 덮어쓰면 옛 주소가 사라진다.
+     *
+     * @param  mixed  ...$args  훅 인자 (옮겨진 원글, 원 게시판 slug, 대상 게시판 slug, 이동 문맥)
+     * @return void 반환값 없음
+     */
+    public function onPostMove(...$args): void
+    {
+        [$post, $sourceSlug, $targetSlug] = $args;
+        $context = $args[3] ?? [];
+
+        DB::afterCommit(function () use ($post, $sourceSlug, $targetSlug, $context) {
+            foreach ($this->relocatedPosts($post, $context['post_ids'] ?? [$post->id]) as $moved) {
+                $this->invalidateRelatedCaches([$moved, $sourceSlug]);
+                $this->invalidateRelatedCaches([$moved, $targetSlug]);
+                $this->syncPostSitemapIndex([$moved, $targetSlug], $moved->trashed(), false);
+            }
+        });
+    }
+
+    /**
+     * 글이 복사되면 대상 게시판의 SEO 캐시를 지우고 복사본을 사이트맵 색인에 넣습니다.
+     *
+     * @param  mixed  ...$args  훅 인자 (복사본 원글, 원본 원글, 원 게시판 slug, 대상 게시판 slug, 복사 문맥)
+     * @return void 반환값 없음
+     */
+    public function onPostCopy(...$args): void
+    {
+        [$newPost, , , $targetSlug] = $args;
+        $context = $args[4] ?? [];
+
+        DB::afterCommit(function () use ($newPost, $targetSlug, $context) {
+            foreach ($this->relocatedPosts($newPost, array_values($context['post_id_map'] ?? [$newPost->id])) as $copied) {
+                $this->invalidateRelatedCaches([$copied, $targetSlug]);
+                $this->syncPostSitemapIndex([$copied, $targetSlug], false, false);
+            }
+        });
+    }
+
+    /**
+     * 이동·복사 요청이 끝나면 사이트맵을 한 번 다시 씁니다.
+     *
+     * @param  mixed  ...$args  훅 인자 (원 게시판 slug, 처리 종류, 대상 게시판별 결과)
+     * @return void 반환값 없음
+     */
+    public function onPostsRelocated(...$args): void
+    {
+        $affected = array_sum(array_map(fn ($result) => (int) ($result['affected_count'] ?? 0), (array) ($args[2] ?? [])));
+
+        if ($affected > 0) {
+            GenerateSitemapJob::dispatch();
+        }
+    }
+
+    /**
+     * 함께 옮기거나 복사한 글들을 읽습니다.
+     *
+     * @param  mixed  $post  원글
+     * @param  array<int, int>  $postIds  묶음의 글 ID 목록
+     * @return iterable<Post> 글 목록
+     */
+    private function relocatedPosts(mixed $post, array $postIds): iterable
+    {
+        return app(PostRepositoryInterface::class)->getWithTrashedByIds((int) $post->board_id, $postIds);
+    }
+
+    /**
      * 댓글이 바뀌면 그 글의 검색엔진용 상세 화면 캐시를 지웁니다.
      *
      * 상세 화면 캐시에는 댓글 목록이 함께 실린다 — 지우지 않으면 블라인드·삭제한 댓글이나 고친 댓글의
@@ -220,7 +402,7 @@ class SeoBoardCacheListener implements HookListenerInterface
             }
 
             try {
-                app(SeoCacheManagerInterface::class)->invalidateByUrl(BoardScreenUrl::defaultPath(BoardScreenUrl::POST, ['slug' => $slug, 'id' => $postId]));
+                $this->invalidatePostScreen(app(SeoCacheManagerInterface::class), (string) $slug, (int) $postId);
             } catch (\Throwable $e) {
                 Log::warning('[SEO] Board post cache invalidation on comment change failed', [
                     'error' => $e->getMessage(),
@@ -253,29 +435,7 @@ class SeoBoardCacheListener implements HookListenerInterface
             }
 
             try {
-                $cache = app(SeoCacheManagerInterface::class);
-
-                // 해당 게시판 목록 페이지 (title/description 직접 노출).
-                // 봇 캐시 키는 쿼리스트링 변종(`?`, `?page=2`, `?_escaped_fragment_=` 등)을
-                // 포함해 저장되므로(SeoMiddleware::buildCacheUrl), 와일드카드로 변종까지 무효화한다.
-                // matchesPattern 이 ^...$ 정확 매칭이라 와일드카드 없이는 `/board/{slug}?` 가 누락된다.
-                $listPath = BoardScreenUrl::defaultPath(BoardScreenUrl::LIST, ['slug' => $slug]);
-                $cache->invalidateByUrl($listPath);
-                $cache->invalidateByUrl($listPath.'?*');
-
-                // 그 게시판의 글 상세 (게시판 이름을 렌더한다)
-                $cache->invalidateByUrl($listPath.'/*');
-
-                // 게시판 인덱스 페이지 (게시판명 목록 노출 가능)
-                $cache->invalidateByUrl(BoardScreenUrl::INDEX);
-                $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
-
-                // 홈 / 검색 페이지 (게시판명이 함께 노출될 수 있음)
-                $cache->invalidateByLayout('home');
-                $cache->invalidateByLayout('search/index');
-
-                // Sitemap 캐시 무효화 (게시판 lastmod 갱신 반영)
-                app(CacheInterface::class)->forget('seo.sitemap');
+                $this->invalidateBoardScreens((string) $slug);
 
                 Log::debug('[SEO] Board cache invalidated on board update', [
                     'board_slug' => $slug,
@@ -289,6 +449,39 @@ class SeoBoardCacheListener implements HookListenerInterface
 
             $this->syncBoardSitemapIndex($board);
         });
+    }
+
+    /**
+     * 한 게시판이 보이는 봇용 화면(목록·글 상세·게시판 모음·홈·검색)과 사이트맵 캐시를 비웁니다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @return void 반환값 없음
+     */
+    private function invalidateBoardScreens(string $slug): void
+    {
+        $cache = app(SeoCacheManagerInterface::class);
+
+        // 해당 게시판 목록 페이지 (title/description 직접 노출).
+        // 봇 캐시 키는 쿼리스트링 변종(`?`, `?page=2`, `?_escaped_fragment_=` 등)을
+        // 포함해 저장되므로(SeoMiddleware::buildCacheUrl), 와일드카드로 변종까지 무효화한다.
+        // matchesPattern 이 ^...$ 정확 매칭이라 와일드카드 없이는 `/board/{slug}?` 가 누락된다.
+        $listPath = BoardScreenUrl::defaultPath(BoardScreenUrl::LIST, ['slug' => $slug]);
+        $cache->invalidateByUrl($listPath);
+        $cache->invalidateByUrl($listPath.'?*');
+
+        // 그 게시판의 글 상세 (게시판 이름을 렌더한다)
+        $cache->invalidateByUrl($listPath.'/*');
+
+        // 게시판 인덱스 페이지 (게시판명 목록 노출 가능)
+        $cache->invalidateByUrl(BoardScreenUrl::INDEX);
+        $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
+
+        // 홈 / 검색 페이지 (게시판명이 함께 노출될 수 있음)
+        $cache->invalidateByLayout('home');
+        $cache->invalidateByLayout('search/index');
+
+        // Sitemap 캐시 무효화 (게시판 lastmod 갱신 반영)
+        app(CacheInterface::class)->forget('seo.sitemap');
     }
 
     /**
@@ -316,6 +509,83 @@ class SeoBoardCacheListener implements HookListenerInterface
                 ]);
             }
         });
+    }
+
+    /**
+     * 게시판 그룹이 바뀌면 그룹 메인·게시판 모음(/boards)·홈·사이트맵의 SEO 캐시를 무효화합니다 (1.3.3).
+     *
+     * 그룹 이름·설명은 그룹 메인 머리와 게시판 모음의 구획 머리에, 제한·명단은 비회원(검색엔진)에게 보이는 게시판 범위에,
+     * 순서는 구획 순서에 들어간다. 제한 그룹은 사이트맵에서 빠지므로 사이트맵도 다시 만든다.
+     *
+     * @param  mixed  ...$args  훅 인자 (그룹 또는 게시판과 변경 값 — 범위를 좁히지 않으므로 읽지 않는다)
+     * @return void 반환값 없음
+     */
+    public function onGroupChange(...$args): void
+    {
+        $deletedGroupId = ($args[0] ?? null) instanceof BoardGroup ? (int) $args[0]->id : null;
+
+        DB::afterCommit(function () use ($deletedGroupId) {
+            $this->syncGroupSitemapIndex($deletedGroupId);
+
+            try {
+                $cache = app(SeoCacheManagerInterface::class);
+
+                $cache->invalidateByUrl('/boards/group/*');
+                $cache->invalidateByUrl(BoardScreenUrl::INDEX);
+                $cache->invalidateByUrl(BoardScreenUrl::INDEX.'?*');
+                $cache->invalidateByLayout('home');
+                app(CacheInterface::class)->forget('seo.sitemap');
+
+                Log::debug('[SEO] Board cache invalidated on board group change');
+            } catch (\Throwable $e) {
+                Log::warning('[SEO] Board cache invalidation on board group change failed', [
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * 그룹 메인 주소의 사이트맵 증분 색인을 지금 그룹 상태에 맞춥니다 (1.3.3).
+     *
+     * 전체 재생성(BoardSitemapContributor)만 그룹 메인을 실으면, 그룹을 만들거나 제한을 켜고 끈 뒤
+     * 다음 전체 재생성까지 사이트맵이 옛 상태로 남는다 — 게시판·글처럼 증분 색인을 같이 맞춘다.
+     * 실리는 그룹은 기여자와 같은 기준(사용 중 + 접근 제한 없음 + 「게시판 모음」 SEO 토글 켬)이다.
+     *
+     * @param  int|null  $touchedGroupId  훅이 넘긴 그룹 id (지워진 그룹도 색인에서 걷어내려고 받는다)
+     * @return void 반환값 없음
+     */
+    private function syncGroupSitemapIndex(?int $touchedGroupId): void
+    {
+        try {
+            $groupService = app(BoardGroupService::class);
+            $indexer = app(SitemapIndexer::class);
+            $seoBoards = (bool) g7_module_settings('sirsoft-board', 'seo.seo_boards', true);
+
+            $visible = $seoBoards ? $groupService->sitemapGroups() : collect();
+            $visibleIds = $visible->map(fn (BoardGroup $group) => (int) $group->id)->all();
+
+            $allIds = $groupService->allOrdered()->map(fn (BoardGroup $group) => (int) $group->id)->all();
+            if ($touchedGroupId !== null) {
+                $allIds[] = $touchedGroupId;
+            }
+
+            $indexer->deindexResources('board_group', array_values(array_diff(array_unique($allIds), $visibleIds)));
+
+            foreach ($visible as $group) {
+                $indexer->indexResource('board_group', (int) $group->id, 'sirsoft-board', [[
+                    'url' => '/boards/group/'.$group->slug,
+                    'changefreq' => SitemapChangeFreq::Daily->value,
+                    'priority' => 0.5,
+                ]]);
+            }
+
+            GenerateSitemapJob::dispatch();
+        } catch (\Throwable $e) {
+            Log::warning('[SEO] Board group sitemap index sync failed', [
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -413,9 +683,10 @@ class SeoBoardCacheListener implements HookListenerInterface
      *
      * @param  array  $args  훅 인자 배열 (첫 번째: Post 모델, 두 번째: 게시판 slug)
      * @param  bool  $deleted  삭제 이벤트 여부
+     * @param  bool  $regenerate  사이트맵 파일을 바로 다시 쓸지 여부 (여러 글을 한꺼번에 다루면 부르는 쪽이 마지막에 한 번 쓴다)
      * @return void
      */
-    private function syncPostSitemapIndex(array $args, bool $deleted): void
+    private function syncPostSitemapIndex(array $args, bool $deleted, bool $regenerate = true): void
     {
         $post = $args[0] ?? null;
         $slug = $args[1] ?? null;
@@ -449,7 +720,11 @@ class SeoBoardCacheListener implements HookListenerInterface
                 $indexer->deindexResource('board_post', $post->id);
             }
 
-            GenerateSitemapJob::dispatch();
+            if ($regenerate && self::$bulkDepth > 0) {
+                self::$sitemapPending = true;
+            } elseif ($regenerate) {
+                GenerateSitemapJob::dispatch();
+            }
         } catch (\Throwable $e) {
             Log::warning('[SEO] Board post sitemap index sync failed', [
                 'error' => $e->getMessage(),
@@ -459,9 +734,9 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 사이트맵 색인을 다시 평가합니다.
+     * 역할 권한이 바뀌면 게시판 읽기 권한이 달라진 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 다시 평가합니다.
      *
-     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read` 가
+     * 사이트맵 판정은 비회원 기준이므로(S13) 비회원 역할의 `sirsoft-board.*.posts.read`·`posts.list`(1.3.3) 가
      * 붙거나 떨어진 게시판만 다시 본다 — 역할 이름 변경 같은 무관한 수정에 전수 재평가를 걸지 않는다.
      * 여기서는 게시판 행 하나만 맞추고(저비용·동기), 그 게시판 글의 대량 재색인은
      * {@see SeoBoardRegenerateListener::onRolePermissionsSynced()}(큐)가 맡는다 — 게시판
@@ -484,7 +759,8 @@ class SeoBoardCacheListener implements HookListenerInterface
         $slugs = [];
 
         foreach ($changed as $identifier) {
-            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.read$/', (string) $identifier, $matches) === 1) {
+            // 게시판 주소는 목록 보기(posts.list), 글 주소는 글 읽기(posts.read)로 판정한다(1.3.3) — 둘 다 다시 본다(결함 ⑫)
+            if (preg_match('/^sirsoft-board\.([^.]+)\.posts\.(?:read|list)$/', (string) $identifier, $matches) === 1) {
                 $slugs[$matches[1]] = true;
             }
         }
@@ -507,6 +783,8 @@ class SeoBoardCacheListener implements HookListenerInterface
                         continue;
                     }
 
+                    // 봇용 화면은 비회원 권한으로 그린다 — 권한이 바뀌면 이미 만들어 둔 화면도 비워야 옛 본문이 남지 않는다
+                    $this->invalidateBoardScreens((string) $slug);
                     $this->syncBoardSitemapIndex($board);
                 }
             } catch (\Throwable $e) {
@@ -518,7 +796,21 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
-     * 게시판 쪽에서 글 읽기 권한의 역할이 바뀌었을 때 그 게시판 주소의 사이트맵 색인을 맞춥니다.
+     * 게시판 복사(1.3.3)가 끝나면 복사본 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
+     *
+     * 훅은 복사가 끝난 뒤에 난다. 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
+     *
+     * @param  mixed  ...$args  훅 인자 (원본 게시판, 복사본 게시판, 복사 범위, 복사한 수)
+     * @return void 반환값 없음
+     */
+    public function onBoardCopied(...$args): void
+    {
+        // 인자: 원본 게시판, 복사본 게시판, 복사 범위, 복사한 수 — 복사본의 게시판 주소 색인을 맞춘다(설정만 복사도 같다)
+        $this->onBoardReadRolesChanged($args[1] ?? null);
+    }
+
+    /**
+     * 게시판 쪽에서 글 읽기·목록 권한의 역할이 바뀌었을 때 그 게시판의 봇용 화면 캐시를 비우고 사이트맵 색인을 맞춥니다.
      *
      * 훅은 저장이 확정된 뒤에 난다(권한 서비스가 커밋 뒤에 낸다). 판정은 비회원 고정이다({@see BoardSitemapVisibility}).
      *
@@ -540,6 +832,7 @@ class SeoBoardCacheListener implements HookListenerInterface
             $current = app(BoardRepositoryInterface::class)->findBySlug((string) $board->slug);
 
             if ($current !== null) {
+                $this->invalidateBoardScreens((string) $current->slug);
                 $this->syncBoardSitemapIndex($current);
             }
         } catch (\Throwable $e) {
@@ -570,8 +863,8 @@ class SeoBoardCacheListener implements HookListenerInterface
 
             $visible = (bool) ($board->is_active ?? false)
                 && (bool) g7_module_settings('sirsoft-board', 'seo.seo_board', true)
-                // 비회원이 읽을 수 없는 게시판은 사이트맵에 싣지 않는다.
-                && BoardSitemapVisibility::readableByGuest((string) $board->slug);
+                // 비회원이 목록을 볼 수 없는 게시판은 사이트맵에 싣지 않는다(게시판 주소는 목록 판정 — 1.3.3).
+                && BoardSitemapVisibility::listableByGuest((string) $board->slug);
 
             if ($visible) {
                 $indexer->indexResource('board', $board->id, 'sirsoft-board', [[
@@ -611,6 +904,24 @@ class SeoBoardCacheListener implements HookListenerInterface
     }
 
     /**
+     * 글 보기의 봇 화면을 지웁니다 — 목록의 쪽 번호가 붙은 주소(`?page=2`)까지.
+     *
+     * 목록의 글 링크는 지금 쿼리를 이어 붙이므로 같은 글이 여러 주소로 저장된다. 정확한 주소만 지우면 지우거나 옮긴 글의
+     * 옛 본문이 그 주소로 계속 나간다.
+     *
+     * @param  SeoCacheManagerInterface  $cache  봇 화면 캐시
+     * @param  string  $slug  게시판 슬러그
+     * @param  int  $postId  게시글 ID
+     * @return void 반환값 없음
+     */
+    private function invalidatePostScreen(SeoCacheManagerInterface $cache, string $slug, int $postId): void
+    {
+        $path = BoardScreenUrl::defaultPath(BoardScreenUrl::POST, ['slug' => $slug, 'id' => $postId]);
+        $cache->invalidateByUrl($path);
+        $cache->invalidateByUrl($path.'?*');
+    }
+
+    /**
      * 게시글 변경과 관련된 SEO 캐시를 무효화합니다.
      *
      * 해당 게시판의 캐시만 선별 무효화합니다 (다른 게시판 캐시는 유지).
@@ -626,9 +937,9 @@ class SeoBoardCacheListener implements HookListenerInterface
         try {
             $cache = app(SeoCacheManagerInterface::class);
 
-            // 해당 게시글 상세 페이지 캐시 무효화 (정확한 URL)
+            // 해당 게시글 상세 페이지 캐시 무효화
             if ($post && isset($post->id) && $slug) {
-                $cache->invalidateByUrl(BoardScreenUrl::defaultPath(BoardScreenUrl::POST, ['slug' => $slug, 'id' => $post->id]));
+                $this->invalidatePostScreen($cache, (string) $slug, (int) $post->id);
             }
 
             // 해당 게시판의 목록 페이지만 무효화 (다른 게시판은 유지) — 쪽 변종(`?page=2`)까지

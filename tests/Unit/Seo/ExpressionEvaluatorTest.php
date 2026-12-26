@@ -4688,7 +4688,10 @@ class ExpressionEvaluatorTest extends TestCase
     }
 
     /**
-     * 나눗셈 소수점 결과가 올바르게 반환됩니다.
+     * 나눗셈 소수점 결과가 브라우저와 같은 글자로 반환됩니다.
+     *
+     * 수의 글자 표기는 자바스크립트와 같은 가장 짧은 왕복 표기다 — 종전 기대값 `(string) (10 / 3)` 은 PHP 정밀도 14 자리
+     * (`3.3333333333333`)였고 브라우저는 `3.3333333333333335` 를 그린다(7.2.3, 공개 #168).
      *
      * @scenario entry_point=evaluate, expression_form=single_binding
      *
@@ -4702,8 +4705,7 @@ class ExpressionEvaluatorTest extends TestCase
 
         $result = $this->evaluator->evaluate('{{total / 3}}', $context);
 
-        // PHP float 나눗셈 결과
-        $this->assertSame((string) (10 / 3), $result);
+        $this->assertSame('3.3333333333333335', $result);
     }
 
     /**
@@ -4778,7 +4780,10 @@ class ExpressionEvaluatorTest extends TestCase
     }
 
     /**
-     * 소수점 곱셈이 올바르게 동작합니다.
+     * 소수점 곱셈이 브라우저와 같은 글자로 반환됩니다.
+     *
+     * `100 * 1.1` 은 자바스크립트에서 `110.00000000000001` 이다 — 종전 기대값 `'110'` 은 PHP 정밀도 14 자리가 끝자리를
+     * 잘라낸 결과였다(7.2.3, 공개 #168).
      *
      * @scenario entry_point=evaluate, expression_form=single_binding
      *
@@ -4791,7 +4796,7 @@ class ExpressionEvaluatorTest extends TestCase
         $context = ['price' => 100];
 
         $result = $this->evaluator->evaluate('{{price * 1.1}}', $context);
-        $this->assertSame('110', $result);
+        $this->assertSame('110.00000000000001', $result);
     }
 
     // =========================================================================
@@ -5210,5 +5215,181 @@ class ExpressionEvaluatorTest extends TestCase
         $this->assertSame(['a', 'b'], $this->evaluator->evaluateRaw('{{product.tags}}', $context));
         $this->assertSame(0, $this->evaluator->evaluateRaw('{{product.stock}}', $context));
         $this->assertSame('상품', $this->evaluator->evaluateRaw('{{product.name}}', $context));
+    }
+
+    // =========================================================================
+    // 공개 #168 — 봇 화면 식 평가기를 브라우저와 같은 결과로 (7.2.3)
+    // =========================================================================
+
+    /**
+     * 제보 재현: 괄호로 묶은 식 뒤의 `.length` 가 값 경로에서 개수를 돌려줍니다 (제보의 9개 식 × 두 경로).
+     *
+     * 종전에는 값 경로(`evaluateRaw`)가 「괄호 묶음 + 멤버 접근」을 몰라 null 을 돌려줬다 — `computed`·`$all_props`
+     * 처럼 값 경로를 쓰는 자리에서 브라우저에는 숫자가 나오는데 봇 화면은 비었다.
+     *
+     * @scenario entry_point=evaluate_raw, expression_form=single_binding
+     *
+     * @effects postfix_chain_resolves_in_value_path
+     *
+     * @return void 없음
+     */
+    public function test_raw_parenthesized_length_returns_count(): void
+    {
+        $context = ['items' => ['a', 'b', 'c'], 'name' => 'hello'];
+        $cases = [
+            'items.length' => [3, '3'],
+            '(items).length' => [3, '3'],
+            '(items ?? []).length' => [3, '3'],
+            "(name ?? '').length" => [5, '5'],
+            '(items ?? []).length > 0' => [true, 'true'],
+            "(items ?? []).length > 0 ? '있음' : '없음'" => ['있음', '있음'],
+            'String(items)' => ['a,b,c', 'a,b,c'],
+            'String(name)' => ['hello', 'hello'],
+            "items.join(',')" => ['a,b,c', 'a,b,c'],
+        ];
+
+        foreach ($cases as $expr => [$raw, $text]) {
+            $this->assertSame($raw, $this->evaluator->evaluateRaw('{{'.$expr.'}}', $context), "값 경로: {$expr}");
+            $this->assertSame($text, $this->evaluator->evaluate('{{'.$expr.'}}', $context), "문자열 경로: {$expr}");
+        }
+    }
+
+    /**
+     * 제보 재현: `String(배열)` 이 예외 없이 자바스크립트처럼 쉼표로 이은 글자가 됩니다.
+     *
+     * 종전에는 PHP `(string)` 캐스팅이 `Array to string conversion` 예외를 냈다. 객체는 `[object Object]`,
+     * 참거짓은 `true`/`false`(종전 `1`/빈 글자), 값이 null 인 키는 `null`, 없는 키는 `undefined` 다.
+     *
+     * @scenario entry_point=evaluate, expression_form=single_binding
+     *
+     * @effects js_coercion_matches_browser
+     *
+     * @return void 없음
+     */
+    public function test_global_string_joins_array_like_js(): void
+    {
+        $context = ['items' => ['a', 'b', 'c'], 'empty' => [], 'obj' => ['k' => 'v'], 'flag' => true, 'off' => false, 'nul' => null];
+
+        $this->assertSame('a,b,c', $this->evaluator->evaluate('{{String(items)}}', $context));
+        $this->assertSame('', $this->evaluator->evaluate('{{String(empty)}}', $context));
+        $this->assertSame('[object Object]', $this->evaluator->evaluate('{{String(obj)}}', $context));
+        $this->assertSame('true', $this->evaluator->evaluate('{{String(flag)}}', $context));
+        $this->assertSame('false', $this->evaluator->evaluate('{{String(off)}}', $context));
+        $this->assertSame('null', $this->evaluator->evaluate('{{String(nul)}}', $context));
+        $this->assertSame('undefined', $this->evaluator->evaluate('{{String(missing)}}', $context));
+    }
+
+    /**
+     * 괄호·배열 리터럴 뒤 접근 사슬(`.이름`·`?.이름`·`[n]`·`?.[n]`)과 그 결합이 값 경로에서 풀립니다.
+     *
+     * @scenario entry_point=evaluate_raw, expression_form=single_binding
+     *
+     * @effects postfix_chain_resolves_in_value_path
+     *
+     * @return void 없음
+     */
+    public function test_raw_postfix_chain_variants_resolve(): void
+    {
+        $context = ['nested' => [['x' => 1], ['x' => 2]], 'obj' => ['list' => [1, 2], 'k' => 'v'], 'boards' => ['data' => [['name' => 'Free']]]];
+
+        $this->assertSame(1, $this->evaluator->evaluateRaw('{{(nested ?? [])[0].x}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{(nested ?? [])[1]?.x}}', $context));
+        $this->assertNull($this->evaluator->evaluateRaw('{{(nested ?? [])[9]?.x}}', $context));
+        $this->assertSame('v', $this->evaluator->evaluateRaw('{{(obj ?? {}).k}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{[1,2].length}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{[1,2][1]}}', $context));
+        $this->assertSame('Free', $this->evaluator->evaluateRaw('{{boards?.data?.[0]?.name}}', $context));
+        $this->assertSame(3, $this->evaluator->evaluateRaw('{{(obj.list ?? []).length + 1}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{(obj.list ?? []).length ?? 0}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{(obj.list ?? []).length || 0}}', $context));
+        // 편집기 「자동 계산 → n번째 항목」이 만드는 식 꼴
+        $this->assertSame('Free', $this->evaluator->evaluateRaw('{{(boards.data ?? [])[0]?.name}}', $context));
+    }
+
+    /**
+     * 글자의 `.length` 는 브라우저처럼 UTF-16 단위로 셉니다 (이모지 하나는 2).
+     *
+     * @scenario entry_point=evaluate_raw, expression_form=single_binding
+     *
+     * @effects length_virtual_property_counts_arrays_and_strings
+     *
+     * @return void 없음
+     */
+    public function test_string_length_counts_utf16_units(): void
+    {
+        $context = ['emoji' => '😀', 'korean' => '한글'];
+
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{emoji.length}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{korean.length}}', $context));
+    }
+
+    /**
+     * 참거짓 판정이 브라우저와 같습니다 — 글자 `'0'`·`'false'`·`'null'` 은 참, 빈 글자·0·null 은 거짓.
+     *
+     * 종전에는 문자열 경로의 삼항·`||`·`&&`·`!` 와 콜백이 이 글자들을 거짓으로 봐 `?open=false` 같은 주소 값에서
+     * 브라우저와 반대 가지가 나갔다.
+     *
+     * @scenario entry_point=evaluate, expression_form=single_binding
+     *
+     * @effects truthiness_matches_browser
+     *
+     * @return void 없음
+     */
+    public function test_truthiness_matches_browser_for_string_zero_and_false(): void
+    {
+        $context = ['s0' => '0', 'sf' => 'false', 'blank' => '', 'zero' => 0];
+
+        $this->assertSame('A', $this->evaluator->evaluate("{{s0 ? 'A' : 'B'}}", $context));
+        $this->assertSame('A', $this->evaluator->evaluate("{{sf ? 'A' : 'B'}}", $context));
+        $this->assertSame('A', $this->evaluator->evaluate("{{'null' ? 'A' : 'B'}}", $context));
+        $this->assertSame('B', $this->evaluator->evaluate("{{blank ? 'A' : 'B'}}", $context));
+        $this->assertSame('0', $this->evaluator->evaluate("{{s0 || 'x'}}", $context));
+        $this->assertSame('x', $this->evaluator->evaluate("{{sf && 'x'}}", $context));
+        $this->assertSame('false', $this->evaluator->evaluate('{{!s0}}', $context));
+        $this->assertSame('true', $this->evaluator->evaluate('{{!zero}}', $context));
+        $this->assertSame(2, $this->evaluator->evaluateRaw('{{[s0, sf, blank, zero].filter(v => v).length}}', $context));
+        $this->assertSame('A', $this->evaluator->evaluateRaw("{{sf ? 'A' : 'B'}}", $context));
+    }
+
+    /**
+     * 메서드 계산이 브라우저와 같습니다 — toLocaleString·Math.round·엄격 includes·substring·split·padStart·charCodeAt.
+     *
+     * @scenario entry_point=evaluate_raw, expression_form=single_binding
+     *
+     * @effects method_semantics_match_browser
+     *
+     * @return void 없음
+     */
+    public function test_method_semantics_match_browser(): void
+    {
+        $context = ['big' => 1234.5, 'neg' => -2.5, 'five' => ['5'], 'name' => 'hello'];
+
+        $this->assertSame('1,234.5', $this->evaluator->evaluateRaw('{{big.toLocaleString()}}', $context));
+        $this->assertSame('1.235', $this->evaluator->evaluateRaw('{{(1.23456).toLocaleString()}}', $context));
+        $this->assertSame(-2, $this->evaluator->evaluateRaw('{{Math.round(neg)}}', $context));
+        $this->assertFalse($this->evaluator->evaluateRaw('{{five.includes(5)}}', $context));
+        $this->assertSame(-1, $this->evaluator->evaluateRaw('{{five.indexOf(5)}}', $context));
+        $this->assertSame('el', $this->evaluator->evaluateRaw('{{name.substring(3, 1)}}', $context));
+        $this->assertSame(['h', 'e', 'l', 'l', 'o'], $this->evaluator->evaluateRaw("{{name.split('')}}", $context));
+        $this->assertSame(['hello'], $this->evaluator->evaluateRaw('{{name.split()}}', $context));
+        $this->assertSame('hello', $this->evaluator->evaluateRaw("{{name.padStart(7, '')}}", $context));
+        $this->assertNan($this->evaluator->evaluateRaw('{{name.charCodeAt(99)}}', $context));
+    }
+
+    /**
+     * 식 하나의 계산 오류는 그 바인딩에만 갇힙니다 — 앞뒤 글자와 다른 바인딩은 그대로 나갑니다.
+     *
+     * @scenario entry_point=evaluate, expression_form=embedded_binding
+     *
+     * @effects evaluation_error_is_contained_per_binding
+     *
+     * @return void 없음
+     */
+    public function test_evaluation_error_is_contained_to_its_binding(): void
+    {
+        $context = ['name' => 'hello'];
+
+        $this->assertSame('앞뒤 hello', $this->evaluator->evaluate("앞{{'a'.repeat(-1)}}뒤 {{name}}", $context));
+        $this->assertNull($this->evaluator->evaluateRaw("{{'a'.repeat(-1)}}", $context));
     }
 }

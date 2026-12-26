@@ -722,6 +722,8 @@ it('개별 검증 경고 확인', async () => {
 
 ### 명령어
 
+Linux·macOS 에서는 `powershell -Command "…"` 의 따옴표 안 명령만 그대로 실행합니다([OS별 테스트 실행 규칙](../testing-guide.md#os별-테스트-실행-규칙)).
+
 ```powershell
 # 레이아웃 테스트만 실행
 powershell -Command "npm run test:run -- layouts/example.test"

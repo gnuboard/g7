@@ -1,0 +1,45 @@
+<!-- 타임세일 폼 — 기본 정보 카드. 이름(다국어, 필수)·설명·배지 문구(다국어, 20자)·기간(시작~끝, 둘 다 필수)·노출.
+  칸은 폼(`data-key="form"`) 자동 바인딩으로 `_local.form` 에 담긴다. 상태(예정·진행·종료)는 저장하지 않고 기간으로 정해진다.
+  배지 문구를 비우면 사용자 화면은 기본 「타임세일」 배지를 쓴다. -->
+<partial description="Time Sale Form - Basic Info">
+  <div data-ref="time_sale_basic_info_card" class="ecommerce-admin-card">
+    <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.time_sale.form.section.basic_info</h2>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="1024-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div data-ref="time_sale_field_name">
+        <label class="ecommerce-form-label">
+          <span>$t:sirsoft-ecommerce.admin.time_sale.form.field.name</span>
+          <span class="ecommerce-text-required">*</span>
+        </label>
+        <multilingual-input data-type="composite" name="name" ariaLabel="$t:sirsoft-ecommerce.admin.time_sale.form.field.name" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.placeholder.name" :maxLength="100" :required="true" layout="tabs" disabled="{{_computed.isReadOnly}}" error="{{_local.errors?.name?.[0] ?? ''}}"/>
+      </div>
+      <div data-ref="time_sale_field_badge_text">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.badge_text</label>
+        <multilingual-input data-type="composite" name="badge_text" ariaLabel="$t:sirsoft-ecommerce.admin.time_sale.form.field.badge_text" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.placeholder.badge_text" :maxLength="20" layout="tabs" disabled="{{_computed.isReadOnly}}" error="{{_local.errors?.badge_text?.[0] ?? ''}}"/>
+        <span class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.badge_text</span>
+      </div>
+      <div data-ref="time_sale_field_description">
+        <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.description</label>
+        <multilingual-input data-type="composite" name="description" ariaLabel="$t:sirsoft-ecommerce.admin.time_sale.form.field.description" placeholder="$t:sirsoft-ecommerce.admin.time_sale.form.placeholder.description" :maxLength="500" layout="tabs" disabled="{{_computed.isReadOnly}}" error="{{_local.errors?.description?.[0] ?? ''}}"/>
+      </div>
+      <div data-ref="time_sale_field_period">
+        <label class="ecommerce-form-label">
+          <span>$t:sirsoft-ecommerce.admin.time_sale.form.field.period</span>
+          <span class="ecommerce-text-required">*</span>
+        </label>
+        <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+          <responsive on="640-" class="ecommerce:flex ecommerce:flex-row ecommerce:items-center ecommerce:gap-2"/>
+          <input type="datetime-local" name="starts_at" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.field.starts_at" class="{{_local.errors?.starts_at ? 'ecommerce-input ecommerce-input-error ecommerce:flex-1' : 'ecommerce-input ecommerce:flex-1'}}" disabled="{{_computed.isReadOnly}}"/>
+          <span class="ecommerce-text-muted">~</span>
+          <input type="datetime-local" name="ends_at" aria-label="$t:sirsoft-ecommerce.admin.time_sale.form.field.ends_at" class="{{_local.errors?.ends_at ? 'ecommerce-input ecommerce-input-error ecommerce:flex-1' : 'ecommerce-input ecommerce:flex-1'}}" disabled="{{_computed.isReadOnly}}"/>
+        </div>
+        <span data-if="{{_local.errors?.ends_at || _local.errors?.starts_at}}" class="ecommerce-form-error-xs">{{_local.errors?.ends_at?.[0] ?? _local.errors?.starts_at?.[0] ?? ''}}</span>
+        <span data-if="{{!_local.errors?.ends_at &amp;&amp; !_local.errors?.starts_at}}" class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.time_sale.form.hint.period</span>
+      </div>
+      <div data-ref="time_sale_field_visible">
+        <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.time_sale.form.field.is_visible</span>
+        <toggle data-type="composite" name="is_visible" ariaLabel="$t:sirsoft-ecommerce.admin.time_sale.form.field.is_visible" label="$t:sirsoft-ecommerce.admin.time_sale.form.hint.is_visible" disabled="{{_computed.isReadOnly}}"/>
+      </div>
+    </div>
+  </div>
+</partial>

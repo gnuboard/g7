@@ -106,6 +106,13 @@ class CategoryServiceTest extends ModuleTestCase
             ->once()
             ->andReturn(0);
 
+        // 담당 회원 연결은 분류 행보다 먼저 지운다 (DB CASCADE 에 기대지 않는다)
+        $this->mockRepository
+            ->shouldReceive('detachManagers')
+            ->with(1)
+            ->once()
+            ->andReturn(0);
+
         $this->mockRepository
             ->shouldReceive('delete')
             ->with(1)

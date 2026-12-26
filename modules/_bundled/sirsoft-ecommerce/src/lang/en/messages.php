@@ -19,6 +19,34 @@ return [
     // 입금 전 취소 주문의 가상계좌를 PG 에서 닫을 때 보내는 취소 사유 (P-D1)
     'vbank_close_reason' => 'Order cancelled before deposit',
 
+    'exhibitions' => [
+        'fetched' => 'Exhibitions retrieved.',
+        'fetch_failed' => 'Failed to retrieve exhibitions.',
+        'not_found' => 'Exhibition not found.',
+        'created' => 'Exhibition has been created.',
+        'updated' => 'Exhibition has been updated.',
+        'deleted' => 'Exhibition has been deleted.',
+        'create_failed' => 'Failed to create the exhibition.',
+        'update_failed' => 'Failed to update the exhibition.',
+        'delete_failed' => 'Failed to delete the exhibition.',
+        'styles_dropped' => 'Style rules removed by the content policy: :count.',
+        'image_uploaded' => 'Image uploaded.',
+        'image_upload_failed' => 'Failed to upload the image.',
+        'image_deleted' => 'Image deleted.',
+        'image_not_found' => 'Image not found.',
+        'bulk_visibility_updated' => 'Visibility changed for :count exhibition.|Visibility changed for :count exhibitions.',
+        'bulk_visibility_failed' => 'Failed to change exhibition visibility.',
+        'bulk_deleted' => ':count exhibition deleted.|:count exhibitions deleted.',
+        'bulk_delete_failed' => 'Failed to delete the exhibitions.',
+    ],
+    'exhibition_categories' => [
+        'fetched' => 'Exhibition categories retrieved.',
+        'not_found' => 'Exhibition category not found.',
+        'created' => 'Exhibition category added.',
+        'updated' => 'Exhibition category updated.',
+        'deleted' => 'Exhibition category deleted.',
+        'reordered' => 'Exhibition category order saved.',
+    ],
     'categories' => [
         'list_retrieved' => 'Category list retrieved successfully.',
         'retrieved' => 'Category information retrieved successfully.',
@@ -31,6 +59,9 @@ return [
         'fetch_failed' => 'Failed to retrieve the category list.',
         'status_changed' => 'Category status has been changed.',
         'order_updated' => 'Category order has been changed.',
+        'product_order_fetched' => 'Category product order retrieved.',
+        'product_order_saved' => 'Category product order saved.',
+        'product_order_failed' => 'Failed to save the category product order.',
     ],
     'settings' => [
         'promotion' => [
@@ -46,6 +77,8 @@ return [
         'update_error' => 'An error occurred while updating settings.',
         'cache_clear_success' => 'Settings cache has been cleared.',
         'cache_clear_error' => 'An error occurred while clearing the settings cache.',
+        'inquiry_board_ready' => 'The inquiry board has been connected.',
+        'inquiry_board_failed' => 'The board could not be created. Please create it in Board Management and then select it.',
     ],
     'payment' => [
         'provider_not_found' => 'Payment method not found.',
@@ -55,6 +88,7 @@ return [
         'not_found' => 'Product not found.',
         'created' => 'Product has been created.',
         'updated' => 'Product has been updated.',
+        'saved_mutual_skipped' => 'Saved. :count mutual link could not be added on the other product because its related products are already full.|Saved. :count mutual links could not be added on the other product because its related products are already full.',
         'deleted' => 'Product has been deleted.',
         'fetch_success' => 'Product information retrieved successfully.',
         'fetch_failed' => 'Failed to retrieve product information.',
@@ -67,6 +101,9 @@ return [
         'bulk_updated' => ':count product has been updated.|:count products have been updated.',
         'bulk_price_updated' => 'The price of :count product has been updated.|Prices of :count products have been updated.',
         'bulk_stock_updated' => 'Stock of :count product has been updated.|Stock of :count products has been updated.',
+        'bulk_labels_attached' => 'Labels attached. Attached :attached · period changed :updated',
+        'bulk_labels_detached' => 'Labels detached. Detached :detached',
+        'bulk_labels_failed' => 'Failed to bulk change labels.',
         'bulk_price_update_failed' => 'Failed to update product prices.',
         'bulk_stock_update_failed' => 'Failed to update product stock.',
         'stock_requires_option_edit' => "The stock of ':name' cannot be changed directly because it has several active options. Change the option stock instead.",
@@ -175,7 +212,10 @@ return [
         'has_issues' => '(:count issues)',
 
         // Formatting (for Coupon model accessors)
+        'benefit_fixed_per_item_format' => ':amount off per item',
+        'benefit_fixed_per_item_with_max_format' => ':amount off per item (up to :max)',
         'benefit_fixed_format' => ':amount off',
+        'benefit_fixed_with_max_format' => ':amount off (up to :max)',
         'benefit_rate_format' => ':rate% off',
         'benefit_rate_with_max_format' => ':rate% off (max :max)',
         'valid_days_format' => ':days day from issue date|:days days from issue date',
@@ -210,6 +250,8 @@ return [
         'option_status_change_failed' => 'Failed to change option status.',
         'shipping_address_updated' => 'Shipping address has been updated.',
         'cannot_modify_address' => 'Shipping address can only be changed before shipping.',
+        'extra_fields_updated' => 'Order form fields have been updated.',
+        'cannot_modify_extra_fields' => 'Order form fields can only be changed before shipping.',
         'logs_fetch_success' => 'Order process logs retrieved successfully.',
         'logs_fetch_failed' => 'Failed to retrieve order process logs.',
         'log_status_changed' => 'Order status changed: :old → :new',
@@ -260,6 +302,7 @@ return [
         'status_changed' => 'Label status has been changed.',
         'update_failed' => 'Failed to update label.',
         'delete_failed' => 'Failed to delete label.',
+        'reorder_success' => 'Label order has been saved.',
     ],
 
     // Currency units (for price formatting)
@@ -392,6 +435,7 @@ return [
         'already_downloaded' => 'Coupon already downloaded.',
         'download_limit_exceeded' => 'Download limit exceeded.',
         'not_downloadable' => 'This coupon is not available for download.',
+        'grade_not_eligible' => 'This coupon is only available to certain member grades.',
         'quantity_exhausted' => 'Coupon quantity exhausted.',
         'issue_period_expired' => 'Coupon issue period has ended.',
         'validity_not_configured' => 'This coupon cannot be issued because its validity period is not configured. Please contact the administrator.',
@@ -404,6 +448,7 @@ return [
         'already_used' => 'This coupon has already been used.',
         'not_found' => 'Coupon not found.',
         'per_user_limit_exceeded' => 'You have exceeded the usage limit for this coupon.',
+        'duplicate_issue' => 'The same coupon can only be used once per order.',
     ],
 
     // User Mileage Messages (마이페이지/체크아웃용)
@@ -413,6 +458,8 @@ return [
                 'purchase' => 'Purchase reward',
                 'admin' => 'Granted by administrator',
                 'signup' => 'Signup reward',
+                'personal_payment' => 'Personal payment',
+                'grade' => 'Membership grade reward',
             ],
             'restore_reason' => [
                 'cancel' => 'Order cancellation',
@@ -420,6 +467,7 @@ return [
                 'refund_credit' => 'Refund paid as mileage',
                 'failed_payment' => 'Failed payment',
                 'claim_payment' => 'Additional payment refund',
+                'personal_payment' => 'Personal payment refund',
             ],
         ],
         'balance_fetched' => 'Mileage balance retrieved successfully.',
@@ -600,6 +648,7 @@ return [
         'cancellable_retrieved' => 'The cancellable amount has been calculated.',
         'refund_executed' => 'The refund has been executed.',
         'refund_execute_failed' => 'Failed to execute the refund.',
+        'claim_payment_refund_result_resolved' => 'The additional payment refund result has been resolved.',
         'side_effect_failed' => 'The change was rolled back because restoring coupons, stock, or mileage failed.',
         'completion_preview_retrieved' => 'The completion summary has been calculated.',
         'refund_request_created' => 'The refund request has been created.',
@@ -1426,6 +1475,9 @@ return [
     ],
 
     'product_inquiry' => [
+        // 게시판의 글 이동 창이 건너뛴 사유로 보인다
+        'relocate_blocked' => 'A post linked to a product inquiry cannot be moved to another board.',
+        'group_restriction_blocked' => 'The product inquiry board cannot be placed in an access-restricted group. The inquiry list on product pages does not go through the board access list.',
         'admin_list_retrieved' => 'Product inquiries retrieved.',
         'admin_deleted' => 'Product inquiry deleted.',
         'admin_bulk_deleted' => ':count inquiry deleted.|:count inquiries deleted.',
@@ -1439,6 +1491,8 @@ return [
             'orderer' => 'Orderer',
             'status' => 'Order status',
             'closed_at' => 'Closed on',
+            'personal_payment_number' => 'Personal payment no.',
+            'recipient' => 'Recipient',
         ],
         'notice_section' => [
             'title' => 'Order information',
@@ -1446,6 +1500,7 @@ return [
             'after_anonymize' => 'For orders closed by purchase confirmation or cancellation, the orderer and recipient information is anonymized :years year after closing.|For orders closed by purchase confirmation or cancellation, the orderer and recipient information is anonymized :years years after closing.',
             'after_delete' => 'Orders closed by purchase confirmation or cancellation are deleted together with their records :years year after closing.|Orders closed by purchase confirmation or cancellation are deleted together with their records :years years after closing.',
         ],
+        'personal_payment_handler_label' => 'Closed personal payments (ecommerce)',
     ],
 
     // Dashboard
@@ -1454,7 +1509,8 @@ return [
     ],
     // Relation names for the "related user" recipient rule — shown on the notification settings screen instead of keys.
     'notification_relations' => [
-        'author' => 'Inquiry author',
+        'author' => 'Author (inquiry/review)',
+        'seller' => 'Seller',
     ],
     // Notification template editor "Available variables" descriptions — common: default per variable key, by_type: variables whose meaning differs for that notification. Missing keys fall back to the declared string.
     'notification_variables' => [
@@ -1463,6 +1519,8 @@ return [
             'app_name' => 'Site name',
             'order_number' => 'Order number',
             'total_amount' => 'Payment amount',
+            'sale_discount_amount' => 'Sale discount amount (time sale, exhibition and member grade discounts combined; empty if none)',
+            'sale_discount_note' => 'Sale discount note placed right after the payment amount (empty if there is no discount)',
             'order_url' => 'Order details URL',
             'site_url' => 'Site URL',
             'shipping_recipient_name' => 'Shipping recipient name',
@@ -1518,8 +1576,40 @@ return [
             'unreturned_item_lines' => 'Items not yet collected (one per line)',
             'subject' => 'Subject entered by the administrator',
             'message' => 'Body entered by the administrator (line breaks preserved)',
+            'desired_delivery_date' => 'Preferred delivery date (empty if not chosen)',
+            'confirm_source' => 'Who confirmed the purchase (customer, automatic or administrator)',
+            'items_summary' => 'Item summary (up to 3 items plus the number of others)',
+            'confirm_date' => 'Scheduled automatic purchase confirmation date',
+            'days_left' => 'Days left',
+            'order_path' => 'Order details path (without the site address)',
+            'earn_points' => 'Mileage to be earned',
+            'earn_when' => 'When mileage is earned (right away or after N days)',
+            'review_url' => 'Write a review URL',
+            'grade_name' => 'Grade name',
+            'benefit_text' => 'Grade benefit description',
+            'grade_url' => 'My grade URL',
+            'grade_path' => 'My grade path (without the site address)',
+            'evaluation_date' => 'Next evaluation date',
+            'expected_grade_name' => 'Expected new grade',
+            'remaining_amount' => 'Amount short of keeping the grade',
+            'time_sale_name' => 'Time sale name',
+            'starts_at' => 'Start time',
+            'ends_at' => 'End time',
+            'time_sale_url' => 'Time sale URL',
+            'time_sale_path' => 'Time sale path (without the site address)',
+            'products_summary' => 'Three featured products',
+            'unsubscribe_url' => 'Cancel alert URL (cancel on the sale page after signing in)',
         ],
         'by_type' => [
+            'order_auto_confirm_notice' => [
+                'claim_url' => 'Exchange/return request URL (order details)',
+            ],
+            'order_auto_confirmed' => [
+                'claim_url' => 'Exchange/return request URL (order details)',
+            ],
+            'member_grade_demotion_notice' => [
+                'remaining_count' => 'Number of orders short of keeping the grade',
+            ],
             'coupon_expiring_soon' => [
                 'count' => 'Number of coupons expiring soon',
                 'earliest_expires_date' => 'Earliest expiry date',
@@ -1602,6 +1692,25 @@ return [
                 'exports_path' => 'Export management path (without the site address)',
                 'error_message' => 'Failure reason',
             ],
+            'new_order_seller' => [
+                'ordered_at' => 'Ordered at',
+                'items_summary' => 'This seller\'s ordered items (one per line)',
+                'items_total_amount' => 'Total amount of this seller\'s items',
+                'orderer_name' => 'Customer name',
+                'orderer_phone' => 'Customer phone',
+                'recipient_name' => 'Recipient name',
+                'recipient_phone' => 'Recipient phone',
+                'shipping_memo' => 'Shipping memo',
+            ],
+            'review_approved' => [
+                'reviews_url' => 'My reviews URL',
+                'reviews_path' => 'My reviews path (without the site URL)',
+            ],
+            'review_rejected' => [
+                'reviews_url' => 'My reviews URL',
+                'reviews_path' => 'My reviews path (without the site URL)',
+                'reject_reason' => 'Rejection reason (empty if not entered)',
+            ],
         ],
     ],
     // Console command output
@@ -1633,6 +1742,37 @@ return [
                 'sales_quantity' => 'Quantity sold',
                 'net_sales' => 'Net sales',
             ],
+        ],
+        'auto_confirm_purchases' => [
+            'disabled' => 'Auto purchase confirmation is turned off.',
+            'invalid_now' => 'Could not read the reference time.',
+            'order_line' => 'Order: :order_number (:count items)',
+            'summary' => 'Auto purchase confirmation - :orders orders, :options items, :failed failed',
+        ],
+        'notify_auto_confirm' => [
+            'disabled' => 'Auto confirmation notices are turned off.',
+            'invalid_date' => 'Invalid date format (YYYY-MM-DD).',
+            'summary' => 'Auto confirmation notices - :orders orders, :options items',
+        ],
+        'evaluate_member_grades' => [
+            'invalid_date' => 'Invalid date format (YYYY-MM-DD).',
+            'not_evaluation_day' => 'Today is not a grade evaluation day.',
+            'already_running' => 'Another grade evaluation is running, so the scheduled evaluation was not performed. Run it again with --force after it finishes.',
+            'summary' => 'Grade evaluation - :evaluated members, :promoted promoted, :demoted demoted, :pending pending approval',
+        ],
+        'process_sale_transitions' => [
+            'summary' => 'Sale transitions — started :started, ended :ended, start notices :notified',
+        ],
+        'grant_grade_benefits' => [
+            'summary' => ':date grade benefits — coupons :coupons, mileage :mileage',
+        ],
+        'expire_grade_locks' => [
+            'summary' => 'Expired grade locks - :count members',
+        ],
+        'notify_grade_demotion' => [
+            'disabled' => 'Demotion notices are turned off.',
+            'not_notice_day' => 'Today is not a demotion notice day.',
+            'summary' => 'Demotion notices - :count members',
         ],
         'cancel_pending_orders' => [
             'disabled' => 'The auto-cancel feature is disabled.',
@@ -1695,13 +1835,56 @@ return [
             'dry_run' => 'Unlinked temporary product images past retention (days: :days): :count',
             'done' => 'Deleted :deleted of :scanned temporary product images past retention (days: :days). (Failed: :failed)',
         ],
+        'audit_coupon_applications' => [
+            'invalid_date' => ':option must be in YYYY-MM-DD format.',
+            'none' => 'Checked :scanned orders. No suspicious coupon applications found.',
+            'found' => 'Found :items suspicious coupon applications in :orders of :scanned orders. No orders were changed.',
+            'columns' => [
+                'order_number' => 'Order number',
+                'order_status' => 'Order status',
+                'coupon_name' => 'Coupon',
+                'coupon_issue_id' => 'Issue ID',
+                'discount' => 'Discount',
+                'reason' => 'Reason',
+            ],
+            'reasons' => [
+                'target_type' => 'Type mismatch (not a product coupon)',
+                'target_scope' => 'Product out of scope (current scope, needs review)',
+                'duplicate' => 'Applied more than once (same issued coupon)',
+            ],
+        ],
+        'audit_order_amounts' => [
+            'invalid_date' => ':option must be in YYYY-MM-DD format.',
+            'none' => 'Checked :scanned orders. No suspicious order amounts found.',
+            'found' => 'Found :items suspicious amounts in :orders of :scanned orders. No orders were changed.',
+            'notice' => 'These orders are only suspected. Some may be correct, so please review each one.',
+            'columns' => [
+                'order_number' => 'Order number',
+                'reason' => 'Reason',
+                'difference' => 'Difference',
+            ],
+            'reasons' => [
+                'product_coupon_repeated' => 'Coupon applied repeatedly to lines of the same product',
+                'line_amount_duplicated' => 'Combined amount stored on every line of the same product',
+                'mileage_over_earned' => 'More points earned than due',
+                'coupon_reused' => 'One coupon used in several orders',
+                'exchange_over_refund' => 'Exchanged item refunded or re-exchanged at its original price',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => 'Recalculating the mileage balance cache...',
             'done' => 'Mileage balance cache recalculation complete.',
         ],
+        'expire_personal_payments' => [
+            'done' => 'Personal payments expired :expired · deferred :deferred · failed :failed',
+        ],
     ],
     // Seeder console output (module:install, module:seed)
     'seeders' => [
+        'member_grade' => [
+            'skipped' => 'Member grades already exist, so the default grade was not added.',
+            'created' => 'Added the default member grade ":name".',
+        ],
         'issue162_measure' => [
             'guard' => 'The browser measurement seeder runs only from the CLI with G7_PLAYWRIGHT_BYPASS=1.',
             'product' => '  - Measurement product #:id (option #:option_id)',
@@ -1750,7 +1933,7 @@ return [
                 'categories' => 'Categories',
                 'labels' => 'Product labels',
                 'common_infos' => 'Product common information',
-                'notice_templates' => 'Product information notice templates',
+                'notice_templates' => 'Test product information notice templates (only rows whose category starts with test-)',
                 'extra_fee_templates' => 'Extra shipping fee templates',
                 'shipping_policies' => 'Shipping policies (including per-country settings and claim return addresses)',
                 'user_profiles' => 'Member shopping profiles (preferred currency and shipping country)',
@@ -1871,6 +2054,7 @@ return [
             'done' => 'Created :count product information notice templates successfully.',
             'purged' => 'Deleted :count existing templates.',
             'created' => 'Template created: :name (:name_en)',
+            'defaults_done' => 'Added :count default product notice templates.',
         ],
         'claim' => [
             'start' => 'Starting claim sample creation.',
@@ -2041,9 +2225,86 @@ return [
         'review_image' => 'Review images',
         'claim_image' => 'Exchange/return/refund attachments',
         'content_media' => 'Product description and common information content images',
+        'exhibition_image' => 'Exhibition images',
     ],
     // Recent search scope name (module.json search_scopes.products.label — admin Settings > Privacy "Recent searches" card)
     'search_history' => [
         'scope_products' => 'Product search',
+    ],
+    'guest_purchase' => [
+        'login_required' => 'Please sign in to continue.',
+    ],
+    'personal_payment' => [
+        'list_retrieved' => 'Personal payments retrieved.',
+        'retrieved' => 'Personal payment retrieved.',
+        'form_meta_retrieved' => 'Form information retrieved.',
+        'preview_retrieved' => 'Default mileage calculated.',
+        'created' => 'Personal payment created.',
+        'updated' => 'Personal payment updated.',
+        'deleted' => 'Personal payment deleted.',
+        'cancelled' => 'Personal payment cancelled.',
+        'link_regenerated' => 'Payment link regenerated. The previous link no longer opens.',
+        'channels_retrieved' => 'Channels retrieved.',
+        'sent' => 'Payment link sending processed.',
+        'memo_updated' => 'Admin memo saved.',
+        'deposit_confirmed' => 'Deposit confirmed.',
+        'refund_estimated' => 'Refundable amount calculated.',
+        'refunded' => 'Refunded.',
+        'cash_receipt_issued' => 'Cash receipt issued.',
+        'cash_receipt_cancelled' => 'Cash receipt cancelled.',
+        'cash_receipt_reissued' => 'Cash receipt reissued.',
+        'cash_receipt_failed' => 'Cash receipt processing failed. :message',
+        'logs_retrieved' => 'Activity log retrieved.',
+        'bulk_previewed' => 'Bulk targets checked.',
+        'bulk_done' => 'Processed :processed · Skipped :skipped',
+        'pay_started' => 'Starting payment.',
+        'not_found' => 'Personal payment not found.',
+        'link_not_found' => 'Payment link not found. Please check the address.',
+        'server_error' => 'An error occurred while processing the personal payment.',
+        'order_default_title' => 'Additional payment for order :order_number',
+        'mileage_payment' => 'Mileage',
+        'updated_notice' => 'The request has been updated.',
+    ],
+    'notification' => [
+        'sale_discount_note' => '(includes :amount sale discount)',
+        'and_more' => 'and :count more',
+        'earn_after_days' => 'credited in :days days',
+        'earn_now' => 'credited now',
+        'confirm_source' => [
+            'user' => 'Customer',
+            'guest' => 'Customer',
+            'admin' => 'Administrator',
+            'auto' => 'Automatic',
+        ],
+    ],
+    'time_sale' => [
+        'fetched' => 'Time sales loaded.',
+        'created' => 'Time sale created.',
+        'updated' => 'Time sale saved.',
+        'deleted' => 'Time sale deleted.',
+        'visibility_updated' => 'Time sale visibility changed.',
+        'bulk_visibility_updated' => 'Time sales with visibility changed: :count.',
+        'bulk_deleted' => 'Time sales deleted: :count.',
+        'subscribed' => 'You will be notified when the sale starts.',
+        'unsubscribed' => 'Start notification cancelled.',
+    ],
+    'zero_price_discount_found' => 'Some products would sell for 0 with this discount.',
+
+    'member_grade' => [
+        'fetched' => 'Member grade information loaded.',
+        'created' => 'Grade added.',
+        'icon_uploaded' => 'Badge icon uploaded. Save the grade to apply it.',
+        'updated' => 'Grade saved.',
+        'deleted' => 'Grade deleted.',
+        'reordered' => 'Grade order changed.',
+        'assigned' => 'Changed the grade of :count members.',
+        'approved' => 'Approved :count changes.',
+        'rejected' => 'Rejected :count changes.',
+        'policy_saved' => 'Grade policy saved.',
+        'benefit_memo' => [
+            'periodic_mileage' => ':grade grade periodic mileage',
+            'promotion_mileage' => ':grade grade promotion mileage',
+        ],
+        'evaluated' => 'Grade evaluation ran.',
     ],
 ];

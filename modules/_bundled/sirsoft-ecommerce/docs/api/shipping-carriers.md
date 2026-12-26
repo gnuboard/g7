@@ -58,8 +58,8 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | sort_order | integer | `0` | 표시 정렬 순서 값 (작을수록 우선) |
 | created_at | string | `2026-07-30 17:36:00` | 생성 일시 |
 | updated_at | string | `2026-07-30 17:36:00` | 최종 수정 일시 |
-| creator | array | `[]` | 생성자 정보 객체 (uuid/name/email — creator 관계 파생) |
-| updater | array | `[]` | 최종 수정자 정보 객체 (id/name — updater 관계 로드 시) |
+| creator | object | `{"id":1,"name":"관리자"}` | 등록자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (creator 관계를 읽었을 때만 실린다) |
+| updater | object | `{"id":1,"name":"관리자"}` | 최종 수정자 `{id, name}` — `name` 은 표시 이름이고, 회원 조회 권한이 있는 관리자에게는 실명 `real_name` 이 더해진다 (updater 관계를 읽었을 때만 실린다) |
 | abilities | object | `{"can_create":true,"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 
 **응답 예시**

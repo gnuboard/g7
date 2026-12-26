@@ -111,7 +111,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -136,7 +136,7 @@
                                         "name": "startDate",
                                         "value": "{{_local.filter.startDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.filter.start_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -169,7 +169,7 @@
                                         "name": "endDate",
                                         "value": "{{_local.filter.endDate || ''}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.filter.end_date",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -1332,7 +1332,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1352,7 +1352,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.claim.filter.fault_type",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('faultType')}}"
                             }
                         },
@@ -1376,7 +1376,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1384,7 +1384,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1421,7 +1421,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1458,7 +1458,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1510,7 +1510,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1530,7 +1530,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.claim.filter.charge_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('chargeMethod')}}"
                             }
                         },
@@ -1554,7 +1554,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -1562,7 +1562,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1599,7 +1599,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -1636,7 +1636,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                        "className": "ecommerce-filter-option ecommerce-text-label"
                                     },
                                     "children": [
                                         {
@@ -2006,7 +2006,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -2026,7 +2026,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.claim.filter.charge_payment_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('chargePaymentMethod')}}"
                             }
                         },
@@ -2050,7 +2050,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -2066,7 +2066,7 @@
                                             "type": "basic",
                                             "name": "Label",
                                             "props": {
-                                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:cursor-pointer ecommerce-text-label"
+                                                "className": "ecommerce-filter-option ecommerce-text-label"
                                             },
                                             "children": [
                                                 {
@@ -2120,13 +2120,20 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
                             "comment": "편집모드 체크박스 — claimFlags",
                             "type": "basic",
                             "name": "Input",
+                            "responsive": {
+                                "portable": {
+                                    "props": {
+                                        "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}"
+                                    }
+                                }
+                            },
                             "actions": [
                                 {
                                     "type": "change",
@@ -2140,7 +2147,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.claim.filter.claim_flags",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-3' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('claimFlags')}}"
                             }
                         },
@@ -2151,7 +2158,7 @@
                             "responsive": {
                                 "768-": {
                                     "props": {
-                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-20"
+                                        "className": "ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:min-h-10 ecommerce:w-20"
                                     }
                                 }
                             },
@@ -2164,7 +2171,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-4"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
@@ -2210,7 +2217,7 @@
                                     "name": "Label",
                                     "if": "{{(query.type || 'exchange') === 'exchange'}}",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
                                     "children": [
                                         {
@@ -2246,7 +2253,7 @@
                                     "name": "Label",
                                     "if": "{{['exchange', 'return'].includes(query.type || 'exchange')}}",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300"
                                     },
                                     "children": [
                                         {
@@ -2296,9 +2303,22 @@
                     "name": "Button",
                     "actions": [
                         {
+                            "comment": "관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다",
                             "type": "click",
-                            "handler": "openModal",
-                            "target": "modal_claim_preset_manage"
+                            "handler": "sequence",
+                            "actions": [
+                                {
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "global",
+                                        "savingPresetConditions": "{{_local.filter}}"
+                                    }
+                                },
+                                {
+                                    "handler": "openModal",
+                                    "target": "modal_claim_preset_manage"
+                                }
+                            ]
                         }
                     ],
                     "props": {
@@ -2539,10 +2559,11 @@
                                         }
                                     ],
                                     "props": {
+                                        "id": "claim_filter_keyword",
                                         "type": "text",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.claim.search.placeholder",
                                         "className": "ecommerce-input ecommerce:w-full ecommerce:pr-10",
-                                        "value": "{{_local.filter.searchKeyword}}"
+                                        "value": "{{raw:_local.filter.searchKeyword}}"
                                     }
                                 },
                                 {

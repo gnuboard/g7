@@ -12,11 +12,11 @@ use App\Enums\UserStatus;
 use App\Exceptions\PermissionEscalationException;
 use App\Extension\HookManager;
 use App\Extension\Traits\ClearsTemplateCaches;
+use App\Fields\FieldSetRegistry;
 use App\Helpers\PermissionHelper;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
-use App\Providers\AuthServiceProvider;
 use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Services\MenuService;
 use App\Services\RoleService;
@@ -29,21 +29,33 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyFailedException;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\BulkApplyAbortedException;
 use Modules\Sirsoft\Board\Exceptions\MenuAlreadyExistsException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkApplySettingsRequest;
 use Modules\Sirsoft\Board\Http\Resources\BoardResource;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardCopyJob;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
+use Modules\Sirsoft\Board\Support\BoardAdminNotificationPermissions;
+use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostQueryExtensions;
 use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
@@ -117,6 +129,13 @@ class BoardService
     ) {}
 
     /**
+     * 직전 일괄 적용에서 범위 밖이라 건너뛴 게시판 (요청 단위 — 서비스는 요청마다 새로 만든다)
+     *
+     * @var array<int, array{id: int, slug: string, name: string, reason: string}>
+     */
+    private array $bulkApplySkipped = [];
+
+    /**
      * 게시판 목록을 조회합니다.
      *
      * @param  array  $filters  필터 조건
@@ -132,6 +151,15 @@ class BoardService
         // 타입 필터
         if (! empty($filters['type'])) {
             $query->where('type', $filters['type']);
+        }
+
+        // 그룹 필터 (1.3.3) — 그룹 id 또는 `none`(그룹 없음)
+        if (isset($filters['group']) && $filters['group'] !== '' && $filters['group'] !== null) {
+            if ($filters['group'] === 'none') {
+                $query->whereNull('board_group_id');
+            } else {
+                $query->where('board_group_id', (int) $filters['group']);
+            }
         }
 
         // 검색어 필터 (name, slug)
@@ -150,7 +178,27 @@ class BoardService
 
         // 정렬 — 요청 유래 값은 닫힌 집합으로만 해석 (미허용 컬럼은 기본값 fallback: 이중 방어).
         // 기본은 관리자가 정한 표시 순서(오름차순)이고, 다른 컬럼을 고르면 방향 기본값은 종전처럼 desc 다.
-        $defaultDirection = ($filters['sort_by'] ?? 'display_order') === 'display_order' ? 'asc' : 'desc';
+        $defaultDirection = in_array($filters['sort_by'] ?? 'display_order', ['display_order', 'group'], true) ? 'asc' : 'desc';
+
+        // 그룹별 묶기(1.3.3): 그룹 순서 → 게시판 순서. 그룹 없는 게시판은 맨 뒤(「그룹 없음」 구획)
+        if (($filters['sort_by'] ?? null) === 'group') {
+            $direction = ($filters['sort_order'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+            // 조인하지 않고 하위 질의로 정렬한다 — 조인하면 범위 조건(created_by)·검색(slug·name)이 두 표에서 모호해진다
+            $query->orderByRaw('board_group_id IS NULL')
+                ->orderBy(
+                    app(BoardGroupRepositoryInterface::class)->query()->select('display_order')->whereColumn('board_groups.id', 'boards.board_group_id'),
+                    $direction
+                )
+                ->orderBy('board_group_id', $direction)
+                ->orderBy('display_order')
+                ->orderBy('created_at')
+                ->orderBy('id');
+
+            $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 999);
+
+            return $query->with('group')->paginate($perPage);
+        }
+
         [$sortSpec] = $this->resolveSortSpec(
             $filters,
             self::BOARD_SORT_COLUMNS,
@@ -172,7 +220,7 @@ class BoardService
         // 설정성 테이블이라 전체 목록 셀렉트 소비처(999/200)가 이 값을 쓴다.
         $perPage = min(max((int) ($filters['per_page'] ?? 20), 1), 999);
 
-        return $query->paginate($perPage);
+        return $query->with('group')->paginate($perPage);
     }
 
     /**
@@ -223,6 +271,7 @@ class BoardService
      * @return Board|null 게시판 모델 (없으면 null)
      *
      * @throws AccessDeniedHttpException 읽기 또는 수정 범위 밖의 게시판인 경우
+     * @throws BoardCopyInProgressException 글 포함 복사로 채워지는 중인 게시판인 경우
      */
     public function getBoardForUpdateBySlug(string $slug): ?Board
     {
@@ -230,6 +279,10 @@ class BoardService
 
         if ($board && ! PermissionHelper::checkScopeAccess($board, 'sirsoft-board.boards.update')) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        if ($board) {
+            $this->assertNotCopying((int) $board->id);
         }
 
         return $board;
@@ -250,12 +303,10 @@ class BoardService
     }
 
     /**
-     * 활성 게시판 중 호출자가 열람할 수 있는 게시판만 조회합니다.
+     * 활성 게시판 중 호출자가 글을 읽을 수 있는 게시판만 조회합니다 (posts.read).
      *
-     * 게시판 디렉토리(전체 게시판 목록 + 내장 최근글)처럼 비로그인에게도 열리는
-     * 응답에 사용합니다 — 최근글·인기글·인기게시판과 동일한 열람 권한 기준
-     * (sirsoft-board.{slug}.posts.read)을 호출자 시점에 적용해, 디렉토리 경로가
-     * 비공개 게시판·글 제목의 우회 노출로가 되지 않게 합니다.
+     * 본문 계열 값을 싣거나 글 읽기 범위로 거르는 경로가 쓴다. 게시판 이름·글 제목만 보이는 곳(게시판 모음·메뉴·최근글)은
+     * {@see getListableActiveBoards}(목록 보기)를 쓴다.
      *
      * 기본 순서는 관리자가 정한 표시 순서다(같은 순서는 만든 순서·id).
      *
@@ -275,6 +326,39 @@ class BoardService
     }
 
     /**
+     * 활성 게시판 중 호출자가 글 목록을 볼 수 있는 게시판만 조회합니다 (1.3.3, posts.list).
+     *
+     * 게시판 모음(/boards)·헤더 게시판 메뉴처럼 게시판 이름과 글 제목을 싣는 곳이 쓴다. 본문을 싣는 경로는
+     * {@see getReadableActiveBoards}(글 읽기)를 그대로 쓴다.
+     *
+     * @param  string  $orderBy  정렬 기준 컬럼
+     * @param  string  $orderDirection  정렬 방향
+     * @return Collection 호출자가 목록을 볼 수 있는 활성 게시판 컬렉션
+     */
+    public function getListableActiveBoards(
+        string $orderBy = 'display_order',
+        string $orderDirection = 'asc'
+    ): Collection {
+        $user = Auth::user();
+
+        return $this->getActiveBoards($orderBy, $orderDirection)
+            ->filter(fn (Board $board) => $this->isBoardListable($board, $user))
+            ->values();
+    }
+
+    /**
+     * 호출자가 게시판의 글 목록을 볼 수 있는지 판정합니다 (1.3.3, posts.list).
+     *
+     * @param  Board  $board  대상 게시판
+     * @param  User|null  $user  호출자 (null 이면 비회원)
+     * @return bool 목록을 볼 수 있으면 true
+     */
+    private function isBoardListable(Board $board, ?User $user): bool
+    {
+        return BoardReadGate::canList($board, $user);
+    }
+
+    /**
      * 호출자가 게시판을 열람할 수 있는지 판정합니다.
      *
      * 게시판 목록 화면(/boards)·사용자 메뉴(board-menu)가 같은 기준을 쓰도록 한 곳에 둔다.
@@ -285,7 +369,8 @@ class BoardService
      */
     private function isBoardReadable(Board $board, ?User $user): bool
     {
-        return PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user);
+        // 그룹 접근 제한까지 곱한 한 지점 판정(계획 B). null 이면 종전처럼 현재 로그인 회원(없으면 비회원)으로 판정한다
+        return BoardReadGate::canRead($board, $user);
     }
 
     /**
@@ -305,8 +390,9 @@ class BoardService
         HookManager::doAction('sirsoft-board.board.before_menu_list', $context);
 
         $user = $context['user'];
+        // 메뉴는 게시판으로 들어가는 길이다 — 목록 보기 권한으로 판정한다(1.3.3)
         $boards = $this->getCachedActiveBoardsForMenu()
-            ->filter(fn (Board $board) => $this->isBoardReadable($board, $user))
+            ->filter(fn (Board $board) => $this->isBoardListable($board, $user))
             ->map(fn (Board $board) => clone $board)
             ->values();
 
@@ -332,7 +418,13 @@ class BoardService
 
         HookManager::doAction('sirsoft-board.board.before_public_list', $context);
 
-        $boards = $this->getReadableActiveBoards();
+        // 게시판 모음은 게시판 이름·글 제목을 싣는다 — 목록 보기 권한으로 판정한다(1.3.3)
+        $boards = $this->getListableActiveBoards();
+
+        // 소속 그룹을 한 번에 적재한다(응답의 group 필드) — 그룹에 든 게시판이 없으면 조회하지 않는다
+        if ($boards->contains(fn (Board $board) => $board->board_group_id !== null)) {
+            Collection::make($boards->all())->loadMissing('group');
+        }
 
         $boards = HookManager::applyFilters('sirsoft-board.board.filter_public_list_result', $boards, $context);
 
@@ -370,26 +462,105 @@ class BoardService
     }
 
     /**
-     * 활성 게시판 중 호출자가 읽을 수 없는 게시판의 ID 목록을 반환합니다.
+     * 활성 게시판 중 호출자가 글 목록을 볼 수 없는 게시판의 ID 목록을 반환합니다 (1.3.3, posts.list).
      *
-     * 여러 게시판을 가로지르는 사용자 활동 목록(공개 프로필의 작성글, 내가 댓글 단 글)은
-     * 게시판별 읽기 권한을 거치지 않아, 게시판 목록에서는 401/403 인 회원전용 게시판의 글이
-     * 제목·본문 미리보기째 나가던 결함(KVE-2026-2371 동반)을 막는 데 씁니다. 저장소는 이 ID 를
-     * 쿼리 단계에서 제외해 페이지 건수와 실제 행이 어긋나지 않게 합니다.
-     * 판정 기준은 최근글·통합검색과 같은 `sirsoft-board.{slug}.posts.read` 입니다.
+     * 여러 게시판을 가로지르는 사용자 활동 목록(공개 프로필 작성글·내가 댓글 단 글·스크랩·반응·신고·내 댓글)의 **행**은
+     * 목록 판정이다(B-3). 저장소는 이 ID 를 쿼리 단계에서 빼 페이지 건수와 행 수를 맞춘다. 행의 본문 계열 값은
+     * {@see getBodyHiddenActiveBoardSlugs}(글 읽기)로 따로 비운다.
      *
-     * @return array<int, int> 호출자가 읽을 수 없는 활성 게시판 ID 배열 (비로그인은 guest 기준)
+     * @return array<int, int> 호출자가 목록을 볼 수 없는 활성 게시판 ID 배열 (비로그인은 guest 기준)
      */
-    public function getUnreadableActiveBoardIds(): array
+    public function getUnlistableActiveBoardIds(): array
     {
         $user = Auth::user();
 
         return $this->boardRepository->getActiveBoardsList()
-            ->reject(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
+            ->reject(fn ($board) => BoardReadGate::canList($board, $user))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+    }
+
+    /**
+     * 목록은 볼 수 있지만 글은 읽을 수 없는 활성 게시판의 slug 목록을 반환합니다 (1.3.3).
+     *
+     * 사용자 활동 목록이 이 게시판 행의 본문 계열 값(본문 일부 `content_plain` 등)을 비우는 데 쓴다.
+     *
+     * @return array<int, string> 게시판 slug 배열
+     */
+    public function getBodyHiddenActiveBoardSlugs(): array
+    {
+        $user = Auth::user();
+
+        return $this->boardRepository->getActiveBoardsList()
+            ->filter(fn ($board) => BoardReadGate::canList($board, $user) && ! BoardReadGate::canRead($board, $user))
+            ->pluck('slug')
+            ->map(fn ($slug) => (string) $slug)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * 여러 게시판을 가로지르는 내 목록(스크랩·반응)에서 검색어가 본문으로 걸려도 되는 범위를 반환합니다.
+     *
+     * 게시판 목록 검색과 같은 판정을 게시판마다 묻는다. 글 읽기 권한이 없는 게시판은 내 글만 걸리고, 비활성 게시판은
+     * 권한과 무관하게 내 글과 열린 글만 걸린다.
+     *
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    public function myListBodySearchScope(): PostBodySearchScope
+    {
+        return $this->crossBoardBodySearchScope($this->boardRepository->all(), false);
+    }
+
+    /**
+     * 여러 게시판을 가로지르는 관리자 목록(스크랩·반응)에서 검색어가 본문으로 걸려도 되는 범위를 반환합니다.
+     *
+     * 목록 조회 권한만으로는 읽을 수 없는 게시판의 글과 남의 비밀글·블라인드 글·삭제된 글이 본문으로 걸리지 않는다. 관리자 목록은 비활성 게시판도
+     * 보이므로 모든 게시판을 관리자 글 상세와 같은 권한으로 묻는다.
+     *
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    public function adminListBodySearchScope(): PostBodySearchScope
+    {
+        return $this->crossBoardBodySearchScope($this->boardRepository->all(), true);
+    }
+
+    /**
+     * 게시판마다 열람 권한을 물어 본문 검색 범위를 만듭니다.
+     *
+     * @param  Collection  $boards  판정할 게시판
+     * @param  bool  $admin  관리자 화면 검색 여부
+     * @return PostBodySearchScope 본문 검색 범위 (호출자 기준)
+     */
+    private function crossBoardBodySearchScope(Collection $boards, bool $admin): PostBodySearchScope
+    {
+        // 권한 판정이 게시판마다 같은 게시판을 다시 조회하지 않도록, 방금 읽은 게시판을 요청 캐시에 실어 둔다
+        $request = request();
+        $request->attributes->set(
+            BoardPermissionCacheKeys::BOARD_MODEL,
+            $request->attributes->get(BoardPermissionCacheKeys::BOARD_MODEL, []) + $boards->keyBy('slug')->all()
+        );
+
+        $gate = app(PostContentGate::class);
+        $readAction = $admin ? 'admin.posts.read' : 'posts.read';
+        // 사용자 화면은 그룹 접근 제한까지 곱한다(관리자 유형 키는 그룹 제한을 받지 않는다 — S1)
+        $readable = $boards->filter(fn ($board) => $admin
+            ? PermissionHelper::check("sirsoft-board.{$board->slug}.admin.posts.read")
+            : BoardReadGate::canRead($board));
+        // 사용자 화면의 비활성 게시판은 열람 권한으로 넓히지 않는다
+        $privileged = $admin ? $boards : $boards->where('is_active', true);
+        $idsWhere = fn (callable $allowed): array => $privileged->filter($allowed)->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+        return new PostBodySearchScope(
+            Auth::id(),
+            $idsWhere(fn ($board) => $gate->canSearchAllSecretBodies($board->slug, $admin)),
+            $idsWhere(fn ($board) => $gate->canSearchAllBlindedBodies($board->slug, $admin)),
+            BoardReadScope::resolve($readable, null, $readAction),
+            // 사용자 화면만 — 댓글 본문은 댓글 조회 권한과 그 범위도 본다
+            commentScope: $admin ? null : BoardReadScope::resolve(BoardReadGate::filterReadable($boards, null, 'comments.read'), null, 'comments.read'),
+        );
     }
 
     /**
@@ -404,10 +575,24 @@ class BoardService
      */
     public function guestReadableActiveBoards(): Collection
     {
+        // 비회원은 접근 제한 그룹을 절대 통과하지 못한다(S2) — 판정은 BoardReadGate 한 곳
         return $this->getActiveBoards('display_order', 'asc')
-            ->filter(fn (Board $board) => AuthServiceProvider::checkGuestPermission(
-                "sirsoft-board.{$board->slug}.posts.read"
-            ) === true)
+            ->filter(fn (Board $board) => BoardReadGate::guestCanRead($board))
+            ->values();
+    }
+
+    /**
+     * 비회원이 글 목록을 볼 수 있는 활성 게시판만 반환합니다 (비회원 관점 고정, 1.3.3 posts.list).
+     *
+     * RSS 채널(게시판별·통합)·RSS head 링크·사이트맵의 게시판 주소가 쓴다. 항목 본문(rss_include_content)·사이트맵의 글
+     * 주소는 {@see guestReadableActiveBoards}(비회원 글 읽기)로 따로 판정한다.
+     *
+     * @return Collection<int, Board> 비회원이 `posts.list` 를 가진 활성 게시판 (표시 순서)
+     */
+    public function guestListableActiveBoards(): Collection
+    {
+        return $this->getActiveBoards('display_order', 'asc')
+            ->filter(fn (Board $board) => BoardReadGate::guestCanList($board))
             ->values();
     }
 
@@ -616,12 +801,20 @@ class BoardService
     private function presentRecentPosts(array $items, int $limit): array
     {
         $items = $this->fillAuthorNames($this->refreshCachedPostTimes(
-            $this->filterItemsByBoardReadPermission($items, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
+            $this->filterItemsByBoardListPermission($items, 'board_slug', fn (array $item) => $item['_owner_id'] ?? null)
         ));
 
         $items = array_map(function (array $item) {
             $marker = $item['_thumbnail'] ?? [];
-            unset($item['_thumbnail']);
+            $bodyReadable = (bool) ($item['_body_readable'] ?? true);
+            unset($item['_thumbnail'], $item['_body_readable']);
+
+            // 글 읽기 권한이 없는 열람자에게는 썸네일을 싣지 않는다(목록 보기만 — 1.3.3 B-3)
+            if (! $bodyReadable) {
+                $item['thumbnail_url'] = null;
+
+                return $item;
+            }
 
             // 보호 글(비밀글·블라인드 글)은 이 목록에서 썸네일을 내보내지 않는다 — 열람 권한 판정은
             // 글 하나하나의 비밀번호·스레드 경로까지 보는 요청 단위 판정이라 공용 목록에서는 재지 않는다.
@@ -689,8 +882,18 @@ class BoardService
 
         // 작성자 이름은 캐시에 담지 않는다. 꺼낸 뒤 지금의 표시 이름 설정과 회원 값으로 계산한다.
         $posts = $this->fillAuthorNames($this->refreshCachedPostTimes(
-            $this->filterItemsByBoardReadPermission($posts, 'board_slug', fn (array $item) => $item['author']['id'] ?? null)
+            $this->filterItemsByBoardListPermission($posts, 'board_slug', fn (array $item) => $item['author']['id'] ?? null)
         ));
+
+        // 발췌는 본문이다 — 글 읽기 권한이 없는 열람자에게는 비운다(목록 보기만 — 1.3.3 B-3)
+        $posts = array_map(function (array $item) {
+            if (! ($item['_body_readable'] ?? true)) {
+                $item['excerpt'] = '';
+            }
+            unset($item['_body_readable']);
+
+            return $item;
+        }, $posts);
 
         $posts = HookManager::applyFilters('sirsoft-board.post.filter_popular_list_result', $posts, $context);
 
@@ -724,7 +927,7 @@ class BoardService
             tags: ['board-list']
         );
 
-        $boards = $this->filterItemsByBoardReadPermission($boards, 'slug');
+        $boards = $this->filterItemsByBoardListPermission($boards, 'slug');
 
         $boards = HookManager::applyFilters('sirsoft-board.board.filter_popular_list_result', $boards, $context);
 
@@ -787,9 +990,15 @@ class BoardService
      * @return Board 생성된 게시판
      *
      * @throws \Exception 역할/권한 생성 실패 시 롤백
+     * @throws BoardCopyFailedException sync 큐 드라이버에서 요청 안의 글 포함 복사가 실패한 경우(복사본은 이미 지워짐)
      */
     public function createBoard(array $data): Board
     {
+        // 글 포함 복사로 채워지는 중인 게시판은 원본으로 고를 수 없다(S17) — 반쯤 복사된 글이 또 복사된다
+        if (isset($data['copy_from_board_id'])) {
+            $this->assertNotCopying((int) $data['copy_from_board_id'], BoardCopyInProgressException::ACTION_COPY);
+        }
+
         // Before 훅 - 데이터 검증, 전처리
         HookManager::doAction('sirsoft-board.board.before_create', $data);
 
@@ -825,16 +1034,29 @@ class BoardService
         // 복사로 만드는 게시판이면 원본 번호 — 설정 컬럼은 폼이 그대로 실어 오지만 양식은 별도 표라
         // 행을 새로 만들어 복제해야 한다
         $copyFromBoardId = isset($data['copy_from_board_id']) ? (int) $data['copy_from_board_id'] : null;
-        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id']);
+        // 소속 그룹(1.3.3)은 게시판·권한을 만든 뒤 그룹 서비스가 붙인다 — 상한(S17)·차단(S14) 검사와 그룹 관리자 역할 주입
+        $boardGroupId = isset($data['board_group_id']) ? (int) $data['board_group_id'] : null;
+        // 복사 범위(1.3.3) — 「설정과 글 데이터」면 복사본을 비활성으로 만들고, 폼의 활성 상태는 작업이 끝날 때 적용한다(D8·S17)
+        $copyMode = $copyFromBoardId !== null ? (string) ($data['copy_mode'] ?? BoardCopyService::MODE_SETTINGS) : null;
+        $targetIsActive = (bool) ($data['is_active'] ?? true);
+        if ($copyMode === BoardCopyService::MODE_WITH_POSTS) {
+            $data['is_active'] = false;
+        }
+        unset($data['permissions'], $data['board_manager_ids'], $data['board_step_ids'], $data['add_to_menu'], $data['copy_from_board_id'], $data['board_group_id'], $data['copy_mode']);
 
         // 게시판·역할·권한·담당자 지정을 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이 권한
         // 상한에 걸려 거부되면 그 앞에서 만든 게시판·역할·권한까지 함께 되돌려야 반쪽 게시판이
         // 남지 않는다.
-        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId) {
+        $board = DB::transaction(function () use ($data, $permissions, $boardManagerIds, $boardStepIds, $copyFromBoardId, $boardGroupId) {
             // 새 게시판(복사본 포함)은 표시 순서의 맨 끝에 붙는다
             $data['display_order'] = $this->boardRepository->nextDisplayOrder();
 
             $created = $this->createBoardWithRolesAndPermissions($data, $permissions, $boardManagerIds, $boardStepIds);
+
+            // 그룹 지정(복사본은 원본과 같은 그룹 — 복사 폼이 원본의 board_group_id 를 싣는다)
+            if ($boardGroupId !== null) {
+                app(BoardGroupService::class)->changeBoardGroup($created, null, $boardGroupId);
+            }
 
             // 복사본이면 원본의 글쓰기 양식을 새 행으로 복제한다(원본과 독립). 같은 트랜잭션 안에
             // 둬 양식 복제가 실패하면 게시판 생성도 함께 되돌아간다.
@@ -842,12 +1064,19 @@ class BoardService
                 $source = $this->boardRepository->find($copyFromBoardId);
 
                 if ($source) {
+                    // 원본 역할 권한의 범위(본인 글만·소유역할)도 따라온다 — 빠지면 복사된 글이 그 역할 전원에게 열린다(D11)
+                    $this->permissionService->copyRoleScopes($source, $created);
                     app(PostTemplateService::class)->copyTo($source, $created);
+                    // 글 추가 항목도 정의만 복제한다 (글과 값은 복사하지 않는다)
+                    app(PostFields::class)->copyDefinitions($source, $created);
                 }
             }
 
             return $created;
         });
+
+        // 새 게시판의 글 추가 항목 집합이 이 요청의 남은 처리에서도 보이게 모아 둔 집합 목록을 버린다
+        app(FieldSetRegistry::class)->flush();
 
         // After 훅 - 후처리, 알림, 캐시 등
         HookManager::doAction('sirsoft-board.board.after_create', $board, $data);
@@ -859,6 +1088,21 @@ class BoardService
 
         // 캐시 클리어
         $this->clearBoardCaches($board->slug, $board->id);
+
+        // 복사본이면 복사를 마무리하거나(설정만) 글 복사 작업을 시작한다(글 포함) — 커밋 뒤라 큐 작업이 게시판을 읽을 수 있다
+        if ($copyFromBoardId !== null && ($source = $this->boardRepository->find($copyFromBoardId)) !== null) {
+            $copyService = app(BoardCopyService::class);
+            if ($copyMode === BoardCopyService::MODE_WITH_POSTS) {
+                $copyJob = $copyService->start($source, $board, $targetIsActive);
+
+                // sync 큐 드라이버는 이 요청 안에서 복사가 끝난다 — 실패했으면 복사본은 이미 지워졌으니 「생성됨」으로 응답하지 않는다(D8·S18)
+                if ($copyJob->status === BoardCopyJob::STATUS_FAILED) {
+                    throw new BoardCopyFailedException($source->getLocalizedName(), (string) ($copyJob->error_code ?? BoardCopyJob::ERROR_COPY), $copyJob->isTargetLeftBehind());
+                }
+            } else {
+                $copyService->finishSettingsCopy($source, $board);
+            }
+        }
 
         // 게시판 생성 성공 로그 (info 레벨)
         Log::info('Board created successfully', [
@@ -955,6 +1199,10 @@ class BoardService
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
+        // 글 포함 복사로 채워지는 중인 복사본은 끝날 때까지 수정하지 않는다(S17) — 카드 메뉴 잠금만으로는 편집 화면·직접
+        // 요청에서 「사용」을 켜 반쯤 복사된 게시판을 공개할 수 있다. 끝나면 폼에서 고른 활성 상태로 바뀐다(D8)
+        $this->assertNotCopying((int) $board->id);
+
         // Before 훅 - 데이터 검증, 전처리
         HookManager::doAction('sirsoft-board.board.before_update', $board, $data);
 
@@ -970,6 +1218,13 @@ class BoardService
         $addToMenu = array_key_exists('add_to_menu', $data) ? (bool) $data['add_to_menu'] : null;
         unset($data['add_to_menu']);
 
+        // 소속 그룹 변경(1.3.3)은 그룹 서비스가 한다 — 옛 그룹 역할 떼기·새 그룹 역할 붙이기·S14·S17·재색인.
+        // 미전송이면 바꾸지 않는다. 변경 권한(board_groups.update 전체 범위, D3)은 액터 능력 미들웨어 EnsureBoardGroupActorAbility 가 본다
+        $groupChange = array_key_exists('board_group_id', $data);
+        $fromGroupId = $board->board_group_id !== null ? (int) $board->board_group_id : null;
+        $toGroupId = $groupChange && $data['board_group_id'] !== null ? (int) $data['board_group_id'] : null;
+        unset($data['board_group_id']);
+
         // 수정자 정보 추가
         $data['updated_by'] = Auth::id();
 
@@ -982,9 +1237,13 @@ class BoardService
 
         // 게시판 행·권한 매핑·역할명·담당자를 한 트랜잭션으로 묶는다 — 권한 설정이나 담당자 지정이
         // 권한 상한에 걸리면 같은 요청의 다른 변경(이름·설정)까지 되돌려 부분 저장을 남기지 않는다.
-        $updatedBoard = DB::transaction(function () use ($id, $data) {
+        $updatedBoard = DB::transaction(function () use ($id, $data, $groupChange, $fromGroupId, $toGroupId) {
             // 게시판 수정
             $updatedBoard = $this->boardRepository->update($id, $data);
+
+            if ($groupChange && $fromGroupId !== $toGroupId) {
+                app(BoardGroupService::class)->changeBoardGroup($updatedBoard, $fromGroupId, $toGroupId);
+            }
 
             // 권한 업데이트 (permissions 테이블은 유지, role_permissions만 동기화)
             if (isset($data['permissions']) && is_array($data['permissions'])) {
@@ -1048,6 +1307,74 @@ class BoardService
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
+        // 복사로 채워지는 중에 지우면 작업자가 그 사이 만든 글·파일이 주인 없이 남는다(S17)
+        $this->assertNotCopying((int) $board->id, BoardCopyInProgressException::ACTION_DELETE);
+
+        $this->performDeleteBoard($board);
+    }
+
+    /**
+     * 글 포함 복사로 채워지는 중인 복사본이면 예외를 던집니다 (S17).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  string  $action  막는 동작 (안내 문구가 갈린다)
+     * @return void 반환값 없음
+     *
+     * @throws BoardCopyInProgressException 복사가 진행 중일 때
+     */
+    private function assertNotCopying(int $boardId, string $action = BoardCopyInProgressException::ACTION_UPDATE): void
+    {
+        if (app(BoardCopyService::class)->activeJobForTarget($boardId) !== null) {
+            throw new BoardCopyInProgressException($action);
+        }
+    }
+
+    /**
+     * 글 포함 복사가 실패한 복사본 게시판을 지웁니다 (1.3.3 D8·S17).
+     *
+     * 큐 작업(로그인 회원 없음)에서 불리므로 삭제 권한 범위를 보지 않는다 — 복사를 시작한 요청이 만들기 권한을 이미 봤다.
+     * 삭제 절차(행·파일·역할·권한·메뉴)는 {@see deleteBoard} 와 같다.
+     *
+     * @param  int  $id  복사본 게시판 ID
+     * @return void 반환값 없음
+     */
+    public function deleteCopiedBoard(int $id): void
+    {
+        $this->performDeleteBoard($this->boardRepository->findOrFail($id));
+    }
+
+    /**
+     * 글 포함 복사를 마친 복사본 게시판을 폼에서 고른 활성 상태로 바꾸고 캐시를 비웁니다 (1.3.3 D8).
+     *
+     * @param  Board  $board  복사본 게시판
+     * @param  bool  $isActive  활성 상태
+     * @return void 반환값 없음
+     */
+    public function finishCopiedBoard(Board $board, bool $isActive): void
+    {
+        // 게시판 글·댓글 개수는 복사 중 묶음마다 세지 않았다 — 끝에 한 번 다시 센다(S16)
+        $this->boardRepository->recalculatePostsCount((int) $board->id);
+        $this->boardRepository->recalculateCommentsCount((int) $board->id);
+
+        if ((bool) $board->is_active !== $isActive) {
+            $this->boardRepository->update($board->id, ['is_active' => $isActive]);
+        }
+
+        // 완료 저장과 한 트랜잭션으로 불린다 — 커밋 전에 비우면 그 사이 들어온 조회가 옛 값을 다시 캐시한다
+        DB::afterCommit(function () use ($board): void {
+            $this->clearBoardCaches((string) $board->slug, (int) $board->id);
+            app(PostService::class)->invalidatePostCaches((string) $board->slug);
+        });
+    }
+
+    /**
+     * 게시판을 영구 삭제합니다 (권한 판정 뒤 본문).
+     *
+     * @param  Board  $board  게시판
+     * @return void 반환값 없음
+     */
+    private function performDeleteBoard(Board $board): void
+    {
         // Before 훅 - 삭제 전 검증/차단
         HookManager::doAction('sirsoft-board.board.before_delete', $board);
 
@@ -1058,9 +1385,11 @@ class BoardService
             //    아래 일괄 삭제 그대로다
             app(BoardContentMediaService::class)->purgeForBoard($board);
 
-            // 1. 첨부파일 스토리지 일괄 삭제 (물리 파일) — 행 disk 별, 행 삭제(2) 전에
+            // 1. 첨부파일 스토리지 일괄 삭제 (물리 파일) — 행 disk 별 목록은 행 삭제(2) 전에 읽고, 파일은 커밋 뒤에 지운다(결함 ⑥).
+            // 트랜잭션이 되돌아가면 파일이 남는다 — 지운 뒤 롤백되면 행은 살아 있는데 파일이 없는 첨부가 생겼다
             // 첨부파일 저장 경로: attachments/{slug}/...
-            $this->deleteAttachmentFiles($board);
+            $fileStorages = $this->attachmentStoragesOf($board);
+            DB::afterCommit(fn () => $this->deleteAttachmentFiles($board, $fileStorages));
 
             // 2. 연관 데이터 영구 삭제 (board_id 기준)
             // 게시판을 영구 삭제하므로 하위 게시글·댓글·첨부 DB 레코드도 함께 영구 삭제한다
@@ -1087,7 +1416,16 @@ class BoardService
 
                 // 비회원 글에 딸린 작성자 항목 값도 글과 함께 파기한다
                 $guestFields->purgeMany(GuestAuthorFields::OWNER_POST, $postIds);
+
+                // 이 글들의 이동·복사 기록도 지운다. 이 게시판에서 다른 게시판으로 옮겨 간 글의 기록은 남는다(그 글은 살아 있다)
+                app(PostRelocationRepositoryInterface::class)->deleteByPostIds($postIds);
             });
+
+            // 글 추가 항목의 정의 — 게시판 ID 로 이름이 붙은 집합이라 게시판과 함께 지운다 (값은 위에서 글과 함께 파기했다)
+            app(PostFields::class)->deleteDefinitions($board);
+
+            // 글과 댓글에 달린 반응 — 남겨 두면 지워진 글을 가리키는 주인 없는 행이 된다 (스크랩·신고는 회원의 기록이라 보존한다)
+            app(ReactionRepositoryInterface::class)->deleteByBoardId($board->id);
 
             // 글 링크는 DB CASCADE 에 기대지 않고 글보다 먼저 링크 저장소로 지운다
             $this->postLinkRepository->deleteByBoardId($board->id);
@@ -1116,6 +1454,9 @@ class BoardService
             $this->boardRepository->forceDelete($board->id);
         });
 
+        // 없어진 게시판의 항목 집합이 남지 않게 모아 둔 집합 목록을 버린다
+        app(FieldSetRegistry::class)->flush();
+
         Log::info('Board deleted', [
             'board_id' => $board->id,
             'slug' => $board->slug,
@@ -1141,7 +1482,7 @@ class BoardService
         $originalBoard = $this->boardRepository->findOrFail($id);
 
         // 권한 스코프 접근 체크 (본인만/역할/전체)
-        if (! PermissionHelper::checkScopeAccess($originalBoard, 'sirsoft-board.boards.read')) {
+        if (! app(BoardCopyService::class)->canViewSource($originalBoard)) {
             throw new AccessDeniedHttpException(__('auth.scope_denied'));
         }
 
@@ -1151,8 +1492,15 @@ class BoardService
         // 원본 게시판 설정 복사 (게시글은 복사하지 않음)
         $copyData = $originalBoard->toArray();
 
+        // 기본 정렬이던 글 추가 항목이 꺼졌거나 없어졌으면 수정 폼과 같이 작성일 최신순을 싣는다 — 원래 값을 그대로 실으면
+        // 고를 수 없는 정렬이라 복사한 게시판이 저장되지 않는다
+        $copyData = array_merge($copyData, (new BoardResource($originalBoard))->orderForResponse());
+
         // 자동 생성 필드 제거 — 표시 순서도 생성 경로가 맨 끝 값을 새로 매긴다
         unset($copyData['id'], $copyData['created_at'], $copyData['updated_at'], $copyData['display_order']);
+        // 글·댓글 수는 원본 게시판의 집계라 복사본에 싣지 않는다 — 실으면 「설정만」 복사본이 글 0건인데 원본 글 수를 보였다
+        // (글 포함 복사는 끝날 때 다시 센다, 1.3.3)
+        unset($copyData['posts_count'], $copyData['comments_count']);
 
         // slug는 copy 붙여서 (사용자가 변경 필요함)
         $copyData['slug'] = $copyData['slug'].'-copy';
@@ -1287,6 +1635,9 @@ class BoardService
                 'extension_type' => ExtensionOwnerType::Module,
                 'extension_identifier' => 'sirsoft-board',
             ]);
+
+        // 게시판 관리자는 새 글·신고 관리자 알림의 기본 수신자다 — 관리자 화면 종 아이콘으로 보도록 알림 조회·읽음 권한을 붙인다
+        BoardAdminNotificationPermissions::grant($managerRole);
 
         return ['manager' => $managerRole, 'step' => $stepRole];
     }
@@ -1648,6 +1999,9 @@ class BoardService
      * | `display_name_options` | `{kinds: [{value, label, requires_nickname}], inherited: {mode, kind, kind_label}}` |
      * | `guest_author_fields` | `{항목 키: {post: {enabled, required}, comment: {enabled, required}}}` (폼이 그대로 다시 보낸다) |
      * | `guest_author_field_rows` | 표의 행. 고정 항목(이름, 비밀번호)과 잠금, 출처를 포함한다 |
+     * | `post_field_set` | 글 추가 항목 집합의 식별자 (새 게시판과 복사 모드는 null — 저장해야 집합이 생긴다) |
+     * | `post_field_sort_options` | 기본 정렬로 고를 수 있는 글 추가 항목 `[{key, label}]` (복사 모드는 원본 게시판의 항목) |
+     * | `post_field_copy_count` | 복사로 만들 때 함께 복사할 글 추가 항목 수 (복사 모드가 아니면 0) |
      *
      * @param  array<string, mixed>  $data  폼 데이터 (수정 모드는 게시판 응답, 복사 모드는 원본 게시판의 컬럼, 생성 모드는 기본값)
      * @param  Board|null  $board  수정 중인 게시판 (생성, 복사 모드는 null)
@@ -1681,6 +2035,15 @@ class BoardService
         // 항목이 하나도 없으면 빈 객체로 내보낸다(빈 배열이면 폼이 목록으로 읽는다)
         $data['guest_author_fields'] = $values === [] ? new \stdClass : $values;
         $data['guest_author_field_rows'] = $rows;
+
+        $postFields = app(PostFields::class);
+        $copySource = $board === null && is_numeric($data['copy_from_board_id'] ?? null)
+            ? $this->boardRepository->find((int) $data['copy_from_board_id'])
+            : null;
+        $sortSource = $board ?? $copySource;
+        $data['post_field_set'] = $board === null ? null : PostFields::setKey($board);
+        $data['post_field_sort_options'] = $sortSource === null ? [] : $postFields->sortOptions($sortSource);
+        $data['post_field_copy_count'] = $copySource === null ? 0 : $postFields->countDefinitions($copySource);
 
         return $data;
     }
@@ -1855,27 +2218,6 @@ class BoardService
             $limit,
             PostQueryExtensions::collect(['popular'], ['audience' => 'user'])
         );
-    }
-
-    /**
-     * 특정 게시판의 최근 게시물을 조회합니다.
-     *
-     * 단일 게시판의 최근 게시물을 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  int  $limit  조회 개수
-     * @return array<int, array<string, mixed>> 결과 배열
-     */
-    public function getBoardRecentPosts(string $slug, int $limit): array
-    {
-        return $this->fillAuthorNames($this->boardRepository->getBoardRecentPosts(
-            $slug,
-            $limit,
-            PostQueryExtensions::collect(['board_recent'], [
-                'audience' => 'user',
-                'board' => fn () => $this->boardRepository->findBySlug($slug),
-            ])
-        ));
     }
 
     /**
@@ -2094,7 +2436,7 @@ class BoardService
     /**
      * 필터용 전체 활성 게시판 목록을 배열로 반환합니다.
      *
-     * $user 가 전달되면 그 사용자가 읽기 권한(posts.read)을 가진 게시판만 남긴다.
+     * $user 가 전달되면 그 사용자가 목록 보기 권한(posts.list, 1.3.3)을 가진 게시판만 남긴다.
      * 통합 검색 필터 드롭다운(available_boards)이 열람 불가 게시판까지 노출하지 않도록,
      * 검색 결과 필터와 동일한 게이트를 목록 구성에도 적용한다.
      *
@@ -2109,7 +2451,8 @@ class BoardService
     {
         return $this->boardRepository->getActiveBoardsList()
             ->filter(fn ($board) => (bool) ($board->use_search ?? true))
-            ->filter(fn ($board) => PermissionHelper::check("sirsoft-board.{$board->slug}.posts.read", $user))
+            // 검색 결과 행은 목록 판정이다(1.3.3 S9) — 필터 드롭다운도 같은 기준
+            ->filter(fn ($board) => BoardReadGate::canList($board, $user))
             ->map(fn ($board) => [
                 'slug' => $board->slug,
                 'name' => $board->getLocalizedName(),
@@ -2119,29 +2462,32 @@ class BoardService
     }
 
     /**
-     * 공개 목록의 각 항목을 호출자 읽기 권한(posts.read) 기준으로 필터링합니다.
+     * 공개 목록의 각 항목을 호출자 목록 보기 권한(posts.list, 1.3.3) 기준으로 필터링합니다.
+     *
+     * 글 항목은 본문 계열 값을 실어도 되는지(글 읽기 권한 + 그 범위)를 `_body_readable` 로 표시해 돌려준다 — 호출부가
+     * 썸네일·발췌를 비운 뒤 이 키를 뺀다.
      *
      * 공개 엔드포인트(최근/인기 게시글·인기 게시판)의 전역 캐시는 사용자와 무관하게
      * 안전집합으로만 채워지므로, 게시판별 열람 권한은 캐시가 아니라 응답 시점에
      * 현재 호출자 기준으로 적용한다. 고권한 사용자의 결과가 캐시에 남아 저권한/비회원
      * 사용자에게 새는 것을 막는다.
      *
-     * 글 항목이면 읽기 권한의 스코프(본인만·소유역할)도 본다 — 보유만 보면 「본인 글만」 회원에게
+     * 글 항목이면 목록 보기의 스코프(본인만·소유역할)도 본다 — 보유만 보면 「본인 글만」 회원에게
      * 남의 글 제목이 최근글·인기글로 나간다. 판정용 작성자 키(`_owner_id`)는 응답에서 뺀다.
      *
      * @param  array<int, array<string, mixed>>  $items  캐시된 목록
      * @param  string  $slugKey  각 항목에서 게시판 슬러그를 담은 키
      * @param  callable|null  $ownerOf  항목의 작성자 회원 ID 를 꺼내는 함수 (게시판 항목이면 null — 스코프 미적용)
-     * @return array<int, array<string, mixed>> 읽기 권한을 통과한 항목만 남긴 목록
+     * @return array<int, array<string, mixed>> 목록 보기 권한을 통과한 항목만 남긴 목록
      */
-    private function filterItemsByBoardReadPermission(array $items, string $slugKey, ?callable $ownerOf = null): array
+    private function filterItemsByBoardListPermission(array $items, string $slugKey, ?callable $ownerOf = null): array
     {
         $user = Auth::user();
 
         $allowed = array_filter($items, function ($item) use ($slugKey, $user, $ownerOf) {
             $slug = $item[$slugKey] ?? null;
 
-            if ($slug === null || ! PermissionHelper::check("sirsoft-board.{$slug}.posts.read", $user)) {
+            if ($slug === null || ! BoardReadGate::canSlug($slug, 'posts.list', $user)) {
                 return false;
             }
 
@@ -2151,10 +2497,18 @@ class BoardService
 
             $ownerId = $ownerOf($item);
 
-            return BoardReadScope::allowsItem($slug, $ownerId !== null ? (int) $ownerId : null);
+            return BoardReadScope::allowsItem($slug, $ownerId !== null ? (int) $ownerId : null, 'posts.list');
         });
 
-        return array_values(array_map(function (array $item) {
+        return array_values(array_map(function (array $item) use ($slugKey, $user, $ownerOf) {
+            // 글 항목이면 본문 계열 값(썸네일·발췌)을 실어도 되는지 — 글 읽기 권한과 그 범위(1.3.3, B-3)
+            if ($ownerOf !== null) {
+                $slug = (string) $item[$slugKey];
+                $ownerId = $ownerOf($item);
+                $item['_body_readable'] = BoardReadGate::canSlug($slug, 'posts.read', $user)
+                    && BoardReadScope::allowsItem($slug, $ownerId !== null ? (int) $ownerId : null);
+            }
+
             unset($item['_owner_id']);
 
             return $item;
@@ -2177,14 +2531,20 @@ class BoardService
      * @param  bool  $applyAll  전체 게시판 적용 여부
      * @param  array<int>  $boardIds  특정 게시판 ID 목록 (applyAll=false일 때 사용)
      * @param  array<string, mixed>  $overrideValues  저장 없이 직접 적용할 값 (비어있으면 DB 기본값 사용)
+     * @param  array<int>  $groupIds  「그룹」 대상일 때 고른 그룹 ID 목록 — 그 그룹 소속 게시판에 적용 (1.3.3)
      * @return int 업데이트된 게시판 수
      *
      * @throws BulkApplyAbortedException 일괄 적용 중 한 지점이라도 실패한 경우 (전체 롤백됨)
      */
-    public function bulkApplySettings(array $fields, bool $applyAll, array $boardIds = [], array $overrideValues = []): int
+    public function bulkApplySettings(array $fields, bool $applyAll, array $boardIds = [], array $overrideValues = [], array $groupIds = []): int
     {
         // Before 훅
         HookManager::doAction('sirsoft-board.settings.before_bulk_apply', $fields, $applyAll, $boardIds);
+
+        // 대상 게시판을 「수정 범위」로 거른다(③, 1.3.3) — 「본인만」 범위 관리자가 「전체」로 모든 게시판의 설정을
+        // 덮어쓰던 범위 우회를 막는다. 직접 고른 게시판이 범위 밖이면 403(아무것도 바꾸지 않는다), 「전체」·「그룹」
+        // 대상은 범위 밖 게시판을 건너뛰고 그 목록을 lastBulkApplySkipped() 로 알린다.
+        [$applyAll, $boardIds] = $this->resolveBulkApplyTargets($applyAll, $boardIds, $groupIds);
 
         // 환경설정 기본값 조회 (overrideValues가 있으면 병합하여 우선 적용)
         $basicDefaults = g7_module_settings('sirsoft-board', 'basic_defaults', []);
@@ -2223,7 +2583,7 @@ class BoardService
             );
 
             $query = $this->boardRepository->query();
-            if (! $applyAll && ! empty($boardIds)) {
+            if (! $applyAll) {
                 $query->whereIn('id', $boardIds);
             }
             $boards = $query->get();
@@ -2235,8 +2595,9 @@ class BoardService
             $updatedCount = DB::transaction(function () use ($updateData, $applyAll, $boardIds, $boards, $selectedPermissions, $total) {
                 $count = 0;
 
-                // boards 테이블 컬럼 일괄 업데이트 (단일 DML — 실패 시 게시판 특정 불가)
-                if (! empty($updateData)) {
+                // boards 테이블 컬럼 일괄 업데이트 (단일 DML — 실패 시 게시판 특정 불가).
+                // 범위로 거른 뒤 대상이 0개면 건너뛴다 — 저장소는 빈 id 목록을 「전체」로 읽는다
+                if (! empty($updateData) && ($applyAll || $boardIds !== [])) {
                     try {
                         $count = $this->boardRepository->bulkUpdate($updateData, $applyAll, $boardIds);
                     } catch (\Throwable $e) {
@@ -2297,6 +2658,71 @@ class BoardService
     }
 
     /**
+     * 직전 일괄 적용에서 범위 밖이라 건너뛴 게시판 (「전체」·「그룹」 대상, ③).
+     *
+     * @return array<int, array{id: int, slug: string, name: string, reason: string}> 건너뛴 게시판
+     */
+    public function lastBulkApplySkipped(): array
+    {
+        return $this->bulkApplySkipped;
+    }
+
+    /**
+     * 일괄 적용 대상을 「수정 범위」로 거르고 그룹 대상을 게시판으로 풉니다 (③, 1.3.3).
+     *
+     * @param  bool  $applyAll  전체 대상 여부
+     * @param  array<int, int>  $boardIds  직접 고른 게시판 ID
+     * @param  array<int, int>  $groupIds  고른 그룹 ID (그룹 대상)
+     * @return array{0: bool, 1: array<int, int>} [전체 그대로 적용 여부, 적용할 게시판 ID]
+     *
+     * @throws AccessDeniedHttpException 직접 고른 게시판 중 범위 밖이 있을 때
+     * @throws BoardCopyInProgressException 직접 고른 게시판 중 글 포함 복사로 채워지는 중인 게시판이 있을 때
+     */
+    private function resolveBulkApplyTargets(bool $applyAll, array $boardIds, array $groupIds): array
+    {
+        $this->bulkApplySkipped = [];
+        $byGroup = $groupIds !== [];
+
+        $query = $this->boardRepository->query();
+        if ($byGroup) {
+            $query->whereIn('board_group_id', array_map('intval', $groupIds));
+        } elseif (! $applyAll) {
+            $query->whereIn('id', array_map('intval', $boardIds));
+        }
+        $candidates = $query->get(['id', 'slug', 'name', 'created_by', 'board_group_id']);
+
+        $allowed = collect(PermissionHelper::filterByScope($candidates, 'sirsoft-board.boards.update'));
+        $allowedIds = $allowed->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $denied = $candidates->reject(fn (Board $board) => in_array((int) $board->id, $allowedIds, true));
+
+        if ($denied->isNotEmpty() && ! $applyAll && ! $byGroup) {
+            throw new AccessDeniedHttpException(__('auth.scope_denied'));
+        }
+
+        // 글 포함 복사로 채워지는 중인 복사본(S17) — 직접 골랐으면 409, 「전체」·「그룹」이면 그 게시판만 건너뛴다
+        $copyingIds = app(BoardCopyService::class)->copyingTargetIds($allowedIds);
+        if ($copyingIds !== [] && ! $applyAll && ! $byGroup) {
+            throw new BoardCopyInProgressException;
+        }
+        $allowedIds = array_values(array_diff($allowedIds, $copyingIds));
+        $denied = $candidates->reject(fn (Board $board) => in_array((int) $board->id, $allowedIds, true));
+
+        $this->bulkApplySkipped = $denied->map(fn (Board $board) => [
+            'id' => (int) $board->id,
+            'slug' => (string) $board->slug,
+            'name' => $board->getLocalizedName(),
+            'reason' => in_array((int) $board->id, $copyingIds, true) ? 'copying' : 'scope',
+        ])->values()->all();
+
+        // 「전체」이고 건너뛴 게시판이 없으면 종전처럼 전체로 적용한다(새로 생긴 게시판까지 같은 결과)
+        if ($applyAll && ! $byGroup && $denied->isEmpty()) {
+            return [true, []];
+        }
+
+        return [false, $allowedIds];
+    }
+
+    /**
      * 여러 게시판의 관리자·스텝에 회원을 한꺼번에 더하거나 뺍니다 (환경설정 「관리자·스텝 일괄 지정」).
      *
      * 게시판마다 지금 명단(역할 `sirsoft-board.{slug}.{manager|step}` 의 회원)에 합집합·차집합을
@@ -2320,6 +2746,7 @@ class BoardService
      * @return array{updated_count: int, skipped_count: int, unchanged_count: int, skipped: array<int, array{board_id: int, reason: string, board_name: string}>} 처리 결과
      *
      * @throws PermissionEscalationException 고른 게시판 중 액터가 부여할 수 없는 게시판 역할을 바꾸려 할 때 (전체 롤백)
+     * @throws BoardCopyInProgressException 고른 게시판 중 글 포함 복사로 채워지는 중인 게시판이 있을 때
      */
     public function bulkUpdateBoardMembers(bool $applyAll, array $boardIds, array $userUuids, string $memberType, string $mode): array
     {
@@ -2338,6 +2765,18 @@ class BoardService
             if (! in_array((int) $board->id, $permittedIds, true)) {
                 // 이름을 함께 싣는다 — 범위 밖 게시판은 화면의 게시판 선택지에 없어 번호만 보이게 된다
                 $skipped[] = ['board_id' => (int) $board->id, 'reason' => 'scope', 'board_name' => $board->getLocalizedName()];
+            }
+        }
+
+        // 글 포함 복사로 채워지는 중인 복사본(S17) — 직접 골랐으면 409, 「모든 게시판」이면 그 게시판만 건너뛴다
+        $copyingIds = app(BoardCopyService::class)->copyingTargetIds($permittedIds);
+        if ($copyingIds !== [] && ! $applyAll) {
+            throw new BoardCopyInProgressException;
+        }
+        foreach ($permitted as $index => $board) {
+            if (in_array((int) $board->id, $copyingIds, true)) {
+                $skipped[] = ['board_id' => (int) $board->id, 'reason' => 'copying', 'board_name' => $board->getLocalizedName()];
+                unset($permitted[$index]);
             }
         }
 
@@ -2454,12 +2893,13 @@ class BoardService
      * 주입 디스크는 행이 없어도 항상 지운다(행 disk 가 비어 있는 구 데이터 · 행 없이 남은 파일).
      * 스토리지 드라이버로 지우므로 그 아래 썸네일 파생본도 함께 지워진다.
      *
-     * 행을 지우기 전에 불러야 한다 — 디스크 목록을 행에서 읽는다.
+     * 행을 지우기 전에 불러야 한다 — 디스크 목록을 행에서 읽는다. 이 메서드는 지울 저장소 목록만 모으고, 실제 삭제는
+     * 커밋 뒤 {@see deleteAttachmentFiles} 가 한다.
      *
      * @param  Board  $board  게시판
-     * @return void 반환값 없음
+     * @return array<string, mixed> 디스크 이름 => 저장소
      */
-    private function deleteAttachmentFiles(Board $board): void
+    private function attachmentStoragesOf(Board $board): array
     {
         $slug = $board->slug;
         $storages = [$this->storage->getDisk() => $this->storage];
@@ -2475,6 +2915,20 @@ class BoardService
                 'error' => $e->getMessage(),
             ]);
         }
+
+        return $storages;
+    }
+
+    /**
+     * 게시판 첨부 폴더를 저장소마다 지웁니다 (커밋 뒤 — 결함 ⑥).
+     *
+     * @param  Board  $board  게시판
+     * @param  array<string, mixed>  $storages  디스크 이름 => 저장소 ({@see attachmentStoragesOf})
+     * @return void 반환값 없음
+     */
+    private function deleteAttachmentFiles(Board $board, array $storages): void
+    {
+        $slug = $board->slug;
 
         foreach ($storages as $disk => $storage) {
             try {

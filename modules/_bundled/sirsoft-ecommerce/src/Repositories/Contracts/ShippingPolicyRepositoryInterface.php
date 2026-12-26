@@ -119,6 +119,15 @@ interface ShippingPolicyRepositoryInterface
     public function findDefault(): ?ShippingPolicy;
 
     /**
+     * 사용 중인 기본 배송정책이 있는지 확인합니다 (권한 범위와 무관한 상점 전체 판정).
+     *
+     * 없으면 배송정책을 고르지 않은 상품의 배송비가 0원으로 계산된다.
+     *
+     * @return bool 있으면 true
+     */
+    public function hasActiveDefault(): bool;
+
+    /**
      * ID 목록으로 배송정책을 조회하고 ID 키 맵으로 반환합니다 (bulk activity log lookup).
      *
      * @param  array<int, int>  $ids  배송정책 ID 목록

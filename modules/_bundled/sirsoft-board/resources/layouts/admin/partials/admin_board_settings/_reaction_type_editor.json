@@ -283,7 +283,7 @@
                                                     }
                                                 ],
                                                 "props": {
-                                                    "value": "{{row.name ?? {}}}",
+                                                    "value": "{{raw:row.name ?? {}}}",
                                                     "ariaLabel": "$t:common.row_cell|row={{row.code}}|column={{$t('sirsoft-board.admin.settings.reaction_types.columns.name')}}",
                                                     "layout": "compact",
                                                     "placeholder": "$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder",
@@ -561,7 +561,7 @@
                                                 "props": {
                                                     "data-testid": "reaction-type-delete-wrap-{{row.code}}",
                                                     "className": "board:inline-block",
-                                                    "title": "{{(row.reaction_count ?? 0) > 0 ? (row.reaction_count ?? 0) + '$t:sirsoft-board.admin.settings.reaction_types.delete_blocked_suffix|count=' + (row.reaction_count ?? 0) : ''}}"
+                                                    "title": "{{(row.reaction_count ?? 0) > 0 ? (row.reaction_count ?? 0) + $t('sirsoft-board.admin.settings.reaction_types.delete_blocked_suffix', { count: row.reaction_count ?? 0 }) : ''}}"
                                                 },
                                                 "children": [
                                                     {
@@ -732,7 +732,7 @@
                                                         }
                                                     ],
                                                     "props": {
-                                                        "value": "{{_local.reactionTypeForm?.name ?? {}}}",
+                                                        "value": "{{raw:_local.reactionTypeForm?.name ?? {}}}",
                                                         "ariaLabel": "$t:sirsoft-board.admin.settings.reaction_types.columns.name",
                                                         "layout": "compact",
                                                         "placeholder": "$t:sirsoft-board.admin.settings.reaction_types.form.name_placeholder",

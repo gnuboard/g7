@@ -6,11 +6,15 @@ use App\Models\User;
 use Laravel\Sanctum\Sanctum;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderAddressFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\OrderOptionFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\OrderPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
+use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
+use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Services\GuestOrderAuthService;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
 
@@ -267,6 +271,42 @@ class PaymentRetryControllerTest extends PluginTestCase
         $order->refresh();
         $this->assertEquals(OrderStatusEnum::CANCELLED, $order->order_status);
         $this->assertEquals(PaymentStatusEnum::FAILED, $order->payment->payment_status);
+    }
+
+    /**
+     * 결제 실패로 풀린 판매가 할인 한도가 그사이 소진되면 이커머스가 재결제를 막고, 응답 문구는 일반 문구가 아닌
+     * 「한도 소진·일반가로 새로 주문」 안내다 — 결제 화면이 응답 문구를 그대로 보인다(이커머스 1.5.0).
+     *
+     * @effects retry_blocked_message_is_customer_guidance
+     *
+     * @return void 반환값 없음
+     */
+    public function test_retry_blocked_by_exhausted_discount_limit_returns_guidance(): void
+    {
+        $order = $this->createRetryableCancelledOrder('login');
+        $option = OrderOptionFactory::new()->forOrder($order)->create([
+            'option_status' => OrderStatusEnum::CANCELLED, 'cancelled_quantity' => 0, 'quantity' => 1,
+        ]);
+        $sale = TimeSale::create([
+            'name' => ['ko' => '타임세일', 'en' => 'Time sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addDay(),
+            'is_visible' => true, 'quota_mode' => 'limited',
+        ]);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $option->product_id, 'sale_price' => 5000, 'quota' => 1]);
+        $ledger = ['kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $option->product_id, 'quantity' => 1, 'amount' => 0];
+        // 이 주문의 풀린 원장과, 풀린 사이 남은 수량을 가져간 다른 주문
+        DiscountUsage::create($ledger + ['user_id' => $order->user_id, 'order_id' => $order->id, 'order_option_id' => $option->id, 'status' => 'released']);
+        DiscountUsage::create($ledger + ['user_id' => null, 'guest_key' => 'other', 'order_id' => OrderFactory::new()->create()->id, 'order_option_id' => null, 'status' => 'active']);
+
+        $response = $this->postJson(self::ENDPOINT, [
+            'oid' => $order->order_number,
+            'price' => 20000,
+        ]);
+
+        $guidance = __('sirsoft-ecommerce::exceptions.payment_contract.customer_messages.discount_limit_exhausted');
+        $response->assertStatus(409)
+            ->assertJsonPath('message', $guidance)
+            ->assertJsonPath('errors.message.0', $guidance);
+        $this->assertEquals(OrderStatusEnum::CANCELLED, $order->fresh()->order_status);
     }
 
     /**

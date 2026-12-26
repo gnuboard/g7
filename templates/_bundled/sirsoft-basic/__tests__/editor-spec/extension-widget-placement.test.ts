@@ -84,17 +84,28 @@ const boardWidgets = [
 /**
  * 바인딩 식이 가리키는 데이터소스 id 를 뽑습니다.
  *
- * @param binding `{{latest_posts?.data ?? []}}` 꼴 문자열
+ * @param binding `{{raw:latest_posts?.data ?? []}}` 꼴 문자열
  * @return 데이터소스 id, 식이 아니면 null
  */
 function sourceIdOf(binding: unknown): string | null {
   if (typeof binding !== 'string' || !binding.startsWith('{{')) return null;
   let id = '';
-  for (const ch of binding.slice(2).trim()) {
+  for (const ch of binding.slice(2).trim().replace(/^raw:/, '')) { // 번역 면제 접두사는 이름이 아니다
     if (/[A-Za-z0-9_]/.test(ch)) id += ch;
     else break;
   }
   return id.length > 0 ? id : null;
+}
+
+/**
+ * 바인딩 식이 소스 안에서 읽는 자리를 뽑습니다 — 배열을 응답 바로 아래(`data`)에 두는 소스도,
+ * 한 겹 더 안(`data.products`)에 두는 소스도 있다.
+ *
+ * @param binding `{{label_products?.data?.products ?? []}}` 꼴 문자열
+ * @return 소스 id 뒤의 칸 이름들
+ */
+function samplePathOf(binding: unknown): string[] {
+  return String(binding).slice(2).trim().split(/\s/)[0].replace(/\?/g, '').split('.').slice(1);
 }
 
 /**
@@ -108,6 +119,7 @@ const sampleTargets: Array<{
   component: string;
   propKey: string;
   sampleKey: string;
+  samplePath: string[];
   itemFields: string[];
 }> = [];
 
@@ -197,6 +209,7 @@ for (const { spec } of bundledPaletteSpecs) {
           component,
           propKey: dp.propKey,
           sampleKey: key,
+          samplePath: samplePathOf(props[dp.propKey]),
           itemFields: Array.isArray(dp.itemFields) ? dp.itemFields : [],
         });
       }
@@ -213,6 +226,7 @@ describe('게시판 모듈 팔레트 위젯 × sirsoft-basic 놓을 자리', () 
     expect(extensionWidgets.length).toBeGreaterThan(0);
     expect(boardWidgets.length).toBeGreaterThan(0);
     expect(extensionWidgets).toContain('sirsoft-board.LatestPosts');
+    expect(extensionWidgets).toContain('sirsoft-ecommerce.LabelProducts');
   });
 
   // @scenario case=bundled_board_user_template
@@ -387,7 +401,10 @@ describe('게시판 모듈 위젯 × sirsoft-basic 캔버스 표본', () => {
       (row) => [`${row.sampleKey} ← ${row.component}.${row.propKey}`, row] as const,
     ),
   )('%s 표본이 그 prop 의 항목 필드를 갖는다', (_label, row) => {
-    const sample = (templateSampleData as any).byDataSourceId?.[row.sampleKey]?.data;
+    const sample = row.samplePath.reduce(
+      (value: any, key) => value?.[key],
+      (templateSampleData as any).byDataSourceId?.[row.sampleKey],
+    );
 
     expect(
       Array.isArray(sample) && sample.length > 0,

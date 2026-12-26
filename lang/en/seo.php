@@ -15,7 +15,7 @@ return [
     'sitemap_regenerate_dispatched' => 'Sitemap regeneration has started. It may take a while to finish.',
     'sitemap_regenerate_failed' => 'Sitemap regeneration failed.',
     'sitemap_regenerate_in_progress' => 'The Sitemap is already being generated. Please try again after it finishes.',
-    'sitemap_regenerate_locked' => 'Another Sitemap generation job is waiting in the queue, or a lock from a previous job remains. Please try again shortly, or run `php artisan cache:clear` on the server and try again.',
+    'sitemap_regenerate_locked' => 'Another Sitemap generation job is waiting in the queue, or a lock from a previous job remains. Please try again shortly, or run `:command` on the server and try again.',
     'sitemap_disabled' => 'Sitemap generation is disabled.',
 
     // Sitemap generation/serving
@@ -50,4 +50,10 @@ return [
 
     // Admin browser tab title suffix — appended after the screen title ({site_name} is the site name)
     'admin_title_suffix' => ' - {site_name} Admin',
+
+    // Editor bot preview — expressions that could not be evaluated (7.2.3)
+    'preview' => [
+        'expression_failed' => 'The expression :expression in :source could not be evaluated, so this value is left empty on the bot page.',
+        'expression_failed_unknown' => 'The expression :expression could not be evaluated, so this value is left empty on the bot page.',
+    ],
 ];

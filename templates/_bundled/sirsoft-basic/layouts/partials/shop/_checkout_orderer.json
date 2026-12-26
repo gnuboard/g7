@@ -134,7 +134,7 @@
                                 "aria-label": "$t:shop.checkout.orderer_name",
                                 "type": "text",
                                 "name": "orderer_name",
-                                "value": "{{_local.orderer?.name ?? _global.currentUser?.name ?? ''}}",
+                                "value": "{{raw:_local.orderer?.name ?? _global.currentUser?.name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.orderer_name_placeholder",
                                 "className": "{{_local.errors?.['orderer.name'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -212,7 +212,7 @@
                                 "aria-label": "$t:shop.checkout.orderer_phone",
                                 "type": "tel",
                                 "name": "orderer_phone",
-                                "value": "{{_local.orderer?.phone ?? _global.currentUser?.phone ?? ''}}",
+                                "value": "{{raw:_local.orderer?.phone ?? _global.currentUser?.phone ?? ''}}",
                                 "placeholder": "$t:shop.checkout.orderer_phone_placeholder",
                                 "className": "{{_local.errors?.['orderer.phone'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -288,7 +288,7 @@
                         "required": "{{!!_computed.checkoutFields?.orderer_email?.required}}",
                         "type": "email",
                         "name": "orderer_email",
-                        "value": "{{_local.orderer?.email ?? _global.currentUser?.email ?? ''}}",
+                        "value": "{{raw:_local.orderer?.email ?? _global.currentUser?.email ?? ''}}",
                         "placeholder": "$t:shop.checkout.orderer_email_placeholder",
                         "className": "{{_local.errors?.['orderer.email'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                     }

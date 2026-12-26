@@ -5,8 +5,7 @@ namespace Modules\Sirsoft\Ecommerce\Privacy;
 /**
  * 종결 주문 개인정보 보유기간 익명화가 지우거나 가리는 칸 목록 (단일 출처)
  *
- * 번들 경로(`OrderPrivacyRetentionService`)와 1.5.0 까지 남기는 deprecated 호환 경로
- * (`OrderPrivacyRetentionRepository::anonymizeOrder()`)가 같은 목록을 읽는다 — 칸을 더하면 두 경로에 함께 반영된다.
+ * `OrderPrivacyRetentionService` 가 읽는다 — 칸을 더하면 익명화에 바로 반영된다.
  *
  * @since 1.4.2
  */

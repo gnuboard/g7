@@ -1,0 +1,13 @@
+feature: 주문 상세 일괄변경 확인 창의 현재상태
+
+description: |
+  교환·반품 상태를 포함한 모든 상품 줄의 「현재상태」가 영문 키가 아니라 서버가 준 상태 이름으로 보인다.
+
+axes:
+  status: [claim_status, order_status]
+
+effects:
+  - batch_confirm_shows_server_status_label
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-order-batch-confirm-status-label.test.ts

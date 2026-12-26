@@ -29,6 +29,7 @@ return [
         'pg_failed' => 'An error occurred while communicating with the payment gateway, so the cash receipt could not be processed. Please try again later.',
     ],
     'settings_validation' => [
+        'live_client_key_required' => 'Enter the live client key to use live mode.',
         'vbank_valid_hours_range' => 'Virtual account deposit deadline must be between :min and :max hours (max 90 days).',
         'use_escrow_invalid' => 'The escrow usage setting value is invalid.',
     ],

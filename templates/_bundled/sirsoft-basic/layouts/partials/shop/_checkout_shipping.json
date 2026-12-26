@@ -69,13 +69,24 @@
                         "method": "PUT",
                         "body": "{{_local.checkout}}"
                     },
-                    "onSuccess": {
-                        "handler": "updateDataSource",
-                        "params": {
-                            "dataSourceId": "checkoutData",
-                            "data": "{{response}}"
+                    "onSuccess": [
+                        {
+                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                            "handler": "toast",
+                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                            "params": {
+                                "type": "warning",
+                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                            }
+                        },
+                        {
+                            "handler": "updateDataSource",
+                            "params": {
+                                "dataSourceId": "checkoutData",
+                                "data": "{{response}}"
+                            }
                         }
-                    },
+                    ],
                     "onError": [
                         {
                             "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
@@ -84,8 +95,14 @@
                             "if": "{{error.error_code === 'required_fields_pending'}}"
                         },
                         {
+                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                            "handler": "openModal",
+                            "target": "guest_purchase_login_modal",
+                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                        },
+                        {
                             "handler": "toast",
-                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                             "params": {
                                 "type": "error",
                                 "message": "{{error.message}}"
@@ -233,13 +250,24 @@
                                                 "method": "PUT",
                                                 "body": "{{_local.checkout}}"
                                             },
-                                            "onSuccess": {
-                                                "handler": "updateDataSource",
-                                                "params": {
-                                                    "dataSourceId": "checkoutData",
-                                                    "data": "{{response}}"
+                                            "onSuccess": [
+                                                {
+                                                    "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                    "handler": "toast",
+                                                    "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                    "params": {
+                                                        "type": "warning",
+                                                        "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "updateDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "checkoutData",
+                                                        "data": "{{response}}"
+                                                    }
                                                 }
-                                            },
+                                            ],
                                             "onError": [
                                                 {
                                                     "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
@@ -248,8 +276,14 @@
                                                     "if": "{{error.error_code === 'required_fields_pending'}}"
                                                 },
                                                 {
+                                                    "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                    "handler": "openModal",
+                                                    "target": "guest_purchase_login_modal",
+                                                    "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                },
+                                                {
                                                     "handler": "toast",
-                                                    "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                    "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                     "params": {
                                                         "type": "error",
                                                         "message": "{{error.message}}"
@@ -264,7 +298,7 @@
                                 "type": "button",
                                 "className": "{{_local.selectedAddressId === addr.id ? 'px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full text-sm font-medium' : 'px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-full text-sm hover:bg-gray-50 dark:hover:bg-gray-700'}}"
                             },
-                            "text": "{{$localized(addr.name)}} ({{addr.recipient_name}})"
+                            "text": "{{raw:$localized(addr.name)}} ({{raw:addr.recipient_name}})"
                         }
                     ]
                 },
@@ -476,13 +510,24 @@
                                         "method": "PUT",
                                         "body": "{{_local.checkout}}"
                                     },
-                                    "onSuccess": {
-                                        "handler": "updateDataSource",
-                                        "params": {
-                                            "dataSourceId": "checkoutData",
-                                            "data": "{{response}}"
+                                    "onSuccess": [
+                                        {
+                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                            "handler": "toast",
+                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "updateDataSource",
+                                            "params": {
+                                                "dataSourceId": "checkoutData",
+                                                "data": "{{response}}"
+                                            }
                                         }
-                                    },
+                                    ],
                                     "onError": [
                                         {
                                             "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
@@ -491,8 +536,14 @@
                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                         },
                                         {
+                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
                                             "handler": "toast",
-                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "type": "error",
                                                 "message": "{{error.message}}"
@@ -508,7 +559,7 @@
                         "aria-label": "$t:shop.checkout.shipping_country",
                         "value": "{{_local.shipping?.country_code ?? _local.checkout?.country_code ?? 'KR'}}",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500",
-                        "options": "{{(shippingSettings?.data?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: $localized(c.name) || c.code }))}}"
+                        "options": "{{(shippingSettings?.data?.shipping?.available_countries ?? []).filter(c => c.is_active).map(c => ({ value: c.code, label: $localized(c.name) || c.code, iconClass: 'fi fi-' + (c.code ?? '').toLowerCase() }))}}"
                     }
                 }
             ]
@@ -590,7 +641,7 @@
                                 "aria-label": "$t:shop.checkout.recipient_name",
                                 "type": "text",
                                 "name": "recipient_name",
-                                "value": "{{_local.shipping?.recipient_name ?? ''}}",
+                                "value": "{{raw:_local.shipping?.recipient_name ?? ''}}",
                                 "placeholder": "$t:shop.checkout.recipient_name_placeholder",
                                 "className": "{{_local.errors?.['shipping.recipient_name'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -668,7 +719,7 @@
                                 "aria-label": "$t:shop.checkout.recipient_phone",
                                 "type": "tel",
                                 "name": "recipient_phone",
-                                "value": "{{_local.shipping?.recipient_phone ?? ''}}",
+                                "value": "{{raw:_local.shipping?.recipient_phone ?? ''}}",
                                 "placeholder": "$t:shop.checkout.recipient_phone_placeholder",
                                 "className": "{{_local.errors?.['shipping.recipient_phone'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -764,7 +815,7 @@
                                         "aria-label": "$t:shop.checkout.zipcode",
                                         "type": "text",
                                         "name": "zipcode",
-                                        "value": "{{_local.shipping?.zipcode ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.zipcode ?? ''}}",
                                         "placeholder": "$t:shop.checkout.zipcode_placeholder",
                                         "className": "{{_local.errors?.['shipping.zipcode'] ? 'w-28 min-w-0 px-4 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white' : 'w-28 min-w-0 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white'}}",
                                         "readOnly": false
@@ -813,13 +864,24 @@
                                                         "method": "PUT",
                                                         "body": "{{_local.checkout}}"
                                                     },
-                                                    "onSuccess": {
-                                                        "handler": "updateDataSource",
-                                                        "params": {
-                                                            "dataSourceId": "checkoutData",
-                                                            "data": "{{response}}"
+                                                    "onSuccess": [
+                                                        {
+                                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                                            "handler": "toast",
+                                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                                            "params": {
+                                                                "type": "warning",
+                                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "updateDataSource",
+                                                            "params": {
+                                                                "dataSourceId": "checkoutData",
+                                                                "data": "{{response}}"
+                                                            }
                                                         }
-                                                    },
+                                                    ],
                                                     "onError": [
                                                         {
                                                             "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
@@ -828,8 +890,14 @@
                                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                                         },
                                                         {
+                                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                                            "handler": "openModal",
+                                                            "target": "guest_purchase_login_modal",
+                                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                                        },
+                                                        {
                                                             "handler": "toast",
-                                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                             "params": {
                                                                 "type": "error",
                                                                 "message": "{{error.message}}"
@@ -877,7 +945,7 @@
                                 "aria-label": "$t:shop.checkout.address",
                                 "type": "text",
                                 "name": "address",
-                                "value": "{{_local.shipping?.address ?? ''}}",
+                                "value": "{{raw:_local.shipping?.address ?? ''}}",
                                 "placeholder": "$t:shop.checkout.address_placeholder",
                                 "className": "{{_local.errors?.['shipping.address'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white'}}",
                                 "readOnly": false
@@ -953,7 +1021,7 @@
                                         "required": "{{!!_computed.checkoutFields?.address_detail?.required}}",
                                         "type": "text",
                                         "name": "address_detail",
-                                        "value": "{{_local.shipping?.address_detail ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.address_detail ?? ''}}",
                                         "placeholder": "$t:shop.checkout.detail_address_placeholder",
                                         "className": "{{_local.errors?.['shipping.address_detail'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                                     }
@@ -1041,7 +1109,7 @@
                                 "aria-label": "$t:shop.checkout.intl_address",
                                 "type": "text",
                                 "name": "address_line_1",
-                                "value": "{{_local.shipping?.address_line_1 ?? ''}}",
+                                "value": "{{raw:_local.shipping?.address_line_1 ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_address1_placeholder",
                                 "className": "{{_local.errors?.['shipping.address_line_1'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -1081,7 +1149,7 @@
                         "aria-label": "$t:shop.checkout.detail_address",
                         "type": "text",
                         "name": "address_line_2",
-                        "value": "{{_local.shipping?.address_line_2 ?? ''}}",
+                        "value": "{{raw:_local.shipping?.address_line_2 ?? ''}}",
                         "placeholder": "$t:shop.checkout.intl_address2_placeholder",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                     }
@@ -1152,7 +1220,7 @@
                                         "aria-label": "$t:shop.checkout.intl_city",
                                         "type": "text",
                                         "name": "intl_city",
-                                        "value": "{{_local.shipping?.intl_city ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.intl_city ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_city_placeholder",
                                         "className": "{{_local.errors?.['shipping.intl_city'] ? 'w-full px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                                     }
@@ -1203,7 +1271,7 @@
                                         "aria-label": "$t:shop.checkout.intl_state",
                                         "type": "text",
                                         "name": "intl_state",
-                                        "value": "{{_local.shipping?.intl_state ?? ''}}",
+                                        "value": "{{raw:_local.shipping?.intl_state ?? ''}}",
                                         "placeholder": "$t:shop.checkout.intl_state_placeholder",
                                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                                     }
@@ -1264,7 +1332,7 @@
                                 "aria-label": "$t:shop.checkout.intl_postal_code",
                                 "type": "text",
                                 "name": "intl_postal_code",
-                                "value": "{{_local.shipping?.intl_postal_code ?? ''}}",
+                                "value": "{{raw:_local.shipping?.intl_postal_code ?? ''}}",
                                 "placeholder": "$t:shop.checkout.intl_postal_code_placeholder",
                                 "className": "{{_local.errors?.['shipping.intl_postal_code'] ? 'w-48 px-4 py-2 border-2 border-red-500 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500' : 'w-48 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500'}}"
                             }
@@ -1428,10 +1496,102 @@
                         "aria-label": "$t:shop.checkout.shipping_memo",
                         "type": "text",
                         "name": "shipping_memo_custom",
-                        "value": "{{_local.shippingMemoCustom ?? ''}}",
+                        "value": "{{raw:_local.shippingMemoCustom ?? ''}}",
                         "placeholder": "$t:shop.checkout.memo_custom_placeholder",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
                     }
+                }
+            ]
+        },
+        {
+            "comment": "희망배송일 — 운영자가 켠 상점만 그린다(계산값 checkoutFields.desired_delivery_date, 옛 응답이면 없음). 고를 수 있는 날짜는 서버가 정해 주고 저장 때도 다시 본다",
+            "id": "checkout_field_desired_delivery_date",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{_computed.checkoutFields?.desired_delivery_date?.enabled === true}}",
+            "responsive": {
+                "portable": {
+                    "props": {
+                        "className": "mb-3"
+                    }
+                }
+            },
+            "props": {
+                "className": "mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Label",
+                    "props": {
+                        "className": "form-label",
+                        "htmlFor": "desired_delivery_date"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.checkout.desired_delivery_date"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{!!_computed.checkoutFields?.desired_delivery_date?.required}}",
+                            "props": {
+                                "className": "text-red-600 dark:text-red-400 ml-1"
+                            },
+                            "text": "*"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Input",
+                    "responsive": {
+                        "portable": {
+                            "classMerge": "px-3 text-sm"
+                        }
+                    },
+                    "actions": [
+                        {
+                            "comment": "고른 날짜만 담아 둔다 — 배송비에 영향이 없어 주문서를 다시 계산하지 않는다",
+                            "type": "change",
+                            "handler": "setState",
+                            "params": {
+                                "target": "local",
+                                "desiredDeliveryDate": "{{$event.target.value}}"
+                            }
+                        }
+                    ],
+                    "props": {
+                        "type": "date",
+                        "id": "desired_delivery_date",
+                        "name": "desired_delivery_date",
+                        "value": "{{_local.desiredDeliveryDate ?? ''}}",
+                        "min": "{{_computed.checkoutFields?.desired_delivery_date?.min_date}}",
+                        "max": "{{_computed.checkoutFields?.desired_delivery_date?.max_date}}",
+                        "aria-required": "{{!!_computed.checkoutFields?.desired_delivery_date?.required}}",
+                        "required": "{{!!_computed.checkoutFields?.desired_delivery_date?.required}}",
+                        "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "mt-1 text-xs text-muted"
+                    },
+                    "text": "$t:shop.checkout.desired_delivery_date_range|min={{_computed.checkoutFields?.desired_delivery_date?.min_date}}|max={{_computed.checkoutFields?.desired_delivery_date?.max_date}}"
+                },
+                {
+                    "id": "checkout_field_desired_delivery_date_error",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{_local.errors?.desired_delivery_date}}",
+                    "props": {
+                        "className": "form-error"
+                    },
+                    "text": "{{_local.errors?.desired_delivery_date?.[0] ?? ''}}"
                 }
             ]
         },

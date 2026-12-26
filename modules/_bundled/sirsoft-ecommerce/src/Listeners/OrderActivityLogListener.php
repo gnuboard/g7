@@ -8,6 +8,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Listeners\Concerns\BuildsEnumFieldChange;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
@@ -39,6 +40,9 @@ class OrderActivityLogListener implements HookListenerInterface
     ) {}
 
     /**
+     * 구독은 모두 동기(`'sync' => true`)다 — 주문 상세 화면이 처리 직후 자기 활동 기록 표를 다시 부르는데,
+     * 큐로 돌면 응답 뒤에 줄이 쓰여 방금 한 일이 표에 없다. 기록 실패는 `logActivity()` 가 삼킨다.
+     *
      * 구독할 훅과 메서드 매핑 반환
      *
      * @return array 훅 매핑 배열
@@ -47,50 +51,51 @@ class OrderActivityLogListener implements HookListenerInterface
     {
         return [
             // ─── OrderService ───
-            'sirsoft-ecommerce.order.after_update' => ['method' => 'handleOrderAfterUpdate', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_delete' => ['method' => 'handleOrderAfterDelete', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_bulk_update' => ['method' => 'handleOrderAfterBulkUpdate', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_update' => ['method' => 'handleOrderAfterUpdate', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_delete' => ['method' => 'handleOrderAfterDelete', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_bulk_update' => ['method' => 'handleOrderAfterBulkUpdate', 'priority' => 20, 'sync' => true],
             // after_bulk_status_update·after_bulk_shipping_update 는 구독하지 않는다 — 같은 일괄 변경이 after_bulk_update 로
             // 이미 주문당 한 줄을 남기므로, 둘을 함께 구독하면 주문당 2~3줄이 쌓인다(1.4.2 에서 두 훅이 운영 경로에서 나기 시작).
-            'sirsoft-ecommerce.order.after_update_shipping_address' => ['method' => 'handleOrderAfterUpdateShippingAddress', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_send_email' => ['method' => 'handleOrderAfterSendEmail', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_reset_guest_password' => ['method' => 'handleOrderAfterResetGuestPassword', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_update_shipping_address' => ['method' => 'handleOrderAfterUpdateShippingAddress', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_update_extra_fields' => ['method' => 'handleOrderAfterUpdateExtraFields', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_send_email' => ['method' => 'handleOrderAfterSendEmail', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_reset_guest_password' => ['method' => 'handleOrderAfterResetGuestPassword', 'priority' => 20, 'sync' => true],
 
             // ─── OrderOptionService ───
-            'sirsoft-ecommerce.order_option.after_status_change' => ['method' => 'handleOrderOptionAfterStatusChange', 'priority' => 20],
+            'sirsoft-ecommerce.order_option.after_status_change' => ['method' => 'handleOrderOptionAfterStatusChange', 'priority' => 20, 'sync' => true],
             // 상품 상태에 맞춰 부모 주문 상태가 자동으로 따라 바뀐 전이 — 운영자가 고른 것이
             // 아니라 파생된 결과이므로 별도 줄로 남긴다.
-            'sirsoft-ecommerce.order.after_status_sync' => ['method' => 'handleOrderStatusSync', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_status_sync' => ['method' => 'handleOrderStatusSync', 'priority' => 20, 'sync' => true],
             // 수동 결제 처리 확인 창의 세 항목·재활성 복원 결과 (Q13·Q14·Q26) — 끈 항목까지 남긴다.
-            'sirsoft-ecommerce.order.after_manual_paid_effects' => ['method' => 'handleOrderManualPaidEffects', 'priority' => 20],
-            'sirsoft-ecommerce.order_option.after_bulk_status_change' => ['method' => 'handleOrderOptionAfterBulkStatusChange', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_manual_paid_effects' => ['method' => 'handleOrderManualPaidEffects', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order_option.after_bulk_status_change' => ['method' => 'handleOrderOptionAfterBulkStatusChange', 'priority' => 20, 'sync' => true],
             // 주문 상태 동기화가 끌고 간 상품 전이 — 관계 빌더 raw update 라
             // `order_option.after_status_change` 를 지나지 않는다(A1~A5).
-            'sirsoft-ecommerce.order_option.after_sync_status' => ['method' => 'handleOrderOptionAfterSyncStatus', 'priority' => 20],
+            'sirsoft-ecommerce.order_option.after_sync_status' => ['method' => 'handleOrderOptionAfterSyncStatus', 'priority' => 20, 'sync' => true],
             // 송장 기록·정정 — 전이를 동반하지 않는 정정은 어떤 전이 훅도 지나지 않는다(F11).
-            'sirsoft-ecommerce.order_shipping.tracking_updated' => ['method' => 'handleOrderShippingTrackingUpdated', 'priority' => 20],
+            'sirsoft-ecommerce.order_shipping.tracking_updated' => ['method' => 'handleOrderShippingTrackingUpdated', 'priority' => 20, 'sync' => true],
             // 취소가 세금계산서에 반응하지 않는다는 사실을 이력으로 드러낸다(P15).
-            'sirsoft-ecommerce.order.tax_invoice_stale_after_cancel' => ['method' => 'handleTaxInvoiceStaleAfterCancel', 'priority' => 20],
+            'sirsoft-ecommerce.order.tax_invoice_stale_after_cancel' => ['method' => 'handleTaxInvoiceStaleAfterCancel', 'priority' => 20, 'sync' => true],
 
             // ─── OrderCancellationService ───
-            'sirsoft-ecommerce.order.after_cancel' => ['method' => 'handleOrderAfterCancel', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_partial_cancel' => ['method' => 'handleOrderAfterPartialCancel', 'priority' => 20],
-            'sirsoft-ecommerce.coupon.restore' => ['method' => 'handleCouponRestore', 'priority' => 20],
-            'sirsoft-ecommerce.mileage.restore' => ['method' => 'handleMileageRestore', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_cancel' => ['method' => 'handleOrderAfterCancel', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_partial_cancel' => ['method' => 'handleOrderAfterPartialCancel', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.coupon.restore' => ['method' => 'handleCouponRestore', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.mileage.restore' => ['method' => 'handleMileageRestore', 'priority' => 20, 'sync' => true],
 
             // ─── OrderService (구매확인) ───
-            'sirsoft-ecommerce.order-option.after_confirm' => ['method' => 'handleOrderOptionAfterConfirm', 'priority' => 20],
+            'sirsoft-ecommerce.order-option.after_confirm' => ['method' => 'handleOrderOptionAfterConfirm', 'priority' => 20, 'sync' => true],
 
             // ─── OrderProcessingService ───
-            'sirsoft-ecommerce.order.after_create' => ['method' => 'handleOrderAfterCreate', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_payment_complete' => ['method' => 'handleOrderAfterPaymentComplete', 'priority' => 20],
-            'sirsoft-ecommerce.order.after_deposit_recorded' => ['method' => 'handleOrderAfterDepositRecorded', 'priority' => 20],
-            'sirsoft-ecommerce.order.payment_failed' => ['method' => 'handleOrderAfterPaymentFailed', 'priority' => 20],
+            'sirsoft-ecommerce.order.after_create' => ['method' => 'handleOrderAfterCreate', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_payment_complete' => ['method' => 'handleOrderAfterPaymentComplete', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.after_deposit_recorded' => ['method' => 'handleOrderAfterDepositRecorded', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.order.payment_failed' => ['method' => 'handleOrderAfterPaymentFailed', 'priority' => 20, 'sync' => true],
             // 결제사 계약의 재결제 복구 — 결제 취소 주문을 결제 대기로 되돌린 전이
-            'sirsoft-ecommerce.order.payment_retry_restored' => ['method' => 'handleOrderPaymentRetryRestored', 'priority' => 20],
-            'sirsoft-ecommerce.coupon.use' => ['method' => 'handleCouponUse', 'priority' => 20],
-            'sirsoft-ecommerce.mileage.use' => ['method' => 'handleMileageUse', 'priority' => 20],
-            'sirsoft-ecommerce.mileage.earn' => ['method' => 'handleMileageEarn', 'priority' => 20],
+            'sirsoft-ecommerce.order.payment_retry_restored' => ['method' => 'handleOrderPaymentRetryRestored', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.coupon.use' => ['method' => 'handleCouponUse', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.mileage.use' => ['method' => 'handleMileageUse', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.mileage.earn' => ['method' => 'handleMileageEarn', 'priority' => 20, 'sync' => true],
         ];
     }
 
@@ -322,6 +327,30 @@ class OrderActivityLogListener implements HookListenerInterface
     }
 
     /**
+     * 주문서 추가 항목 수정 후 로그 기록
+     *
+     * 값은 손님이 자유롭게 적은 개인정보일 수 있어 남기지 않는다. 바뀐 항목의 이름만 남긴다.
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, array{old: mixed, new: mixed}>  $changes  바뀐 항목 키 => 이전 값과 새 값
+     * @return void 반환값 없음
+     */
+    public function handleOrderAfterUpdateExtraFields(Order $order, array $changes = []): void
+    {
+        $this->logActivity('order.update_extra_fields', [
+            'loggable' => $order,
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.order_update_extra_fields',
+            'description_params' => ['order_number' => $order->order_number],
+            // 이름은 보는 사람의 언어로 풀 수 있게 언어별로 남긴다 (항목을 나중에 지워도 보인다)
+            'properties' => [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'field_names' => app(OrderContactFields::class)->namesOf(array_keys($changes)),
+            ],
+        ]);
+    }
+
+    /**
      * 주문 이메일 발송 후 로그 기록
      *
      * 발행부(OrderService::sendEmail)의 페이로드 키는 camelCase(`orderNumber`·`orderId`)다.
@@ -386,6 +415,10 @@ class OrderActivityLogListener implements HookListenerInterface
         ?OrderOption $split,
         ?array $snapshot = null,
     ): void {
+        if ($split === null && $this->isSameOptionStatus($snapshot, $newStatus)) {
+            return;
+        }
+
         $changes = $snapshot !== null ? ChangeDetector::detect($split ?? $original, $snapshot) : null;
 
         $this->logActivity('order_option.status_change', [
@@ -499,6 +532,11 @@ class OrderActivityLogListener implements HookListenerInterface
                     }
 
                     $snapshot = $snapshots[$originalId] ?? null;
+
+                    if ($targetId === $originalId && $this->isSameOptionStatus($snapshot, $newStatus)) {
+                        continue;
+                    }
+
                     $changes = $snapshot ? ChangeDetector::detect($option, $snapshot) : null;
 
                     $properties = [
@@ -526,6 +564,20 @@ class OrderActivityLogListener implements HookListenerInterface
         } catch (\Throwable $e) {
             Log::error('활동 로그 일괄 기록 실패 — 묶음 전체를 되돌렸습니다', ['handler' => __METHOD__, 'error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * 변경 전 스냅샷의 상태가 목표 상태와 같은지 확인합니다 — 같으면 바뀐 것이 없어 「상태 변경」 줄을 남기지 않는다.
+     *
+     * @param  array|null  $snapshot  변경 전 스냅샷 (없으면 판정하지 않는다)
+     * @param  OrderStatusEnum  $newStatus  목표 상태
+     * @return bool 같으면 true
+     */
+    private function isSameOptionStatus(?array $snapshot, OrderStatusEnum $newStatus): bool
+    {
+        $previous = $snapshot['option_status'] ?? null;
+
+        return ($previous instanceof OrderStatusEnum ? $previous->value : $previous) === $newStatus->value;
     }
 
     /**
@@ -698,13 +750,19 @@ class OrderActivityLogListener implements HookListenerInterface
      * @param  Order  $order  주문
      * @param  OrderOption  $option  확인된 주문 옵션
      * @param  array|null  $snapshot  확정 전 옵션 스냅샷
+     * @param  array{source?: string, actor_id?: int|null}  $context  확정 문맥
      * @return void 반환값 없음
      */
-    public function handleOrderOptionAfterConfirm(Order $order, OrderOption $option, ?array $snapshot = null): void
+    public function handleOrderOptionAfterConfirm(Order $order, OrderOption $option, ?array $snapshot = null, array $context = []): void
     {
-        $this->logActivity('order_option.confirm', [
+        // 자동 구매확정은 별도 action·문구
+        $isAuto = ($context['source'] ?? null) === 'auto';
+
+        $this->logActivity($isAuto ? 'order_option.auto_confirm' : 'order_option.confirm', [
             'loggable' => $option,
-            'description_key' => 'sirsoft-ecommerce::activity_log.description.order_option_confirm',
+            'description_key' => $isAuto
+                ? 'sirsoft-ecommerce::activity_log.description.order_option_auto_confirm'
+                : 'sirsoft-ecommerce::activity_log.description.order_option_confirm',
             'description_params' => ['option_id' => $option->id],
             'properties' => [
                 'order_id' => $order->id,

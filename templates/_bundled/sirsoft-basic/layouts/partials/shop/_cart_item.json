@@ -20,6 +20,7 @@
             },
             "children": [
                 {
+                    "comment": "지금 등급으로 살 수 없는 줄(V7)은 체크를 막는다 — 주문 때 서버가 빼므로 선택해도 주문에 들어가지 않는다",
                     "type": "basic",
                     "name": "Checkbox",
                     "actions": [
@@ -36,8 +37,9 @@
                     "props": {
                         "name": "cart_item_{{item.id}}",
                         "aria-label": "$t:common.select_item|name={{item.product.name ?? ''}}",
-                        "checked": "{{_local.selectedItems?.includes(item.id) ?? true}}",
-                        "className": "w-5 h-5 rounded border-gray-300 dark:border-gray-600 accent-gray-900 focus:ring-gray-500"
+                        "checked": "{{item.grade_restriction?.purchasable === false ? false : (_local.selectedItems?.includes(item.id) ?? true)}}",
+                        "disabled": "{{item.grade_restriction?.purchasable === false}}",
+                        "className": "w-5 h-5 rounded border-gray-300 dark:border-gray-600 accent-gray-900 focus:ring-gray-500 disabled:opacity-40 disabled:cursor-not-allowed"
                     }
                 }
             ]
@@ -69,7 +71,7 @@
                                 "thumbPreset": "sm",
                                 "loading": "lazy",
                                 "decoding": "async",
-                                "alt": "{{item.product.name}}",
+                                "alt": "{{raw:item.product.name}}",
                                 "className": "w-full h-full object-cover"
                             }
                         },
@@ -121,7 +123,7 @@
                             "props": {
                                 "className": "font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 truncate"
                             },
-                            "text": "{{item.product.name}}"
+                            "text": "{{raw:item.product.name}}"
                         }
                     ]
                 },
@@ -153,9 +155,9 @@
                             "name": "P",
                             "props": {
                                 "data-testid": "cart-item-additional-option",
-                                "className": "text-xs text-muted"
+                                "className": "text-xs text-muted wrap-anywhere"
                             },
-                            "text": "{{addOpt.group_name}}: {{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                            "text": "{{raw:addOpt.group_name}}: {{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.multi_currency_price_adjustment?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                         }
                     ]
                 },
@@ -183,7 +185,7 @@
                             "props": {
                                 "className": "text-xs text-muted"
                             },
-                            "text": "{{cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.policy_name}}"
+                            "text": "{{raw:cartItems.data.calculation?.items?.find(ci => ci.product_option_id === item.product_option_id)?.applied_shipping_policy?.policy_name}}"
                         },
                         {
                             "type": "basic",
@@ -308,6 +310,93 @@
                     ]
                 },
                 {
+                    "comment": "판매가 할인 — 이 줄에 붙은 타임세일·기획전·등급 할인. 이름(등급 이름 포함)과 선택 통화 금액은 이 줄의 응답 sale_discounts[] 이다",
+                    "id": "cart_item_sale_discount_{{item.id}}",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{(item.sale_discounts ?? []).length > 0}}",
+                    "props": {
+                        "className": "mt-1 space-y-0.5"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "iteration": {
+                                "source": "{{item.sale_discounts ?? []}}",
+                                "item_var": "saleLine"
+                            },
+                            "props": {
+                                "className": "flex items-start gap-1 text-xs text-red-600 dark:text-red-400"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "inline-flex h-5 shrink-0 items-center"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "size": "xs"
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!saleLine.grade_badge}}",
+                                    "props": {
+                                        "name": "{{raw:saleLine.grade_badge?.name}}",
+                                        "color": "{{saleLine.grade_badge?.badge_color}}",
+                                        "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                        "size": "xs",
+                                        "className": "shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 leading-5 break-keep wrap-anywhere"
+                                    },
+                                    "text": "{{(saleLine.kind === 'timesale' ? (saleLine.badge_text || $t('shop.sale.badge_timesale')) : saleLine.kind === 'exhibition' ? $t('shop.sale.summary_exhibition') : (saleLine.grade_label ? $t('shop.sale.summary_grade_named', { grade: saleLine.grade_label }) : $t('shop.sale.summary_grade'))) + (saleLine.label ? ' · ' + saleLine.label : '') + (saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : '')}} -{{saleLine.multi_currency_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? saleLine.amount_formatted ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "comment": "가격 변경 안내 — 담을 때와 지금 판매가 할인 뒤 단가가 다르면(세일 종료 등) 바뀐 값을 알린다",
+                    "id": "cart_item_price_changed_{{item.id}}",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{!!item.price_changed}}",
+                    "props": {
+                        "className": "mt-1 flex items-start gap-1 text-xs text-amber-700 dark:text-amber-400"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "className": "text-[10px] shrink-0 mt-[3px]"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.sale.cart_price_changed|from={{item.price_changed?.from_formatted ?? ''}}|to={{item.price_changed?.to_formatted ?? ''}}"
+                        }
+                    ]
+                },
+                {
                     "type": "basic",
                     "name": "Div",
                     "props": {
@@ -350,8 +439,14 @@
                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                         },
                                         {
+                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
                                             "handler": "toast",
-                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "type": "error",
                                                 "message": "{{error.message}}"
@@ -371,11 +466,53 @@
                             "comment": "판매중지 표시 — 상품 판매 상태 외에 서버의 구매 가능 여부(available)도 본다: 담은 옵션이 판매 중지됐거나 전시 중지된 상품은 판매 중이어도 살 수 없다",
                             "type": "basic",
                             "name": "Span",
-                            "if": "{{item.product.sales_status !== 'on_sale' || item.available === false}}",
+                            "if": "{{item.unavailable_reason !== 'phone_inquiry' && (item.product.sales_status !== 'on_sale' || item.available === false)}}",
                             "props": {
                                 "className": "text-sm font-medium text-red-600 dark:text-red-400"
                             },
                             "text": "$t:shop.cart.not_on_sale"
+                        },
+                        {
+                            "comment": "등급이 바뀌어 살 수 없게 된 줄 (V7)",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{item.grade_restriction?.purchasable === false}}",
+                            "props": {
+                                "data-testid": "cart-item-grade-locked",
+                                "className": "inline-flex items-center gap-1.5 text-sm font-medium text-red-600 dark:text-red-400"
+                            },
+                            "children": [
+                                {
+                                    "type": "composite",
+                                    "name": "GradeEmblem",
+                                    "if": "{{!!item.grade_restriction?.min_grade_badge}}",
+                                    "props": {
+                                        "name": "{{raw:item.grade_restriction?.min_grade_badge?.name}}",
+                                        "color": "{{item.grade_restriction?.min_grade_badge?.badge_color}}",
+                                        "iconSpec": "{{item.grade_restriction?.min_grade_badge?.badge_icon_spec}}",
+                                        "size": "xs",
+                                        "className": "shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "min-w-0 wrap-anywhere"
+                                    },
+                                    "text": "$t:shop.cart.grade_locked|grade={{item.grade_restriction?.min_grade_name ?? ''}}"
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "담은 뒤 전화 문의로 바뀐 상품 — 온라인으로 살 수 없다",
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{item.unavailable_reason === 'phone_inquiry'}}",
+                            "props": {
+                                "className": "text-sm font-medium text-red-600 dark:text-red-400"
+                            },
+                            "text": "$t:shop.phone_inquiry.cart_item"
                         },
                         {
                             "comment": "재고부족 표시 (판매중이지만 재고 부족)",
@@ -489,7 +626,7 @@
                             "props": {
                                 "type": "button",
                                 "data-testid": "cart-change-option",
-                                "className": "p-1 text-gray-500 dark:text-gray-500 hover:text-blue-500 dark:hover:text-blue-400 transition-colors cursor-pointer",
+                                "className": "inline-flex items-center justify-center p-1 text-gray-500 dark:text-gray-500 hover:text-blue-500 dark:hover:text-blue-400 transition-colors cursor-pointer",
                                 "title": "$t:shop.cart.change_option",
                                 "aria-label": "$t:shop.cart.change_option"
                             },
@@ -535,7 +672,7 @@
                             "props": {
                                 "type": "button",
                                 "aria-label": "$t:shop.cart.delete_item",
-                                "className": "p-1 text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+                                "className": "inline-flex items-center justify-center p-1 text-muted hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
                             },
                             "children": [
                                 {
@@ -574,7 +711,7 @@
                     "props": {
                         "className": "font-bold text-gray-900 dark:text-white"
                     },
-                    "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted}}"
+                    "text": "{{item.multi_currency_subtotal?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? item.subtotal_formatted ?? '-'}}"
                 },
                 {
                     "comment": "보조 통화들",

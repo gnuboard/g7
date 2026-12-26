@@ -11,6 +11,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Log;
 use Plugins\Sirsoft\PayNhnkcp\Support\ShopRedirectUrl;
 
+// audit:allow formrequest-attribute-label-coverage reason: KCP 결제창이 보내는 고정 스키마 콜백이라 검증 실패 문구를 화면에 내지 않는다 — failedValidation() 이 오류 키만 기록하고 결제 실패 화면(error=invalid_params)으로 보내므로 필드 라벨이 쓰이지 않는다
+
 /**
  * KCP 결제 승인 콜백 요청 검증
  *
@@ -44,8 +46,12 @@ class AuthCallbackRequest extends FormRequest
             'res_msg' => ['nullable', 'string'],
             'enc_data' => ['nullable', 'string'],
             'enc_info' => ['nullable', 'string'],
+            // 결제창이 돌려주는 요청 코드 — REST 승인 필수값(임의 수정 불가), 기존 방식은 쓰지 않는다
+            'tran_cd' => ['nullable', 'string', 'regex:/^[0-9]{8}$/'],
             'tno' => ['nullable', 'string'],
             'ordr_idxx' => ['required', 'string'],
+            // 결제창이 인증한 상점 코드 — 에스크로 결제창이면 에스크로 site_cd. 승인 site_cd 는 설정 값과 같을 때만 따른다
+            'site_cd' => ['nullable', 'string', 'max:10'],
             'good_mny' => ['nullable', 'numeric', 'min:1'],
             'use_pay_method' => ['nullable', 'string'],
             'param_opt_1' => ['nullable', 'string', 'max:50'],

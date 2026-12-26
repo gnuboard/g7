@@ -65,13 +65,13 @@
       <div data-ref="board_notif_definitions_list">
         <div data-each="def, defIdx in {{boardNotificationDefinitions?.data?.data ?? []}}" class="board-admin-card board:mb-3">
           <div class="board-flex-start board:gap-3">
-            <div class="board:flex-shrink-0 board:pt-0.5">
-              <button aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" type="button" class="board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors">
+            <div class="board:flex-shrink-0">
+              <button aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{!!(_local.expandedNotifications ?? {})[def.id]}}" type="button" class="board:flex board:items-center board:p-1.5 board:rounded-md board:text-gray-500 board:hover:text-gray-600 board:dark:hover:text-gray-200 board:hover:bg-gray-100 board:dark:hover:bg-gray-700 board:transition-colors">
                 <on type="click">
                   <!-- 이 정의의 상세를 접었다 편다. 정의마다 따로 기억해야 해서 id 를 키로 하는 객체에 담는다 -->
                   <set-state target="local" expandedNotifications="{{Object.assign({}, _local.expandedNotifications ?? {}, {[def.id]: !(_local.expandedNotifications ?? {})[def.id]})}}"/>
                 </on>
-                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" size="sm"/>
+                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="board:text-xs"/>
               </button>
             </div>
             <div class="board:flex-1 board:min-w-0">
@@ -91,14 +91,14 @@
                   <div data-ref="board_recipients_badge_{{defIdx}}" data-if="{{((def.templates ?? []).find(t => t.channel === (query.channel ?? 'mail'))?.recipients ?? []).length > 0}}" class="board-flex-center board:flex-wrap board:gap-1.5 board:mt-2">
                     <span class="board-text-tertiary board:font-medium">$t:admin.settings.notification_definitions.recipients_label</span>
                     <span data-each="rcpt in {{(def.templates ?? []).find(t => t.channel === (query.channel ?? 'mail'))?.recipients ?? []}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-0.5 board:bg-purple-50 board:dark:bg-purple-900/30 board:border board:border-purple-200 board:dark:border-purple-700 board:text-purple-700 board:dark:text-purple-300 board:rounded-full">
-                      <span>{{rcpt.type === 'trigger_user' ? '$t:admin.settings.notification_definitions.recipients.types.trigger_user' : rcpt.type === 'related_user' ? '$t:admin.settings.notification_definitions.recipients.types.related_user' + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? '$t:admin.settings.notification_definitions.recipients.types.role' + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? '$t:admin.settings.notification_definitions.recipients.types.specific_users' + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? '$t:admin.settings.notification_definitions.recipients.types.site_admin_email' : rcpt.type}}</span>
+                      <span>{{raw:rcpt.type === 'trigger_user' ? $t('admin.settings.notification_definitions.recipients.types.trigger_user') : rcpt.type === 'related_user' ? $t('admin.settings.notification_definitions.recipients.types.related_user') + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? $t('admin.settings.notification_definitions.recipients.types.role') + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? $t('admin.settings.notification_definitions.recipients.types.specific_users') + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? $t('admin.settings.notification_definitions.recipients.types.site_admin_email') : rcpt.type}}</span>
                       <span data-if="{{rcpt.exclude_trigger_user}}" class="board:text-purple-600 board:dark:text-purple-400">$t:admin.settings.notification_definitions.recipients.badge.exclude_self</span>
                     </span>
                   </div>
                   <div data-if="{{(def.variables ?? []).length > 0}}" class="board:flex board:flex-wrap board:gap-1 board:mt-2">
                     <span data-each="v in {{def.variables ?? []}}" class="board-text-body board:px-1.5 board:py-0.5 board:bg-gray-100 board:dark:bg-gray-700 board:rounded board:font-mono">
                       <span>{</span>
-                      <span>{{v.key}}</span>
+                      <span class="board:wrap-anywhere">{{v.key}}</span>
                       <span>}</span>
                     </span>
                   </div>

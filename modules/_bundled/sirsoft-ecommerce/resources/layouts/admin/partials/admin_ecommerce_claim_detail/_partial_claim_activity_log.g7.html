@@ -64,20 +64,20 @@
                 </prop>
                 <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
                   <div class="ecommerce-flex-center ecommerce:w-6 ecommerce:h-6 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center">
-                    <span aria-hidden="true" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{(log.user?.name ?? 'S').charAt(0).toUpperCase()}}</span>
+                    <span aria-hidden="true" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{raw:(log.user?.name ?? 'S').charAt(0).toUpperCase()}}</span>
                   </div>
-                  <span class="ecommerce-text-primary ecommerce:text-sm">{{log.user?.name ?? ''}}</span>
+                  <span class="ecommerce-text-primary ecommerce:text-sm">{{raw:log.user?.name ?? ''}}</span>
                 </div>
               </action-menu>
               <div data-if="{{!log.user?.uuid}}" class="ecommerce-flex-center ecommerce:gap-2">
                 <div class="ecommerce-flex-center ecommerce:w-6 ecommerce:h-6 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center">
                   <span class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">S</span>
                 </div>
-                <span class="ecommerce-text-primary ecommerce:text-sm">{{log.user?.name ?? '$t:sirsoft-ecommerce.admin.claim.detail.activity_log.system'}}</span>
+                <span class="ecommerce-text-primary ecommerce:text-sm">{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.claim.detail.activity_log.system')}}</span>
               </div>
             </div>
             <div class="ecommerce:flex-1">
-              <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{log.localized_description ?? ''}}</span>
+              <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100">{{raw:log.localized_description ?? ''}}</span>
               <div data-if="{{log.changes &amp;&amp; log.changes.length > 0}}" class="ecommerce-toggle-group ecommerce:mt-2">
                 <div class="ecommerce-text-tertiary ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:px-3 ecommerce:py-1.5 ecommerce:font-medium ecommerce:flex ecommerce:gap-4">
                   <span class="ecommerce:flex-1">$t:sirsoft-ecommerce.admin.claim.detail.activity_log.changes.field</span>
@@ -86,8 +86,8 @@
                 </div>
                 <div data-each="change, changeIdx in {{log.changes ?? []}}" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-4 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
                   <span class="ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{change.label ?? change.field}}</span>
-                  <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{change.old_label ?? change.old ?? '-'}}</span>
-                  <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{change.new_label ?? change.new ?? '-'}}</span>
+                  <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{raw:change.old_label ?? change.old ?? '-'}}</span>
+                  <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{raw:change.new_label ?? change.new ?? '-'}}</span>
                 </div>
               </div>
               <div data-if="{{log.bulk_changes &amp;&amp; log.bulk_changes.length > 0}}" class="ecommerce:mt-2 ecommerce:space-y-2">
@@ -99,8 +99,8 @@
                   </div>
                   <div data-each="change, changeIdx in {{group.changes ?? []}}" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-4 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
                     <span class="ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{change.label ?? change.field}}</span>
-                    <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{change.old_label ?? change.old ?? '-'}}</span>
-                    <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{change.new_label ?? change.new ?? '-'}}</span>
+                    <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{raw:change.old_label ?? change.old ?? '-'}}</span>
+                    <span class="ecommerce:w-28 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{raw:change.new_label ?? change.new ?? '-'}}</span>
                   </div>
                 </div>
               </div>
@@ -118,21 +118,21 @@
                 </prop>
                 <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:rounded-lg ecommerce:px-1 ecommerce:py-0.5 ecommerce:transition-colors ecommerce:cursor-pointer">
                   <div class="ecommerce-flex-center ecommerce:w-5 ecommerce:h-5 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center">
-                    <span aria-hidden="true" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{(log.user?.name ?? 'S').charAt(0).toUpperCase()}}</span>
+                    <span aria-hidden="true" class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">{{raw:(log.user?.name ?? 'S').charAt(0).toUpperCase()}}</span>
                   </div>
-                  <span class="ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium">{{log.user?.name ?? ''}}</span>
+                  <span class="ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium">{{raw:log.user?.name ?? ''}}</span>
                 </div>
               </action-menu>
               <div data-if="{{!log.user?.uuid}}" class="ecommerce-flex-center ecommerce:gap-2">
                 <div class="ecommerce-flex-center ecommerce:w-5 ecommerce:h-5 ecommerce:bg-gray-200 ecommerce:dark:bg-gray-600 ecommerce:rounded-full ecommerce:justify-center">
                   <span class="ecommerce:text-xs ecommerce:font-medium ecommerce:text-gray-600 ecommerce:dark:text-gray-300">S</span>
                 </div>
-                <span class="ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium">{{log.user?.name ?? '$t:sirsoft-ecommerce.admin.claim.detail.activity_log.system'}}</span>
+                <span class="ecommerce-text-primary ecommerce:text-xs ecommerce:font-medium">{{raw:log.user?.name ?? $t('sirsoft-ecommerce.admin.claim.detail.activity_log.system')}}</span>
               </div>
             </div>
             <span class="ecommerce-text-tertiary">{{log.created_at ?? ''}}</span>
           </div>
-          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:block">{{log.localized_description ?? ''}}</span>
+          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:block">{{raw:log.localized_description ?? ''}}</span>
           <div data-if="{{log.changes &amp;&amp; log.changes.length > 0}}" class="ecommerce-toggle-group ecommerce:mt-2">
             <div class="ecommerce-text-tertiary ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:px-3 ecommerce:py-1.5 ecommerce:font-medium ecommerce:flex ecommerce:gap-3">
               <span class="ecommerce:flex-1">$t:sirsoft-ecommerce.admin.claim.detail.activity_log.changes.field</span>
@@ -141,8 +141,8 @@
             </div>
             <div data-each="change, changeIdx in {{log.changes ?? []}}" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-3 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
               <span class="ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{change.label ?? change.field}}</span>
-              <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{change.old_label ?? change.old ?? '-'}}</span>
-              <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{change.new_label ?? change.new ?? '-'}}</span>
+              <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{raw:change.old_label ?? change.old ?? '-'}}</span>
+              <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{raw:change.new_label ?? change.new ?? '-'}}</span>
             </div>
           </div>
           <div data-if="{{log.bulk_changes &amp;&amp; log.bulk_changes.length > 0}}" class="ecommerce:mt-2 ecommerce:space-y-2">
@@ -154,8 +154,8 @@
               </div>
               <div data-each="change, changeIdx in {{group.changes ?? []}}" class="ecommerce:px-3 ecommerce:py-1.5 ecommerce:text-xs ecommerce:flex ecommerce:gap-3 ecommerce:border-t ecommerce:border-gray-100 ecommerce:dark:border-gray-700">
                 <span class="ecommerce:flex-1 ecommerce:font-medium ecommerce:text-gray-700 ecommerce:dark:text-gray-300">{{change.label ?? change.field}}</span>
-                <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{change.old_label ?? change.old ?? '-'}}</span>
-                <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{change.new_label ?? change.new ?? '-'}}</span>
+                <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-red-600 ecommerce:dark:text-red-400">{{raw:change.old_label ?? change.old ?? '-'}}</span>
+                <span class="ecommerce:w-20 ecommerce:text-center ecommerce:text-green-700 ecommerce:dark:text-green-400">{{raw:change.new_label ?? change.new ?? '-'}}</span>
               </div>
             </div>
           </div>

@@ -73,11 +73,12 @@ class EcommerceAdminActivityLogListenerTest extends ModuleTestCase
     {
         $hooks = EcommerceAdminActivityLogListener::getSubscribedHooks();
 
-        // Brand(4) + UserPreference(2) + Label(4) + CommonInfo(3) + NoticeTemplate(5) + ExtraFee(7)
-        // + ShippingPolicy(2) + Carrier(4) + Image(3) + Option(3) + Review(3) + Settings(1)
+        // Brand(4) + UserPreference(2) + Label(5: 생성·수정·삭제·사용 여부 전환·순서 저장) + CommonInfo(3) + NoticeTemplate(5) + ExtraFee(7)
+        // + ShippingPolicy(2) + Carrier(4) + Image(3) + Option(3) + Review(4) + Settings(1)
         // + 회원 데이터 일괄 삭제(4: 찜·장바구니·배송지·상품 문의)
-        // + 클레임 사유(4: 생성·수정·삭제·사용 여부 전환) = 49
-        $this->assertCount(49, $hooks);
+        // + 클레임 사유(4: 생성·수정·삭제·사용 여부 전환) = 51
+        $this->assertCount(51, $hooks);
+        $this->assertArrayHasKey('sirsoft-ecommerce.label.after_reorder', $hooks);
         foreach (['wishlist', 'cart', 'user_address', 'product_inquiry'] as $domain) {
             $this->assertArrayHasKey("sirsoft-ecommerce.{$domain}.after_bulk_delete", $hooks);
         }
@@ -1334,7 +1335,8 @@ class EcommerceAdminActivityLogListenerTest extends ModuleTestCase
      */
     public function test_handle_image_after_reorder_logs_activity(): void
     {
-        $orders = [['id' => 1, 'sort' => 0], ['id' => 2, 'sort' => 1]];
+        // 서비스가 넘기는 모양 — 이미지 ID => 순서
+        $orders = [11 => 1, 12 => 2];
 
         $this->logChannel->shouldReceive('info')
             ->once()
@@ -1342,6 +1344,7 @@ class EcommerceAdminActivityLogListenerTest extends ModuleTestCase
                 return $action === 'product_image.reorder'
                     && $context['log_type'] === ActivityLogType::Admin
                     && $context['description_key'] === 'sirsoft-ecommerce::activity_log.description.product_image_reorder'
+                    && $context['description_params'] === ['image_id' => 11]
                     && $context['properties']['count'] === 2
                     && ! isset($context['loggable']);
             });

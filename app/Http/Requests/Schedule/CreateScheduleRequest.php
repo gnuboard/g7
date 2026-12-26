@@ -11,6 +11,7 @@ use App\Rules\AllowedShellCommand;
 use App\Rules\LocaleRequiredTranslatable;
 use App\Rules\PublicOutboundUrl;
 use App\Rules\TranslatableField;
+use App\Rules\ValidCronExpression;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -69,7 +70,7 @@ class CreateScheduleRequest extends FormRequest
                 Rule::when($this->resolvesToScheduleType(ScheduleType::Artisan), [new AllowedArtisanCommand]),
                 Rule::when($this->isJobType(), [$this->allowedJobClassRule()]),
             ],
-            'expression' => 'required|string|max:100',
+            'expression' => ['required', 'string', 'max:100', new ValidCronExpression],
             'frequency' => "required|string|in:{$frequencies}",
             'run_in_maintenance' => 'boolean',
             'timeout' => 'nullable|integer|min:1|max:86400',

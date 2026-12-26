@@ -44,10 +44,19 @@
    오작동하지 않습니다. ⑶ 적용 직후 발행하는 **새 액션** `sirsoft-ecommerce.currency.after_apply_rates`
    — `settings.after_save` 를 서비스에서 발행하면 컨트롤러 전용 계약이 깨지고 그 훅을 구독하는
    제공자 플러그인과 무한 재귀합니다.
-2. **금액은 계산기 하나만 지난다.** `OrderCalculationService` 의 9단계 계산이 상품 상세·
-   장바구니·체크아웃·주문 생성·결제 완료 검증·부분 취소 **여섯 지점 전부**의 단일 출처입니다.
-   화면마다 금액을 다시 계산하면 같은 장바구니가 화면마다 다른 값을 보이게 되고, 그 어긋남은
-   결제 금액 검증에서야 예외로 드러납니다.
+2. **금액은 계산기 하나만 지난다.** `OrderCalculationService` 의 계산이 장바구니·임시주문
+   생성·주문서 조회·주문서 갱신·주문 생성(결제 완료 검증 포함)·부분 취소 **여섯 지점 전부**의
+   단일 출처입니다. 상품 상세·목록·찜의 「판매가 할인 후 가격」은 계산기를 부르지 않고
+   `PriceQuoteService` 가 계산기와 **같은 판매가 할인 엔진**(`SalePriceDiscountEngine`, 견적 모드)으로
+   냅니다 — 표시 가격이고, 금액 확정은 언제나 계산기입니다. 화면마다 금액을 다시 계산하면 같은
+   장바구니가 화면마다 다른 값을 보이게 되고, 그 어긋남은 결제 금액 검증에서야 예외로 드러납니다.
+   1.5.0 부터 새 주문은 계산 판 2(`order_meta.calculation_version=2`: 판매가 할인 층, 남은 금액
+   비례 배분, 모든 공제 뒤 과세 확정)를 쓰고, 판이 없는 기존 주문의 재계산(부분 취소)은 판 1 그대로
+   돕니다. 구매확정은 고객·관리자·자동 세 주체 모두 `PurchaseConfirmationService` 한 경로를 지나고, 확정 주체는 `confirm_source` 로 남습니다.
+   금액은 **기준 통화가 쓰는 소수 자리까지** 계산합니다(원·엔은 정수, 달러는 2자리). 할인·배송비·
+   안분·부가세처럼 금액을 만드는 자리에서 `(int)`·`floor` 를 직접 쓰지 말고 `Support/BaseMoney` 를
+   지나세요 — 주문을 다시 계산할 때는 `BaseMoney::forOrder($order)` 가 주문 시점 자릿수를 씁니다.
+   소수를 잘라 내면 원화 상점에서는 드러나지 않고 달러 기준 상점에서만 금액이 줄어듭니다.
 3. **통화는 설정이 정하고, 거래 시점에 동결된다.** 기본 통화(저장 기준)·표시 통화(구매자
    선택)·결제 통화(PG 청구)는 각각 따로 설정되며 셋이 모두 다를 수 있습니다. 주문이 생기면
    그 시점의 통화·소수 자릿수·절사 규칙·환산 분모가 `currency_snapshot` 에 박제되고, 이후
@@ -256,7 +265,8 @@ FormRequest → `CheckoutDataService`(주문서에 필요한 배송지·쿠폰·
 (운영자가 추가한 항목, 다른 확장이 기여한 항목)의 요청 키는 `extra_fields.{키}` 이고 값은 `OrderProcessingService::createFromTempOrder()`
 의 주문 트랜잭션 안에서 공용 값 테이블(소유자 종류 `ecommerce_order`)에 저장합니다. 주문서 조회와 다시 계산 응답은
 `order_fields`, 주문 한 건의 응답(`OrderResource`, `GuestOrderResource`)은 `extra_fields` 를 싣고, 보유기간 처리와 주문 삭제가
-값을 함께 지웁니다. 설정을 바꾸지 않은 사이트의 주문 생성 규칙은 종전과 글자까지 같아야 합니다(테스트가 잠급니다).
+값을 함께 지웁니다. 주문 뒤의 수정은 `OrderService::updateExtraFields()` 한 곳이고 배송 전에만 됩니다(응답의 `extra_fields_form`, 활동 기록에는 값을 남기지
+않습니다). 추가·수정 창(`_modal_checkout_field_form`)은 `scripts/field-modal` 이 만드는 파일이라 직접 고치지 않습니다. 설정을 바꾸지 않은 사이트의 주문 생성 규칙은 종전과 글자까지 같아야 합니다(테스트가 잠급니다).
 
 **회원 이름과 표시 이름**: 회원 이름을 응답이나 기록에 실을 때 `$user->name` 을 직접 읽지 않고 `Support\MemberDisplayName` 을
 거칩니다(코어 표시 이름 계산기의 얇은 창구). 영역은 `module.php` 의 `getDisplayNameAreas()` 가 선언한 셋입니다.
@@ -329,6 +339,20 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 보내던 때는 나머지 회원의 적립건이 조용히 빠졌습니다.
 **기본 데이터 시더의 선언 정리(코어 7.2.0)**: 클레임 사유·배송사·배송 유형 시더는 선언에서 빠진 기본 행을 `GenericEntitySyncHelper::cleanupStale(..., ownerIdentifier: 'sirsoft-ecommerce')` 로 지운다 — 운영자가 고친 행(`user_overrides`)이면 지우기 직전 활동 로그 `entity.sync_deleted` 에 남는다.
 
+**전화 문의 상품의 가격은 사용자용 응답에서 뺀다 (1.4.3)**: `is_phone_inquiry` 를 켠 상품은 어느 경로로도 담거나 주문할 수 없고
+(`phone_inquiry` 사유), 상품·옵션의 가격 계열 키는 사용자용 응답에서 모두 `null` 이다. 화면에서 숨기는 것으로는 응답 본문에 값이 남는다.
+사용자용 리소스에 가격 키를 새로 실으면 `Http\Resources\Concerns\MasksPhoneInquiryPrice` 의 목록에 더한다. 검색봇 태그와 구조화 데이터도 같은 판정을 쓴다.
+
+**비회원 장바구니·구매 스위치 (1.4.3)**: 판정은 `Support\GuestPurchasePolicy`, 차단은 미들웨어 `EnsureGuestPurchaseAllowed` 의 라우트 이름 목록 한 곳이다.
+장바구니나 주문서에 쓰는 라우트를 새로 만들면 그 목록에 넣을지 먼저 정한다. 조회·비우기·로그인 뒤 병합은 막지 않는다 — 끄기 전에 담아 둔 상품을
+지우거나 회원 장바구니로 옮길 길이 없어지기 때문이다.
+
+**후기 승인 (1.4.3)**: 후기 상태는 `ReviewStatus` 네 가지이고 공개 화면은 `visible` 만 고른다. 승인 대기(`pending`)는 작성과 사진 추가가 만드는
+상태라 관리자가 고를 수 없다(`adminAssignableValues()`). 상태를 바꾸는 경로를 새로 만들면 `sirsoft-ecommerce.review.after_status_change` 를 낸다 —
+활동 로그·작성자 알림·검색봇 캐시가 이 훅 하나를 따른다.
+
+**판매자 주문 알림 (1.4.3)**: `SellerOrderNotifier` 가 상품(비면 대표 분류)의 판매자 이메일로 주문 상품을 묶어 주소마다 훅
+`sirsoft-ecommerce.order.after_seller_notify` 를 한 번 낸다. 다른 판매자의 상품과 주문 전체 금액은 훅 인수로도 넘기지 않는다.
 <!-- @intent END -->
 
 ## 4. 확장점
@@ -336,14 +360,14 @@ null 아님으로 가정하지 마세요 — 작성자 표시는 `ProductReview:
 <!-- @generated:extension-points-summary START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 확장점 | 수 | 상세 |
 |---|---|---|
-| 발행 훅 | 670개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 248개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 59개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
-| 레이아웃 확장 | 16개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
-| 미들웨어 | 3개 | [미들웨어](docs/extension-points.md#미들웨어) |
+| 발행 훅 | 813개 | [발행 훅](docs/extension-points.md#발행-훅) |
+| 구독 훅 | 302개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 71개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 레이아웃 확장 | 19개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
+| 미들웨어 | 4개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
-| 스케줄 | 16개 | [스케줄](docs/extension-points.md#스케줄) |
-| 알림 정의 | 64개 | [알림 정의](docs/extension-points.md#알림-정의) |
+| 스케줄 | 24개 | [스케줄](docs/extension-points.md#스케줄) |
+| 알림 정의 | 80개 | [알림 정의](docs/extension-points.md#알림-정의) |
 <!-- @generated:extension-points-summary END -->
 
 <!-- @intent START -->
@@ -392,9 +416,11 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] manifest version 상향 시 `package.json` · `package-lock.json` · `composer.json` 동기화 + CHANGELOG 기재
 - [ ] 스키마 변경 시 마이그레이션(한국어 comment + `down()`) + 기설치본 백필용 업그레이드 스텝
 - [ ] 업그레이드 스텝·데이터 마이그레이션이 설정 파일을 새로 쓰면(`File::put`) 바로 뒤에 `FilePermissionHelper::inheritOwnershipFromParent($path)` — `sudo` 코어 업데이트 안에서 root 로 실행되어 그 파일이 root 소유로 남으면 이후 웹 프로세스의 설정 저장이 영구 실패한다. 번들 확장 `upgrades/**` 전수를 파일시스템에서 파생해 검사하는 패리티 테스트가 누락을 잡는다
+- [ ] 운영에 필요한 기본 데이터를 넣는 설치 시더를 더하면 `module.php` 의 `getSeeders()` 와 `DatabaseSeeder` 의 설치 블록을 함께 고치고, 기설치 사이트용 업그레이드 스텝을 둔다. 설치 시더는 언어팩을 켜거나 갱신할 때마다 다시 도니, 운영자가 지우거나 비운 것을 되살리지 않게 「비어 있고 상품도 없을 때만」 같은 조건을 둔다(상품이 있는데 비어 있으면 운영자가 지운 것이다) (샘플 시더에만 두면 실제 사이트에는 기본값이 없다)
 - [ ] 발행 훅 추가·이름 변경 시 `php artisan ext:docgen` 재실행 (구독하는 확장의 계약이 바뀝니다)
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=module:sirsoft-ecommerce` 재실행 + `docs/api/**` 갱신
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스를 새로 쓰지 않았으면 빌드 없이 update 만, 새 클래스(`ecommerce:` 유틸리티·`ecommerce-*`)를 쓰면 `module:build` 로 자기 CSS 를 다시 만든다(「화면 클래스 규약」)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="ecommerce-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] 레이아웃에 입력칸을 새로 그리면 화면 낭독기가 읽을 이름을 단다 — 제목이 표식 없는 span·표 열 머리면 그 제목 키로 `aria-label`, 체크박스·라디오 옆 글자는 칸과 한 `<label>` 로 감싸고, 목록형 선택칸(`options`·SearchableDropdown)은 placeholder 가 아니라 `aria-label`(정렬 `common.sort_order`·쪽당 개수 `common.per_page`·검색 대상 `common.search_field`)을 단다. 표·반복 행 칸은 「{행 이름} {열 이름}」(`common.row_cell`)으로, DataGrid 셀·펼침 안에서는 `$t:defer:` 로 쓰고(행 문맥 없이 먼저 번역되면 행 이름이 빈다), 행 선택을 켠 DataGrid 는 `rowLabelField` 를 화면에 보이는 식별자로 정한다. 잠금: `resources/js/__tests__/layouts/adminControlNames.test.ts`
 - [ ] 창(모달) 안에서 반복 행을 눌러 고르게 하면(회원 검색 결과 등) 그 행은 `<button type="button">`(또는 링크)로 그린다 — 클릭만 받는 `<div>` 는 Tab 으로 닿지 않아 키보드로 고를 수 없다. 단추 안에는 `<div>` 대신 `<span class="block">` 으로 줄을 나눈다. 보이는 제목 없이 placeholder 만 있는 숫자칸은 `aria-label` 을 단다(Playwright 접근 이름 계산은 숫자칸 placeholder 를 이름으로 치지 않는다). 잠금: `resources/js/__tests__/layouts/adminModalRowKeyboard.test.ts`
 - [ ] 클릭으로 무언가를 고르거나 펼치는 영역(필터 칩·기간 빠른 선택·구획 머리·목록 카드·사진)은 `<div>`·`<img>` 에 `<on type="click">` 을 달지 않고 `<button type="button">` 으로 그린다 — 고르는 칩·카드는 `aria-pressed`, 접는 머리는 `aria-expanded`, 스위치는 `role="switch"`·`aria-checked`. 관리자 `.button` 이 `inline-flex justify-center` 를 넣으므로 폭을 채우는 자리는 `w-full justify-start text-left`(앞선 CSS 가 display 를 정하던 `card-header` 는 `flex` 도) 를 함께 둔다. 표 행처럼 단추가 될 수 없는 자리는 자기 동작 없는 대리 단추(상태 속성 + 이름)를 품는다. 잠금: `resources/js/__tests__/layouts/adminClickOnlyKeyboard.test.tsx`
@@ -402,7 +428,7 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 다국어 값(JSON 다국어 컬럼·설정)을 표시용으로 고를 때는 `App\Support\LocalizedValue::pick($value)` — 요청 언어 → 사이트 기본 언어 → 영어 순(7.1.1, 공개 #148). `['ko']`·`config('app.fallback_locale')` 고정 대체는 강제 검사(`tests/Unit/I18n/MultilingualValueFallbackGuardTest.php`)가 막는다
 - [ ] 화면에서 다국어 값을 고를 때는 레이아웃 `$localized(x)` · 핸들러 `G7Core.locale.pick(x)`(요청 언어 → 사이트 기본 언어 → 영어, engine-v1.81.0). `?.ko ??` 고정 대체는 강제 검사가 막는다. 언어 이름은 대문자 코드가 아니라 언어팩 이름(`appConfig.localeNames`)으로 보인다(공개 #148)
-- [ ] 금액 계산 경로를 건드렸다면 여섯 소비 지점(상품 상세·장바구니·체크아웃·주문 생성·결제 검증·부분 취소)에 같은 결과가 도달하는지 확인
+- [ ] 금액 계산 경로를 건드렸다면 여섯 소비 지점(장바구니·임시주문 생성·주문서 조회·주문서 갱신·주문 생성·부분 취소)에 같은 결과가 도달하는지, 판매가 할인 규칙을 건드렸다면 상세·목록 견적(`PriceQuoteService`)도 같은 값을 내는지 확인
 - [ ] 통화가 관여하는 표시·기록을 추가할 때 다국어 문구는 `:amount` 로 중립, 과거 거래 표기는 `currency_snapshot` 경유
 - [ ] 회원 항목 선언(`getFields()`)을 바꿀 때는 `src/lang/{ko,en}/fields.php` 의 이름과 안내 문구, 값 핸들러(`Fields\UserPreferenceFieldHandler`), 선택지 리스너(`UserPreferenceFieldDefinitionListener`), 응답 리스너가 같은 키를 쓰는지 함께 확인한다. 두 칸의 검증이나 저장을 `core.user.*` 훅 리스너로 다시 만들지 않는다(이중 검증, 이중 저장)
 - [ ] 주문서에 칸을 더하거나 주문자, 배송지 칸의 필수 여부를 바꿀 때는 `CreateOrderRequest` 에 규칙을 직접 적지 말고 주문서 항목 집합(`Fields\OrderContactFields`, `module.php` 의 `orderContactFields()`)을 거친다. 잠긴 항목을 풀거나 새 항목을 잠글 때는 `OrderContactFields::LOCKED_FIELDS`, 선언의 `locks`, 요청의 고정 규칙을 함께 고친다
@@ -412,14 +438,17 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 - [ ] 목록 응답에 하위 컬렉션(옵션·이미지)을 실을 때 화면이 실제로 그리는 것만 — Repository 의 `relations:` 와 Resource 의 `whenLoaded` 를 함께 본다
 - [ ] 결제수단·PG 관련 선언을 바꾸면 기설치본 `order_settings.json` 을 정정하는 업그레이드 스텝 동반 (자기 접두사만, 멱등)
 - [ ] 새 관리자 화면을 추가하면 그 화면의 권한(`getPermissions()`)·메뉴(`getAdminMenus()`)·라우트 이름이 서로 가리키는 대상이 일치하는지 확인
+- [ ] 데이터 소스 없는 시안 화면을 라우트에 올리지 않는다(시안은 라우트 없이 두거나 디자인 문서로) — 예시 값이 박히고 단추가 무동작인 화면이 주소로 열려 운영자가 실제 기능으로 오인한다(무통장 입금·결제 실패 이력·엑셀 내려받기 시안 화면과 고아 시안·휴면 모달을 지웠다)
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan module:update sirsoft-ecommerce --force`
 - [ ] 개인정보 보유기간 핸들러(`src/Privacy/`)를 고칠 때는 건수(`preview()`)·대상 명단(`targets()`)·실행(`process()`)이 **같은 조건식**을 쓰는지, 명단 권한(`targetPermissions()` = 설정 읽기 + 주문 읽기)을 지키는지, 명단 행을 코어 값 객체 `App\Privacy\DTO\PrivacyRetentionTarget` 로 내는지 확인 — 계약 전체는 [코어 개인정보 보유기간 처리 가이드](../../../docs/backend/privacy-retention.md)
 
 - [ ] 클레임 상태 Enum(`ExchangeStatusEnum` · `ReturnStatusEnum` · `RefundStatusEnum`)의 전이를 바꾸면 `canTransitionTo()` · 알림 정의(상태별 항목) · `ClaimActivityLogListener` · 화면의 `adminAssignableValues()` 를 함께 본다 — 한 곳만 고치면 전이는 되는데 알림·로그만 조용히 빠진다
 - [ ] 클레임 추가결제 계약(`claim_payment.approve` / `.refund` 필터의 인자·반환 키)을 바꾸면 결제 플러그인 4종의 리스너와 그 플러그인들의 `dependencies.modules.sirsoft-ecommerce` 하한을 함께 올린다
+- [ ] PG 플러그인이 클레임 추가결제(`CP` 채번) 분기를 갖는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)에는 개인결제(`PP` 채번) 분기도 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 있으면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 주문 밖 결제 건 종류를 더하면 `isClaimPaymentNumber`·`isPersonalPaymentNumber` 가 나오는 PG 플러그인 자리 전부(`grep -rn "isClaimPaymentNumber\|isPersonalPaymentNumber" plugins/_bundled`)에 그 분기를 함께 더한다
 - [ ] 클레임 금액 표시를 추가할 때 보조 통화 줄(`mc_*`)은 바로 위 기준 통화 줄과 같은 필드·같은 게이트로 — 서버가 만든 맵을 나열만 하고 화면에서 더하거나 곱하지 않는다
 - [ ] 응답에 통화 코드 맵(`mc_*`)을 새로 실을 때 비면 `[]` 가 아니라 빈 객체 `{}` 로 낸다(1.3.1~, claims.md 「모든 `mc_*` 가 같다」) — `formatStoredMultiCurrency()` 를 거치거나 `ClaimResource::emptyMultiCurrencyMapsAsObjects()` 처럼 **응답 경계에서만** 바꾼다. 같은 맵을 서비스가 PHP 배열로 읽는 표시기(`CalculationSnapshotPresenter`)·서비스 반환값은 바꾸지 않는다
 - [ ] 수정 라우트와 등록 라우트가 한 레이아웃을 공유하는 폼(`admin_ecommerce_product_form`·`admin_ecommerce_shipping_policy_form`)은 생성 조건 `init_actions` 에서 `form: null` 로 직전 레코드를 비운 뒤 기본값을 쓴다 — 엔진은 `layout_name` 이 바뀔 때만 `_local` 을 비운다. 생성 모드에서도 폼을 채우는 `initLocal` 데이터소스(복사 `copy_source` 등)는 문자열형이 아니라 `{"_merge":"replace","form":"{{data}}"}` 맵으로 둔다 — 문자열형은 엔진이 기존 form 과 깊은 병합해 잔존을 페이로드에 섞는다(트러블슈팅 state-global 사례 7)
+- [ ] 사람이 입력했거나 바깥에서 받은 값(주문자·받는 분·문의·후기·쿠폰 이름 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 ## 6. 금지 패턴
 
 <!-- @intent START -->
@@ -481,10 +510,10 @@ CRUD 를 바꾸고 싶으면 이 4종 중 하나를 잡으면 되고, 이 모듈
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 851개 | `modules/_bundled/sirsoft-ecommerce/tests` |
-| Vitest | 329개 | `vitest.config.ts` |
-| Playwright | 87개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 560개 | `tests/scenarios` |
+| PHPUnit | 1027개 | `modules/_bundled/sirsoft-ecommerce/tests` |
+| Vitest | 389개 | `vitest.config.ts` |
+| Playwright | 97개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 652개 | `tests/scenarios` |
 
 기저 TestCase: `tests/ModuleTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

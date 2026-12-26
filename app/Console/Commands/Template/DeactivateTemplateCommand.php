@@ -9,6 +9,7 @@ use App\Contracts\Repositories\TemplateRepositoryInterface;
 use App\Enums\DeactivationReason;
 use App\Extension\Helpers\TemplateLastActiveGuard;
 use App\Extension\TemplateManager;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -71,7 +72,7 @@ class DeactivateTemplateCommand extends Command
             // 않는다. 판정은 관리자 화면 경로와 같다(TemplateLastActiveGuard). 복구 작업처럼 의도한 경우만 --force 로 끈다
             if (! $this->option('force') && TemplateLastActiveGuard::isLastActiveOfType($template, $this->templateRepository)) {
                 $this->error('❌ '.TemplateLastActiveGuard::message($template, 'templates.errors.last_active_deactivate'));
-                $this->line(__('templates.commands.deactivate.last_active_force_hint', ['template' => $identifier]));
+                $this->line(__('templates.commands.deactivate.last_active_force_hint', ['command' => PhpBinaryResolver::artisanCommand('template:deactivate '.$identifier.' --force')]));
 
                 return Command::FAILURE;
             }

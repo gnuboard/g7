@@ -133,6 +133,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_local.presetName || _local.presetName.trim() === '' || _global.isSaving}}"
@@ -175,7 +176,7 @@
                 "type": "text",
                 "placeholder": "$t:sirsoft-ecommerce.admin.claim.modal.preset_save.placeholder",
                 "className": "ecommerce-input",
-                "value": "{{_local.presetName}}"
+                "value": "{{raw:_local.presetName}}"
             }
         }
     ]

@@ -128,6 +128,25 @@
             }
         },
         {
+            "comment": "모든 기기 로그아웃 완료 안내 — 마이페이지의 「모든 기기에서 로그아웃」이 `?reason=logged_out_all` 로 보낸다.\n         안내 뒤 그 표시만 주소에서 지운다(새로고침해도 다시 뜨지 않게). 로그인 뒤 돌아갈 `redirect` 는 남긴다.",
+            "handler": "toast",
+            "if": "{{query?.reason === 'logged_out_all'}}",
+            "params": {
+                "type": "success",
+                "message": "$t:mypage.security.logout_all.success"
+            }
+        },
+        {
+            "handler": "replaceUrl",
+            "if": "{{query?.reason === 'logged_out_all'}}",
+            "params": {
+                "path": "/login",
+                "query": {
+                    "redirect": "{{query.redirect || undefined}}"
+                }
+            }
+        },
+        {
             "comment": "로그인 화면 자동 이동(7.2.0) — 사이트가 회사 계정 로그인으로 바로 보내도록 정했으면 이동한다. `?local=1`(비상 계정 진입로)이거나\n         인계 교환·외부 인증 오류·동의 대기·연결 확인 대기로 돌아온 화면이면 이동하지 않는다 — 오류 화면이 다시 IdP 로 튕기면 무한 왕복이 된다.",
             "handler": "redirect",
             "if": "{{!!_global.appConfig?.auth?.auto_redirect?.user && !query?.local && !query?.login_handoff && !query?.sso_error && !query?.sso_pending && !query?.sso_link}}",
@@ -340,11 +359,11 @@
                                 ]
                             },
                             {
-                                "comment": "비회원 주문 진입 영역 — redirect 가 checkout 일 때만 노출(쇼핑몰 모듈이 꺼져 있으면 숨김). Form 바깥에 두어야 type=button 명시에도 불구하고 폼 submit 으로 가로채지지 않음. 임시주문은 cartKey(localStorage)로 이미 생성됨 → redirect 경로로 그대로 이동",
+                                "comment": "비회원 주문 진입 영역 — redirect 가 checkout 일 때만 노출(쇼핑몰 모듈이 꺼져 있거나 운영자가 비회원 장바구니·구매를 껐으면 숨김). Form 바깥에 두어야 type=button 명시에도 불구하고 폼 submit 으로 가로채지지 않음. 임시주문은 cartKey(localStorage)로 이미 생성됨 → redirect 경로로 그대로 이동",
                                 "id": "login_guest_checkout",
                                 "type": "basic",
                                 "name": "Div",
-                                "if": "{{query.redirect && query.redirect.includes('checkout') && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}",
+                                "if": "{{query.redirect && query.redirect.includes('checkout') && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) && _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled !== false && _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_checkout_enabled !== false}}",
                                 "props": {
                                     "className": "mt-6"
                                 },

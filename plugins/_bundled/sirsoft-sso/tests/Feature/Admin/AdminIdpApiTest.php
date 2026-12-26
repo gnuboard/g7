@@ -265,4 +265,108 @@ class AdminIdpApiTest extends PluginTestCase
         $this->putJson(self::BASE.'/'.$idp->id, ['sort_order' => 3])->assertOk();
         $this->assertSame(3, $idp->fresh()->sort_order);
     }
+
+    /**
+     * 관리자 계정이 연결된 IdP 의 연결 정보, 비밀값, 2단계 인증 방식, SCIM 토큰, SP 키는 최고관리자만 바꾼다. 거절되면 저장된 값은 그대로다.
+     *
+     * @scenario case=identity_super_only_403
+     *
+     * @effects identity_super_only_403, idp_unchanged
+     *
+     * @return void 반환값 없음
+     */
+    public function test_identity_settings_are_super_only_when_admin_is_linked(): void
+    {
+        $idp = $this->makeIdp('corp', ['protocol' => 'saml', 'enabled' => false]);
+        $this->linkAccount($this->makeAdmin(), $idp);
+        $before = $idp->fresh()->getRawOriginal();
+
+        Sanctum::actingAs($this->makeAdmin(self::allSsoPermissions()));
+        $url = self::BASE.'/'.$idp->id;
+
+        $requests = [
+            'config' => fn () => $this->putJson($url, ['config' => ['discovery_url' => 'https://other.test/.well-known/openid-configuration']]),
+            'secrets' => fn () => $this->putJson($url, ['secrets' => ['client_secret' => 'replaced']]),
+            'secrets_null' => fn () => $this->putJson($url, ['secrets' => ['client_secret' => null]]),
+            'two_factor_mode' => fn () => $this->putJson($url, ['two_factor_mode' => 'always_skip']),
+            'scim_token' => fn () => $this->postJson($url.'/scim-token'),
+            'sp_keys' => fn () => $this->postJson($url.'/sp-keys'),
+        ];
+
+        foreach ($requests as $name => $request) {
+            $this->assertSame('super_only', $request()->assertStatus(403)->json('errors.code'), $name);
+            $this->assertSame($before, $idp->fresh()->getRawOriginal(), $name);
+        }
+    }
+
+    /**
+     * 잠긴 IdP 라도 화면이 폼 전체를 그대로 다시 보내는 저장과 다른 칸 변경은 된다.
+     *
+     * @scenario case=unchanged_identity_saved
+     *
+     * @effects unchanged_identity_saved, identity_locked_flag
+     *
+     * @return void 반환값 없음
+     */
+    public function test_locked_idp_accepts_resubmitted_form(): void
+    {
+        $idp = $this->makeIdp('corp');
+        $this->linkAccount($this->makeAdmin(), $idp);
+        $config = $idp->config;
+
+        Sanctum::actingAs($this->makeAdmin(self::allSsoPermissions()));
+        $url = self::BASE.'/'.$idp->id;
+
+        $form = $this->getJson($url)->assertOk()->assertJsonPath('data.abilities.identity_locked', true)->json('data');
+        $form['sort_order'] = 7;
+        $form['config']['email_claim'] = '';
+        $this->putJson($url, $form)->assertOk();
+
+        $saved = $idp->fresh();
+        $this->assertSame(7, (int) $saved->sort_order);
+        $this->assertSame($config['discovery_url'], $saved->config['discovery_url']);
+        $this->assertSame('secret-798', $saved->secret('client_secret'));
+    }
+
+    /**
+     * 관리자 계정이 연결되지 않았거나 요청자가 최고관리자면 잠기지 않는다.
+     *
+     * @scenario case=identity_editable
+     *
+     * @effects identity_editable
+     *
+     * @return void 반환값 없음
+     */
+    public function test_identity_settings_stay_editable_without_linked_admin_or_for_super(): void
+    {
+        $delegate = $this->makeAdmin(self::allSsoPermissions());
+        $payload = ['config' => ['client_id' => 'changed'], 'secrets' => ['client_secret' => 'changed'], 'two_factor_mode' => 'always_skip'];
+
+        $memberOnly = $this->makeIdp('memberonly');
+        $this->linkAccount($this->makeMember(), $memberOnly);
+        $withAdmin = $this->makeIdp('withadmin', ['owned_domains' => ['second798.test']]);
+        $this->linkAccount($this->makeAdmin(), $withAdmin);
+
+        foreach ([[$delegate, $memberOnly], [$this->makeSuper(), $withAdmin]] as [$actor, $idp]) {
+            Sanctum::actingAs($actor);
+            $url = self::BASE.'/'.$idp->id;
+            $this->getJson($url)->assertOk()->assertJsonPath('data.abilities.identity_locked', false);
+            $this->putJson($url, $payload)->assertOk();
+            $this->postJson($url.'/scim-token')->assertOk();
+
+            $saved = $idp->fresh();
+            $this->assertSame('changed', $saved->config['client_id']);
+            $this->assertSame('changed', $saved->secret('client_secret'));
+            $this->assertSame('always_skip', $saved->two_factor_mode);
+        }
+
+        // SP 키 — 관리자가 연결된 SAML IdP 는 최고관리자가, 연결되지 않은 IdP 는 위임받은 관리자가 만든다
+        $samlFree = $this->makeIdp('samlfree', ['protocol' => 'saml', 'enabled' => false, 'owned_domains' => ['third798.test']]);
+        $samlAdmin = $this->makeIdp('samladmin', ['protocol' => 'saml', 'enabled' => false, 'owned_domains' => ['fourth798.test']]);
+        $this->linkAccount($this->makeAdmin(), $samlAdmin);
+        foreach ([[$delegate, $samlFree], [$this->makeSuper(), $samlAdmin]] as [$actor, $idp]) {
+            Sanctum::actingAs($actor);
+            $this->postJson(self::BASE.'/'.$idp->id.'/sp-keys')->assertOk();
+        }
+    }
 }

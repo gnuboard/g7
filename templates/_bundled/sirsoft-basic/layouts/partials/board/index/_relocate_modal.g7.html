@@ -1,0 +1,135 @@
+<!-- 게시물 이동·복사 창 (게시판 관리 권한자). 목록 세 유형이 함께 쓰고, 관리 줄의 「이동」「복사」가 상태를 비운 뒤 연다.
+     modals 소속이라 화면의 _local 을 볼 수 없어 고른 글과 대상을 모두 전역(relocate*)에 둔다. 점검 결과가 지금 고른 대상과 맞을 때만 실행 버튼을 연다(늦게 온 앞선 응답으로 실행되지 않게) -->
+<partial description="게시물 이동·복사 창 — 대상 게시판 선택, 사전 점검 결과, 없는 분류의 처리" editor_label="$t:board.relocate.move_title">
+  <modal data-type="composite" data-ref="board_relocate_modal" id="board_relocate_modal" width="500px" title="{{_global.relocateAction === 'copy' ? '$t:board.relocate.copy_title' : '$t:board.relocate.move_title'}}">
+    <div data-testid="board-relocate-modal" class="flex flex-col gap-4">
+      <p class="text-sm text-gray-700 dark:text-gray-300">{{$t(_global.relocateAction === 'copy' ? 'board.relocate.copy_intro' : 'board.relocate.move_intro', { count: (_global.relocateIds ?? []).length })}}</p>
+      <!-- 대상 목록을 받는 중 -->
+      <div data-testid="board-relocate-loading" data-if="{{!Array.isArray(_global.relocateBoards) &amp;&amp; !_global.relocateBoardsError}}" class="flex items-center gap-2 text-sm text-muted">
+        <icon name="spinner" size="sm" class="animate-spin"/>
+        <span>$t:board.relocate.loading</span>
+      </div>
+      <!-- 대상 목록을 받지 못했다 — 창을 닫지 않고 다시 받을 수 있다 -->
+      <div data-testid="board-relocate-boards-error" data-if="{{!!_global.relocateBoardsError}}" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300">
+        <span class="flex-1 min-w-0 wrap-anywhere">{{_global.relocateBoardsError}}</span>
+        <button type="button" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+          <on type="click">
+            <action-ref name="loadRelocateBoards"/>
+          </on>
+          $t:board.relocate.retry
+        </button>
+      </div>
+      <!-- 관리 권한이 있는 다른 게시판이 없다 -->
+      <p data-testid="board-relocate-empty" data-if="{{Array.isArray(_global.relocateBoards) &amp;&amp; _global.relocateBoards.length === 0}}" class="p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-200">$t:board.relocate.no_boards</p>
+      <!-- 대상 게시판 — 이동은 한 곳을 고르고, 복사는 다섯 곳까지 체크한다 -->
+      <div data-if="{{(_global.relocateBoards ?? []).length &gt; 0}}" class="space-y-2">
+        <p class="block text-sm font-medium text-gray-700 dark:text-gray-300">{{_global.relocateAction === 'copy' ? '$t:board.relocate.targets_label' : '$t:board.relocate.target_label'}}</p>
+        <div data-testid="board-relocate-move-target" data-if="{{_global.relocateAction !== 'copy'}}">
+          <select aria-label="$t:board.relocate.target_label" value="{{String(_global.relocateTargetIds?.[0] ?? '')}}" options="{{[{ value: '', label: $t('board.relocate.target_placeholder') }].concat((_global.relocateBoards ?? []).map(b =&gt; ({ value: String(b.id), label: b.name })))}}" disabled="{{_global.relocateSubmitting === true}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+            <on type="change">
+              <!-- 옮길 게시판을 고르면 앞 대상의 점검 결과와 분류 선택을 비우고 다시 점검한다 -->
+              <sequence>
+                <set-state target="global" relocateTargetIds="{{$event.target.value ? [Number($event.target.value)] : []}}" :relocatePreflight="[]" :relocateCategories="[]" relocatePreflightError=""/>
+                <action-ref name="runRelocatePreflight"/>
+              </sequence>
+            </on>
+          </select>
+        </div>
+        <div data-testid="board-relocate-copy-targets" data-if="{{_global.relocateAction === 'copy'}}" role="group" aria-label="$t:board.relocate.targets_label" class="max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 divide-y divide-gray-100 dark:divide-gray-700">
+          <label data-each="board in {{_global.relocateBoards ?? []}}" class="flex items-center gap-3 px-3 min-h-11 text-sm text-gray-900 dark:text-white cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50">
+            <checkbox checked="{{(_global.relocateTargetIds ?? []).includes(board.id)}}" :autoBinding="false" aria-label="{{raw:board.name}}" disabled="{{_global.relocateSubmitting === true || (!(_global.relocateTargetIds ?? []).includes(board.id) &amp;&amp; (_global.relocateTargetIds ?? []).length &gt;= 5)}}" class="flex-shrink-0">
+              <on type="change">
+                <!-- 복사할 게시판을 더하거나 뺄 때마다 남은 대상만 다시 점검한다(다섯 곳을 채우면 나머지 칸은 잠긴다) -->
+                <sequence>
+                  <set-state target="global" relocateTargetIds="{{(_global.relocateTargetIds ?? []).includes(board.id) ? (_global.relocateTargetIds ?? []).filter(id =&gt; id !== board.id) : (_global.relocateTargetIds ?? []).concat([board.id])}}" relocatePreflightError=""/>
+                  <action-ref name="runRelocatePreflight"/>
+                </sequence>
+              </on>
+            </checkbox>
+            <span class="min-w-0 wrap-anywhere">{{raw:board.name}}</span>
+          </label>
+        </div>
+      </div>
+      <div data-testid="board-relocate-checking" data-if="{{_global.relocateChecking === true}}" class="flex items-center gap-2 text-sm text-muted">
+        <icon name="spinner" size="sm" class="animate-spin"/>
+        <span>$t:board.relocate.checking</span>
+      </div>
+      <div data-testid="board-relocate-preflight-error" data-if="{{!!_global.relocatePreflightError}}" class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300">
+        <span class="flex-1 min-w-0 wrap-anywhere">{{_global.relocatePreflightError}}</span>
+        <button type="button" class="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+          <on type="click">
+            <action-ref name="runRelocatePreflight"/>
+          </on>
+          $t:board.relocate.retry
+        </button>
+      </div>
+      <!-- 점검 결과 — 대상마다 한 덩어리. 지금 고른 대상의 결과만 그린다 -->
+      <div data-each="target in {{(_global.relocatePreflight ?? []).filter(t =&gt; (_global.relocateTargetIds ?? []).includes(t.board.id))}}" data-testid="board-relocate-target" class="flex flex-col gap-3 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+        <p data-if="{{_global.relocateAction === 'copy'}}" class="text-sm font-semibold text-gray-900 dark:text-white wrap-anywhere">{{raw:target.board.name}}</p>
+        <div class="flex flex-col gap-1">
+          <p data-testid="board-relocate-summary" class="text-sm font-medium text-gray-900 dark:text-white">{{$t(_global.relocateAction === 'copy' ? 'board.relocate.copy_summary' : 'board.relocate.move_summary', { count: target.processable_count })}}</p>
+          <p data-if="{{target.processable_count &gt; 0}}" class="text-sm text-muted">{{$t('board.relocate.bundle', { replies: target.bundle.replies, comments: target.bundle.comments, attachments: target.bundle.attachments })}}</p>
+        </div>
+        <!-- 건너뛰는 글 — 제목과 사유를 한 줄씩 -->
+        <div data-if="{{(target.skipped ?? []).length &gt; 0}}" data-testid="board-relocate-skipped" class="p-3 rounded-lg border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 text-sm text-yellow-800 dark:text-yellow-200">
+          <p class="font-medium">$t:board.relocate.skipped|count={{target.skipped.length}}</p>
+          <ul class="mt-2 flex flex-col gap-1 max-h-40 overflow-y-auto">
+            <li data-each="skip in {{target.skipped ?? []}}" class="wrap-anywhere">{{raw:(skip.title ?? ('#' + skip.id)) + ' — ' + skip.reason_label}}</li>
+          </ul>
+        </div>
+        <!-- 알림 — 처리를 막지 않는다 -->
+        <div data-if="{{(target.warnings ?? []).filter(w =&gt; w.code !== 'category_missing').length &gt; 0}}" data-testid="board-relocate-warnings" class="p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-200">
+          <p class="font-medium">$t:board.relocate.warnings</p>
+          <ul class="mt-2 flex flex-col gap-1">
+            <li data-each="warning in {{(target.warnings ?? []).filter(w =&gt; w.code !== 'category_missing')}}">{{$t('board.relocate.warning_row', { label: warning.label, count: warning.count })}}</li>
+          </ul>
+        </div>
+        <!-- 대상 게시판에 없는 분류 -->
+        <div data-if="{{(target.missing_categories ?? []).length &gt; 0}}" data-testid="board-relocate-category" class="space-y-2">
+          <p class="text-sm font-medium text-gray-700 dark:text-gray-300 wrap-anywhere">{{raw:$t('board.relocate.missing_category', { names: target.missing_categories.join(', ') })}}</p>
+          <select aria-label="{{raw:target.board.name + ' — ' + $t('board.relocate.missing_category_label')}}" value="{{(_global.relocateCategories ?? []).find(c =&gt; c.board_id === target.board.id)?.name ?? ''}}" options="{{[{ value: '', label: $t('board.relocate.no_category') }].concat((target.target_categories ?? []).map(c =&gt; ({ value: c, label: c })))}}" disabled="{{_global.relocateSubmitting === true}}" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+            <on type="change">
+              <!-- 없는 분류 대신 쓸 분류 — 게시판마다 따로 담는다(비우면 분류 없음) -->
+              <set-state target="global" relocateCategories="{{(_global.relocateCategories ?? []).filter(c =&gt; c.board_id !== target.board.id).concat([{ board_id: target.board.id, name: $event.target.value }])}}"/>
+            </on>
+          </select>
+        </div>
+      </div>
+      <p data-if="{{_global.relocateAction === 'copy'}}" class="text-sm text-muted">$t:board.relocate.copy_notice</p>
+      <!-- 실행 실패 — 창과 고른 값을 그대로 두고 여기에 알린다 -->
+      <p data-testid="board-relocate-error" data-if="{{!!_global.relocateError}}" role="alert" class="p-3 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300 wrap-anywhere">{{_global.relocateError}}</p>
+    </div>
+    <footer>
+      <button type="button" class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
+        <on type="click">
+          <close-modal/>
+        </on>
+        $t:common.cancel
+      </button>
+      <button type="button" data-testid="board-relocate-confirm" :lockRepeatClick="true" class="inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-900 dark:bg-gray-700 text-white dark:text-gray-100 rounded-lg hover:bg-gray-800 dark:hover:bg-gray-600 font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_global.relocateSubmitting === true || _global.relocateChecking === true || !(_global.relocateTargetIds ?? []).length || !(_global.relocateTargetIds ?? []).every(id =&gt; (_global.relocatePreflight ?? []).some(t =&gt; t.board.id === id)) || !(_global.relocatePreflight ?? []).some(t =&gt; (_global.relocateTargetIds ?? []).includes(t.board.id) &amp;&amp; t.processable_count &gt; 0)}}">
+        <on type="click">
+          <!-- 실행 — 본인인증이 필요하면(428) 엔진이 인증 창을 열고, 마치면 같은 요청을 이어 보낸다 -->
+          <sequence>
+            <set-state target="global" :relocateSubmitting="true" relocateError=""/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/relocate" method="POST">
+              <body action="{{_global.relocateAction}}" ids="{{_global.relocateIds}}" targets="{{(_global.relocateTargetIds ?? []).map(id =&gt; ({ board_id: id, missing_category: (_global.relocateCategories ?? []).find(c =&gt; c.board_id === id)?.name || null }))}}"/>
+              <success>
+                <!-- 건너뛴 글이 있으면 결과 창에 편다. 대상이 여럿이면 어느 게시판에서 빠졌는지 제목 앞에 붙인다 -->
+                <set-state target="global" :relocateSubmitting="false" :boardSelectedPostIds="[]" relocateSkipped="{{(response?.data?.targets ?? []).flatMap(t =&gt; (t.skipped ?? []).map(s =&gt; ({ ...s, title: ((response?.data?.targets ?? []).length &gt; 1 ? '[' + t.board.name + '] ' : '') + (s.title ?? ('#' + s.id)) })))}}"/>
+                <refetch-data-source dataSourceId="posts"/>
+                <toast type="success" message="{{result.message}}"/>
+                <close-modal/>
+                <open-modal if="{{(response?.data?.targets ?? []).some(t =&gt; (t.skipped ?? []).length &gt; 0)}}" target="board_relocate_result_modal"/>
+              </success>
+              <fail>
+                <set-state target="global" :relocateSubmitting="false" relocateError="{{error.message ?? $t('common.error_occurred')}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.relocateSubmitting === true}}" name="spinner" size="sm" class="animate-spin"/>
+        <span>{{_global.relocateSubmitting === true ? '$t:board.relocate.processing' : (_global.relocateAction === 'copy' ? '$t:board.relocate.copy' : '$t:board.relocate.move')}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

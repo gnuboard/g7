@@ -5,13 +5,13 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 4종 / 호출 지점 4곳. 훅 이름이 상수·변수로 조립된 호출이 1곳 있어 호출 위치가 표에 다 실리지 않을 수 있습니다.
+발행 훅 4종 / 호출 지점 4곳.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
 | `sirsoft-ckeditor5.image.after_upload` | action | 에디터 이미지 업로드 기록 생성 후 발화 | `src/Services/ImageUploadService.php:92` |
 | `sirsoft-ckeditor5.image.before_upload` | action | 에디터 이미지 업로드 직전 발화 (본인인증·쿼터 등 확장 지점) | `src/Services/ImageUploadService.php:47` |
-| `sirsoft-ckeditor5.image.filter_reference_sources` | filter | 에디터 이미지 참조 스캔 대상 테이블/컬럼 목록에 확장 콘텐츠를 추가 | 선언 (호출 위치 미확인) |
+| `sirsoft-ckeditor5.image.filter_reference_sources` | filter | 에디터 이미지 참조 스캔 대상 테이블/컬럼 목록에 확장 콘텐츠를 추가 | `src/Services/ImageReferenceScanService.php:133` |
 | `sirsoft-ckeditor5.image.filter_upload_file` | filter | 업로드 파일 변형 지점 (압축·리사이즈 등) | `src/Services/ImageUploadService.php:52` |
 <!-- @generated:hooks-published END -->
 
@@ -164,6 +164,17 @@ CSS 어휘 검사에서 스타일 없는 이름으로 잡힙니다. 이 조각�
 
 선언하지 않으면 종전 동작 그대로입니다 — 게시판·상품·페이지 등 기존 사용처는 영향이 없습니다.
 
+## 툴바·허용 태그 — `toolbar` · `allowTags`
+
+| props | 기본값 | 뜻 |
+|---|---|---|
+| `toolbar` | 플러그인 설정(`standard`) | `full` 이면 HTML(소스) 편집 단추가 있는 툴바 |
+| `allowTags` | `[]` | 본문 규칙의 금지 태그 중 이 편집기만 받을 태그 이름 배열. 영문·숫자·하이픈 이름만 받습니다 |
+
+본문 규칙이 금지한 태그(`<style>` 등)는 편집기도 받지 않습니다. 서버가 그 태그를 따로 처리하는 화면만
+`allowTags` 로 풀어 줍니다 — 예: 쇼핑몰 기획전 본문 구역은 `toolbar="full"` 과 `allowTags=["style"]` 을 넘기고,
+저장 때 서버가 `<style>` 을 떼어 그 구역 안으로 가둡니다. 넘기지 않으면 종전 그대로입니다.
+
 둘 다 `mode: replace` 입니다 — 확장점 자리를 비우고 대신 들어갑니다. 같은 확장점을 노리는
 다른 편집기 플러그인이 함께 활성화되면 어느 쪽이 이기는지가 설치 순서에 좌우되므로, 편집기
 플러그인은 하나만 켭니다.
@@ -218,7 +229,7 @@ _등록하는 브로드캐스트 채널이 없습니다._
 정확도가 다를 수 있습니다. 운영자가 자기 사이트에서 무엇이 정리되는지 확인한 뒤 켜는 것이
 전제입니다.
 
-켜져 있어도 **비활성 설치 모듈이 하나라도 있으면 판정을 중단**합니다. 그 모듈의 콘텐츠가
+켜져 있어도 **비활성 설치 모듈이나, 이 훅을 구독하는 비활성 플러그인이 하나라도 있으면 판정을 중단**합니다. 그 모듈의 콘텐츠가
 소스 목록에 등록되지 않아 실제로 쓰이는 이미지를 미참조로 오판하기 때문입니다.
 <!-- @intent END -->
 

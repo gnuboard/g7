@@ -41,6 +41,7 @@
                 "max_shipping_amount": "{{query.max_shipping_amount}}",
                 "orderer_uuid": "{{query.orderer_uuid}}",
                 "member_type": "{{query.member_type}}",
+                "user_grade_ids": "{{query.user_grade_ids}}",
                 "claim_presence": "{{query.claim_presence}}",
                 "claim_exchange_statuses": "{{query['claim_exchange_statuses[]']}}",
                 "claim_return_statuses": "{{query['claim_return_statuses[]']}}",
@@ -104,6 +105,25 @@
                 }
             },
             "comment": "분류 필터의 4단 선택지. 계층 전체를 한 번에 받아 두고 아래 computed 가 단계별로 잘라 쓴다 — 단계를 고를 때마다 서버를 부르지 않기 위해서다"
+        },
+        {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "background",
+            "fallback": {
+                "data": null
+            },
+            "errorHandling": {
+                "default": {
+                    "handler": "suppress"
+                }
+            },
+            "comment": "회원 등급 — 「주문 당시 등급」 필터의 선택지. 등급 읽기 권한이 없는 운영자에게는 403 이 정상이라 알리지 않고 비워 두며, 비면 필터 행이 숨는다"
         },
         {
             "id": "ecommerce_settings",
@@ -298,7 +318,8 @@
             "claimCancelTypes": [],
             "claimFaultTypes": [],
             "claimRequestedFrom": "",
-            "claimRequestedTo": ""
+            "claimRequestedTo": "",
+            "userGradeIds": []
         },
         "ordererSearchResults": [],
         "selectedItems": [],
@@ -315,7 +336,6 @@
         "deletingPresetId": null,
         "deletingPresetName": "",
         "savingPresetConditions": null,
-        "excelDownloadType": "search",
         "visibleColumns": [
             "ordered_at",
             "order_number",
@@ -323,6 +343,8 @@
             "order_amount",
             "order_status",
             "orderer",
+            "user_grade",
+            "discount",
             "payment_method",
             "delivery_method",
             "country",
@@ -346,17 +368,18 @@
         "filterMinPrice": "{{_local.filter.minPrice ?? query.min_amount ?? ''}}",
         "filterMaxPrice": "{{_local.filter.maxPrice ?? query.max_amount ?? ''}}",
         "filterCategoryId": "{{_local.filter.category4 || _local.filter.category3 || _local.filter.category2 || _local.filter.category1 || query.category4 || query.category3 || query.category2 || query.category1 || ''}}",
-        "category1Options": "{{[{ value: '', label: '$t:common.all' }, ...((categories?.data?.data || []).filter(c => c.depth === 0).map(c => ({ value: String(c.id), label: c.localized_name })))]}}",
-        "category2Options": "{{_local.filter.category1 ? [{ value: '', label: '$t:common.all' }, ...((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
-        "category3Options": "{{_local.filter.category2 ? [{ value: '', label: '$t:common.all' }, ...(((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
-        "category4Options": "{{_local.filter.category3 ? [{ value: '', label: '$t:common.all' }, ...((((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).find(c => String(c.id) === _local.filter.category3)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
+        "category1Options": "{{[{ value: '', label: $t('common.all') }, ...((categories?.data?.data || []).filter(c => c.depth === 0).map(c => ({ value: String(c.id), label: c.localized_name })))]}}",
+        "category2Options": "{{_local.filter.category1 ? [{ value: '', label: $t('common.all') }, ...((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
+        "category3Options": "{{_local.filter.category2 ? [{ value: '', label: $t('common.all') }, ...(((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
+        "category4Options": "{{_local.filter.category3 ? [{ value: '', label: $t('common.all') }, ...((((categories?.data?.data || []).find(c => String(c.id) === _local.filter.category1)?.children || []).find(c => String(c.id) === _local.filter.category2)?.children || []).find(c => String(c.id) === _local.filter.category3)?.children || []).map(c => ({ value: String(c.id), label: c.localized_name }))] : []}}",
         "availableCountries": "{{(ecommerce_settings?.data?.shipping?.available_countries || []).filter(c => c.is_active).map(c => ({ code: c.code.toLowerCase(), name: $localized(c.name) || c.code }))}}",
-        "availablePaymentMethods": "{{(ecommerce_settings?.data?.order_settings?.payment_methods || []).filter(m => m.is_active).map(m => ({ id: m.id, name: $localized(m._cached_name) || m.id }))}}",
+        "paymentMethodOptions": "{{orders?.data?.payment_methods ? orders.data.payment_methods.map(m => ({ value: String(m.id), label: m.is_active ? m.name : m.name + ' ' + $t('sirsoft-ecommerce.admin.order.filter.payment_method_inactive'), variant: m.is_active ? 'blue' : 'gray' })) : (_local.filter?.paymentMethods ?? []).map(v => ({ value: String(v), label: '…' }))}}",
         "filterShippingPolicy": "{{_local.filter.shippingPolicy ?? query.shipping_policy_id ?? ''}}",
-        "shippingPolicyOptions": "{{[{ value: '', label: '$t:common.all' }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}",
+        "shippingPolicyOptions": "{{[{ value: '', label: $t('common.all') }, ...((shipping_policies?.data || []).map(sp => ({ value: String(sp.value), label: sp.label })))]}}",
         "filterMinShippingFee": "{{_local.filter.minShippingFee ?? query.min_shipping_amount ?? ''}}",
         "filterMaxShippingFee": "{{_local.filter.maxShippingFee ?? query.max_shipping_amount ?? ''}}",
-        "shippingTypeOptions": "{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}"
+        "shippingTypeOptions": "{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}",
+        "memberGradeOptions": "{{(memberGrades?.data?.data ?? []).map(g => ({ id: Number(g.id), name: g.localized_name ?? $localized(g.name) ?? String(g.id), color: g.badge_color ?? null, icon: g.badge_icon ?? null }))}}"
     },
     "permissions": [
         "sirsoft-ecommerce.orders.read"
@@ -399,6 +422,7 @@
                     "max_shipping_amount": "{{_local.filter.maxShippingFee || null}}",
                     "orderer_uuid": "{{_local.filter.ordererUuid || null}}",
                     "member_type": "{{_local.filter.memberType || null}}",
+                    "user_grade_ids": "{{(_local.filter.userGradeIds || []).length > 0 ? _local.filter.userGradeIds.join(',') : null}}",
                     "claim_presence": "{{_local.filter.claimPresence || null}}",
                     "claim_exchange_statuses[]": "{{(_local.filter.claimExchangeStatuses || []).length > 0 ? _local.filter.claimExchangeStatuses : null}}",
                     "claim_return_statuses[]": "{{(_local.filter.claimReturnStatuses || []).length > 0 ? _local.filter.claimReturnStatuses : null}}",
@@ -423,6 +447,8 @@
                     "order_amount",
                     "order_status",
                     "orderer",
+                    "user_grade",
+                    "discount",
                     "payment_method",
                     "delivery_method",
                     "country",
@@ -471,7 +497,8 @@
                         "claimCancelTypes": "{{query['claim_cancel_types[]'] || []}}",
                         "claimFaultTypes": "{{query['claim_fault_types[]'] || []}}",
                         "claimRequestedFrom": "{{query.claim_requested_from || ''}}",
-                        "claimRequestedTo": "{{query.claim_requested_to || ''}}"
+                        "claimRequestedTo": "{{query.claim_requested_to || ''}}",
+                        "userGradeIds": "{{String(query.user_grade_ids ?? '').split(',').filter(v => v !== '').map(Number)}}"
                     }
                 }
             }
@@ -571,7 +598,10 @@
                                             {
                                                 "comment": "브라우저 히스토리 뒤로가기 — navigate 는 path 를 주소로 해석하므로 \"back\" 을 주면 /back 으로 이동한다",
                                                 "type": "click",
-                                                "handler": "navigateBack"
+                                                "handler": "navigateBack",
+                                                "params": {
+                                                    "fallbackPath": "/admin/dashboard"
+                                                }
                                             }
                                         ],
                                         "props": {
@@ -735,9 +765,22 @@
                                 "name": "Button",
                                 "actions": [
                                     {
+                                        "comment": "관리 창의 [새로 추가]는 저장 창을 바로 여는데, 창은 별도 컨텍스트라 이 필터의 `_local` 을 못 본다 — 지금 조건을 `_global` 에 먼저 옮겨 담는다",
                                         "type": "click",
-                                        "handler": "openModal",
-                                        "target": "modal_preset_manage"
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "savingPresetConditions": "{{_local.filter}}"
+                                                }
+                                            },
+                                            {
+                                                "handler": "openModal",
+                                                "target": "modal_preset_manage"
+                                            }
+                                        ]
                                     }
                                 ],
                                 "props": {
@@ -805,10 +848,6 @@
         {
             "comment": "프리셋 삭제 확인",
             "partial": "partials/admin_ecommerce_order_list/_modal_preset_delete_confirm.json"
-        },
-        {
-            "comment": "엑셀 내려받기 — 검색 결과 전체와 선택 건 중 무엇을 뽑을지 고른다",
-            "partial": "partials/admin_ecommerce_order_list/_modal_excel_download.json"
         },
         {
             "comment": "내보내기 요청 창 — 상품·주문·마일리지 목록이 함께 쓰는 공용 창",

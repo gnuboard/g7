@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\EarnedPointsFormatter;
 
 /**
@@ -12,23 +13,23 @@ use Modules\Sirsoft\Ecommerce\Support\EarnedPointsFormatter;
 class Summary
 {
     /**
-     * @param  int  $subtotal  상품 금액 소계 (할인 전)
-     * @param  int  $productCouponDiscount  상품/카테고리 쿠폰 할인금액 합계
-     * @param  int  $codeDiscount  할인코드 할인금액 합계
-     * @param  int  $orderCouponDiscount  주문 쿠폰 할인금액 합계
-     * @param  int  $totalDiscount  총 할인금액
-     * @param  int  $baseShippingTotal  기본 배송비 합계
-     * @param  int  $extraShippingTotal  추가 배송비(도서산간) 합계
-     * @param  int  $totalShipping  총 배송비 (기본 + 추가)
-     * @param  int  $shippingDiscount  배송비 할인
-     * @param  int  $taxableAmount  과세 금액 합계 (과세표준 — 영세 포함)
-     * @param  int  $taxFreeAmount  면세 금액 합계
-     * @param  int  $vatAmount  부가세 합계 (옵션별 세율 반영, 과세표준에 내재된 금액)
+     * @param  int|float  $subtotal  상품 금액 소계 (할인 전)
+     * @param  int|float  $productCouponDiscount  상품/카테고리 쿠폰 할인금액 합계
+     * @param  int|float  $codeDiscount  할인코드 할인금액 합계
+     * @param  int|float  $orderCouponDiscount  주문 쿠폰 할인금액 합계
+     * @param  int|float  $totalDiscount  총 할인금액
+     * @param  int|float  $baseShippingTotal  기본 배송비 합계
+     * @param  int|float  $extraShippingTotal  추가 배송비(도서산간) 합계
+     * @param  int|float  $totalShipping  총 배송비 (기본 + 추가)
+     * @param  int|float  $shippingDiscount  배송비 할인
+     * @param  int|float  $taxableAmount  과세 금액 합계 (과세표준 — 영세 포함)
+     * @param  int|float  $taxFreeAmount  면세 금액 합계
+     * @param  int|float  $vatAmount  부가세 합계 (옵션별 세율 반영, 과세표준에 내재된 금액)
      * @param  int  $pointsEarning  적립 예정 마일리지 합계
-     * @param  int  $pointsUsed  사용 마일리지 합계
-     * @param  int  $paymentAmount  결제금액 (마일리지 사용 전)
-     * @param  int  $finalAmount  최종 지불금액
-     * @param  int  $zeroRatedAmount  영세 금액 합계 (과세 금액에 포함, 부가세 0)
+     * @param  int|float  $pointsUsed  사용 마일리지 합계
+     * @param  int|float  $paymentAmount  결제금액 (마일리지 사용 전)
+     * @param  int|float  $finalAmount  최종 지불금액
+     * @param  int|float  $zeroRatedAmount  영세 금액 합계 (과세 금액에 포함, 부가세 0)
      * @param  bool  $vatAmountKnown  부가세가 계산 결과에 실려 있었는가 — 부가세 합산 도입 이전 임시주문을
      *                                복원하면 false (주문 생성이 이때만 과세표준으로 다시 채운다)
      * @param  MultiCurrencyPrices|null  $multiCurrency  다중 통화 변환 금액
@@ -36,70 +37,111 @@ class Summary
      * @param  array<string, mixed>  $metadata  플러그인 확장용 메타데이터
      *                                          - deposit_used: 예치금 사용 합계 (예치금 플러그인)
      *                                          - gift_card_used: 상품권 사용 합계 (상품권 플러그인)
-     *                                          - grade_discount: 회원등급 할인 합계 (회원등급 플러그인)
+     * @param  int|float  $timesaleDiscount  타임세일 할인 합계
+     * @param  int|float  $exhibitionDiscount  기획전 할인 합계
+     * @param  int|float  $gradeDiscount  등급 상시할인 합계
+     * @param  int|float  $saleDiscount  판매가 할인 합계 (위 셋의 합)
+     * @param  int|float  $gradeShippingDiscount  등급 배송비 혜택 할인
+     * @param  int|float  $autoCouponDiscount  자동 적용 쿠폰 할인 합계 (표시용 — 이미 쿠폰 합에 들어 있다)
      */
     public function __construct(
-        public int $subtotal = 0,
-        public int $productCouponDiscount = 0,
-        public int $codeDiscount = 0,
-        public int $orderCouponDiscount = 0,
-        public int $totalDiscount = 0,
-        public int $baseShippingTotal = 0,
-        public int $extraShippingTotal = 0,
-        public int $totalShipping = 0,
-        public int $shippingDiscount = 0,
-        public int $taxableAmount = 0,
-        public int $taxFreeAmount = 0,
-        public int $vatAmount = 0,
+        public int|float $subtotal = 0,
+        public int|float $productCouponDiscount = 0,
+        public int|float $codeDiscount = 0,
+        public int|float $orderCouponDiscount = 0,
+        public int|float $totalDiscount = 0,
+        public int|float $baseShippingTotal = 0,
+        public int|float $extraShippingTotal = 0,
+        public int|float $totalShipping = 0,
+        public int|float $shippingDiscount = 0,
+        public int|float $taxableAmount = 0,
+        public int|float $taxFreeAmount = 0,
+        public int|float $vatAmount = 0,
         public int $pointsEarning = 0,
-        public int $pointsUsed = 0,
-        public int $paymentAmount = 0,
-        public int $finalAmount = 0,
-        public int $zeroRatedAmount = 0,
+        public int|float $pointsUsed = 0,
+        public int|float $paymentAmount = 0,
+        public int|float $finalAmount = 0,
+        public int|float $zeroRatedAmount = 0,
         public bool $vatAmountKnown = true,
         public ?MultiCurrencyPrices $multiCurrency = null,
         public ?string $selectedPaymentCurrency = null,
         public array $metadata = [],
-    ) {}
+        public int|float $timesaleDiscount = 0,
+        public int|float $exhibitionDiscount = 0,
+        public int|float $gradeDiscount = 0,
+        public int|float $saleDiscount = 0,
+        public int|float $gradeShippingDiscount = 0,
+        public int|float $autoCouponDiscount = 0,
+    ) {
+        // 정수 금액은 int 로 맞춘다 — 원화 주문의 응답·스냅샷 형식이 종전과 같다
+        foreach ([
+            'subtotal',
+            'productCouponDiscount',
+            'codeDiscount',
+            'orderCouponDiscount',
+            'totalDiscount',
+            'baseShippingTotal',
+            'extraShippingTotal',
+            'totalShipping',
+            'shippingDiscount',
+            'taxableAmount',
+            'taxFreeAmount',
+            'vatAmount',
+            'pointsUsed',
+            'paymentAmount',
+            'finalAmount',
+            'zeroRatedAmount',
+            'timesaleDiscount',
+            'exhibitionDiscount',
+            'gradeDiscount',
+            'saleDiscount',
+            'gradeShippingDiscount',
+            'autoCouponDiscount',
+        ] as $field) {
+            $this->{$field} = BaseMoney::tidy($this->{$field});
+        }
+    }
 
     /**
      * 총 할인금액을 계산합니다.
      *
-     * @return int 총 할인금액
+     * @return int|float 총 할인금액
      */
-    public function calculateTotalDiscount(): int
+    public function calculateTotalDiscount(): int|float
     {
-        return $this->productCouponDiscount + $this->codeDiscount + $this->orderCouponDiscount;
+        // 등급 배송비 할인도 총 할인에 든다
+        return BaseMoney::tidy($this->saleDiscount + $this->productCouponDiscount + $this->codeDiscount + $this->orderCouponDiscount + $this->gradeShippingDiscount);
     }
 
     /**
      * 총 배송비를 계산합니다 (기본 + 추가).
      *
-     * @return int 총 배송비
+     * @return int|float 총 배송비
      */
-    public function calculateTotalShipping(): int
+    public function calculateTotalShipping(): int|float
     {
-        return $this->baseShippingTotal + $this->extraShippingTotal;
+        return BaseMoney::tidy($this->baseShippingTotal + $this->extraShippingTotal);
     }
 
     /**
      * 결제금액을 계산합니다.
      *
-     * @return int 결제금액
+     * @return int|float 결제금액
      */
-    public function calculatePaymentAmount(): int
+    public function calculatePaymentAmount(): int|float
     {
-        return max(0, $this->subtotal - $this->totalDiscount + $this->totalShipping - $this->shippingDiscount);
+        // 등급 배송비 할인은 totalDiscount 에 들어 있다 — 따로 빼지 않는다
+        return BaseMoney::tidy(max(0, $this->subtotal - $this->totalDiscount + $this->totalShipping - $this->shippingDiscount));
     }
 
     /**
      * 최종 지불금액을 계산합니다.
      *
-     * @return int 최종 지불금액
+     * @return int|float 최종 지불금액
      */
-    public function calculateFinalAmount(): int
+    public function calculateFinalAmount(): int|float
     {
-        return max(0, $this->paymentAmount - $this->pointsUsed);
+        return BaseMoney::tidy(max(0, $this->paymentAmount - $this->pointsUsed));
     }
 
     /**
@@ -120,6 +162,18 @@ class Summary
             'order_coupon_discount_formatted' => ecommerce_format_price($this->orderCouponDiscount),
             'total_coupon_discount' => $this->productCouponDiscount + $this->orderCouponDiscount,
             'total_coupon_discount_formatted' => ecommerce_format_price($this->productCouponDiscount + $this->orderCouponDiscount),
+            'timesale_discount' => $this->timesaleDiscount,
+            'timesale_discount_formatted' => ecommerce_format_price($this->timesaleDiscount),
+            'exhibition_discount' => $this->exhibitionDiscount,
+            'exhibition_discount_formatted' => ecommerce_format_price($this->exhibitionDiscount),
+            'grade_discount' => $this->gradeDiscount,
+            'grade_discount_formatted' => ecommerce_format_price($this->gradeDiscount),
+            'sale_discount' => $this->saleDiscount,
+            'sale_discount_formatted' => ecommerce_format_price($this->saleDiscount),
+            'grade_shipping_discount' => $this->gradeShippingDiscount,
+            'grade_shipping_discount_formatted' => ecommerce_format_price($this->gradeShippingDiscount),
+            'auto_coupon_discount' => $this->autoCouponDiscount,
+            'auto_coupon_discount_formatted' => ecommerce_format_price($this->autoCouponDiscount),
             'total_discount' => $this->totalDiscount,
             'discount_formatted' => ecommerce_format_price($this->totalDiscount),
             'base_shipping_total' => $this->baseShippingTotal,
@@ -201,6 +255,12 @@ class Summary
                 : null,
             selectedPaymentCurrency: $data['selected_payment_currency'] ?? null,
             metadata: $data['metadata'] ?? [],
+            timesaleDiscount: $data['timesale_discount'] ?? 0,
+            exhibitionDiscount: $data['exhibition_discount'] ?? 0,
+            gradeDiscount: $data['grade_discount'] ?? 0,
+            saleDiscount: $data['sale_discount'] ?? 0,
+            gradeShippingDiscount: $data['grade_shipping_discount'] ?? 0,
+            autoCouponDiscount: $data['auto_coupon_discount'] ?? 0,
         );
     }
 }

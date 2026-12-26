@@ -13,6 +13,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:UserCancelOrder')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:UserCancelOrder]', ...args),
@@ -577,7 +578,7 @@ export async function executeUserCancelOrderHandler(
         logger.error('[executeUserCancelOrder] 실패:', error);
 
         const errorData = (error as any)?.response?.data || (error as any)?.data;
-        const detailMessage = errorData?.message || error?.message || '';
+        const detailMessage = errorData?.message || thrownMessage(error) || '';
         const validationErrors = errorData?.errors ?? null;
         const fallbackMessage = G7Core.t?.('mypage.order_detail.cancel_modal.cancel_failed')
             ?? '주문 취소에 실패했습니다.';

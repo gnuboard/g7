@@ -233,7 +233,9 @@ trait HasMultiCurrencyPrices
 
         // 음수 금액(차액·차감)은 절댓값에 같은 규칙을 적용한 뒤 부호를 되돌린다. floor(-342.3) = -343 처럼
         // 0 에서 멀어지면 같은 금액이 양수 ¥342 · 음수 ¥-343 으로 한 단위 어긋난다.
-        $divided = abs($price) / $unitValue;
+        // 환산값은 곱셈 결과라 정수여야 할 몫이 이진 잔차로 한 칸 모자라거나 넘친다(19.99 × 1300 = 25986.999999999996).
+        // 그대로 절사·올림하면 한 단위 어긋나므로 몫을 소수 9자리로 다듬은 뒤 처리한다 — 적립 절사(MileageRounding)와 같은 규칙.
+        $divided = round(abs($price) / $unitValue, 9);
 
         $rounded = match ($method) {
             'ceil' => ceil($divided),

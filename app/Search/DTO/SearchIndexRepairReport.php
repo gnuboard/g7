@@ -2,6 +2,8 @@
 
 namespace App\Search\DTO;
 
+use App\Support\PhpBinaryResolver;
+
 /**
  * 검색 인덱스 재생성 실행 보고 (Value Object · 엔진 중립)
  *
@@ -120,7 +122,7 @@ readonly class SearchIndexRepairReport
             $lines[] = __('search.index.persistent_stale.item', ['target' => $item['target'], 'command' => $item['command']]);
         }
 
-        $lines[] = __('search.index.persistent_stale.caution');
+        $lines[] = __('search.index.persistent_stale.caution', ['command' => PhpBinaryResolver::artisanCommand('search:index')]);
 
         return $lines;
     }

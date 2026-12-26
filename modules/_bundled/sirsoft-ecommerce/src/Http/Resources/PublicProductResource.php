@@ -11,11 +11,14 @@ use Illuminate\Support\Facades\Auth;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ContentMediaOwnerType;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductWishlist;
 use Modules\Sirsoft\Ecommerce\Services\ContentMediaService;
 use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyResolver;
+use Modules\Sirsoft\Ecommerce\Support\ProductViewCountVisibility;
 
 /**
  * 공개 상품 상세 리소스
@@ -26,16 +29,18 @@ use Modules\Sirsoft\Ecommerce\Services\ShippingPolicyResolver;
 class PublicProductResource extends BaseApiResource
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
+    use MasksPhoneInquiryPrice;
 
     /**
      * 리소스를 배열로 변환
      *
      * @param  Request  $request  요청
-     * @return array 공개 상품 리소스 배열 (배송 가능 여부 포함)
+     * @return array 공개 상품 리소스 배열 (배송 가능 여부 포함. 전화 문의 상품과 보는 사람에게 숨긴 등급 전용 상품은 가격이 null, 숨긴 상품은 재고 수량도 null)
      */
     public function toArray(Request $request): array
     {
-        return [
+        $data = $this->maskPhoneInquiryPrice([
             'id' => $this->id,
             'name' => $this->name,
             'name_localized' => $this->getLocalizedName(),
@@ -73,6 +78,15 @@ class PublicProductResource extends BaseApiResource
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($this->list_price),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($this->selling_price),
 
+            // 판매가 할인 견적·등급 제한 (견적을 붙인 공개 응답에만)
+            ...$this->saleQuoteFields(),
+            // 서버 시각 — 타임세일 남은 시간이 고객 기기 시계에 흔들리지 않게 화면이 시차를 보정한다
+            'server_time' => now()->toIso8601String(),
+            // 곧 시작할 타임세일(상세만 — 컨트롤러가 붙였을 때)
+            ...(array_key_exists('upcoming_time_sale', $this->resource->getAttributes()) ? ['upcoming_time_sale' => $this->resource->getAttribute('upcoming_time_sale')] : []),
+            // 진행 중인 한정 수량 타임세일의 수량 상태 (V9 — 다 팔리면 「세일 수량이 모두 팔렸어요」)
+            ...(array_key_exists('time_sale_quota', $this->resource->getAttributes()) ? ['time_sale_quota' => $this->resource->getAttribute('time_sale_quota')] : []),
+
             // 재고
             'stock_quantity' => $this->stock_quantity,
 
@@ -84,14 +98,18 @@ class PublicProductResource extends BaseApiResource
             'sales_status' => $this->sales_status->value,
             'sales_status_label' => $this->sales_status->label(),
 
+            // 전화 문의 상품 — 가격 대신 「전화 문의」와 상점 전화번호를 보이고 구매 단추를 내지 않는다.
+            // 번호는 이 상품에서만 싣는다(하단 사업자 정보를 끈 상점도 전화 문의 상품에는 번호가 나와야 한다)
+            'is_phone_inquiry' => (bool) $this->is_phone_inquiry,
+            // 조회수 — 관리자 화면은 늘, 고객 화면은 「조회수 보이기」를 켠 상점만 (끄면 null)
+            'view_count' => ProductViewCountVisibility::visible() ? (int) $this->view_count : null,
+            'inquiry_phone' => $this->is_phone_inquiry ? $this->resolveInquiryPhone() : null,
+
             // 브랜드
             'brand_name' => $this->whenLoaded('brand', fn () => $this->brand?->getLocalizedName()),
 
             // 라벨
-            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments->map(fn ($a) => [
-                'name' => $a->label?->getLocalizedName(),
-                'color' => $a->label?->color,
-            ])->filter(fn ($l) => $l['name'])->values()),
+            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->resource->publicLabels()),
 
             // 추가옵션 (그룹 + 선택지)
             'additional_options' => $this->whenLoaded('additionalOptions', fn () => $this->additionalOptions->sortBy('sort_order')->map(fn ($o) => [
@@ -125,6 +143,10 @@ class PublicProductResource extends BaseApiResource
             // 설명 (다국어)
             'short_description' => $this->short_description,
             'short_description_localized' => $this->resolveLocalizedField($this->short_description),
+            // 제조사·원산지·모델명 — 비어 있으면 null
+            'manufacturer' => $this->manufacturer,
+            'origin' => $this->origin,
+            'model_name' => $this->model_name,
             // 본문 미디어 — 전시 중 상품은 정식 주소, 아니면 서명 주소(관리자 화면·미리보기의 <img>·<video> 는 인증 헤더가 없다).
             // 서명은 이 상품이 소유한 미디어만 — 다른 상품 해시는 정식 주소로 두어 원본 상품의 게이트를 따른다
             'description' => app(ContentMediaService::class)->presentContent(
@@ -167,11 +189,11 @@ class PublicProductResource extends BaseApiResource
                 })->values()->all(),
             ] : null),
 
-            // 공통정보
-            'common_info' => $this->whenLoaded('commonInfo', fn () => $this->commonInfo ? [
-                'name' => $this->commonInfo->getLocalizedName(),
-                'content' => $this->commonInfo->getLocalizedContent(),
-                'content_mode' => $this->commonInfo->content_mode ?? 'text',
+            // 공통정보 — 「기본값 따라가기」를 켠 상품은 지금의 기본 공통정보를 보인다
+            'common_info' => $this->whenLoaded('commonInfo', fn () => ($commonInfo = $this->resource->effectiveCommonInfo()) ? [
+                'name' => $commonInfo->getLocalizedName(),
+                'content' => $commonInfo->getLocalizedContent(),
+                'content_mode' => $commonInfo->content_mode ?? 'text',
             ] : null),
 
             // 찜 여부 (currentUserWishlist 관계 eager load 활용)
@@ -190,7 +212,21 @@ class PublicProductResource extends BaseApiResource
                 // [바로 구매] 를 잠그는 키 — 주문 생성(`POST user/orders`)의 라우트 권한과 같다(비회원은 guest 역할로 판정).
                 'can_order' => PermissionHelper::check('sirsoft-ecommerce.user-orders.create'),
             ],
-        ];
+        ], $this->resource);
+
+        return $this->shouldMaskGradeHiddenPrice($this->resource) ? $this->withoutGradeHiddenValues($data) : $data;
+    }
+
+    /**
+     * 전화 문의 상품에 보일 상점 전화번호를 반환합니다 (쇼핑몰 설정 › 기본 정보의 전화번호).
+     *
+     * @return string|null 전화번호 (비어 있으면 null)
+     */
+    private function resolveInquiryPhone(): ?string
+    {
+        $phone = trim((string) module_setting('sirsoft-ecommerce', 'basic_info.phone', ''));
+
+        return $phone !== '' ? $phone : null;
     }
 
     /**

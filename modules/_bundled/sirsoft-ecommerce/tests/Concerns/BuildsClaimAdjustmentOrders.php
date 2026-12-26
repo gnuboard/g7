@@ -194,7 +194,7 @@ trait BuildsClaimAdjustmentOrders
             'total_points_used_amount' => $result->summary->pointsUsed,
             // 결제완료 주문은 사용 마일리지를 이미 차감했다(실주문은 결제 확정 때 `is_mileage_deducted` 를 켠다).
             // 차감하지 않은 주문(Q15 — 미리보기·실행 모두 마일리지 몫 0)은 호출부가 덮어써 만든다.
-            'is_mileage_deducted' => $result->summary->pointsUsed > 0,
+            'is_mileage_deducted' => ($orderOverrides['total_points_used_amount'] ?? $result->summary->pointsUsed) > 0,
             'total_tax_amount' => $result->summary->taxableAmount,
             'total_tax_free_amount' => $result->summary->taxFreeAmount,
             'total_cancelled_amount' => 0,
@@ -203,6 +203,9 @@ trait BuildsClaimAdjustmentOrders
             'cancellation_count' => 0,
             'currency' => 'KRW',
             'shipping_policy_applied_snapshot' => $shippingPolicySnapshot,
+            // 실주문 생성처럼 계산 판을 남긴다 — 표식이 없으면 클레임 재계산이 1.5.0 이전 주문(판 1)으로 돌아
+            // 새 계산으로 만든 금액을 옛 규칙으로 다시 계산하는, 실제에 없는 조합이 된다.
+            'order_meta' => ['calculation_version' => (int) ($result->metadata['calculation_version'] ?? 2)],
         ], $orderOverrides));
 
         foreach ($result->items as $item) {

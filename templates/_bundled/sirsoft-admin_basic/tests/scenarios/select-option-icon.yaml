@@ -1,0 +1,24 @@
+feature: 선택지 그림(iconClass)
+
+description: |
+  선택지에 `iconClass` 를 주면 라벨 앞에 그 클래스의 그림(국기 등)을 그린다. 펼친 목록과 닫힌 상자 양쪽에 보이고,
+  장식이라 읽기 프로그램에는 읽히지 않는다. `iconClass` 가 없는 선택지의 구조는 종전 그대로다.
+  국가 선택 상자가 글자만 그려 국기가 나오지 않던 문제를 막는다.
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/components/basic/__tests__/Select.icon.test.tsx
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/SearchableDropdown.icon.test.tsx
+
+axes:
+  option:
+    - with_icon
+    - without_icon
+    - dropdown_single
+    - dropdown_none_or_many
+
+effects:
+  - icon_drawn_before_label_in_list_and_trigger   # 목록과 닫힌 상자 양쪽
+  - icon_hidden_from_readers                      # aria-hidden
+  - option_without_icon_unchanged                 # 종전 구조 유지
+  - dropdown_icon_in_list_and_trigger               # 검색형 드롭다운의 목록과 단추(고른 값 하나)
+  - dropdown_trigger_without_icon_when_not_single  # 고른 값이 없거나 여럿이면 단추에 그림 없음

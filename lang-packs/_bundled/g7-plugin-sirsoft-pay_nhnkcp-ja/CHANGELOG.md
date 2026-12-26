@@ -4,6 +4,22 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.1.5] - 2026-12-26
+
+### Added
+
+- 개인결제 결제 안내 문구 일본어 번역을 추가했습니다.
+- NHN KCP 1.3.0 의 「KCP 연동 방식」 설정 구역의 일본어 번역을 추가했습니다 — 서비스 인증서·개인키 입력 칸과 안내, 저장 검증 오류, 시스템 점검 항목, 공개 테스트 인증서 안내, REST API 결과를 확인하지 못했을 때의 관리자 안내.
+- 관리자 주문 상세의 결제 승인·환불 결과 불명 안내(`admin.approval_result_unknown_notice`·`admin.refund_result_unknown_notice`) 일본어 번역을 추가했습니다. 환불 결과 불명 안내는 처리 방법을 쇼핑몰 신청서 화면에 맡기고 언제·얼마인지만 보입니다(「KCP キャンセル結果を受け取れなかった返金記録: …」).
+- 에스크로 결제를 부분 취소하려 할 때의 안내(`messages.refund.escrow_partial_not_supported`)의 일본어 번역을 추가했습니다.
+- 쿠폰 사용 불가·할인 한도 소진으로 다시 결제할 수 없을 때 쇼핑몰의 안내 문구를 그대로 보여 주는 항목(`responses.retry_blocked`)을 일본어에도 추가했습니다. 안내 문구의 일본어 번역은 쇼핑몰 언어팩에 들어 있습니다.
+- 실사용 모드에서 상점 정보를 비웠을 때의 안내 일본어 번역을 추가했습니다.
+
+### Changed
+
+- NHN KCP 플러그인 1.3.0 에서 간편결제 5종의 결제수단 이름에 결제대행사가 붙은 것에 맞춰 일본어 이름(`payment_methods.*.name`)을 「PAYCO (NHN KCP)」·「ネイバーペイ カード (NHN KCP)」·「ネイバーペイ ポイント (NHN KCP)」·「カカオペイ (NHN KCP)」·「アップルペイ (NHN KCP)」로 바꿨습니다.
+- 가상계좌 입금 유효기간 안내를 1~30일로 고쳤습니다.
+
 ## [1.1.4] - 2026-11-20
 
 ### Added

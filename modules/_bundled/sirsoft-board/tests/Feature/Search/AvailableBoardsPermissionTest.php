@@ -30,6 +30,11 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
 
     private Board $hiddenBoard;
 
+    /**
+     * 비회원이 읽을 수 있는 게시판과 읽을 수 없는 게시판을 준비합니다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -51,6 +56,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
         $this->grantGuestRead($this->readableBoard);
 
         PermissionMiddleware::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
     }
 
     /**
@@ -59,6 +65,8 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
      * @scenario case=available_boards_guest
      *
      * @effects available_boards_match_read_permission
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function available_boards_excludes_boards_guest_cannot_read(): void
@@ -77,6 +85,8 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
      * @scenario case=available_boards_member
      *
      * @effects available_boards_match_read_permission
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function available_boards_filters_by_member_read_permission(): void
@@ -92,6 +102,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
         );
         $userRole->permissions()->syncWithoutDetaching([$perm->id]);
         PermissionMiddleware::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $list = app(BoardService::class)->getActiveBoardsListForFilter($member);
 
@@ -107,6 +118,8 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
      * @scenario case=popular_boards_readable
      *
      * @effects popular_boards_exclude_unreadable
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function popular_boards_endpoint_excludes_boards_guest_cannot_read(): void
@@ -131,6 +144,8 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
      * @scenario case=available_boards_bearer_http
      *
      * @effects search_route_resolves_bearer_user, available_boards_match_read_permission
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function search_endpoint_resolves_bearer_user_for_available_boards(): void
@@ -149,6 +164,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
             $userRole->permissions()->syncWithoutDetaching([$perm->id]);
         }
         PermissionMiddleware::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
 
         $token = $member->createToken('search-bearer-test')->plainTextToken;
 
@@ -169,6 +185,7 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
      * 게시판에 비회원(guest) 읽기 권한(posts.read)을 부여합니다.
      *
      * @param  Board  $board  대상 게시판
+     * @return void 반환값 없음
      */
     private function grantGuestRead(Board $board): void
     {
@@ -182,5 +199,6 @@ class AvailableBoardsPermissionTest extends ModuleTestCase
             ['name' => ['ko' => 'read', 'en' => 'read'], 'type' => 'user']
         );
         $guestRole->permissions()->syncWithoutDetaching([$perm->id]);
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기를 업그레이드 규칙으로 맞춘다
     }
 }

@@ -8,7 +8,7 @@
           <h2 data-ref="title_with_prefix_{{item.id}}" class="board-text-primary board:text-xl board:font-semibold board-flex-center board:gap-2 board:flex-wrap">
             <responsive on="portable" class="board-section-heading board-flex-center board:gap-2 board:flex-wrap"/>
             <icon data-ref="reply_arrow_icon_{{item.id}}" name="arrow-right" class="board:text-base board:text-blue-600 board:dark:text-blue-400 board:flex-shrink-0"/>
-            <span data-ref="category_badge_prefix_{{item.id}}" data-if="{{item.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200">{{item.category}}</span>
+            <span data-ref="category_badge_prefix_{{item.id}}" data-if="{{item.category}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200">{{raw:item.category}}</span>
             <span data-ref="notice_prefix_{{item.id}}" data-if="{{item.is_notice}}" class="board:text-blue-600 board:dark:text-blue-400">$t:sirsoft-board.admin.posts.badge.notice</span>
             <span data-ref="title_text_{{item.id}}">{{raw:item.title}}</span>
             <icon data-ref="reply_attachment_icon_{{item.id}}" data-if="{{item.has_attachment}}" name="paperclip" class="board:text-base board-text-muted board:flex-shrink-0"/>
@@ -29,7 +29,7 @@
         </a>
       </div>
       <div data-ref="reply_meta_{{item.id}}" class="board-flex-center board:flex-wrap board:gap-2 board-text-label">
-        <action-menu data-type="composite" data-ref="author_name_menu_{{item.id}}" data-if="{{!item.author?.is_guest &amp;&amp; item.author?.uuid}}" triggerLabel="{{item.author?.name}}" triggerIconName="" triggerClassName="board:font-medium board:text-gray-900 board:dark:text-white" position="right">
+        <action-menu data-type="composite" data-ref="author_name_menu_{{item.id}}" data-if="{{!item.author?.is_guest &amp;&amp; item.author?.uuid}}" triggerLabel="{{raw:item.author?.name}}" triggerIconName="" triggerClassName="board:font-medium board:text-gray-900 board:dark:text-white" position="right">
           <prop name="items">
             <item href="/admin/users/{{item.author?.uuid}}" id="view_user_info" label="$t:sirsoft-board.admin.posts.detail.user_info" iconName="user"/>
           </prop>
@@ -42,10 +42,10 @@
             </switch>
           </on>
         </action-menu>
-        <span data-if="{{item.author?.is_guest || !item.author?.uuid}}" class="board-text-heading">{{item.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+        <span data-if="{{item.author?.is_guest || !item.author?.uuid}}" class="board-text-heading">{{raw:item.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
         <!-- 실명 보조 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-        <span data-testid="author-real-name" data-if="{{!!item.author?.real_name}}" class="board-text-label-subtle" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: item.author?.real_name })}}">{{$t('sirsoft-board.common.real_name_label', { name: item.author?.real_name })}}</span>
-        <span data-if="{{item.author?.email}}" class="board-text-label-subtle">({{item.author?.email}})</span>
+        <span data-testid="author-real-name" data-if="{{!!item.author?.real_name}}" class="board-text-label-subtle" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: item.author?.real_name })}}">{{raw:$t('sirsoft-board.common.real_name_label', { name: item.author?.real_name })}}</span>
+        <span data-if="{{item.author?.email}}" class="board-text-label-subtle">({{raw:item.author?.email}})</span>
         <span data-if="{{item.author?.is_guest}}" class="board:inline-flex board:items-center board:px-1.5 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-600 board:dark:bg-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.posts.guest</span>
         <span>·</span>
         <span>{{item.created_at}}</span>
@@ -83,7 +83,7 @@
               </action>
             </on>
             <icon name="download" class="board:text-base board-text-muted board:group-hover:text-blue-600 board-attachment-icon board:transition-colors board:flex-shrink-0"/>
-            <span class="board-text-primary board:text-sm board:truncate board:flex-1">{{attachment.original_filename}} ({{attachment.size_formatted}})</span>
+            <span class="board-text-primary board:text-sm board:truncate board:flex-1">{{raw:attachment.original_filename}} ({{attachment.size_formatted}})</span>
           </button>
         </div>
       </div>

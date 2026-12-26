@@ -1,0 +1,213 @@
+{
+    "comment": "쿠폰 혜택 머리 — 혜택 종류(상품 청록·주문 파랑·배송비 주황)를 색과 아이콘으로, 할인 형태(정율 둥근 칩·정액 네모 칩)를 모양으로 가른다.\n     받은 쿠폰은 회색 바탕에 「다운로드 완료」 표시다. 색은 관리자 쿠폰 목록의 적용 대상 배지(CouponTargetType::badgeColor)와 같다.\n     쿠폰존·기획전 카드(`_card`)와 쿠폰 받기 창이 함께 쓴다. 넣는 자리의 반복 변수 이름은 `coupon` 이고, 카드 안쪽 여백은 이 머리와 본문이 각자 갖는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "쿠폰 혜택 머리 (종류·할인 형태·최대 할인액·받음) — 쿠폰존·기획전·받기 창 공용"
+    },
+    "type": "basic",
+    "name": "Div",
+    "classMap": {
+        "base": "px-4 py-3 border-b border-dashed",
+        "key": "{{(coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)) ? 'done' : (coupon.target_type ?? 'order_amount')}}",
+        "variants": {
+            "product_amount": "bg-teal-50 dark:bg-teal-900/20 border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300",
+            "shipping_fee": "bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300",
+            "done": "bg-gray-100 dark:bg-gray-700/50 border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300"
+        },
+        "default": "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300"
+    },
+    "props": {
+        "data-testid": "coupon-benefit-head"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex flex-wrap items-center justify-between gap-2 mb-2"
+            },
+            "children": [
+                {
+                    "comment": "혜택 종류",
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "data-testid": "coupon-target-type",
+                        "className": "inline-flex items-center gap-1.5 text-sm font-semibold"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "{{coupon.target_type === 'product_amount' ? 'tag' : (coupon.target_type === 'shipping_fee' ? 'truck' : 'receipt')}}",
+                                "className": "text-base"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "{{coupon.target_type === 'product_amount' ? $t('shop.coupon_download.kind_product') : (coupon.target_type === 'shipping_fee' ? $t('shop.coupon_download.kind_shipping') : $t('shop.coupon_download.kind_order'))}}"
+                        }
+                    ]
+                },
+                {
+                    "comment": "받은 쿠폰",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.is_downloaded || (_local.downloadedIds ?? []).includes(coupon.coupon_id)}}",
+                    "props": {
+                        "data-testid": "coupon-downloaded-mark",
+                        "className": "inline-flex items-center gap-1 text-xs font-semibold text-green-700 dark:text-green-400"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-check",
+                                "className": "text-sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.coupon_download.already_downloaded"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "flex flex-wrap items-center gap-x-2 gap-y-1"
+            },
+            "children": [
+                {
+                    "comment": "상품 쿠폰의 정액 할인은 수량만큼 깎인다",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'fixed' && coupon.target_type === 'product_amount'}}",
+                    "props": {
+                        "data-testid": "coupon-per-item",
+                        "className": "text-sm font-semibold"
+                    },
+                    "text": "$t:shop.coupon_download.per_item"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'rate'}}",
+                    "props": {
+                        "className": "text-2xl font-bold"
+                    },
+                    "text": "{{Number(coupon.discount_value)}}%"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'fixed' && coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
+                    "props": {
+                        "className": "text-2xl font-bold wrap-anywhere"
+                    },
+                    "text": "{{coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'fixed' && !coupon.multi_currency_discount_value?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted}}",
+                    "props": {
+                        "className": "text-2xl font-bold wrap-anywhere"
+                    },
+                    "text": "{{Number(coupon.discount_value).toLocaleString()}}$t:shop.coupon_download.currency_unit"
+                },
+                {
+                    "comment": "할인 종류가 없는 목록(혜택 문구만 주는 예전 응답): 선택 통화 혜택 문구, 없으면 기본 문구",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{!coupon.discount_type && (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted)}}",
+                    "props": {
+                        "className": "text-xl font-bold wrap-anywhere"
+                    },
+                    "text": "{{coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted}}"
+                },
+                {
+                    "comment": "할인 형태 — 정율은 둥근 칩, 정액은 네모 칩",
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'rate'}}",
+                    "props": {
+                        "data-testid": "coupon-discount-rate",
+                        "className": "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-current text-xs font-medium"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "percent",
+                                "className": "text-[10px]"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.coupon_download.type_rate"
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "if": "{{coupon.discount_type === 'fixed'}}",
+                    "props": {
+                        "data-testid": "coupon-discount-fixed",
+                        "className": "inline-flex items-center gap-1 px-2 py-0.5 rounded border border-current text-xs font-medium"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "coins",
+                                "className": "text-[10px]"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "text": "$t:shop.coupon_download.type_fixed"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "comment": "최대 할인액 — 받기 전에 상한을 알 수 있게 혜택 바로 아래에 둔다(정율·정액 공통). 비었거나 0 이면 무제한이라 그리지 않는다. 할인 종류가 없는 목록은 혜택 문구에 상한이 들어 있어 되풀이하지 않는다",
+            "type": "basic",
+            "name": "Span",
+            "if": "{{!!coupon.discount_type && Number(coupon.discount_max_amount ?? 0) > 0}}",
+            "props": {
+                "data-testid": "coupon-max-discount",
+                "className": "mt-1 flex items-center gap-1.5 text-xs font-medium"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "text-[10px]"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "text": "{{$t('shop.coupon_download.max_discount', { amount: coupon.multi_currency_discount_max_amount?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (Number(coupon.discount_max_amount).toLocaleString() + $t('shop.coupon_download.currency_unit')) })}}"
+                }
+            ]
+        }
+    ]
+}

@@ -224,6 +224,9 @@
       "nothing_to_save": "There is no amount to save.",
       "payments_title": "Additional payments",
       "void_failed": "The approval could not be reversed at the payment provider. Cancel this payment in the provider's admin console.",
+      "refund_result_unknown": "The PG did not report the result of this additional payment refund. Check in the PG console whether it was cancelled, then choose [Record only] if it was or [Refund again] if it was not. Until then, refunds of this payment will not call the PG again.",
+      "refund_result_resolved": "The additional payment refund result has been resolved.",
+      "refund_result_resolve_error": "Could not resolve the additional payment refund result.",
       "paid_transition_failed": "The payment is complete, but the request could not move to the next step. Change its status manually.",
       "payment_refunded": "Refunded {{amount}}",
       "preview_title": "Refund expected on completion",
@@ -237,6 +240,9 @@
       "fee_basis_live_policy": "No order-time snapshot exists, so the current rate table was used - changing the rate table changes this amount.",
       "earn_recovery": "Pending points",
       "earn_recovery_yes": "Recovered on completion",
+      "restored_coupons_label": "Coupons to Restore",
+      "restored_coupons_none": "None",
+      "restored_coupons_notice": "Above coupons will be restored to your coupon box.",
       "refund_method": "Refund method",
       "refund_amount": "Cash refund",
       "refund_points_amount": "Used mileage returned",
@@ -268,9 +274,13 @@
       "exceeds": "The amount exceeds the cancellable limit.",
       "save": "Save amounts",
       "execute": "Refund",
+      "no_permission": "You do not have permission to execute the refund for this order.",
       "manual_transfer_notice": "No PG integration was found for this payment method, so the refund fell back to a bank transfer. Send the money manually, then press Refund to mark it complete. Reinstalling the PG plugin restores automatic refunds.",
       "points_cash_credit_notice": "With \"Refund as mileage\", the cash refund amount is also credited to the member's mileage (no expiry). No card cancellation or bank transfer takes place, and the payment stays as paid.",
       "pg_settled_pending_ledger_notice": "The PG refund has already gone through, but recording it failed. Press [Refund] to record it without calling the PG again.",
+      "pg_result_unknown_notice": "The PG did not report the result of this refund. Check in the PG console whether the money went out, then press [Record only] if it was cancelled or [Refund again] if it was not.",
+      "resolve_settled": "Record only",
+      "resolve_not_refunded": "Refund again",
       "executed": "The refund has been executed.",
       "error": "Could not execute the refund.",
       "conflict": "It has already been executed or is in progress. Refresh and check again.",
@@ -279,7 +289,9 @@
         "description": "The refund for claim {{number}} will be executed.",
         "warning": "A refund cannot be undone. Please check the amounts and the refund method.",
         "points_cash_credit": "The cash refund amount will be credited as mileage.",
-        "confirm": "Refund"
+        "confirm": "Refund",
+        "resolution_settled": "The PG will not be called again; only the records will be completed. Proceed only if the PG console shows this amount as already cancelled.",
+        "resolution_not_refunded": "The refund will be requested from the PG again. Proceed only if the PG console shows this transaction as not cancelled."
       },
       "refund_bank_name": "Refund bank",
       "refund_bank_account": "Refund account",
@@ -327,6 +339,7 @@
       "description": "Edit the reason and details. Seller-fault reasons are available too.",
       "detail_placeholder": "Details",
       "fee_hint": "If the fault changes, the shipping fee is recalculated and pending or paid charges are adjusted to match.",
+      "charge_method_hint": "If this reason adds a shipping charge, it is collected this way. Not saved when there is no charge.",
       "save": "Save",
       "success": "The request was updated.",
       "error": "Could not update the request."
@@ -388,7 +401,9 @@
       "customer": "Filed by customer"
     },
     "collection_overdue": "Overdue returns only",
-    "pending_refund": "Refund not filed only"
+    "pending_refund": "Refund not filed only",
+    "member_filter_notice": "Showing requests from one member only.",
+    "member_filter_clear": "Clear member filter"
   },
   "search": {
     "placeholder": "Enter a keyword...",
@@ -434,7 +449,9 @@
     "cancel": "Cancel",
     "edit": "Edit",
     "delete": "Delete",
-    "view_detail": "View detail"
+    "view_detail": "View detail",
+    "view_member": "View member",
+    "search_by_requester": "Search by requester"
   },
   "column": {
     "refund_progress_more": "+{{count}} more",
@@ -529,7 +546,7 @@
     "summary_earn": "Reward points reversal",
     "summary_coupon": "Coupon restore",
     "summary_none": "Nothing else runs with this.",
-    "skipped_notice": "{{count}} claims could not be found and are excluded.",
+    "skipped_notice": "{{count}} claims are excluded — {{reasons}}",
     "skipped_notice_one": "{{count}} claim could not be found and is excluded.",
     "no_target": "There is no claim that can be completed.",
     "cancel": "Cancel",

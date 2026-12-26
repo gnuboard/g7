@@ -554,7 +554,7 @@
                                                                         "thumbPreset": "sm",
                                                                         "loading": "lazy",
                                                                         "decoding": "async",
-                                                                        "alt": "{{item.product_name ?? ''}}",
+                                                                        "alt": "{{raw:item.product_name ?? ''}}",
                                                                         "className": "w-full h-full object-cover"
                                                                     }
                                                                 },
@@ -591,7 +591,7 @@
                                                                     "props": {
                                                                         "className": "text-sm font-medium text-gray-900 dark:text-white truncate"
                                                                     },
-                                                                    "text": "{{item.product_name ?? ''}}"
+                                                                    "text": "{{raw:item.product_name ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -599,7 +599,7 @@
                                                                     "props": {
                                                                         "className": "text-xs text-muted mt-0.5 truncate"
                                                                     },
-                                                                    "text": "{{item.product_option_name ?? ''}} · {{item.quantity ?? 0}}$t:shop.count_unit"
+                                                                    "text": "{{raw:item.product_option_name ?? ''}} · {{item.quantity ?? 0}}$t:shop.count_unit"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -649,7 +649,7 @@
                                                                     "props": {
                                                                         "className": "text-xs text-muted mt-0.5 truncate"
                                                                     },
-                                                                    "text": "+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
+                                                                    "text": "+ {{raw:(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
                                                                 },
                                                                 {
                                                                     "comment": "보조 통화 — 바로 위 줄이 끝에 붙인 옵션 차액과 같은 값의 다른 표기다. 게이트는 그 차액이 실제로 그려지는 조건(`is_option_change && 차액 ≠ 0`)과 **같아야 한다** — 동일상품 교환·동가 옵션변경은 차액이 안 그려지는데 이 줄만 돌면 근거 없는 0 만 남는다.",
@@ -1391,7 +1391,7 @@
                 "currentPage": "{{claims.data?.pagination?.current_page}}",
                 "totalPages": "{{claims.data?.pagination?.last_page ?? null}}",
                 "hasMorePages": "{{claims.data?.pagination?.has_more_pages ?? false}}",
-                "className": "mt-4"
+                "className": "mt-4 justify-center"
             }
         }
     ]

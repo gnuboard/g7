@@ -1,0 +1,23 @@
+feature: 관리자 목록 — 검색 프리셋 관리 창 [새로 추가]가 지금 조건을 저장한다
+
+description: |
+  관리 창의 [새로 추가]는 저장 창을 바로 연다. 저장 창은 별도 컨텍스트라 목록 필터의 `_local` 을 보지 못하고
+  `_global.savingPresetConditions` 만 저장하므로, 관리 창을 여는 버튼이 그 값을 먼저 채우지 않으면 프리셋이
+  빈 조건으로 저장된다. 개인결제 목록에서 먼저 잡혔고 주문내역·상품 목록·교환/반품 목록에도 같은 결함이
+  있었다(출시본부터 — 필터 줄의 [프리셋 저장]은 정상).
+
+  모집단은 `partials/<화면>/_modal_preset_manage.g7.html` 이 있고 그 창이 저장 창을 여는 화면 전부와, 그 화면
+  레이아웃·조각에서 관리 창을 여는 모든 액션이다 — 새 목록이 관리 창을 들이면 자동으로 검사에 들어온다.
+
+axes:
+  surface:
+    - personal_payment_list # 필터 줄 [검색 조건 관리] · 좁은 화면 머리 버튼
+    - order_list            # 프리셋 줄 버튼 · 좁은 화면 MB-011
+    - product_list          # 프리셋 줄 버튼
+    - claim_list            # 프리셋 줄 버튼 · 좁은 화면 MB-011
+
+effects:
+  - preset_manage_add_new_saves_current_conditions # 관리 창을 열기 전에 _global.savingPresetConditions = _local.filter
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminPresetManageOpenersCarryConditions.test.ts

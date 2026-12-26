@@ -156,10 +156,19 @@
                                                     }
                                                 },
                                                 {
+                                                    "comment": "머리말 종의 목록도 다시 받는다 — 그대로 두면 종을 열었을 때 방금 읽은 알림이 안 읽은 것으로 보인다",
                                                     "handler": "setState",
                                                     "params": {
                                                         "target": "global",
-                                                        "notificationCount": 0
+                                                        "notificationCount": 0,
+                                                        "notificationsCurrentPage": 1,
+                                                        "notificationsHasMore": null
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "notifications"
                                                     }
                                                 }
                                             ],
@@ -248,21 +257,12 @@
                                                     "params": {
                                                         "method": "PATCH"
                                                     },
-                                                    "onSuccess": [
-                                                        {
-                                                            "handler": "refetchDataSource",
-                                                            "params": {
-                                                                "dataSourceId": "notification_unread_count"
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "setState",
-                                                            "params": {
-                                                                "target": "global",
-                                                                "notificationCount": "{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"
-                                                            }
+                                                    "onSuccess": {
+                                                        "handler": "refetchDataSource",
+                                                        "params": {
+                                                            "dataSourceId": "notification_unread_count"
                                                         }
-                                                    ],
+                                                    },
                                                     "onError": {
                                                         "handler": "toast",
                                                         "params": {
@@ -286,7 +286,7 @@
                                     "props": {
                                         "href": "{{notification.url || null}}",
                                         "fallbackHref": "/mypage/notifications",
-                                        "aria-label": "{{notification.subject ?? notification.body ?? ''}}",
+                                        "aria-label": "{{raw:notification.subject ?? notification.body ?? ''}}",
                                         "className": "absolute inset-0 z-10 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 dark:focus-visible:ring-blue-400"
                                     }
                                 },
@@ -378,7 +378,7 @@
                                                                     "props": {
                                                                         "className": "text-sm text-gray-900 dark:text-white truncate {{notification.read_at ? '' : 'font-semibold'}}"
                                                                     },
-                                                                    "text": "{{notification.subject ?? ''}}"
+                                                                    "text": "{{raw:notification.subject ?? ''}}"
                                                                 },
                                                                 {
                                                                     "comment": "타입 태그 — type_label은 BE의 NotificationDefinition.name(다국어)에서 해석된 값. 미정의 type은 식별자 fallback",
@@ -416,14 +416,6 @@
                                                                             "handler": "refetchDataSource",
                                                                             "params": {
                                                                                 "dataSourceId": "notification_unread_count"
-                                                                            }
-                                                                        },
-                                                                        {
-                                                                            "handler": "setState",
-                                                                            "if": "{{!notification.read_at}}",
-                                                                            "params": {
-                                                                                "target": "global",
-                                                                                "notificationCount": "{{Math.max(0, (_global.notificationCount ?? 0) - 1)}}"
                                                                             }
                                                                         }
                                                                     ],
@@ -464,7 +456,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-600 dark:text-gray-400 mb-1 break-words"
                                                     },
-                                                    "text": "{{notification.body ?? ''}}"
+                                                    "text": "{{raw:notification.body ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "날짜",
@@ -557,7 +549,7 @@
                         "currentPage": "{{userNotifications.data.current_page}}",
                         "totalPages": "{{userNotifications.data.last_page ?? null}}",
                         "hasMorePages": "{{userNotifications.data.has_more_pages ?? false}}",
-                        "className": "p-4 border-t border-gray-200 dark:border-gray-700"
+                        "className": "p-4 border-t border-gray-200 dark:border-gray-700 justify-center"
                     }
                 }
             ]

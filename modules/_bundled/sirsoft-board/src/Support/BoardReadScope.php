@@ -72,9 +72,10 @@ final class BoardReadScope
      *
      * @param  string  $slug  게시판 슬러그
      * @param  int|null  $ownerId  글 작성자 회원 ID (비회원 글이면 null)
+     * @param  string  $action  범위를 볼 권한 키 (목록 행=posts.list, 본문=posts.read)
      * @return bool 스코프 안이면 true
      */
-    public static function allowsItem(string $slug, ?int $ownerId): bool
+    public static function allowsItem(string $slug, ?int $ownerId, string $action = 'posts.read'): bool
     {
         $user = Auth::user();
 
@@ -82,7 +83,7 @@ final class BoardReadScope
             return true;
         }
 
-        $scope = self::effectiveScope($user, "sirsoft-board.{$slug}.posts.read");
+        $scope = self::effectiveScope($user, "sirsoft-board.{$slug}.{$action}");
 
         if ($scope === null) {
             return true;
@@ -105,14 +106,15 @@ final class BoardReadScope
      *
      * @param  iterable<Board>  $boards  열람자가 읽기 권한을 가진 게시판들
      * @param  int  $ownerId  목록 작성자 회원 ID
+     * @param  string  $action  범위를 볼 권한 키 (행=posts.list, 본문=posts.read)
      * @return array<int, int> 제외할 게시판 ID
      */
-    public static function excludedBoardIdsForOwner(iterable $boards, int $ownerId): array
+    public static function excludedBoardIdsForOwner(iterable $boards, int $ownerId, string $action = 'posts.read'): array
     {
         $excluded = [];
 
         foreach ($boards as $board) {
-            if (! self::allowsItem((string) $board->slug, $ownerId)) {
+            if (! self::allowsItem((string) $board->slug, $ownerId, $action)) {
                 $excluded[] = (int) $board->id;
             }
         }
@@ -127,16 +129,17 @@ final class BoardReadScope
      *
      * @param  iterable<Board>  $boards  열람자가 읽기 권한을 가진 게시판들
      * @param  User|null  $user  열람자 (null 이면 현재 인증 사용자, 비회원이면 스코프 없음)
+     * @param  string  $action  읽기 권한 액션 (관리자 화면은 `admin.posts.read`)
      * @return array{full: array<int, int>, self: array<int, int>, role: array<int, int>, user_id: int|null, role_ids: array<int, int>} 명세
      */
-    public static function resolve(iterable $boards, ?User $user = null): array
+    public static function resolve(iterable $boards, ?User $user = null, string $action = 'posts.read'): array
     {
         $user ??= Auth::user();
         $spec = ['full' => [], 'self' => [], 'role' => [], 'user_id' => null, 'role_ids' => []];
 
         foreach ($boards as $board) {
             $scope = $user instanceof User
-                ? self::effectiveScope($user, "sirsoft-board.{$board->slug}.posts.read")
+                ? self::effectiveScope($user, "sirsoft-board.{$board->slug}.{$action}")
                 : null;
 
             $spec[$scope ?? 'full'][] = (int) $board->id;

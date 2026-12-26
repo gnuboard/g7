@@ -379,6 +379,8 @@ describe('admin_board_settings.json - 메인 레이아웃', () => {
         expect(subTabNav.if).toContain('basic_defaults');
         expect(subTabNav.props.enableScrollSpy).toBe(true);
         expect(subTabNav.props.sectionIdPrefix).toBe('');
+        // 하위 탭이 10개라 768 에서 넘친다 — 위쪽 탭 줄처럼 줄을 바꾼다 (7.2.3 실측)
+        expect(subTabNav.props.className).toContain('board:flex-wrap');
 
         const subTabs = subTabNav.props.tabs;
         const subTabIds = subTabs.map((t: any) => t.id);
@@ -439,22 +441,19 @@ describe('admin_board_settings.json - 메인 레이아웃', () => {
         expect(apiCallAction.params.method).toBe('PUT');
         expect(apiCallAction.auth_required).toBe(true);
 
-        // onSuccess: isSaving=false, hasChanges=false, refetchDataSource x5, toast
-        // (5번째 재조회는 개인정보 보유기간 대상 건수 — 저장된 설정 기준이라 저장 뒤 다시 읽는다)
-        expect(apiCallAction.onSuccess).toHaveLength(7);
-        expect(asArray(apiCallAction?.onSuccess)[0].params.isSaving).toBe(false);
-        expect(asArray(apiCallAction?.onSuccess)[0].params.hasChanges).toBe(false);
-        expect(asArray(apiCallAction?.onSuccess)[1].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[1].params.dataSourceId).toBe('settings');
-        expect(asArray(apiCallAction?.onSuccess)[2].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[2].params.dataSourceId).toBe('boards_list');
-        expect(asArray(apiCallAction?.onSuccess)[3].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[3].params.dataSourceId).toBe('roles');
-        expect(asArray(apiCallAction?.onSuccess)[4].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[4].params.dataSourceId).toBe('board_types');
-        expect(asArray(apiCallAction?.onSuccess)[5].handler).toBe('refetchDataSource');
-        expect(asArray(apiCallAction?.onSuccess)[5].params.dataSourceId).toBe('boardPrivacyRetentionPreview');
-        expect(asArray(apiCallAction?.onSuccess)[6].handler).toBe('toast');
+        // onSuccess: isSaving=false, hasChanges=false, refetchDataSource x4, toast
+        // (4번째 재조회는 개인정보 보유기간 대상 건수 — 저장된 설정 기준이라 저장 뒤 다시 읽는다)
+        const onSuccess = asArray(apiCallAction?.onSuccess);
+        expect(onSuccess).toHaveLength(6);
+        expect(onSuccess[0].params.isSaving).toBe(false);
+        expect(onSuccess[0].params.hasChanges).toBe(false);
+        expect(onSuccess.slice(1, 5).map((a: any) => [a.handler, a.params.dataSourceId])).toEqual([
+            ['refetchDataSource', 'boards_list'],
+            ['refetchDataSource', 'roles'],
+            ['refetchDataSource', 'board_types'],
+            ['refetchDataSource', 'boardPrivacyRetentionPreview'],
+        ]);
+        expect(onSuccess[5].handler).toBe('toast');
 
         // onError: isSaving=false, errors set, toast
         expect(apiCallAction.onError).toHaveLength(2);
@@ -1747,8 +1746,15 @@ describe('_bulk_apply_modal.json - 일괄 적용 확인 모달', () => {
         // body는 _global.bulkApplySnapshot을 사용
         expect(bulkApiCall.params.body).toContain('bulkApplySnapshot');
 
-        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 롤백분기(if rolled_back) 2개 = 7개
-        expect(bulkApiCall.onSuccess).toHaveLength(7);
+        // bulk-apply onSuccess: 공통(진행해제) + 성공분기(if !rolled_back) 4개 + 건너뜀 경고(1.3.3 — 범위 밖·복사 중, 건너뛴 게시판이 있을 때만) 2개
+        // + 롤백분기(if rolled_back) 2개 = 9개
+        expect(bulkApiCall.onSuccess).toHaveLength(9);
+        const copyingToast = asArray(bulkApiCall?.onSuccess).find((a: any) => String(a.params?.message ?? '').includes('skipped_copying'));
+        expect(copyingToast?.params?.type).toBe('warning');
+        expect(copyingToast?.if).toContain("reason === 'copying'");
+        const skippedToast = asArray(bulkApiCall?.onSuccess).find((a: any) => String(a.params?.message ?? '').includes('skipped_scope'));
+        expect(skippedToast?.params?.type).toBe('warning');
+        expect(skippedToast?.if).toContain('!response?.data?.rolled_back');
 
         // [0] 성공/롤백 공통: isBulkApplying=false (조건 없음)
         expect(asArray(bulkApiCall?.onSuccess)[0].handler).toBe('setState');

@@ -27,6 +27,7 @@
                 "q": "{{query.q}}"
             },
             "fallback": {
+                "unavailable": true,
                 "data": {
                     "data": [],
                     "pagination": {
@@ -369,7 +370,7 @@
                                         "type": "composite",
                                         "name": "DonutChart",
                                         "props": {
-                                            "data": "{{(analytics_report?.data?.data ?? []).map((row, i) => ({ name: row.label_display ?? row.label ?? '-', value: row.visits ?? 0, color: ['#7C3AED', '#0EA5E9', '#F59E0B', '#10B981', '#EF4444', '#6366F1'][i % 6] }))}}",
+                                            "data": "{{raw:(analytics_report?.data?.data ?? []).map((row, i) => ({ name: row.label_display ?? row.label ?? '-', value: row.visits ?? 0, color: ['#7C3AED', '#0EA5E9', '#F59E0B', '#10B981', '#EF4444', '#6366F1'][i % 6] }))}}",
                                             "size": 220,
                                             "showLegend": true
                                         }
@@ -515,7 +516,7 @@
                                         "props": {
                                             "pageHref": "/admin/analytics/referrers?page={page}",
                                             "pageHrefMergeQuery": true,
-                                            "data": "{{analytics_referrer_urls?.data?.data ?? []}}",
+                                            "data": "{{raw:analytics_referrer_urls?.data?.data ?? []}}",
                                             "pagination": true,
                                             "serverSidePagination": true,
                                             "serverCurrentPage": "{{+(query.page || 1)}}",
@@ -541,9 +542,9 @@
                                                                 "target": "_blank",
                                                                 "rel": "noopener noreferrer nofollow",
                                                                 "className": "text-link whitespace-normal break-all",
-                                                                "title": "{{row.url ?? ''}}"
+                                                                "title": "{{raw:row.url ?? ''}}"
                                                             },
-                                                            "text": "{{row.url ?? '-'}}"
+                                                            "text": "{{raw:row.url ?? '-'}}"
                                                         }
                                                     ]
                                                 },

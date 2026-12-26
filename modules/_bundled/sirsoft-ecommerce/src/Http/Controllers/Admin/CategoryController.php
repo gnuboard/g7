@@ -13,10 +13,13 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\CategoryListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\CreateCategoryRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ReorderCategoriesRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ReorderCategoryImagesRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateCategoryProductOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateCategoryRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UploadCategoryImageRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\CategoryCollection;
+use Modules\Sirsoft\Ecommerce\Http\Resources\CategoryProductOrderResource;
 use Modules\Sirsoft\Ecommerce\Http\Resources\CategoryResource;
+use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Services\CategoryImageService;
 use Modules\Sirsoft\Ecommerce\Services\CategoryService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -435,6 +438,50 @@ class CategoryController extends AdminBaseController
         }
 
         return round($size, 2).' '.$units[$i];
+    }
+
+    /**
+     * 분류 화면 「기본순」의 상품 순서를 조회합니다.
+     *
+     * @param  Category  $category  분류
+     * @return JsonResponse 순서 줄 목록 응답
+     */
+    public function productOrder(Category $category): JsonResponse
+    {
+        try {
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.categories.product_order_fetched',
+                CategoryProductOrderResource::collection($this->categoryService->getProductOrder($category))
+            );
+        } catch (\Exception $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'exceptions.operation_failed', 500);
+        }
+    }
+
+    /**
+     * 분류 화면 「기본순」의 상품 순서를 저장합니다 — 전체 교체, 빈 배열이면 해제.
+     *
+     * @param  UpdateCategoryProductOrderRequest  $request  순서 저장 요청
+     * @param  Category  $category  분류
+     * @return JsonResponse 저장 뒤 순서 줄 목록 응답
+     */
+    public function updateProductOrder(UpdateCategoryProductOrderRequest $request, Category $category): JsonResponse
+    {
+        try {
+            $rows = $this->categoryService->updateProductOrder(
+                $category,
+                array_map('intval', (array) $request->validated('product_ids', []))
+            );
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.categories.product_order_saved',
+                CategoryProductOrderResource::collection($rows)
+            );
+        } catch (\Exception $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.categories.product_order_failed', 500);
+        }
     }
 
     /**

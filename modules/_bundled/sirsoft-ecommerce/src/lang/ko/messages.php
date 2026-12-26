@@ -19,6 +19,34 @@ return [
     // 입금 전 취소 주문의 가상계좌를 PG 에서 닫을 때 보내는 취소 사유 (P-D1)
     'vbank_close_reason' => '입금 전 주문 취소',
 
+    'exhibitions' => [
+        'fetched' => '기획전을 조회했습니다.',
+        'fetch_failed' => '기획전을 조회하지 못했습니다.',
+        'not_found' => '기획전을 찾을 수 없습니다.',
+        'created' => '기획전이 등록되었습니다.',
+        'updated' => '기획전이 수정되었습니다.',
+        'deleted' => '기획전이 삭제되었습니다.',
+        'create_failed' => '기획전을 등록하지 못했습니다.',
+        'update_failed' => '기획전을 수정하지 못했습니다.',
+        'delete_failed' => '기획전을 삭제하지 못했습니다.',
+        'styles_dropped' => '스타일 :count개가 정책에 따라 빠졌습니다.',
+        'image_uploaded' => '이미지를 올렸습니다.',
+        'image_upload_failed' => '이미지를 올리지 못했습니다.',
+        'image_deleted' => '이미지를 지웠습니다.',
+        'image_not_found' => '이미지를 찾을 수 없습니다.',
+        'bulk_visibility_updated' => '기획전 :count개의 노출 여부를 바꿨습니다.',
+        'bulk_visibility_failed' => '기획전 노출 여부를 바꾸지 못했습니다.',
+        'bulk_deleted' => '기획전 :count개를 삭제했습니다.',
+        'bulk_delete_failed' => '기획전을 삭제하지 못했습니다.',
+    ],
+    'exhibition_categories' => [
+        'fetched' => '기획전 분류를 조회했습니다.',
+        'not_found' => '기획전 분류를 찾을 수 없습니다.',
+        'created' => '기획전 분류를 추가했습니다.',
+        'updated' => '기획전 분류를 수정했습니다.',
+        'deleted' => '기획전 분류를 삭제했습니다.',
+        'reordered' => '기획전 분류 순서를 저장했습니다.',
+    ],
     'categories' => [
         'list_retrieved' => '카테고리 목록을 조회했습니다.',
         'retrieved' => '카테고리 정보를 조회했습니다.',
@@ -31,6 +59,9 @@ return [
         'fetch_failed' => '카테고리 목록 조회에 실패했습니다.',
         'status_changed' => '카테고리 상태가 변경되었습니다.',
         'order_updated' => '카테고리 순서가 변경되었습니다.',
+        'product_order_fetched' => '분류 상품 순서를 조회했습니다.',
+        'product_order_saved' => '분류 상품 순서를 저장했습니다.',
+        'product_order_failed' => '분류 상품 순서를 저장하지 못했습니다.',
     ],
     'settings' => [
         'promotion' => [
@@ -46,6 +77,8 @@ return [
         'update_error' => '설정 수정 중 오류가 발생했습니다.',
         'cache_clear_success' => '설정 캐시가 삭제되었습니다.',
         'cache_clear_error' => '설정 캐시 삭제 중 오류가 발생했습니다.',
+        'inquiry_board_ready' => '문의 게시판을 연결했습니다.',
+        'inquiry_board_failed' => '게시판을 만들지 못했습니다. 게시판 관리 화면에서 직접 만든 뒤 골라 주세요.',
     ],
     'payment' => [
         'provider_not_found' => '결제 수단을 찾을 수 없습니다.',
@@ -55,6 +88,7 @@ return [
         'not_found' => '상품을 찾을 수 없습니다.',
         'created' => '상품이 등록되었습니다.',
         'updated' => '상품이 수정되었습니다.',
+        'saved_mutual_skipped' => '저장되었습니다. 상대 상품의 관련상품이 이미 가득 차 「서로 연결」 :count건은 상대 쪽에 붙이지 못했습니다.',
         'deleted' => '상품이 삭제되었습니다.',
         'fetch_success' => '상품 정보를 조회했습니다.',
         'fetch_failed' => '상품 정보 조회에 실패했습니다.',
@@ -67,6 +101,9 @@ return [
         'bulk_updated' => ':count개 상품이 수정되었습니다.',
         'bulk_price_updated' => ':count개 상품의 가격이 수정되었습니다.',
         'bulk_stock_updated' => ':count개 상품의 재고가 수정되었습니다.',
+        'bulk_labels_attached' => '라벨을 붙였습니다. 붙임 :attached · 기간 변경 :updated',
+        'bulk_labels_detached' => '라벨을 뗐습니다. 뗌 :detached',
+        'bulk_labels_failed' => '라벨 일괄 변경에 실패했습니다.',
         'bulk_price_update_failed' => '상품 가격 일괄 변경에 실패했습니다.',
         'bulk_stock_update_failed' => '상품 재고 일괄 변경에 실패했습니다.',
         'stock_requires_option_edit' => "':name' 상품은 활성 옵션이 여러 개라 상품 재고를 직접 바꿀 수 없습니다. 옵션 재고를 바꿔 주세요.",
@@ -157,7 +194,10 @@ return [
         'has_issues' => '(발급된 쿠폰 :count건)',
 
         // 포맷팅 (Coupon 모델 accessor용)
+        'benefit_fixed_per_item_format' => '상품 1개당 :amount 할인',
+        'benefit_fixed_per_item_with_max_format' => '상품 1개당 :amount 할인 (최대 :max)',
         'benefit_fixed_format' => ':amount 할인',
+        'benefit_fixed_with_max_format' => ':amount 할인 (최대 :max)',
         'benefit_rate_format' => ':rate% 할인',
         'benefit_rate_with_max_format' => ':rate% 할인 (최대 :max)',
         'valid_days_format' => '발급일로부터 :days일',
@@ -214,6 +254,8 @@ return [
         'option_status_change_failed' => '옵션 상태 변경에 실패했습니다.',
         'shipping_address_updated' => '배송지가 변경되었습니다.',
         'cannot_modify_address' => '배송 전 상태에서만 배송지를 변경할 수 있습니다.',
+        'extra_fields_updated' => '주문서 추가 항목을 수정했습니다.',
+        'cannot_modify_extra_fields' => '배송 전 상태에서만 주문서 추가 항목을 수정할 수 있습니다.',
         'logs_fetch_success' => '주문 처리 이력을 조회했습니다.',
         'logs_fetch_failed' => '주문 처리 이력 조회에 실패했습니다.',
         'log_status_changed' => '주문 상태 변경: :old → :new',
@@ -264,6 +306,7 @@ return [
         'status_changed' => '라벨 상태가 변경되었습니다.',
         'update_failed' => '라벨 수정에 실패했습니다.',
         'delete_failed' => '라벨 삭제에 실패했습니다.',
+        'reorder_success' => '라벨 순서를 저장했습니다.',
     ],
 
     // 통화 단위 (가격 포맷팅용)
@@ -396,6 +439,7 @@ return [
         'already_downloaded' => '이미 다운로드한 쿠폰입니다.',
         'download_limit_exceeded' => '쿠폰 다운로드 제한 횟수를 초과했습니다.',
         'not_downloadable' => '다운로드할 수 없는 쿠폰입니다.',
+        'grade_not_eligible' => '대상 회원등급만 받을 수 있는 쿠폰입니다.',
         'quantity_exhausted' => '쿠폰 수량이 소진되었습니다.',
         'issue_period_expired' => '쿠폰 발급 기간이 종료되었습니다.',
         'validity_not_configured' => '쿠폰의 유효기간이 설정되어 있지 않아 발급할 수 없습니다. 관리자에게 문의해주세요.',
@@ -408,6 +452,7 @@ return [
         'already_used' => '이미 사용된 쿠폰입니다.',
         'not_found' => '쿠폰을 찾을 수 없습니다.',
         'per_user_limit_exceeded' => '이 쿠폰의 사용 가능 횟수를 초과했습니다.',
+        'duplicate_issue' => '같은 쿠폰은 한 주문에서 한 번만 사용할 수 있습니다.',
     ],
 
     // 마일리지 메시지
@@ -417,6 +462,8 @@ return [
                 'purchase' => '구매 적립',
                 'admin' => '관리자 지급',
                 'signup' => '가입 적립',
+                'personal_payment' => '개인결제 적립',
+                'grade' => '등급 혜택 적립',
             ],
             'restore_reason' => [
                 'cancel' => '주문 취소',
@@ -424,6 +471,7 @@ return [
                 'refund_credit' => '환불 마일리지 지급',
                 'failed_payment' => '결제 실패',
                 'claim_payment' => '추가결제 환급',
+                'personal_payment' => '개인결제 환불',
             ],
         ],
         'balance_fetched' => '마일리지 잔액을 조회했습니다.',
@@ -604,6 +652,7 @@ return [
         'cancellable_retrieved' => '취소 가능 금액을 산정했습니다.',
         'refund_executed' => '환불을 실행했습니다.',
         'refund_execute_failed' => '환불 실행에 실패했습니다.',
+        'claim_payment_refund_result_resolved' => '추가결제 환급 결과를 처리했습니다.',
         'side_effect_failed' => '처리 중 쿠폰·재고·마일리지 복원에 실패해 변경을 되돌렸습니다.',
         'completion_preview_retrieved' => '완료 처리 요약을 계산했습니다.',
         'refund_request_created' => '환불신청서를 접수했습니다.',
@@ -1415,6 +1464,9 @@ return [
     ],
 
     'product_inquiry' => [
+        // 게시판의 글 이동 창이 건너뛴 사유로 보인다
+        'relocate_blocked' => '상품 문의와 연결된 글은 다른 게시판으로 옮길 수 없습니다.',
+        'group_restriction_blocked' => '상품 문의 게시판은 접근 제한 그룹에 넣을 수 없습니다. 상품 화면의 문의 목록은 게시판 접근 명단을 거치지 않습니다.',
         'admin_list_retrieved' => '상품문의 목록을 조회했습니다.',
         'admin_deleted' => '상품문의를 삭제했습니다.',
         'admin_bulk_deleted' => ':count개의 상품문의를 삭제했습니다.',
@@ -1428,6 +1480,8 @@ return [
             'orderer' => '주문자',
             'status' => '주문 상태',
             'closed_at' => '종결일',
+            'personal_payment_number' => '개인결제 번호',
+            'recipient' => '받는 사람',
         ],
         'notice_section' => [
             'title' => '주문 정보',
@@ -1435,6 +1489,7 @@ return [
             'after_anonymize' => '구매확정 또는 취소로 종결된 주문은 종결 후 :years년이 지나면 주문자·수령인 정보를 알아볼 수 없게 익명화합니다.',
             'after_delete' => '구매확정 또는 취소로 종결된 주문은 종결 후 :years년이 지나면 주문 기록과 함께 삭제합니다.',
         ],
+        'personal_payment_handler_label' => '이커머스 종결 개인결제 개인정보',
     ],
 
     // 대시보드
@@ -1443,7 +1498,9 @@ return [
     ],
     // 알림 수신자 규칙 「관련 사용자」의 관계 이름 — 알림 설정 화면이 관계 키 대신 보인다.
     'notification_relations' => [
-        'author' => '문의 작성자',
+        // 문의·후기 알림이 함께 쓰는 관계 — 「문의 작성자」로 적어 후기 알림의 수신자 칸에도 그렇게 보였다
+        'author' => '작성자 (문의·후기)',
+        'seller' => '판매자',
     ],
     // 알림 템플릿 편집 창 「사용 가능한 변수」 설명 — common 은 변수 키별 기본, by_type 은 그 알림에서만 뜻이 다른 변수. 없는 키는 선언 문자열을 그대로 쓴다.
     'notification_variables' => [
@@ -1452,6 +1509,8 @@ return [
             'app_name' => '사이트 이름',
             'order_number' => '주문번호',
             'total_amount' => '결제 금액',
+            'sale_discount_amount' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)',
+            'sale_discount_note' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)',
             'order_url' => '주문 상세 URL',
             'site_url' => '사이트 URL',
             'shipping_recipient_name' => '수취인 이름',
@@ -1507,8 +1566,40 @@ return [
             'unreturned_item_lines' => '아직 회수되지 않은 상품 목록(줄바꿈 구분)',
             'subject' => '관리자가 입력한 제목',
             'message' => '관리자가 입력한 본문 (줄바꿈 유지)',
+            'desired_delivery_date' => '희망배송일 (고르지 않았으면 빈 값)',
+            'confirm_source' => '확정 주체 (고객·자동·관리자)',
+            'items_summary' => '상품 요약 (최대 3개 + 외 N건)',
+            'confirm_date' => '자동 구매확정 예정일',
+            'days_left' => '남은 일수',
+            'order_path' => '주문 상세 경로 (사이트 주소 없이)',
+            'earn_points' => '적립 예정 적립금',
+            'earn_when' => '적립 시점 (바로·N일 뒤)',
+            'review_url' => '리뷰 쓰기 URL',
+            'grade_name' => '등급 이름',
+            'benefit_text' => '등급 혜택 안내문',
+            'grade_url' => '내 등급 URL',
+            'grade_path' => '내 등급 경로 (사이트 주소 없이)',
+            'evaluation_date' => '다음 산정일',
+            'expected_grade_name' => '바뀔 예정 등급',
+            'remaining_amount' => '유지에 모자란 금액',
+            'time_sale_name' => '타임세일 이름',
+            'starts_at' => '시작 시각',
+            'ends_at' => '종료 시각',
+            'time_sale_url' => '타임세일 URL',
+            'time_sale_path' => '타임세일 경로 (사이트 주소 없이)',
+            'products_summary' => '대표 상품 3개',
+            'unsubscribe_url' => '알림 신청 취소 URL (로그인 뒤 그 세일에서 취소)',
         ],
         'by_type' => [
+            'order_auto_confirm_notice' => [
+                'claim_url' => '교환·반품 신청 URL (주문 상세)',
+            ],
+            'order_auto_confirmed' => [
+                'claim_url' => '교환·반품 신청 URL (주문 상세)',
+            ],
+            'member_grade_demotion_notice' => [
+                'remaining_count' => '유지에 모자란 주문 수',
+            ],
             'coupon_expiring_soon' => [
                 'count' => '곧 만료되는 쿠폰 수',
                 'earliest_expires_date' => '가장 이른 만료일',
@@ -1591,6 +1682,25 @@ return [
                 'exports_path' => '내보내기 관리 경로 (사이트 주소 없이)',
                 'error_message' => '실패 사유',
             ],
+            'new_order_seller' => [
+                'ordered_at' => '주문일시',
+                'items_summary' => '이 판매자의 주문 상품 목록(줄바꿈 구분)',
+                'items_total_amount' => '이 판매자 상품의 합계 금액',
+                'orderer_name' => '주문자 이름',
+                'orderer_phone' => '주문자 연락처',
+                'recipient_name' => '수취인 이름',
+                'recipient_phone' => '수취인 연락처',
+                'shipping_memo' => '배송 메모',
+            ],
+            'review_approved' => [
+                'reviews_url' => '내 리뷰 URL',
+                'reviews_path' => '내 리뷰 경로 (사이트 주소 없이)',
+            ],
+            'review_rejected' => [
+                'reviews_url' => '내 리뷰 URL',
+                'reviews_path' => '내 리뷰 경로 (사이트 주소 없이)',
+                'reject_reason' => '반려 사유 (적지 않았으면 빈 값)',
+            ],
         ],
     ],
     // 콘솔 명령 출력
@@ -1622,6 +1732,37 @@ return [
                 'sales_quantity' => '판매수량',
                 'net_sales' => '순매출',
             ],
+        ],
+        'auto_confirm_purchases' => [
+            'disabled' => '자동 구매확정이 꺼져 있습니다.',
+            'invalid_now' => '기준 시각을 읽을 수 없습니다.',
+            'order_line' => '주문번호: :order_number (:count개 상품)',
+            'summary' => '자동 구매확정 - 주문 :orders건, 상품 :options개, 실패 :failed건',
+        ],
+        'notify_auto_confirm' => [
+            'disabled' => '자동 구매확정 예고가 꺼져 있습니다.',
+            'invalid_date' => '날짜 형식이 올바르지 않습니다 (YYYY-MM-DD).',
+            'summary' => '자동 구매확정 예고 - 주문 :orders건, 상품 :options개',
+        ],
+        'evaluate_member_grades' => [
+            'invalid_date' => '날짜 형식이 올바르지 않습니다 (YYYY-MM-DD).',
+            'not_evaluation_day' => '오늘은 등급 산정일이 아닙니다.',
+            'already_running' => '다른 등급 산정이 실행 중이라 정기 산정을 하지 못했습니다. 끝난 뒤 --force 로 다시 실행하세요.',
+            'summary' => '등급 산정 - 대상 :evaluated명, 승급 :promoted명, 강등 :demoted명, 승인 대기 :pending명',
+        ],
+        'process_sale_transitions' => [
+            'summary' => '판매가 할인 전환 — 시작 :started건, 종료 :ended건, 시작 알림 :notified명',
+        ],
+        'grant_grade_benefits' => [
+            'summary' => ':date 등급 정기 혜택 — 쿠폰 :coupons건, 적립금 :mileage건',
+        ],
+        'expire_grade_locks' => [
+            'summary' => '등급 고정 만료 - :count명',
+        ],
+        'notify_grade_demotion' => [
+            'disabled' => '강등 예고가 꺼져 있습니다.',
+            'not_notice_day' => '오늘은 강등 예고일이 아닙니다.',
+            'summary' => '강등 예고 - :count명',
         ],
         'cancel_pending_orders' => [
             'disabled' => '자동 취소 기능이 비활성화되어 있습니다.',
@@ -1684,13 +1825,56 @@ return [
             'dry_run' => '보존기간(:days일) 경과 미연결 임시 상품 이미지: :count건',
             'done' => '보존기간(:days일) 경과 임시 상품 이미지 :scanned건 중 :deleted건을 삭제했습니다. (실패 :failed건)',
         ],
+        'audit_coupon_applications' => [
+            'invalid_date' => ':option 는 YYYY-MM-DD 형식이어야 합니다.',
+            'none' => '주문 :scanned건을 살펴봤고, 의심되는 쿠폰 적용이 없습니다.',
+            'found' => '주문 :scanned건 중 :orders건에서 의심되는 쿠폰 적용 :items건을 찾았습니다. 주문은 바꾸지 않았습니다.',
+            'columns' => [
+                'order_number' => '주문번호',
+                'order_status' => '주문 상태',
+                'coupon_name' => '쿠폰',
+                'coupon_issue_id' => '발급 ID',
+                'discount' => '할인액',
+                'reason' => '사유',
+            ],
+            'reasons' => [
+                'target_type' => '종류 불일치 (상품 쿠폰이 아님)',
+                'target_scope' => '적용 상품 불일치 (현재 범위 기준 — 확인 필요)',
+                'duplicate' => '중복 적용 (같은 발급 쿠폰)',
+            ],
+        ],
+        'audit_order_amounts' => [
+            'invalid_date' => ':option 는 YYYY-MM-DD 형식이어야 합니다.',
+            'none' => '주문 :scanned건을 살펴봤고, 금액이 의심되는 주문이 없습니다.',
+            'found' => '주문 :scanned건 중 :orders건에서 의심 :items건을 찾았습니다. 주문은 바꾸지 않았습니다.',
+            'notice' => '의심되는 주문만 고른 목록입니다. 정상 주문이 섞일 수 있으니 하나씩 확인해 주세요.',
+            'columns' => [
+                'order_number' => '주문번호',
+                'reason' => '사유',
+                'difference' => '차이 금액',
+            ],
+            'reasons' => [
+                'product_coupon_repeated' => '같은 상품 여러 줄에 쿠폰이 거듭 적용됨',
+                'line_amount_duplicated' => '같은 상품 여러 줄에 합계 금액이 줄마다 저장됨',
+                'mileage_over_earned' => '적립금이 받을 금액보다 많이 지급됨',
+                'coupon_reused' => '쿠폰 한 장이 여러 주문에 쓰임',
+                'exchange_over_refund' => '교환품을 처음 값으로 환불·재교환함',
+            ],
+        ],
         'reconcile_mileage_balance' => [
             'start' => '마일리지 잔액 캐시 재산출 시작...',
             'done' => '마일리지 잔액 캐시 재산출 완료.',
         ],
+        'expire_personal_payments' => [
+            'done' => '개인결제 만료 :expired건 · 미룸 :deferred건 · 실패 :failed건',
+        ],
     ],
     // 시더 콘솔 출력 (module:install·module:seed)
     'seeders' => [
+        'member_grade' => [
+            'skipped' => '회원등급이 이미 있어 기본 등급을 넣지 않습니다.',
+            'created' => '기본 회원등급 「:name」을 넣었습니다.',
+        ],
         'issue162_measure' => [
             'guard' => '브라우저 실측 시더는 CLI 와 G7_PLAYWRIGHT_BYPASS=1 에서만 실행합니다.',
             'product' => '  - 실측 상품 #:id (옵션 #:option_id)',
@@ -1739,7 +1923,7 @@ return [
                 'categories' => '카테고리',
                 'labels' => '상품 라벨',
                 'common_infos' => '상품 공통정보',
-                'notice_templates' => '상품정보제공고시 템플릿',
+                'notice_templates' => '상품정보제공고시 시험용 템플릿 (category 가 test- 로 시작하는 행만)',
                 'extra_fee_templates' => '추가배송비 템플릿',
                 'shipping_policies' => '배송정책(국가별 설정·클레임 회수지 포함)',
                 'user_profiles' => '회원 쇼핑 프로필(선호 통화·배송국가)',
@@ -1771,6 +1955,7 @@ return [
                 'exchange' => '교환',
                 'order_return' => '반품',
                 'claim_payment' => '클레임 추가결제',
+                'personal_payment' => '개인결제',
             ],
         ],
         'cart' => [
@@ -1860,6 +2045,7 @@ return [
             'done' => '상품정보제공고시 템플릿 :count건이 성공적으로 생성되었습니다.',
             'purged' => '기존 템플릿 :count건을 삭제했습니다.',
             'created' => '템플릿 생성: :name (:name_en)',
+            'defaults_done' => '상품정보제공고시 기본 품목군 :count건을 추가했습니다.',
         ],
         'claim' => [
             'start' => '클레임 샘플 생성을 시작합니다.',
@@ -2030,9 +2216,86 @@ return [
         'review_image' => '리뷰 이미지',
         'claim_image' => '교환/반품/환불 첨부 이미지',
         'content_media' => '상품 설명과 공통정보 본문 이미지',
+        'exhibition_image' => '기획전 이미지',
     ],
     // 최근 검색어 범위 이름 (module.json search_scopes.products.label — 관리자 환경설정 > 개인정보 「최근 검색어」 카드)
     'search_history' => [
         'scope_products' => '상품 검색',
+    ],
+    'guest_purchase' => [
+        'login_required' => '로그인 후 이용할 수 있습니다.',
+    ],
+    'personal_payment' => [
+        'list_retrieved' => '개인결제 목록을 조회했습니다.',
+        'retrieved' => '개인결제를 조회했습니다.',
+        'form_meta_retrieved' => '개인결제 작성 정보를 조회했습니다.',
+        'preview_retrieved' => '기본 적립 마일리지를 계산했습니다.',
+        'created' => '개인결제를 만들었습니다.',
+        'updated' => '개인결제를 수정했습니다.',
+        'deleted' => '개인결제를 삭제했습니다.',
+        'cancelled' => '개인결제를 취소했습니다.',
+        'link_regenerated' => '결제 링크를 다시 만들었습니다. 이전 링크는 더 이상 열리지 않습니다.',
+        'channels_retrieved' => '발송 채널을 조회했습니다.',
+        'sent' => '결제 링크 발송을 처리했습니다.',
+        'memo_updated' => '관리 메모를 저장했습니다.',
+        'deposit_confirmed' => '입금을 확인했습니다.',
+        'refund_estimated' => '환불 가능액을 계산했습니다.',
+        'refunded' => '환불했습니다.',
+        'cash_receipt_issued' => '현금영수증을 발급했습니다.',
+        'cash_receipt_cancelled' => '현금영수증을 취소했습니다.',
+        'cash_receipt_reissued' => '현금영수증을 다시 발급했습니다.',
+        'cash_receipt_failed' => '현금영수증 처리에 실패했습니다. :message',
+        'logs_retrieved' => '활동 로그를 조회했습니다.',
+        'bulk_previewed' => '일괄 처리 대상을 확인했습니다.',
+        'bulk_done' => '처리 :processed건 · 건너뜀 :skipped건',
+        'pay_started' => '결제를 시작합니다.',
+        'not_found' => '개인결제를 찾을 수 없습니다.',
+        'link_not_found' => '결제 링크를 찾을 수 없습니다. 주소를 다시 확인해 주세요.',
+        'server_error' => '개인결제를 처리하는 중 오류가 발생했습니다.',
+        'order_default_title' => '주문 :order_number 추가 결제',
+        'mileage_payment' => '마일리지 결제',
+        'updated_notice' => '요청 내용이 바뀌었습니다.',
+    ],
+    'notification' => [
+        'sale_discount_note' => '(판매가 할인 :amount 적용)',
+        'and_more' => '외 :count건',
+        'earn_after_days' => ':days일 뒤 적립',
+        'earn_now' => '바로 적립',
+        'confirm_source' => [
+            'user' => '고객',
+            'guest' => '고객',
+            'admin' => '관리자',
+            'auto' => '자동',
+        ],
+    ],
+    'time_sale' => [
+        'fetched' => '타임세일을 불러왔습니다.',
+        'created' => '타임세일을 만들었습니다.',
+        'updated' => '타임세일을 저장했습니다.',
+        'deleted' => '타임세일을 삭제했습니다.',
+        'visibility_updated' => '타임세일 노출 여부를 바꿨습니다.',
+        'bulk_visibility_updated' => '타임세일 :count건의 노출 여부를 바꿨습니다.',
+        'bulk_deleted' => '타임세일 :count건을 삭제했습니다.',
+        'subscribed' => '시작 알림을 신청했어요.',
+        'unsubscribed' => '시작 알림 신청을 취소했어요.',
+    ],
+    'zero_price_discount_found' => '할인을 적용하면 판매가가 0이 되는 상품이 있습니다.',
+
+    'member_grade' => [
+        'fetched' => '회원등급 정보를 불러왔습니다.',
+        'created' => '등급을 추가했습니다.',
+        'icon_uploaded' => '배지 아이콘을 올렸습니다. 등급을 저장해야 반영됩니다.',
+        'updated' => '등급을 저장했습니다.',
+        'deleted' => '등급을 삭제했습니다.',
+        'reordered' => '등급 순서를 바꿨습니다.',
+        'assigned' => ':count명의 등급을 바꿨습니다.',
+        'approved' => ':count건을 승인했습니다.',
+        'rejected' => ':count건을 반려했습니다.',
+        'policy_saved' => '등급 정책을 저장했습니다.',
+        'benefit_memo' => [
+            'periodic_mileage' => ':grade 등급 정기 적립금',
+            'promotion_mileage' => ':grade 등급 승급 축하 적립금',
+        ],
+        'evaluated' => '등급 산정을 실행했습니다.',
     ],
 ];

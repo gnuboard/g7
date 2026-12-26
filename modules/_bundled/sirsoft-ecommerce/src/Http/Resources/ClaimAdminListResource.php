@@ -59,6 +59,8 @@ class ClaimAdminListResource extends ClaimResource
             'order_id' => $claim->order_id,
             'order_number' => $order?->order_number,
             'requester_name' => $order?->getOrdererName(),
+            // 신청자 메뉴(회원 정보 보기 · 이 회원으로 검색)의 근거. 비회원 주문이면 null 이다.
+            'requester_uuid' => $order?->relationLoaded('user') ? $order->user?->uuid : null,
             'requested_by' => $claim->requested_by ?? $claim->cancelled_by ?? null,
             'is_guest_request' => method_exists($claim, 'isGuestRequest') ? $claim->isGuestRequest() : ($claim->cancelled_by === null),
             'status' => $status instanceof \BackedEnum ? $status->value : $status,
@@ -158,7 +160,7 @@ class ClaimAdminListResource extends ClaimResource
      * (`refundOptions.orderOption`)에서 만든다.
      *
      * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
-     * @return array{product_name: ?string, item_count: int, total_quantity: int} 상품 요약
+     * @return array{product_name: ?string, product_code: ?string, item_count: int, total_quantity: int} 상품 요약
      */
     protected function itemSummary(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim): array
     {
@@ -168,6 +170,7 @@ class ClaimAdminListResource extends ClaimResource
 
             return [
                 'product_name' => $this->localizeName($first?->orderOption?->product_name),
+                'product_code' => $first?->orderOption?->product?->product_code,
                 'item_count' => $items->count(),
                 'total_quantity' => (int) $items->sum('quantity'),
             ];
@@ -178,12 +181,38 @@ class ClaimAdminListResource extends ClaimResource
 
         return [
             'product_name' => $this->localizeName($first['product_name'] ?? null),
+            'product_code' => $this->snapshotProductCode($claim, (int) ($first['option_id'] ?? $first['order_option_id'] ?? 0)),
             'item_count' => count($snapshot),
             'total_quantity' => (int) array_sum(array_map(
                 fn (array $row) => (int) ($row['quantity'] ?? 0),
                 $snapshot,
             )),
         ];
+    }
+
+    /**
+     * 스냅샷 첫 상품의 상품 코드를 실어 둔 상품 행에서 찾습니다. (목록의 상품 이름 링크)
+     *
+     * 스냅샷은 신청 시점의 이름·수량만 담는다. 상품 행을 싣지 않았거나 상품이 지워졌으면 null 이고
+     * 화면은 글자만 그린다.
+     *
+     * @param  OrderExchange|OrderReturn|OrderCancel  $claim  신청서
+     * @param  int  $orderOptionId  스냅샷 첫 상품의 주문 상품 ID
+     * @return string|null 상품 코드
+     */
+    protected function snapshotProductCode(OrderExchange|OrderReturn|OrderCancel $claim, int $orderOptionId): ?string
+    {
+        $relation = match (true) {
+            $claim instanceof OrderExchange => 'exchangeOptions',
+            $claim instanceof OrderReturn => 'returnOptions',
+            default => 'cancelOptions',
+        };
+
+        if (! $claim->relationLoaded($relation)) {
+            return null;
+        }
+
+        return $claim->getRelation($relation)->firstWhere('order_option_id', $orderOptionId)?->orderOption?->product?->product_code;
     }
 
     /**

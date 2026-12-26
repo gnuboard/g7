@@ -104,6 +104,41 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 결제수단이 없으면 결제창을 열지 않고 오류 창으로 끝냅니다.
 <!-- @intent END -->
 
+## PRO 결제창 진입 조건
+
+설정 「INIpay PRO 결제창 사용」(`use_inipay_pro`)이 켜져 있고 금액위변조 해시키가 있으면(client-config `pro_enabled`) 1,000원 이상에서 지원되는 국내 결제수단을 PRO로 연다. 카드 포인트 설정이 켜진 경우 PC 일반 신용카드만 포인트 선택을 위해 기존 결제창으로 보낸다. PC 계좌이체·가상계좌·휴대폰·간편결제와 모바일 일반 카드는 각자의 PRO 진입 조건을 따른다. 설정을 끄면 PC 표준결제창과 모바일 결제창을 쓴다(모바일 결제창도 같은 해시키를 쓴다).
+
+간편결제 사용 여부는 주문서에 보이는 결제수단(이커머스 주문설정)이 정한다. 핸들러는 결제 시점에 다시 판정하지 않는다 — NHN KCP·나이스페이먼츠와 같은 기준이고, 다른 값으로 한 번 더 막으면 두 값이 어긋날 때 주문서에 보이는 수단이 결제하기에서 막힌다.
+
+1,000원 기준은 소액 승인 호환성을 확인하기까지 유지하는 플러그인 전환 정책이다. PRO 결제창 응답은 1,000원 미만에도 확인됐다. 공식 SDK의 `d_card=cardpoint`는 포인트 직접 호출 경로이며, 기존 포인트 선택·차감과의 호환성은 계약 상점의 승인 결과로 확인해야 한다. [공식 PRO 매뉴얼](https://manual.inicis.com/pay/pro.html) · [공식 PRO SDK](https://paypro.inicis.com/std/payment/js/INIPayPro_v2.js)
+
+## PC PRO 간편결제 직접 호출
+
+PRO가 지원하는 삼성페이(B)·L.pay(L)·카카오페이(O)·네이버페이(N)는 PC에서도 `P_RESERVED.d_easypay`로 선택한 수단을 바로 연다. 코드는 [공식 PRO 매뉴얼](https://manual.inicis.com/pay/pro.html)의 ‘간편결제 코드’ 표를 따른다. 결제창 진입과 승인은 해당 가맹점의 계약으로 확인해야 한다.
+PRO에서 모바일은 페이지로 이동하고, PC 일반 카드·계좌이체·가상계좌·휴대폰은 모달로 연다.
+
+PC 팝업 수명은 `resources/js/proEasyPayPopup.ts`에서 관리한다. 서명 요청부터 시도를 하나로 제한하고, SDK의
+`createPopup()` 실행 동안만 `POPUP_FAIL` 콜백을 연결한다. 팝업을 닫을 때 SDK가 호출하는 인자 없는 `viewOff()`는
+기존 닫힘 처리로 연결한다. 주문은 소유권을 확인하는 닫힘 보고와 제출 상태 해제를 수행하고, 클레임 추가결제는 원래 상세로 돌아간다.
+차단된 구매자는 오류 안내 창에서 사이트 팝업을 허용한 뒤 다시 결제하라는 안내를 받는다. 비동기 서명·SDK 준비 뒤에 창을 여는
+구조이므로 실제 브라우저가 팝업을 차단할 수 있으며, 차단 우회나 브라우저 허용 설정의 자동 변경은 하지 않는다.
+
+생성이 끝나면 콜백을 즉시 원복한다. 신뢰된 PRO 출처에서 현재 주문의 결과가 도착하면 닫힘 보고를 중단하고,
+SDK가 기존 결과 폼을 한 번 제출하도록 둔다. 별도 결과 폼이나 SDK message 리스너를 추가하지 않고 SDK도 재로드하지 않는다.
+닫힘·차단·결과 수신·페이지 이탈 때 연결한 메서드와 리스너를 해제한다. 이전 닫힘 보고가 늦게 끝나도 새 시도 정보는 보존한다.
+SDK가 이 수명 인터페이스를 제공하지 않으면 결제 모듈 오류 안내로 끝낸다.
+
+회귀: `resources/js/__tests__/handlers/requestProPayment.test.ts`, `resources/js/__tests__/paymentCloseMessageListener.test.ts`.
+공식 옵션: [INIpay PRO 매뉴얼](https://manual.inicis.com/pay/pro.html).
+
+### 네이버페이 요청 실패 진단
+
+네이버페이는 `P_RESERVED.d_easypay=N`으로 요청한다. `I`는 공식 PRO 간편결제 코드표의 네이버페이 값과 다르다.
+매뉴얼의 ‘간편결제’ 링크가 여는 코드표는 별도로 불러오는 [간편결제 코드 표](https://manual.inicis.com/assets/add-option.html#popup_90)에 있다.
+매뉴얼 본문에서 표를 찾지 못했거나 테스트 결제창에서 수단이 보이지 않는다는 이유만으로 가맹점 미계약이라고 단정하지 않는다.
+요청 코드를 먼저 대조하고, 가맹점 계약 및 실제 승인 결과는 별도로 확인한다.
+회귀 테스트는 `requestProPayment.test.ts`의 ‘네이버페이는 공식 코드 N을 SDK에 전달한다’이며 PC·모바일을 모두 검사한다.
+
 ## 전역 진입점
 
 <!-- @generated:frontend-entry START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
@@ -119,7 +154,7 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 <!-- @intent START -->
 `window.__SirsoftKginicis` 로 노출되는 이유는 코어가 로케일 전환 시 이 이름으로 재등록
 진입점을 찾기 때문입니다(§코어 AGENTS.md "재등록 진입점"). `initPlugin()`이 KG 이니시스 결제창
-스크립트(`INIStdPay.js`) 자체를 미리 로드하지 않는 것도 의도입니다 — 그 스크립트는
+스크립트(`INIStdPay.js`·`INIPayPro_v2.js`) 자체를 미리 로드하지 않는 것도 의도입니다 — 그 스크립트는
 `requestPayment` 핸들러가 실제 결제 시도 시점에만 동적으로 로드합니다(모든 방문자가 결제
 페이지에 오는 것은 아니므로 전역 부팅에서 미리 불러올 필요가 없습니다).
 <!-- @intent END -->
@@ -137,7 +172,7 @@ CBT 인증 URL로 이동할지는 핸들러 내부에서 서버 응답(§API `/p
 <!-- @generated:assets END -->
 
 <!-- @intent START -->
-KG 이니시스가 제공하는 `INIStdPay.js`/모바일 결제창 스크립트는 이 목록에 없습니다 — 그
+KG 이니시스가 제공하는 `INIStdPay.js`·`INIPayPro_v2.js`/모바일 결제창 스크립트는 이 목록에 없습니다 — 그
 스크립트들은 KG 이니시스 CDN 에서 결제 시도 시점에 동적으로 로드되는 제3자 자산이라, 이
 플러그인이 빌드 시 번들링하는 `dist/` 산출물과는 다른 층입니다. 결제창 자체는 KG 이니시스가 그리므로
 이 플러그인의 CSS 산출물(`dist/css/plugin.css`, 원본 `resources/css/main.css`)은 이 플러그인 화면(환경설정 화면과

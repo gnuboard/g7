@@ -1,4 +1,4 @@
-// e2e:allow 결제창 수단을 서버가 저장한 결제수단으로 정하도록 바로잡은 것이다. PG 결제창은 외부 테스트 서버라 spec 으로 재현하지 않고, NHN KCP 테스트 상점에서 신용카드와 가상계좌 결제창을 실제로 열어 확인했다(단위 테스트가 결정 함수를 잠근다). 복합과세 분할은 Vitest 금액 단언으로 잠근다 — 복합과세 협의 사이트코드가 없어 KCP 매출 구분은 실측 불가. / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다.
+// e2e:allow 결제창 수단을 서버가 저장한 결제수단으로 정하도록 바로잡은 것이다. PG 결제창은 외부 테스트 서버라 spec 으로 재현하지 않고, NHN KCP 테스트 상점에서 신용카드와 가상계좌 결제창을 실제로 열어 확인했다(단위 테스트가 결정 함수를 잠근다). 복합과세 분할은 Vitest 금액 단언으로 잠근다 — 복합과세 협의 사이트코드가 없어 KCP 매출 구분은 실측 불가. / 클레임 추가결제의 결제창 열기 전 실패를 신청서로 넘김(문구를 담아 throw) — 외부 PG 결제창이라 spec 으로 재현하지 않고 Chrome MCP 실측(이력 20261114_0354 매트릭스 T2, T4-c, T8-e~g)과 Vitest 로 고정한다. / 개인결제(PP) 결제창 복귀 정규화(normalizePersonalPaymentData) — 외부 PG 결제창이라 spec 대신 헤드리스 실측과 Vitest 로 고정한다.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import {
@@ -42,6 +42,10 @@ interface PgPaymentData {
      * `order_number` 도 주문번호가 아니라 결제번호(CP…)다.
      */
     claim_cancel_return_url?: string;
+    // 개인결제(PP…)에만 실린다 — 결제창을 닫거나 실패했을 때 돌아갈 결제 링크 주소(서버가 만든다).
+    payment_context?: string;
+    return_url?: string;
+    close_report_url?: string;
     /**
      * 가상계좌 주문의 입금 기한(쇼핑몰 자동취소 기한 — ISO 8601, 한국 시각). 계좌 만료 기간으로 넘긴다.
      */
@@ -259,6 +263,87 @@ const KCP_PAY_METHOD: Record<string, string> = {
     phone:           '000010000000',
 };
 
+/** KCP 가 오류로 처리할 수 있는 문자 — 서버 `KcpText::FORBIDDEN_CHARS` 와 같다(표준결제 연동가이드 v1.0.2 p.3) */
+const KCP_FORBIDDEN_CHARS = /[,&;\r\n\\|'"<>]/g;
+
+/**
+ * 금지 문자를 공백으로 바꾸고 제어문자를 지운 뒤 UTF-8 글자 경계에서 바이트 수로 자른다.
+ * 서버 `KcpText::clean()` 과 같은 규칙이다.
+ *
+ * @param value 원문
+ * @param maxBytes 최대 바이트
+ * @returns 정리한 문자열
+ */
+function kcpCleanText(value: string, maxBytes: number): string {
+    // eslint-disable-next-line no-control-regex
+    const cleaned = String(value ?? '').replace(KCP_FORBIDDEN_CHARS, ' ').replace(/[\x00-\x1F\x7F]/g, '').trim();
+    const encoder = new TextEncoder();
+    let out = '';
+    let bytes = 0;
+    for (const char of cleaned) {
+        const size = encoder.encode(char).length;
+        if (bytes + size > maxBytes) {
+            break;
+        }
+        out += char;
+        bytes += size;
+    }
+    return out.trimEnd();
+}
+
+/**
+ * 결제창 상품명(`good_name`) — 100 바이트(가이드 p.20).
+ *
+ * @param value 상품명 원문
+ * @returns 정리한 상품명
+ */
+export function kcpGoodName(value: string): string {
+    return kcpCleanText(value, 100);
+}
+
+/**
+ * 에스크로 결제창 파라미터(KCP 「에스크로 파라미터」) — 서버 `KcpEscrowFields::build()` 와 같은 규칙.
+ *
+ * `pay_mod`(Y 에스크로)·`deli_term`(예상 배송 소요일 2자리)은 PC·Mobile 필수다. 종전 `pay_mod='O'` 에 `deli_term` 이 없어
+ * PC 결제창이 8014 「에스크로 거래 불가 가맹점」으로 끝났다. 장바구니는 주문 한 건을 상품 하나로 요약한다(항목 구분자 chr31).
+ * 수취인(`rcvr_*`)은 선택 항목이고 PC 결제 데이터에 배송지가 없어 싣지 않는다 — 모바일은 서버가 배송지로 채운다.
+ *
+ * @param pgPaymentData 결제 데이터
+ * @returns 에스크로 파라미터
+ */
+/** good_info 항목 구분자(chr31) — 실행 때 만든다. 상수식이면 번들러가 원시 제어문자로 굳혀 dist 가 소스 점검에 걸린다 */
+const KCP_GOOD_INFO_FIELD_SEPARATOR: string = JSON.parse('"\\u001f"');
+
+export function buildKcpEscrowFields(pgPaymentData: PgPaymentData): Record<string, string> {
+    const goodInfo = [
+        'seq=1',
+        `ordr_numb=${kcpCleanText(pgPaymentData.order_number, 70)}`,
+        `good_name=${kcpGoodName(pgPaymentData.order_name)}`,
+        'good_cntx=1',
+        `good_amtx=${pgPaymentData.amount}`,
+    ].join(KCP_GOOD_INFO_FIELD_SEPARATOR);
+
+    return {
+        escw_used: 'Y',
+        pay_mod: 'Y',
+        deli_term: '03',
+        bask_cntx: '1',
+        good_info: goodInfo,
+    };
+}
+
+/**
+ * 휴대폰 결제 필수 회원 식별값(`shop_user_id`, 20 바이트, 가이드 p.21). 결제창 데이터에 회원 ID 가 없어
+ * 주문마다 유일한 주문번호를 쓴다 — 서버 `KcpText::shopUserId()` 와 같다.
+ *
+ * @param orderNumber 주문번호
+ * @param payMethod PC 결제창 결제수단 코드
+ * @returns 휴대폰 결제면 `{ shop_user_id }`, 아니면 빈 객체
+ */
+export function buildKcpShopUserIdField(orderNumber: string, payMethod: string): Record<string, string> {
+    return payMethod === '000010000000' ? { shop_user_id: kcpCleanText(orderNumber, 20) } : {};
+}
+
 /**
  * PC 결제창에 넘길 KCP 결제수단 비트마스크를 정합니다.
  *
@@ -419,6 +504,21 @@ function isMobileDevice(): boolean {
 }
 
 /**
+ * 개인결제(PP…) 결제 데이터를 클레임 추가결제와 같은 복귀 경로로 맞춥니다.
+ *
+ * 개인결제도 주문서가 아닌 화면(결제 링크 화면)에서 열리고, 결제창을 닫으면 그 화면으로 돌아가야 한다 — 클레임 추가결제와 같다.
+ * 서버가 준 복귀 주소(`return_url`)를 클레임 복귀 키에 옮겨 담아 결제창 닫힘·시작 전 실패 처리를 그 경로 그대로 탄다.
+ * 그 시도를 닫는 보고는 결제 링크 화면이 `pp_result=cancelled|failed` 로 돌아왔을 때 스스로 한다(링크 토큰 범위).
+ *
+ * @param pgPaymentData 결제 데이터 (제자리에서 고친다)
+ */
+export function normalizePersonalPaymentData(pgPaymentData: PgPaymentData): void {
+    if (pgPaymentData.payment_context === 'personal_payment' && typeof pgPaymentData.return_url === 'string' && pgPaymentData.return_url !== '') {
+        pgPaymentData.claim_cancel_return_url = pgPaymentData.return_url;
+    }
+}
+
+/**
  * NHN KCP 결제창 호출 핸들러
  *
  * - 모바일: SOAP approval_key 획득 → form POST(페이지 전환) → 기존 authCallback 처리
@@ -431,6 +531,8 @@ export async function requestPaymentHandler(action: any, _context?: any): Promis
         console.error('[sirsoft-pay_nhnkcp] pgPaymentData is required');
         return;
     }
+
+    normalizePersonalPaymentData(pgPaymentData);
 
     // 결제수단은 액션 인자로만 받는다 — 호출부가 넘긴 paymentMethod, 없으면 같은 인자의 pgPaymentData 에 서버가
     // 저장해 실은 payment_method(확장 수단이면 확장 ID 그대로)다. 화면 상태나 다른 저장소에서 다시 찾지 않는다.
@@ -600,6 +702,8 @@ async function handleMobilePayment(
     }
 
     document.body.appendChild(form);
+    // 가이드 p.9 — 결제창을 연 창의 이름을 tar_opener 로 선언하지 않으면 앱카드 등에서 돌아올 때 결제가 원활하지 않을 수 있다
+    window.name = 'tar_opener';
     form.submit();
 
     // 페이지가 pay_url 로 이동하므로 Promise는 자연스럽게 중단됨
@@ -629,7 +733,7 @@ async function handlePcPayment(
     const fields: Record<string, string> = {
         site_cd: siteCd,
         ordr_idxx: pgPaymentData.order_number,
-        good_name: pgPaymentData.order_name,
+        good_name: kcpGoodName(pgPaymentData.order_name),
         good_mny: String(pgPaymentData.amount),
         buyr_name: pgPaymentData.customer_name ?? '',
         buyr_mail: pgPaymentData.customer_email ?? '',
@@ -639,6 +743,7 @@ async function handlePcPayment(
     };
 
     Object.assign(fields, buildKcpTaxFields(pgPaymentData));
+    Object.assign(fields, buildKcpShopUserIdField(pgPaymentData.order_number, payMethod));
     Object.assign(fields, buildKcpEasyPayReturnFields(paymentMethod, isEasyPay));
 
     // 가상계좌 전용 파라미터
@@ -650,8 +755,7 @@ async function handlePcPayment(
 
     // 에스크로 결제 파라미터 (간편결제 제외)
     if (config.use_escrow && !isEasyPay) {
-        fields['escw_used'] = 'Y';
-        fields['pay_mod'] = 'O';
+        Object.assign(fields, buildKcpEscrowFields(pgPaymentData));
     }
 
     // 간편결제: GNU5 규격과 동일하게 모든 direct 파라미터를 기본값("" 또는 "A")으로 초기화한 뒤

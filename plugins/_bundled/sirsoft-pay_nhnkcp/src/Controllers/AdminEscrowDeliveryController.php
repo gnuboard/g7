@@ -16,9 +16,9 @@ use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\MetaEncoding;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentFilters;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\PaymentRecord;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
+use Plugins\Sirsoft\PayNhnkcp\Concerns\DescribesKcpFailure;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\GuardsOrderScope;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SanitizesPgResponse;
-use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
 use Plugins\Sirsoft\PayNhnkcp\Http\Requests\EscrowDeliveryRegisterRequest;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 
@@ -30,6 +30,7 @@ use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
  */
 class AdminEscrowDeliveryController extends AdminBaseController
 {
+    use DescribesKcpFailure;
     use GuardsOrderScope;
     use SanitizesPgResponse;
 
@@ -201,28 +202,9 @@ class AdminEscrowDeliveryController extends AdminBaseController
             ]);
 
             return ResponseHelper::error('common.failed', 500, [
-                'message' => [$this->failureReason($e)],
+                'message' => [$this->kcpFailureReason($e, 'errors.escrow_delivery_failed')],
             ]);
         }
-    }
-
-    /**
-     * 배송 등록 실패 응답에 실을 사유를 고릅니다.
-     *
-     * KCP 가 돌려준 거절 사유(res_msg)는 운영자가 조치에 쓰는 정보라 그대로 싣는다. CLI 실행 실패 문구에는
-     * 서버 절대 경로가, DB 예외 원문에는 SQL·DB 접속 정보가 담기므로 운영 모드에서는 일반 문구로 바꾼다
-     * (원문은 호출 측이 서버 로그에 남긴다). 디버그 모드는 코어 관례(SafeExceptionMessage)대로 원문을 둔다.
-     *
-     * @param  \Throwable  $e  처리 중 잡은 예외
-     * @return string 응답에 실을 사유
-     */
-    private function failureReason(\Throwable $e): string
-    {
-        if ($e instanceof NhnKcpRejectedException || config('app.debug')) {
-            return $e->getMessage();
-        }
-
-        return __('sirsoft-pay_nhnkcp::messages.errors.escrow_delivery_failed');
     }
 
     /**

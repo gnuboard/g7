@@ -31,6 +31,7 @@ class PublicBoardShowShapeTest extends BoardTestCase
         'id', 'name', 'slug', 'description', 'type', 'categories', 'secret_mode', 'use_comment', 'use_reply',
         'use_file_upload', 'max_file_size', 'max_file_count', 'allowed_extensions', 'show_view_count',
         'use_link', 'link_count', 'show_download_count', 'use_file_description', 'new_display_hours',
+        'order_field_key', 'post_fields', 'post_field_list', 'post_field_search',
     ];
 
     /**

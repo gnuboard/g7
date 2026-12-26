@@ -1,0 +1,133 @@
+<!-- 게시물 이동·복사 창. 일괄 줄의 「이동」「복사」가 상태를 비운 뒤 열고, 무엇을 하는지는 `_global.relocateAction` 이 정한다.
+     대상을 고를 때마다 사전 점검을 다시 받아 옮겨질 수·건너뛸 글·알림을 보이고, 결과가 지금 고른 대상과 맞을 때만 실행 버튼을 연다(늦게 온 앞선 응답으로 실행되지 않게) -->
+<partial description="게시물 이동·복사 창 — 대상 게시판 선택, 사전 점검 결과, 없는 분류의 처리" editor_label="$t:sirsoft-board.admin.posts.relocate.move_title">
+  <modal data-type="composite" data-ref="relocate_posts_modal" width="560px" title="{{_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.copy_title' : '$t:sirsoft-board.admin.posts.relocate.move_title'}}">
+    <div data-testid="admin-relocate-modal" class="board:py-2 board:flex board:flex-col board:gap-4">
+      <p class="board-text-body">{{_global.relocateAction === 'copy' ? $t('sirsoft-board.admin.posts.relocate.copy_intro', { count: (_global.selectedIds_board_posts ?? []).length }) : $t('sirsoft-board.admin.posts.relocate.move_intro', { count: (_global.selectedIds_board_posts ?? []).length })}}</p>
+      <!-- 대상 목록을 받는 중 -->
+      <div data-ref="relocate_boards_loading" data-testid="admin-relocate-loading" data-if="{{!Array.isArray(_global.relocateBoards) &amp;&amp; !_global.relocateBoardsError}}" class="board-flex-center board:gap-2 board-text-label-subtle">
+        <icon name="spinner" class="board-spinner-sm"/>
+        <span>$t:sirsoft-board.admin.posts.relocate.loading</span>
+      </div>
+      <!-- 대상 목록을 받지 못했다 — 창을 닫지 않고 다시 받을 수 있다 -->
+      <div data-ref="relocate_boards_error" data-testid="admin-relocate-boards-error" data-if="{{!!_global.relocateBoardsError}}" class="board-alert-danger board:flex-wrap">
+        <span class="board:flex-1 board:min-w-0 board:wrap-anywhere">{{_global.relocateBoardsError}}</span>
+        <button type="button" class="board-btn board-btn-secondary board-btn-sm">
+          <on type="click">
+            <action-ref name="loadRelocateBoards"/>
+          </on>
+          <span>$t:sirsoft-board.admin.posts.relocate.retry</span>
+        </button>
+      </div>
+      <!-- 관리 권한이 있는 다른 게시판이 없다 -->
+      <p data-ref="relocate_boards_empty" data-testid="admin-relocate-empty" data-if="{{Array.isArray(_global.relocateBoards) &amp;&amp; _global.relocateBoards.length === 0}}" class="board-alert-info">$t:sirsoft-board.admin.posts.relocate.no_boards</p>
+      <!-- 대상 게시판 — 이동은 한 곳, 복사는 다섯 곳까지 -->
+      <div data-ref="relocate_target_field" data-if="{{(_global.relocateBoards ?? []).length &gt; 0}}">
+        <label class="board-form-label">{{_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.targets_label' : '$t:sirsoft-board.admin.posts.relocate.target_label'}}</label>
+        <div data-testid="admin-relocate-move-target" data-if="{{_global.relocateAction !== 'copy'}}">
+          <select data-ref="relocate_move_target" aria-label="$t:sirsoft-board.admin.posts.relocate.target_label" placeholder="$t:sirsoft-board.admin.posts.relocate.target_placeholder" value="{{_global.relocateTargetIds?.[0] ?? ''}}" options="{{(_global.relocateBoards ?? []).map(b =&gt; ({ value: b.id, label: b.name }))}}" disabled="{{_global.relocateSubmitting === true}}" class="board:w-full">
+            <on type="change">
+              <!-- 옮길 게시판을 고르면 앞 대상의 점검 결과와 분류 선택을 비우고 다시 점검한다 -->
+              <sequence>
+                <set-state target="global" relocateTargetIds="{{$event.target.value ? [Number($event.target.value)] : []}}" :relocatePreflight="[]" :relocateCategories="[]" relocatePreflightError=""/>
+                <action-ref name="runRelocatePreflight"/>
+              </sequence>
+            </on>
+          </select>
+        </div>
+        <div data-testid="admin-relocate-copy-targets" data-if="{{_global.relocateAction === 'copy'}}">
+          <tag-input data-type="composite" data-ref="relocate_copy_targets" value="{{_global.relocateTargetIds ?? []}}" options="{{(_global.relocateBoards ?? []).map(b =&gt; ({ value: b.id, label: b.name }))}}" :maxItems="5" placeholder="$t:sirsoft-board.admin.posts.relocate.targets_placeholder" defaultVariant="blue" disabled="{{_global.relocateSubmitting === true}}" class="board:w-full">
+            <on type="change">
+              <!-- 복사할 게시판을 더하거나 뺄 때마다 남은 대상만 다시 점검한다. 이미 고른 분류 처리는 게시판마다 따로 두므로 그대로 둔다 -->
+              <sequence>
+                <set-state target="global" relocateTargetIds="{{(Array.isArray($event.target.value) ? $event.target.value : []).map(Number)}}" relocatePreflightError=""/>
+                <action-ref name="runRelocatePreflight"/>
+              </sequence>
+            </on>
+          </tag-input>
+        </div>
+      </div>
+      <div data-ref="relocate_preflight_loading" data-testid="admin-relocate-checking" data-if="{{_global.relocateChecking === true}}" class="board-flex-center board:gap-2 board-text-label-subtle">
+        <icon name="spinner" class="board-spinner-sm"/>
+        <span>$t:sirsoft-board.admin.posts.relocate.checking</span>
+      </div>
+      <div data-ref="relocate_preflight_error" data-testid="admin-relocate-preflight-error" data-if="{{!!_global.relocatePreflightError}}" class="board-alert-danger board:flex-wrap">
+        <span class="board:flex-1 board:min-w-0 board:wrap-anywhere">{{_global.relocatePreflightError}}</span>
+        <button type="button" class="board-btn board-btn-secondary board-btn-sm">
+          <on type="click">
+            <action-ref name="runRelocatePreflight"/>
+          </on>
+          <span>$t:sirsoft-board.admin.posts.relocate.retry</span>
+        </button>
+      </div>
+      <!-- 점검 결과 — 대상마다 한 덩어리. 지금 고른 대상의 결과만 그린다 -->
+      <div data-ref="relocate_results" data-if="{{(_global.relocatePreflight ?? []).some(t =&gt; (_global.relocateTargetIds ?? []).includes(t.board.id))}}" class="board:flex board:flex-col board:gap-3">
+        <div data-each="target in {{(_global.relocatePreflight ?? []).filter(t =&gt; (_global.relocateTargetIds ?? []).includes(t.board.id))}}" data-testid="admin-relocate-target" class="board:flex board:flex-col board:gap-3 board:p-4 board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg">
+          <p data-if="{{_global.relocateAction === 'copy'}}" class="board-text-heading board:wrap-anywhere">{{raw:target.board.name}}</p>
+          <div class="board:flex board:flex-col board:gap-1">
+            <p data-testid="admin-relocate-summary" class="board-text-body board:font-medium">{{$t(_global.relocateAction === 'copy' ? 'sirsoft-board.admin.posts.relocate.copy_summary' : 'sirsoft-board.admin.posts.relocate.move_summary', { count: target.processable_count })}}</p>
+            <p data-if="{{target.processable_count &gt; 0}}" class="board-text-label-subtle">{{$t('sirsoft-board.admin.posts.relocate.bundle', { replies: target.bundle.replies, comments: target.bundle.comments, attachments: target.bundle.attachments })}}</p>
+          </div>
+          <!-- 건너뛰는 글 — 제목과 사유를 한 줄씩 -->
+          <div data-if="{{(target.skipped ?? []).length &gt; 0}}" data-testid="admin-relocate-skipped" class="board:rounded-md board:border board:border-yellow-200 board:dark:border-yellow-800 board:bg-yellow-50 board:dark:bg-yellow-900/20 board:p-3">
+            <p class="board:text-sm board:font-medium board:text-yellow-800 board:dark:text-yellow-200">$t:sirsoft-board.admin.posts.relocate.skipped|count={{target.skipped.length}}</p>
+            <ul class="board:mt-2 board:flex board:flex-col board:gap-1 board:max-h-40 board:overflow-y-auto">
+              <li data-each="skip in {{target.skipped ?? []}}" class="board:text-sm board:text-yellow-800 board:dark:text-yellow-200 board:wrap-anywhere">{{raw:(skip.title ?? ('#' + skip.id)) + ' — ' + skip.reason_label}}</li>
+            </ul>
+          </div>
+          <!-- 알림 — 처리를 막지 않는다 -->
+          <div data-if="{{(target.warnings ?? []).filter(w =&gt; w.code !== 'category_missing').length &gt; 0}}" data-testid="admin-relocate-warnings" class="board:rounded-md board:border board:border-blue-200 board:dark:border-blue-800 board:bg-blue-50 board:dark:bg-blue-900/20 board:p-3">
+            <p class="board:text-sm board:font-medium board:text-blue-800 board:dark:text-blue-200">$t:sirsoft-board.admin.posts.relocate.warnings</p>
+            <ul class="board:mt-2 board:flex board:flex-col board:gap-1">
+              <li data-each="warning in {{(target.warnings ?? []).filter(w =&gt; w.code !== 'category_missing')}}" class="board:text-sm board:text-blue-800 board:dark:text-blue-200">{{$t('sirsoft-board.admin.posts.relocate.warning_row', { label: warning.label, count: warning.count })}}</li>
+            </ul>
+          </div>
+          <!-- 대상 게시판에 없는 분류 -->
+          <div data-if="{{(target.missing_categories ?? []).length &gt; 0}}" data-testid="admin-relocate-category">
+            <label class="board-form-label board:wrap-anywhere">{{raw:$t('sirsoft-board.admin.posts.relocate.missing_category', { names: target.missing_categories.join(', ') })}}</label>
+            <select aria-label="{{raw:target.board.name + ' — ' + $t('sirsoft-board.admin.posts.relocate.missing_category_label')}}" value="{{(_global.relocateCategories ?? []).find(c =&gt; c.board_id === target.board.id)?.name ?? ''}}" options="{{[{ value: '', label: $t('sirsoft-board.admin.posts.relocate.no_category') }].concat((target.target_categories ?? []).map(c =&gt; ({ value: c, label: c })))}}" disabled="{{_global.relocateSubmitting === true}}" class="board:w-full">
+              <on type="change">
+                <!-- 없는 분류 대신 쓸 분류 — 게시판마다 따로 담는다(비우면 분류 없음) -->
+                <set-state target="global" relocateCategories="{{(_global.relocateCategories ?? []).filter(c =&gt; c.board_id !== target.board.id).concat([{ board_id: target.board.id, name: $event.target.value }])}}"/>
+              </on>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p data-if="{{_global.relocateAction === 'copy'}}" class="board-text-label-subtle">$t:sirsoft-board.admin.posts.relocate.copy_notice</p>
+    </div>
+    <footer>
+      <button type="button" class="board-btn board-btn-secondary">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button type="button" data-testid="admin-relocate-confirm" :lockRepeatClick="true" class="board-btn board-btn-primary" disabled="{{_global.relocateSubmitting === true || _global.relocateChecking === true || !(_global.relocateTargetIds ?? []).length || !(_global.relocateTargetIds ?? []).every(id =&gt; (_global.relocatePreflight ?? []).some(t =&gt; t.board.id === id)) || !(_global.relocatePreflight ?? []).some(t =&gt; (_global.relocateTargetIds ?? []).includes(t.board.id) &amp;&amp; t.processable_count &gt; 0)}}">
+        <on type="click">
+          <!-- 실행 — 실패하면 창과 선택을 그대로 두고 오류 창으로 알린다. 본인인증이 필요하면(428) 엔진이 인증 창을 열고, 마치면 같은 요청을 이어 보낸다 -->
+          <sequence>
+            <set-state target="global" :relocateSubmitting="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board/{{route.slug}}/posts/relocate" method="POST">
+              <body action="{{_global.relocateAction}}" ids="{{_global.selectedIds_board_posts}}" targets="{{(_global.relocateTargetIds ?? []).map(id =&gt; ({ board_id: id, missing_category: (_global.relocateCategories ?? []).find(c =&gt; c.board_id === id)?.name || null }))}}"/>
+              <success>
+                <!-- 건너뛴 글은 일괄 처리와 같은 창에 편다. 대상이 여럿이면 어느 게시판에서 빠졌는지 제목 앞에 붙인다 -->
+                <set-state target="global" :relocateSubmitting="false" :selectedIds_board_posts="[]" bulkPostSkipped="{{(response?.data?.targets ?? []).flatMap(t =&gt; (t.skipped ?? []).map(s =&gt; ({ ...s, title: ((response?.data?.targets ?? []).length &gt; 1 ? '[' + t.board.name + '] ' : '') + (s.title ?? '') })))}}"/>
+                <refetch-data-source dataSourceId="posts"/>
+                <toast type="success" message="{{result.message}}"/>
+                <close-modal/>
+                <open-modal if="{{(response?.data?.targets ?? []).some(t =&gt; (t.skipped ?? []).length &gt; 0)}}" target="bulk_post_skipped_modal"/>
+              </success>
+              <fail>
+                <set-state target="global" :relocateSubmitting="false" errorMessage="{{error.message}}"/>
+                <open-modal target="bulk_post_error_modal"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.relocateSubmitting === true}}" name="spinner" class="board-spinner-sm"/>
+        <span>{{_global.relocateSubmitting === true ? '$t:sirsoft-board.admin.posts.bulk.modal.processing' : (_global.relocateAction === 'copy' ? '$t:sirsoft-board.admin.posts.relocate.copy' : '$t:sirsoft-board.admin.posts.relocate.move')}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

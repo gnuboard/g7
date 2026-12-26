@@ -71,16 +71,7 @@
     border-radius: 0.25rem;
 }
 
-/* 운영체제 다크 설정 — 다크 방식을 선언하지 않은 템플릿에서도 자리표시가 어둡게 보이도록 둔다 */
-@media (prefers-color-scheme: dark) {
-    .gdpr-blocked-embed[data-gdpr-blocked-category]:not([aria-hidden='true']) {
-        color: #9ca3af; /* gray-400 */
-        background-color: rgba(31, 41, 55, 0.5); /* gray-800/50 */
-        border-color: #4b5563; /* gray-600 */
-    }
-}
-
-/* 템플릿이 다크로 표시 중일 때(중립 표식) */
+/* 템플릿이 다크로 표시 중일 때(중립 표식) — 컴퓨터의 다크 설정을 직접 보면 라이트로 보는 사이트에서 이 자리만 어두워진다 */
 .gdpr-blocked-embed[data-gdpr-blocked-category]:not([aria-hidden='true']):is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
     color: #9ca3af;
     background-color: rgba(31, 41, 55, 0.5);

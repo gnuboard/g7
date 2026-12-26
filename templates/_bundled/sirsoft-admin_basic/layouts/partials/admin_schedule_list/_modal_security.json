@@ -66,7 +66,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "text-xl flex-shrink-0 mt-0.5"
+                                        "className": "text-xl flex-shrink-0"
                                     }
                                 },
                                 {

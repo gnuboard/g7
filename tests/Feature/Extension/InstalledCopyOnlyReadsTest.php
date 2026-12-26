@@ -7,6 +7,7 @@ use App\Models\Module;
 use App\Models\Permission;
 use App\Models\Plugin;
 use App\Models\Role;
+use App\Models\Template;
 use App\Models\User;
 use App\Seo\Editor\SeoCandidateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -259,6 +260,8 @@ class InstalledCopyOnlyReadsTest extends TestCase
      */
     public function test_editor_assets_reports_installed_build(): void
     {
+        // 꺼진(행 없는) 템플릿은 JS 주소를 내지 않는다(편집기 자산 통로의 활성 게이트) — 설치본 빌드를 내주는지 보려면 활성 행이 있어야 한다.
+        $this->createActiveTemplate();
         $this->writeTemplateFile('installed', 'dist/js/components.iife.js', '/* '.self::INSTALLED_MARK.' */');
         $this->writeTemplateFile('installed', 'dist/css/components.css', '.x{color:red}');
 
@@ -615,6 +618,20 @@ class InstalledCopyOnlyReadsTest extends TestCase
             'vendor' => 'g7test',
             'name' => ['ko' => '설치본 전용 테스트', 'en' => 'Installed only test'],
             'version' => '1.0.0',
+            'status' => ExtensionStatus::Active->value,
+        ]);
+    }
+
+    /**
+     * 활성 상태의 픽스처 템플릿 행을 만든다.
+     *
+     * @return void 반환값 없음
+     */
+    private function createActiveTemplate(): void
+    {
+        Template::factory()->create([
+            'identifier' => $this->templateId,
+            'type' => 'user',
             'status' => ExtensionStatus::Active->value,
         ]);
     }

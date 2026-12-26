@@ -57,7 +57,7 @@
                             "props": {
                                 "className": "ecommerce-section-heading"
                             },
-                            "text": "{{$localized(_global.selectedItem?.name)}}"
+                            "text": "{{raw:$localized(_global.selectedItem?.name)}}"
                         }
                     ]
                 },

@@ -58,6 +58,9 @@ class UpdateCheckoutRequest extends FormRequest
 
             // 결제 수단 (향후 결제수단별 할인/수수료 계산 확장용)
             'payment_method' => 'nullable|string|max:50',
+            // 고객이 끈 자동 적용 쿠폰 ID — 그 자리는 고객이 고른 쿠폰만 쓴다
+            'auto_coupon_opt_outs' => 'nullable|array|max:50',
+            'auto_coupon_opt_outs.*' => 'integer|min:1',
         ];
 
         return HookManager::applyFilters('sirsoft-ecommerce.checkout.update_validation_rules', $rules, $this);
@@ -96,6 +99,21 @@ class UpdateCheckoutRequest extends FormRequest
             'use_points.integer' => __('sirsoft-ecommerce::validation.checkout.use_points_integer'),
             'use_points.min' => __('sirsoft-ecommerce::validation.checkout.use_points_min'),
             'zipcode.max' => __('sirsoft-ecommerce::validation.checkout.zipcode_max'),
+        ];
+    }
+
+    /**
+     * 검증 오류 문구에 쓰는 필드 라벨을 반환합니다.
+     *
+     * @return array<string, string> 필드 키 => 라벨
+     */
+    public function attributes(): array
+    {
+        $a = fn (string $key) => __('sirsoft-ecommerce::validation.request_attributes.'.$key);
+
+        return [
+            'auto_coupon_opt_outs' => $a('auto_coupon_opt_outs'),
+            'auto_coupon_opt_outs.*' => $a('auto_coupon_opt_out'),
         ];
     }
 }

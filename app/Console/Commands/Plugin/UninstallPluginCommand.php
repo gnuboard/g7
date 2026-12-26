@@ -11,6 +11,7 @@ use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Enums\ExtensionOwnerType;
 use App\Extension\PluginManager;
 use App\Models\Permission;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -94,7 +95,7 @@ class UninstallPluginCommand extends Command
                 if (! $this->canAnswerConfirmation()) {
                     return $this->refuseUnanswerableConfirmation(
                         '❌ '.__('plugins.commands.uninstall.confirm_unavailable', ['plugin' => $identifier]),
-                        __('plugins.commands.uninstall.confirm_unavailable_hint', ['plugin' => $identifier]),
+                        __('plugins.commands.uninstall.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('plugin:uninstall '.$identifier.' --yes')]),
                     );
                 }
 

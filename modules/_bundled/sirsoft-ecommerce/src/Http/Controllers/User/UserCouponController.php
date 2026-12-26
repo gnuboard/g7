@@ -110,7 +110,10 @@ class UserCouponController extends AuthBaseController
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.coupon.downloadable_fetched',
-                $coupons
+                // 아직 받지 않은 쿠폰 수 — 쪽과 무관하다. 주문서 쿠폰 받기 창의 [모두 받기] 표시가 쓴다
+                array_merge($coupons->toArray(), [
+                    'receivable_count' => $this->userCouponService->countReceivableCoupons((int) $userId),
+                ])
             );
         } catch (Exception $e) {
             return ResponseHelper::moduleError(
@@ -184,16 +187,21 @@ class UserCouponController extends AuthBaseController
                 $couponIds === null ? null : array_map('intval', $couponIds)
             );
 
+            // 「모두 받기」(번호 없음)의 대상에는 이미 받은 쿠폰도 섞인다 — 못 받은 장수로 안내하면 실패처럼 읽힌다
+            $skipped = $couponIds === null
+                ? count(array_filter($result['results'], static fn (array $row): bool => $row['status'] === 'skipped' && $row['reason_code'] !== 'already_downloaded'))
+                : $result['skipped_count'];
+
             $messageKey = $result['issued_count'] === 0
                 ? 'messages.coupon.bulk_download_none'
-                : ($result['skipped_count'] === 0 ? 'messages.coupon.bulk_download_all' : 'messages.coupon.bulk_download_result');
+                : ($skipped === 0 ? 'messages.coupon.bulk_download_all' : 'messages.coupon.bulk_download_result');
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 $messageKey,
                 $result,
                 200,
-                ['count' => $result['issued_count'], 'issued' => $result['issued_count'], 'skipped' => $result['skipped_count']]
+                ['count' => $result['issued_count'], 'issued' => $result['issued_count'], 'skipped' => $skipped]
             );
         } catch (Exception $e) {
             Log::error('쿠폰 일괄 받기 실패', [

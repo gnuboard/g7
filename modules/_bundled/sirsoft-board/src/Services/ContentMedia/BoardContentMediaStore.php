@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Services\ContentMedia;
 use App\Contracts\ContentMedia\ContentMediaStore;
 use App\Enums\ContentMediaKind;
 use App\Enums\PermissionType;
+use App\Helpers\PermissionHelper;
 use App\Support\ContentMedia\ContentMediaContext;
 use App\Support\ContentMedia\ContentMediaPolicy;
 use Carbon\CarbonInterface;
@@ -17,6 +18,7 @@ use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Services\AttachmentService;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -76,11 +78,13 @@ class BoardContentMediaStore implements ContentMediaStore
      * @param  AttachmentRepositoryInterface  $repository  첨부 리포지토리
      * @param  BoardRepositoryInterface  $boardRepository  게시판 리포지토리
      * @param  AttachmentService  $attachmentService  첨부 서비스 (임시 행 소유 판정·콘텐츠 게이트)
+     * @param  PostRepositoryInterface  $posts  글 저장소 (읽기 범위 판정)
      */
     public function __construct(
         private AttachmentRepositoryInterface $repository,
         private BoardRepositoryInterface $boardRepository,
         private AttachmentService $attachmentService,
+        private PostRepositoryInterface $posts,
     ) {}
 
     /**
@@ -348,16 +352,33 @@ class BoardContentMediaStore implements ContentMediaStore
         $this->repository->forceDelete($row);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * 글이 없어도 임시 키가 없으면 임시 행이 아니라 글쓰기 양식의 그림이다({@see isTemplateMedia()}).
+     */
     public function isTemp(Model $row): bool
     {
-        return $row->getAttribute('post_id') === null;
+        return $row->getAttribute('post_id') === null && ! $this->isTemplateMedia($row);
+    }
+
+    /**
+     * 글쓰기 양식의 그림인지 — 게시판을 복사할 때 양식 본문용으로 복제한 행(글 없음·임시 키 없음).
+     *
+     * 올린 사람 것이 아니라 게시판 것이라, 그 게시판의 양식을 불러오는 사람이 모두 봐야 한다.
+     *
+     * @param  Model  $row  행
+     * @return bool 양식 그림이면 true
+     */
+    private function isTemplateMedia(Model $row): bool
+    {
+        return $row->getAttribute('post_id') === null && $row->getAttribute('temp_key') === null;
     }
 
     /**
      * {@inheritDoc}
      *
-     * 본문 미디어는 본문의 일부라 다운로드 권한이 아니라 그 행이 속한 게시판의 글 읽기 권한을 따른다.
+     * 본문 미디어는 본문의 일부라 다운로드 권한이 아니라 그 행이 속한 게시판의 글 읽기 권한과 그 범위를 따른다.
      */
     public function canView(ContentMediaContext $context, Model $row): bool
     {
@@ -370,8 +391,22 @@ class BoardContentMediaStore implements ContentMediaStore
             return false;
         }
 
-        if (! $this->checkBoardPermission($slug, 'posts.read', PermissionType::User) && ! $this->hasBoardManagePermission($slug)) {
-            return false;
+        // 양식 그림은 딸린 글이 없다 — 글을 쓰거나 읽을 수 있는 게시판이면 보인다
+        if ($this->isTemplateMedia($row)) {
+            return $this->hasBoardManagePermission($slug)
+                || $this->checkBoardPermissions($slug, ['posts.write', 'posts.read'], PermissionType::User);
+        }
+
+        if (! $this->hasBoardManagePermission($slug)) {
+            if (! $this->checkBoardPermission($slug, 'posts.read', PermissionType::User)) {
+                return false;
+            }
+
+            // 읽기 범위(본인 글만·소유역할) — 열 수 없는 글의 그림은 해시를 알아도 받지 못한다(글 상세·첨부와 같은 판정)
+            $post = $this->posts->findByBoardId((int) $row->getAttribute('board_id'), (int) $row->getAttribute('post_id'));
+            if ($post !== null && ! PermissionHelper::checkScopeAccess($post, "sirsoft-board.{$slug}.posts.read")) {
+                return false;
+            }
         }
 
         try {

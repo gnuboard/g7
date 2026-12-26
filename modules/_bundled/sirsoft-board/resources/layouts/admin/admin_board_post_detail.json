@@ -4,8 +4,8 @@
     "layout_name": "admin_board_post_detail",
     "extends": "_admin_base",
     "meta": {
-        "title": "{{post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
-        "description": "{{post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+        "title": "{{raw:post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
+        "description": "{{raw:post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
     },
     "data_sources": [
         {
@@ -30,15 +30,36 @@
                             }
                         },
                         {
-                            "handler": "navigateBack"
+                            "handler": "navigateBack",
+                            "params": {
+                                "fallbackPath": "/admin/board/{{route.slug}}"
+                            }
                         }
                     ]
                 },
                 "404": {
-                    "handler": "showErrorPage",
-                    "params": {
-                        "target": "content"
-                    }
+                    "comment": "다른 게시판으로 옮겨진 글이면 서버가 새 주소를 알려 준다 — 이력을 바꿔 치우며 넘어간다(뒤로 가기가 옛 주소에 갇히지 않게)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{!!error?.errors?.redirect_to}}",
+                            "then": {
+                                "handler": "redirect",
+                                "params": {
+                                    "url": "{{error.errors.redirect_to}}",
+                                    "replace": true
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "글 본문·답글·댓글을 한 번에 받는다. 오류 갈래를 둘로 나눈 이유가 있다 — 권한 없음(403)은 토스트로 알리고 왔던 곳으로 돌려보내지만, 없는 글(404)은 돌아갈 자리가 마땅치 않아 화면 자리에 오류 페이지를 세운다"
@@ -78,8 +99,8 @@
                         "type": "composite",
                         "name": "PageHeader",
                         "props": {
-                            "title": "{{post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
-                            "description": "{{post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
+                            "title": "{{raw:post?.data?.board?.name}} $t:sirsoft-board.admin.posts.detail.title",
+                            "description": "{{raw:post?.data?.board?.name}}$t:sirsoft-board.admin.posts.page_description_with_board"
                         },
                         "children": [
                             {

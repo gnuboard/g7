@@ -541,116 +541,7 @@
             "interval_seconds": 5,
             "effect": "slide"
           },
-          "banners": [
-            {
-              "id": 1,
-              "title": "가을 신상품 기획전",
-              "description": "새로 들어온 가을 상품을 만나 보세요.",
-              "button_text": "자세히 보기",
-              "image_alt": "가을 신상품 기획전",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            },
-            {
-              "id": 2,
-              "title": "주말 한정 할인",
-              "description": "이번 주말에만 만나는 특가 상품.",
-              "button_text": "",
-              "image_alt": "주말 한정 할인",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            }
-          ]
+          "banners": []
         }
       },
       "heroSectionShop": {
@@ -666,116 +557,7 @@
             "interval_seconds": 5,
             "effect": "fade"
           },
-          "banners": [
-            {
-              "id": 1,
-              "title": "가을 신상품 기획전",
-              "description": "새로 들어온 가을 상품을 만나 보세요.",
-              "button_text": "자세히 보기",
-              "image_alt": "가을 신상품 기획전",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            },
-            {
-              "id": 2,
-              "title": "주말 한정 할인",
-              "description": "이번 주말에만 만나는 특가 상품.",
-              "button_text": "",
-              "image_alt": "주말 한정 할인",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            }
-          ]
+          "banners": []
         }
       },
       "target_info": {
@@ -836,116 +618,7 @@
             "interval_seconds": 5,
             "effect": "slide"
           },
-          "banners": [
-            {
-              "id": 1,
-              "title": "가을 신상품 기획전",
-              "description": "새로 들어온 가을 상품을 만나 보세요.",
-              "button_text": "자세히 보기",
-              "image_alt": "가을 신상품 기획전",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            },
-            {
-              "id": 2,
-              "title": "주말 한정 할인",
-              "description": "이번 주말에만 만나는 특가 상품.",
-              "button_text": "",
-              "image_alt": "주말 한정 할인",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            }
-          ]
+          "banners": []
         }
       },
       "heroSectionProduct": {
@@ -961,116 +634,7 @@
             "interval_seconds": 5,
             "effect": "slide"
           },
-          "banners": [
-            {
-              "id": 1,
-              "title": "가을 신상품 기획전",
-              "description": "새로 들어온 가을 상품을 만나 보세요.",
-              "button_text": "자세히 보기",
-              "image_alt": "가을 신상품 기획전",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            },
-            {
-              "id": 2,
-              "title": "주말 한정 할인",
-              "description": "이번 주말에만 만나는 특가 상품.",
-              "button_text": "",
-              "image_alt": "주말 한정 할인",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            }
-          ]
+          "banners": []
         }
       },
       "heroSectionCategory": {
@@ -1086,116 +650,7 @@
             "interval_seconds": 5,
             "effect": "slide"
           },
-          "banners": [
-            {
-              "id": 1,
-              "title": "가을 신상품 기획전",
-              "description": "새로 들어온 가을 상품을 만나 보세요.",
-              "button_text": "자세히 보기",
-              "image_alt": "가을 신상품 기획전",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            },
-            {
-              "id": 2,
-              "title": "주말 한정 할인",
-              "description": "이번 주말에만 만나는 특가 상품.",
-              "button_text": "",
-              "image_alt": "주말 한정 할인",
-              "title_visible": true,
-              "title_color": "#FFFFFF",
-              "title_align": "left",
-              "description_visible": true,
-              "description_color": "#E5E7EB",
-              "description_align": "left",
-              "link_url": "/shop",
-              "link_new_window": false,
-              "images": {
-                "pc": {
-                  "id": 10,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000010",
-                  "device": "pc",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
-                  "original_filename": "banner-pc-10.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 1920,
-                  "height": 640,
-                  "order": 0,
-                  "is_image": true
-                },
-                "mobile": {
-                  "id": 11,
-                  "hash": "a000000000000000000000000000000000000000000000000000000000000011",
-                  "device": "mobile",
-                  "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
-                  "original_filename": "banner-mobile-11.jpg",
-                  "mime_type": "image/jpeg",
-                  "size": 412000,
-                  "size_formatted": "402.34 KB",
-                  "width": 750,
-                  "height": 1000,
-                  "order": 0,
-                  "is_image": true
-                }
-              },
-              "presentation": {
-                "pc_x": 50,
-                "pc_y": 50,
-                "mobile_x": 50,
-                "mobile_y": 50,
-                "overlay": "none"
-              }
-            }
-          ]
+          "banners": []
         }
       },
       "form_target_info": {
@@ -1357,6 +812,836 @@
                 "reorderLoading": false,
                 "reorderSaving": false,
                 "reorderError": null
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "사용자 화면의 히어로 자리(home_hero) — 기본 표본은 배너 0건이라 실제 화면처럼 비어 보인다. 「히어로 배너 있음」을 고를 때만 표본 배너를 그린다. 「없음」을 앞에 둬 다른 확장의 상태가 없는 화면에서도 처음 상태가 비어 있게 한다.",
+        "scope": {
+          "kind": "route",
+          "match": "/"
+        },
+        "items": [
+          {
+            "id": "hero_banners_none",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_none",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionHome": {
+                  "data": {
+                    "position": "home_hero",
+                    "target": null,
+                    "target_key": null,
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hero_banners_shown",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_shown",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionHome": {
+                  "data": {
+                    "position": "home_hero",
+                    "target": null,
+                    "target_key": null,
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": [
+                      {
+                        "id": 1,
+                        "title": "가을 신상품 기획전",
+                        "description": "새로 들어온 가을 상품을 만나 보세요.",
+                        "button_text": "자세히 보기",
+                        "image_alt": "가을 신상품 기획전",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "title": "주말 한정 할인",
+                        "description": "이번 주말에만 만나는 특가 상품.",
+                        "button_text": "",
+                        "image_alt": "주말 한정 할인",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "사용자 화면의 히어로 자리(shop_hero) — 기본 표본은 배너 0건이라 실제 화면처럼 비어 보인다. 「히어로 배너 있음」을 고를 때만 표본 배너를 그린다. 「없음」을 앞에 둬 다른 확장의 상태가 없는 화면에서도 처음 상태가 비어 있게 한다.",
+        "scope": {
+          "kind": "route",
+          "match": "/*?/products"
+        },
+        "items": [
+          {
+            "id": "hero_banners_none",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_none",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionShop": {
+                  "data": {
+                    "position": "shop_hero",
+                    "target": null,
+                    "target_key": null,
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "fade"
+                    },
+                    "banners": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hero_banners_shown",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_shown",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionShop": {
+                  "data": {
+                    "position": "shop_hero",
+                    "target": null,
+                    "target_key": null,
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "fade"
+                    },
+                    "banners": [
+                      {
+                        "id": 1,
+                        "title": "가을 신상품 기획전",
+                        "description": "새로 들어온 가을 상품을 만나 보세요.",
+                        "button_text": "자세히 보기",
+                        "image_alt": "가을 신상품 기획전",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "title": "주말 한정 할인",
+                        "description": "이번 주말에만 만나는 특가 상품.",
+                        "button_text": "",
+                        "image_alt": "주말 한정 할인",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "사용자 화면의 히어로 자리(board_hero) — 기본 표본은 배너 0건이라 실제 화면처럼 비어 보인다. 「히어로 배너 있음」을 고를 때만 표본 배너를 그린다. 「없음」을 앞에 둬 다른 확장의 상태가 없는 화면에서도 처음 상태가 비어 있게 한다. 대상(target)은 편집기가 주소 자리에 채우는 값(`sample`)이다 — 조각은 응답의 대상이 지금 주소 값과 같을 때만 배너를 넘긴다.",
+        "scope": {
+          "kind": "route",
+          "match": "/board/:slug"
+        },
+        "items": [
+          {
+            "id": "hero_banners_none",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_none",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionBoard": {
+                  "data": {
+                    "position": "board_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hero_banners_shown",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_shown",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionBoard": {
+                  "data": {
+                    "position": "board_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": [
+                      {
+                        "id": 1,
+                        "title": "가을 신상품 기획전",
+                        "description": "새로 들어온 가을 상품을 만나 보세요.",
+                        "button_text": "자세히 보기",
+                        "image_alt": "가을 신상품 기획전",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "title": "주말 한정 할인",
+                        "description": "이번 주말에만 만나는 특가 상품.",
+                        "button_text": "",
+                        "image_alt": "주말 한정 할인",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "사용자 화면의 히어로 자리(category_hero) — 기본 표본은 배너 0건이라 실제 화면처럼 비어 보인다. 「히어로 배너 있음」을 고를 때만 표본 배너를 그린다. 「없음」을 앞에 둬 다른 확장의 상태가 없는 화면에서도 처음 상태가 비어 있게 한다. 대상(target)은 편집기가 주소 자리에 채우는 값(`sample`)이다 — 조각은 응답의 대상이 지금 주소 값과 같을 때만 배너를 넘긴다.",
+        "scope": {
+          "kind": "route",
+          "match": "/*?/category/:slug"
+        },
+        "items": [
+          {
+            "id": "hero_banners_none",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_none",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionCategory": {
+                  "data": {
+                    "position": "category_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hero_banners_shown",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_shown",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionCategory": {
+                  "data": {
+                    "position": "category_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": [
+                      {
+                        "id": 1,
+                        "title": "가을 신상품 기획전",
+                        "description": "새로 들어온 가을 상품을 만나 보세요.",
+                        "button_text": "자세히 보기",
+                        "image_alt": "가을 신상품 기획전",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "title": "주말 한정 할인",
+                        "description": "이번 주말에만 만나는 특가 상품.",
+                        "button_text": "",
+                        "image_alt": "주말 한정 할인",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "comment": "사용자 화면의 히어로 자리(product_hero) — 기본 표본은 배너 0건이라 실제 화면처럼 비어 보인다. 「히어로 배너 있음」을 고를 때만 표본 배너를 그린다. 「없음」을 앞에 둬 다른 확장의 상태가 없는 화면에서도 처음 상태가 비어 있게 한다. 대상(target)은 편집기가 주소 자리에 채우는 값(`sample`)이다 — 조각은 응답의 대상이 지금 주소 값과 같을 때만 배너를 넘긴다.",
+        "scope": {
+          "kind": "route",
+          "match": "/*?/products/:product_code"
+        },
+        "items": [
+          {
+            "id": "hero_banners_none",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_none",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionProduct": {
+                  "data": {
+                    "position": "product_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": []
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "hero_banners_shown",
+            "label": "$t:sirsoft-hero_section.editor.state.hero_banners_shown",
+            "sampleDataOverrides": {
+              "byDataSourceId": {
+                "heroSectionProduct": {
+                  "data": {
+                    "position": "product_hero",
+                    "target": "sample",
+                    "target_key": "2",
+                    "abilities": {
+                      "can_update": false
+                    },
+                    "settings": {
+                      "autoplay": true,
+                      "interval_seconds": 5,
+                      "effect": "slide"
+                    },
+                    "banners": [
+                      {
+                        "id": 1,
+                        "title": "가을 신상품 기획전",
+                        "description": "새로 들어온 가을 상품을 만나 보세요.",
+                        "button_text": "자세히 보기",
+                        "image_alt": "가을 신상품 기획전",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      },
+                      {
+                        "id": 2,
+                        "title": "주말 한정 할인",
+                        "description": "이번 주말에만 만나는 특가 상품.",
+                        "button_text": "",
+                        "image_alt": "주말 한정 할인",
+                        "title_visible": true,
+                        "title_color": "#FFFFFF",
+                        "title_align": "left",
+                        "description_visible": true,
+                        "description_color": "#E5E7EB",
+                        "description_align": "left",
+                        "link_url": "/shop",
+                        "link_new_window": false,
+                        "images": {
+                          "pc": {
+                            "id": 10,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000010",
+                            "device": "pc",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%201920%20640'%3E%3Crect%20width='1920'%20height='640'%20fill='%231e3a8a'/%3E%3C/svg%3E",
+                            "original_filename": "banner-pc-10.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 1920,
+                            "height": 640,
+                            "order": 0,
+                            "is_image": true
+                          },
+                          "mobile": {
+                            "id": 11,
+                            "hash": "a000000000000000000000000000000000000000000000000000000000000011",
+                            "device": "mobile",
+                            "url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "download_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20750%201000'%3E%3Crect%20width='750'%20height='1000'%20fill='%231e40af'/%3E%3C/svg%3E",
+                            "original_filename": "banner-mobile-11.jpg",
+                            "mime_type": "image/jpeg",
+                            "size": 412000,
+                            "size_formatted": "402.34 KB",
+                            "width": 750,
+                            "height": 1000,
+                            "order": 0,
+                            "is_image": true
+                          }
+                        },
+                        "presentation": {
+                          "pc_x": 50,
+                          "pc_y": 50,
+                          "mobile_x": 50,
+                          "mobile_y": 50,
+                          "overlay": "none"
+                        }
+                      }
+                    ]
+                  }
+                }
               }
             }
           }

@@ -8,6 +8,7 @@ use App\Extension\Settings\SettingsSyncSummary;
 use App\Extension\Support\LifecycleWarnings;
 use App\Services\Extension\CascadeInstallOrchestrator;
 use App\Services\Extension\ExtensionFileSyncService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -151,7 +152,7 @@ class ResetExtensionFilesFromBundledCommand extends Command
 
         foreach ($result['items'] as $row) {
             if ($row['status'] === 'version_differs') {
-                $this->line(__('extensions.commands.sync_files.update_hint', ['command' => "php artisan {$row['type']}:update {$row['identifier']}"]));
+                $this->line(__('extensions.commands.sync_files.update_hint', ['command' => PhpBinaryResolver::artisanCommand("{$row['type']}:update {$row['identifier']}")]));
             }
             if (isset($row['error'])) {
                 $this->error("  {$row['identifier']}: {$row['error']}");

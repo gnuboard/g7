@@ -52,9 +52,9 @@ describe('정렬 줄 공용 조각', () => {
 
   // @scenario case=c02
   // @effects sort_bar_partial_is_shared
-  it('정렬은 보던 화면 주소에 남아 다른 조건을 지키며 1쪽으로 이동하고 정렬 값 다섯 개가 그대로다', () => {
+  it('정렬은 보던 화면 주소에 남아 다른 조건을 지키며 1쪽으로 이동하고 정렬 값 다섯 개가 그대로다(맨 앞 「기본순」 default 는 shop-sort-default.test.ts)', () => {
     const select = collect(sortBar, (n) => n.name === 'Select' && n.props?.name === 'sort')[0];
-    expect(select.props.value).toBe("{{query.sort ?? 'latest'}}");
+    expect(select.props.value).toBe("{{query.sort ?? 'default'}}");
     const text = JSON.stringify(select);
     for (const value of ['latest', 'sales', 'reviews', 'price_asc', 'price_desc']) {
       expect(text).toContain(`"value":"${value}"`);

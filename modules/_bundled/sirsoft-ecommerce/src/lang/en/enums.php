@@ -12,6 +12,9 @@ return [
         'signup' => 'Signup',
         'first_purchase' => 'First purchase',
         'birthday' => 'Birthday',
+        'grade_periodic' => 'Grade periodic',
+        'grade_promotion' => 'Grade promotion',
+        'auto_apply' => 'Auto apply',
     ],
     'coupon_first_purchase_trigger' => [
         'payment_complete' => 'Payment complete',
@@ -32,6 +35,11 @@ return [
         'earn_cancel' => 'Earn Cancel',
         'refund_credit' => 'Refund Credit',
         'signup_earn' => 'Signup Bonus',
+        'personal_payment_earn' => 'Personal payment earn',
+        'personal_payment_use' => 'Personal payment use',
+        'personal_payment_use_restore' => 'Personal payment use restored',
+        'personal_payment_earn_cancel' => 'Personal payment earn reclaimed',
+        'grade_earn' => 'Grade Benefit',
     ],
 
     // Mileage earn trigger (matches MileageEarnTriggerEnum values)
@@ -65,6 +73,7 @@ return [
         'orders' => 'Orders',
         'customers' => 'Customers',
         'claims' => 'Claims',
+        'personal_payments' => 'Personal payments',
     ],
     'date_type' => [
         'created_at' => 'Created Date',
@@ -77,6 +86,36 @@ return [
     ],
 
     // Order Status (matches OrderStatusEnum values)
+    'grade_change_reason' => [
+        'promoted' => 'Promoted',
+        'demoted' => 'Demoted',
+        'manual' => 'Set by admin',
+        'approved' => 'Approved',
+        'approval_rejected' => 'Rejected',
+        'grade_deleted' => 'Moved by grade deletion',
+        'lock_expired' => 'Lock expired',
+        'initial' => 'Initial evaluation',
+    ],
+    'confirm_source' => [
+        'user' => 'Member',
+        'guest' => 'Guest',
+        'admin' => 'Admin',
+        'auto' => 'Auto confirmation',
+    ],
+    'discount_usage_kind' => [
+        'member_month_cap' => 'Monthly cap per member',
+        'timesale_quota' => 'Time sale limited quantity',
+        'timesale_per_user' => 'Time sale per-customer limit',
+    ],
+    'grade_restriction_mode' => [
+        'visible_locked' => 'Visible but locked',
+        'hidden' => 'Hidden',
+    ],
+    'time_sale_status' => [
+        'upcoming' => 'Upcoming',
+        'ongoing' => 'Ongoing',
+        'ended' => 'Ended',
+    ],
     'order_status' => [
         'pending_order' => 'Pending Order',
         'pending_payment' => 'Pending Payment',
@@ -189,8 +228,8 @@ return [
 
     // Coupon Discount Type (matches CouponDiscountType Enum values)
     'coupon_discount_type' => [
-        'fixed' => 'Fixed Amount',
-        'rate' => 'Percentage',
+        'fixed' => 'Fixed',
+        'rate' => 'Rate',
     ],
 
     // Coupon Issue Status (matches CouponIssueStatus Enum values)
@@ -203,7 +242,8 @@ return [
     'coupon_issue_method' => [
         'direct' => 'Direct Issue',
         'download' => 'Download',
-        'auto' => 'Automatic',
+        'auto' => 'Auto issue',
+        'auto_apply' => 'Auto apply',
     ],
 
     // Coupon Issue Condition (matches CouponIssueCondition Enum values)
@@ -212,6 +252,8 @@ return [
         'signup' => 'Sign Up',
         'first_purchase' => 'First Purchase',
         'birthday' => 'Birthday',
+        'grade_periodic' => 'Grade periodic',
+        'grade_promotion' => 'Grade promotion',
     ],
 
     // Coupon Target Scope (matches CouponTargetScope Enum values)
@@ -446,6 +488,8 @@ return [
     'review_status' => [
         'visible' => 'Visible',
         'hidden' => 'Hidden',
+        'pending' => 'Pending Approval',
+        'rejected' => 'Rejected',
     ],
 
     // Review Reply Status
@@ -498,8 +542,60 @@ return [
         'expired' => 'Expired',
     ],
     'export_type' => [
+        'member_grades' => 'Member grade status',
         'orders' => 'Orders',
         'products' => 'Products',
         'mileage' => 'Mileage history',
+        'personal_payments' => 'Personal Payments',
+    ],
+    'related_fill_mode' => [
+        'manual_then_auto' => 'Picked first, then fill automatically',
+        'manual_only' => 'Picked products only',
+    ],
+    'exhibition_status' => [
+        'scheduled' => 'Scheduled',
+        'ongoing' => 'Ongoing',
+        'ended' => 'Ended',
+    ],
+    'exhibition_after_end' => [
+        'show_ended' => 'Keep with an "Ended" mark',
+        'hide' => 'Hide',
+    ],
+    'exhibition_section_type' => [
+        'content' => 'Content',
+        'image' => 'Image',
+        'products' => 'Product group',
+        'coupons' => 'Coupons',
+    ],
+    'personal_payment_status' => [
+        'pending' => 'Awaiting payment',
+        'waiting_deposit' => 'Awaiting deposit',
+        'paid' => 'Paid',
+        'partial_refunded' => 'Partially refunded',
+        'refunded' => 'Refunded',
+        'expired' => 'Expired',
+        'cancelled' => 'Cancelled',
+    ],
+    'personal_payment_transaction_status' => [
+        'in_progress' => 'In progress',
+        'waiting_deposit' => 'Awaiting deposit',
+        'paid' => 'Paid',
+        'failed' => 'Failed',
+        'cancelled' => 'Cancelled',
+        'expired' => 'Expired',
+    ],
+    'personal_payment_refund_status' => [
+        'pending' => 'Processing',
+        'completed' => 'Completed',
+        'failed' => 'Failed',
+    ],
+    'personal_payment_refund_method' => [
+        'pg' => 'PG cancellation',
+        'manual_transfer' => 'Bank transfer',
+        'mileage' => 'Mileage restore',
+    ],
+    'personal_payment_tax_type' => [
+        'taxable' => 'Taxable',
+        'tax_free' => 'Tax-free',
     ],
 ];

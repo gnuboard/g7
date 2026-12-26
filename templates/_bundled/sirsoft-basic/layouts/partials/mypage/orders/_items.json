@@ -216,7 +216,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{$localized(item.product_name)}}",
+                                                        "alt": "{{raw:$localized(item.product_name)}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -277,7 +277,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{$localized(item.product_name)}}",
+                                                        "alt": "{{raw:$localized(item.product_name)}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -332,7 +332,7 @@
                                                         "href": "{{_global.shopBase}}/products/{{item.product_snapshot?.product_code ?? item.product_id}}",
                                                         "className": "justify-start text-left text-base font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1 cursor-pointer"
                                                     },
-                                                    "text": "{{$localized(item.product_name)}}"
+                                                    "text": "{{raw:$localized(item.product_name)}}"
                                                 },
                                                 {
                                                     "comment": "비회원 갈래는 단추로 둔다 — 비회원 조회 토큰은 탭에 묶여 새 탭에 실리지 않는다",
@@ -360,16 +360,16 @@
                                                         "type": "button",
                                                         "className": "justify-start text-left text-base font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1 cursor-pointer"
                                                     },
-                                                    "text": "{{$localized(item.product_name)}}"
+                                                    "text": "{{raw:$localized(item.product_name)}}"
                                                 },
                                                 {
                                                     "type": "basic",
                                                     "name": "P",
                                                     "if": "{{item.option_snapshot?.option_name}}",
                                                     "props": {
-                                                        "className": "text-sm text-muted mt-1"
+                                                        "className": "wrap-anywhere text-sm text-muted mt-1"
                                                     },
-                                                    "text": "{{$localized(item.option_snapshot?.option_name)}}"
+                                                    "text": "{{raw:$localized(item.option_snapshot?.option_name)}}"
                                                 },
                                                 {
                                                     "comment": "품목 과세 종류 — 면세·영세만 표시하고 과세는 표시하지 않는다(주문 시점 확정값)",
@@ -398,9 +398,9 @@
                                                                 "item_var": "addOpt"
                                                             },
                                                             "props": {
-                                                                "className": "text-xs text-muted"
+                                                                "className": "text-xs text-muted wrap-anywhere"
                                                             },
-                                                            "text": "{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                                                            "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                                                         }
                                                     ]
                                                 },
@@ -447,6 +447,16 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "text": "{{item.option_status_label ?? ''}}"
+                                                                },
+                                                                {
+                                                                    "comment": "자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품",
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "if": "{{item.option_status === 'confirmed' && item.confirm_source === 'auto'}}",
+                                                                    "props": {
+                                                                        "data-testid": "order-item-auto-confirmed"
+                                                                    },
+                                                                    "text": "· $t:mypage.order_detail.auto_confirmed"
                                                                 }
                                                             ]
                                                         },
@@ -461,7 +471,7 @@
                                                                 "rel": "noopener noreferrer",
                                                                 "className": "text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all"
                                                             },
-                                                            "text": "{{item.carrier_name}} {{item.tracking_number ?? ''}}"
+                                                            "text": "{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -470,7 +480,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{item.carrier_name}} {{item.tracking_number ?? ''}}"
+                                                            "text": "{{raw:item.carrier_name}} {{item.tracking_number ?? ''}}"
                                                         }
                                                     ]
                                                 },
@@ -509,7 +519,9 @@
                                                                                     "option_name": "{{$localized(item.option_snapshot?.option_name) ?? ''}}",
                                                                                     "thumbnail_url": "{{item.thumbnail_url ?? ''}}",
                                                                                     "subtotal_earned_points_amount": "{{item.subtotal_earned_points_amount ?? 0}}",
-                                                                                    "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}"
+                                                                                    "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}",
+                                                                                    "remaining_earn_points_amount": "{{item.remaining_earn_points_amount ?? null}}",
+                                                                                    "remaining_earn_points_amount_formatted": "{{item.remaining_earn_points_amount_formatted ?? null}}"
                                                                                 }
                                                                             }
                                                                         },
@@ -614,6 +626,113 @@
                                                     ]
                                                 },
                                                 {
+                                                    "comment": "판매가 할인 내역 — 이 상품에 붙은 타임세일·기획전·등급 할인 줄. 처음 접힘, [할인 내역 N] 으로 편다. 규칙 이름은 주문 때 굳은 값이다",
+                                                    "id": "order_item_sale_discounts_{{item.id}}",
+                                                    "type": "basic",
+                                                    "name": "Div",
+                                                    "if": "{{(item.sale_discounts ?? []).length > 0}}",
+                                                    "props": {
+                                                        "className": "mt-1.5"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Button",
+                                                            "actions": [
+                                                                {
+                                                                    "comment": "이 상품의 할인 내역을 접었다 편다",
+                                                                    "type": "click",
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "saleDetailOpen": "{{({ ...(_local.saleDetailOpen ?? {}), [item.id]: !(_local.saleDetailOpen ?? {})[item.id] })}}"
+                                                                    }
+                                                                }
+                                                            ],
+                                                            "props": {
+                                                                "type": "button",
+                                                                "aria-expanded": "{{!!(_local.saleDetailOpen ?? {})[item.id]}}",
+                                                                "className": "inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 cursor-pointer"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "tag",
+                                                                        "size": "xs"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Span",
+                                                                    "text": "$t:mypage.order_detail.sale_discount_detail|count={{(item.sale_discounts ?? []).length}}|amount={{item.sale_discount_amount_formatted ?? ''}}"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Icon",
+                                                                    "props": {
+                                                                        "name": "{{(_local.saleDetailOpen ?? {})[item.id] ? 'chevron-up' : 'chevron-down'}}",
+                                                                        "size": "xs"
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Ul",
+                                                            "if": "{{!!(_local.saleDetailOpen ?? {})[item.id]}}",
+                                                            "props": {
+                                                                "className": "ml-4 mt-1 space-y-0.5"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "comment": "규칙 줄 금액은 주문 때 남긴 원본이라 줄을 나눈 뒤에도 원래 줄 전체 기준이다",
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "props": {
+                                                                        "className": "text-xs text-muted"
+                                                                    },
+                                                                    "text": "$t:mypage.order_detail.sale_discount_order_time_basis"
+                                                                },
+                                                                {
+                                                                    "type": "basic",
+                                                                    "name": "Li",
+                                                                    "iteration": {
+                                                                        "source": "{{item.sale_discounts ?? []}}",
+                                                                        "item_var": "saleLine"
+                                                                    },
+                                                                    "props": {
+                                                                        "className": "flex items-start gap-1.5 text-xs text-muted"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "type": "composite",
+                                                                            "name": "GradeEmblem",
+                                                                            "if": "{{!!saleLine.grade_badge}}",
+                                                                            "props": {
+                                                                                "name": "{{raw:saleLine.grade_badge?.name}}",
+                                                                                "color": "{{saleLine.grade_badge?.badge_color}}",
+                                                                                "iconSpec": "{{saleLine.grade_badge?.badge_icon_spec}}",
+                                                                                "size": "xs",
+                                                                                "className": "shrink-0"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "type": "basic",
+                                                                            "name": "Span",
+                                                                            "props": {
+                                                                                "className": "min-w-0 leading-5 wrap-anywhere"
+                                                                            },
+                                                                            "text": "{{saleLine.kind === 'grade' && saleLine.grade_label ? $t('mypage.order_detail.grade_discount_named', { grade: saleLine.grade_label }) : $t('mypage.order_detail.sale_kind_' + (saleLine.kind ?? 'grade'))}} · {{raw:saleLine.label || $localized(saleLine.rule_name) || '-'}}{{saleLine.kind !== 'grade' && saleLine.grade_label ? ' (' + $t('shop.sale.line_grade', { grade: saleLine.grade_label }) + ')' : ''}} -{{saleLine.amount_formatted ?? Number(saleLine.amount ?? 0).toLocaleString()}}"
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                {
                                                     "comment": "적용 프로모션 목록 (쿠폰/할인코드)",
                                                     "type": "basic",
                                                     "name": "Div",
@@ -623,12 +742,12 @@
                                                     },
                                                     "children": [
                                                         {
-                                                            "comment": "적용 쿠폰 목록",
+                                                            "comment": "적용 쿠폰 목록 — 금액은 이 줄이 받은 몫이다",
                                                             "type": "basic",
                                                             "name": "Div",
-                                                            "if": "{{(item.promotions_applied_snapshot?.coupons ?? []).length > 0}}",
+                                                            "if": "{{(item.applied_coupons ?? []).length > 0}}",
                                                             "iteration": {
-                                                                "source": "{{item.promotions_applied_snapshot?.coupons ?? []}}",
+                                                                "source": "{{item.applied_coupons ?? []}}",
                                                                 "item_var": "coupon"
                                                             },
                                                             "props": {
@@ -639,9 +758,8 @@
                                                                     "type": "basic",
                                                                     "name": "Icon",
                                                                     "props": {
-                                                                        "name": "ticket",
-                                                                        "className": "text-red-500 dark:text-red-400",
-                                                                        "size": "xs"
+                                                                        "name": "{{coupon.target_type === 'shipping_fee' ? 'truck' : (coupon.target_type === 'order_amount' ? 'receipt' : 'tag')}}",
+                                                                        "className": "{{coupon.target_type === 'shipping_fee' ? 'shrink-0 text-xs text-orange-600 dark:text-orange-400' : (coupon.target_type === 'order_amount' ? 'shrink-0 text-xs text-blue-600 dark:text-blue-400' : 'shrink-0 text-xs text-teal-600 dark:text-teal-400')}}"
                                                                     }
                                                                 },
                                                                 {
@@ -650,7 +768,7 @@
                                                                     "props": {
                                                                         "className": "text-xs text-red-600 dark:text-red-400"
                                                                     },
-                                                                    "text": "{{coupon.name ?? ''}} -{{coupon.total_discount_formatted ?? ''}}"
+                                                                    "text": "{{raw:coupon.name ?? ''}} -{{coupon.discount_amount_formatted ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -744,7 +862,7 @@
                                                             "props": {
                                                                 "className": "text-xs text-muted"
                                                             },
-                                                            "text": "{{(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}"
+                                                            "text": "{{raw:(order.data.shipping_policy_applied_snapshot?.items ?? []).find(sp => sp.product_option_id === item.product_option_id)?.policy?.policy_name ?? ''}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -896,6 +1014,16 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "text": "{{item.option_status_label ?? ''}}"
+                                                        },
+                                                        {
+                                                            "comment": "자동 구매확정 표시 — 기한이 지나 저절로 확정된 상품",
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "if": "{{item.option_status === 'confirmed' && item.confirm_source === 'auto'}}",
+                                                            "props": {
+                                                                "data-testid": "order-item-auto-confirmed"
+                                                            },
+                                                            "text": "· $t:mypage.order_detail.auto_confirmed"
                                                         }
                                                     ]
                                                 },
@@ -924,7 +1052,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{item.carrier_name}}"
+                                                            "text": "{{raw:item.carrier_name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -975,7 +1103,9 @@
                                                                             "option_name": "{{$localized(item.option_snapshot?.option_name) ?? ''}}",
                                                                             "thumbnail_url": "{{item.thumbnail_url ?? ''}}",
                                                                             "subtotal_earned_points_amount": "{{item.subtotal_earned_points_amount ?? 0}}",
-                                                                            "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}"
+                                                                            "subtotal_earned_points_amount_formatted": "{{item.subtotal_earned_points_amount_formatted ?? ''}}",
+                                                                            "remaining_earn_points_amount": "{{item.remaining_earn_points_amount ?? null}}",
+                                                                            "remaining_earn_points_amount_formatted": "{{item.remaining_earn_points_amount_formatted ?? null}}"
                                                                         }
                                                                     }
                                                                 },

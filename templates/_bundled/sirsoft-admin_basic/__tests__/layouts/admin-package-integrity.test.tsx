@@ -382,6 +382,34 @@ describe.each(MANUAL_INSTALL)('수동 설치 창 무결성 — $type', ({ type, 
   });
 
   /**
+   * 커버 축(마커 아님 — 평문): status unverifiable × reason verification_disabled·sodium_missing / blocked_by_policy true
+   * 확인을 설정으로 끈 서버(G7_SIGNATURE_BACKEND=none)는 「sodium 확장을 켜라」 대신 설정을 되돌리는 안내를 그린다 (7.2.3 실측 C2).
+   * @scenario case=manual_install_unsigned_blocked
+   * @effects blocked_hint_shown, no_continue_unsigned_button
+   */
+  it.each([
+    ['verification_disabled', true],
+    ['sodium_missing', false],
+  ])('검증 불가 차단의 사유가 %s 면 설정 안내와 sodium 안내 중 맞는 하나만 그린다', async (reason, disabled) => {
+    await render();
+    installFetch([{
+      status: 409,
+      body: {
+        success: false,
+        message: '차단',
+        errors: { package_unsigned: true, integrity: integrity({ status: 'unverifiable', reason, can_continue: false, blocked_by_policy: true }) },
+      },
+    }]);
+
+    fireEvent.click(findButton(install));
+
+    await settle(testUtils, (g) => !!g.packageIntegrity);
+    expect(screen.queryByText(T.blocked_hint_unverifiable_disabled) !== null).toBe(disabled);
+    expect(screen.queryByText(T.blocked_hint_unverifiable) !== null).toBe(!disabled);
+    expect(screen.queryByText(T.continue_unsigned)).not.toBeInTheDocument();
+  });
+
+  /**
    * 커버 축(마커 아님 — 평문): extension_type module·plugin·template / response 422_package_signature_invalid
    * @scenario case=manual_install_signature_invalid
    * @effects invalid_panel_shows_reason, no_continue_unsigned_button
@@ -819,6 +847,25 @@ describe('보안 탭 「확장 신뢰 키」 카드', () => {
     expect(screen.getByText(S.status_active)).toBeInTheDocument();
     expect(screen.queryByText(S.builtin_empty)).not.toBeInTheDocument();
   });
+
+  /**
+   * 7.2.3 — 경고는 확인 방식이 none 일 때만. 순수 PHP(compat) 는 정보 한 줄이고 sodium_available=false 여도 경고하지 않는다.
+   * @scenario case=trust_key_card_sodium_missing
+   * @effects trust_card_warns_sodium_missing
+   */
+  it.each([
+    ['compat', false, false, true, false],
+    ['compat', true, false, false, true],
+    ['none', false, true, false, false],
+    ['native', true, false, false, false],
+  ])('signature_backend=%s · sodium=%s 면 경고·정보 줄이 맞게 보인다', async (backend, sodium, warn, info, forced) => {
+    await render({ builtin: [], keys: [], block_unsigned: false, sodium_available: sodium, signature_backend: backend });
+
+    expect(screen.queryByText(S.sodium_missing) !== null).toBe(warn);
+    expect(screen.queryByText(S.compat_info) !== null).toBe(info);
+    // sodium 확장이 있는데 설정으로 순수 PHP 를 고른 서버 — 「확장이 없어」 문장 대신 설정을 알린다
+    expect(screen.queryByText(S.compat_forced_info) !== null).toBe(forced);
+  });
 });
 
 describe('확장 신뢰 키 추가·삭제 창', () => {
@@ -923,14 +970,14 @@ describe('코어 업데이트 탭 「릴리스 서명」', () => {
     testUtils?.cleanup();
   });
 
-  const render = async (signatureAvailable: boolean | null, globals: Record<string, any> = {}) => {
+  const render = async (signatureAvailable: boolean | null, globals: Record<string, any> = {}, info: Record<string, any> = {}) => {
     const tab = loadPartial('partials/admin_settings/_tab_update.json');
     testUtils = createLayoutTest(
       {
         version: '1.0.0',
         layout_name: 'integrity_test_core_update',
         initGlobal: { activeSettingsTab: 'update', settingsAbilities: { can_core_update: true }, ...globals },
-        initLocal: { coreUpdateInfo: { update_available: true, latest_version: '7.2.1', signature_available: signatureAvailable } },
+        initLocal: { coreUpdateInfo: { update_available: true, latest_version: '7.2.1', signature_available: signatureAvailable, ...info } },
         components: [tab],
       } as any,
       { componentRegistry: setupRegistry(), translations: { admin: adminKo }, locale: 'ko' },
@@ -955,6 +1002,39 @@ describe('코어 업데이트 탭 「릴리스 서명」', () => {
 
   /**
    * 커버 축(마커 아님 — 평문): signature_available null
+   * @scenario case=core_update_signature_badge
+   * @effects core_update_hides_signature_badge_when_unknown
+   */
+  /**
+   * 7.2.3 — 서명이 있어도 이 서버가 확인할 수 없으면 노란 「확인 불가」, 순수 PHP 로 확인하면 초록 배지 + 작은 글씨.
+   * 커버 축(마커 아님 — 평문): signature_backend native·compat·none
+   * @scenario case=core_update_signature_badge
+   * @effects core_update_shows_signature_available_badge
+   */
+  it.each([
+    ['native', true, false, T.backend_native],
+    ['compat', true, true, T.backend_compat],
+    ['none', false, false, T.backend_none],
+  ])('signature_backend=%s 면 배지·확인 방식 줄이 맞게 그려진다', async (backend, verifiable, compatNote, backendLabel) => {
+    await render(true, {}, { signature_verifiable: verifiable, signature_backend: backend });
+
+    expect(screen.queryByText(T.core_signature_available) !== null).toBe(verifiable);
+    expect(screen.queryByText(T.core_signature_unverifiable) !== null).toBe(!verifiable);
+    expect(screen.queryByText(T.core_signature_compat) !== null).toBe(compatNote);
+    expect(document.body.textContent).toContain(T.signature_backend_line.replace('{{backend}}', backendLabel));
+  });
+
+  /**
+   * @scenario case=core_update_signature_badge
+   * @effects core_update_shows_signature_available_badge
+   */
+  it('옛 서버 응답(확인 방식 없음)이면 확인 방식 줄을 그리지 않고 종전 배지만 그린다', async () => {
+    await render(true);
+    expect(screen.getByText(T.core_signature_available)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(T.signature_backend_line.split('{{')[0]);
+  });
+
+  /**
    * @scenario case=core_update_signature_badge
    * @effects core_update_hides_signature_badge_when_unknown
    */

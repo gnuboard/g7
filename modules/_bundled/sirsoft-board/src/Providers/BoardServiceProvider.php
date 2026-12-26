@@ -10,6 +10,7 @@ use App\Support\ContentMedia\ContentMediaRegistrar;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Console\Commands\AggregateBoardStatsCommand;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardPosts;
 use Modules\Sirsoft\Board\Console\Commands\PlaywrightSeedBoardReaction;
@@ -21,7 +22,12 @@ use Modules\Sirsoft\Board\Console\Commands\RecountBoardCountsCommand;
 use Modules\Sirsoft\Board\Contracts\BoardDirectory;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\AttachmentRepository;
+use Modules\Sirsoft\Board\Repositories\BoardCopyJobRepository;
+use Modules\Sirsoft\Board\Repositories\BoardGroupAccessRepository;
+use Modules\Sirsoft\Board\Repositories\BoardGroupRepository;
 use Modules\Sirsoft\Board\Repositories\BoardNewRepository;
 use Modules\Sirsoft\Board\Repositories\BoardPermissionRepository;
 use Modules\Sirsoft\Board\Repositories\BoardRepository;
@@ -29,6 +35,9 @@ use Modules\Sirsoft\Board\Repositories\BoardStatRepository;
 use Modules\Sirsoft\Board\Repositories\BoardTypeRepository;
 use Modules\Sirsoft\Board\Repositories\CommentRepository;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardCopyJobRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupAccessRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardGroupRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
@@ -36,6 +45,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardStatRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\CommentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostLinkRepositoryInterface;
+use Modules\Sirsoft\Board\Repositories\Contracts\PostRelocationRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostTemplateRepositoryInterface;
@@ -44,6 +54,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\UserNotificationSettingRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\PostLinkRepository;
+use Modules\Sirsoft\Board\Repositories\PostRelocationRepository;
 use Modules\Sirsoft\Board\Repositories\PostRepository;
 use Modules\Sirsoft\Board\Repositories\PostScrapRepository;
 use Modules\Sirsoft\Board\Repositories\PostTemplateRepository;
@@ -58,6 +69,7 @@ use Modules\Sirsoft\Board\Services\Bridge\BoardDirectoryService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaStore;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
@@ -95,6 +107,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         AttachmentService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
         BoardService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
         BoardContentMediaService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
+        PostRelocationService::class => AbstractModule::PRIVATE_ATTACHMENT_BINDING,
     ];
 
     /**
@@ -121,6 +134,9 @@ class BoardServiceProvider extends BaseModuleServiceProvider
      */
     protected array $repositories = [
         AttachmentRepositoryInterface::class => AttachmentRepository::class,
+        BoardCopyJobRepositoryInterface::class => BoardCopyJobRepository::class,
+        BoardGroupAccessRepositoryInterface::class => BoardGroupAccessRepository::class,
+        BoardGroupRepositoryInterface::class => BoardGroupRepository::class,
         BoardNewRepositoryInterface::class => BoardNewRepository::class,
         BoardPermissionRepositoryInterface::class => BoardPermissionRepository::class,
         BoardRepositoryInterface::class => BoardRepository::class,
@@ -128,6 +144,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         BoardTypeRepositoryInterface::class => BoardTypeRepository::class,
         CommentRepositoryInterface::class => CommentRepository::class,
         PostLinkRepositoryInterface::class => PostLinkRepository::class,
+        PostRelocationRepositoryInterface::class => PostRelocationRepository::class,
         PostRepositoryInterface::class => PostRepository::class,
         PostScrapRepositoryInterface::class => PostScrapRepository::class,
         PostTemplateRepositoryInterface::class => PostTemplateRepository::class,
@@ -166,6 +183,7 @@ class BoardServiceProvider extends BaseModuleServiceProvider
         // 게시판별 표시 이름 설정과 비회원 작성자 항목 설정을 요청 안에서 한 번만 읽는다(요청 단위).
         $this->app->scoped(BoardDisplayNames::class);
         $this->app->scoped(GuestAuthorFields::class);
+        $this->app->scoped(PostFields::class);
 
         // 다른 확장에 공개하는 조회 계약(module.json public_api) — 구현은 내부 저장소에 위임한다
         $this->app->bind(BoardDirectory::class, BoardDirectoryService::class);
@@ -179,6 +197,10 @@ class BoardServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // 관리자 그룹 라우트의 `{board_group}` 바인딩 — 권한 범위 메타(resource_route_key = board_group)와 같은 이름이라
+        // 권한 미들웨어가 그 그룹 행으로 범위를 판정한다(1.3.3)
+        Route::model('board_group', BoardGroup::class);
 
         // 요청 처리에 끼어드는 부수효과는 활성일 때만 건다
         if (! method_exists($this, 'isExtensionActive') || $this->isExtensionActive()) {

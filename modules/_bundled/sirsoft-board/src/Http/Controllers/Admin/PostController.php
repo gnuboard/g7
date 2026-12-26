@@ -7,13 +7,13 @@ use App\Http\Controllers\Api\Base\AdminBaseController;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Exceptions\BoardNotFoundException;
 use Modules\Sirsoft\Board\Exceptions\DeletedContentBlindException;
 use Modules\Sirsoft\Board\Exceptions\PostHasRepliesException;
 use Modules\Sirsoft\Board\Exceptions\PostNotFoundException;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkPostActionRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\PostFormDataRequest;
 use Modules\Sirsoft\Board\Http\Requests\Admin\PostFormMetaRequest;
@@ -27,12 +27,15 @@ use Modules\Sirsoft\Board\Http\Resources\PostCollection;
 use Modules\Sirsoft\Board\Http\Resources\PostResource;
 use Modules\Sirsoft\Board\Http\Resources\PostTemplateResource;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Rules\ParentPostValidationRule;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\PostTemplateService;
 use Modules\Sirsoft\Board\Services\ReactionService;
 use Modules\Sirsoft\Board\Services\ReportService;
+use Modules\Sirsoft\Board\Support\PostBodyHtml;
 use Modules\Sirsoft\Board\Support\PostModifyGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -120,6 +123,9 @@ class PostController extends AdminBaseController
             );
         } catch (BoardNotFoundException|PostNotFoundException $e) {
             throw $e;
+        } catch (AccessDeniedHttpException $e) {
+            // 게시판 조회 범위(본인만·역할) 밖 — 서버 오류가 아니라 권한 거부다
+            return $this->error('auth.scope_denied', 403);
         } catch (\Exception $e) {
             return $this->error('sirsoft-board::messages.posts.fetch_failed', 500, $e->getMessage());
         }
@@ -195,6 +201,12 @@ class PostController extends AdminBaseController
                 new PostResource($post)
             );
         } catch (ModelNotFoundException $e) {
+            // 다른 게시판으로 옮겨진 글이면 새 주소를 알려 준다 — 화면이 그 주소로 넘어간다
+            $moved = app(PostRelocationService::class)->resolveMovedLocation($slug, $id, PostRelocationService::CONTEXT_ADMIN);
+            if ($moved !== null) {
+                return $this->error('sirsoft-board::messages.posts.error_404', 404, ['redirect_to' => $moved['url']]);
+            }
+
             throw new PostNotFoundException($id);
         } catch (AccessDeniedHttpException $e) {
             return $this->error('auth.scope_denied', 403);
@@ -532,7 +544,8 @@ class PostController extends AdminBaseController
 
                 $postResource = new PostResource($post);
                 $postData = $postResource->toArray($request);
-                $formLinks = $postResource->toFormArray($request)['links'] ?? [];
+                $formArray = $postResource->toFormArray($request);
+                $formLinks = $formArray['links'] ?? [];
 
                 // form에 필요한 필드만 추출 (API 전송용)
                 $formData = [
@@ -546,6 +559,8 @@ class PostController extends AdminBaseController
                     'parent_id' => $postData['parent_id'] ?? null,
                     // 링크 — 수정 본문이 id 를 실어 되돌려 보내 같은 링크의 클릭 수를 지킨다(S16)
                     'links' => $formLinks,
+                    // 글 추가 항목의 저장값 (항목 키 => 원값)
+                    'post_field_values' => $formArray['post_field_values'],
                 ];
             }
             // 답변글 모드: parent_id가 있으면 기본값 설정
@@ -557,6 +572,11 @@ class PostController extends AdminBaseController
 
                 $parentId = (int) $request->get('parent_id');
                 $parentPost = $this->postService->getPost($slug, $parentId);
+
+                // 저장 검증(ParentPostValidationRule)과 같은 판정으로 폼 진입을 막는다 — 블라인드·삭제·비밀 조상·공지·깊이(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
+                }
 
                 // 답변글 기본값 설정 — 기본 양식을 본문에 미리 깐다
                 $default = app(PostTemplateService::class)->defaultContentFor($board);
@@ -595,6 +615,11 @@ class PostController extends AdminBaseController
                     ->map(fn ($template) => (new PostTemplateResource($template))->toUserArray())
                     ->values()
                     ->all();
+
+            // HTML 사용 권한(관리자 화면은 posts.use-html 또는 admin.manage)이 없으면 글자 모드로 내린다(D5·D6·S10)
+            if (! $this->canUseHtml($slug, true)) {
+                $formData = PostBodyHtml::downgradeFormData($formData);
+            }
 
             return $this->success('sirsoft-board::messages.posts.form_data_retrieved', $formData);
         } catch (ModelNotFoundException $e) {
@@ -642,6 +667,9 @@ class PostController extends AdminBaseController
                 ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_file_size')
                 ?? 10;
 
+            // 글 추가 항목의 입력 계약 — 항목이 없으면 빈 배열이라 폼이 칸을 그리지 않는다
+            $boardData['post_fields'] = app(PostFields::class)->formSchema($board);
+
             $metaData = [
                 'board' => $boardData,
                 // 편집기 본문 미디어 업로드 계약 — 관리자 업로드 권한이 있고 받는 종류가 있을 때만.
@@ -680,12 +708,14 @@ class PostController extends AdminBaseController
                 $parentId = (int) $request->get('parent_id');
                 $parentPost = $this->postService->getPost($slug, $parentId);
 
-                // 블라인드 또는 삭제된 게시글에는 답글 작성 불가
-                if ($parentPost->status === PostStatus::Blinded) {
-                    return $this->error('sirsoft-board::validation.post.parent_id.blinded', 403);
+                // 답글 기능이 꺼진 게시판은 폼 데이터와 같이 막는다
+                if (! $board->use_reply) {
+                    return $this->error('sirsoft-board::validation.post.reply_not_allowed', 404);
                 }
-                if ($parentPost->status === PostStatus::Deleted) {
-                    return $this->error('sirsoft-board::validation.post.parent_id.deleted', 403);
+
+                // 저장 검증(ParentPostValidationRule)과 같은 판정 — 블라인드·삭제·비밀 조상·공지·깊이(결함 ④)
+                if ($reason = ParentPostValidationRule::replyBlockReason($board, $parentPost)) {
+                    return $this->error($reason, 403);
                 }
 
                 $parentPostResource = new PostResource($parentPost);

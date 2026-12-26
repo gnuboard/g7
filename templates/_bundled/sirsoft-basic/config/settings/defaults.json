@@ -87,6 +87,24 @@
                     "children": []
                 },
                 {
+                    "id": "exhibitions",
+                    "kind": "exhibitions",
+                    "label": {},
+                    "is_active": true,
+                    "visibility": "all",
+                    "roles": [],
+                    "children": []
+                },
+                {
+                    "id": "time_sales",
+                    "kind": "time_sales",
+                    "label": {},
+                    "is_active": true,
+                    "visibility": "all",
+                    "roles": [],
+                    "children": []
+                },
+                {
                     "id": "boards",
                     "kind": "boards",
                     "label": {},
@@ -247,6 +265,14 @@
                     "coupons": {
                         "label": "$t:settings.header.menu.auto.coupons.label",
                         "hint": "$t:settings.header.menu.auto.coupons.hint"
+                    },
+                    "exhibitions": {
+                        "label": "$t:settings.header.menu.auto.exhibitions.label",
+                        "hint": "$t:settings.header.menu.auto.exhibitions.hint"
+                    },
+                    "time_sales": {
+                        "label": "$t:settings.header.menu.auto.time_sales.label",
+                        "hint": "$t:settings.header.menu.auto.time_sales.hint"
                     },
                     "boards": {
                         "label": "$t:settings.header.menu.auto.boards.label",

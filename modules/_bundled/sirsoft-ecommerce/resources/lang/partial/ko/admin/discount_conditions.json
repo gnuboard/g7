@@ -1,0 +1,58 @@
+{
+    "section": {
+        "target": "할인 대상",
+        "time": "할인 시기",
+        "order": "주문 조건"
+    },
+    "hint": {
+        "target": "대상을 하나도 고르지 않으면 전체 상품입니다. 여러 종류를 고르면 하나라도 맞는 상품이 대상이고, 제외에 든 상품은 빠집니다. 하위 분류도 함께 적용됩니다.",
+        "time_window": "사이트 시간대 기준입니다. 끝이 시작보다 이르면 자정을 넘는 구간입니다.",
+        "monthly_days": "1~31 사이 날짜를 쉼표로 적습니다. 그 달에 없는 날은 건너뜁니다.",
+        "order": "최소 금액·수량·결제수단·배송 국가 조건이 있으면 상품 목록·상세 가격에는 반영되지 않고 장바구니·주문서에서만 적용됩니다."
+    },
+    "field": {
+        "target_categories": "대상 분류",
+        "target_brands": "대상 브랜드",
+        "target_labels": "대상 라벨",
+        "exclude_categories": "제외 분류",
+        "exclude_brands": "제외 브랜드",
+        "exclude_already_discounted": "이미 할인 중인 상품 제외(정가보다 싸게 파는 상품)",
+        "period": "적용 기간",
+        "time_window": "하루 중 시간대",
+        "recurrence": "반복",
+        "monthly_days": "매월 날짜",
+        "birthday_month": "생일이 있는 달의 회원만",
+        "min_amount": "최소 주문 금액(대상 상품 합계)",
+        "min_quantity": "최소 수량(대상 상품 합계)",
+        "max_discount_per_order": "주문 1건 최대 할인액",
+        "max_discount_per_member_month": "회원별 월 최대 할인액",
+        "payment_methods": "결제수단",
+        "shipping_countries": "배송 국가",
+        "devices": "기기"
+    },
+    "placeholder": {
+        "all": "전체",
+        "none": "없음",
+        "any": "제한 없음",
+        "unlimited": "한도 없음"
+    },
+    "recurrence": {
+        "none": "반복 없음",
+        "monthly_days": "매월 지정한 날",
+        "weekdays": "매주 지정한 요일"
+    },
+    "weekday": {
+        "1": "월",
+        "2": "화",
+        "3": "수",
+        "4": "목",
+        "5": "금",
+        "6": "토",
+        "7": "일"
+    },
+    "device": {
+        "desktop": "PC",
+        "mobile": "모바일",
+        "tablet": "태블릿"
+    }
+}

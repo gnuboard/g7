@@ -548,6 +548,34 @@ class MileageTransactionControllerTest extends ModuleTestCase
     }
 
     /**
+     * 이미 지난 날짜를 만료일로 정한 수동 지급은 422 다 — 받으면 「지급 완료」로 끝나는데 회원은 쓸 수 없다. 오늘은 받는다.
+     *
+     * @scenario surface=mileage_expiry_input
+     *
+     * @effects mileage_admin_earn_rejects_past_expiry
+     *
+     * @return void 반환값 없음
+     */
+    public function test_store_admin_earn_rejects_past_expiry(): void
+    {
+        config(['app.default_user_timezone' => 'Asia/Seoul']);
+        $payload = [
+            'user_id' => $this->memberUser->uuid, 'action' => 'earn', 'amount' => 100, 'currency' => 'KRW', 'use_default_expiry' => false,
+        ];
+        $today = now('Asia/Seoul');
+
+        $this->actingAs($this->adminUser)
+            ->postJson($this->apiBase, [...$payload, 'expires_at' => $today->copy()->subDay()->toDateString()], ['Accept-Language' => 'ko'])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.general.0', __('sirsoft-ecommerce::validation.mileage.expires_at_past', [], 'ko'));
+        $this->assertSame(0, MileageTransaction::where('user_id', $this->memberUser->id)->count());
+
+        $this->actingAs($this->adminUser)
+            ->postJson($this->apiBase, [...$payload, 'expires_at' => $today->toDateString()])
+            ->assertCreated();
+    }
+
+    /**
      * 음수 오프셋 사이트(America/New_York)에서도 사이트 기준 그날 끝이다 — EST 23:59:59 = UTC 다음 날 04:59:59.
      *
      * @scenario surface=mileage_expiry_input_negative_offset

@@ -1,0 +1,17 @@
+feature: 게시판 관리 화면 — 체크박스 간격·들여쓰기·세로 맞춤
+
+description: |
+  설정 줄이 다른 줄 안에 들어가 간격과 구분선을 잃거나, 하위 선택지가 상위 이름과 같은 줄에 서거나, 체크박스와 글자의 높이가 어긋나지 않는다.
+
+axes:
+  case: [settings_row_nesting, centered_row_checkbox, ip_target_group, field_input_under_label, notice_icon]
+
+effects:
+  - settings_rows_are_direct_siblings
+  - centered_row_has_no_offset_checkbox
+  - sub_options_indented_under_label
+  - inputs_indented_under_label
+  - notice_icon_on_first_line
+
+test_files:
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/board-checkbox-spacing.test.ts

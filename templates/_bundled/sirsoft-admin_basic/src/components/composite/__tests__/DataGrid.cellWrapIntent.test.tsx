@@ -46,6 +46,17 @@ describe('DataGrid 칸 안의 줄바꿈 의도', () => {
     }
   });
 
+  // @scenario surface=desktop_header
+  // @effects header_breaks_only_between_words
+  it('머리글은 낱말 사이에서만 줄을 바꾼다 — 좁은 칸에서 「옵션」이 한 글자씩 꺾이지 않는다', () => {
+    const { container } = render(
+      <DataGrid columns={[{ field: 'option', header: '옵션' }, { field: 'hits', header: '조회' }]} data={[{ id: 1 }]} rowActions={[{ id: 'view', label: '보기' }]} />,
+    );
+    const heads = Array.from(container.querySelectorAll('thead th'));
+    expect(heads).toHaveLength(3);
+    for (const th of heads) expect(th.className.split(/\s+/)).toContain('break-keep');
+  });
+
   // @scenario surface=desktop_cell
   // @effects wrap_classes_restore_white_space
   it('semantic.css components 층이 칸 안 줄바꿈 클래스 요소의 white-space 를 normal 로 되돌린다', () => {

@@ -15,12 +15,6 @@
  *  ⑥ 환불 계좌는 편집할 수 있고, 왜 빈 칸으로 열리는지 화면이 말한다 (2026-09-01 확정)
  *
  * 축 요약(마커 아님 — 평문): claim_type=exchange, charge_method=pay_on_request, refund_branch=none
- * @effects claim_edit_locks_items_and_quantity,
- *   claim_edit_hides_charge_axes_and_shows_the_recorded_method,
- *   claim_edit_replaces_submit_with_save,
- *   claim_edit_charge_delta_notice_only_when_nonzero,
- *   claim_edit_rejection_stays_on_screen,
- *   claim_edit_refund_account_is_editable_and_explained
  *
  * @vitest-environment jsdom
  */
@@ -253,6 +247,28 @@ describe('클레임 신청서 수정 모드 — 렌더', () => {
     // 값 자체는 남는다 — 무엇으로 청구되는지는 알아야 한다.
     expect(text).toContain('청구 방식');
     expect(text).toContain('신청 시 결제');
+  });
+
+  /**
+   * 접수 때 청구가 0원이라 고른 방식이 없는 신청서에서, 사유를 바꿔 청구가 새로 생기면 고를 칸이 서야 한다 —
+   * 서버는 청구 방식 없는 저장을 거절하므로 칸이 없으면 그 사유로는 고칠 방법이 없다.
+   *
+   * @scenario claim_type=exchange, screen=edit, entry=detail
+   *
+   * @effects claim_edit_asks_charge_method_when_a_new_charge_appears
+   */
+  it('고른 방식이 없는 신청서에 청구가 새로 생기면 청구 방식을 고르게 한다', async () => {
+    const snapshot = { claim_number: 'EX20260901-0001', claim_type: 'exchange', charge_method: null, charge_method_label: null };
+
+    const charged = await renderPartial('_apply_summary.json', editState({ claimEditSnapshot: snapshot, claimChargeMethod: '', claimEstimate: { total_charge_amount: 6000 } }));
+    expect(charged.container.querySelectorAll('input[name="claimChargeMethod"]')).toHaveLength(2);
+    // 결제 수단은 수정에서 고르지 않는다 — 차액 결제는 서버가 정한 기본 수단으로 열린다.
+    expect(charged.container.querySelectorAll('input[name="claimPaymentMethod"]')).toHaveLength(0);
+    charged.utils.cleanup();
+
+    const free = await renderPartial('_apply_summary.json', editState({ claimEditSnapshot: snapshot, claimChargeMethod: '', claimEstimate: { total_charge_amount: 0 } }));
+    active = free.utils;
+    expect(free.container.querySelectorAll('input[name="claimChargeMethod"]')).toHaveLength(0);
   });
 
   /**

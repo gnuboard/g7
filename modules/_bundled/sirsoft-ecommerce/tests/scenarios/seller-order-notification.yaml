@@ -1,0 +1,27 @@
+feature: 판매자 주문 알림
+
+description: |
+  상품(비면 대표 분류)의 판매자 이메일로, 판매자마다 자기 상품만 담은 주문 알림을 한 통씩 보낸다.
+
+axes:
+  case: [group, data, none, mail]
+
+effects:
+  - seller_address_resolved_product_first
+  - same_seller_grouped_once
+  - product_without_seller_skipped
+  - seller_hook_fires_once_per_seller
+  - seller_sees_only_own_items
+  - seller_mail_goes_to_address
+  - no_hook_without_seller_address
+  - seller_mail_shows_delivery_memo_label
+  - seller_mail_shows_additional_options
+  - one_mail_per_seller_with_own_items
+  - disabled_template_sends_nothing
+  - seller_mail_uses_site_default_locale   # 고객 화면 언어와 관계없이 사이트 기본 언어
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Notifications/SellerOrderNotificationTest.php
+
+notes: |
+  E2E: 화면이 없는 알림 발송이라 PHPUnit 이 잰다.

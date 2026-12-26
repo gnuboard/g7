@@ -9,8 +9,8 @@
         <!-- 창이 닫혀 본문이 내려갈 때(어느 갈래로 닫든) 한시 서명 URL 을 지운다 -->
         <set-state target="global" :claimImageViewer="null"/>
       </on>
-      <img data-if="{{!!_global.claimImageViewer?.url}}" src="{{_global.claimImageViewer?.url}}" alt="{{_global.claimImageViewer?.name ?? ''}}" class="w-full h-auto rounded-lg object-contain bg-gray-100 dark:bg-gray-900"/>
-      <p data-if="{{!!_global.claimImageViewer?.name}}" class="mt-2 text-xs text-muted text-center break-all">{{_global.claimImageViewer?.name}}</p>
+      <img data-if="{{!!_global.claimImageViewer?.url}}" src="{{_global.claimImageViewer?.url}}" alt="{{raw:_global.claimImageViewer?.name ?? ''}}" class="w-full h-auto rounded-lg object-contain bg-gray-100 dark:bg-gray-900"/>
+      <p data-if="{{!!_global.claimImageViewer?.name}}" class="mt-2 text-xs text-muted text-center break-all">{{raw:_global.claimImageViewer?.name}}</p>
     </div>
     <footer>
       <!-- 닫으면서 대상도 지운다 — 남기면 다음에 다른 사진으로 열었을 때 잠깐 앞 사진이 보인다. -->

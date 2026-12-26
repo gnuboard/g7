@@ -194,7 +194,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "alert-warning"
+                        "className": "alert-warning items-start"
                     },
                     "children": [
                         {

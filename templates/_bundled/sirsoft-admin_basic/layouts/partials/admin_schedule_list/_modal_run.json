@@ -223,7 +223,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "triangle-exclamation",
-                        "className": "text-amber-600 dark:text-amber-400 flex-shrink-0"
+                        "className": "text-amber-600 dark:text-amber-400 flex-shrink-0 self-start mt-[3px]"
                     }
                 },
                 {
@@ -401,7 +401,7 @@
                             "props": {
                                 "className": "mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg"
                             },
-                            "text": "{{_global.runResult?.output}}"
+                            "text": "{{raw:_global.runResult?.output}}"
                         }
                     ]
                 },
@@ -428,7 +428,7 @@
                             "props": {
                                 "className": "mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg"
                             },
-                            "text": "{{_global.runResult?.error_output}}"
+                            "text": "{{raw:_global.runResult?.error_output}}"
                         }
                     ]
                 }

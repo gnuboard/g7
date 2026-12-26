@@ -23,7 +23,9 @@ use App\Rules\ValidExtensionIdentifier;
 use App\Support\AtomicBootstrapCache;
 use App\Support\CacheSelfHeal;
 use App\Support\ConfigCacheHelper;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
+use App\Support\PhpBinaryResolver;
 use App\Support\PhpExtensionProbe;
 use Closure;
 use Composer\Autoload\ClassLoader;
@@ -2094,7 +2096,7 @@ PHP;
         }
 
         // Composer 실행 명령어 구성
-        $phpBinary = config('process.php_binary', 'php');
+        $phpBinary = PhpBinaryResolver::resolve();
         if (str_contains($composerBinary, ' ')) {
             // 공백 포함 = 전체 실행 명령어 (예: "/usr/local/php84/bin/php /home/user/g7/composer.phar")
             $commandArgs = array_merge(explode(' ', $composerBinary), ['install', '--no-interaction', '--optimize-autoloader']);
@@ -2399,7 +2401,7 @@ PHP;
                 if (File::isDirectory($extractDir)) {
                     File::deleteDirectory($extractDir);
                 }
-                File::ensureDirectoryExists($extractDir);
+                DiskSpaceGuard::ensureDirectory($extractDir);
 
                 $this->$extractMethod($archivePath, $extractDir);
 
@@ -2454,7 +2456,7 @@ PHP;
     /**
      * GitHub 태그 릴리스에서 확장 업데이트 패키지를 받아 검증하고 풀어 둡니다 (7.2.0).
      *
-     * 릴리스에 `{identifier}-{version}.zip` + `.sig.json` 짝이 있으면 그 자산을 받아 서명을 검증하고, 없으면 미서명 —
+     * 릴리스에 `{identifier}-{version}.zip` + 서명 파일(`{identifier}-{version}.sig.json`, 옛 이름 `….zip.sig.json`) 짝이 있으면 그 자산을 받아 서명을 검증하고, 없으면 미서명 —
      * 정책(운영자 확인·차단 스위치)이 허락할 때만 태그 zipball 을 받는다. 풀어 둔 뒤 manifest 식별자·버전을 서명과
      * 대조한다. 업데이트 백업·상태 변경보다 **먼저** 부른다 — 미서명 확인(409)이 아무것도 바꾸지 않은 채로 끝나게 한다.
      *
@@ -2506,6 +2508,8 @@ PHP;
                 ]), 0, $e);
             }
 
+            // 공간 검사(P6, 7.2.3) — 해제·백업 전. 필요량 = 해제 크기 + 지금 확장 폴더(백업 몫) + ZIP
+            app(DiskSpaceGuard::class)->assertForZip($acquired->zipPath, base_path($type.'s'.DIRECTORY_SEPARATOR.$identifier), $tempDir);
             $extractedDir = $this->extractFromZip($acquired->zipPath, $tempDir);
             File::delete($acquired->zipPath);
 
@@ -2525,7 +2529,7 @@ PHP;
     /**
      * 외부 ZIP 업데이트 소스를 검증하고 스테이징 전단계까지 준비합니다 (7.2.0 — `prepareZipSource` + 서명 검증).
      *
-     * 서명 파일은 `$options->signaturePath`, 없으면 ZIP 옆 `{zip}.sig.json` 을 자동으로 쓴다. 바이트 검증은 해제 전,
+     * 서명 파일은 `$options->signaturePath`, 없으면 ZIP 옆 `<ZIP 이름>.sig.json`, 없으면 `<.zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+) 을 자동으로 쓴다. 바이트 검증은 해제 전,
      * manifest 대조는 해제 뒤에 한다.
      *
      * @param  string  $type  확장 종류 (module|plugin|template)
@@ -2542,6 +2546,9 @@ PHP;
     {
         $acquirer = app(PackageAcquirer::class);
         $verification = $acquirer->verifyLocalZip($zipPath, PackageExpectation::forExtension($type, $identifier), $options);
+
+        // 공간 검사(P6, 7.2.3) — 해제·백업 전. 필요량 = 해제 크기 + 지금 확장 폴더(백업 몫) + ZIP
+        app(DiskSpaceGuard::class)->assertForZip($zipPath, base_path($type.'s'.DIRECTORY_SEPARATOR.$identifier), storage_path('app/temp'));
 
         $prepared = $this->prepareZipSource($zipPath, $identifier, $manifestName);
 
@@ -2589,7 +2596,7 @@ PHP;
         if (File::isDirectory($extractDir)) {
             File::deleteDirectory($extractDir);
         }
-        File::ensureDirectoryExists($extractDir);
+        DiskSpaceGuard::ensureDirectory($extractDir);
 
         $lastError = null;
         foreach ($strategies as $strategy) {
@@ -2601,13 +2608,20 @@ PHP;
 
                 return $this->resolveExtractedRoot($extractDir);
             } catch (\Throwable $e) {
+                // 공간 부족은 다른 해제 수단으로도 풀리지 않는다 — 그 사실 그대로 바로 알린다(F26, 7.2.3)
+                if (DiskSpaceGuard::isSpaceError($e)) {
+                    if (File::isDirectory($extractDir)) {
+                        File::deleteDirectory($extractDir);
+                    }
+                    throw app(DiskSpaceGuard::class)->wrapIfSpaceError($e, $extractDir);
+                }
                 $lastError = $e;
 
                 // 다음 전략 시도 전 extractDir 초기화
                 if (File::isDirectory($extractDir)) {
                     File::deleteDirectory($extractDir);
                 }
-                File::ensureDirectoryExists($extractDir);
+                DiskSpaceGuard::ensureDirectory($extractDir);
 
                 Log::warning("ZIP 추출 폴백: {$label} 실패", [
                     'zip' => $zipPath,

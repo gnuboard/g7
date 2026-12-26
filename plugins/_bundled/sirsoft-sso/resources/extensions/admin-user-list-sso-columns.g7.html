@@ -19,7 +19,7 @@
                 <field name="props">
                   <field name="className" value="sso:text-sm sso:text-gray-700 sso:dark:text-gray-300"/>
                 </field>
-                <field name="text" value="{{row.sso_department ?? '-'}}"/>
+                <field name="text" value="{{raw:row.sso_department ?? '-'}}"/>
               </item>
             </field>
           </item>
@@ -34,7 +34,7 @@
                 <field name="props">
                   <field name="className" value="sso:text-sm sso:text-gray-700 sso:dark:text-gray-300"/>
                 </field>
-                <field name="text" value="{{row.sso_title ?? '-'}}"/>
+                <field name="text" value="{{raw:row.sso_title ?? '-'}}"/>
               </item>
             </field>
           </item>

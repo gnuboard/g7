@@ -1028,4 +1028,99 @@ class ComponentHtmlMapperTranslationLeakTest extends TestCase
         $data = $this->invokePrivate($this->mapper, 'resolveAllProps', [['payload' => $json], [], $this->evaluator]);
         $this->assertSame($json, $data['payload']);
     }
+
+    /**
+     * 목록 데이터에 든 식은 계산하지 않는다. 레이아웃에 적힌 목록의 식은 한 번만 푼다.
+     *
+     * @scenario case=iterate_data_expression
+     *
+     * @effects seo_list_item_expression_kept_literal
+     *
+     * @return void 반환값 없음
+     */
+    public function test_list_item_expression_from_data_is_not_evaluated(): void
+    {
+        $context = ['secret' => '비밀', 'typed' => '{{secret}}', 'opts' => [['value' => 'v', 'label' => '{{secret}}'], ['value' => 'w', 'label' => '$t:leak.param|n={{secret}}']]];
+
+        $html = $this->render([['name' => 'LeakSelect', 'props' => ['options' => '{{opts}}']]], $context);
+        $this->assertStringContainsString('<option value="v">{{secret}}</option>', $html);
+        $this->assertStringContainsString('<option value="w">인자 번역 {{secret}}</option>', $html);
+
+        $html = $this->render([['name' => 'LeakSelect', 'props' => ['options' => [
+            ['value' => 'a', 'label' => '{{typed}}'],
+            ['value' => 'b', 'label' => '$t:leak.param|n={{secret}}'],
+        ]]]], $context);
+        $this->assertStringContainsString('<option value="a">{{secret}}</option>', $html);
+        $this->assertStringContainsString('<option value="b">인자 번역 비밀</option>', $html);
+    }
+
+    /**
+     * `raw:` 를 붙인 목록·객체 prop 도 봇 화면에 나오고 번역되지 않는다.
+     *
+     * @scenario case=raw_list_and_object
+     *
+     * @effects seo_raw_list_rendered_verbatim
+     *
+     * @return void 반환값 없음
+     */
+    public function test_raw_list_and_object_are_rendered_without_translation(): void
+    {
+        $context = ['a' => ['opts' => [['value' => 'v', 'label' => '$t:leak.item']], 'card' => ['title' => '$t:leak.item']]];
+
+        $this->assertStringContainsString(
+            '<option value="v">$t:leak.item</option>',
+            $this->render([['name' => 'LeakSelect', 'props' => ['options' => '{{raw:a?.opts ?? []}}']]], $context)
+        );
+
+        $this->withFields([], [['tag' => 'h3', 'content' => '{title}']]);
+        $this->assertStringContainsString(
+            '<h3>$t:leak.item</h3>',
+            $this->render([['name' => 'LeakCard', 'props' => ['card' => '{{raw:a.card}}']]], $context)
+        );
+    }
+
+    /**
+     * 반복 렌더는 목록을 미리 번역하지 않습니다 — 항목 자리의 `raw:` 는 원문을, 나머지 자리는 번역을 냅니다.
+     *
+     * 종전에는 목록 전체를 글자로 만들어 먼저 번역해, 항목에 `raw:` 를 붙여도 봇 화면에서만 번역 문구가 나갔습니다.
+     *
+     * @scenario case=iteration_raw_item
+     *
+     * @effects seo_iteration_item_raw_kept_verbatim
+     *
+     * @return void 반환값 없음
+     */
+    public function test_iteration_keeps_raw_items_and_translates_the_rest(): void
+    {
+        $context = ['posts' => ['data' => [['title' => '$t:leak.item', 'label' => '$t:leak.item']]]];
+        $node = fn (string $text) => [['name' => 'Span', 'text' => $text, 'iteration' => ['source' => '{{posts?.data ?? []}}', 'item_var' => 'post']]];
+
+        $this->assertStringContainsString('$t:leak.item', $this->render($node('{{raw:post.title}}'), $context));
+        $this->assertStringNotContainsString('$t:', $this->render($node('{{post.label}}'), $context));
+        $this->assertNotSame('', strip_tags($this->render($node('{{post.label}}'), $context)));
+    }
+
+    /**
+     * 글자와 섞인 `raw:` 값은 원문을, 옆에 적힌 번역 문구는 번역을 냅니다 — 글자 자리와 prop 자리 모두.
+     *
+     * 종전에는 `raw:` 가 섞이면 옆의 `$t:키` 까지 키 글자 그대로 나가, 봇 화면의 회원 글 목록 제목이 깨졌습니다.
+     *
+     * @scenario case=parity_raw_prefix_exempt
+     *
+     * @effects raw_prefix_results_stay_untranslated
+     *
+     * @return void 반환값 없음
+     */
+    public function test_raw_value_mixed_with_text_translates_only_the_outside(): void
+    {
+        $context = ['post' => ['title' => '$t:leak.content']];
+        $mixed = '{{raw:post.title}} $t:leak.content';
+
+        $this->withFields([['tag' => 'span', 'content' => '{tagline}']]);
+        $this->assertStringContainsString(
+            '<span>$t:leak.content 내용 번역</span>',
+            $this->render([['name' => 'LeakFields', 'props' => ['tagline' => $mixed]]], $context)
+        );
+        $this->assertStringContainsString('$t:leak.content 내용 번역', $this->render([['name' => 'Span', 'text' => $mixed]], $context));
+    }
 }

@@ -26,6 +26,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderCancelRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderExchangeRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderReturnRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\ClaimRequestPeriod;
 
 /**
  * 유저(회원·비회원) 클레임 신청 오케스트레이션 서비스 (S5)
@@ -47,6 +48,7 @@ class UserClaimService
      * @param  OrderExchangeService  $exchangeService  교환 서비스
      * @param  OrderReturnService  $returnService  반품 서비스
      * @param  OrderRefundRequestService  $refundRequestService  취소·환불 분기 서비스
+     * @param  OrderCancellationService  $cancellationService  취소 서비스 (결제 취소 본인인증 가드)
      * @param  ClaimPaymentService  $paymentService  추가결제 서비스
      * @param  ClaimAttachmentService  $attachmentService  첨부 서비스
      * @param  ClaimQuantityGuard  $claimQuantityGuard  수량 잠금 가드
@@ -62,6 +64,7 @@ class UserClaimService
         protected OrderExchangeService $exchangeService,
         protected OrderReturnService $returnService,
         protected OrderRefundRequestService $refundRequestService,
+        protected OrderCancellationService $cancellationService,
         protected ClaimPaymentService $paymentService,
         protected ClaimAttachmentService $attachmentService,
         protected ClaimQuantityGuard $claimQuantityGuard,
@@ -148,6 +151,8 @@ class UserClaimService
         $exchangeStatuses = $this->statusValues('claim.exchange_requestable_statuses', [OrderStatusEnum::DELIVERED->value, OrderStatusEnum::CONFIRMED->value]);
         $returnStatuses = $this->statusValues('claim.return_requestable_statuses', [OrderStatusEnum::DELIVERED->value, OrderStatusEnum::CONFIRMED->value]);
 
+        $periodDays = (int) $this->settingsService->getSetting('claim.request_period_days', 7);
+
         $options = [];
         $branches = [];
 
@@ -161,15 +166,17 @@ class UserClaimService
             $available = $this->claimQuantityGuard->availableQuantity($option);
             $branch = $this->refundRequestService->branchForStatus($option->option_status);
             $types = [];
+            $periodExpired = false;
 
             if ($available > 0) {
-                if (in_array($statusValue, $exchangeStatuses, true)) {
-                    $types[] = ClaimTypeEnum::EXCHANGE->value;
-                }
+                $periodTypes = array_keys(array_filter([
+                    ClaimTypeEnum::EXCHANGE->value => in_array($statusValue, $exchangeStatuses, true),
+                    ClaimTypeEnum::RETURN->value => in_array($statusValue, $returnStatuses, true),
+                ]));
 
-                if (in_array($statusValue, $returnStatuses, true)) {
-                    $types[] = ClaimTypeEnum::RETURN->value;
-                }
+                // 접수 때 거절하는 기한 판정과 같은 기준 — 여기서 열어 두면 사유까지 고른 뒤에야 거절된다
+                $periodExpired = $periodTypes !== [] && ClaimRequestPeriod::expired($option, $periodDays);
+                $types = $periodExpired ? [] : $periodTypes;
 
                 if ($branch !== null) {
                     $types[] = ClaimTypeEnum::REFUND->value;
@@ -182,6 +189,7 @@ class UserClaimService
                 'available_quantity' => $available,
                 'locked_quantity' => max(0, (int) $option->quantity - $available),
                 'claimable_types' => $types,
+                'request_period_expired' => $periodExpired,
                 'refund_branch' => $branch,
             ];
         }
@@ -511,6 +519,14 @@ class UserClaimService
 
         // 고객이 고른 환불 우선순위를 Enum 으로 확정해 넘긴다 — 도메인 서비스가 그 값으로 계산하고 신청서에 기록한다.
         $payload['refund_priority'] = $this->resolveRefundPriority($payload['refund_priority'] ?? null);
+
+        // 신청 화면(회원·비회원)과 관리자 [주문취소]가 모두 지나는 자리다 — 곧바로 취소·환불되는 분기면
+        // 「결제 취소」 본인인증 정책을 먼저 지킨다(미인증이면 428 예외, 신청서도 남지 않는다).
+        $branch = $payload['branch'] ?? $this->refundRequestService->resolveBranch($order, $payload['items'] ?? []);
+        if ($branch === OrderRefundRequestService::BRANCH_AUTO) {
+            $buyerRequest = ($payload['refund_source_type'] ?? null) !== RefundSourceTypeEnum::ADMIN;
+            $this->cancellationService->guardInstantCancel($order, $payload['items'] ?? [], $buyerRequest);
+        }
 
         $result = $this->refundRequestService->request($order, $payload);
 

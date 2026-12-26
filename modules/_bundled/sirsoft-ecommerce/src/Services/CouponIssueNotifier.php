@@ -19,6 +19,13 @@ use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 class CouponIssueNotifier
 {
     /**
+     * @param  CouponNotificationDefinitionService  $definitions  쿠폰별 발급 알림 종류 관리
+     */
+    public function __construct(
+        protected CouponNotificationDefinitionService $definitions,
+    ) {}
+
+    /**
      * 발급 건의 알림 훅을 발화합니다.
      *
      * @param  CouponIssue  $issue  발급 건
@@ -41,6 +48,7 @@ class CouponIssueNotifier
             return 0;
         }
 
+        $this->definitions->ensureHookRegistered($coupon);
         HookManager::doAction($coupon->notificationHook(), $user, $issue, $source->value);
 
         return 1;

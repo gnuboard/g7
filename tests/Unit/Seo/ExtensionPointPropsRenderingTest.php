@@ -170,6 +170,31 @@ class ExtensionPointPropsRenderingTest extends TestCase
     }
 
     /**
+     * UT-1c: 확장 자리가 `raw:` 로 넘긴 본문은 받는 쪽 식에 `raw:` 가 없어도 번역·계산하지 않습니다.
+     *
+     * @scenario ep_site=board_post, injection=extension_active, nesting=direct_child, host_gate=if_true, content_kind=html_mode
+     *
+     * @effects ep_props_resolved_into_context
+     *
+     * @return void 반환값 없음
+     */
+    public function test_raw_extension_point_prop_stays_untranslated_in_injected_component(): void
+    {
+        $content = '<p>$t:board.title|name={{6*7}}</p>';
+        $context = ['post' => ['data' => ['content' => $content]]];
+
+        $html = $this->render([
+            $this->applyExtensionPoint(
+                ['content' => "{{raw:post?.data?.content ?? ''}}", 'isHtml' => '{{true}}'],
+                $this->ckeditorInjection()
+            ),
+        ], $context);
+
+        $this->assertStringContainsString($content, $html);
+        $this->assertStringNotContainsString('42', $html);
+    }
+
+    /**
      * UT-1b: 페이지 본문이 SEO HTML 에 출력됩니다.
      *
      * @scenario ep_site=page, injection=extension_active, nesting=direct_child, host_gate=if_true, content_kind=html_mode
@@ -1067,7 +1092,7 @@ class ExtensionPointPropsRenderingTest extends TestCase
         $extension = json_decode(file_get_contents($extensionPath), true);
 
         // 게시글 본문 EP 는 id 가 없으므로 content 표현식으로 찾는다.
-        $host = $this->findExtensionPointByContentExpression($layout, "{{post?.data?.content ?? ''}}");
+        $host = $this->findExtensionPointByContentExpression($layout, "{{raw:post?.data?.content ?? ''}}");
         $this->assertIsArray($host, '게시글 본문 extension_point 노드를 찾지 못했습니다.');
 
         $node = $this->applyExtensionPoint(

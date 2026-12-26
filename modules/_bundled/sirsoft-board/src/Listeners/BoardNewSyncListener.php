@@ -47,12 +47,14 @@ class BoardNewSyncListener implements HookListenerInterface
         return [
             'sirsoft-board.post.after_create' => ['method' => 'recordPost', 'priority' => 10, 'sync' => true],
             'sirsoft-board.comment.after_create' => ['method' => 'recordComment', 'priority' => 10, 'sync' => true],
+            // 복사본은 새 글이 아니므로 after_copy 는 구독하지 않는다(원본 작성일을 그대로 쓴다)
+            'sirsoft-board.post.after_move' => ['method' => 'followMove', 'priority' => 10, 'sync' => true],
             'sirsoft-board.board.after_delete' => ['method' => 'forgetBoard', 'priority' => 10, 'sync' => true],
         ];
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function handle(...$args): void {}
 
@@ -94,6 +96,21 @@ class BoardNewSyncListener implements HookListenerInterface
             $comment->user_id !== null ? (int) $comment->user_id : null,
             $comment->created_at,
         );
+    }
+
+    /**
+     * 옮겨진 글과 그 댓글의 집계 행을 대상 게시판으로 맞춥니다.
+     *
+     * @param  Post  $post  옮겨진 원글
+     * @param  string  $sourceSlug  원 게시판 슬러그
+     * @param  string  $targetSlug  대상 게시판 슬러그
+     * @param  array<string, mixed>  $context  이동 문맥 (post_ids, comment_ids, target_board_id)
+     * @return void 반환값 없음
+     */
+    public function followMove(Post $post, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->boardNewRepository->updateBoardIdFor(Post::class, $context['post_ids'] ?? [], (int) $context['target_board_id']);
+        $this->boardNewRepository->updateBoardIdFor(Comment::class, $context['comment_ids'] ?? [], (int) $context['target_board_id']);
     }
 
     /**

@@ -6,8 +6,8 @@
          제목 칸은 최소 8rem 을 지키며 남는 폭을 쓰고, 그 폭도 안 나오면 버튼 묶음이 다음 줄 오른쪽 끝(ml-auto)으로 내린다 — 297px 에서 제목 칸이 54px 로 눌려 26줄로 접혔다(공개 #143). 보통 이름은 수정 전처럼 제목 옆 오른쪽에 둔다. -->
     <div class="flex flex-wrap justify-between items-start gap-3 mb-6">
       <div class="min-w-0 flex-1 basis-32">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white break-words">{{posts?.data?.board?.name ?? ''}}</h1>
-        <p data-if="{{posts?.data?.board?.description}}" class="text-gray-600 dark:text-gray-400 mt-1 break-words">{{posts?.data?.board?.description}}</p>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white break-words">{{raw:posts?.data?.board?.name ?? ''}}</h1>
+        <p data-if="{{posts?.data?.board?.description}}" class="text-gray-600 dark:text-gray-400 mt-1 break-words">{{raw:posts?.data?.board?.description}}</p>
       </div>
       <!-- 상단 액션 (관리자 진입 링크 + 글쓰기 버튼) -->
       <div class="flex items-center gap-2 shrink-0 whitespace-nowrap ml-auto">
@@ -44,20 +44,14 @@
       <!-- 검색 줄 (오른쪽 정렬) — 검색 대상 셀렉트 + 검색 바. 셀렉트는 담아만 두고(_local.boardSearchField) 제출 시 URL 의 search_field 로 옮긴다. URL 에 값이 있으면 그것이 초기값이라 뒤로가기·링크 공유에서 고른 대상이 그대로 살아난다 -->
       <div class="w-full flex gap-2">
         <responsive on="640-" class="w-auto ml-auto flex gap-2"/>
-        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
-          <options>
-            <option value="title_content">$t:board.search_fields.title_content</option>
-            <option value="title">$t:board.search_fields.title</option>
-            <option value="content">$t:board.search_fields.content</option>
-            <option value="author">$t:board.search_fields.author</option>
-          </options>
+        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}">
           <on type="change">
-            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다 -->
+            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키}) -->
             <set-state target="local" boardSearchField="{{$event.target.value}}"/>
           </on>
         </select>
         <!-- 최근 검색어 검색창(게시글 검색 범위 sirsoft-board.posts — 게시판·목록 유형을 가리지 않고 목록을 함께 쓴다). 주소의 search 는 보이기만 하고 기록하지 않는다 — 제출(Enter·목록 항목)할 때 검색창이 기록한다. 게시판이 꺼져 범위가 없으면 평범한 검색칸이다. 칸을 비우고 제출하면 검색어 조건이 풀린다(submitEmpty). -->
-        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{raw:query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
           <responsive on="640-" class="w-64"/>
           <on event="onSearch">
             <!-- 글 검색 — 다른 조건(분류·삭제글 보기)은 그대로 두고 검색어와 검색 대상만 갈아 끼운다. 결과가 줄어들면 보던 페이지 번호가 뜻을 잃으므로 반드시 1페이지로 되돌린다. -->
@@ -68,6 +62,8 @@
         </recent-search-combobox>
       </div>
     </div>
+    <!-- 관리 줄 (이동·복사) — 게시판 관리 권한자에게만 -->
+    <include src="../../index/_manage_bar.g7.html"/>
     <!-- 카드형 게시글 목록 -->
     <grid data-type="layout" :cols="1" :gap="4" class="grid-cols-1">
       <responsive on="tablet" :cols="2" :gap="4" class="grid-cols-2"/>
@@ -82,6 +78,15 @@
             </navigate>
           </on>
         </a>
+        <!-- 선택 칸 (관리 권한자, 원글만) — 카드 왼쪽 위 모서리 -->
+        <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="absolute top-2 left-2 z-30 flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-gray-800/90 border border-gray-300 dark:border-gray-600 cursor-pointer">
+          <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+            <on type="change">
+              <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+              <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+            </on>
+          </checkbox>
+        </label>
         <!-- 썸네일 이미지 영역 -->
         <div class="w-full h-48 bg-gray-100 dark:bg-gray-900 relative overflow-hidden">
           <!-- 썸네일 이미지 (블라인드/삭제 여부와 관계없이 있으면 표시) -->
@@ -98,7 +103,7 @@
             <icon name="lock" size="2x" class="text-white"/>
           </div>
           <!-- 이미지 위 오버레이 배지 (좌상단: 카테고리/공지, 우상단: N 신규) -->
-          <div data-if="{{post?.category || post?.is_notice || post?.is_new}}" class="absolute inset-x-0 top-0 flex items-start justify-between p-2 z-10">
+          <div data-if="{{post?.category || post?.is_notice || post?.is_new}}" class="absolute inset-x-0 top-0 flex items-start justify-between p-2 {{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply ? 'pl-12' : ''}} z-10">
             <!-- 좌상단: 카테고리 + 공지 -->
             <div class="flex items-center gap-1 flex-wrap">
               <!-- 공지사항 배지 -->
@@ -107,7 +112,7 @@
                 <span>$t:board.notice</span>
               </span>
               <!-- 카테고리 배지 -->
-              <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded-md text-sm font-medium bg-black/60 text-white backdrop-blur-sm">{{post?.category}}</span>
+              <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded-md text-sm font-medium bg-black/60 text-white backdrop-blur-sm">{{raw:post?.category}}</span>
             </div>
             <!-- 우상단: N 신규 배지 -->
             <span data-if="{{post?.is_new}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-bold bg-red-600 dark:bg-red-600 text-white flex-shrink-0">N</span>
@@ -130,8 +135,10 @@
             <!-- 삭제됨 배지 (제목 뒤) -->
             <span data-if="{{post?.deleted_at}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
           </div>
+          <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
+          <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="mt-1 text-xs text-muted truncate">{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
           <!-- 본문 요약 (비밀글 미열람/블라인드/삭제됨 제외) -->
-          <html-content data-type="composite" :ugcLinks="true" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
+          <html-content data-type="composite" :ugcLinks="true" data-if="{{post?.content_preview &amp;&amp; !(post?.is_secret &amp;&amp; !(post?.is_author || posts?.data?.abilities?.can_read_secret || posts?.data?.abilities?.can_manage))}}" content="{{raw:post?.content_preview ?? ''}}" :isHtml="false" class="text-sm mt-1.5 line-clamp-2 overflow-hidden !whitespace-normal {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}"/>
         </div>
         <!-- 구분선 -->
         <div class="border-t border-gray-200 dark:border-gray-700"/>
@@ -139,8 +146,8 @@
         <div class="px-5 py-3 bg-gray-50 dark:bg-gray-900/30">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2 min-w-0">
-              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-              <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"/>
+              <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+              <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-gray-700 dark:text-gray-300'}}"/>
               <span class="text-xs text-muted">·</span>
               <span class="text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-muted' : 'text-muted'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>
             </div>

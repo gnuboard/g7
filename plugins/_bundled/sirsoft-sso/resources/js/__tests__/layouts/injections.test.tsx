@@ -234,6 +234,6 @@ describe('SSO 주입 조각', () => {
     expect(s).toContain('sso_department');
     expect(s).toContain('sso_title');
     expect(s).not.toContain('defaultColumns');
-    expect(flatten(columns).some((n) => n?.text === "{{row.sso_department ?? '-'}}")).toBe(true);
+    expect(flatten(columns).some((n) => n?.text === "{{raw:row.sso_department ?? '-'}}")).toBe(true);
   });
 });

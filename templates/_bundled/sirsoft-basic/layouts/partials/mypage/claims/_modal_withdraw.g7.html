@@ -13,7 +13,7 @@ modals 배열에 등록된 모달의 _local 은 페이지 로컬이다($parent._
       </div>
       <!-- 거절 사유는 이 모달 안에 남긴다 — 승인 뒤에는 철회할 수 없어 서버가 409 로 거절하는데, 토스트로만 알리면 사라진 뒤 왜 막혔는지 화면에 남지 않는다(§6-3 P13 과 같은 채널 규약). -->
       <div data-if="{{!!_local.withdrawError}}" class="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0"/>
+        <icon name="circle-exclamation" class="text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
         <p class="text-sm text-red-700 dark:text-red-300 min-w-0">{{_local.withdrawError ?? ''}}</p>
       </div>
     </div>

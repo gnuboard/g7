@@ -305,7 +305,8 @@ class DashboardBadgeOrderCountTest extends ModuleTestCase
             if (! is_array($node)) {
                 return;
             }
-            if (isset($node['id']) && is_string($node['id']) && preg_match('/^today_(.+)_badge$/', $node['id'], $m)) {
+            // 「오늘 개인결제」 배지는 주문 목록이 아니라 개인결제 목록으로 간다 — 주문 배지 대조에서 뺀다.
+            if (isset($node['id']) && is_string($node['id']) && preg_match('/^today_(.+)_badge$/', $node['id'], $m) && $m[1] !== 'personal_payment') {
                 foreach ($node['actions'] ?? [] as $action) {
                     if (($action['handler'] ?? null) !== 'navigate') {
                         continue;

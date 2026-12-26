@@ -1,0 +1,130 @@
+feature: 관리자 게시물 이동·복사
+
+description: |
+  글을 잘못된 게시판에 쓰면 지우고 다시 써야 했다. 관리자 글 목록에서 글을 골라 다른 게시판으로 옮기거나 복사한다.
+
+  원글 하나와 답변글 전부가 한 묶음이고, 묶음마다 트랜잭션 하나다. 한 묶음이 실패하면 그 묶음만 되돌리고 사유로 알린다.
+  첨부와 본문 이미지의 저장 경로·주소에 게시판 슬러그가 들어 있고 게시판을 지우면 그 폴더를 통째로 지우므로, 이동은 파일을
+  실제로 옮기고 본문 속 주소까지 고친다. 복사는 파일까지 새로 만들고 반응·스크랩·조회수·신고를 0 에서 시작한다.
+
+  대상 게시판 설정과 맞지 않는 점은 사전 점검에서 알리고 그대로 처리한다. 비밀글을 쓰지 않는 게시판으로 가는 비밀글만은
+  내용이 새므로 건너뛴다.
+
+# axis 의미: 케이스 하나가 한 경로·한 판정을 잠근다. 이동과 복사, 글 종류, 권한은 처리가 실제로 갈리는 곳만 케이스로 적는다.
+axes:
+  case:
+    - move_bundle
+    - move_counters
+    - move_files
+    - move_then_delete_source_board
+    - bundle_failure
+    - move_missing_file
+    - disk_unavailable
+    - after_hook_throws
+    - moved_while_replying
+    - mismatched_field_file
+    - field_file_round_trip
+    - disabled_field_file
+    - copy_bundle
+    - copy_attachment_deleted
+    - copy_many_targets
+    - copy_guest_post
+    - copy_blinded_post
+    - skip_reasons
+    - secret_reply_in_bundle
+    - root_and_reply_selected
+    - deleted_post
+    - preflight
+    - settings_mismatch
+    - missing_category
+    - always_secret_target
+    - extra_fields
+    - permission
+    - target_list
+    - identity_policy
+    - invalid_input
+    - move_hooks
+    - copy_hooks
+    - commit_hook_throws
+    - activity_log
+    - no_notification
+    - search_surfaces
+    - post_address_variants
+    - many_posts
+    - reported_post
+    - purged_post
+    - screen_buttons
+    - screen_target_change
+    - screen_confirm
+    - screen_category_choice
+    - screen_result
+    - screen_board_change
+    - browser_move
+    - browser_late_preflight
+
+effects:
+  - relocate_move_tolerates_missing_file
+  - relocate_stops_when_disk_unavailable
+  - relocate_after_hook_failure_is_isolated
+  - no_orphan_when_moved_while_replying
+  - relocate_restores_detached_field_file
+  - relocate_copy_keeps_blind_state
+  - relocate_turns_posts_secret
+  - relocate_history_removed_with_post
+  # 이동
+  - relocate_move_carries_every_row
+  - relocate_move_relocates_files
+  - relocate_move_recounts_both_boards
+  - relocate_files_survive_source_board_deletion
+  - relocate_failure_rolls_back_only_that_bundle
+  # 복사
+  - relocate_copy_is_independent
+  - relocate_copy_starts_counters_at_zero
+  - relocate_copy_is_not_a_new_post
+  - relocate_copy_keeps_guest_author_values
+  # 건너뛰기와 사전 점검
+  - relocate_skips_with_reason
+  - relocate_counts_add_up
+  - relocate_preflight_changes_nothing
+  - relocate_preflight_reports_warnings
+  - relocate_resolves_missing_category
+  - relocate_carries_matching_extra_fields
+  # 권한·검증
+  - relocate_requires_manage_on_both_boards
+  - relocate_targets_hide_unmanaged_boards
+  - relocate_validates_input
+  - relocate_returns_428_when_identity_policy_enabled
+  # 훅과 후속 처리
+  - relocate_fires_public_hooks
+  - relocate_commit_hook_can_roll_back
+  - relocate_writes_activity_log
+  - relocate_sends_no_notification
+  - relocate_updates_sitemap_and_caches
+  - post_change_clears_bot_cache_variants
+  - relocate_regenerates_sitemap_once
+  - relocate_keeps_report_processing
+  # 레이아웃
+  - admin_relocate_buttons_gate
+  - admin_relocate_opens_clean
+  - admin_relocate_preflights_on_target_change
+  - admin_relocate_confirm_requires_matching_preflight
+  - admin_relocate_sends_category_per_board
+  - admin_relocate_success_shows_skipped
+  - admin_relocate_failure_keeps_dialog
+  - admin_relocate_selection_resets_on_board_change
+  # 브라우저
+  - admin_relocate_moves_posts_between_lists
+  - admin_relocate_ignores_late_preflight
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostMoveTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostCopyTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostRelocateSkipTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostRelocatePreflightTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Admin/AdminPostRelocatePermissionTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/Board/PostRelocationSideEffectsTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/admin-board-posts-relocate.test.ts
+  - modules/_bundled/sirsoft-board/tests/Playwright/specs/admin/board-posts-relocate.spec.ts
+
+validation:
+  audit_rule: test-scenario-coverage

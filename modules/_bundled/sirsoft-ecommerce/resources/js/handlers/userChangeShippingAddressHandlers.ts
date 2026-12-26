@@ -12,6 +12,7 @@
 
 import type { ActionContext } from '../types';
 import { guestOrderAuthRequiredMessage, isGuestOrderAuthFailure } from '../utils/guestOrderAuth';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:ChangeShippingAddress')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:ChangeShippingAddress]', ...args),
@@ -123,7 +124,7 @@ export async function changeShippingAddressHandler(
         const errorMessage = (isGuestOrderAuthFailure(error) ? guestOrderAuthRequiredMessage() : null)
             || error?.response?.data?.message
             || error?.data?.message
-            || error?.message
+            || thrownMessage(error)
             || '배송지 변경에 실패했습니다.';
         G7Core.toast?.error?.(errorMessage);
     }

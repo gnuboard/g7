@@ -17,6 +17,7 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Plugins\Sirsoft\PayKginicis\Tests\PluginTestCase;
 
 class PaymentCallbackControllerTest extends PluginTestCase
@@ -457,6 +458,71 @@ class PaymentCallbackControllerTest extends PluginTestCase
     }
 
     /**
+     * 승인 응답에 결과 코드가 없으면 거절이 아니라 승인 여부를 모르는 응답이므로 망취소한다.
+     *
+     * @effects auth_callback_net_cancels_an_approval_without_a_result_code
+     *
+     * @param  string  $body  승인 응답 본문
+     * @return void 반환값 없음
+     */
+    #[DataProvider('approvalBodiesWithoutAResultCode')]
+    public function test_auth_callback_net_cancels_an_approval_without_a_result_code(string $body): void
+    {
+        $order = $this->createTestOrder(50000);
+        $this->mockPluginSettings();
+
+        $params = $this->makeCallbackParams($order->order_number, 50000);
+
+        Http::fake([
+            'fcstdpay.inicis.com/api/payAuth' => Http::response($body, 200),
+            'fcstdpay.inicis.com/api/netCancel' => Http::response('OK', 200),
+        ]);
+
+        $response = $this->post('/plugins/sirsoft-pay_kginicis/payment/callback', $params);
+
+        $this->assertStringContainsString('error=authorize_failed', (string) $response->headers->get('Location'));
+        Http::assertSent(static fn ($request): bool => str_contains((string) $request->url(), '/api/netCancel')
+            && $request['authToken'] === $params['authToken']);
+        $this->assertEquals(OrderStatusEnum::PENDING_ORDER, $order->refresh()->order_status);
+    }
+
+    /**
+     * 결과 코드를 읽을 수 없는 승인 응답 본문을 돌려줍니다.
+     *
+     * @return array<string, array{0: string}> 응답 본문
+     */
+    public static function approvalBodiesWithoutAResultCode(): array
+    {
+        return [
+            '빈 본문' => [''],
+            '다른 형식의 본문' => ['<html>gateway</html>'],
+            '결과 코드만 빠진 응답' => ['{"tid":"TID-1","TotPrice":"50000"}'],
+        ];
+    }
+
+    /**
+     * 명시적인 거절은 승인이 성립하지 않았으므로 망취소하지 않는다.
+     *
+     * @effects auth_callback_net_cancels_an_approval_without_a_result_code
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auth_callback_does_not_net_cancel_an_explicit_rejection(): void
+    {
+        $order = $this->createTestOrder(50000);
+        $this->mockPluginSettings();
+
+        Http::fake([
+            'fcstdpay.inicis.com/api/payAuth' => Http::response(['resultCode' => '1100', 'resultMsg' => '거절'], 200),
+            'fcstdpay.inicis.com/api/netCancel' => Http::response('OK', 200),
+        ]);
+
+        $this->post('/plugins/sirsoft-pay_kginicis/payment/callback', $this->makeCallbackParams($order->order_number, 50000));
+
+        Http::assertNotSent(static fn ($request): bool => str_contains((string) $request->url(), '/api/netCancel'));
+    }
+
+    /**
      * 예외 전에 이미 결제완료가 기록됐으면 망취소하지 않고 완료 화면으로 보낸다.
      *
      * @effects auth_callback_skips_net_cancel_when_local_payment_was_already_completed_before_exception
@@ -512,7 +578,7 @@ class PaymentCallbackControllerTest extends PluginTestCase
 
         $response->assertRedirect("/shop/orders/{$order->order_number}/complete");
 
-        Http::assertNotSent(static fn ($request): bool => str_contains((string) $request->url(), 'netcancel'));
+        Http::assertNotSent(static fn ($request): bool => str_contains((string) $request->url(), '/api/netCancel'));
 
         $order->refresh();
         $this->assertEquals(OrderStatusEnum::PAYMENT_COMPLETE, $order->order_status);

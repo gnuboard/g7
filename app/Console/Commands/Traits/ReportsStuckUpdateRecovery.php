@@ -5,6 +5,7 @@ namespace App\Console\Commands\Traits;
 use App\Extension\Helpers\ExtensionOperationLock;
 use App\Extension\Helpers\ExtensionUpdateJournal;
 use App\Extension\Helpers\StuckUpdateRecovery;
+use App\Support\PhpBinaryResolver;
 
 /**
  * 업데이트·활성화 명령이 「멈춘 업데이트를 정리했습니다」 안내를 출력하는 트레이트 (7.1.1 출시 전).
@@ -36,7 +37,7 @@ trait ReportsStuckUpdateRecovery
 
             if ($suggestActivate) {
                 $this->warn('💡 '.__('extensions.stuck_update_activate_hint', [
-                    'command' => "php artisan {$item['type']}:activate {$item['identifier']}",
+                    'command' => PhpBinaryResolver::artisanCommand("{$item['type']}:activate {$item['identifier']}"),
                 ]));
             }
 
@@ -47,7 +48,7 @@ trait ReportsStuckUpdateRecovery
                 $this->warn('💡 '.__('extensions.stuck_update_unfinished_hint', [
                     'from' => $unfinished['from'],
                     'to' => $unfinished['to'],
-                    'command' => "php artisan {$item['type']}:update {$item['identifier']}",
+                    'command' => PhpBinaryResolver::artisanCommand("{$item['type']}:update {$item['identifier']}"),
                 ]));
             }
         }
@@ -113,7 +114,7 @@ trait ReportsStuckUpdateRecovery
             'name' => $identifier,
             'from' => $journal->fromVersion(),
             'to' => $journal->toVersion(),
-            'command' => "php artisan {$type}:update {$identifier} --force",
+            'command' => PhpBinaryResolver::artisanCommand("{$type}:update {$identifier} --force"),
         ]));
 
         return true;

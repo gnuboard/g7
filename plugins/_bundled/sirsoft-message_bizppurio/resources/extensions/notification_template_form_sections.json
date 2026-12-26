@@ -689,7 +689,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "bizppurio:text-base bizppurio:leading-none bizppurio:text-amber-600 bizppurio:flex-shrink-0"
+                                                "className": "bizppurio:text-base bizppurio:text-amber-600 bizppurio:flex-shrink-0 bizppurio:mt-0.5"
                                             }
                                         },
                                         {

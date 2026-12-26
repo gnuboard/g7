@@ -171,7 +171,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"
+                                                "className": "board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"
                                             }
                                         },
                                         {
@@ -344,7 +344,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{$parent._local.editingTemplate?.subject?.ko ?? ''}}",
+                                                "value": "{{raw:$parent._local.editingTemplate?.subject?.ko ?? ''}}",
                                                 "className": "{{$parent._local.templateErrors?.['subject.ko'] ? 'board-input-error' : ''}}",
                                                 "disabled": "{{$parent._computed.isReadOnly}}"
                                             }
@@ -396,7 +396,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{$parent._local.editingTemplate?.subject?.en ?? ''}}",
+                                                "value": "{{raw:$parent._local.editingTemplate?.subject?.en ?? ''}}",
                                                 "className": "{{$parent._local.templateErrors?.['subject.en'] ? 'board-input-error' : ''}}",
                                                 "disabled": "{{$parent._computed.isReadOnly}}"
                                             }
@@ -616,6 +616,9 @@
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "props": {
+                                                        "className": "board:wrap-anywhere"
+                                                    },
                                                     "text": "{{v.key}}"
                                                 },
                                                 {

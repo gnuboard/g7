@@ -140,6 +140,9 @@
   "guest_password_post_delete_message": "Please enter password to delete this guest post.",
   "guest_password_comment_edit_message": "Please enter password to edit this guest comment.",
   "guest_password_comment_delete_message": "Please enter password to delete this guest comment.",
+  "post_fields": {
+    "group_label": "Additional post details"
+  },
   "guest_fields": {
     "group_label": "Additional guest author details"
   },
@@ -206,6 +209,7 @@
     "category": "Category",
     "select_category": "Select Category",
     "reply_to": "Reply to",
+    "parent_hidden": "You do not have permission to view the original post",
     "view_original": "View Original",
     "show_full_content": "Show Full Content",
     "hide_content": "Hide",
@@ -222,7 +226,8 @@
       "replace_title": "Replace Template",
       "replace_message": "What you typed will be cleared. Continue?",
       "replace_confirm": "Replace"
-    }
+    },
+    "html_downgraded": "You do not have permission to use HTML, so you are editing in plain-text mode. Saving removes the formatting."
   },
   "popular": {
     "title": "Popular Posts",
@@ -330,5 +335,54 @@
   },
   "sibling_list": {
     "heading": "Posts in this board"
+  },
+  "relocate": {
+    "move": "Move",
+    "copy": "Copy",
+    "move_title": "Move Posts",
+    "copy_title": "Copy Posts",
+    "move_intro": "Move {{count}} selected posts to another board. Replies, comments and attachments go along.",
+    "move_intro_one": "Move {{count}} selected post to another board. Replies, comments and attachments go along.",
+    "copy_intro": "Copy {{count}} selected posts to other boards. Replies, comments and attachments are copied too.",
+    "copy_intro_one": "Copy {{count}} selected post to other boards. Replies, comments and attachments are copied too.",
+    "target_label": "Target Board",
+    "targets_label": "Target Boards (up to 5)",
+    "target_placeholder": "Select a board",
+    "loading": "Loading boards.",
+    "checking": "Checking the result.",
+    "retry": "Try Again",
+    "no_boards": "There is no other board you can manage.",
+    "move_summary": "{{count}} posts will be moved",
+    "move_summary_one": "{{count}} post will be moved",
+    "copy_summary": "{{count}} posts will be copied",
+    "copy_summary_one": "{{count}} post will be copied",
+    "bundle": "Included: replies {{replies}} · comments {{comments}} · attachments and body images {{attachments}}",
+    "skipped": "{{count}} posts will be skipped",
+    "skipped_one": "{{count}} post will be skipped",
+    "warnings": "Notices",
+    "warning_row": "{{label}} ({{count}})",
+    "missing_category": "Categories missing on the target board: {{names}}",
+    "missing_category_label": "How to handle missing categories",
+    "no_category": "No category",
+    "copy_notice": "Copies start with zero reactions, scraps and views.",
+    "history_move": "Moved from {{board}} · {{date}} · {{name}}",
+    "history_copy": "Copied from {{board}} · {{date}} · {{name}}",
+    "select_all": "Select All",
+    "selected_count": "{{count}} selected",
+    "select_post": "Select {{title}}",
+    "processing": "Processing...",
+    "result_title": "Skipped Posts"
+  },
+  "group": {
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "empty": "There are no boards you can view in this group.",
+    "no_posts": "No posts yet.",
+    "recent_not_included": "Recent posts for this board are not shown here. Select More to view them.",
+    "etc": "Others",
+    "main_link": "Group main"
+  },
+  "access_denied": {
+    "list_only": "You can only view the list on this board."
   }
 }

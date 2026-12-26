@@ -35,6 +35,8 @@
 | presets | body | array | 아니오 | — | 만들 규격 이름 목록. 비우면 사용 중인 규격 전부(og 제외). |
 | presets.* | body | string | 아니오 | 정의된 규격 이름 (stats 응답의 `presets`) | 규격 이름. 꺼 둔 규격은 이름이 맞아도 만들지 않는다. |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.thumbnail.pregenerate_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -87,7 +89,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 모르는 원본 종류·규격 이름, 형식이 틀린 커서 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 모르는 원본 종류·규격 이름, 형식이 틀린 커서 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 원본 목록 조회 중 예외가 발생한 경우 (`messages.error_occurred`) |
 
 <!-- @generated:end -->
@@ -110,10 +112,12 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | location | body | string | 예 | `public`, `gated`, `all` | 비울 저장 위치. `all` 은 두 위치를 차례로 비운다. |
-| preset | body | string | 아니오 | 정의된 규격 이름 (stats 응답의 `presets`, 꺼 둔 규격 포함) | 주면 그 규격 파일만 지운다. 생략하면 전 규격. |
+| preset | body | string | 아니오 | 정의된 규격 이름 (stats 응답의 `presets`, 꺼 둔 규격 포함) · max 100 | 주면 그 규격 파일만 지운다. 생략하면 전 규격. |
 | cursor | body | string | 아니오 | `{위치 순번 0·1}:{base64url}` 형식, 최대 2048자 | 직전 응답의 `next_cursor` 를 그대로 넘긴다. 처음 호출이면 생략하거나 null. 위치 순번은 `all` 일 때 public 0·gated 1, 한 위치면 0. 원천별 비우기면 썸네일 디스크 순번(두 위치가 같은 디스크면 0 하나). |
-| source | body | string | 아니오 | 등록된 원본 제공자 키(stats 응답의 `sources[].key`) 또는 `__unclassified` | 주면 그 원천의 파생본만 지운다. `__unclassified` 는 어느 제공자에도 속하지 않는 파생본(꺼진 확장·옛 저장소). `location` 은 `all` 이어야 한다(아니면 422 `validation.settings.thumbnail_source_location_all`). |
+| source | body | string | 아니오 | 등록된 원본 제공자 키(stats 응답의 `sources[].key`) 또는 `__unclassified` · max 191 | 주면 그 원천의 파생본만 지운다. `__unclassified` 는 어느 제공자에도 속하지 않는 파생본(꺼진 확장·옛 저장소). `location` 은 `all` 이어야 한다(아니면 422 `validation.settings.thumbnail_source_location_all`). |
 | scope | body | string | 아니오 | 원천의 범위 키(`GET …/thumbnails/scopes` 의 `key`), 최대 191자 | 그 범위의 파생본만 지운다. 원천이 없거나 범위 계약을 구현하지 않은 원천이면 422(`validation.settings.thumbnail_scope_unsupported`). |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.thumbnail.purge_validation_rules`).
 
 **요청 예시**
 
@@ -166,7 +170,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | `location` 이 허용값이 아니거나 없는 규격 이름, 형식이 틀린 커서 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `location` 이 허용값이 아니거나 없는 규격 이름, 형식이 틀린 커서 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 디스크 삭제 중 예외가 발생한 경우 (`messages.error_occurred`) |
 
 <!-- @generated:end -->
@@ -193,6 +197,8 @@ HTTP/1.1 200
 **요청 파라미터**
 
 _요청 파라미터 없음._
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.thumbnail.stats_validation_rules`).
 
 **요청 예시**
 
@@ -289,6 +295,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 디스크 목록 조회 중 예외가 발생한 경우 (`messages.error_occurred`) |
 
 <!-- @generated:end -->
@@ -310,14 +317,43 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| source | query | string | 예 | 등록된 원본 제공자 키 | 범위 목록을 볼 원천. |
+| source | query | string | 예 | 등록된 원본 제공자 키 · max 191 | 범위 목록을 볼 원천. |
 | q | query | string | 아니오 | 최대 100자 | 범위 이름·키 검색어. |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.thumbnail.scopes_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/admin/thumbnails/scopes?source=%EC%98%88%EC%8B%9C%EA%B0%92&q=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
 
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | scopes | array | `[{"key": "free", "label": "자유게시판"}]` | 범위 키와 표시 이름, 최대 50건. 범위 계약을 구현하지 않은 원천이면 빈 배열. |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "범위 목록을 불러왔습니다.",
+    "data": {
+        "scopes": [
+            { "key": "free", "label": "자유게시판" }
+        ]
+    }
+}
+```
 
 **에러 응답**
 
@@ -342,6 +378,15 @@ HTTP/1.1 200
 
 비우기(`POST …/thumbnails/purge`)와 같은 `location`·`preset`·`source`·`scope` 를 query 로 받고 같은 규칙으로 검증합니다(`cursor` 는 받지 않는다).
 
+**요청 예시**
+
+```http
+GET /api/admin/thumbnails/estimate?location=%EC%98%88%EC%8B%9C%EA%B0%92&preset=%EC%98%88%EC%8B%9C%EA%B0%92&source=%EC%98%88%EC%8B%9C%EA%B0%92&scope=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
@@ -349,6 +394,32 @@ HTTP/1.1 200
 | count | integer \| null | `42` | 지워질 파생본 수. 원격 디스크면 null. |
 | bytes | integer \| null | `1048576` | 지워질 용량(바이트). 원격 디스크면 null. 규격 하나만 골라도 그 규격의 용량이 실린다. |
 | remote | boolean | `false` | 원격 디스크라 세지 않았으면 true — 화면은 개수 대신 「원격 저장소라 미리 셀 수 없음」을 보인다. |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "지울 썸네일 개수를 셌습니다.",
+    "data": {
+        "count": 42,
+        "bytes": 1048576,
+        "remote": false
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

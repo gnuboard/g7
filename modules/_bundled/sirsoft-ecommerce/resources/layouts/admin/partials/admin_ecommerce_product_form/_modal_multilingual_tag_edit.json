@@ -121,7 +121,7 @@
                                     "props": {
                                         "type": "text",
                                         "aria-label": "{{localeItem.label}}",
-                                        "value": "{{_global.multilingualTagEdit?.values[localeItem.code] ?? ''}}",
+                                        "value": "{{raw:_global.multilingualTagEdit?.values[localeItem.code] ?? ''}}",
                                         "placeholder": "$t:common.enter_value",
                                         "className": "ecommerce:dark:focus:ring-blue-400"
                                     }

@@ -77,11 +77,19 @@ KG 이니시스 PG(결제 게이트웨이)를 `sirsoft-ecommerce`에 연결하�
 그 결과(PG 응답 시각·취소 TID)를 활동 로그에 별도 기록. 우선순위 순서가 중요합니다 — 취소가
 실제로 성공한 뒤에야 로그를 남겨야 "로그는 있는데 실제 취소는 실패"가 생기지 않습니다.
 
+부분취소의 **과세 구분(`tax`·`taxFree`)** 은 승인 때 면세분을 실은 결제(`payment_meta.tax_split`)에만 싣습니다
+(`SplitsInicisTax`). 비과세 몫은 이번 환불 기록의 취소 전후 세금 값 차이(`original_calculation_snapshot` −
+`recalculated_snapshot` 의 면세 + 영세·과세·부가세)로 나눕니다 — 훅이 넘기는 주문 합계는 이미 취소 후 잔여라, 그 비율로
+나누면 과세 상품만 취소해도 비과세가 섞여 나갑니다(KCP·토스와 같은 규칙). 세금 값을 담지 않은 기록(교환 차액 환불)은 주문
+비율로 나누고, 어느 쪽이든 「승인 면세액 − 이미 취소한 면세분」 잔여 예산을 넘지 않습니다.
+
 **일본 CBT 승인**: `/payment/cbt/hash-data` 로 해시 생성(타임스탬프 신선도 검증) →
 CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달 → `cbtapprove` API 호출 →
 카드/PayPay 는 즉시 완료, 편의점은 입금대기로 저장 후 별도 NOTI 수신 시 완료. 로컬 후속
 처리가 실패하면 CBT 전용 취소 API 로 자동 취소를 시도하고, 그마저 실패하면 수동 취소가
 필요하다는 오류 로그를 남깁니다.
+
+**INIpay PRO 승인**: 설정 「INIpay PRO 결제창 사용」(`use_inipay_pro`, 신규 설치 켜짐·1.4.0 업데이트 기존 상점 꺼짐 — `upgrades/data/1.4.0`)이 켜져 있고 금액위변조 해시키가 있으면(client-config `pro_enabled`) `requestPayment` 가 `INIPayPro_v2.js` 로 결제창을 연다(PC 일반 결제는 모달·간편결제는 팝업, 모바일은 페이지 이동). PC 간편결제는 `proEasyPayPopup`이 닫힘·차단을 기존 복구 처리에 연결하고 결과 제출은 SDK에 맡긴다. 인증결과는 `/payment/pro/callback`(`MobileCallbackController`)로 들어오고, `P_AUTH_TID` 가 있으면 PRO 흐름이다. 서버는 주문에서 계산한 금액으로 `P_IDCNAME` 호스트의 승인 API 를 부르고, 응답을 `ProApprovalResponse` 로 모바일 키에 맞춰 같은 후속 처리를 탄다. 망취소는 승인 뒤에도 인증 거래번호로 동작하므로, 결제 메타 `auth_tid` 로 재전송을 승인 전에 끝낸다. 설정을 끈 상점, 해시키가 없는 상점, 1,000원 미만 결제, 카드 포인트를 켠 상점의 PC 일반 신용카드는 기존 흐름을 쓴다. 이 설정은 결제창 선택(client-config)에만 쓰고 서버 콜백·취소·입금통보 경로는 설정과 무관하게 열려 있다 — 설정을 바꾼 뒤에도 이미 연 결제창의 결과와 이미 결제된 주문의 취소가 처리된다. 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정하고 결제 시점에 다시 판정하지 않는다(NHN KCP·나이스페이먼츠와 같음). 소액 승인과 포인트 선택·차감 호환성을 확인한 뒤 전환 기준을 재검토한다.
 
 **외부로 나가는 주소**: 결제창·구매결정 창에 넘기는 복귀·통보 주소(`returnUrl`·`P_NEXT_URL`·CBT `notiUrl` 등), client-config 의 `callback_urls`, 결제 후 리다이렉트, 관리자 입금통보 URL 안내는 모두 요청 Host 가 아니라 코어 사이트 주소(`App\Support\SiteUrl`, `APP_URL`)로 만든다. 브라우저 콜백 FormRequest(Auth·Mobile·Cbt)의 검증 실패도 Referer 가 아니라 사이트 주소의 실패 URL(`error=invalid_params`)로 보낸다. 에스크로 구매결정 확인창은 열릴 때마다 일회용 증표를 발급해 결과 수신 주소 경로(`escrow-confirm/pc/return/{nonce}`·`mobile/return/{nonce}`)에 싣고, 증표와 거래번호가 맞는 수신만 기록한다(증표 없는 종전 주소는 기록하지 않는다).
 <!-- @intent END -->
@@ -92,8 +100,8 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 6개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 23개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 17개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 31개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 20개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 5개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -120,6 +128,7 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 - [ ] API 표면 변경 시 `php artisan api:docgen --scope=plugin:sirsoft-pay_kginicis` 재실행 + `docs/api/**` 갱신
 - [ ] 로그인한 회원이 부르는 쓰기 라우트(POST, PUT, PATCH, DELETE)를 더할 때 코어 필터 `core.required_fields.filter_exempt_routes` 에 보탤지 판단한다. 코어는 추가 정보를 아직 입력하지 않은 회원의 쓰기 요청을 403 `required_fields_pending` 으로 막는다. 그런 회원도 반드시 할 수 있어야 하는 요청(결제창 닫힘 보고처럼 이미 시작된 결제를 끝맺는 요청)이면 `src/Listeners/ExemptRequiredFieldsRoutesListener.php` 의 `ROUTES` 에 라우트 이름을 더하고, 사용자 콘텐츠를 만드는 요청이면 더하지 않는다
 - [ ] 레이아웃은 `.g7.html` 을 고치고 `php artisan layout:decompile <경로> --sync` 로 짝 `.json` 을 다시 굽는다 (짝을 굽지 않으면 화면에 반영되지 않음) — 클래스를 새로 쓰지 않았으면 빌드 없이 update 만, 새 클래스(`paykginicis:` 유틸리티·`pay-kginicis-*`)를 쓰면 `plugin:build` 로 자기 CSS 를 다시 만든다(「화면 클래스 규약」)
+- [ ] 직접 쓴 `<table>` 에는 휴대폰용 카드를 붙인다 — `<responsive on="mobile" class-merge="pay-kginicis-table-cards"/>` 와 칸마다 머리글과 같은 `data-label`. DataGrid 의 `responsiveBreakpoint` 를 0 으로 두지 않는다 ([표를 휴대폰에서 카드로](../../../docs/frontend/semantic-classes.md#표를-휴대폰에서-카드로))
 - [ ] TSX/TS 변경 시 `--production` 재빌드 후 `dist/` 커밋 (sourceMappingURL 잔존 금지)
 - [ ] 다국어 키 추가 시 ko·en 동시 반영 + 번들 ja 언어팩 증분 동기화
 - [ ] 이커머스 주문·결제를 읽고 쓰는 코드는 공개 결제 계약(`Contracts\Payment\PaymentGatewayBridge` — 생성자 주입)만 쓴다. 계약에 없는 동작이 필요하면 이커머스 계약을 먼저 넓힌다(이 플러그인에서 Model 정적 조회·`DB::table`·이커머스 Service/Repository 를 쓰지 않는다). 확인: 정적 검사 `extension-internal-symbol-reference`·`controller-direct-data-access`·`service-direct-data-access` 위반 0
@@ -128,6 +137,8 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 - [ ] 새 결제수단·통화를 추가하면 그 결제수단의 콜백 URL을 관리자 설정 안내(README "콜백/통보 URL 등록")에도 반영
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan plugin:update sirsoft-pay_kginicis --force`
 - [ ] KG 이니시스가 SDK 호스트를 바꾸면 `plugin.json` 의 `trusted_script_hosts`(+`trusted_script_hosts_reason`)와 `resources/js/handlers/requestPayment.ts` 의 `KNOWN_SDK_HOSTS` 를 **함께** 갱신 — 두 목록이 어긋나면 테스트가 실패하며, 코드 상수에 없는 호스트는 주입 직전 확인에서 거부되어 결제가 진행되지 않는다(fail-closed). 변경 후 `php artisan ext:docgen --scope=plugin:sirsoft-pay_kginicis` 재실행
+- [ ] 클레임 추가결제(CP 채번) 분기가 있는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)를 고치거나 새로 만들면 개인결제(PP 채번) 분기도 함께 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 고치면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 판별은 브리지 `isClaimPaymentNumber`·`isPersonalPaymentNumber`
+- [ ] 사람이 입력했거나 바깥에서 받은 값(PG 응답 값 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -136,6 +147,14 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 |---|---|---|
 | 상대 서명 URL(`temporarySignedRoute(..., absolute: false)`)을 그대로 응답에 싣기 | `AssetUrl::sitePath(URL::temporarySignedRoute(..., absolute: false))` | 상대 URL 생성은 요청의 마운트 접두사를 벗기므로 하위 폴더 설치에서 사이트 밖을 가리킨다. 서명은 접두사를 뺀 경로에 걸리고 검증(`hasValidSignature(absolute: false)`)도 접두사를 뺀 `Request::path()` 로 하므로, 서명된 값 밖에서 붙인 접두사는 서명을 깨지 않는다 |
 | 입금된 가상계좌 환불을 일반 경로(`/v2/pg/refund`)로, 계좌번호를 평문으로 보낸다 | `/v2/pg/refund/vacct`·`/v2/pg/partialRefund/vacct` + `refundAcctNum` AES-128-CBC·base64(현금영수증 `issueNumber` 와 같은 암호화) | KG이니시스 취소 매뉴얼의 가상계좌 환불 규격이다 — 어기면 환불이 거절되고 계좌번호가 평문으로 나간다 |
+| PRO 재전송 콜백을 승인 단계까지 태우기 | 결제 메타 `auth_tid` 로 승인 전에 끝낸다. 승인이 일어나지 않은 경로에서는 망취소를 보내지 않는다 | 망취소는 승인 뒤에도 인증 거래번호로 동작해, 재승인 실패가 예외로 번지면 정상 결제가 취소된다 |
+| 콜백 락을 잡기 전에 읽은 주문으로 PRO 재처리·결제 가능 여부를 판정 | 락을 얻은 뒤 주문을 다시 읽고 판정한다 | 결과 폼이 두 번 제출되면 두 번째 콜백은 락을 기다린 뒤에도 낡은 주문을 들고 있어, 재승인 실패가 망취소로 번져 정상 결제가 취소된다 |
+| PRO 승인 응답에 없는 거래번호를 콜백 `P_TID` 로 메우기 | PRO 거래번호는 승인 응답으로만 받고, 없으면 망취소한다 | 콜백 값은 브라우저를 거친 입력이라 위조 거래번호가 결제완료로 저장된다 |
+| PRO SDK 를 다시 로드해 결제창을 재오픈 | `boolInitDone` 만 풀어 모달을 다시 만든다 | SDK 의 message 리스너가 겹쳐 결제 결과 폼이 두 번 제출된다 |
+| 결제 실패 모달에 `Error.message` 를 그대로 넘기거나 영문 문구를 던짐 | 구매자에게 보일 문구는 `InicisUserFacingError(t('payment.error.*', …))` 로 던지고, 잡은 오류는 `resolvePaymentErrorMessage` 로 고른다 | `G7Core.api` 실패의 message 는 Axios 영문이고 5xx 의 `response.data.message` 는 디버그 환경에서 예외 원문이다. 구매자에게는 번역 문구와 서버의 4xx 사유만 보이고, 나머지는 상태와 메시지만 로그로 남긴다 |
+| PRO 승인 응답에 `P_STATUS` 가, PC 승인 응답에 `resultCode` 가 없을 때 거절처럼 끝냄 | 명시적 거절만 망취소 없이 끝내고, 상태가 없으면 인증 값으로 망취소한다 | 상태 없는 응답은 승인 여부를 모르는 응답이다 — 되돌리지 않으면 PG 승인이 남고 주문은 미결제로 남는다 |
+| PG 응답을 검증하지 않은 콜백 경로에서 `queueReceiptCookie()` 호출 | PG 응답·`auth_tid` 로 이 결제임을 확인한 뒤에만 발급한다 | 콜백은 비인증 요청이고 쿠키만으로 비회원 영수증이 열린다 |
+| PRO 경로의 `before_authorize`·`after_authorize` 에 `P_*` 값만 싣거나, PC 키를 승인 처리에 섞음 | `ProHookPayload` 로 만든 값을 훅에만 넘긴다 | 해시키 상점의 PC 카드 결제도 PRO 로 승인된다. 공개 훅의 인자 모양은 마이너에서 바꿀 수 없고, PC 키가 결제 레코드에 섞이면 저장 응답이 오염된다 |
 | PG 콜백의 `authUrl`/`P_REQ_URL`/`netCancelUrl`을 화이트리스트 없이 그대로 호출 | KG 이니시스 허용 URL 목록과 대조 후에만 호출 | 콜백 파라미터를 신뢰하면 공격자가 임의 URL로 서버발 요청을 유도할 수 있다(SSRF) |
 | 동일 거래번호 콜백을 매번 재처리 | 콜백 재처리 방지 검사를 거친 뒤 처리 | 재처리를 막지 않으면 같은 결제가 중복 완료 처리되거나 중복 환불될 수 있다 |
 | 결제창 서명/모바일 해시/CBT 해시 요청에 타임스탬프 검증 생략 | 타임스탬프 신선도 검증 유지 | 오래된 서명 재사용(replay)으로 위조 결제 요청이 통과할 수 있다 |
@@ -163,10 +182,10 @@ CBT 인증 URL 로 폼 POST → KG 이니시스가 `sid` 를 콜백으로 전달
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 69개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
-| Vitest | 35개 | `vitest.config.ts` |
-| Playwright | 1개 | `tests/Playwright` |
-| 시나리오 매니페스트 | 69개 | `tests/scenarios` |
+| PHPUnit | 79개 | `plugins/_bundled/sirsoft-pay_kginicis/tests` |
+| Vitest | 36개 | `vitest.config.ts` |
+| Playwright | 2개 | `tests/Playwright` |
+| 시나리오 매니페스트 | 76개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

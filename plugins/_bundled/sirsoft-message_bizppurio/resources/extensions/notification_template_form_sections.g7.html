@@ -208,7 +208,7 @@
       <!-- 승인 취소 확인(인라인 — 모달 중첩 대신). 확정 시 kapi cancel_approval → draft 복귀 — 발송 게이트 즉시 차단(대체 SMS 는 SMS 설정대로 계속). -->
       <div data-if="{{(_global.bz_tpl_ui?.confirmCancelApproval ?? false) &amp;&amp; _global.bz_tpl_modal?.status === 'approved'}}" class="bizppurio:p-3 bizppurio:rounded-lg bizppurio:bg-amber-50 bizppurio:dark:bg-amber-900/30 bizppurio:border bizppurio:border-amber-200 bizppurio:dark:border-amber-700 bizppurio:space-y-2">
         <div class="bizppurio:flex bizppurio:items-start bizppurio:gap-2">
-          <icon name="triangle-exclamation" class="bizppurio:text-base bizppurio:leading-none bizppurio:text-amber-600 bizppurio:flex-shrink-0"/>
+          <icon name="triangle-exclamation" class="bizppurio:text-base bizppurio:text-amber-600 bizppurio:flex-shrink-0 bizppurio:mt-0.5"/>
           <p class="bizppurio:text-sm bizppurio:text-amber-900 bizppurio:dark:text-amber-100">$t:sirsoft-message_bizppurio.template.cancel_approval.warning|name={{_global.bz_tpl_modal?.notification_name ?? ''}}</p>
         </div>
         <div class="bizppurio:flex bizppurio:justify-end bizppurio:gap-2">

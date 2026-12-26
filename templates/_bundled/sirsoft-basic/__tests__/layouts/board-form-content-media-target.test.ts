@@ -88,7 +88,9 @@ describe('사용자 글쓰기 — 편집기 업로드 계약 데이터소스', (
     // @effects editor_waits_for_target_source
     it('계약 소스를 받기 전에는 편집기를 세우지 않고, 받으면(권한 없음·실패 포함) 세운다', () => {
         expect(editor).not.toBeNull();
-        const shows = (content_media_target: unknown) => Boolean(evaluate(editor?.if as string, { content_media_target }));
+        // 1.3.3 — HTML 사용 권한(can_use_html)이 거짓이 아니면 HTML 편집기다. 권한 정보(form_meta)를 받기 전에는
+        // 세우지 않으므로(편집기 경합 가드) 이 시험은 권한 판정이 없는 메타를 받은 상태로 둔다
+        const shows = (content_media_target: unknown) => Boolean(evaluate(editor?.if as string, { content_media_target, form_meta: { data: {} } }));
 
         expect(shows(undefined)).toBe(false);
         expect(shows({ data: null })).toBe(true);

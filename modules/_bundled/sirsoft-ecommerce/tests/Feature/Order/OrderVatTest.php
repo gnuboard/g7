@@ -219,6 +219,7 @@ class OrderVatTest extends ModuleTestCase
             ->postJson('/api/modules/sirsoft-ecommerce/checkout', ['item_ids' => [$cart->id]])
             ->assertStatus(201);
 
+        $this->registerDepositAccount();
         $response = $this->actingAs($user, 'sanctum')->postJson(
             '/api/modules/sirsoft-ecommerce/user/orders',
             [
@@ -292,6 +293,7 @@ class OrderVatTest extends ModuleTestCase
             ->postJson('/api/modules/sirsoft-ecommerce/checkout', ['item_ids' => [$cart->id]])
             ->assertStatus(201);
 
+        $this->registerDepositAccount();
         $this->actingAs($user, 'sanctum')->postJson(
             '/api/modules/sirsoft-ecommerce/user/orders',
             [
@@ -734,6 +736,7 @@ class OrderVatTest extends ModuleTestCase
             ->postJson('/api/modules/sirsoft-ecommerce/checkout', ['item_ids' => $cartIds])
             ->assertStatus(201);
 
+        $this->registerDepositAccount();
         $this->actingAs($user, 'sanctum')->postJson('/api/modules/sirsoft-ecommerce/user/orders', [
             'orderer' => ['name' => '홍길동', 'phone' => '010-1234-5678', 'email' => 'vat@test.com'],
             'shipping' => [

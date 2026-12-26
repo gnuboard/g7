@@ -1,0 +1,69 @@
+# 시나리오 매니페스트 — 여러 상품에 라벨 붙이기·떼기와 라벨 검색 조건
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: bulk_product_labels
+
+description: >-
+  관리자 상품 목록을 라벨로 거르고(여럿이면 모두 붙은 상품), 상품명 아래에 붙은 라벨을 보이고, 고른 상품들에 라벨을 한 번에 붙이거나 뗀다. 라벨 창은 조건만 정하고 실제 반영은
+  판매 상태·가격·재고와 같이 목록의 [일괄 적용] 이 확인 창을 거쳐 한다. 고르지 않은 라벨은 그대로이고 이미
+  붙은 라벨은 기간만 바뀐다. 검색 조건은 기간·사용 여부를 보지 않는다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductBulkLabelTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/AdminProductListLabelFilterTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminProductListLabel.test.tsx
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/handlers/bulkUpdateHandlers.test.ts
+
+axes:
+  case:
+    - attach                 # 붙이기
+    - attach_duplicate_rows  # 같은 쌍이 두 줄
+    - detach                 # 떼기
+    - invalid                # 받지 않는 값
+    - denied                 # 권한·범위 밖
+    - activity_log           # 활동 기록
+    - filter_any_assignment  # 라벨 검색 조건
+    - filter_invalid         # 없는 라벨 검색
+    - list_row_labels        # 목록 행의 붙은 라벨
+    - screen_filter          # 검색 조건 칸
+    - screen_open            # [라벨] 단추
+    - screen_choose          # 탭·라벨 고르기
+    - screen_period          # 빠른 기간
+    - screen_apply           # 창의 [변경] — 조건만 담기
+    - screen_bulk_apply      # 목록의 [일괄 적용] — 확인 창을 거쳐 보냄
+    - screen_rejected        # 거부
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: attach, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - bulk_attach_creates_and_overwrites           # 없던 쌍 생성·있던 쌍 기간 덮어쓰기
+  - bulk_attach_collapses_duplicates             # 한 줄만 남음
+  - bulk_detach_selected_only                    # 고른 라벨만 뗌
+  - bulk_label_leaves_others                     # 고르지 않은 라벨 불변
+  - bulk_label_rejects_invalid                   # 422, 바뀐 것 없음
+  - bulk_label_guarded                           # 403, 바뀐 것 없음
+  - bulk_label_activity_logged                   # 상품마다 기록
+  - admin_label_filter_ignores_period_and_state  # 종료·예정·꺼진 라벨도 포함
+  - admin_label_filter_rejects_unknown           # 422
+  - admin_label_filter_requires_all_selected     # 여럿이면 모두 붙은 상품만, 예전 label_id 와 합쳐짐
+  - admin_list_row_shows_all_attached_labels     # 행마다 붙은 라벨 전부·상태(예정·종료·꺼짐)
+  - admin_list_row_labels_eager_loaded           # 라벨 수가 늘어도 목록 질의 수 불변
+  - admin_list_row_label_adds_to_filter          # 상품명 아래 뱃지를 누르면 라벨 조건에 더해져 거름
+  - admin_label_filter_multi_select              # 검색 조건 칸 다중 선택·전체·10개 상한·주소·프리셋
+  - admin_label_filter_option_spacing           # 선택지 공용 간격 클래스·안내 문구 아래 줄·행 제목 첫 줄 정렬
+  - label_filter_in_list_screen                  # 주소·요청·초기화·프리셋·내보내기에 같은 칸
+  - bulk_label_button_gate                       # 고른 상품·권한이 있어야 열림
+  - bulk_label_choice_rules                      # 10개 상한·탭 전환
+  - bulk_label_period_presets                    # 빠른 기간 4종
+  - bulk_label_condition_only                    # 창의 [변경] 은 보내지 않고 조건만 담아 단추 옆에 보임
+  - bulk_label_confirmed_with_bulk_apply         # [일괄 적용] 확인 창에 라벨 변경이 보이고 확인해야 보냄
+  - bulk_label_request_body                      # 붙이기·떼기 본문
+  - bulk_label_errors_shown                      # 거부 사유가 확인 창 안에 남음
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    창과 검색 조건 화면은 화면 시험이 덮는다.

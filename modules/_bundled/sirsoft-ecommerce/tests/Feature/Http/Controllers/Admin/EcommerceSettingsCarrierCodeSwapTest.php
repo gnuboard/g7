@@ -23,6 +23,11 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
 
     private User $adminUser;
 
+    /**
+     * 설정 저장 권한만 가진 관리자를 준비한다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,9 +39,11 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
     }
 
     /**
+     * 저장 요청에 실을 배송사 한 줄을 만든다.
+     *
      * @param  string  $code  배송사 코드
      * @param  array<string, mixed>  $overrides  덮어쓸 값
-     * @return array<string, mixed>
+     * @return array<string, mixed> 배송사 값
      */
     private function carrierRow(string $code, array $overrides = []): array
     {
@@ -50,9 +57,13 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
     }
 
     /**
+     * 기존 배송사 둘의 코드를 서로 바꾸는 저장은 파일에 쓰기 전에 거절한다.
+     *
      * @scenario resource=shipping_carrier, error_class=validation
      *
      * @effects settings_carrier_code_swap_is_rejected_before_the_write
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function swapping_codes_between_existing_carriers_is_rejected_before_the_file_write(): void
@@ -62,13 +73,13 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
 
         $settings = app(EcommerceSettingsService::class);
         $settings->clearCache();
-        $before = $settings->getSetting('shipping.free_shipping_threshold');
+        $before = $settings->getSetting('shipping.international_shipping_enabled');
 
         $response = $this->actingAs($this->adminUser)
             ->putJson($this->apiBase, [
                 '_tab' => 'shipping',
                 'shipping' => [
-                    'free_shipping_threshold' => 123456,
+                    'international_shipping_enabled' => ! $before,
                     'carriers' => [
                         $this->carrierRow('s12_carrier_b', ['id' => $a->id]),
                         $this->carrierRow('s12_carrier_a', ['id' => $b->id, 'sort_order' => 1]),
@@ -86,7 +97,7 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
         );
 
         $settings->clearCache();
-        $this->assertSame($before, $settings->getSetting('shipping.free_shipping_threshold'), '거절된 저장이 배송 설정을 파일에 남겼다');
+        $this->assertSame($before, $settings->getSetting('shipping.international_shipping_enabled'), '거절된 저장이 배송 설정을 파일에 남겼다');
         $this->assertDatabaseHas('ecommerce_shipping_carriers', ['id' => $a->id, 'code' => 's12_carrier_a']);
         $this->assertDatabaseHas('ecommerce_shipping_carriers', ['id' => $b->id, 'code' => 's12_carrier_b']);
     }
@@ -100,6 +111,8 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
      * @scenario resource=shipping_carrier, error_class=none
      *
      * @effects settings_carrier_code_takeover_from_a_deleted_row_is_allowed
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function taking_over_the_code_of_a_carrier_deleted_in_the_same_save_is_allowed(): void
@@ -136,6 +149,8 @@ class EcommerceSettingsCarrierCodeSwapTest extends ModuleTestCase
      * @scenario resource=shipping_carrier, error_class=validation
      *
      * @effects settings_carrier_code_format_exempts_untouched_existing_value
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function code_format_exempts_an_untouched_existing_value_but_not_a_changed_one(): void

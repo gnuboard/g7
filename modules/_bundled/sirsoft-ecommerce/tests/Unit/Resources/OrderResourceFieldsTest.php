@@ -513,6 +513,7 @@ class OrderResourceFieldsTest extends ModuleTestCase
             $resource = (new OrderOptionResource($loaded->options->first()))->resolve();
 
             $this->assertTrue($resource['is_points_earn_cancelled'], $status->value.' 행이 「적립예정」으로 남는다');
+            $this->assertSame(0.0, (float) $resource['remaining_earn_points_amount'], $status->value.' 행은 더 적립될 몫이 없다(D22)');
         }
     }
 

@@ -15,19 +15,21 @@
                 <!-- audit:allow layout-list-context-navigate-merge-query 다른 화면(상품 상세)으로 가는 이동 — 목록 쪽 번호를 물려주지 않는다 -->
                 <navigate path="{{_global.shopBase + '/products/' + review.product?.product_code}}"/>
               </on>
-              {{review.product?.name ?? ''}}
+              {{raw:review.product?.name ?? ''}}
             </a>
-            <span data-if="{{!review.product?.product_code}}" class="font-semibold text-gray-900 dark:text-white">{{review.product?.name ?? '$t:mypage.reviews.deleted_product'}}</span>
+            <span data-if="{{!review.product?.product_code}}" class="font-semibold text-gray-900 dark:text-white">{{raw:review.product?.name ?? $t('mypage.reviews.deleted_product')}}</span>
             <p data-if="{{review.option_snapshot_label}}" class="text-xs text-muted mt-0.5">{{review.option_snapshot_label}}</p>
             <div class="flex items-center gap-2 mt-1">
               <span data-ref="review_rating_{{reviewIdx}}" aria-label="$t:mypage.reviews.rating_label|rating={{review.rating}}" class="flex items-center">
                 <icon data-each="star in {{[1,2,3,4,5]}}" name="star" size="sm" class="{{star <= review.rating ? 'text-yellow-400' : 'text-gray-300 dark:text-gray-600'}}"/>
               </span>
               <span class="text-xs text-muted">{{review.created_at ?? ''}}</span>
+              <!-- 아직 상품 화면에 보이지 않는 후기의 상태 -->
+              <span data-if="{{review.status === 'pending' || review.status === 'rejected'}}" data-testid="my-review-status" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{review.status === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'}}">{{review.status_label}}</span>
             </div>
           </div>
           <!-- [삭제] — 지울 리뷰를 창 상태에 담고 삭제 확인 창을 연다(삭제할 수 있는 리뷰만 보인다) -->
-          <button data-ref="review_delete_button_{{reviewIdx}}" data-if="{{review.is_deletable}}" type="button" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-sm text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20" aria-label="{{$t('mypage.reviews.delete') + ' ' + (review.product?.name ?? '')}}">
+          <button data-ref="review_delete_button_{{reviewIdx}}" data-if="{{review.is_deletable}}" type="button" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-sm text-red-700 dark:text-red-400 border border-red-300 dark:border-red-800 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20" aria-label="{{raw:$t('mypage.reviews.delete') + ' ' + (review.product?.name ?? '')}}">
             <on type="click">
               <set-state target="global" :reviewDeleteModal="null"/>
               <set-state target="global">
@@ -43,7 +45,9 @@
             <span>$t:mypage.reviews.delete</span>
           </button>
         </div>
-        <p class="mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words">{{review.content_plain ?? ''}}</p>
+        <p class="mt-3 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line break-words">{{raw:review.content_plain ?? ''}}</p>
+        <!-- 반려 사유 — 판매자가 적은 경우만. 지우고 다시 쓸 수 있다 -->
+        <p data-if="{{review.status === 'rejected'}}" data-testid="my-review-reject-reason" class="mt-2 text-sm text-red-700 dark:text-red-400 whitespace-pre-line wrap-anywhere">{{review.reject_reason ? $t('mypage.reviews.reject_reason', { reason: review.reject_reason }) : $t('mypage.reviews.rejected_guide')}}</p>
         <!-- 사진 -->
         <div data-ref="review_images_{{reviewIdx}}" data-if="{{(review.images ?? []).length > 0}}" class="flex flex-wrap gap-2 mt-3">
           <img data-each="image in {{review.images ?? []}}" src="{{image.preview_url ?? image.url ?? image.download_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{image.alt_text ?? ''}}" class="w-16 h-16 object-cover rounded-md border border-gray-200 dark:border-gray-700"/>
@@ -61,7 +65,7 @@
       <p class="text-muted">$t:mypage.reviews.empty</p>
     </div>
     <!-- 페이지네이션 -->
-    <pagination pageHref="/mypage/reviews?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myReviews?.data?.pagination?.last_page ?? 0) > 1) || (myReviews?.data?.pagination?.has_more_pages === true) || ((myReviews?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myReviews?.data?.pagination?.current_page}}" totalPages="{{myReviews?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myReviews?.data?.pagination?.has_more_pages ?? false}}" class="mt-4">
+    <pagination pageHref="/mypage/reviews?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myReviews?.data?.pagination?.last_page ?? 0) > 1) || (myReviews?.data?.pagination?.has_more_pages === true) || ((myReviews?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myReviews?.data?.pagination?.current_page}}" totalPages="{{myReviews?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myReviews?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
       <on event="onPageChange">
         <navigate path="/mypage/reviews" :mergeQuery="true">
           <query page="{{$args[0]}}"/>

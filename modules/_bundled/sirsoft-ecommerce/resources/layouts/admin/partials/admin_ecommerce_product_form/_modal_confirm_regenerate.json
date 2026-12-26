@@ -73,7 +73,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "ecommerce:text-xl ecommerce:text-amber-600 ecommerce:shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-xl ecommerce:text-amber-600 ecommerce:shrink-0 ecommerce:self-start"
                             }
                         },
                         {

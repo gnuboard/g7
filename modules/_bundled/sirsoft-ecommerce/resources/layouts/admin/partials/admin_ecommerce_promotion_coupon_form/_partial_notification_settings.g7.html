@@ -4,7 +4,7 @@
   (`ecommerceNotificationDefinitions`·`availableChannels`)도 설정 화면과 같게 둔다.
   다운로드 쿠폰은 회원이 직접 받으므로 이 구역 전체를 숨긴다. 등록 화면(저장 전)에는 정의가 아직 없어 안내만 보인다. -->
 <partial description="쿠폰 폼 - 발급 알림 (쿠폰별 알림 종류 카드)">
-  <div data-ref="notification_settings_section" data-if="{{_local.form?.issue_method !== 'download'}}" class="ecommerce-admin-card">
+  <div data-ref="notification_settings_section" data-if="{{_local.form?.issue_method !== 'download' &amp;&amp; _local.form?.issue_method !== 'auto_apply'}}" class="ecommerce-admin-card">
     <h2 class="ecommerce-card-title">$t:sirsoft-ecommerce.admin.promotion_coupon.form.section.notification</h2>
     <div class="ecommerce:space-y-5">
       <div data-ref="field_notify_enabled" class="ecommerce-flex-between ecommerce:gap-4">
@@ -23,12 +23,12 @@
       </div>
       <!-- 등록 화면 — 알림 종류는 저장할 때 생긴다 -->
       <div data-ref="notification_create_hint" data-if="{{!route.id &amp;&amp; _local.form?.notify_enabled === true}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.notification_save_first</span>
       </div>
       <!-- 수정 화면 — 저장한 알림을 켰지만 아직 저장하지 않은 상태 -->
       <div data-ref="notification_unsaved_hint" data-if="{{!!route.id &amp;&amp; _local.form?.notify_enabled === true &amp;&amp; coupon?.data?.notify_enabled !== true}}" class="ecommerce:flex ecommerce:items-start ecommerce:gap-2 ecommerce:p-3 ecommerce:rounded-lg ecommerce:bg-blue-50 ecommerce:dark:bg-blue-900/20 ecommerce:border ecommerce:border-blue-100 ecommerce:dark:border-blue-800">
-        <icon name="circle-info" size="sm" class="ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+        <icon name="circle-info" class="ecommerce:text-xs ecommerce:text-blue-500 ecommerce:dark:text-blue-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
         <span class="ecommerce:text-sm ecommerce:text-blue-700 ecommerce:dark:text-blue-300">$t:sirsoft-ecommerce.admin.promotion_coupon.form.hint.notification_save_first</span>
       </div>
       <!-- 수정 화면 + 저장된 알림 켬 — 이 쿠폰의 알림 종류 카드. 마일리지 알림 카드와 같은 모양이다 -->

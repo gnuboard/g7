@@ -39,7 +39,7 @@
         <!-- 헤더: 라벨 + 기본배송지 뱃지 + 수정/삭제 버튼 -->
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-medium text-gray-900 dark:text-white">{{$localized(address.name)}}</span>
+            <span class="font-medium text-gray-900 dark:text-white">{{raw:$localized(address.name)}}</span>
             <!-- 기본 배송지 뱃지 - 검정 배경 + 흰 텍스트 + 별 아이콘 -->
             <span data-if="{{address.is_default}}" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded font-medium">
               <icon name="star" class="text-xs"/>
@@ -88,11 +88,11 @@
           </div>
         </div>
         <!-- 수령인 / 연락처 -->
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">{{address.recipient_name}} | {{address.recipient_phone}}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">{{raw:(address.recipient_name ?? '') + ' | ' + (address.recipient_phone ?? '')}}</p>
         <!-- 주소 (국내: [우편번호] 도로명 상세) -->
-        <p data-if="{{(address.country_code ?? 'KR') === 'KR'}}" class="text-sm text-gray-600 dark:text-gray-400 break-words">[{{address.zipcode}}] {{address.address}} {{address.address_detail}}</p>
+        <p data-if="{{(address.country_code ?? 'KR') === 'KR'}}" class="text-sm text-gray-600 dark:text-gray-400 break-words">[{{raw:address.zipcode}}] {{raw:address.address}} {{raw:address.address_detail}}</p>
         <!-- 주소 (해외: 서버가 조립한 full_address — 국내 전용 형식으로 찍으면 '[]' 만 보인다) -->
-        <p data-if="{{(address.country_code ?? 'KR') !== 'KR'}}" class="text-sm text-gray-600 dark:text-gray-400 break-words">{{address.full_address ?? ''}}</p>
+        <p data-if="{{(address.country_code ?? 'KR') !== 'KR'}}" class="text-sm text-gray-600 dark:text-gray-400 break-words"><span class="{{'fi fi-' + (address.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{raw:address.full_address ?? ''}}</span></p>
       </div>
     </div>
     <!-- 빈 상태 - 배송지 없음 -->

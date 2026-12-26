@@ -140,4 +140,81 @@ class DateTypeTest extends FieldTypeTestCase
         $this->assertSame(['field.start', 'field.end'], $type->requiredAttributes($definition, 'field'));
         $this->assertSame('2026-01-01 ~ 2026-01-31', $type->display($definition, ['start' => '2026-01-01', 'end' => '2026-01-31']));
     }
+
+    /**
+     * 날짜+시간의 날짜만 적은 경계는 그날 하루 전체다 — 「오늘까지」면 오늘 시각을 받고, 「오늘 이후」면 오늘 시각을 받지 않는다.
+     *
+     * @scenario field_type=datetime
+     *
+     * @effects field_type_datetime_bound_covers_whole_day
+     *
+     * @return void 반환값 없음
+     */
+    public function test_datetime_bounds_cover_the_whole_day(): void
+    {
+        $untilToday = $this->definition('datetime', ['max' => 'today']);
+        $this->assertTrue($this->passes($untilToday, '2026-11-11T23:59'), '「오늘까지」가 오늘 시각을 거절했다');
+        $this->assertFalse($this->passes($untilToday, '2026-11-12T00:00'));
+
+        $fromTomorrow = $this->definition('datetime', ['min' => 'after_today']);
+        $this->assertFalse($this->passes($fromTomorrow, '2026-11-11T23:59'), '「오늘 이후」가 오늘 시각을 받았다');
+        $this->assertTrue($this->passes($fromTomorrow, '2026-11-12T00:00'));
+
+        $fixed = $this->definition('datetime', ['min' => '2026-01-01', 'max' => '2026-12-31T18:00']);
+        $this->assertTrue($this->passes($fixed, '2026-01-01T00:00'));
+        $this->assertTrue($this->passes($fixed, '2026-12-31T18:00'));
+        $this->assertFalse($this->passes($fixed, '2026-12-31T18:01'));
+    }
+
+    /**
+     * 가장 늦은 날의 `after_today`(화면 이름 「오늘 이전」)는 어제까지이고, 화면에는 사이트 시간대로 푼 실제 날짜가 나간다.
+     *
+     * @scenario field_type=date
+     *
+     * @effects field_type_relative_date_bound_uses_site_timezone, field_type_public_bounds_are_resolved
+     *
+     * @return void 반환값 없음
+     */
+    public function test_latest_before_today_and_public_bounds(): void
+    {
+        $past = $this->definition('date', ['max' => 'after_today']);
+        $this->assertTrue($this->passes($past, '2026-11-10'));
+        $this->assertFalse($this->passes($past, '2026-11-11'));
+
+        $this->assertSame(['max' => '2026-11-10'], $this->type('date')->publicConstraints(['max' => 'after_today']));
+        $this->assertSame(
+            ['min' => '2026-11-12T00:00', 'max' => '2026-12-31T23:59'],
+            $this->type('datetime')->publicConstraints(['min' => 'after_today', 'max' => '2026-12-31']),
+        );
+        $this->assertSame(['rows' => 3], $this->type('date')->publicConstraints(['rows' => 3]), '경계가 없는 제한 값을 건드렸다');
+    }
+
+    /**
+     * 저장된 날짜를 그대로 다시 보내면 상대 기준을 넘겨도 받고, 새로 고른 값과 직접 정한 날짜 경계는 그대로 검사한다.
+     *
+     * @scenario field_type=date_range
+     *
+     * @effects field_type_stored_date_survives_relative_bound
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stored_value_is_not_rejected_by_relative_bound(): void
+    {
+        $passes = function (string $type, array $constraints, mixed $stored, mixed $value): bool {
+            $definition = $this->definition($type, $constraints);
+
+            return Validator::make(['field' => $value], $this->type($type)->rulesForStored($definition, 'field', $stored))->passes();
+        };
+
+        $this->assertTrue($passes('date', ['min' => 'today'], '2026-11-01', '2026-11-01'));
+        $this->assertFalse($passes('date', ['min' => 'today'], '2026-11-01', '2026-11-02'), '새로 고른 지난 날짜가 통과했다');
+        $this->assertTrue($passes('date', ['min' => 'today'], '2026-11-01', '2026-11-11'));
+        $this->assertFalse($passes('date', ['min' => 'today', 'max' => '2026-10-01'], '2026-11-01', '2026-11-01'), '직접 정한 경계까지 풀렸다');
+        $this->assertFalse($passes('date', ['min' => 'today'], '2026-11-01', 'x'), '형식 검사가 사라졌다');
+
+        $stored = ['start' => '2026-11-01', 'end' => '2026-11-05'];
+        $this->assertTrue($passes('date_range', ['min' => 'today'], $stored, $stored));
+        $this->assertTrue($passes('date_range', ['min' => 'today'], $stored, ['start' => '2026-11-01', 'end' => '2026-11-20']), '끝만 늦춘 기간이 거절됐다');
+        $this->assertFalse($passes('date_range', ['min' => 'today'], $stored, ['start' => '2026-11-02', 'end' => '2026-11-05']));
+    }
 }

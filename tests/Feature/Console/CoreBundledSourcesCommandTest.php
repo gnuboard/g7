@@ -6,6 +6,10 @@ use App\Contracts\Repositories\LanguagePackRepositoryInterface;
 use App\Contracts\Repositories\ModuleRepositoryInterface;
 use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Contracts\Repositories\TemplateRepositoryInterface;
+use App\Exceptions\PackageIntegrityException;
+use App\Extension\Integrity\PackageIntegrityOptions;
+use App\Extension\Integrity\PackageVerification;
+use App\Extension\Integrity\PackageVerificationStatus;
 use App\Services\Core\BundledSourcePlanner;
 use App\Services\CoreUpdateService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -236,6 +240,117 @@ class CoreBundledSourcesCommandTest extends TestCase
             ->expectsOutputToContain('이미 디스크에 있어 건너뜀: plugin:g7test-bundled_probe')
             ->expectsOutputToContain('0개를 배치했습니다')
             ->assertExitCode(0);
+    }
+
+    /**
+     * GitHub 배포본이 확인할 수 없는 서명(검증 불가)이면 — 대화형은 묻고 「예」면 진행, 비대화형은 `--allow-unsigned` 완성 명령과 함께
+     * exit 1, `--allow-unsigned` 면 묻지 않고 진행한다 (F12, 7.2.3). 종전에는 화면 문장만 남기고 실패했다.
+     *
+     * @scenario action=place,source_kind=github_unverifiable
+     *
+     * @effects github_release_signature_consent_follows_core_update_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_github_unverifiable_release_asks_or_needs_allow_unsigned(): void
+    {
+        $verification = new PackageVerification(PackageVerificationStatus::Unverifiable, 'sodium_missing');
+        $service = Mockery::mock(CoreUpdateService::class);
+        $service->shouldReceive('downloadUpdate')->andReturnUsing(function (string $version, $progress, PackageIntegrityOptions $options) use ($verification) {
+            if (! $options->allowUnsigned) {
+                throw new PackageIntegrityException($verification, PackageIntegrityException::CODE_UNSIGNED, true);
+            }
+
+            return $this->release;
+        });
+        $service->shouldReceive('cleanupPending')->zeroOrMoreTimes();
+        $this->app->instance(CoreUpdateService::class, $service);
+        $question = __('extension_integrity.commands.unverifiable_confirm', ['reason' => $verification->reasonMessage()]).' (yes/no) [no]';
+
+        $this->artisan('core:bundled-sources', ['action' => 'place', 'identifiers' => ['g7test-bundled_probe'], '--no-interaction' => true])
+            ->expectsOutputToContain(__('extension_integrity.commands.unsigned_noninteractive_hint'))
+            ->expectsOutputToContain('--allow-unsigned')
+            ->doesntExpectOutputToContain('미서명으로 계속')
+            ->assertExitCode(1);
+        $this->assertDirectoryDoesNotExist($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe');
+
+        $this->artisan('core:bundled-sources', ['action' => 'place', 'identifiers' => ['g7test-bundled_probe']])
+            ->expectsQuestion($question, 'yes')
+            ->assertExitCode(0);
+        $this->assertFileExists($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe/plugin.json');
+
+        File::deleteDirectory($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe');
+        $this->artisan('core:bundled-sources', ['action' => 'place', 'identifiers' => ['g7test-bundled_probe'], '--allow-unsigned' => true, '--no-interaction' => true])
+            ->assertExitCode(0);
+        $this->assertFileExists($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe/plugin.json');
+    }
+
+    /**
+     * --zip 은 풀기 전에 서명을 확인한다 — 불일치·차단이면 풀지 않고 실패하며, 차단은 설정 안내를 붙인다 (F13).
+     *
+     * @scenario action=place,source_kind=zip_integrity
+     *
+     * @effects github_release_signature_consent_follows_core_update_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_zip_is_verified_before_extract(): void
+    {
+        $zip = $this->root.DIRECTORY_SEPARATOR.'g7-7.1.1.zip';
+        File::put($zip, 'not-a-real-zip');
+        $cases = [
+            'invalid' => new PackageIntegrityException(new PackageVerification(PackageVerificationStatus::Invalid, 'digest_mismatch'), PackageIntegrityException::CODE_INVALID),
+            'blocked' => new PackageIntegrityException(PackageVerification::unsigned(), PackageIntegrityException::CODE_UNSIGNED, false, true),
+        ];
+
+        foreach ($cases as $name => $exception) {
+            $service = Mockery::mock(CoreUpdateService::class);
+            $service->shouldReceive('verifyCoreZipIntegrity')->once()->andThrow($exception);
+            $service->shouldNotReceive('extractZipToPending');
+            $service->shouldReceive('cleanupPending')->zeroOrMoreTimes();
+            $this->app->instance(CoreUpdateService::class, $service);
+
+            $pending = $this->artisan('core:bundled-sources', ['action' => 'place', 'identifiers' => ['g7test-bundled_probe'], '--zip' => $zip, '--allow-unsigned' => true, '--no-interaction' => true])
+                ->expectsOutputToContain($exception->forConsole()->getMessage());
+            if ($name === 'blocked') {
+                $pending->expectsOutputToContain(__('extension_integrity.commands.unsigned_blocked_hint'));
+            }
+            // 반복마다 즉시 실행한다 — 미룬 실행은 다음 반복의 목(mock)으로 돈다
+            $pending->assertExitCode(1)->run();
+        }
+
+        $this->assertDirectoryDoesNotExist($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe');
+    }
+
+    /**
+     * --zip 이 **미서명**이면 `--allow-unsigned` 없는 비대화형 실행은 풀지 않고 실패하며, 비대화형 안내와 `--allow-unsigned` 를
+     * 붙인 완성 명령을 낸다 (F13, 계획 §5 「--zip 의 미서명」).
+     *
+     * @scenario action=place,source_kind=zip_integrity
+     *
+     * @effects github_release_signature_consent_follows_core_update_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unsigned_zip_needs_allow_unsigned_before_extract(): void
+    {
+        $zip = $this->root.DIRECTORY_SEPARATOR.'g7-7.1.1.zip';
+        File::put($zip, 'not-a-real-zip');
+        $exception = new PackageIntegrityException(PackageVerification::unsigned(), PackageIntegrityException::CODE_UNSIGNED, true);
+
+        $service = Mockery::mock(CoreUpdateService::class);
+        $service->shouldReceive('verifyCoreZipIntegrity')->once()->andThrow($exception);
+        $service->shouldNotReceive('extractZipToPending');
+        $service->shouldReceive('cleanupPending')->zeroOrMoreTimes();
+        $this->app->instance(CoreUpdateService::class, $service);
+
+        $this->artisan('core:bundled-sources', ['action' => 'place', 'identifiers' => ['g7test-bundled_probe'], '--zip' => $zip, '--no-interaction' => true])
+            ->expectsOutputToContain(__('extension_integrity.commands.unsigned_noninteractive_hint'))
+            ->expectsOutputToContain('--allow-unsigned')
+            ->assertExitCode(1)
+            ->run();
+
+        $this->assertDirectoryDoesNotExist($this->fakeBase.'/plugins/_bundled/g7test-bundled_probe');
     }
 
     /**

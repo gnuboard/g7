@@ -38,6 +38,31 @@
                     "params": {
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "프로필 본문 — 화면에 다시 들어올 때마다 새로 받는다(자기 프로필을 고치고 돌아오는 경우가 있다).\n       로그인했으면 토큰을 싣는다(auth_mode optional) — 비공개 프로필도 본인에게는 전부 보이는데, 토큰이 없으면 서버가 본인을 알아보지 못해 본인에게도 비공개 안내가 뜬다."
@@ -206,7 +231,7 @@
                                                             }
                                                         },
                                                         "props": {
-                                                            "author": "{{profile.data}}",
+                                                            "author": "{{raw:profile.data}}",
                                                             "size": "xl"
                                                         }
                                                     },
@@ -224,7 +249,7 @@
                                                             }
                                                         },
                                                         "props": {
-                                                            "name": "{{profile.data?.name ?? ''}}",
+                                                            "name": "{{raw:profile.data?.name ?? ''}}",
                                                             "isGuest": true,
                                                             "size": "xl"
                                                         }
@@ -257,7 +282,7 @@
                                                                 "props": {
                                                                     "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{profile.data?.name ?? '-'}}"
+                                                                "text": "{{raw:profile.data?.name ?? '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -317,7 +342,7 @@
                                                                 "props": {
                                                                     "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{profile.data?.name ?? '-'}}"
+                                                                "text": "{{raw:profile.data?.name ?? '-'}}"
                                                             },
                                                             {
                                                                 "comment": "가입일",
@@ -363,7 +388,7 @@
                                                                 "props": {
                                                                     "className": "text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words mt-4"
                                                                 },
-                                                                "text": "{{profile.data?.bio}}"
+                                                                "text": "{{raw:profile.data?.bio}}"
                                                             },
                                                             {
                                                                 "comment": "공개 회원 항목 — 운영자가 「공개 프로필 노출」을 켠 항목 중 값이 있는 것만 서버가 항목 순서대로 준다(value_display 는 표시용 글자)",
@@ -685,7 +710,7 @@
                                                                                 "props": {
                                                                                     "className": "flex-shrink-0 text-xs px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded whitespace-nowrap truncate max-w-32"
                                                                                 },
-                                                                                "text": "{{post.board_name}}"
+                                                                                "text": "{{raw:post.board_name}}"
                                                                             },
                                                                             {
                                                                                 "comment": "카테고리 배지",
@@ -695,7 +720,7 @@
                                                                                 "props": {
                                                                                     "className": "flex-shrink-0 truncate max-w-32 text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded whitespace-nowrap"
                                                                                 },
-                                                                                "text": "{{post.category}}"
+                                                                                "text": "{{raw:post.category}}"
                                                                             },
                                                                             {
                                                                                 "comment": "비밀글 아이콘",
@@ -734,7 +759,7 @@
                                                                                         "props": {
                                                                                             "className": "truncate text-sm font-medium text-gray-900 dark:text-white"
                                                                                         },
-                                                                                        "text": "{{post.title}}"
+                                                                                        "text": "{{raw:post.title}}"
                                                                                     },
                                                                                     {
                                                                                         "comment": "확장 자리 — 확장이 글마다 배지를 붙인다(공개 #149). 조각은 extensionPointProps.postId 등으로 이 행의 글을 읽는다",

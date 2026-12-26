@@ -23,6 +23,10 @@ effects:
   - heavy_work_stays_queued                   # 상세 재렌더·재활성 재색인은 새 큐 리스너로 push 된다
   - board_update_invalidates_only_own_board_screens  # 게시판 수정은 그 게시판 목록·쪽 변종·글 상세만 비운다(공개#156)
   - post_change_invalidates_list_page_variants       # 글 변경은 목록 쪽 변종(?page=2)도 비운다
+  - inline_prewarm_skipped_on_sync_queue             # 큐가 sync 면 저장 요청 안에서 상세를 미리 그리지 않는다(다음 봇 방문이 그린다)
+  - bulk_action_regenerates_sitemap_once             # 일괄 블라인드·복구·삭제는 사이트맵 파일을 끝날 때 한 번만 다시 쓴다
+  - permission_change_invalidates_board_screens
+  - only_guest_list_or_read_change_invalidates
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Seo/BoardSeoCacheQueuedTest.php

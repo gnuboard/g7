@@ -58,6 +58,7 @@ class RequiredFieldsPendingEcommerceTest extends ModuleTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->registerDepositAccount();
 
         $settings = app(EcommerceSettingsService::class);
         $settings->setSetting('shipping.international_shipping_enabled', true);

@@ -1,0 +1,28 @@
+feature: 마이페이지 — 쇼핑 탭 숨김과 주문상세 결제 정보 카드
+
+description: |
+  마이페이지 탭 줄은 쇼핑몰에서 꺼 둔 기능(적립금·문의)의 탭을 부팅 설정으로 감추고, 탭을 옮길 때 앞 탭의 쿼리를 물려받지 않는다.
+  주문상세 결제 정보 카드는 결제 플러그인과 현금영수증 확장이 끼어드는 자리(id·슬롯)를 지키고, 결제 방법은 서버가 준 표시
+  이름을 먼저 쓴다. 화면이 이 템플릿 소유라 이커머스 매니페스트와 별도로 여기에도 둔다.
+
+axes:
+  surface: [mypage_tabs, mypage_order]
+
+effects:
+  - mypage_tabs_declare_all_nine
+  - mypage_tabs_hide_mileage_when_disabled
+  - mypage_tabs_hide_inquiries_without_board
+  - mypage_tabs_read_settings_from_global_modules
+  - mypage_tabs_hidden_list_covers_only_two_ids
+  - mypage_tabs_switch_does_not_merge_query
+  - mypage_tabs_active_state_comes_from_each_screen
+  - kg_user_order_show_injection_restored
+  - mypage_cash_receipt_slot_at_payment_panel_end
+  - template_leaves_cash_receipt_fields_to_module
+  - order_detail_screens_prefer_display_label
+  - new_ui_uses_portable_only
+  - mypage_order_grade_shipping_row_in_discount_details
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-tab-navigation.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypageOrderPaymentPanel.test.tsx

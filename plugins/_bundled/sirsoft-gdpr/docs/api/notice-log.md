@@ -12,6 +12,7 @@
 | --- | --- | --- | --- | --- | --- |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작, 기본 1) |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 (기본 20) |
+| user_uuid | query | string(uuid) | 아니오 | uuid | 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 
 **요청 예시**
 
@@ -30,6 +31,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | --- | --- | --- | --- |
 | id | integer | `79` | 이력 ID (접수, 채널 결과 이벤트마다 한 행) |
 | user_id | integer\|null | `3925` | 수신 회원, 완전 삭제 후 null |
+| user | object\|null | `{"uuid":"a21d03b4-…","name":"길동이","email":"user@example.com"}` | 수신 회원 `{uuid, name, real_name?, email}`. `name` 은 관리자 화면의 표시 이름이고 `real_name` 은 회원 조회 권한이 있고 표시 이름과 다를 때만 실린다. 완전 삭제된 회원이면 null |
 | status | string | `sent` | queued 접수, sent 성공, failed 실패 |
 | status_label | string | `발송 완료` | 현재 로케일의 상태 문구 |
 | channels | array | `["database"]` | 해당 이벤트의 채널 |

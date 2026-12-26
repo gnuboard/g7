@@ -196,6 +196,7 @@
         <p data-ref="trend_table_visitors_note" class="text-label-subtle mb-3">$t:admin.analytics.overview.visitors_daily_sum_note</p>
         <div data-ref="analytics_trend_table_scroll" class="overflow-x-auto">
           <table data-ref="analytics_trend_table" class="table whitespace-nowrap">
+            <responsive on="mobile" class-merge="table-cards"/>
             <thead>
               <tr>
                 <th>$t:admin.analytics.trend_table.period</th>
@@ -210,24 +211,24 @@
             </thead>
             <tbody>
               <tr data-each="row in {{_computed.trendRows ?? []}}">
-                <td class="tabular-nums">{{row.label}}</td>
-                <td class="text-right tabular-nums">{{Number(row.visits ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{Number(row.visitors ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{Number(row.pageviews ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{row.bounce_rate == null ? '-' : row.bounce_rate + '%'}}</td>
-                <td class="text-right tabular-nums">{{row.avg_time == null ? '-' : Math.floor(row.avg_time / 60) + ':' + String(row.avg_time % 60).padStart(2, '0')}}</td>
-                <td class="text-right tabular-nums">{{row.new_visitors == null ? '-' : Number(row.new_visitors).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{row.returning_visitors == null ? '-' : Number(row.returning_visitors).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.trend_table.period" class="tabular-nums">{{raw:row.label}}</td>
+                <td data-label="$t:admin.analytics.common.visits" class="text-right tabular-nums">{{Number(row.visits ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.common.visitors" class="text-right tabular-nums">{{Number(row.visitors ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.common.pageviews" class="text-right tabular-nums">{{Number(row.pageviews ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.overview.quality.bounce_rate" class="text-right tabular-nums">{{row.bounce_rate == null ? '-' : row.bounce_rate + '%'}}</td>
+                <td data-label="$t:admin.analytics.overview.quality.avg_time" class="text-right tabular-nums">{{row.avg_time == null ? '-' : Math.floor(row.avg_time / 60) + ':' + String(row.avg_time % 60).padStart(2, '0')}}</td>
+                <td data-label="$t:admin.analytics.overview.new_visitors" class="text-right tabular-nums">{{row.new_visitors == null ? '-' : Number(row.new_visitors).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.overview.returning_visitors" class="text-right tabular-nums">{{row.returning_visitors == null ? '-' : Number(row.returning_visitors).toLocaleString()}}</td>
               </tr>
               <tr data-ref="analytics_trend_total_row" class="font-semibold">
-                <td>$t:admin.analytics.trend_table.total</td>
-                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.visits ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.visitors ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{Number(_computed.trendTotals?.pageviews ?? 0).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{(_computed.trendTotals?.bounce_rate ?? 0) + '%'}}</td>
-                <td class="text-right tabular-nums">{{Math.floor((_computed.trendTotals?.avg_time ?? 0) / 60) + ':' + String((_computed.trendTotals?.avg_time ?? 0) % 60).padStart(2, '0')}}</td>
-                <td class="text-right tabular-nums">{{_computed.trendTotals?.new_visitors == null ? '-' : Number(_computed.trendTotals.new_visitors).toLocaleString()}}</td>
-                <td class="text-right tabular-nums">{{_computed.trendTotals?.returning_visitors == null ? '-' : Number(_computed.trendTotals.returning_visitors).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.trend_table.period">$t:admin.analytics.trend_table.total</td>
+                <td data-label="$t:admin.analytics.common.visits" class="text-right tabular-nums">{{Number(_computed.trendTotals?.visits ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.common.visitors" class="text-right tabular-nums">{{Number(_computed.trendTotals?.visitors ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.common.pageviews" class="text-right tabular-nums">{{Number(_computed.trendTotals?.pageviews ?? 0).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.overview.quality.bounce_rate" class="text-right tabular-nums">{{(_computed.trendTotals?.bounce_rate ?? 0) + '%'}}</td>
+                <td data-label="$t:admin.analytics.overview.quality.avg_time" class="text-right tabular-nums">{{Math.floor((_computed.trendTotals?.avg_time ?? 0) / 60) + ':' + String((_computed.trendTotals?.avg_time ?? 0) % 60).padStart(2, '0')}}</td>
+                <td data-label="$t:admin.analytics.overview.new_visitors" class="text-right tabular-nums">{{_computed.trendTotals?.new_visitors == null ? '-' : Number(_computed.trendTotals.new_visitors).toLocaleString()}}</td>
+                <td data-label="$t:admin.analytics.overview.returning_visitors" class="text-right tabular-nums">{{_computed.trendTotals?.returning_visitors == null ? '-' : Number(_computed.trendTotals.returning_visitors).toLocaleString()}}</td>
               </tr>
             </tbody>
           </table>
@@ -290,7 +291,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.pages ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.pages ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}">{{raw:row.label_display ?? row.label ?? '-'}}</span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>
@@ -322,7 +323,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.referrers ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.referrers ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}">{{raw:row.label_display ?? row.label ?? '-'}}</span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>
@@ -353,7 +354,7 @@
             <responsive on="768-" class="block"/>
           <p data-if="{{analytics_overview !== undefined &amp;&amp; (analytics_overview?.data?.top?.countries ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.common.empty_title</p>
           <div data-each="row, $idx in {{analytics_overview?.data?.top?.countries ?? []}}" class="flex-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
-            <span class="text-body truncate" title="{{row.label ?? ''}}">{{row.label_display ?? row.label ?? '-'}}</span>
+            <span class="text-body truncate" title="{{raw:row.label ?? ''}}"><span data-if="{{(row.label ?? '').length === 2}}" class="{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{raw:row.label_display ?? row.label ?? '-'}}</span></span>
             <span class="text-heading whitespace-nowrap">{{(row.visits ?? 0) | number}}</span>
           </div>
           </div>

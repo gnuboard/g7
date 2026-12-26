@@ -9,12 +9,14 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Modules\Sirsoft\Ecommerce\Exceptions\OptionHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductHasOrderHistoryException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductImageUploadLimitException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductPriceRelationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ProductStockRequiresOptionEditException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ResourceScopeMismatchException;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdatePriceRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateProductLabelsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateProductsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateStatusRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\BulkUpdateStockRequest;
@@ -158,6 +160,8 @@ class ProductController extends AdminBaseController
             }
 
             $product = $this->productService->getDetail($product->id, includeInactive: true);
+            // 관련상품 직접 지정 목록 (수정 폼의 관련상품 구획)
+            $product = $this->productService->loadManualRelations($product);
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
@@ -185,12 +189,14 @@ class ProductController extends AdminBaseController
     {
         try {
             $product = $this->productService->create($request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.created',
-                new ProductResource($product),
-                201
+                $skipped === [] ? 'messages.products.created' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($product)),
+                201,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             Log::error('상품 등록 검증 실패', ['errors' => $e->errors()]);
@@ -229,11 +235,15 @@ class ProductController extends AdminBaseController
     {
         try {
             $updatedProduct = $this->productService->update($product, $request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
+            // 관련상품 「서로 연결」 상대가 이미 상한이라 상대 줄을 못 만든 경우 안내 문구로 알린다
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.updated',
-                new ProductResource($updatedProduct)
+                $skipped === [] ? 'messages.products.updated' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($updatedProduct)),
+                200,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             Log::error('상품 수정 검증 실패', ['product_id' => $product->id, 'errors' => $e->errors()]);
@@ -244,6 +254,9 @@ class ProductController extends AdminBaseController
                 422,
                 $e->errors()
             );
+        } catch (OptionHasOrderHistoryException) {
+            // 주문 이력이 있는 옵션은 지울 수 없다 — 서버 오류가 아니라 고칠 수 있는 입력이므로 이유를 알린다
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.options.has_order_history', 422);
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {
@@ -378,6 +391,38 @@ class ProductController extends AdminBaseController
             return ResponseHelper::moduleError(
                 'sirsoft-ecommerce',
                 'messages.products.bulk_update_failed',
+                500
+            );
+        }
+    }
+
+    /**
+     * 여러 상품에 라벨을 일괄로 붙이거나 뗍니다.
+     *
+     * @param  BulkUpdateProductLabelsRequest  $request  일괄 라벨 요청 데이터
+     * @return JsonResponse 붙임·기간 변경·뗌 건수를 포함한 JSON 응답
+     */
+    public function bulkUpdateLabels(BulkUpdateProductLabelsRequest $request): JsonResponse
+    {
+        try {
+            $validated = $request->validated();
+            $result = $this->productService->bulkUpdateLabels($validated);
+
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                $validated['action'] === 'detach' ? 'messages.products.bulk_labels_detached' : 'messages.products.bulk_labels_attached',
+                $result,
+                200,
+                ['attached' => $result['attached'], 'updated' => $result['updated'], 'detached' => $result['detached']]
+            );
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            Log::error('products.bulk-labels failed', ['exception' => $e::class, 'message' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError(
+                'sirsoft-ecommerce',
+                'messages.products.bulk_labels_failed',
                 500
             );
         }
@@ -604,11 +649,15 @@ class ProductController extends AdminBaseController
             }
 
             $updatedProduct = $this->productService->update($product, $request->validated());
+            $skipped = $this->productService->lastMutualRelationSkipped();
 
+            // 관련상품 「서로 연결」 상대가 이미 상한이라 상대 줄을 못 만든 경우 안내 문구로 알린다
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
-                'messages.products.updated',
-                new ProductResource($updatedProduct)
+                $skipped === [] ? 'messages.products.updated' : 'messages.products.saved_mutual_skipped',
+                new ProductResource($this->productService->loadManualRelations($updatedProduct)),
+                200,
+                ['count' => count($skipped)]
             );
         } catch (ValidationException $e) {
             return ResponseHelper::moduleError(
@@ -616,6 +665,9 @@ class ProductController extends AdminBaseController
                 'messages.products.update_failed',
                 422
             );
+        } catch (OptionHasOrderHistoryException) {
+            // 주문 이력이 있는 옵션은 지울 수 없다 — 서버 오류가 아니라 고칠 수 있는 입력이므로 이유를 알린다
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.options.has_order_history', 422);
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');
         } catch (Exception $e) {
@@ -672,7 +724,9 @@ class ProductController extends AdminBaseController
     public function showForCopy(ProductShowForCopyRequest $request, Product $product): JsonResponse
     {
         try {
-            $copyData = $this->productService->getDetailForCopy($product->id, $request->getCopyOptions());
+            // 아래 표시용 덧붙임(카테고리·옵션 다중통화 가격)도 같은 복사 선택을 따른다.
+            $copyOptions = $request->getCopyOptions();
+            $copyData = $this->productService->getDetailForCopy($product->id, $copyOptions);
 
             if (! $copyData) {
                 return ResponseHelper::notFound(

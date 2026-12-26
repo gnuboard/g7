@@ -145,18 +145,21 @@
   },
   "coupon_issue_status": {
     "issuing": "発行中",
-    "stopped": "発行中止"
+    "stopped": "発行中断"
   },
   "coupon_issue_method": {
     "direct": "直接発行",
     "download": "ダウンロード",
-    "auto": "自動発行"
+    "auto": "自動発行",
+    "auto_apply": "自動適用"
   },
   "coupon_issue_condition": {
     "manual": "手動発行",
     "signup": "会員登録",
     "first_purchase": "初回購入",
-    "birthday": "誕生日"
+    "birthday": "誕生日",
+    "grade_periodic": "ランク定期付与",
+    "grade_promotion": "昇格祝い"
   },
   "coupon_use_status": {
     "available": "使用可能",
@@ -270,6 +273,7 @@
   "export_type": {
     "orders": "注文履歴",
     "products": "商品履歴",
-    "mileage": "マイレージ履歴"
+    "mileage": "マイレージ履歴",
+    "member_grades": "会員ランク状況"
   }
 }

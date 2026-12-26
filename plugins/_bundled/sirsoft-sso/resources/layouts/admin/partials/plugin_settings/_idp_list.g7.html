@@ -14,7 +14,7 @@
       </button>
     </div>
     <div data-ref="protocol_badges" class="sso:flex sso:flex-wrap sso:gap-2">
-      <span data-each="protocol in ssoIdps?.data?.protocols ?? []" data-key="{{protocol.key}}" class="{{protocol.available ? 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300' : 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300'}}">{{protocol.label + (protocol.available ? '' : ' — ' + $t('sirsoft-sso.admin.settings.idp.protocol_unavailable'))}}</span>
+      <span data-each="protocol in ssoIdps?.data?.protocols ?? []" data-key="{{protocol.key}}" class="{{protocol.available ? 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300' : 'sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300'}}">{{protocol.label + (protocol.available ? '' : ' — ' + $t('sirsoft-sso.admin.settings.idp.protocol_unavailable'))}}</span>
     </div>
     <!-- IdP 추가 칸 -->
     <div data-ref="idp_add_form" data-if="{{_local.showAddIdp}}" data-key="newIdp" class="sso-admin-card sso:space-y-4">
@@ -88,10 +88,10 @@
       <column field="enabled" header="$t:sirsoft-sso.admin.settings.idp.col.status" :sortable="false" width="130px">
         <cell>
           <div class="sso:flex sso:flex-wrap sso:gap-1">
-            <span data-if="{{row.enabled}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-green-100 sso:text-green-800 sso:dark:bg-green-900/30 sso:dark:text-green-300">$t:sirsoft-sso.admin.settings.idp.enabled</span>
-            <span data-if="{{!row.enabled}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.admin.settings.idp.disabled</span>
-            <span data-if="{{!row.available}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300">$t:sirsoft-sso.admin.settings.idp.unavailable</span>
-            <span data-if="{{row.enforce_owned_domains}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:text-xs sso:font-medium sso:bg-indigo-100 sso:text-indigo-800 sso:dark:bg-indigo-900/30 sso:dark:text-indigo-300">$t:sirsoft-sso.admin.settings.idp.enforced</span>
+            <span data-if="{{row.enabled}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-green-100 sso:text-green-800 sso:dark:bg-green-900/30 sso:dark:text-green-300">$t:sirsoft-sso.admin.settings.idp.enabled</span>
+            <span data-if="{{!row.enabled}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-gray-100 sso:text-gray-700 sso:dark:bg-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.admin.settings.idp.disabled</span>
+            <span data-if="{{!row.available}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-amber-100 sso:text-amber-800 sso:dark:bg-amber-900/30 sso:dark:text-amber-300">$t:sirsoft-sso.admin.settings.idp.unavailable</span>
+            <span data-if="{{row.enforce_owned_domains}}" class="sso:inline-flex sso:items-center sso:px-2 sso:py-0.5 sso:rounded-full sso:whitespace-nowrap sso:text-xs sso:font-medium sso:bg-indigo-100 sso:text-indigo-800 sso:dark:bg-indigo-900/30 sso:dark:text-indigo-300">$t:sirsoft-sso.admin.settings.idp.enforced</span>
           </div>
         </cell>
       </column>

@@ -1,0 +1,36 @@
+feature: 나뉜 주문상품의 구매 적립 한도
+
+description: |
+  신청과 철회, 교환, 일부 확정으로 행이 나뉠 때마다 이미 적립한 구매에 또 적립됐다.
+  갈라진 행을 한 묶음으로 보고, 묶음이 받을 합계까지만 지급한다.
+
+axes:
+  case:
+    - withdrawn_claim_does_not_earn_again
+    - split_piece_of_earned_item_reads_as_earned
+    - unearned_split_pieces_earn_their_own_share
+    - exchange_pieces_without_parent_share_one_limit
+    - exchange_chain_remembers_first_earn
+    - unearned_sibling_keeps_its_share
+    - increased_target_earns_the_difference
+    - recovered_amount_is_not_counted_as_earned
+    - batch_limit_is_not_consumed_by_exhausted_families
+    - cyclic_parent_rows_do_not_hang
+    - family_root_is_locked_before_limit_check
+
+effects:
+  - withdrawn_claim_does_not_earn_again # 신청·철회를 되풀이해도 한 번
+  - split_piece_of_earned_item_reads_as_earned # 적립한 상품의 조각은 받은 것으로 표시
+  - unearned_split_pieces_earn_their_own_share # 적립 전 조각은 제 몫
+  - exchange_pieces_without_parent_share_one_limit # 부모가 빈 교환 조각도 한도 공유
+  - exchange_chain_remembers_first_earn # 거듭 교환해도 첫 적립을 기억
+  - unearned_sibling_keeps_its_share # 남은 상품의 몫은 그대로
+  - increased_target_earns_the_difference # 목표가 늘면 차이만 지급
+  - recovered_amount_is_not_counted_as_earned # 회수한 적립은 받은 것이 아님
+  - batch_limit_is_not_consumed_by_exhausted_families # 한도 0 인 상품이 배치 자리를 차지하지 않음
+  - cyclic_parent_rows_do_not_hang # 잘못 이어진 행에서도 멈추지 않음
+  - family_root_is_locked_before_limit_check # 한도를 읽기 전에 뿌리 행 잠금
+  - concurrent_earn_pays_the_limit_once # 두 연결이 동시에 적립해도 한도까지만
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/MileageSplitFamilyTest.php

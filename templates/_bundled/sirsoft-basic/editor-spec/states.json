@@ -799,6 +799,214 @@
       ]
     },
     {
+      "comment": "이동·복사 창이 읽는 전역 상태 — 글 목록의 「이동」「복사」와 사전 점검 응답이 담는 값이라, 편집기에서는 이 상태로 담아야 빈 창으로 열리지 않는다. 점검 결과의 모양은 응답 targets 와 같다.",
+      "scope": {
+        "kind": "modal",
+        "match": "board_relocate_modal"
+      },
+      "items": [
+        {
+          "id": "move",
+          "label": "$t:editor.state.relocate_move",
+          "default": true,
+          "initialState": {
+            "global": {
+              "relocateIds": [
+                101,
+                102,
+                103
+              ],
+              "relocateAction": "move",
+              "relocateBoards": [
+                {
+                  "id": 4,
+                  "slug": "notice",
+                  "name": "공지사항",
+                  "categories": [
+                    "안내"
+                  ],
+                  "secret_mode": "disabled"
+                },
+                {
+                  "id": 5,
+                  "slug": "qna",
+                  "name": "질문과 답변",
+                  "categories": [],
+                  "secret_mode": "enabled"
+                }
+              ],
+              "relocateBoardsError": "",
+              "relocateTargetIds": [
+                4
+              ],
+              "relocatePreflight": [
+                {
+                  "board": {
+                    "id": 4,
+                    "slug": "notice",
+                    "name": "공지사항"
+                  },
+                  "processable_count": 2,
+                  "bundle": {
+                    "replies": 1,
+                    "comments": 4,
+                    "attachments": 2
+                  },
+                  "skipped": [
+                    {
+                      "id": 103,
+                      "title": "샘플 비밀글",
+                      "reason": "secret_not_allowed",
+                      "reason_label": "대상 게시판이 비밀글을 쓰지 않음"
+                    }
+                  ],
+                  "warnings": [
+                    {
+                      "code": "attachment_count_exceeded",
+                      "label": "첨부 개수 제한(1개)을 넘는 글 — 그대로 처리됩니다",
+                      "count": 1
+                    }
+                  ],
+                  "missing_categories": [
+                    "질문"
+                  ],
+                  "target_categories": [
+                    "안내"
+                  ]
+                }
+              ],
+              "relocatePreflightError": "",
+              "relocateChecking": false,
+              "relocateCategories": [],
+              "relocateSubmitting": false,
+              "relocateError": ""
+            }
+          }
+        },
+        {
+          "id": "copy",
+          "label": "$t:editor.state.relocate_copy",
+          "initialState": {
+            "global": {
+              "relocateIds": [
+                101,
+                102,
+                103
+              ],
+              "relocateAction": "copy",
+              "relocateBoards": [
+                {
+                  "id": 4,
+                  "slug": "notice",
+                  "name": "공지사항",
+                  "categories": [
+                    "안내"
+                  ],
+                  "secret_mode": "disabled"
+                },
+                {
+                  "id": 5,
+                  "slug": "qna",
+                  "name": "질문과 답변",
+                  "categories": [],
+                  "secret_mode": "enabled"
+                }
+              ],
+              "relocateBoardsError": "",
+              "relocateTargetIds": [
+                4,
+                5
+              ],
+              "relocatePreflight": [
+                {
+                  "board": {
+                    "id": 4,
+                    "slug": "notice",
+                    "name": "공지사항"
+                  },
+                  "processable_count": 2,
+                  "bundle": {
+                    "replies": 1,
+                    "comments": 4,
+                    "attachments": 2
+                  },
+                  "skipped": [
+                    {
+                      "id": 103,
+                      "title": "샘플 비밀글",
+                      "reason": "secret_not_allowed",
+                      "reason_label": "대상 게시판이 비밀글을 쓰지 않음"
+                    }
+                  ],
+                  "warnings": [
+                    {
+                      "code": "attachment_count_exceeded",
+                      "label": "첨부 개수 제한(1개)을 넘는 글 — 그대로 처리됩니다",
+                      "count": 1
+                    }
+                  ],
+                  "missing_categories": [
+                    "질문"
+                  ],
+                  "target_categories": [
+                    "안내"
+                  ]
+                },
+                {
+                  "board": {
+                    "id": 5,
+                    "slug": "qna",
+                    "name": "질문과 답변"
+                  },
+                  "processable_count": 2,
+                  "bundle": {
+                    "replies": 1,
+                    "comments": 4,
+                    "attachments": 2
+                  },
+                  "skipped": [],
+                  "warnings": [],
+                  "missing_categories": [],
+                  "target_categories": []
+                }
+              ],
+              "relocatePreflightError": "",
+              "relocateChecking": false,
+              "relocateCategories": [],
+              "relocateSubmitting": false,
+              "relocateError": ""
+            }
+          }
+        }
+      ]
+    },
+    {
+      "comment": "건너뛴 글 창이 읽는 전역 상태(relocateSkipped) — 이동·복사 응답이 담는 값이라 편집기에서는 이 상태로 담는다.",
+      "scope": {
+        "kind": "modal",
+        "match": "board_relocate_result_modal"
+      },
+      "items": [
+        {
+          "id": "modal_filled",
+          "label": "$t:editor.state.modal_filled",
+          "default": true,
+          "initialState": {
+            "global": {
+              "relocateSkipped": [
+                {
+                  "id": 103,
+                  "title": "[공지사항] 샘플 비밀글",
+                  "reason": "secret_not_allowed",
+                  "reason_label": "대상 게시판이 비밀글을 쓰지 않음"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "comment": "모달 본문이 읽는 전역 상태(reportForm, reportModal, reportSubmitting) — 목록 행의 클릭이 담는 값이라, 편집기에서는 이 상태로 담아야 본문이 빈 채로 열리지 않는다.",
       "scope": {
         "kind": "modal",
@@ -1712,7 +1920,9 @@
                 "option_name": "블랙 / L",
                 "thumbnail_url": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20120%2090'%3E%3Crect%20width='120'%20height='90'%20fill='%23e5e7eb'/%3E%3Ccircle%20cx='84'%20cy='30'%20r='9'%20fill='%23cbd5e1'/%3E%3Cpath%20d='M18%2072l26-30%2018%2020%2012-12%2028%2022z'%20fill='%23cbd5e1'/%3E%3C/svg%3E",
                 "subtotal_earned_points_amount": 250,
-                "subtotal_earned_points_amount_formatted": "250P"
+                "subtotal_earned_points_amount_formatted": "250P",
+                "remaining_earn_points_amount": 250,
+                "remaining_earn_points_amount_formatted": "250P"
               },
               "isConfirming": false
             }

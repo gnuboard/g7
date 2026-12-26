@@ -1,5 +1,5 @@
 {
-    "comment": "IdP 편집 보기(?idp={id}) — 하위 탭 ① 기본 ② 연결 정보 ③ 계정과 연결 ④ 속성 ⑤ 역할 매핑 ⑥ 보안 ⑦ 프로비저닝 ⑧ 진단.\n     값은 _local.idpForm(상세 응답 그대로)에 있고 [저장]이 그대로 보낸다. 연결 정보 칸은 드라이버의 칸 정의(idpForm.schema)로 그린다 — 비밀 칸(secret)은\n     idpForm.secrets 에, 나머지는 idpForm.config 에 쓴다. 비밀값은 가린 값 그대로 두면 유지된다.\n     관리자 역할 대상 규칙과, 연결 회원 중 관리자가 있는 IdP 의 역할 동기화 방식, 그룹 출처는 최고관리자가 아니면 잠근다(abilities.role_rules_locked — W14, W35).",
+    "comment": "IdP 편집 보기(?idp={id}) — 하위 탭 ① 기본 ② 연결 정보 ③ 계정과 연결 ④ 속성 ⑤ 역할 매핑 ⑥ 보안 ⑦ 프로비저닝 ⑧ 진단.\n     값은 _local.idpForm(상세 응답 그대로)에 있고 [저장]이 그대로 보낸다. 연결 정보 칸은 드라이버의 칸 정의(idpForm.schema)로 그린다 — 비밀 칸(secret)은\n     idpForm.secrets 에, 나머지는 idpForm.config 에 쓴다. 비밀값은 가린 값 그대로 두면 유지된다.\n     관리자 역할 대상 규칙과, 연결 회원 중 관리자가 있는 IdP 의 역할 동기화 방식, 그룹 출처는 최고관리자가 아니면 잠근다(abilities.role_rules_locked — W14, W35).\n     같은 IdP 의 연결 정보, SP 키, 2단계 인증 방식, SCIM 토큰도 최고관리자가 아니면 잠근다(abilities.identity_locked). 서버도 같은 기준으로 거절한다.",
     "meta": {
         "is_partial": true,
         "description": "IdP 편집"
@@ -129,11 +129,13 @@
             }
         },
         {
+            "comment": "저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
             "id": "idp_edit_form",
             "type": "basic",
             "name": "Div",
             "dataKey": "idpForm",
             "props": {
+                "inert": "{{_local.isSavingIdp === true}}",
                 "className": "sso-admin-card sso:space-y-6"
             },
             "children": [
@@ -408,6 +410,34 @@
                     },
                     "children": [
                         {
+                            "id": "identity_locked_connection_notice",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.idpForm?.abilities?.identity_locked === true}}",
+                            "props": {
+                                "role": "status",
+                                "className": "sso-alert-info"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "lock",
+                                        "className": "sso:text-blue-600 sso:dark:text-blue-400 sso:flex-shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "sso:text-sm sso:text-blue-800 sso:dark:text-blue-200"
+                                    },
+                                    "text": "{{_local.idpForm?.protocol === 'saml' ? $t('sirsoft-sso.admin.settings.idp.identity_locked.connection_saml') : $t('sirsoft-sso.admin.settings.idp.identity_locked.connection')}}"
+                                }
+                            ]
+                        },
+                        {
                             "id": "idp_config_field_{{field.key}}",
                             "type": "basic",
                             "name": "Div",
@@ -487,7 +517,7 @@
                                                 "type": "{{field.type === 'number' ? 'number' : 'text'}}",
                                                 "className": "sso-input",
                                                 "value": "{{_local.idpForm?.config?.[field.key] ?? field.default ?? ''}}",
-                                                "disabled": "{{!_computed.canUpdate || field.readonly === true}}",
+                                                "disabled": "{{!_computed.canUpdate || field.readonly === true || _local.idpForm?.abilities?.identity_locked === true}}",
                                                 "aria-label": "{{field.label}}"
                                             }
                                         },
@@ -511,7 +541,7 @@
                                                 "className": "sso-input",
                                                 "value": "{{_local.idpForm?.secrets?.[field.key] ?? ''}}",
                                                 "autoComplete": "new-password",
-                                                "disabled": "{{!_computed.canUpdate || field.readonly === true}}",
+                                                "disabled": "{{!_computed.canUpdate || field.readonly === true || _local.idpForm?.abilities?.identity_locked === true}}",
                                                 "aria-label": "{{field.label}}"
                                             }
                                         },
@@ -534,7 +564,7 @@
                                                 "className": "sso-input",
                                                 "rows": "4",
                                                 "value": "{{field.type === 'list' ? ((_local.idpForm?.config?.[field.key] ?? field.default ?? []).join ? (_local.idpForm?.config?.[field.key] ?? field.default ?? []).join('\\n') : '') : (_local.idpForm?.config?.[field.key] ?? '')}}",
-                                                "disabled": "{{!_computed.canUpdate || field.readonly === true}}",
+                                                "disabled": "{{!_computed.canUpdate || field.readonly === true || _local.idpForm?.abilities?.identity_locked === true}}",
                                                 "aria-label": "{{field.label}}"
                                             }
                                         },
@@ -556,7 +586,7 @@
                                             "props": {
                                                 "className": "sso:w-full",
                                                 "value": "{{_local.idpForm?.config?.[field.key] ?? field.default ?? ''}}",
-                                                "disabled": "{{!_computed.canUpdate || field.readonly === true}}",
+                                                "disabled": "{{!_computed.canUpdate || field.readonly === true || _local.idpForm?.abilities?.identity_locked === true}}",
                                                 "aria-label": "{{field.label}}"
                                             },
                                             "children": [
@@ -600,9 +630,9 @@
                                             ],
                                             "props": {
                                                 "type": "checkbox",
-                                                "className": "sso:h-4 sso:w-4 sso:rounded sso:text-blue-600",
+                                                "className": "sso:h-4 sso:w-4 sso:rounded sso:text-blue-600 sso:disabled:opacity-50 sso:disabled:cursor-not-allowed",
                                                 "checked": "{{(_local.idpForm?.config?.[field.key] ?? field.default) === true}}",
-                                                "disabled": "{{!_computed.canUpdate || field.readonly === true}}",
+                                                "disabled": "{{!_computed.canUpdate || field.readonly === true || _local.idpForm?.abilities?.identity_locked === true}}",
                                                 "aria-label": "{{field.label}}"
                                             }
                                         },
@@ -820,7 +850,7 @@
                                     "props": {
                                         "type": "button",
                                         "className": "sso-btn sso-btn-secondary sso:text-sm",
-                                        "disabled": "{{!_computed.canUpdate}}"
+                                        "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                     },
                                     "children": [
                                         {
@@ -1789,7 +1819,7 @@
                                                 "name": "config.group_case_sensitive",
                                                 "ariaLabel": "$t:sirsoft-sso.admin.settings.idp.fields.group_case_sensitive",
                                                 "size": "md",
-                                                "disabled": "{{!_computed.canUpdate}}"
+                                                "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                             }
                                         },
                                         {
@@ -1817,7 +1847,7 @@
                                                 "name": "config.group_dn_cn",
                                                 "ariaLabel": "$t:sirsoft-sso.admin.settings.idp.fields.group_dn_cn",
                                                 "size": "md",
-                                                "disabled": "{{!_computed.canUpdate}}"
+                                                "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                             }
                                         },
                                         {
@@ -2002,6 +2032,34 @@
                     },
                     "children": [
                         {
+                            "id": "identity_locked_security_notice",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.idpForm?.abilities?.identity_locked === true}}",
+                            "props": {
+                                "role": "status",
+                                "className": "sso-alert-info"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "lock",
+                                        "className": "sso:text-blue-600 sso:dark:text-blue-400 sso:flex-shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "sso:text-sm sso:text-blue-800 sso:dark:text-blue-200"
+                                    },
+                                    "text": "$t:sirsoft-sso.admin.settings.idp.identity_locked.security"
+                                }
+                            ]
+                        },
+                        {
                             "type": "basic",
                             "name": "Div",
                             "responsive": {
@@ -2061,7 +2119,7 @@
                                             "props": {
                                                 "name": "two_factor_mode",
                                                 "className": "sso:w-full",
-                                                "disabled": "{{!_computed.canUpdate}}"
+                                                "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                             },
                                             "children": [
                                                 {
@@ -2326,6 +2384,34 @@
                     },
                     "children": [
                         {
+                            "id": "identity_locked_provisioning_notice",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_local.idpForm?.abilities?.identity_locked === true}}",
+                            "props": {
+                                "role": "status",
+                                "className": "sso-alert-info"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "lock",
+                                        "className": "sso:text-blue-600 sso:dark:text-blue-400 sso:flex-shrink-0"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "sso:text-sm sso:text-blue-800 sso:dark:text-blue-200"
+                                    },
+                                    "text": "$t:sirsoft-sso.admin.settings.idp.identity_locked.provisioning"
+                                }
+                            ]
+                        },
+                        {
                             "type": "basic",
                             "name": "Div",
                             "props": {
@@ -2550,7 +2636,7 @@
                                                             "props": {
                                                                 "type": "button",
                                                                 "className": "sso-btn sso-btn-secondary sso:text-sm",
-                                                                "disabled": "{{!_computed.canUpdate}}"
+                                                                "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                                             },
                                                             "children": [
                                                                 {
@@ -2603,7 +2689,7 @@
                                                             "props": {
                                                                 "type": "button",
                                                                 "className": "sso-btn sso-btn-secondary sso:text-sm",
-                                                                "disabled": "{{!_computed.canUpdate}}"
+                                                                "disabled": "{{!_computed.canUpdate || _local.idpForm?.abilities?.identity_locked === true}}"
                                                             },
                                                             "children": [
                                                                 {
@@ -3204,7 +3290,7 @@
                                                     "props": {
                                                         "className": "sso:break-all sso-break-all"
                                                     },
-                                                    "text": "{{(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}"
+                                                    "text": "{{raw:(check.message || check.key) + (check.detail ? ' — ' + check.detail : '')}}"
                                                 }
                                             ]
                                         }
@@ -3371,7 +3457,7 @@
                                                     "props": {
                                                         "className": "sso:basis-full sso-text-muted sso:break-all sso-break-all"
                                                     },
-                                                    "text": "{{[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}"
+                                                    "text": "{{raw:[(attempt.response_summary?.signed ? $t('sirsoft-sso.admin.settings.idp.response_summary.signed') : $t('sirsoft-sso.admin.settings.idp.response_summary.unsigned')), $t('sirsoft-sso.admin.settings.idp.response_summary.not_on_or_after') + ' ' + (attempt.response_summary?.not_on_or_after ?? '-'), $t('sirsoft-sso.admin.settings.idp.response_summary.audiences') + ' ' + ((attempt.response_summary?.audiences ?? []).join(', ') || '-')].join(' · ')}}"
                                                 }
                                             ]
                                         }
@@ -3490,7 +3576,7 @@
                     "props": {
                         "type": "button",
                         "className": "sso-btn sso-btn-primary sso:text-sm",
-                        "disabled": "{{!_computed.canUpdate || _local.isSavingIdp}}"
+                        "disabled": "{{!_computed.canUpdate || !_computed.idpChanged || _local.isSavingIdp}}"
                     },
                     "children": [
                         {

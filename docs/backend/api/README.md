@@ -303,29 +303,29 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 ## 코어 API 레퍼런스
 
 <!-- @generated:start:api-readme-index -->
-- **문서 수**: 51 · **엔드포인트 수**: 418
+- **문서 수**: 51 · **엔드포인트 수**: 486
 
 | 문서 | 도메인 | 엔드포인트 |
 | --- | --- | --- |
 | [activity-logs.md](activity-logs.md) | `activity-logs` | 3 |
-| [analytics.md](analytics.md) | `analytics` | 32 |
+| [analytics.md](analytics.md) | `analytics` | 35 |
 | [attachment.md](attachment.md) | `attachment` | 1 |
 | [attachments.md](attachments.md) | `attachments` | 4 |
-| [auth.md](auth.md) | `auth` | 28 |
+| [auth.md](auth.md) | `auth` | 29 |
 | [avatar.md](avatar.md) | `avatar` | 2 |
 | [broadcasting.md](broadcasting.md) | `broadcasting` | 1 |
 | [changelog.md](changelog.md) | `changelog` | 1 |
 | [consent.md](consent.md) | `consent` | 1 |
-| [core-update.md](core-update.md) | `core-update` | 6 |
+| [core-update.md](core-update.md) | `core-update` | 7 |
 | [csp-report.md](csp-report.md) | `csp-report` | 1 |
 | [dashboard.md](dashboard.md) | `dashboard` | 6 |
-| [extensions.md](extensions.md) | `extensions` | 13 |
 | [extension-trust-keys.md](extension-trust-keys.md) | `extension-trust-keys` | 3 |
+| [extensions.md](extensions.md) | `extensions` | 13 |
 | [favicon.md](favicon.md) | `favicon` | 1 |
-| [fields.md](fields.md) | `fields` | 3 |
 | [field-sets.md](field-sets.md) | `field-sets` | 7 |
+| [fields.md](fields.md) | `fields` | 3 |
 | [frontend-config.md](frontend-config.md) | `frontend-config` | 2 |
-| [identity.md](identity.md) | `identity` | 18 |
+| [identity.md](identity.md) | `identity` | 19 |
 | [language-packs.md](language-packs.md) | `language-packs` | 15 |
 | [layouts.md](layouts.md) | `layouts` | 4 |
 | [license.md](license.md) | `license` | 1 |
@@ -334,7 +334,7 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 | [member-fields.md](member-fields.md) | `member-fields` | 4 |
 | [member-notifications.md](member-notifications.md) | `member-notifications` | 3 |
 | [menus.md](menus.md) | `menus` | 12 |
-| [modules.md](modules.md) | `modules` | 31 |
+| [modules.md](modules.md) | `modules` | 32 |
 | [notification-channels.md](notification-channels.md) | `notification-channels` | 1 |
 | [notification-definitions.md](notification-definitions.md) | `notification-definitions` | 7 |
 | [notification-logs.md](notification-logs.md) | `notification-logs` | 3 |
@@ -342,19 +342,19 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 | [notifications.md](notifications.md) | `notifications` | 14 |
 | [password.md](password.md) | `password` | 1 |
 | [permissions.md](permissions.md) | `permissions` | 1 |
-| [plugins.md](plugins.md) | `plugins` | 33 |
+| [plugins.md](plugins.md) | `plugins` | 34 |
 | [privacy.md](privacy.md) | `privacy` | 6 |
 | [profile.md](profile.md) | `profile` | 4 |
-| [queue.md](queue.md) | `schedules/queue` | 10 |
+| [queue.md](queue.md) | `queue` | 10 |
 | [required-fields.md](required-fields.md) | `required-fields` | 1 |
 | [roles.md](roles.md) | `roles` | 7 |
 | [schedules.md](schedules.md) | `schedules` | 15 |
-| [search-history.md](search-history.md) | `search-history` | 6 |
 | [search.md](search.md) | `search` | 1 |
+| [search-history.md](search-history.md) | `search-history` | 6 |
 | [seo.md](seo.md) | `seo` | 6 |
 | [settings.md](settings.md) | `settings` | 30 |
 | [system.md](system.md) | `system` | 5 |
-| [templates.md](templates.md) | `templates` | 83 |
+| [templates.md](templates.md) | `templates` | 91 |
 | [thumbnails.md](thumbnails.md) | `thumbnails` | 5 |
 | [users.md](users.md) | `users` | 19 |
 | [verify-password.md](verify-password.md) | `verify-password` | 1 |
@@ -366,22 +366,23 @@ CSS 가 아닌 자산은 바이트 그대로 서빙됩니다. 정적 게시본(`
 > 각 확장이 자신의 API 문서를 소유합니다. 아래 표는 자동 생성됩니다.
 
 <!-- @generated:start:api-readme-extensions -->
-- **확장 수**: 20 · **엔드포인트 수**: 751
+- **확장 수**: 21 · **엔드포인트 수**: 889
 
 | 확장 | 유형 | API 문서 목차 | 문서/엔드포인트 |
 | --- | --- | --- | --- |
 | `gnuboard7-hello_module` | 모듈 | [docs/api/](../../../modules/_bundled/gnuboard7-hello_module/docs/api/README.md) | 1 / 7 |
-| `sirsoft-board` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-board/docs/api/README.md) | 14 / 113 |
-| `sirsoft-ecommerce` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-ecommerce/docs/api/README.md) | 41 / 326 |
-| `sirsoft-page` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-page/docs/api/README.md) | 2 / 18 |
+| `sirsoft-board` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-board/docs/api/README.md) | 17 / 148 |
+| `sirsoft-ecommerce` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-ecommerce/docs/api/README.md) | 49 / 406 |
+| `sirsoft-page` | 모듈 | [docs/api/](../../../modules/_bundled/sirsoft-page/docs/api/README.md) | 3 / 28 |
+| `sirsoft-cdn_cloudfront` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-cdn_cloudfront/docs/api/README.md) | 2 / 2 |
 | `sirsoft-ckeditor5` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-ckeditor5/docs/api/README.md) | 3 / 5 |
 | `sirsoft-gdpr` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-gdpr/docs/api/README.md) | 6 / 19 |
-| `sirsoft-hero_section` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 7 / 19 |
+| `sirsoft-hero_section` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-hero_section/docs/api/README.md) | 8 / 23 |
 | `sirsoft-koreaexim` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-koreaexim/docs/api/README.md) | 2 / 4 |
-| `sirsoft-marketing` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-marketing/docs/api/README.md) | 2 / 2 |
+| `sirsoft-marketing` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-marketing/docs/api/README.md) | 3 / 6 |
 | `sirsoft-message_bizppurio` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-message_bizppurio/docs/api/README.md) | 6 / 21 |
-| `sirsoft-pay_kginicis` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_kginicis/docs/api/README.md) | 6 / 37 |
-| `sirsoft-pay_nhnkcp` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_nhnkcp/docs/api/README.md) | 6 / 15 |
+| `sirsoft-pay_kginicis` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_kginicis/docs/api/README.md) | 6 / 39 |
+| `sirsoft-pay_nhnkcp` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_nhnkcp/docs/api/README.md) | 6 / 16 |
 | `sirsoft-pay_nicepayments` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-pay_nicepayments/docs/api/README.md) | 6 / 14 |
 | `sirsoft-popup` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-popup/docs/api/README.md) | 5 / 18 |
 | `sirsoft-social_login` | 플러그인 | [docs/api/](../../../plugins/_bundled/sirsoft-social_login/docs/api/README.md) | 15 / 49 |

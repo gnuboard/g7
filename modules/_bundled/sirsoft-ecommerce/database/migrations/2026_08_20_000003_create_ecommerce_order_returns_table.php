@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -72,9 +73,9 @@ return new class extends Migration
             $table->index('created_at', 'ecommerce_order_returns_created_at_index');
             $table->index('refund_id', 'ecommerce_order_returns_refund_id_index');
 
-            $table->foreign('collection_carrier_id', 'fk_rt_collection_carrier_id')
+            $table->foreign('collection_carrier_id', DB::getTablePrefix().'fk_rt_collection_carrier_id')
                 ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
-            $table->foreign('refund_id', 'fk_rt_refund_id')
+            $table->foreign('refund_id', DB::getTablePrefix().'fk_rt_refund_id')
                 ->references('id')->on('ecommerce_order_refunds')->nullOnDelete();
 
             $table->comment('반품 신청서');

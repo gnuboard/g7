@@ -66,6 +66,7 @@ describe('sirsoft-basic — 받는 중 노출 전수', () => {
     ['layouts/_user_base.json#mobile_drawer_info_section', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
     ['layouts/_user_base.json#mobile_drawer_info_group', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
     ['layouts/_user_base.json#mobile_drawer_policy_group', '의도된 받는 중 표시 — 문서 링크는 가용 여부 응답이 false 일 때만 숨긴다. 가용 여부 API 가 없는 옛 페이지 모듈(1.3.x)과 조합되면 응답이 오지 않으므로, 받기 전에 숨기면 그 사이트에서 링크가 영영 사라진다'],
+    ['layouts/partials/board/show/_navigation.json#nav_list_button', '의도된 받는 중 표시 — 「목록으로」 단추는 1.3.3 까지 늘 보였다. 응답이 목록 보기 권한 없음(can_list=false)을 알릴 때만 숨긴다 — 받는 중에 숨기면 단추가 깜빡인다'],
     ['layouts/partials/board/show/_type_renderer.json#Div', 'basic·gallery·card 세 갈래가 같은 basic/show 조각을 그리고 그 조각 뿌리가 post 를 기다리며 흐린다 — 받는 중에 보이는 것은 흐린 같은 화면이다'],
   ]);
   /** 이 패키지 밖(호스트 화면)에서 받는 데이터소스 id — 확장 주입 파일·외부 베이스를 잇는 레이아웃이 읽는다 */
@@ -322,7 +323,8 @@ describe('sirsoft-basic — 받는 중 노출 전수', () => {
    * @scenario load_state=loading
    * @effects loading_hides_post_load_only_state, loading_blurs_zero_counts
    */
-  it('받는 중에 받은 뒤에만 뜻이 있는 요소가 보이지 않고 숫자는 흐려진다', () => {
+  // 전체 레이아웃을 읽는 전수 시험 — 단독 1초 안쪽, 전체 병렬 실행에서 기본 5초를 넘긴다
+  it('받는 중에 받은 뒤에만 뜻이 있는 요소가 보이지 않고 숫자는 흐려진다', { timeout: 30_000 }, () => {
     const offenders: string[] = [];
     let checked = 0;
     const visit = (node: any, file: string, scope: Scope, blurChain: Node[], depth: number, ready: Set<string>) => {

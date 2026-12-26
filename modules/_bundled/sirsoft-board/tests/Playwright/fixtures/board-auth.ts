@@ -14,7 +14,7 @@
  */
 import { test as base } from '@playwright/test';
 // 6단계 상위 = 코어 루트의 fixtures/auth.ts
-import { issueToken, authenticatePage } from '../../../../../../tests/Playwright/fixtures/auth';
+import { issueToken, issueScopedToken, authenticatePage } from '../../../../../../tests/Playwright/fixtures/auth';
 
 type BoardAuthFixtures = {
   /** 대시보드 진입 권한 + 게시판 조회/신고 조회 권한 토큰 */
@@ -155,5 +155,5 @@ export const test = base.extend<BoardAuthFixtures>({
   },
 });
 
-export { authenticatePage };
+export { authenticatePage, issueToken, issueScopedToken };
 export { expect } from '@playwright/test';

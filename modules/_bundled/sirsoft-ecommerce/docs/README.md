@@ -3,7 +3,7 @@
 > modules/_bundled/sirsoft-ecommerce · 모듈
 
 <!-- @generated:stats START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-**훅 수**: 670 · **구독 훅 수**: 248 · **라우트 수**: 334 · **모델 수**: 59 · **테이블 수**: 62 · **마이그레이션 수**: 140 · **레이아웃 수**: 256 · **핸들러 수**: 230
+**훅 수**: 813 · **구독 훅 수**: 302 · **라우트 수**: 434 · **모델 수**: 82 · **테이블 수**: 86 · **마이그레이션 수**: 183 · **레이아웃 수**: 326 · **핸들러 수**: 236
 <!-- @generated:stats END -->
 
 ## 문서 목차
@@ -27,3 +27,4 @@
 | 문서 | 내용 |
 |---|---|
 | [sample-data.md](sample-data.md) | 설치 데이터, `--sample` 이 만드는 것과 지우는 것, 확인 질문·`--force`, 건수 조절 |
+| [personal-payments.md](personal-payments.md) | 개인결제(PP) — 상태·데이터 모델·설정·권한·마일리지·알림 7종·만료 스케줄. API·결제 플러그인 계약은 [api/personal-payments.md](api/personal-payments.md) |

@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\EarnFamilyCalculator;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -26,6 +27,15 @@ use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
  */
 class MileageTransactionRepository implements MileageTransactionRepositoryInterface
 {
+    /** 적립 배치가 한 번에 살펴보는 후보 행 수 */
+    private const EARNABLE_CHUNK = 500;
+
+    /** 구매 적립 순액을 이루는 거래 유형 (지급은 양수, 회수는 음수) */
+    private const EARN_NET_TYPES = [
+        MileageTransactionTypeEnum::PURCHASE_EARN->value,
+        MileageTransactionTypeEnum::EARN_CANCEL->value,
+    ];
+
     use FiltersByDateRange;
     use PaginatesWithDeferredJoin;
 
@@ -122,6 +132,59 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
             ->where('order_option_id', $orderOptionId)
             ->where('type', MileageTransactionTypeEnum::PURCHASE_EARN->value)
             ->sum('amount');
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function sumPurchaseEarnedByOptionForOrder(int $orderId): array
+    {
+        return $this->sumPurchaseEarnedByOptionForOrders([$orderId])[$orderId] ?? [];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function sumNetEarnedByOption(array $orderOptionIds, bool $lock = false): array
+    {
+        if ($orderOptionIds === []) {
+            return [];
+        }
+
+        return MileageTransaction::query()
+            ->whereIn('order_option_id', $orderOptionIds)
+            ->whereIn('type', self::EARN_NET_TYPES)
+            ->groupBy('order_option_id')
+            ->when($lock, fn ($query) => $query->lockForUpdate())
+            ->selectRaw('order_option_id, SUM(amount) as net')
+            ->pluck('net', 'order_option_id')
+            ->map(fn ($net) => (float) $net)
+            ->all();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function sumPurchaseEarnedByOptionForOrders(array $orderIds): array
+    {
+        if ($orderIds === []) {
+            return [];
+        }
+
+        $result = [];
+        $rows = MileageTransaction::query()
+            ->whereIn('order_id', $orderIds)
+            ->where('type', MileageTransactionTypeEnum::PURCHASE_EARN->value)
+            ->whereNotNull('order_option_id')
+            ->groupBy('order_id', 'order_option_id')
+            ->selectRaw('order_id, order_option_id, SUM(amount) as earned')
+            ->get();
+
+        foreach ($rows as $row) {
+            $result[(int) $row->order_id][(int) $row->order_option_id] = (float) $row->earned;
+        }
+
+        return $result;
     }
 
     /**
@@ -487,6 +550,7 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
         }
         if (array_key_exists('expires_at', $fields)) {
             $transaction->expires_at = $fields['expires_at'];
+            $this->resetExpiryNoticeWhenMoved($transaction);
         }
         $transaction->save();
 
@@ -551,6 +615,9 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
             ->whereIn('opt.option_status', (array) $triggerStatus)
             ->whereNotNull("opt.{$triggerColumn}")
             ->where("opt.{$triggerColumn}", '<=', $threshold)
+            // 1.5.0 업그레이드 백필이 채운 시각은 적립 기준으로 삼지 않는다 — 적립금 소급 지급 금지
+            ->where(fn ($q) => $q->whereNull('opt.backfilled_timestamps')
+                ->orWhere('opt.backfilled_timestamps', 'not like', '%'.$triggerColumn.'%'))
             ->where('opt.subtotal_earned_points_amount', '>', 0)
             // 금액 델타 멱등: 목표 적립액보다 기적립 purchase_earn 합계가 적은 옵션을 대상으로 삼는다.
             // (나눠 확정·병합으로 목표액이 늘어난 옵션의 잔여분까지 스케줄러가 포착)
@@ -559,7 +626,7 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
                 $sub->from((new MileageTransaction)->getTable())
                     ->selectRaw('COALESCE(SUM(amount), 0)')
                     ->whereColumn('order_option_id', 'opt.id')
-                    ->where('type', MileageTransactionTypeEnum::PURCHASE_EARN->value);
+                    ->whereIn('type', self::EARN_NET_TYPES);
             })
             ->orderBy('opt.id', 'asc')
             ->select([
@@ -568,11 +635,49 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
                 'ord.user_id as user_id',
             ]);
 
-        if ($limit !== null) {
-            $query->limit($limit);
-        }
+        // 행만 보면 받을 몫이 있어도 나뉜 묶음(가족)이 이미 다 받은 행은 뺀다 — 남기면 지급되지 않는 행이
+        // 매 실행의 처리 건수를 차지해 뒤의 정상 적립이 밀린다. 건수 제한은 거른 뒤의 개수로 센다.
+        $targets = collect();
+        $lastId = 0;
+        do {
+            $chunk = (clone $query)->where('opt.id', '>', $lastId)->limit(self::EARNABLE_CHUNK)->get();
+            if ($chunk->isEmpty()) {
+                break;
+            }
+            $lastId = (int) $chunk->last()->option_id;
 
-        return $query->get();
+            $payable = $this->payableByOption($chunk->pluck('order_id')->unique()->map(fn ($id) => (int) $id)->values()->all());
+            foreach ($chunk as $row) {
+                if (($payable[(int) $row->option_id] ?? 0.0) > 0) {
+                    $targets->push($row);
+                }
+                if ($limit !== null && $targets->count() >= $limit) {
+                    return $targets;
+                }
+            }
+        } while ($chunk->count() === self::EARNABLE_CHUNK);
+
+        return $targets;
+    }
+
+    /**
+     * 주문들의 상품 행마다 지금 지급될 적립을 계산합니다.
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록 (한 묶음)
+     * @return array<int, float> 주문옵션 ID → 지급될 금액
+     */
+    private function payableByOption(array $orderIds): array
+    {
+        // audit:allow query-unbounded-get reason: 한 묶음(EARNABLE_CHUNK)의 주문에 속한 상품 행만 읽는다
+        $rows = OrderOption::query()
+            ->whereIn('order_id', $orderIds)
+            ->toBase()
+            ->get(EarnFamilyCalculator::COLUMNS);
+
+        return array_map(
+            static fn (array $state): float => $state['payable'],
+            EarnFamilyCalculator::evaluate($rows, $this->sumNetEarnedByOption($rows->pluck('id')->map(fn ($id) => (int) $id)->all())),
+        );
     }
 
     /**
@@ -631,7 +736,49 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
     public function updateExpiry(MileageTransaction $lot, Carbon $expiresAt): void
     {
         $lot->expires_at = $expiresAt;
+        $this->resetExpiryNoticeWhenMoved($lot);
         $lot->save();
+    }
+
+    /**
+     * 만료일이 바뀌면 소멸 예정 알림을 보낸 표시를 비웁니다. (새 만료일 앞에서 다시 한 번 알린다)
+     *
+     * @param  MileageTransaction  $lot  만료일을 고쳐 담은 적립건 (저장 전)
+     * @return void 반환값 없음
+     */
+    private function resetExpiryNoticeWhenMoved(MileageTransaction $lot): void
+    {
+        if ($lot->isDirty('expires_at')) {
+            $lot->expiry_notified_at = null;
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function getUnnotifiedExpiringLots(int $userId, string $currency, Carbon $from, Carbon $to): Collection
+    {
+        // audit:allow query-unbounded-get reason: 회원 한 명의 한 통화에서 알릴 기간에 소멸할 묶음뿐이다 — 데이터 전체에 비례하지 않는다
+        return MileageTransaction::query()
+            ->forUserCurrency($userId, $currency)
+            ->unnotifiedExpiringBetween($from, $to)
+            ->orderBy('expires_at')
+            ->get(['id', 'remaining_amount', 'expires_at']);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function markExpiryNotified(array $lotIds): int
+    {
+        if ($lotIds === []) {
+            return 0;
+        }
+
+        return MileageTransaction::query()
+            ->whereIn('id', array_map('intval', $lotIds))
+            ->whereNull('expiry_notified_at')
+            ->update(['expiry_notified_at' => now()]);
     }
 
     /**
@@ -720,6 +867,40 @@ class MileageTransactionRepository implements MileageTransactionRepositoryInterf
             ->where('claim_payment_id', $claimPaymentId)
             ->where('type', MileageTransactionTypeEnum::ORDER_USE->value)
             ->first();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function sumAbsForPersonalPayment(int $personalPaymentId, string $type): float
+    {
+        return abs((float) MileageTransaction::query()
+            ->where('personal_payment_id', $personalPaymentId)
+            ->where('type', $type)
+            ->sum('amount'));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function existsForPersonalPaymentRefund(int $personalPaymentRefundId, string $type): bool
+    {
+        return MileageTransaction::query()
+            ->where('personal_payment_refund_id', $personalPaymentRefundId)
+            ->where('type', $type)
+            ->exists();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function listForPersonalPayment(int $personalPaymentId): \Illuminate\Support\Collection
+    {
+        return MileageTransaction::query()
+            ->where('personal_payment_id', $personalPaymentId)
+            ->orderBy('id')
+            // audit:allow query-unbounded-get reason: 개인결제 한 건의 마일리지 거래(사용·적립·환불별 복원·회수)만이라 행 수가 그 건의 결제·환불 횟수에 묶인다
+            ->get();
     }
 
     /**

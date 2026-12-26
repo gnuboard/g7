@@ -1,0 +1,27 @@
+feature: 상품 종류를 섞은 복합 주문의 부분취소·교환·반품 금액
+
+description: |
+  타임세일·일반(추가옵션·면세)·상품쿠폰·자동 적용 쿠폰·등급할인 상품을 섞은 주문을 독립 계산기(ComboOracle)의
+  기대값과 1원 단위로 대조한다. 31 조합 × 6 주문 조건(회원·비회원·제주·해외·다통화·달러 기준) × 3 취소 순서의
+  회차별 환불(PG·적립금)·쿠폰 반환·과세 안분·재고, 종류별 반품·교환·교환 뒤 반품·교환+반품 복합,
+  무료배송·주문쿠폰 최소금액 경계, 비회원 주문의 적립 예정액을 잰다.
+
+axes:
+  case:
+    - mixed_kind_order_cancel_matches_oracle
+    - mixed_kind_claim_matches_oracle
+    - mixed_kind_boundary_after_sale_discount
+    - mixed_kind_auto_coupon_min_after_sale
+    - guest_order_has_no_earn
+
+effects:
+  - mixed_kind_order_cancel_matches_oracle
+  - mixed_kind_claim_matches_oracle
+  - mixed_kind_boundary_after_sale_discount
+  - guest_order_has_no_earn
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Adjustment/MixedKindOrderCancelMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Claim/MixedKindClaimMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/MixedKindBoundaryTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Mileage/GuestOrderEarnTest.php

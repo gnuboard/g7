@@ -265,7 +265,7 @@
                                                     "props": {
                                                         "className": "sso:text-sm sso:font-medium sso:text-gray-900 sso:dark:text-white"
                                                     },
-                                                    "text": "{{account.idp_label}}"
+                                                    "text": "{{raw:account.idp_label}}"
                                                 },
                                                 {
                                                     "type": "basic",

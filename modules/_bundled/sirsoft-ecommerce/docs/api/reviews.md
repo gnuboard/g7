@@ -29,12 +29,13 @@
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | search_field | query | string | 아니오 | `all`, `product_name`, `reviewer`, `content`, `order_number`, `option_name` | 검색 대상 필드명 (검색어를 적용할 컬럼) |
+| user_uuid | query | string(uuid) | 아니오 | uuid | 회원 한정 (회원 UUID). 목록의 이름 메뉴 「이 회원으로 검색」이 쓴다. 그런 회원이 없으면 빈 결과 |
 | search_keyword | query | string | 아니오 | max 200 | 검색 키워드 (부분 일치) |
 | rating | query | string | 아니오 | `1`, `2`, `3`, `4`, `5`, `` | 별점 필터 (해당 별점의 리뷰만 조회, 빈 값은 전체) |
 | reply_status | query | string | 아니오 | `all`, `replied`, `unreplied` | 답변 상태 필터 (답변완료/미답변) |
 | photo | query | string | 아니오 | `photo`, `normal`, `` | 포토 리뷰 필터 (이미지 첨부 여부, 빈 값은 전체) |
 | has_photo | query | boolean | 아니오 | — | photo 여부 |
-| status | query | string | 아니오 | — | 상태 필터 (해당 상태의 항목만 조회) |
+| status | query | string | 아니오 | — | 상태 필터 (`visible`·`hidden`·`pending`·`rejected`) |
 | start_date | query | date | 아니오 | — | 조회 기간 시작일 (이 날짜 이후 데이터) |
 | end_date | query | date | 아니오 | — | 조회 기간 종료일 (이 날짜 이전 데이터) |
 | sort | query | string | 아니오 | `created_at_desc`, `created_at_asc`, `rating_desc`, `rating_asc` | 정렬 기준 (필드명, `-` 접두 시 내림차순) |
@@ -74,8 +75,10 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Molestiae repellendus accusantium omn…` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `visible` | 리뷰 상태: visible(전시중) / hidden(숨김) |
+| status | string | `visible` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | images | array | `[]` | 첨부 이미지 목록 (이미지 리소스 배열, `images` 관계 로드 시) |
 | image_count | integer | `0` | image 개수 (집계) |
@@ -93,6 +96,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드._
 | updated_at | string | `2026-07-07 14:47:31` | 최종 수정 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_update":true,"can_delete":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| meta.pending_count | integer | `3` | 목록 바깥 `data.meta` — 검색 조건과 무관하게 지금 승인을 기다리는 후기 전체 수 |
 
 **응답 예시**
 
@@ -150,8 +154,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.fetch_failed` — 「리뷰 목록 조회에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
@@ -170,7 +175,8 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | ids | body | array | 예 | min 1 | 대상 리소스 식별자 배열 (대량 작업 대상) |
 | action | body | string | 예 | `delete`, `change_status` | 일괄 작업 종류 (delete=삭제, change_status=상태 변경) |
-| status | body | string | 아니오 | — | 변경할 리뷰 상태 (visible/hidden, `action=change_status` 시 필수) |
+| status | body | string | 아니오 | — | 변경할 리뷰 상태 (`action=change_status` 시 필수). `visible`(노출 승인)·`hidden`(숨김)·`rejected`(반려). `pending` 은 422 |
+| reject_reason | body | string | 아니오 | max 500 | 반려 사유. `status=rejected` 일 때만 저장하고 작성자에게 보인다. 이미 반려된 후기를 사유 없이 다시 반려하면 앞 사유를 그대로 둔다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.review.bulk_validation_rules`, `sirsoft-ecommerce.review.bulk_validation_messages`).
 
@@ -232,7 +238,7 @@ _단건 응답: `data` 객체의 필드. `action` 값에 따라 반환 키가 �
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`ids` 누락/빈 배열, `ids.*` 가 존재하지 않는 리뷰 ID, `action` 이 `delete`/`change_status` 외의 값, `action=change_status` 인데 `status` 누락, `status` 가 `visible`/`hidden` 외의 값) |
 | 500 | Internal Server Error | 일괄 처리 중 예외 발생 (`messages.reviews.bulk_failed` — "일괄 처리에 실패했습니다.") |
 
@@ -293,7 +299,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.delete`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.delete`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 발생 (`messages.reviews.delete_failed`) |
 
@@ -343,8 +349,10 @@ _단건 응답: `data` 객체의 필드._
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Molestiae repellendus accusantium omn…` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `visible` | 리뷰 상태: visible / hidden |
+| status | string | `visible` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | images | array | `[]` | 첨부 이미지 목록 (이미지 리소스 배열, `images` 관계 로드 시) |
 | image_count | integer | `0` | image 개수 (집계) |
@@ -352,11 +360,11 @@ _단건 응답: `data` 객체의 필드._
 | has_reply | boolean | `false` | reply 여부 |
 | has_reply_label | string | `미답변` | `has_reply` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | has_reply_badge_color | string | `gray` | 답변 여부 뱃지 색상 (답변완료=green / 미답변=gray) |
-| reply_content | null | `null` | 판매자 답변 내용 |
+| reply_content | string | `좋은 평가 감사드립니다. 앞으로도 좋은 상품으로 보답하겠습니다.` | 판매자 답변 내용 |
 | reply_content_mode | string | `text` | 답변 콘텐츠 모드: text / html |
-| reply_admin_uuid | null | `null` | 답변 작성 관리자 UUID (`replyAdmin` 관계 로드 시) |
-| reply_admin | null | `null` | 답변 작성 관리자 정보 (uuid·name·email, `replyAdmin` 관계 로드 시) |
-| replied_at | null | `null` | replied 일시 |
+| reply_admin_uuid | string | `a37b1328-4bf5-42d3-83c9-517a1dd2096f` | 답변 작성 관리자 UUID (`replyAdmin` 관계 로드 시) |
+| reply_admin | object | `{"uuid":"a37b1328-4bf5-42d3-83c9-517a1dd2096f","name":"관리…` | 답변 작성 관리자 정보 (uuid·name·email, `replyAdmin` 관계 로드 시) |
+| replied_at | string | `2026-12-10 17:42:18` | replied 일시 |
 | reply_updated_at | null | `null` | reply updated 일시 |
 | created_at | string | `2026-07-07 14:47:31` | 생성 일시 |
 | updated_at | string | `2026-07-07 14:47:31` | 최종 수정 일시 |
@@ -429,7 +437,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.read`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 조회 중 예외 발생 (`messages.reviews.fetch_failed`) |
 
@@ -545,7 +553,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 500 | Internal Server Error | 답변 삭제 처리 중 예외 발생 (`messages.reviews.reply_delete_failed`) |
 
@@ -671,7 +679,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 해당 `review` 의 리뷰가 없는 경우 (라우트 모델 바인딩이 해석에 실패) |
 | 422 | Unprocessable Entity | `reply_content` 가 비었거나 1~2000자 범위를 벗어난 경우, `reply_content_mode` 가 `text`/`html` 이 아닌 경우 |
 | 500 | Internal Server Error | 답변 저장 중 예외 발생 (`messages.reviews.reply_save_failed`) |
@@ -692,7 +700,8 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | review | path | integer | 예 | — | 대상 review의 식별자 |
-| status | body | string | 예 | — | 변경할 리뷰 전시 상태 (visible=전시중 / hidden=숨김) |
+| status | body | string | 예 | — | 변경할 리뷰 상태. `visible`(노출 승인)·`hidden`(숨김)·`rejected`(반려). 승인 대기는 시스템이 만드는 상태라 `pending` 을 보내면 422 |
+| reject_reason | body | string | 아니오 | max 500 | 반려 사유. `status=rejected` 일 때만 저장하고 작성자에게 보인다. 이미 반려된 후기를 사유 없이 다시 반려하면 앞 사유를 그대로 둔다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.review.update_status_validation_rules`, `sirsoft-ecommerce.review.update_status_validation_messages`).
 
@@ -729,8 +738,10 @@ _단건 응답: `data` 객체의 필드 (상태가 변경된 리뷰 리소스). 
 | rating | integer | `5` | 별점 (1~5) |
 | content | string | `Alias quas iusto dolorem eum eveniet …` | 리뷰 내용 |
 | content_mode | string | `text` | 콘텐츠 모드: text / html |
-| status | string | `hidden` | 변경된 리뷰 상태: `visible`(전시중) / `hidden`(숨김) |
+| status | string | `hidden` | 리뷰 상태: `visible`(노출) / `hidden`(숨김) / `pending`(승인 대기) / `rejected`(반려). 승인 대기는 「관리자 승인 뒤 노출」을 켠 상점의 새 후기와, 승인된 후기에 사진을 더한 때 서버가 정한다 |
 | status_label | string | `숨김` | 상태의 사람이 읽는 라벨 (ReviewStatus::label()) |
+| reject_reason | string\|null | `상품과 관계없는 내용입니다.` | 반려 사유. 반려 후기에만 실린다 |
+| moderated_at | string\|null | `2026-12-17 10:20:00` | 관리자가 마지막으로 상태를 정한 시각 (관리자 응답만) |
 | status_badge_color | string | `gray` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | has_reply | boolean | `false` | 판매자 답변 존재 여부 (`reply_content` 유무) |
 | has_reply_label | string | `미답변` | `has_reply` 의 사람이 읽는 라벨 (답변완료 / 미답변) |
@@ -793,9 +804,9 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.reviews.update`)이 없거나, 요청자의 권한 범위(**스코프**) 밖 대상인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | `status` 누락 또는 `visible`/`hidden` 외의 값 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `status` 누락 또는 `visible`/`hidden` 외의 값 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 상태 변경 중 예외 발생 (`messages.reviews.update_failed` — "리뷰 수정에 실패했습니다.") |
 
 <!-- @generated:end -->
@@ -804,6 +815,74 @@ HTTP/1.1 200
 
 
 ### GET /api/modules/sirsoft-ecommerce/user/reviews
+<!-- @generated:start:api.modules.sirsoft-ecommerce.user.reviews.index -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.user.reviews.index`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductReviewController@index`
+- **인증/권한**: `auth:sanctum`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| page | query | integer | 아니오 | min 1 | 쪽 번호 |
+| per_page | query | integer | 아니오 | min 1, max 50 | 쪽당 항목 수 (기본 10) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.product-review.user_list_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/user/reviews?page=1&per_page=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_목록 응답: `data.data[]` 는 공개 리뷰 응답과 같은 리뷰 항목에 `is_deletable` 을 더한 것이고, `data.pagination` 이 함께 온다._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| data[].is_deletable | boolean | `true` | 지금 회원이 지울 수 있는 리뷰인지 (본인 리뷰면 true) |
+| pagination | object | `{"current_page":1,"last_page":1,…}` | 쪽 정보 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "내 리뷰 목록을 불러왔습니다.",
+    "data": {
+        "data": [],
+        "pagination": {
+            "current_page": 1,
+            "last_page": 1,
+            "per_page": 25,
+            "total": 0,
+            "from": null,
+            "to": null,
+            "has_more_pages": false
+        }
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.user_list_fetch_failed` — 「내 리뷰 목록을 불러오지 못했습니다.」) |
+
+<!-- @generated:end -->
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.user.reviews.index`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\User\ProductReviewController@index`
@@ -826,6 +905,14 @@ _목록 응답: `data.data[]` 는 공개 리뷰 응답과 같은 리뷰 항목�
 | --- | --- | --- | --- |
 | data[].is_deletable | boolean | `true` | 지금 회원이 지울 수 있는 리뷰인지 (본인 리뷰면 true) |
 | pagination | object | `{"current_page":1,"last_page":1,…}` | 쪽 정보 |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.user_list_fetch_failed` — 「내 리뷰 목록을 불러오지 못했습니다.」) |
 
 **설명**
 
@@ -885,7 +972,7 @@ _단건 응답: `data` 객체의 필드 (생성된 리뷰 리소스, HTTP 201). 
 | rating | integer | `5` | 별점 (1~5, 요청값 그대로) |
 | content | string | `예시 내용입니다.` | 리뷰 내용 (10~2000자, 요청값 그대로) |
 | content_mode | string | `text` | 콘텐츠 모드: text / html (미지정 시 text) |
-| status | string | `visible` | 생성 시 상태 — 항상 `visible`(전시중) |
+| status | string | `visible` | 생성 시 상태 — 보통 `visible`(노출). 리뷰 설정 「관리자 승인 뒤 노출」을 켠 상점은 `pending`(승인 대기) |
 | status_label | string | `전시중` | 상태의 사람이 읽는 라벨 (ReviewStatus::label()) |
 | status_badge_color | string | `blue` | 상태 뱃지 색상 (visible=blue / hidden=gray) |
 | has_reply | boolean | `false` | 판매자 답변 존재 여부 (생성 직후는 항상 false) |
@@ -945,7 +1032,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-reviews.write`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) 또는 작성 자격 미충족 시 `ReviewNotWritableException`(RuntimeException) 이 발생해 사유 코드가 담긴 메시지로 응답 (`order_option_not_found` / `not_own_order` / `not_confirmed` / `deadline_passed` / `already_written`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) 또는 작성 자격 미충족 시 `ReviewNotWritableException`(RuntimeException) 이 발생해 사유 코드가 담긴 메시지로 응답 (`order_option_not_found` / `not_own_order` / `not_confirmed` / `deadline_passed` / `already_written`) |
 | 500 | Internal Server Error | 리뷰 생성 중 예외 발생 (`messages.reviews.create_failed` — "리뷰 작성에 실패했습니다.") |
 
 <!-- @generated:end -->
@@ -1192,12 +1279,13 @@ HTTP/1.1 201
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-reviews.write`)이 없거나, 대상 리뷰가 로그인 사용자의 리뷰가 아닌 경우 (`messages.reviews.forbidden` — "권한이 없습니다.") |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | `image` 파일 누락·허용 형식/용량 위반 (`error.errors` 에 필드별 메시지) 또는 리뷰당 최대 첨부 개수 초과 시 `ReviewImageUploadLimitException`(RuntimeException) — 최대 개수는 리뷰 설정 `review_settings.max_images`(기본 5) 기준 |
+| 422 | Unprocessable Entity | `image` 파일 누락·허용 형식/용량 위반 (`errors` 에 필드별 메시지) 또는 리뷰당 최대 첨부 개수 초과 시 `ReviewImageUploadLimitException`(RuntimeException) — 최대 개수는 리뷰 설정 `review_settings.max_images`(기본 5) 기준 |
 | 500 | Internal Server Error | 업로드 처리 중 예외 발생 (`messages.reviews.image_upload_failed` — "리뷰 이미지 업로드에 실패했습니다.") |
 
 <!-- @generated:end -->
 
 **설명** 로그인 회원이 자신의 리뷰에 이미지를 첨부합니다. `sirsoft-ecommerce.user-reviews.write` 권한이 필요하며, 컨트롤러가 `review->user_id` 로 본인 소유를 확인(불일치 시 403)한 뒤 `ProductReviewImageService::upload()` 가 업로드된 이미지(최대 10MB)를 저장하고 201 로 이미지 리소스를 반환합니다. 파일 형식/크기 등 제약 위반 시 서비스가 `RuntimeException` 을 던져 422 로 응답합니다. 포토 리뷰 작성 시 이미지를 추가할 때 사용합니다.
+「관리자 승인 뒤 노출」을 켠 상점에서 이미 승인된 후기에 사진을 더하면 그 후기는 다시 승인 대기(`pending`)가 되고, 응답의 이미지 주소는 한시 서명 주소다.
 
 
 ### DELETE /api/modules/sirsoft-ecommerce/user/reviews/{review}/images/{image}
@@ -1255,12 +1343,193 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.user-reviews.write`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.image_delete_failed` — 「리뷰 이미지 삭제에 실패했습니다.」) |
 
 <!-- @generated:end -->
 
 **설명** 로그인 회원이 자신의 리뷰에서 첨부 이미지 1건을 삭제합니다. `sirsoft-ecommerce.user-reviews.write` 권한이 필요하며, 컨트롤러가 `review->user_id` 로 본인 소유를 확인(불일치 시 403)하고 `image->review_id` 가 해당 리뷰에 속하는지 대조(불일치 시 404)한 뒤 `ProductReviewImageService::delete()` 로 파일과 레코드를 함께 제거합니다. 포토 리뷰에서 잘못 올린 이미지를 개별 삭제할 때 사용합니다.
 
 ### GET /api/modules/sirsoft-ecommerce/reviews
+<!-- @generated:start:api.modules.sirsoft-ecommerce.reviews.index -->
+- **라우트명**: `api.modules.sirsoft-ecommerce.reviews.index`
+- **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ReviewFeedController@index`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-ecommerce.user-products.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| sort | query | string | 아니오 | `created_at_desc`, `created_at_asc`, `rating_desc`, `rating_asc` | 정렬 (기본 최신순) |
+| photo_only | query | string | 아니오 | `0`, `1`, `true`, `false` | 사진 후기만 보기 |
+| rating | query | integer | 아니오 | `1`, `2`, `3`, `4`, `5` | 별점 필터 |
+| page | query | integer | 아니오 | min 1 | 페이지 번호 |
+| per_page | query | integer | 아니오 | min 1, max 50 | 페이지당 항목 수 (기본 10) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-ecommerce.review.public_feed_validation_rules`).
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-ecommerce/reviews?sort=created_at_desc&photo_only=0&page=1&per_page=1&rating=1 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| id | integer | `31` | 후기 번호 |
+| product_id | integer | `12` | 상품 번호 |
+| product | object | `{"product_code":"P-0012","name":"…","thumbnail_url":"…"}` | 후기가 달린 상품 요약(상품코드·현재 로케일 이름·대표 이미지 주소) |
+| author_name | string | `홍*동` | 작성자 표시 이름. 환경설정 「리뷰 설정 → 작성자 이름 가림」이 「가운데 가림」(기본)이면 가린 이름 |
+| user | object\|null | `{"name":"홍*동","email":null,"profile_public":true}` | 작성 회원(이름은 같은 규칙으로 가림, 회원 식별자는 싣지 않음). `profile_public` 은 회원이 프로필을 공개했는지(1.4.2, 탈퇴는 false). 회원 없이 등록한 후기는 `null` |
+| is_imported | boolean | `false` | 회원·주문 없이 등록한 후기 여부 |
+| rating | integer | `5` | 별점 |
+| content | string | `좋아요` | 본문 |
+| content_mode | string | `text` | 본문 형식 |
+| option_snapshot_label | string | `빨강 / L` | 구매 옵션 표시 문자열 |
+| images | array | — | 첨부 이미지 |
+| image_count | integer | `2` | 첨부 이미지 수 |
+| has_reply | boolean | `true` | 판매자 답글 여부 |
+| reply_content | string\|null | `감사합니다` | 판매자 답글 |
+| created_at | string | `2026-11-01 10:00:00` | 작성 일시(보는 사람 시간대) |
+| reviews | object | `{"data":[{"id":56,"product_id":104,"order_option_id":430,…` | 후기 목록 페이지 `{data[], links, meta}` — `data[]` 항목은 위 필드, `meta` 는 페이지 정보 |
+
+**응답 예시**
+
+<!-- @probed -->
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "리뷰 목록을 조회했습니다.",
+    "data": {
+        "reviews": {
+            "data": [
+                {
+                    "id": 56,
+                    "product_id": 104,
+                    "order_option_id": 430,
+                    "user": {
+                        "name": "지*******a",
+                        "email": null,
+                        "profile_public": true
+                    },
+                    "author_name": "지*******a",
+                    "...": "(24개 키 생략, 총 29개)"
+                },
+                {
+                    "id": 55,
+                    "product_id": 111,
+                    "order_option_id": 365,
+                    "user": {
+                        "name": "하******n",
+                        "email": null,
+                        "profile_public": true
+                    },
+                    "author_name": "하******n",
+                    "...": "(24개 키 생략, 총 29개)"
+                },
+                {
+                    "id": 53,
+                    "product_id": 111,
+                    "order_option_id": 360,
+                    "user": {
+                        "name": "O******정",
+                        "email": null,
+                        "profile_public": true
+                    },
+                    "author_name": "O******정",
+                    "...": "(24개 키 생략, 총 29개)"
+                },
+                {
+                    "id": 51,
+                    "product_id": 105,
+                    "order_option_id": 354,
+                    "user": {
+                        "name": "지*******a",
+                        "email": null,
+                        "profile_public": true
+                    },
+                    "author_name": "지*******a",
+                    "...": "(24개 키 생략, 총 29개)"
+                },
+                {
+                    "id": 47,
+                    "product_id": 113,
+                    "order_option_id": 341,
+                    "user": {
+                        "name": "서**조",
+                        "email": null,
+                        "profile_public": true
+                    },
+                    "author_name": "서**조",
+                    "...": "(24개 키 생략, 총 29개)"
+                },
+                "... (총 25건 중 5건 표시)"
+            ],
+            "links": {
+                "first": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=1",
+                "last": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=2",
+                "prev": null,
+                "next": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=2"
+            },
+            "meta": {
+                "current_page": 1,
+                "from": 1,
+                "last_page": 2,
+                "links": [
+                    {
+                        "url": null,
+                        "label": "pagination.previous",
+                        "page": null,
+                        "active": false
+                    },
+                    {
+                        "url": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=1",
+                        "label": "1",
+                        "page": 1,
+                        "active": true
+                    },
+                    {
+                        "url": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=2",
+                        "label": "2",
+                        "page": 2,
+                        "active": false
+                    },
+                    {
+                        "url": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews?page=2",
+                        "label": "pagination.next",
+                        "page": 2,
+                        "active": false
+                    }
+                ],
+                "path": "https://api.example.com/api/modules/sirsoft-ecommerce/reviews",
+                "...": "(3개 키 생략, 총 8개)"
+            }
+        }
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비회원이고 guest 역할에 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.guest_permission_denied`) |
+| 403 | Forbidden | 로그인 회원에게 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.permission_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.fetch_failed` — 「리뷰 목록 조회에 실패했습니다.」) |
+
+<!-- @generated:end -->
 
 - **라우트명**: `api.modules.sirsoft-ecommerce.reviews.index`
 - **컨트롤러**: `Modules\Sirsoft\Ecommerce\Http\Controllers\Public\ReviewFeedController@index`
@@ -1308,4 +1577,13 @@ _목록 응답: `data.reviews.data[]` 배열 항목의 필드. 페이지 정보�
 | reply_content | string\|null | `감사합니다` | 판매자 답글 |
 | created_at | string | `2026-11-01 10:00:00` | 작성 일시(보는 사람 시간대) |
 
-**설명** 전시 중인 모든 상품의 노출 후기를 모아 돌려줍니다(리뷰 모아보기). 숨긴 상품·삭제한 상품의 후기와 비노출 후기는 빠집니다. 정렬·사진 후기만·별점 필터는 상품별 후기 목록과 같은 값을 받습니다. 작성자 이름은 상품별 후기 목록과 같은 가림 규칙을 따르고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다.
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthorized | 비회원이고 guest 역할에 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.guest_permission_denied`) |
+| 403 | Forbidden | 로그인 회원에게 요구 권한(`sirsoft-ecommerce.user-products.read`)이 없는 경우 (`auth.permission_denied`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
+| 500 | Internal Server Error | 처리 중 예기치 않은 예외가 난 경우 (`messages.reviews.fetch_failed` — 「리뷰 목록 조회에 실패했습니다.」) |
+
+**설명** 전시 중인 모든 상품의 노출 후기를 모아 돌려줍니다(리뷰 모아보기). 숨긴 상품·삭제한 상품의 후기와 비노출 후기는 빠집니다. 정렬·사진 후기만·별점 필터는 상품별 후기 목록과 같은 값을 받습니다. 작성자 이름은 상품별 후기 목록과 같은 가림 규칙을 따르고, 회원 식별자(`user_id`·`user.uuid`)는 싣지 않습니다. 전화 문의 상품의 후기는 `option_snapshot` 의 정가·판매가·추가금이 `null` 입니다.

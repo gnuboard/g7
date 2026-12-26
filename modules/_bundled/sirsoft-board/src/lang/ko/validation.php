@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'board_group' => [
+        'slug_required' => '그룹 주소는 필수입니다.',
+        'slug_format' => '그룹 주소는 소문자, 숫자, 하이픈만 쓸 수 있으며 소문자로 시작해야 합니다.',
+        'slug_unique' => '이미 사용 중인 그룹 주소입니다.',
+        'name_required' => '그룹 이름은 필수입니다.',
+        'description_no_html' => '그룹 설명에는 HTML 을 쓸 수 없습니다.',
+        'access_users_max' => '접근 명단 회원은 최대 500명까지 지정할 수 있습니다.',
+        'access_role_invalid' => '사용 중인 역할만 고를 수 있습니다(비회원 역할 제외).',
+        'board_invalid' => '없는 게시판입니다. 목록을 새로 고친 뒤 다시 고르세요.',
+        'reorder_stale' => '그룹 목록이 바뀌었습니다. 창을 닫고 다시 열어 주세요.',
+        'boards_action_invalid' => '소속 게시판 처리 방법을 골라 주세요.',
+        'target_group_required' => '옮길 그룹을 골라 주세요.',
+        'target_group_invalid' => '옮길 그룹은 지우는 그룹과 다른 그룹이어야 합니다.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | 게시판 검증 메시지
@@ -55,7 +70,19 @@ return [
     // 정렬 설정 검증 메시지
     'order_by' => [
         'required' => '정렬 기준은 필수입니다.',
-        'in' => '정렬 기준은 created_at, view_count, title, author 중 하나여야 합니다.',
+        'in' => '정렬 기준으로 고를 수 없는 값입니다.',
+    ],
+    'order_field_key' => [
+        'required_if' => '글 추가 항목으로 정렬하려면 항목을 골라 주세요.',
+        'in' => '정렬 기준으로 쓸 수 없는 항목입니다. 사용 중인 항목에서 골라 주세요.',
+    ],
+
+    // 글 추가 항목 관리 검증 메시지
+    'post_fields' => [
+        'max_files' => '파일은 :max개까지 올릴 수 있습니다.',
+        'not_file_field' => '파일을 받는 항목이 아닙니다.',
+        'max_fields' => '글 추가 항목은 게시판마다 :max개까지 만들 수 있습니다.',
+        'max_list_fields' => '글 목록에는 항목을 :max개까지 보일 수 있습니다.',
     ],
     'order_direction' => [
         'required' => '정렬 방향은 필수입니다.',
@@ -248,6 +275,10 @@ return [
 
     // 게시글 검증
     'post' => [
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'HTML 을 사용할 권한이 없습니다',
+        ],
         'search_field' => [
             'in' => '유효하지 않은 검색 대상입니다.',
         ],
@@ -262,6 +293,19 @@ return [
             ],
             'reason' => [
                 'max' => '사유는 :max자를 초과할 수 없습니다.',
+            ],
+        ],
+        'relocate' => [
+            'action' => '이동 또는 복사를 골라야 합니다.',
+            'targets' => [
+                'required' => '대상 게시판을 골라야 합니다.',
+                'move_one' => '이동은 게시판 한 곳으로만 할 수 있습니다.',
+                'copy_max' => '대상 게시판은 :max개까지 고를 수 있습니다.',
+                'distinct' => '같은 게시판을 두 번 고를 수 없습니다.',
+                'same_board' => '지금 게시판은 대상으로 고를 수 없습니다.',
+            ],
+            'missing_category' => [
+                'not_in_board' => '대상 게시판에 있는 분류를 골라야 합니다.',
             ],
         ],
         'title' => [
@@ -361,10 +405,12 @@ return [
         'use_ip_view' => '글쓴이 IP 보이기',
         'ip_view_mask_octets' => 'IP 가릴 자리 수',
         'ip_view_targets' => 'IP 를 보여 줄 자리',
+        'show_relocation_history' => '이동·복사 기록 표시',
         'use_search' => '사이트 통합검색 포함',
         'allow_post_template_choice' => '회원 양식 고르기 허용',
         // 복사 폼이 되돌려 보내는 원본 게시판 번호 (양식 복제용)
         'copy_from_board_id' => '복사할 원본 게시판',
+        'copy_mode' => '복사 범위',
     ],
 
     // 게시판 양식
@@ -382,6 +428,30 @@ return [
     ],
 
     'attributes' => [
+        // 게시판 그룹 (1.3.3)
+        'board_group' => [
+            'slug' => '그룹 주소',
+            'name' => '그룹 이름',
+            'description' => '그룹 설명',
+            'display_order' => '순서',
+            'access_users' => '접근 명단 회원',
+            'access_roles' => '접근 명단 역할',
+            'admins' => '그룹 관리자',
+            'boards' => '소속 게시판',
+            'is_active' => '사용 여부',
+            'use_access_restriction' => '접근 제한',
+            'search' => '검색어',
+            'boards_action' => '소속 게시판 처리',
+            'target_group_id' => '옮길 그룹',
+            'group_ids' => '그룹 순서',
+        ],
+        // 글 이동·복사 요청
+        'post_relocate' => [
+            'action' => '처리 종류',
+            'ids' => '선택한 글',
+            'targets' => '대상 게시판',
+            'missing_category' => '없는 분류의 처리',
+        ],
         // 새글 모음 목록·골라 지우기 질의 칸
         'board_new' => [
             'view' => '구분',
@@ -443,6 +513,7 @@ return [
             'basic_defaults.per_page' => '페이지당 게시글 수',
             'basic_defaults.per_page_mobile' => '모바일 페이지당 게시글 수',
             'basic_defaults.order_by' => '정렬 기준',
+            'basic_defaults.order_field_key' => '정렬 기준 항목',
             'basic_defaults.order_direction' => '정렬 방향',
             'basic_defaults.secret_mode' => '비밀글 모드',
             'basic_defaults.use_comment' => '댓글 사용 여부',
@@ -495,6 +566,7 @@ return [
             'basic_defaults.use_ip_view' => '글쓴이 IP 보이기',
             'basic_defaults.ip_view_mask_octets' => 'IP 가릴 자리 수',
             'basic_defaults.ip_view_targets' => 'IP 를 보여 줄 자리',
+            'basic_defaults.show_relocation_history' => '이동·복사 기록 표시',
             'basic_defaults.use_search' => '사이트 통합검색 포함',
             'basic_defaults.allow_post_template_choice' => '회원 양식 고르기 허용',
             'basic_defaults.show_download_count' => '다운로드 횟수 표시',
@@ -542,6 +614,8 @@ return [
             'seo.meta_boards_description' => '게시판 목록 페이지 메타 설명',
             'seo.meta_board_title' => '게시판 글 목록 페이지 메타 제목',
             'seo.meta_board_description' => '게시판 글 목록 페이지 메타 설명',
+            'seo.meta_board_group_title' => '게시판 그룹 메인 페이지 메타 제목',
+            'seo.meta_board_group_description' => '게시판 그룹 메인 페이지 메타 설명',
             'seo.meta_post_title' => '게시글 상세 페이지 메타 제목',
             'seo.meta_post_description' => '게시글 상세 페이지 메타 설명',
             'seo.seo_boards' => '게시판 목록 페이지 SEO 제공',
@@ -620,6 +694,8 @@ return [
             'apply_all' => '전체 게시판 적용',
             'board_ids' => '대상 게시판',
             'board_ids.*' => '대상 게시판',
+            'group_ids' => '대상 그룹',
+            'group_ids.*' => '대상 그룹',
             'override_values' => '재정의 값',
             // 재정의 값의 컬럼 라벨 — settings 그룹과 동일 명칭 (범위 위반 메시지에 노출)
             'override_values.per_page' => '페이지당 게시글 수',
@@ -799,11 +875,14 @@ return [
             ],
         ],
         'posts' => [
-            'read' => '게시글 조회',
+            'list' => '목록 보기',
+            'read' => '글 읽기',
             'write' => '게시글 작성',
+            'write-reply' => '답변글 작성',
             'read-secret' => '비밀글 조회',
             'write-notice' => '공지 등록',
             'write-link' => '링크 입력',
+            'use-html' => 'HTML 사용',
         ],
         'comments' => [
             'read' => '댓글 조회',
@@ -960,6 +1039,11 @@ return [
     // 게시판 요청 공용 칸 이름 (Concerns\ProvidesFallbackRuleMessages) — 요청이 attributes() 로 이름을 주지
     // 않은 칸에 쓴다. 배열 항목(키.*)은 부모 칸 이름을 물려받는다.
     'fallback_attributes' => [
+        'board_group' => '게시판 그룹',
+        'action' => '처리 종류',
+        'targets' => '대상 게시판',
+        'target_board_ids' => '대상 게시판',
+        'missing_category' => '없는 분류의 처리',
         'ids' => '선택 항목',
         'reason' => '사유',
         'limit' => '표시 개수',

@@ -1,78 +1,256 @@
 {
   "title": "個人決済管理",
-  "description": "個人別決済リンクを生成して管理します",
-  "add": "追加",
+  "description": "決済リンクを作成して送信し、決済・返金を管理します",
+  "header": {
+    "create": "個人決済を作成"
+  },
   "search": {
     "field": {
+      "all": "すべて",
       "payment_number": "決済番号",
-      "member_name": "会員名",
-      "member_id": "会員 ID",
-      "product_name": "商品名"
+      "recipient_name": "受取人名",
+      "recipient_phone": "受取人携帯番号",
+      "member_email": "会員メール",
+      "title": "決済内容",
+      "order_number": "元注文番号"
     },
     "placeholder": "検索語を入力してください",
-    "reset": "初期化"
+    "search": "検索",
+    "reset": "リセット",
+    "edit_search": "検索条件の編集",
+    "detail_search": "詳細検索",
+    "column_select": "列の選択"
   },
   "filter": {
-    "status": "決済ステータス",
-    "payment_method": "決済方法",
-    "date_search": "日付検索",
-    "date_type": "日付の基準",
-    "amount": "決済金額",
-    "all": "すべて",
-    "pending": "待機中",
-    "completed": "完了",
-    "expired": "期限切れ",
-    "card": "クレジットカード",
-    "bank_transfer": "銀行振込",
-    "kakao_pay": "Kakao Pay",
-    "naver_pay": "Naver Pay",
-    "created_at": "作成日",
-    "expired_at": "有効期限",
-    "start_date": "開始日",
-    "end_date": "終了日",
-    "min_amount": "最小金額",
-    "max_amount": "最大金額"
-  },
-  "table": {
-    "total_count": "合計 {{count}}件",
-    "sort": {
-      "created_at_desc": "作成日（最新順）",
-      "created_at_asc": "作成日（古い順）",
-      "amount_desc": "金額（高い順）",
-      "amount_asc": "金額（低い順）"
+    "status": "状態",
+    "payment_method": "決済手段",
+    "payment_method_inactive": "(無効)",
+    "payment_method_placeholder": "決済手段を選択",
+    "payment_method_no_options": "選択できる決済手段がありません",
+    "period": "期間",
+    "date_type_label": "日付の種類",
+    "date_type": {
+      "created_at": "作成日",
+      "expires_at": "期限",
+      "paid_at": "決済日"
     },
-    "per_page": "{{count}}件ずつ表示",
-    "columns": {
-      "no": "序番",
-      "payment_number": "決済番号",
-      "status": "ステータス",
-      "member_info": "会員情報",
-      "product_name": "商品名",
-      "amount": "決済金額",
-      "order_number": "注文番号",
-      "created_at": "作成日時",
-      "expired_at": "有効期限日時",
-      "payment_method": "決済方法",
-      "paid_at": "決済日時",
-      "actions": "管理"
+    "date_quick": {
+      "today": "今日",
+      "week": "7日",
+      "month": "1か月"
+    },
+    "amount": "金額",
+    "min_amount": "最小金額",
+    "max_amount": "最大金額",
+    "member": "会員",
+    "member_select": "会員を選択",
+    "member_search_placeholder": "名前・メールで検索",
+    "member_search_initial": "入力すると会員を検索します",
+    "order_link": "元注文との連携",
+    "order_link_option": {
+      "all": "すべて",
+      "linked": "連携あり",
+      "unlinked": "連携なし"
+    },
+    "recipient_type": "受取人区分",
+    "recipient_type_option": {
+      "all": "すべて",
+      "member": "会員",
+      "guest": "非会員"
+    },
+    "all": "すべて",
+    "chip_with_count": "{{label}} {{count}}",
+    "detail_title": "詳細条件"
+  },
+  "preset": {
+    "label": "保存した検索",
+    "manage": "検索条件の管理",
+    "save": "検索条件を保存",
+    "applied": "検索条件「{{name}}」を適用しました",
+    "modal": {
+      "save_title": "検索条件を保存",
+      "name_placeholder": "検索条件の名前",
+      "save": "保存",
+      "manage_title": "検索条件の管理",
+      "manage_empty": "保存した検索条件はありません",
+      "add_new": "現在の条件を新しく保存",
+      "edit_title": "検索条件の名前を変更",
+      "delete_title": "検索条件を削除",
+      "delete_confirm": "検索条件「{{name}}」を削除しますか？"
     }
   },
-  "dropdown": {
-    "search_by_member": "会員名で検索",
-    "view_member_info": "会員情報を表示",
-    "view_order_detail": "注文詳細を表示",
-    "view_detail": "詳細表示",
-    "edit": "編集",
+  "columns": {
+    "payment_number": "決済番号",
+    "status": "状態",
+    "recipient": "受取人",
+    "title": "決済内容",
+    "amount": "金額",
+    "order": "元注文",
+    "created_at": "作成日",
+    "expires_at": "期限",
+    "payment_method": "決済手段",
+    "paid_at": "決済日",
+    "refunded_amount": "返金額",
+    "pg_provider": "PG",
+    "transaction_id": "取引番号",
+    "creator": "作成者",
+    "tax_type": "課税区分",
+    "mileage_used": "マイレージ使用",
+    "mileage_earn": "付与マイレージ",
+    "actions": "操作"
+  },
+  "table": {
+    "total_count": "全{{count}}件",
+    "empty": "まだ個人決済はありません",
+    "empty_filtered": "条件に一致する個人決済はありません",
+    "past_due": "期限切れ",
+    "recipient_sub": "{{type}} · {{phone}}"
+  },
+  "sort": {
+    "created_at_desc": "作成日の新しい順",
+    "created_at_asc": "作成日の古い順",
+    "amount_desc": "金額の高い順",
+    "amount_asc": "金額の低い順",
+    "expires_at_asc": "期限の近い順"
+  },
+  "recipient_menu": {
+    "search_by_member": "この会員で検索",
+    "view_member": "会員情報"
+  },
+  "row_action": {
+    "menu_label": "{{number}} の操作",
+    "view_detail": "詳細",
+    "edit": "修正",
+    "copy": "複製して新規作成",
     "copy_link": "リンクをコピー",
+    "send": "送信",
+    "extend": "期限延長",
+    "cancel": "取消",
     "delete": "削除"
   },
-  "status": {
-    "pending": "待機中",
-    "completed": "完了",
-    "expired": "期限切れ"
+  "row_confirm": {
+    "cancel_title": "個人決済の取消",
+    "cancel_message": "{{number}}「{{title}}」を取り消しますか？お客様はこのリンクで決済できなくなります。",
+    "cancel_confirm": "取り消す",
+    "delete_title": "個人決済の削除",
+    "delete_message": "{{number}}「{{title}}」を削除しますか？",
+    "delete_confirm": "削除",
+    "extend_title": "期限延長",
+    "extend_message": "{{number}}「{{title}}」の新しい期限を選んでください。",
+    "extend_confirm": "延長",
+    "done": {
+      "cancel": "取り消しました",
+      "delete": "削除しました",
+      "extend": "期限を延長しました"
+    },
+    "editor_label": "個人決済の行操作の確認"
   },
-  "mobile": {
-    "created_at": "作成日時",
-    "expired_at": "有効期限日時"
+  "bulk": {
+    "selected_count": "{{count}}件選択",
+    "action_placeholder": "一括操作を選択",
+    "action": {
+      "send": "リンク送信",
+      "cancel": "取消",
+      "delete": "削除",
+      "extend": "期限延長"
+    },
+    "channels": "送信チャネル",
+    "expires_at": "新しい期限",
+    "expires_date": "新しい期限の日付",
+    "expires_time": "新しい期限の時刻",
+    "apply": "適用",
+    "confirm_title": "一括処理の確認",
+    "preview_loading": "処理対象を確認しています...",
+    "confirm_target": "選択した{{selected}}件のうち{{target}}件を処理します。",
+    "confirm_expires_at": "新しい期限: {{expires_at}}",
+    "confirm_channels": "送信チャネル: {{channels}}",
+    "confirm_skipped": "スキップ{{count}}件",
+    "skip_group": "{{reason}} — {{count}}件",
+    "execute": "実行",
+    "result_title": "一括処理の結果",
+    "result_summary": "処理{{processed}}件 · スキップ{{skipped}}件",
+    "skip_reason": {
+      "not_pending": "決済待ちではない",
+      "not_cancellable": "取消できない状態",
+      "in_progress": "お客様が決済中",
+      "has_payment": "決済記録あり",
+      "expired": "すでに期限切れ",
+      "waiting_deposit": "入金待ち",
+      "pg_close_failed": "PGの仮想口座を閉じられなかった",
+      "not_found": "見つからない",
+      "no_recipient_mail": "受取人のメールなし",
+      "no_recipient_sms": "受取人の携帯番号なし",
+      "no_recipient_alimtalk": "受取人の携帯番号なし(アリムトーク)",
+      "channel_unavailable": "チャネル使用不可",
+      "template_inactive": "有効なテンプレートなし",
+      "send_failed": "送信失敗",
+      "not_extendable": "期限延長不可",
+      "not_deletable": "削除不可",
+      "unknown_action": "不明な操作",
+      "status_waiting_deposit": "入金待ち",
+      "status_paid": "決済完了",
+      "status_partial_refunded": "一部返金",
+      "status_refunded": "返金完了",
+      "status_expired": "期限切れ",
+      "status_cancelled": "取消済み"
+    },
+    "channel_skipped_title": "他のチャネルでは送信し、1つのチャネルだけスキップした件 {{count}}件"
+  },
+  "message": {
+    "link_copied": "決済リンクをコピーしました",
+    "link_copy_failed": "決済リンクをコピーできませんでした。詳細画面でリンクを確認してください"
+  },
+  "export": {
+    "type_label": "個人決済履歴"
+  },
+  "common": {
+    "status": {
+      "pending": "決済待ち",
+      "waiting_deposit": "入金待ち",
+      "paid": "決済完了",
+      "partial_refunded": "一部返金",
+      "refunded": "返金完了",
+      "expired": "期限切れ",
+      "cancelled": "取消"
+    },
+    "edit_block_reason": {
+      "status_waiting_deposit": "入金待ちのため修正できません。取り消して新しく作成してください。",
+      "status_paid": "決済済みのため修正できません。返金は詳細画面で行ってください。",
+      "status_partial_refunded": "一部返金済みのため修正できません。返金は詳細画面で行ってください。",
+      "status_refunded": "返金済みのため修正できません。",
+      "status_expired": "期限切れのため修正できません。複製して新しく作成してください。",
+      "status_cancelled": "取消済みのため修正できません。複製して新しく作成してください。",
+      "in_progress": "お客様が決済画面を開いています。10分後に再度お試しください。"
+    },
+    "delete_block_reason": {
+      "has_payment": "決済記録があるため削除できません。取消・返金で終了してください。",
+      "in_progress": "お客様が決済画面を開いているため、今は削除できません。"
+    },
+    "channel": {
+      "mail": "メール",
+      "sms": "SMS",
+      "alimtalk": "アリムトーク"
+    },
+    "channel_reason": {
+      "channel_unavailable": "このチャネルは使用できません",
+      "template_inactive": "有効な通知テンプレートがありません",
+      "no_recipient_mail": "受取人のメールアドレスがありません",
+      "no_recipient_sms": "受取人の携帯番号がありません",
+      "no_recipient_alimtalk": "受取人の携帯番号がありません",
+      "send_failed": "送信できませんでした"
+    },
+    "send_status": {
+      "sent": "送信済み",
+      "skipped": "スキップ",
+      "failed": "失敗"
+    },
+    "recipient_type": {
+      "member": "会員",
+      "guest": "非会員"
+    },
+    "tax_type": {
+      "taxable": "課税",
+      "tax_free": "免税"
+    }
   }
 }

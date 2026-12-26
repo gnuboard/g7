@@ -92,8 +92,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-xmark",
-                        "size": "lg",
-                        "className": "text-yellow-700 dark:text-yellow-400 flex-shrink-0"
+                        "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 self-start"
                     }
                 },
                 {
@@ -260,7 +259,7 @@
                             },
                             "props": {
                                 "src": "{{user.data?.avatar}}",
-                                "fallbackText": "{{user.data?.name?.charAt(0) ?? 'U'}}",
+                                "fallbackText": "{{raw:user.data?.name?.charAt(0) ?? 'U'}}",
                                 "size": "xl",
                                 "showDeleteButton": true,
                                 "confirmDelete": true,
@@ -335,7 +334,7 @@
                                             "props": {
                                                 "className": "text-2xl font-semibold text-gray-900 dark:text-white leading-none min-w-0 wrap-anywhere"
                                             },
-                                            "text": "{{user.data?.name ?? '-'}}"
+                                            "text": "{{raw:user.data?.name ?? '-'}}"
                                         },
                                         {
                                             "comment": "닉네임 (있는 경우만 표시)",
@@ -345,7 +344,7 @@
                                             "props": {
                                                 "className": "text-base text-muted leading-none min-w-0 wrap-anywhere"
                                             },
-                                            "text": "({{user.data?.nickname}})"
+                                            "text": "({{raw:user.data?.nickname}})"
                                         },
                                         {
                                             "comment": "상태 배지 (Active가 아닌 경우만 표시)",
@@ -373,7 +372,7 @@
                                     "props": {
                                         "className": "text-base text-gray-600 dark:text-gray-300 break-all"
                                     },
-                                    "text": "{{user.data?.email ?? '-'}}"
+                                    "text": "{{raw:user.data?.email ?? '-'}}"
                                 },
                                 {
                                     "comment": "구분선",

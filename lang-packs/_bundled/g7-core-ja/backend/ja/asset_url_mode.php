@@ -8,7 +8,7 @@ return [
     ],
     'diagnose_title' => 'サーバーが動的レスポンスをインターセプトしているかどうかを確認するには、以下の 2 つのリクエストを比較してください:',
     'diagnose_hint' => '最初のリクエストのみ失敗し、2 番目が成功する場合は、静的最適化設定がインターセプトしています → 拡張子なしに変換してください。',
-    'switch_hint' => '変換: php artisan g7:asset-url-mode extensionless',
+    'switch_hint' => '変換: :command',
     'invalid' => '不明な方式です: :mode (extension または extensionless)',
     'already' => '既に :mode 方式を使用中です。',
     'switched' => 'アセット URL 方式を :from → :to に変更しました。',

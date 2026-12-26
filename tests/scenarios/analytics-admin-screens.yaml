@@ -135,6 +135,8 @@ effects:
   - visitor_detail_back_button_on_right # 목록으로 버튼이 제목 왼쪽 아이콘이 아니라 오른쪽 버튼 줄 첫 자리에 글자와 함께 있다
   - visitor_timeline_shows_action_types
   - timeline_search_row_shows_result_count
+  - visitor_reported_versions_are_raw            # 방문자 상세의 브라우저·OS 버전 — 방문자 브라우저가 신고한 글자
+  - recent_bot_name_is_raw                       # 봇 화면 「최근 요청」의 봇 이름 — User-Agent 앞부분일 수 있다
   - timeline_conversions_show_the_declared_goal_name
   - subject_delete_modal_is_gated_by_checkbox
   - subject_delete_returns_to_list

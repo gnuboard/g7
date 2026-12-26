@@ -11,8 +11,9 @@ axes:
   extension: [none, path, external_url]
   guard: [user, admin]
   # 아래 축은 시험별 입력 변종이다 — test_files 의 @scenario 가 쓰는 축이며 조합 곱 대상이 아니다
-  redirect: [none, same_origin_path, external, protocol_relative]
+  redirect: [none, same_origin_path, external, protocol_relative, caller_path, caller_external]
   response: [api_failure]
+  server_state: [already_logged_out]   # 서버가 이미 세션을 끝낸 자리(회원 탈퇴·모든 기기 로그아웃)
 
 effects:
   - logout_redirect_falls_back_to_login
@@ -23,7 +24,11 @@ effects:
   - logout_filter_sees_token_before_delete
   - logout_external_redirect_dropped
   - admin_logout_redirect
+  - logout_redirect_follows_caller_path         # 레이아웃이 준 같은 출처 경로(redirectPath)로 간다 — API 실패(탈퇴 뒤 401)여도 (engine-v1.102.0)
+  - logout_server_redirect_wins_over_caller_path # 서버 경로가 있으면 그쪽이 먼저(IdP 로그아웃 보존)
+  - logout_skips_api_when_server_logged_out      # serverLoggedOut 이면 로그아웃 API 를 부르지 않는다(지워진 토큰 → 반드시 401, N17)
 
 test_files:
   - resources/js/core/auth/__tests__/AuthManager.logout.test.ts
   - tests/Feature/Auth/LogoutRedirectTest.php
+  - resources/js/core/template-engine/__tests__/ActionDispatcher.logoutRedirectPath.test.ts

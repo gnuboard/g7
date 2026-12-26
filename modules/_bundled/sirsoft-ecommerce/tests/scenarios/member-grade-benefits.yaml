@@ -1,0 +1,44 @@
+feature: 회원등급 혜택 지급
+
+description: |
+  정기 쿠폰·적립금 주기 키, 승급 축하 1회 지급을 잰다.
+  등급 추가 적립·등급 배송비 혜택 매트릭스, 대상 등급 쿠폰의 다운로드·사용 조건도 잰다.
+
+axes:
+  case:
+    - cycle_key_matches_only_cycle_day
+    - periodic_coupon_goes_to_target_grade_once_per_cycle
+    - periodic_mileage_and_promotion_rewards_are_given_once
+    - grade_mileage_notifies_earned_with_grade_reason
+    - periodic_benefits_skip_dormant_members
+    - grade_earn_bonus
+    - grade_shipping_matrix
+    - coupon_target_grade_download
+    - coupon_target_grade_usage
+    - coupon_conditions_usage
+    - coupon_target_grade_download_no_partial_issue
+    - coupon_target_grade_hidden_from_others
+    - coupon_target_grade_saved_for_download_coupon
+    - promotion_rewards_through_real_promotion_path
+
+effects:
+  - cycle_key_matches_only_cycle_day
+  - periodic_coupon_goes_to_target_grade_once_per_cycle
+  - periodic_mileage_and_promotion_rewards_are_given_once
+  - grade_mileage_notifies_earned_with_grade_reason
+  - periodic_benefits_skip_dormant_members
+  - grade_earn_bonus
+  - grade_shipping_matrix
+  - coupon_target_grade_download
+  - coupon_target_grade_usage
+  - coupon_conditions_usage
+  - coupon_target_grade_download_no_partial_issue
+  - coupon_target_grade_hidden_from_others
+  - coupon_target_grade_saved_for_download_coupon
+  - promotion_rewards_through_real_promotion_path
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/MemberGrade/GradeBenefitTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Calculation/GradeEarnBonusTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Shipping/GradeShippingMatrixTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Coupon/CouponConditionsTest.php

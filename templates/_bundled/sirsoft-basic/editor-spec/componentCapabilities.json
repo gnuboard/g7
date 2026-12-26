@@ -1,4 +1,46 @@
 {
+  "sirsoft-ecommerce.LabelProducts": {
+    "label": "$t:editor.component.label_products.label",
+    "coreProps": [
+      "id"
+    ],
+    "dataProps": [
+      {
+        "propKey": "label",
+        "shape": "object",
+        "label": "$t:editor.component.label_products.label_info",
+        "itemFields": [
+          "slug",
+          "name",
+          "color",
+          "url"
+        ]
+      },
+      {
+        "propKey": "products",
+        "shape": "array",
+        "label": "$t:editor.component.label_products.products",
+        "itemFields": [
+          "id",
+          "product_code",
+          "name",
+          "thumbnail_url",
+          "selling_price",
+          "list_price",
+          "labels"
+        ]
+      }
+    ],
+    "propControls": [
+      "lbView",
+      "lbShowTitle",
+      "lbShowMore"
+    ],
+    "styleControls": [
+      "marginAll",
+      "width"
+    ]
+  },
   "sirsoft-page.PageSection": {
     "label": "$t:editor.component.page_section.label",
     "coreProps": [

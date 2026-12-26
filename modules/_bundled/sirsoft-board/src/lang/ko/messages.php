@@ -1,6 +1,20 @@
 <?php
 
 return [
+    'board_group' => [
+        'fetch_success' => '게시판 그룹을 조회했습니다.',
+        'created' => '게시판 그룹을 만들었습니다.',
+        'updated' => '게시판 그룹을 수정했습니다.',
+        'deleted' => '게시판 그룹을 삭제했습니다. 게시판과 글은 그대로입니다.',
+        'reordered' => '게시판 그룹 순서를 저장했습니다.',
+        'access_saved' => '접근 명단을 저장했습니다.',
+        'admins_saved' => '그룹 관리자를 저장했습니다.',
+        'escalation_denied' => '내가 가진 권한보다 넓은 권한을 줄 수 없습니다. 그룹 관리자 지정·그룹 편입은 그 게시판 권한 전부를 가진 관리자만 할 수 있습니다.',
+        'boards_escalation_denied' => '「:board」 게시판의 권한 전부를 가지지 않아 이 그룹에 넣을 수 없습니다. 그룹에 넣으면 그 그룹 관리자에게 게시판 권한 전부가 위임되므로 그 권한을 모두 가진 관리자만 넣을 수 있습니다. 아무것도 저장하지 않았습니다.',
+        'board_copy_in_progress' => '「:board」 게시판은 글 데이터를 복사하는 중입니다. 복사가 끝난 뒤 그룹을 바꾸거나 지울 수 있습니다.',
+        'reorder_forbidden' => '그룹 순서는 그룹 수정 권한을 전체 범위로 가진 관리자만 바꿀 수 있습니다.',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | 게시판 메시지
@@ -18,6 +32,23 @@ return [
     ],
 
     'boards' => [
+        // 글 포함 복사(1.3.3)
+        'copy_with_posts_denied' => '원본 게시판 전체 조회 권한이 없어 글 데이터를 복사할 수 없습니다',
+        'copy_summary_retrieved' => '복사할 원본 게시판의 규모를 조회했습니다.',
+        'copy_jobs_retrieved' => '게시판 복사 작업을 조회했습니다.',
+        'copy_job_dismissed' => '복사 실패 안내를 닫았습니다.',
+        'copy_job_not_found' => '복사 작업을 찾을 수 없습니다.',
+        'copy_in_progress' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 수정할 수 없습니다.',
+        'copy_in_progress_delete' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 삭제할 수 없습니다.',
+        'copy_in_progress_copy' => '글 데이터를 복사하는 중인 게시판입니다. 복사가 끝난 뒤 원본으로 고를 수 있습니다.',
+        'copy_failed' => '「:name」 복사에 실패했습니다: :reason 복사본 게시판과 파일은 지웠습니다.',
+        'copy_failed_left_behind' => '「:name」 복사에 실패했습니다: :reason 복사본 게시판을 지우지 못했으니 목록에서 직접 삭제하세요.',
+        'copy_failed_reasons' => [
+            'source_deleted' => '원본 게시판이 삭제되었습니다.',
+            'stalled' => '복사가 30분 넘게 멈춰 중단했습니다. 큐 작업자가 켜져 있는지 확인하세요.',
+            'copy_error' => '복사 중 오류가 났습니다(파일을 복사하지 못했습니다).',
+            'queue_error' => '복사 작업을 시작하지 못했습니다. 큐 설정을 확인하세요.',
+        ],
         'reorder_success' => '게시판 순서를 저장했습니다.',
         'reorder_failed' => '게시판 순서를 저장하지 못했습니다.',
         'not_found' => '게시판을 찾을 수 없습니다.',
@@ -250,7 +281,8 @@ return [
         'login_required' => '로그인이 필요한 기능입니다.',
 
         // 게시글 권한
-        'posts_read_denied' => '게시글 조회 권한이 없습니다.',
+        'posts_read_denied' => '글을 읽을 권한이 없습니다',
+        'posts_list_denied' => '글 목록을 볼 권한이 없습니다.',
         'posts_write_denied' => '게시글 작성 권한이 없습니다.',
         'posts_update_denied' => '게시글 수정 권한이 없습니다.',
         'posts_delete_denied' => '게시글 삭제 권한이 없습니다.',
@@ -385,6 +417,7 @@ return [
         'not_found' => '스크랩을 찾을 수 없습니다.',
         'scrap_disabled' => '이 게시판은 스크랩 기능이 비활성화되어 있습니다.',
         'post_not_found' => '게시글을 찾을 수 없습니다.',
+        'content_locked' => '본문을 볼 수 없는 글은 스크랩할 수 없습니다.',
         'bulk_removed' => ':count개의 스크랩을 해제했습니다.',
         'admin' => [
             'retrieved' => '스크랩 목록을 조회했습니다.',
@@ -411,6 +444,42 @@ return [
             'not_found' => '이 게시판에서 찾을 수 없는 글',
             'unknown_action' => '알 수 없는 처리',
             'error' => '처리 중 오류',
+        ],
+    ],
+
+    // 게시글 이동·복사 메시지
+    'posts_relocate' => [
+        'targets_success' => '대상 게시판 목록을 조회했습니다.',
+        'preflight_success' => '이동·복사 결과를 미리 점검했습니다.',
+        'move_success' => ':count개의 게시글을 옮겼습니다. (건너뜀 :skipped개)',
+        'copy_success' => ':count개의 게시글을 복사했습니다. (건너뜀 :skipped개)',
+        // 건너뛴 글의 사유 — 이동·복사 창과 결과 창이 글마다 그대로 보인다
+        'skip_reasons' => [
+            'not_found' => '이 게시판에서 찾을 수 없는 글',
+            'reply_only' => '답변글만 따로 옮기거나 복사할 수 없음 (원글을 함께 고르세요)',
+            'secret_not_allowed' => '대상 게시판이 비밀글을 쓰지 않음',
+            'deleted' => '삭제된 글은 복사할 수 없음',
+            'blocked' => '다른 기능과 연결된 글',
+            'error' => '처리 중 오류',
+        ],
+        // 대상 게시판 설정과 맞지 않는 점 — 알리기만 하고 그대로 처리한다
+        'warnings' => [
+            'attachment_count_exceeded' => '첨부 개수 제한(:max개)을 넘는 글 — 그대로 처리됩니다',
+            'attachment_size_exceeded' => '첨부 크기 제한(:maxMB)을 넘는 파일이 있는 글 — 그대로 처리됩니다',
+            'attachment_extension_not_allowed' => '대상 게시판이 받지 않는 형식의 첨부가 있는 글 — 그대로 처리됩니다',
+            'file_upload_disabled' => '대상 게시판이 첨부를 쓰지 않음 — 기존 첨부는 그대로 남습니다',
+            'comments_disabled' => '대상 게시판이 댓글을 쓰지 않음 — 댓글이 화면에 보이지 않습니다',
+            'replies_disabled' => '대상 게시판이 답변글을 쓰지 않음 — 기존 답변글은 그대로 남습니다',
+            'reply_depth_exceeded' => '대상 게시판의 답변 단계 제한을 넘는 답변글 — 그대로 처리됩니다',
+            'links_disabled' => '대상 게시판이 링크를 쓰지 않음 — 링크가 화면에 보이지 않습니다',
+            'title_length' => '제목 길이가 대상 게시판의 제한과 맞지 않는 글 — 그대로 처리됩니다',
+            'content_length' => '본문 길이가 대상 게시판의 제한과 맞지 않는 글 — 그대로 처리됩니다',
+            'secret_forced' => '대상 게시판은 모든 글이 비밀글임 — 비밀글로 바뀝니다',
+            'category_missing' => '대상 게시판에 없는 분류를 쓰는 글',
+            'fields_unavailable' => '대상 게시판에 같은 추가 항목이 없는 글 — 그 항목의 값이 화면에 보이지 않습니다',
+            'reactions_disabled' => '대상 게시판이 반응을 쓰지 않음 — 반응이 화면에 보이지 않습니다',
+            'scraps_disabled' => '대상 게시판이 스크랩을 쓰지 않음 — 기존 스크랩은 그대로 남습니다',
+            'reports_disabled' => '대상 게시판이 신고를 쓰지 않음 — 신고 이력은 그대로 남습니다',
         ],
     ],
 
@@ -533,8 +602,15 @@ return [
         'parent_comment_author' => '원 댓글 작성자',
         'original_post_author' => '원글 작성자',
         'board_managers' => '게시판 관리자',
+        'board_group_managers' => '그룹 관리자',
     ],
     // 알림 템플릿 편집 창 「사용 가능한 변수」 설명 — common 은 변수 키별 기본, by_type 은 그 알림에서만 뜻이 다른 변수. 없는 키는 선언 문자열을 그대로 쓴다.
+    // 알림 본문 가림(1.3.3 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    'notification_content_hidden' => '(글을 읽을 권한이 없어 댓글 내용을 표시하지 않습니다)',
+
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.3 S19)
+    'notification_title_hidden' => '게시글',
+
     'notification_variables' => [
         'common' => [
             'name' => '수신자 이름',
@@ -609,6 +685,9 @@ return [
     ],
     // 게시판 모듈 시더 콘솔 출력
     'seeders' => [
+        'board_permission_name' => [
+            'synced' => '게시판 권한 이름 :count건을 맞췄습니다.',
+        ],
         'issue162_measure' => [
             'guard' => '브라우저 실측 시더는 CLI 와 G7_PLAYWRIGHT_BYPASS=1 에서만 실행합니다.',
             'member' => '  회원 :email / :password',

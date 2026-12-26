@@ -293,6 +293,18 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * PG 환불 결과 불명 표식이 있는데 처리(장부만 확정 / 다시 환불)를 고르지 않고 실행할 때
+     *
+     * PG 가 취소했는지 모르는 신청서다 — 다시 부르면 이중 환불일 수 있고 장부만 닫으면 돈이 안 나갔을 수 있다.
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function refundPgResultUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_refund_pg_result_unknown');
+    }
+
+    /**
      * 부분 취소·환불로 오히려 **고객이 더 내야 하는** 상황일 때
      *
      * 쿠폰 최소 주문금액처럼 조건이 걸린 할인은 일부 상품이 빠지면 소멸한다. 그러면 남는
@@ -496,6 +508,19 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * 주문한 뒤 전화 문의 상품으로 바뀌어 교환할 수 없을 때
+     *
+     * 전화 문의 상품은 어느 옵션으로도 주문을 받지 않는다. 「판매 중인 옵션을 고르라」는 안내({@see newOptionInvalid()})로는
+     * 고객이 고칠 길이 없어, 판매자에게 문의하라고 따로 알린다.
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function phoneInquiryNotExchangeable(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_phone_inquiry_not_exchangeable');
+    }
+
+    /**
      * 교환 대상 신규 상품옵션의 재고가 신청 수량에 못 미칠 때
      *
      * 신청 시점과 승인 시점(재고 차감) 양쪽에서 쓴다. 승인 시점의 부족은 재고 서비스가
@@ -637,6 +662,19 @@ class OrderClaimException extends Exception
     }
 
     /**
+     * 받아야 할 청구액이 남아 완료할 수 없을 때 (S3 — 완료 실행·완료 미리보기 공용)
+     *
+     * 승인 게이트(`paymentOutstanding`)와 같은 판정이지만 문구는 「완료」다 — 완료 창에 「승인할 수 없습니다」가
+     * 뜨면 운영자가 무엇이 막혔는지 헷갈린다.
+     *
+     * @return self 예외
+     */
+    public static function completionPaymentOutstanding(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_completion_payment_outstanding');
+    }
+
+    /**
      * 「환불금에서 차감」 인데 환불액이 청구액보다 적을 때 (S4)
      *
      * 차감할 환불금이 모자라면 부족분이 어디에도 청구되지 않는다 — 청구 방식을 추가결제로 바꾸게 한다.
@@ -717,6 +755,26 @@ class OrderClaimException extends Exception
         return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_failed', [
             'error' => $error,
         ]);
+    }
+
+    /**
+     * 앞선 PG 환급의 결과를 알 수 없는 결제 건을 다시 환급하려 할 때 (B2-2)
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function claimPaymentRefundResultUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_result_unknown');
+    }
+
+    /**
+     * 결과 불명 표식이 없는 결제 건에 결과 불명 처리를 요청했을 때
+     *
+     * @return self 예외 인스턴스
+     */
+    public static function claimPaymentRefundResultNotUnknown(): self
+    {
+        return new self('sirsoft-ecommerce::exceptions.claim_payment_refund_result_not_unknown');
     }
 
     /**

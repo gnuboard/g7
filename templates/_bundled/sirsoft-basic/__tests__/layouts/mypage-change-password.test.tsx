@@ -106,4 +106,20 @@ describe('마이페이지 비밀번호 변경', () => {
     expect(JSON.stringify(link)).toContain('$t:mypage.profile.back_to_profile');
     expect(String(form?.if)).toContain('!_local?.passwordAuthBlocked');
   });
+
+  /**
+   * @scenario status=expiring, response=422
+   * @effects mypage_mismatch_locks_submit
+   */
+  it('새 비밀번호와 확인이 다르면 변경 단추를 잠가 확인 코드 메일이 먼저 나가지 않게 한다', () => {
+    const submit = nodes.find((n) => n.name === 'Button' && n.props?.type === 'submit');
+    const expr = String(submit?.props?.disabled).replace(/^\{\{|\}\}$/g, '');
+    const locked = (form: any) => new Function('_local', 'user', `return (${expr});`)({ form }, { data: {} });
+
+    expect(locked({ password: 'Abcd1234!', password_confirmation: 'Abcd1234?' })).toBe(true);
+    expect(locked({ password: 'Abcd1234!', password_confirmation: 'Abcd1234!' })).toBe(false);
+    // 비어 있을 때는 잠그지 않는다 — 필수 입력 안내는 브라우저가 한다
+    expect(locked({ password: 'Abcd1234!' })).toBe(false);
+    expect(locked(undefined)).toBe(false);
+  });
 });

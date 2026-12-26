@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 
 use App\Contracts\Extension\CacheInterface;
 use App\Contracts\Extension\ModuleSettingsInterface;
+use App\Extension\Helpers\FilePermissionHelper;
 use App\Extension\HookManager;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
@@ -28,6 +29,14 @@ use Modules\Sirsoft\Ecommerce\Support\CurrencySettingsCache;
  */
 class EcommerceSettingsService implements ModuleSettingsInterface
 {
+    /** @var array<string, string> 통화 코드 => 국기 그림 코드 (환경설정 화면 `currencyToFlag` 와 같은 표) */
+    private const CURRENCY_FLAG_CODES = [
+        'KRW' => 'kr', 'USD' => 'us', 'JPY' => 'jp', 'CNY' => 'cn', 'EUR' => 'eu',
+        'GBP' => 'gb', 'AUD' => 'au', 'CAD' => 'ca', 'CHF' => 'ch', 'HKD' => 'hk',
+        'SGD' => 'sg', 'THB' => 'th', 'VND' => 'vn', 'TWD' => 'tw', 'INR' => 'in',
+        'RUB' => 'ru', 'BRL' => 'br', 'MXN' => 'mx', 'ZAR' => 'za', 'NZD' => 'nz',
+    ];
+
     /**
      * 사용자 화면 푸터에 싣는 사업자 항목 — 푸터 사업자 정보 조각(user_global_footer)이 그리는 칸 전부
      *
@@ -238,6 +247,8 @@ class EcommerceSettingsService implements ModuleSettingsInterface
                     }
                     // flag 는 표시 전용 메타 — 항상 표준 매핑으로 채운다
                     $settings['language_currency']['currencies'][$idx]['flag'] = $meta['flag'];
+                    // 화면은 이모지(flag) 대신 이 코드로 모듈이 동봉한 국기 그림을 그린다 — Windows 는 이모지 국기를 글자로 보인다
+                    $settings['language_currency']['currencies'][$idx]['flag_code'] = self::currencyFlagCode($currency['code']);
                 }
             }
         }
@@ -360,19 +371,53 @@ class EcommerceSettingsService implements ModuleSettingsInterface
      */
     public function hasUsableBankAccount(mixed $bankAccounts): bool
     {
-        if (! is_array($bankAccounts)) {
-            return false;
-        }
+        return $this->usableBankAccounts($bankAccounts) !== [];
+    }
 
-        foreach ($bankAccounts as $account) {
-            if (is_array($account)
-                && ! empty($account['is_active'])
-                && trim((string) ($account['account_number'] ?? '')) !== '') {
-                return true;
+    /**
+     * 주문 요청에 실린 입금 계좌를 운영자 계좌 목록에서 찾습니다.
+     *
+     * 은행코드·계좌번호·예금주가 모두 같은 사용 중 계좌만 인정한다. 요청 값을 그대로 저장하면 목록에 없는
+     * 계좌가 주문·입금 안내에 상점 계좌처럼 남는다.
+     *
+     * @param  string  $bankCode  은행코드
+     * @param  string  $accountNumber  계좌번호
+     * @param  string  $accountHolder  예금주
+     * @return array<string, mixed>|null 목록의 계좌 (없으면 null)
+     */
+    public function findUsableBankAccount(string $bankCode, string $accountNumber, string $accountHolder): ?array
+    {
+        $wanted = [trim($bankCode), trim($accountNumber), trim($accountHolder)];
+
+        foreach ($this->usableBankAccounts($this->getSettings('order_settings')['bank_accounts'] ?? []) as $account) {
+            $registered = [
+                trim((string) ($account['bank_code'] ?? '')),
+                trim((string) ($account['account_number'] ?? '')),
+                trim((string) ($account['account_holder'] ?? '')),
+            ];
+
+            if ($registered === $wanted) {
+                return $account;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    /**
+     * 사용 중(is_active)이고 계좌번호가 채워진 입금 계좌만 추립니다.
+     *
+     * @param  mixed  $bankAccounts  입금 계좌 목록 (order_settings.bank_accounts)
+     * @return array<int, array<string, mixed>> 사용할 수 있는 계좌 목록
+     */
+    private function usableBankAccounts(mixed $bankAccounts): array
+    {
+        return array_values(array_filter(
+            is_array($bankAccounts) ? $bankAccounts : [],
+            fn ($account): bool => is_array($account)
+                && ! empty($account['is_active'])
+                && trim((string) ($account['account_number'] ?? '')) !== ''
+        ));
     }
 
     /**
@@ -430,6 +475,21 @@ class EcommerceSettingsService implements ModuleSettingsInterface
                 $processedSettings['payment_methods'] = $this->snapshotPaymentMethodMetadata(
                     $processedSettings['payment_methods']
                 );
+            }
+
+            // order_settings: 비회원 스위치는 참/거짓으로 저장한다 — 검증(boolean)은 0·"0"·1·"1" 도 받으므로
+            // 그대로 두면 아래 「장바구니를 끄면 구매도 끈다」 비교가 빗나가고 파일에 숫자·문자열이 남는다
+            if ($category === 'order_settings') {
+                foreach (['guest_cart_enabled', 'guest_checkout_enabled'] as $switch) {
+                    if (array_key_exists($switch, $processedSettings) && ! is_bool($processedSettings[$switch])) {
+                        $processedSettings[$switch] = filter_var($processedSettings[$switch], FILTER_VALIDATE_BOOLEAN);
+                    }
+                }
+            }
+
+            // order_settings: 비회원 장바구니를 끄면 비회원 구매도 끈다 — 담을 수 없으면 주문에 이를 수 없다
+            if ($category === 'order_settings' && ($processedSettings['guest_cart_enabled'] ?? true) === false) {
+                $processedSettings['guest_checkout_enabled'] = false;
             }
 
             // language_currency: 관리자가 삭제한 기본 제공 통화를 서버가 도출해 기록 (공개 #91)
@@ -923,12 +983,20 @@ class EcommerceSettingsService implements ModuleSettingsInterface
         // 디렉토리 생성
         if (! File::isDirectory($storagePath)) {
             File::makeDirectory($storagePath, 0755, true);
+            FilePermissionHelper::inheritOwnershipFromParent($storagePath);
         }
 
         $path = $this->getCategoryFilePath($category);
         $content = json_encode($settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-        return File::put($path, $content) !== false;
+        if (File::put($path, $content) === false) {
+            return false;
+        }
+
+        // 설치 시더(문의 게시판 연결)가 root 로 처음 쓰면 웹 서버 계정이 환경설정을 저장하지 못한다 → 폴더 소유권 상속
+        FilePermissionHelper::inheritOwnershipFromParent($path);
+
+        return true;
     }
 
     /**
@@ -962,6 +1030,31 @@ class EcommerceSettingsService implements ModuleSettingsInterface
     private function getStoragePath(): string
     {
         return ExtensionStoragePath::module(self::MODULE_IDENTIFIER, 'settings');
+    }
+
+    /**
+     * 설정 파일이 하나라도 저장돼 있는지 반환합니다.
+     *
+     * 모듈 설치는 시더를 설정 파일 생성보다 먼저 돌리고, 코어는 설정 폴더에 파일이 하나라도 있으면 기본값 파일을 만들지
+     * 않는다(재설치 덮어쓰기 방지). 그래서 설치 시더가 설정을 쓰려면 먼저 이 값으로 설정이 준비됐는지 본다.
+     *
+     * @return bool 설정 폴더에 `.json` 파일이 있으면 true
+     */
+    public function hasStoredSettings(): bool
+    {
+        // glob() 은 호스팅이 막을 수 있어 디렉터리 목록으로 본다(숨김 파일은 glob 처럼 뺀다)
+        $path = $this->getStoragePath();
+        if (! File::isDirectory($path)) {
+            return false;
+        }
+
+        foreach (File::files($path) as $file) {
+            if ($file->getExtension() === 'json') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1833,6 +1926,19 @@ class EcommerceSettingsService implements ModuleSettingsInterface
 
         // 상주 프로세스의 config 미러도 함께 갱신한다 (공개이슈 #109)
         g7_refresh_module_settings_config('sirsoft-ecommerce');
+    }
+
+    /**
+     * 통화를 쓰는 대표 국가·지역의 국기 코드를 반환합니다 (`ecommerce-flag-{코드}` 그림 이름).
+     *
+     * 환경설정 화면의 `currencyToFlag`(admin_ecommerce_settings)와 같은 표다.
+     *
+     * @param  string  $code  통화 코드 (예: 'KRW')
+     * @return string 소문자 두 글자 코드 (표에 없는 통화는 빈 문자열)
+     */
+    public static function currencyFlagCode(string $code): string
+    {
+        return self::CURRENCY_FLAG_CODES[strtoupper($code)] ?? '';
     }
 
     /**

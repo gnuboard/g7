@@ -434,6 +434,11 @@ class CommentService
 
         // 댓글과 비회원 작성자 항목 값을 한 트랜잭션으로 저장한다 (값 저장이 실패하면 댓글도 남지 않는다)
         $comment = DB::transaction(function () use ($slug, $data, $board, $guestFields) {
+            // 글이 옮겨지는 중이면 끝나기를 기다린다 — 옮겨졌으면 옛 게시판에 주인 없는 댓글을 남기지 않는다
+            if ($this->postRepository->lockedBoardId((int) $data['post_id']) !== (int) $board->id) {
+                throw new ModelNotFoundException(__('sirsoft-board::messages.posts.error_404'));
+            }
+
             $comment = $this->commentRepository->create($slug, $data);
 
             // 비회원 댓글이면 게시판이 켠 비회원 작성자 항목 값을 저장한다 (회원 댓글에는 저장하지 않는다)
@@ -471,16 +476,47 @@ class CommentService
 
         $snapshot = $comment->toArray();
 
+        // 비회원 작성자 항목 값은 댓글의 컬럼이 아니다 — 보내지 않았으면 저장된 값을 그대로 둔다
+        $guestFields = $data[GuestAuthorFields::BUNDLE] ?? null;
+        unset($data[GuestAuthorFields::BUNDLE]);
+
         // 훅: filter_update_data
         $data = HookManager::applyFilters('sirsoft-board.comment.filter_update_data', $data, $comment, $slug);
 
-        // 댓글 수정
-        $updatedComment = $this->commentRepository->update($slug, $id, $data);
+        // 댓글 수정 (비회원 댓글이면 작성자 항목 값도 같은 트랜잭션에서)
+        $updatedComment = DB::transaction(function () use ($slug, $id, $data, $guestFields) {
+            $updated = $this->commentRepository->update($slug, $id, $data);
+
+            $board = $guestFields === null ? null : $this->boardRepository->findBySlug($slug);
+            if ($board !== null) {
+                app(GuestAuthorFields::class)->store($updated, $board, GuestAuthorFields::SURFACE_COMMENT, $guestFields);
+            }
+
+            return $updated;
+        });
 
         // 훅: after_update
         HookManager::doAction('sirsoft-board.comment.after_update', $updatedComment, $slug, $snapshot);
 
         return $updatedComment;
+    }
+
+    /**
+     * 비회원 댓글의 수정 칸에 채울 작성자 항목 저장값을 반환합니다.
+     *
+     * 작성자 개인정보라 비밀번호 확인을 마친 요청에서만 부른다.
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  Comment  $comment  비회원 댓글
+     * @return object 항목 키 => 원값
+     */
+    public function guestFieldValuesForEdit(string $slug, Comment $comment): object
+    {
+        $board = $this->boardRepository->findBySlug($slug);
+
+        return (object) ($board === null
+            ? []
+            : app(GuestAuthorFields::class)->formValues($comment, $board, GuestAuthorFields::SURFACE_COMMENT));
     }
 
     /**
@@ -660,9 +696,15 @@ class CommentService
         $boardSlug = $filters['board_slug'] ?? '';
         $search = $filters['search'] ?? '';
 
+        // 목록을 볼 수 없는 게시판(목록 보기 권한·그룹 접근 제한)의 댓글은 빼고 보인다 — 스크랩·댓글 단 글과 같은 기준(계획 D7).
+        // 뺄 게시판이 사람·권한마다 달라지므로 건수 캐시 키에 그 목록을 넣는다
+        $excluded = app(BoardService::class)->getUnlistableActiveBoardIds();
+        sort($excluded);
+        $filters['exclude_board_ids'] = $excluded;
+
         // 필터/검색 없는 기본 조회 시에만 COUNT 캐시 적용
         if (empty($boardSlug) && empty($search)) {
-            $cacheKey = "user_comments_total_{$userId}";
+            $cacheKey = "user_comments_total_v2_{$userId}_".md5(implode(',', $excluded));
             $cachedTotal = $this->cache->get($cacheKey);
 
             if ($cachedTotal !== null) {
@@ -708,7 +750,8 @@ class CommentService
      */
     public function recordCommentCooldown(string $slug, string|int $identifier, int $seconds): void
     {
-        $this->cache->put("comment_cooldown_{$slug}_{$identifier}", true, $seconds);
+        // 값은 풀리는 시각(유닉스 초) — CooldownRule 이 남은 시간을 안내할 때 읽는다
+        $this->cache->put("comment_cooldown_{$slug}_{$identifier}", now()->getTimestamp() + $seconds, $seconds);
     }
 
     /**

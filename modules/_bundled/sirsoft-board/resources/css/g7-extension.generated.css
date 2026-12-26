@@ -738,6 +738,7 @@
     line-height: var(--tw-leading,calc(1 / .75));
     --tw-font-weight: 500;
     font-weight: 500;
+    white-space: nowrap;
     display: inline-flex;
   }
 
@@ -768,6 +769,21 @@
     gap: calc(.25rem * 4);
     flex-direction: column;
     display: flex;
+  }
+
+  .board-filter-options {
+    align-items: center;
+    column-gap: calc(.25rem * 4);
+    row-gap: calc(.25rem * 2);
+    flex-wrap: wrap;
+    display: flex;
+  }
+
+  .board-filter-option {
+    cursor: pointer;
+    align-items: center;
+    gap: calc(.25rem * 1.5);
+    display: inline-flex;
   }
 
   .board-alert-error {
@@ -1845,6 +1861,26 @@
     color: oklch(87.2% .01 258.338);
   }
 
+  .board-text-warning-soft {
+    font-size: .75rem;
+    line-height: var(--tw-leading,calc(1 / .75));
+    color: oklch(55.4% .135 66.442);
+  }
+
+  .board-text-warning-soft:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(90.5% .182 98.111);
+  }
+
+  .board-text-danger-soft {
+    font-size: .75rem;
+    line-height: var(--tw-leading,calc(1 / .75));
+    color: oklch(50.5% .213 27.518);
+  }
+
+  .board-text-danger-soft:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+    color: oklch(80.8% .114 19.571);
+  }
+
   .board-checkbox-aligned {
     height: calc(.25rem * 4);
     width: calc(.25rem * 4);
@@ -2224,6 +2260,10 @@
     word-break: break-all;
   }
 
+  .board\:\[\&_\.btn\]\:\!w-auto .board-btn {
+    width: auto !important;
+  }
+
   .board\:\[\&_\.btn\]\:w-full .board-btn {
     width: 100%;
   }
@@ -2239,6 +2279,88 @@
 .board-histories-compact-grid :is(th,td) {
   padding-inline: calc(.25rem * 3);
   padding-block: calc(.25rem * 2);
+}
+
+.board-table-cards,
+.board-table-cards>tbody {
+  white-space: normal;
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  display: block;
+}
+
+.board-table-cards>thead {
+  display: none;
+}
+
+.board-table-cards tr {
+  border-radius: .5rem;
+  border-style: var(--tw-border-style);
+  border-width: 1px;
+  border-color: oklch(92.8% .006 264.531);
+  padding-inline: calc(.25rem * 3);
+  padding-block: calc(.25rem * 2);
+  display: block;
+}
+
+:is(.board-table-cards tr):is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])) {
+  border-color: oklch(37.3% .034 259.733);
+}
+
+.board-table-cards tr+tr,
+.board-table-cards>tbody+tbody {
+  margin-top: calc(.25rem * 3);
+}
+
+.board-table-cards tr>:is(td,th) {
+  width: auto;
+  max-width: none;
+  min-width: calc(.25rem * 0);
+  border-style: var(--tw-border-style);
+  padding-inline: calc(.25rem * 0);
+  padding-block: calc(.25rem * 1.5);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-width: 0;
+  display: block;
+}
+
+.board-table-cards tr>:is(td,th)[data-label] {
+  grid-template-columns: 5.5rem minmax(0,1fr);
+  place-items: baseline start;
+  column-gap: .75rem;
+  display: grid;
+}
+
+.board-table-cards tr>:is(td,th)[data-label]:has([role=switch],input[type=checkbox]) {
+  align-items: center;
+}
+
+.board-table-cards tr>:is(td,th)[data-label]:before {
+  font-size: .75rem;
+  line-height: var(--tw-leading,calc(1 / .75));
+  --tw-font-weight: 500;
+  font-weight: 500;
+  color: oklch(55.1% .027 264.364);
+  content: attr(data-label);
+  text-align: left;
+  grid-area: 1/1/span 12;
+  line-height: 1.25rem;
+}
+
+.board-table-cards tr>:is(td,th)[data-label]:is([data-g7-color-scheme="dark"] *, [data-g7-color-scheme="dark"]):not(:where([data-g7-color-scheme="dark"] [data-g7-color-scheme="light"] *, [data-g7-color-scheme="dark"] [data-g7-color-scheme="light"])):before {
+  color: oklch(70.7% .022 261.325);
+}
+
+.board-table-cards tr>:is(td,th)[data-label]>* {
+  grid-column: 2;
+  max-width: 100%;
+}
+
+.board-table-cards tr>:is(td,th):empty {
+  display: none;
 }
 
 @media (max-width:640px) {
@@ -2387,6 +2509,6 @@
 }
 
 /* 아이콘(<icon>)에 단 글자 크기 유틸리티 — 템플릿 아이콘 글꼴 CSS 의 line-height:1 이 이기던 것을 보존한다 */
-i:is(.board\:leading-5, .board\:text-4xl, .board\:text-5xl, .board\:text-base, .board\:text-lg, .board\:text-sm, .board\:text-xl, .board\:text-xs) {
+i:is(.board\:leading-5, .board\:leading-none, .board\:text-4xl, .board\:text-5xl, .board\:text-base, .board\:text-lg, .board\:text-sm, .board\:text-xl, .board\:text-xs) {
   line-height: 1;
 }

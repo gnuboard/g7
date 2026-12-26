@@ -27,6 +27,9 @@ final class PackageVerification
      * @param  string|null  $signerLabel  서명자 이름
      * @param  string|null  $keySource  키 출처 (builtin|vendor, 키를 찾지 못했으면 null)
      * @param  array<string, string>  $reasonParams  사유 문장 치환 값
+     * @param  string|null  $backend  서명 확인 방식 (native|compat|none, 서명 문서를 보지 않은 결과는 null) — 7.2.3+
+     * @param  string|null  $signatureFile  검증에 쓴 서명 파일 경로 (로컬 ZIP 검증에서만, 없으면 null) — 7.2.3+
+     * @param  array<int, string>  $searchedSignatureFiles  서명 파일을 찾지 못했을 때 찾아본 후보 경로 — 7.2.3+
      */
     public function __construct(
         public readonly PackageVerificationStatus $status,
@@ -36,6 +39,9 @@ final class PackageVerification
         public readonly ?string $signerLabel = null,
         public readonly ?string $keySource = null,
         public readonly array $reasonParams = [],
+        public readonly ?string $backend = null,
+        public readonly ?string $signatureFile = null,
+        public readonly array $searchedSignatureFiles = [],
     ) {}
 
     /**
@@ -68,7 +74,19 @@ final class PackageVerification
      */
     public function withStatus(PackageVerificationStatus $status, ?string $reason, array $reasonParams = []): self
     {
-        return new self($status, $reason, $this->package, $this->keyId, $this->signerLabel, $this->keySource, $reasonParams);
+        return new self($status, $reason, $this->package, $this->keyId, $this->signerLabel, $this->keySource, $reasonParams, $this->backend, $this->signatureFile, $this->searchedSignatureFiles);
+    }
+
+    /**
+     * 같은 결과에 서명 파일 출처(쓴 파일·찾아본 후보)를 붙입니다.
+     *
+     * @param  string|null  $used  검증에 쓴 서명 파일 경로
+     * @param  array<int, string>  $searched  찾아본 후보 경로 (찾지 못했을 때)
+     * @return self 새 결과
+     */
+    public function withSignatureSource(?string $used, array $searched = []): self
+    {
+        return new self($this->status, $this->reason, $this->package, $this->keyId, $this->signerLabel, $this->keySource, $this->reasonParams, $this->backend, $used, array_values($searched));
     }
 
     /**
@@ -115,13 +133,15 @@ final class PackageVerification
             is_string($data['key_id'] ?? null) ? $data['key_id'] : null,
             is_string($data['signer_label'] ?? null) ? $data['signer_label'] : null,
             is_string($data['key_source'] ?? null) ? $data['key_source'] : null,
+            [],
+            is_string($data['backend'] ?? null) ? $data['backend'] : null,
         );
     }
 
     /**
      * 응답에 싣는 모양으로 돌려줍니다.
      *
-     * @return array{status: string, reason: string|null, message: string|null, key_id: string|null, signer_label: string|null, key_source: string|null, package: array<string, string>|null} 응답 모양
+     * @return array{status: string, reason: string|null, message: string|null, key_id: string|null, signer_label: string|null, key_source: string|null, package: array<string, string>|null, backend: string|null, signature_file: string|null} 응답 모양
      */
     public function toArray(): array
     {
@@ -133,6 +153,9 @@ final class PackageVerification
             'signer_label' => $this->signerLabel,
             'key_source' => $this->keySource,
             'package' => $this->package,
+            'backend' => $this->backend,
+            // 서버 경로를 응답에 싣지 않는다 — 파일 이름만
+            'signature_file' => $this->signatureFile !== null ? basename($this->signatureFile) : null,
         ];
     }
 }

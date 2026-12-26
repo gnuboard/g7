@@ -5,7 +5,7 @@
 ## 템플릿 전용 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 44개 (정의: `src/handlers/index.ts`).
+핸들러 46개 (정의: `src/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
@@ -28,6 +28,8 @@
 | `redirectToLoginWithReturn` | (템플릿 전용 — 네임스페이스 없음) |
 | `downloadAttachment` | (템플릿 전용 — 네임스페이스 없음) |
 | `markLocalOnce` | `sirsoft-basic.markLocalOnce` |
+| `scrollToLocationHash` | `sirsoft-basic.scrollToLocationHash` |
+| `printPage` | `sirsoft-basic.printPage` |
 | `rememberIdentityClaim` | `sirsoft-basic.rememberIdentityClaim` |
 | `restoreIdentityTarget` | `sirsoft-basic.restoreIdentityTarget` |
 | `stashIdentityTarget` | `sirsoft-basic.stashIdentityTarget` |

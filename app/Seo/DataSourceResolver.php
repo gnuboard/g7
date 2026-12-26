@@ -18,6 +18,13 @@ class DataSourceResolver
     private array $degraded = [];
 
     /**
+     * 마지막 resolve() 에서 없는 문서로 판정된 데이터 소스 (404 + 오류 화면 선언).
+     *
+     * @var array{data_source: string, redirect_to: string|null}|null
+     */
+    private ?array $missing = null;
+
+    /**
      * 레이아웃의 data_sources를 서버에서 호출하여 데이터를 로드합니다.
      *
      * @param  array  $dataSources  전체 data_sources 배열
@@ -33,6 +40,7 @@ class DataSourceResolver
         $context = [];
         // 싱글턴이라 앞 렌더의 기록을 비운다
         $this->degraded = [];
+        $this->missing = null;
 
         $evalContext = array_merge($extraContext, [
             'route' => array_merge($extraContext['route'] ?? [], $routeParams),
@@ -63,7 +71,9 @@ class DataSourceResolver
 
             if ($condition !== []) {
                 $conditionMapper ??= new ComponentHtmlMapper;
-                if (! $conditionMapper->isRenderable($condition, $evalContext, app(ExpressionEvaluator::class))) {
+                $evaluator = app(ExpressionEvaluator::class);
+                // 식 계산 오류 진단의 자리 이름표 — data_sources.{id}.if (7.2.3)
+                if (! ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.if', fn () => $conditionMapper->isRenderable($condition, $evalContext, $evaluator))) {
                     continue;
                 }
             }
@@ -74,10 +84,10 @@ class DataSourceResolver
             }
 
             // 엔드포인트 표현식 치환 ({{route.id}}, {{query.q}}, {{_global.xxx}})
-            $endpoint = $this->resolveEndpoint($endpoint, $evalContext);
+            $endpoint = ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.endpoint', fn () => $this->resolveEndpoint($endpoint, $evalContext));
 
             // params 해석 ({{query.xxx}}, {{route.xxx}} 표현식 치환)
-            $resolvedParams = $this->resolveParams($ds['params'] ?? [], $routeParams, $queryParams, $extraContext);
+            $resolvedParams = $this->resolveParams($ds['params'] ?? [], $routeParams, $queryParams, $extraContext, (string) $dsId);
 
             // API 호출
             $data = $this->callApi($endpoint, $ds, $locale, $resolvedParams);
@@ -99,6 +109,43 @@ class DataSourceResolver
     public function degradedDataSources(): array
     {
         return $this->degraded;
+    }
+
+    /**
+     * 마지막 resolve() 에서 「없는 화면」으로 판정된 데이터 소스를 돌려줍니다 (7.2.3).
+     *
+     * 데이터 API 가 404 이고 그 데이터 소스가 404 에 오류 화면(`showErrorPage`)을 선언했으면, 사람에게는 「페이지를 찾을 수 없습니다」
+     * 가 보이는 주소다. 봇에게도 같은 뜻으로 답하도록(404, 옮겨진 문서면 301) SeoMiddleware 가 이 값을 읽는다.
+     * 응답의 `errors.redirect_to` 는 문서가 옮겨 간 새 주소다.
+     *
+     * @return array{data_source: string, redirect_to: string|null}|null 없는 화면 정보 (모두 받았으면 null)
+     */
+    public function missingContent(): ?array
+    {
+        return $this->missing;
+    }
+
+    /**
+     * 데이터 소스가 404 에 오류 화면을 선언했는지 확인합니다 (조건 분기·여러 동작 안에 든 선언 포함).
+     *
+     * @param  mixed  $handler  `errorHandling` 의 404 항목 또는 그 안의 값
+     * @return bool 오류 화면을 선언했으면 true
+     */
+    private function declaresErrorPage(mixed $handler): bool
+    {
+        if (! is_array($handler)) {
+            return false;
+        }
+        if (($handler['handler'] ?? null) === 'showErrorPage') {
+            return true;
+        }
+        foreach ($handler as $value) {
+            if ($this->declaresErrorPage($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -131,9 +178,10 @@ class DataSourceResolver
      * @param  array  $routeParams  라우트 파라미터
      * @param  array  $queryParams  쿼리 파라미터
      * @param  array  $extraContext  추가 평가 컨텍스트 (_global 등)
+     * @param  string  $dsId  데이터소스 id — 식 계산 오류 진단의 자리 이름표용 (7.2.3)
      * @return array 해석된 params (키 → 값)
      */
-    private function resolveParams(array $params, array $routeParams, array $queryParams, array $extraContext = []): array
+    private function resolveParams(array $params, array $routeParams, array $queryParams, array $extraContext = [], string $dsId = ''): array
     {
         if (empty($params)) {
             return [];
@@ -154,7 +202,18 @@ class DataSourceResolver
                 continue;
             }
 
-            $resolvedValue = $evaluator->evaluate((string) $value, $evalContext);
+            // 글자가 아닌 값은 식이 아니다 — 종전 (string) 캐스팅은 배열에서 예외를 내 봇 화면 전체를 포기했다(7.2.3).
+            // 배열은 건너뛰고, 참거짓·null 은 종전 결과(참 '1', 거짓·null 은 보내지 않음)를 그대로 둔다(API 호출 인자 불변)
+            if (! is_string($value)) {
+                $text = is_array($value) || is_object($value) ? '' : (string) $value;
+                if ($text !== '') {
+                    $resolved[$key] = $text;
+                }
+
+                continue;
+            }
+
+            $resolvedValue = ExpressionDiagnostics::instance()->withSource('data_sources.'.$dsId.'.params.'.$key, fn () => $evaluator->evaluate($value, $evalContext));
 
             // 빈 문자열은 전달하지 않음 (선택적 파라미터)
             if ($resolvedValue !== '') {
@@ -235,6 +294,14 @@ class DataSourceResolver
 
             if ($response->serverError()) {
                 $this->degraded[] = (string) ($ds['id'] ?? $endpoint);
+            }
+
+            if ($response->status() === 404 && $this->missing === null && $this->declaresErrorPage($ds['errorHandling']['404'] ?? null)) {
+                $redirect = $response->json('errors.redirect_to');
+                $this->missing = [
+                    'data_source' => (string) ($ds['id'] ?? $endpoint),
+                    'redirect_to' => is_string($redirect) && $redirect !== '' ? $redirect : null,
+                ];
             }
 
             return $fallback;

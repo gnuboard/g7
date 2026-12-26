@@ -45,22 +45,32 @@
 | status_changed_type | query | string | 아니오 | `withdrawn`, `blocked` | 상태 변경 종류 (탈퇴일/차단일). 날짜 없이 주면 그 일이 있었던 회원 전부 |
 | status_changed_start | query | date | 아니오 | — | 상태 변경일 시작 (status_changed_type 과 함께) |
 | status_changed_end | query | date | 아니오 | ≥ status_changed_start | 상태 변경일 종료 |
-| language | query | string | 아니오 | 지원 로케일 | 회원 표시 언어 |
+| language | query | string | 아니오 | `ko`, `en`, `ja` | 회원 표시 언어 |
 | country | query | string | 아니오 | 영문 2자리 | 국가 코드 (대소문자 무관) |
 | email_verified | query | string | 아니오 | `all`, `verified`, `unverified` | 이메일 인증 여부 |
 | identity_verified | query | string | 아니오 | `all`, `verified`, `unverified` | 본인인증 완료 여부 |
 | nickname_duplicate | query | boolean | 아니오 | `true`, `false`, `1`, `0` | 닉네임이 다른 회원과 겹치는 회원만 (전각과 반각, 대문자와 소문자, 공백 차이는 같은 닉네임으로 본다) |
 | required_missing | query | boolean | 아니오 | `true`, `false`, `1`, `0` | 필수 항목이 비어 있는 회원만. 요구하는 필수 항목이 없으면 결과는 0건이다 |
 | ext_filters[] | query | array\<string\> | 아니오 | max 20, 원소 `{확장id}.{키}={값}` | 모듈·플러그인이 더한 필터 값 채널 — 서버가 `ext.{확장id}.{키}` 로 펴고 확장이 규칙·조건을 건다 |
+| ext | query | array | 아니오 | — | 서버가 `ext_filters[]` 를 펴서 만드는 `ext.{확장id}.{키}` 중첩 값 — 요청이 `ext[...]` 를 직접 보내도 버린다(`ext_filters[]` 로 보낸다) |
 | sort_by | query | string | 아니오 | `created_at`, `name`, `email`, `last_login_at`, `status`, `language`, `country` | 정렬 기준 필드명 |
 | sort_order | query | string | 아니오 | `asc`, `desc` | 정렬 방향 (asc 오름차순 / desc 내림차순) |
+| ext.sirsoft-ecommerce.mileage_min | query | number | 아니오 | min 0 | 상점 기본 통화 마일리지 잔액 하한 (잔액 행이 없는 회원은 0 으로 본다). 마일리지 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-ecommerce.mileage_max | query | number | 아니오 | min 0 | 상점 기본 통화 마일리지 잔액 상한 (하한이 있으면 하한 이상이어야 한다). 마일리지 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-ecommerce.grade_ids | query | string | 아니오 | max 200 | grade 식별자 배열 |
+| ext.sirsoft-ecommerce.grade_locked | query | string | 아니오 | `1` | `1` 이면 지금 등급이 고정된 회원만 (등급 선택과 AND) |
+| ext.sirsoft-ecommerce.shipping_country | query | string | 아니오 | — | 배송지 국가 코드(영문 2자리) — 그 나라 배송지를 하나라도 가진 회원. 배송지 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-ecommerce.has_address | query | string | 아니오 | `0`, `1` | 배송지 등록 여부 (1: 있음, 0: 없음 — 0 이 국가 조건보다 우선). 배송지 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-social_login.provider | query | string | 아니오 | max 50 | 소셜 로그인 제공자 키 — 그 제공자 연결이 있는 회원. 회원 연결 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-sso.idp | query | string | 아니오 | — | SSO IdP 키 — 그 IdP 와 연결된 회원. 회원 연결 열람 권한이 없으면 조건을 걸지 않는다 |
+| ext.sirsoft-sso.unlinked | query | boolean | 아니오 | — | 참이면 회사 계정(SSO) 연결이 하나도 없는 회원만 (idp 를 주면 무시) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 — 검증 규칙 `core.user.list_validation_rules`, 항목명 `core.user.list_validation_attributes`, 파라미터 정규화 `core.user.filter_list_params`, 쿼리 조건 `core.user.list_query_extensions`. 값은 `ext_filters[]` 로 받는다.
 
 **요청 예시**
 
 ```http
-GET /api/admin/users?page=1&per_page=1&filters=%EC%98%88%EC%8B%9C%EA%B0%92&start_date=2026-01-01&end_date=2026-01-01&date_filter=all&sort_by=created_at&sort_order=asc HTTP/1.1
+GET /api/admin/users?page=1&per_page=1&filters=%EC%98%88%EC%8B%9C%EA%B0%92&start_date=2026-01-01&end_date=2026-01-01&date_filter=all&sort_by=created_at&sort_order=asc&ext=%EC%98%88%EC%8B%9C%EA%B0%92&ext_filters=%EC%98%88%EC%8B%9C%EA%B0%92&role_ids=%EC%98%88%EC%8B%9C%EA%B0%92&status=%EC%98%88%EC%8B%9C%EA%B0%92 HTTP/1.1
 Host: api.example.com
 Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
@@ -77,27 +87,31 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | number | integer | `82` | 목록에서의 순번 (페이지네이션 반영 행 번호 — HasRowNumber 파생) |
 | uuid | string | `a26b99a4-5a47-4233-ba2e-41d2b7e9d2c9` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
 | name | string | `설규산` | 사용자 이름 |
-| nickname | null | `null` | 닉네임 |
+| nickname | string | `예준100` | 닉네임 |
 | email | string | `gunho.choi@example.com` | 이메일 주소 |
 | language | string | `ko` | 사용자 언어 설정 (ko: 한국어, en: 영어) |
 | language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
-| country | null | `null` | 국가 코드 (ISO 3166-1 alpha-2) |
-| country_flag | null | `null` | 국가 코드의 국기 이모지 (country 값에서 파생) |
-| country_name | null | `null` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
+| country | string | `FR` | 국가 코드 (ISO 3166-1 alpha-2) |
+| country_flag | string | `🇫🇷` | 국가 코드의 국기 이모지 (country 값에서 파생) |
+| country_name | string | `프랑스` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
 | status | string | `active` | 계정 상태 (active: 활성, inactive: 비활성, blocked: 차단, withdrawn: 탈퇴, dormant: 휴면) |
 | status_label | string | `활성` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | status_variant | string | `success` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
-| mobile | null | `null` | 휴대폰 번호 |
+| mobile | string | `010-1234-5678` | 휴대폰 번호 |
 | roles | array | `[{"id":1,"identifier":"admin","name":"관리자"},{"id":892,"id…` | 사용자에게 부여된 역할 목록 (원소: id/identifier/name — 역할 관계 파생) |
 | email_verified_at | string | `2026-08-04 16:57:08` | email verified 일시 |
 | identity_verified_at | null | `null` | 최종 본인인증 성공 일시 (열 선택기의 「본인인증일」) |
 | custom_fields | object | `{"job":"직장인"}` | 운영자가 「회원 목록 열」로 켠 추가 항목의 보기용 글자 (`항목 키: 글자`). 켠 항목이 없으면 이 키가 없다 |
 | pending_required_fields | array | `[{"key":"job","label":"직업"}]` | 비어 있는 필수 항목 (`key`, `label`). 없으면 빈 배열. 「기존 회원에게도 입력 요구」를 켠 필수 항목이 대상이고, 필수 항목을 건너뛰고 만들어진 회원은 필수 항목 전부가 대상이다 |
 | display_name | string\|null | `길동이` | 사이트 기본 영역에서 보이는 이름 (「보이는 이름」 열) |
-| last_login_at | null | `null` | last login 일시 |
+| last_login_at | string | `2026-12-02 16:20:10` | last login 일시 |
 | created_at | string | `2026-08-04` | 생성 일시 |
 | is_owner | boolean | `false` | 현재 인증 사용자가 이 리소스의 소유자인지 여부 (BaseApiResource 표준 메타) |
 | abilities | object | `{"can_read":true,"can_create":true,"can_update":true,"can…` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
+| ecommerce_grade | object | `{"id":1,"name":"일반","color":"#6B7280","locked":false}` | 이커머스 회원 등급 (`id`, `name`, `color` 배지 색, `locked` 등급 고정 여부). 등급 행이 없는 회원은 가입 등급. 등급 배정 열람 권한이 없으면 키가 없다 |
+| social_providers | array | `[]` | 연결된 소셜 로그인 제공자 목록 (`key`, `label`, `brand`). 연결이 없으면 빈 배열, 회원 연결 열람 권한이 없으면 키가 없다 |
+| sso_department | null | `null` | SSO 추가 속성의 부서. 값이 없으면 null, 회원 연결 열람 권한이 없으면 키가 없다 |
+| sso_title | null | `null` | SSO 추가 속성의 직급. 값이 없으면 null, 회원 연결 열람 권한이 없으면 키가 없다 |
 
 **응답 예시**
 
@@ -228,7 +242,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -257,8 +271,8 @@ HTTP/1.1 200
 | password | body | string | `create_without_password` 가 거짓이면 예 | 보안 설정의 작성 규칙 | 비밀번호 — 관리자가 정해 준 비밀번호라 재사용 검사를 하지 않고, 회원은 다음 로그인 때 바꿔야 한다 |
 | password_expiry_policy | body | string | 아니오 | `inherit`, `apply`, `exempt` | 비밀번호 만료 개별 설정 (따름·적용·제외, 미지정 시 따름) |
 | language | body | string | 아니오 | `ko`, `en` | 언어 코드 |
-| country | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| timezone | body | string | 아니오 | — | 타임존 식별자 |
+| country | body | string | 아니오 | min 2, max 2 | 국가 코드 (ISO 3166-1 alpha-2) |
+| timezone | body | string | 아니오 | max 64 | 타임존 식별자 |
 | status | body | string | 아니오 | `active`, `inactive`, `blocked`, `withdrawn`, `dormant` | 계정 상태 (미지정 시 active) |
 | homepage | body | string | 아니오 | max 255 | 홈페이지 URL |
 | mobile | body | string | 아니오 | max 20 | 휴대전화 번호 |
@@ -419,7 +433,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.create`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 사용자 생성 중 예외 발생 (`user.create_failed`, `errors.error` 에 예외 메시지) |
 
 <!-- @generated:end -->
@@ -499,7 +513,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 예: 요청자 본인 UUID 포함 시 `ExcludeCurrentUser` 위반) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 예: 요청자 본인 UUID 포함 시 `ExcludeCurrentUser` 위반) |
 | 500 | Internal Server Error | 일괄 변경 중 예외 발생 (`user.bulk_update_status_failed`) |
 
 <!-- @generated:end -->
@@ -529,6 +543,8 @@ HTTP/1.1 200
 | role_ids | body | array\<integer\> | 예 | min 1, 존재하는 역할 ID | 더하거나 뺄 역할 ID 목록 |
 | mode | body | string | 예 | `add`, `remove` | 추가 또는 제거 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.bulk_update_roles_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -551,7 +567,7 @@ Content-Type: application/json
 | --- | --- | --- | --- |
 | updated_count | integer | `1` | 역할 구성이 실제로 바뀐 회원 수 (이미 같은 상태인 회원은 제외) |
 | skipped_count | integer | `2` | 건너뛴 회원 수 |
-| skipped | array | `[{"uuid":"…","reason":"grade"},{"uuid":"…","reason":"scope"}]` | 건너뛴 회원과 사유 — `grade`(최고관리자 등 등급 상한), `scope`(권한 범위 밖), `last_admin`(마지막 관리자인 본인에게서 관리자 역할 제거), `last_role`(빼고 나면 역할이 하나도 남지 않는 회원) |
+| skipped | array | `[{"uuid":"…","reason":"grade"},{"uuid":"…","reason":"scope"}]` | 건너뛴 회원과 사유 — `grade`(최고관리자 등 등급 상한), `scope`(권한 범위 밖), `last_admin`(마지막 관리자인 본인에게서 관리자 역할 제거), `self_admin`(다른 관리자가 있어도 본인에게서 관리자 역할 제거), `last_role`(빼고 나면 역할이 하나도 남지 않는 회원) |
 | unchanged_count | integer | `1` | 이미 원하는 상태라 바뀌지 않은 회원 수 (변경·제외 어디에도 들지 않는다 — 고른 회원 수 = 변경 + 제외 + 변경 없음) |
 | unchanged | array | `[{"uuid":"…","reason":"already_assigned"}]` | 바뀌지 않은 회원과 사유 — `already_assigned`(추가할 역할을 이미 가짐), `not_assigned`(뺄 역할을 가지지 않음) |
 
@@ -584,14 +600,14 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.update`)이 없거나, 요청자가 가지지 않은 권한이 담긴 역할이 하나라도 섞인 경우 (`user.bulk_roles_ceiling`, 요청 전체 거부) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 일괄 변경 중 예외 발생 (`user.bulk_roles_failed`) |
 
 <!-- @generated:end -->
 
 **설명**
 
-회원 목록의 선택 일괄 작업 「역할 추가」「역할 제거」. 일괄 상태 변경과 같은 두 축으로 판정한다 — ① 권한 상승 상한: 고른 역할 중 하나라도 요청자가 부여할 수 없으면 아무것도 바꾸지 않고 403, ② 대상 필터: 등급 가드(최고관리자) → 권한 범위(scope) 순으로 걸러진 회원은 `skipped` 에 사유와 함께 돌려준다. 제거 모드에서 이번 요청으로 관리자가 한 명도 남지 않게 되면 요청자 본인은 `last_admin` 으로 건너뛰고, 빼고 나면 역할이 하나도 남지 않는 회원은 `last_role` 로 건너뛴다(회원 수정의 「역할을 하나 이상 선택」 규칙과 같다). 추가한 역할에는 `assigned_by`(요청자)·`assigned_at` 이 기록되고, 바뀐 회원마다 권한 캐시를 비우며 활동 로그 `user.bulk_roles` 를 남긴다. 요청 앞뒤로 `core.user.before_bulk_update_roles`·`core.user.after_bulk_update_roles` 가 발화한다. 같은 요청을 다시 보내도 행이 겹치지 않는다(`updated_count` 0). 제외가 있어도 응답은 200 이므로 `skipped_count` 를 함께 읽어야 한다.
+회원 목록의 선택 일괄 작업 「역할 추가」「역할 제거」. 일괄 상태 변경과 같은 두 축으로 판정한다 — ① 권한 상승 상한: 고른 역할 중 하나라도 요청자가 부여할 수 없으면 아무것도 바꾸지 않고 403, ② 대상 필터: 등급 가드(최고관리자) → 권한 범위(scope) 순으로 걸러진 회원은 `skipped` 에 사유와 함께 돌려준다. 제거 모드에서 이번 요청으로 관리자가 한 명도 남지 않게 되면 요청자 본인은 `last_admin` 으로, 다른 관리자가 남더라도 요청자 본인의 관리자 역할은 `self_admin` 으로 건너뛰고(스스로 관리자 화면에서 빠지지 않게), 빼고 나면 역할이 하나도 남지 않는 회원은 `last_role` 로 건너뛴다(회원 수정의 「역할을 하나 이상 선택」 규칙과 같다). 추가한 역할에는 `assigned_by`(요청자)·`assigned_at` 이 기록되고, 바뀐 회원마다 권한 캐시를 비우며 활동 로그 `user.bulk_roles` 를 남긴다. 요청 앞뒤로 `core.user.before_bulk_update_roles`·`core.user.after_bulk_update_roles` 가 발화한다. 같은 요청을 다시 보내도 행이 겹치지 않는다(`updated_count` 0). 제외가 있어도 응답은 200 이므로 `skipped_count` 를 함께 읽어야 한다.
 
 
 ### POST /api/admin/users/check-email
@@ -656,7 +672,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 이메일 형식/필수, exclude_user_id UUID 형식·존재 여부) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 이메일 형식/필수, exclude_user_id UUID 형식·존재 여부) |
 | 500 | Internal Server Error | 중복 확인 중 예외 발생 (`user.email_check_failed`) |
 
 <!-- @generated:end -->
@@ -787,7 +803,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -823,25 +839,27 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- | --- |
 | uuid | string | `a26b99a4-5a47-4233-ba2e-41d2b7e9d2c9` | 외부 노출용 UUID (URL/API 식별자, 내부 id 비노출) |
 | name | string | `설규산` | 사용자 이름 |
-| nickname | null | `null` | 닉네임 |
+| nickname | string | `John92` | 닉네임 |
+| display_name | string | `조주희` | 사이트 기본 영역에서 다른 회원에게 보이는 이름 (표시 이름 규칙으로 계산) |
 | email | string | `gunho.choi@example.com` | 이메일 주소 |
 | avatar | null | `null` | 프로필 아바타 이미지 URL (미설정 시 null) |
 | language | string | `ko` | 사용자 언어 설정 (ko: 한국어, en: 영어) |
 | language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
-| country | null | `null` | 국가 코드 (ISO 3166-1 alpha-2) |
+| country | string | `GB` | 국가 코드 (ISO 3166-1 alpha-2) |
+| country_name | string | `영국` | 국가 코드의 현지화 국가명 (country 값에서 파생) |
 | status | string | `active` | 계정 상태 (active: 활성, inactive: 비활성, blocked: 차단, withdrawn: 탈퇴, dormant: 휴면) |
 | status_label | string | `활성` | 상태의 사람이 읽는 라벨 (상태 Enum label() 산물) |
 | status_variant | string | `success` | 상태 표시 색상/스타일 변형 키 (상태 Enum variant() 산물 — UI 배지용) |
 | is_admin | boolean | `true` | 관리자 역할 보유 여부 (User::isAdmin() — 역할 관계 기반 파생) |
 | homepage | null | `null` | 홈페이지 URL |
-| mobile | null | `null` | 휴대폰 번호 |
+| mobile | string | `010-1234-5678` | 휴대폰 번호 |
 | phone | null | `null` | 전화번호 |
 | zipcode | null | `null` | 우편번호 |
 | address | null | `null` | 기본 주소 |
 | address_detail | null | `null` | 상세 주소 |
 | signature | null | `null` | 서명 |
-| bio | null | `null` | 자기소개 |
-| last_login_at | null | `null` | last login 일시 |
+| bio | string | `커피와 코딩을 좋아합니다.` | 자기소개 |
+| last_login_at | string | `2026-11-30 16:20:10` | last login 일시 |
 | email_verified_at | string | `2026-08-04 16:57:08` | email verified 일시 |
 | has_password | boolean | `true` | 비밀번호가 있는지 — false 면 외부 인증(소셜 로그인 등)으로만 가입해 비밀번호 로그인을 할 수 없는 회원 (비밀번호 값 자체는 내보내지 않음) |
 | locked_fields | array | `[]` | 외부 인증 확장이 관리하는 칸 이름(7.2.0 — `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 이 칸을 다른 값으로 보내면 422 `user.field_locked` |
@@ -914,7 +932,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1064,7 +1082,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — `keyword`/`uuid` 를 모두 생략한 경우 포함) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — `keyword`/`uuid` 를 모두 생략한 경우 포함) |
 | 500 | Internal Server Error | 검색 중 예외 발생 (`user.search_failed`) |
 
 <!-- @generated:end -->
@@ -1143,7 +1161,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1193,7 +1211,7 @@ HTTP/1.1 200
 }
 ```
 
-> 슈퍼 관리자 계정을 대상으로 하면 삭제되지 않고 `422`(`exceptions.cannot_delete_super_admin`)로 거부된다. 삭제는 CASCADE 에 의존하지 않고 연관 데이터를 명시적으로 정리한 뒤 수행되며, 정리 단계에서 실패하면 `422` 와 함께 `error.errors.general[0]` 에 상세 사유가 담긴다.
+> 슈퍼 관리자 계정을 대상으로 하면 삭제되지 않고 `422`(`exceptions.cannot_delete_super_admin`)로 거부된다. 삭제는 CASCADE 에 의존하지 않고 연관 데이터를 명시적으로 정리한 뒤 수행되며, 정리 단계에서 실패하면 `422` 와 함께 `errors.general[0]` 에 상세 사유가 담긴다.
 
 **에러 응답**
 
@@ -1202,7 +1220,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.delete`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1296,6 +1314,7 @@ _단건 응답: `data` 객체의 필드._
 | withdrawn_at | null | `null` | withdrawn 일시 |
 | blocked_at | null | `null` | blocked 일시 |
 | dormant_at | null | `null` | 휴면 전환 일시 (해제 시 NULL. 관리자 전용 필드) |
+| notifications_summary | object | `{"total":6,"unread":0}` | 회원 알림함 요약 (`total` 전체 알림 수, `unread` 읽지 않은 수) — 회원 상세 「알림함」 탭이 읽는다. 상세 응답에만 실린다 |
 | failed_login_attempts | integer | `0` | 연속 로그인 실패 횟수 |
 | locked_permanently | boolean | `false` | 영구 잠금 여부. true 면 `locked_until` 과 무관하게 잠금이 유지되며, 해제는 성공 로그인 또는 관리자의 잠금 해제로만 이뤄진다 (잠금 시간 설정이 `0`= 무기한일 때 세워진다) |
 | locked_until | null | `null` | 계정 잠금 해제 시각 (NULL = 잠금 없음) |
@@ -1344,12 +1363,23 @@ _단건 응답: `data` 객체의 필드._
 | email_subscription_enabled | boolean | `true` | 이메일 수신 채널 노출 여부 (marketing 플러그인 활성화 플래그) |
 | email_subscription_terms_slug | null | `null` | 이메일 수신 약관 slug (미설정 시 null) |
 | email_subscription_terms_slug_set | boolean | `false` | 이메일 수신 약관 연결 존재 여부 |
+| ecommerce_member_grade | object | `{"id":1,"name":"일반","color":"#6B7280"}` | 이커머스 현재 회원 등급 (`id`, `name`, `color` 배지 색). 등급이 없으면 null, 등급 배정 열람 권한이 없으면 키가 없다 (sirsoft-ecommerce 모듈 주입) |
+| ecommerce_data | object | `{"wishlist_count":0,"cart_count":20,"address_count":0,"in…` | 쇼핑 데이터 요약 — 찜·장바구니·배송지·상품문의 건수(`wishlist_count`, `cart_count`, `address_count`, `inquiry_count`, `inquiry_pending_count`)와 배송지 앞 몇 건(`addresses`). 집계가 실패하면 0·빈 배열 (sirsoft-ecommerce 모듈 주입, 관리자 응답에만) |
 | channels | array | `[{"key":"email_subscription","label":"광고성 이메일 수신","enable…` | 관리자 정의 전체 마케팅 채널 목록 (원소: key/label/enabled/terms_slug — marketing 플러그인 주입, iteration 렌더링용) |
+| ecommerce_currency_can_manage | boolean | `true` | 보는 관리자가 이 회원의 결제 통화를 바꿀 수 있는지 (`sirsoft-ecommerce.user-currency.manage` 권한 — false 면 결제 통화 칸을 잠근다) |
 | consent_histories | array | `[]` | 사용자 동의 변경 이력 (원소: channel_key/action/source/created_at — marketing 플러그인 주입) |
 | ecommerce_mileage | object | `{"enabled":false}` | 이커머스 마일리지 정보 (enabled 및 잔액 등 — sirsoft-ecommerce 모듈 주입) |
+| ecommerce_shipping_country_can_manage | boolean | `true` | 보는 관리자가 이 회원의 배송 국가를 바꿀 수 있는지 (`sirsoft-ecommerce.user-shipping-country.manage` 권한) |
+| board_scraps | object | `{"count":1,"latest_scrapped_at":"12-17"}` | 게시판 스크랩 요약 (`count` 건수, `latest_scrapped_at` 최근 스크랩 시각 — 게시판 날짜 표시 형식, 없으면 null). 스크랩 조회 권한이 없으면 키가 없다 (sirsoft-board 모듈 주입, 관리자 응답에만) |
+| board_reactions | object | `{"count":6,"post_count":5,"comment_count":1,"latest_react…` | 게시판 반응 요약 (`count` 전체, `post_count` 게시글, `comment_count` 댓글, `latest_reacted_at` 최근 반응 시각 — 없으면 null). 반응 조회 권한이 없으면 키가 없다 (sirsoft-board 모듈 주입, 관리자 응답에만) |
+| totp_enrollment | object | `{"enrolled":false,"enrolled_at":null}` | 인증 앱(TOTP) 등록 여부 (`enrolled` 확인 코드까지 마친 등록이 있는지, `enrolled_at` 등록 확인 시각 — 미등록이면 null). 해제 권한(`sirsoft-totp.credentials.delete`)을 가진 관리자에게만 실린다 (sirsoft-totp 플러그인 주입) |
+| social_providers | array | `[]` | 연결된 소셜 로그인 제공자 목록 (`key`, `label`, `brand`). 연결이 없으면 빈 배열 (sirsoft-social_login 플러그인 주입) |
+| sso | object | `{"accounts":[],"attributes":[],"mapped_roles":[]}` | 회원 상세 「SSO」 탭 데이터 — 연결된 IdP 계정(`accounts`), IdP 추가 속성(`attributes`), 매핑으로 붙은 역할 식별자(`mapped_roles`). 회원 연결 열람 권한(`sirsoft-sso.accounts.view`)이 없으면 키가 없다 (sirsoft-sso 플러그인 주입) |
 | ecommerce_preferred_currency | string | `KRW` | 선호 결제 통화 (sirsoft-ecommerce 모듈 주입, 미설정 시 null) |
 | ecommerce_preferred_shipping_country | null | `null` | 선호 배송 국가 코드 (sirsoft-ecommerce 모듈 주입, 미설정 시 null) |
+| locked_reasons | object | `{}` | 잠긴 칸마다의 잠금 사유 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유가 없으면 `locked`). 잠긴 칸이 없으면 빈 값 |
 | ecommerce_preferred_shipping_country_name | null | `null` | 선호 배송 국가명 (배송 국가 코드에서 파생, sirsoft-ecommerce 모듈 주입) |
+| custom_fields | object | `{"{항목 키}":"값"}` | 운영자 추가 항목의 값 맵 (`항목 키: 값` — 관리자만 열람 항목 포함, 요청 키 `custom_fields.{키}` 와 같은 모양). 추가 항목이 없으면 빈 배열 `[]` 로 온다 |
 
 **응답 예시**
 
@@ -1471,7 +1501,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1502,8 +1532,8 @@ HTTP/1.1 200
 | verification_token | body | string | 비밀번호 없는 본인 계정에 password 를 보낼 때 | 최대 128자 | 비밀번호가 없는 관리자가 자기 비밀번호를 처음 정할 때의 본인 확인 — 코어 본인인증(`purpose: sensitive_action`)으로 확인해 받은 토큰(본인 것·1회, 검증을 모두 통과하면 소비) (7.2.0) |
 | password_expiry_policy | body | string | 아니오 | `inherit`, `apply`, `exempt` | 비밀번호 만료 개별 설정 (따름·적용·제외, 미지정 시 따름) |
 | language | body | string | 아니오 | `ko`, `en` | 언어 코드 |
-| country | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| timezone | body | string | 아니오 | — | 타임존 식별자 |
+| country | body | string | 아니오 | min 2, max 2 | 국가 코드 (ISO 3166-1 alpha-2) |
+| timezone | body | string | 아니오 | max 64 | 타임존 식별자 |
 | status | body | string | 아니오 | `active`, `inactive`, `blocked`, `withdrawn`, `dormant` | 계정 상태 (미지정 시 active) |
 | homepage | body | string | 아니오 | max 255 | 홈페이지 URL |
 | mobile | body | string | 아니오 | max 20 | 휴대전화 번호 |
@@ -1520,6 +1550,7 @@ HTTP/1.1 200
 | notify_post_reply | body | boolean | 아니오 | — | 내 게시글에 답글이 달릴 때 알림 수신 여부 |
 | notify_comment | body | boolean | 아니오 | — | 내 게시글에 댓글이 달릴 때 알림 수신 여부 |
 | notify_reply_comment | body | boolean | 아니오 | — | 내 댓글에 대댓글이 달릴 때 알림 수신 여부 |
+| ecommerce_preferred_currency | body | string | 아니오 | — | 결제 통화 코드 — 회원의 영속 결제 통화(상점에 등록된 통화). 값을 바꿀 때만 `sirsoft-ecommerce.user-currency.manage` 권한이 필요하다 (sirsoft-ecommerce 모듈이 주입한 항목) |
 | email_subscription | body | boolean | 아니오 | — | 광고성 이메일 수신 동의 여부 (marketing 플러그인 채널 동의, marketing_consents 테이블에 저장) |
 | marketing_consent | body | boolean | 아니오 | — | 마케팅 정보 수신 전체 동의 마스터 키 (marketing 플러그인이 검증 규칙 주입, 상세는 user-consent-injection.md) |
 | third_party_consent | body | boolean | 아니오 | — | 제3자 정보 제공 동의 여부 (marketing 플러그인 법적 동의 항목) |
@@ -1569,7 +1600,8 @@ Content-Type: application/json
     "email_subscription": true,
     "marketing_consent": true,
     "third_party_consent": true,
-    "info_disclosure": true
+    "info_disclosure": true,
+    "ecommerce_preferred_currency": "예시값"
 }
 ```
 
@@ -1665,7 +1697,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.update`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 마지막 관리자 본인의 admin 역할 제거 시도 시 `user.last_admin_role_cannot_remove` 포함) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 마지막 관리자 본인의 admin 역할 제거 시도 시 `user.last_admin_role_cannot_remove` 포함) |
 | 428 | Precondition Required | 비밀번호가 없는 관리자가 본인 계정에 `password` 와 채운 `current_password` 를 보내고 `verification_token` 이 없는 경우(옛 화면) — 다른 검증을 모두 통과한 뒤에만. 확인 뒤 `?verification_token=` 을 붙여 같은 요청을 다시 보낸다 (7.2.0) |
 | 500 | Internal Server Error | 수정 중 예외 발생 (`user.update_failed`, `errors.error` 에 예외 메시지) |
 
@@ -1681,7 +1713,7 @@ HTTP/1.1 200
 ### POST /api/admin/users/{user}/sessions/revoke
 <!-- @generated:start:api.admin.users.sessions.revoke -->
 - **라우트명**: `api.admin.users.sessions.revoke`
-- **컨트롤러**: `AppHttpControllersApiAdminUserController@revokeSessions`
+- **컨트롤러**: `App\Http\Controllers\Api\Admin\UserController@revokeSessions`
 - **인증/권한**: `auth:sanctum` + `permission:core.users.update`
 
 **요청 파라미터**
@@ -1699,13 +1731,21 @@ Accept: application/json
 Authorization: Bearer {YOUR_TOKEN}
 ```
 
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| revoked_count | integer | `3` | 지운 인증 토큰 수 (그 회원이 로그인해 있던 기기·세션 수) |
+
 **응답 예시**
 
 ```json
 {
     "success": true,
     "message": "그 회원을 모든 기기에서 로그아웃시켰습니다.",
-    "data": null
+    "data": {
+        "revoked_count": 3
+    }
 }
 ```
 
@@ -1927,7 +1967,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.users.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -1953,6 +1993,8 @@ HTTP/1.1 200
 | user | path | string | 예 | 회원 UUID | 대상 회원 |
 | key | path | string | 예 | 항목 키 | 파일·이미지 항목의 키 |
 | file | body (multipart) | file | 예 | 항목이 정한 확장자와 크기 | 올릴 파일 1개 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.field_file_upload_validation_rules`).
 
 **요청 예시**
 
@@ -2040,6 +2082,8 @@ Content-Type: application/pdf
 | key | path | string | 예 | 항목 키 | 파일·이미지 항목의 키 |
 | attachment_id | body | integer | 예 | 1 이상 | 지울 첨부파일 ID |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.field_file_delete_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -2107,9 +2151,12 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | fields[] | array | 아래 표 | 사용 중인 회원 항목 전부(관리자만 수정, 관리자만 열람 항목 포함)의 항목 계약. 표시 순서대로 |
+| fields | array | `[{"key":"name","name":"name","type":"text","renderer":"bu…` | `fields[]` 와 같은 값 — 항목 계약 배열 (원소는 아래 표) |
 | fields_version | string | `8a94cf438e2c` | 항목 정의 버전 |
 | member | null | `null` | 회원 추가 화면용이라 null |
 
@@ -2131,12 +2178,14 @@ Authorization: Bearer {YOUR_TOKEN}
 | readonly | boolean | `false` | 이 요청자가 바꿀 수 없는 칸 (외부가 관리하는 칸, 확장이 자기 권한이 없는 관리자에게 잠근 칸) |
 | locked_reason | string\|null | `null` | 잠근 사유. `sso` 등 외부가 관리하는 칸의 사유, `permission`(확장이 선언한 항목을 바꿀 확장 권한이 요청자에게 없음. sirsoft-ecommerce 의 결제 통화와 배송국가) |
 | deferred | boolean | `false` | 지금 화면에서 받지 않는 항목. 회원 추가 화면의 파일 항목이 true 다(저장한 뒤 올린다) |
-| options[] | array | `[]` | 선택지 (`value`, `label`) |
+| options[] | array | `[]` | 선택지 (`value`, `label`, 확장이 그림을 실은 선택지는 `iconClass`) |
 | constraints | object | `{"max_length":50}` | 입력 제한과 표시 옵션 |
 | default | mixed | `null` | 기본값 |
 | ui | object | `{"group":"basic"}` | 화면 배치 |
 | parts | object\|null | `null` | 주소 항목의 부분 폼 경로 (`zipcode`, `address`, `address_detail`) |
 | display_value | string\|null | `null` | 현재 값의 보기용 글자 (회원이 있을 때) |
+| display_country | string\|null | `null` | 국가 항목의 값(대문자 두 글자). 국기를 그릴 때 쓴다 |
+| display_icon_class | string\|null | `null` | 고른 선택지의 그림 클래스. 선택지에 그림이 없으면 null |
 | files[] | array\|null | `null` | 파일 항목에 올라가 있는 파일 (`id`, `name`, `url`) |
 | file_rules | object\|null | `null` | 파일 항목의 업로드 제한 (`extensions`, `max_count`, `max_size_mb`) |
 | edit_scope | string | `self` | 범위 (`self` 본인 수정, `admin_edit` 관리자만 수정, `admin_only` 관리자만 열람) |
@@ -2204,6 +2253,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- | --- | --- | --- |
 | user | path | string | 예 | 회원 UUID | 대상 회원 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.user.admin_form_fields_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -2215,9 +2266,12 @@ Authorization: Bearer {YOUR_TOKEN}
 
 **응답 필드** (`data` 내부)
 
+_단건 응답: `data` 객체의 필드._
+
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | fields[] | array | 위 엔드포인트의 `fields[]` 와 같은 모양 | 그 회원의 현재 값(`display_value`, `files`)과 잠금(`readonly`, `locked_reason`)이 실린 항목 계약 |
+| fields | array | `[{"key":"name","name":"name","type":"text","renderer":"bu…` | `fields[]` 와 같은 값 — 그 회원의 값·잠금이 실린 항목 계약 배열 |
 | fields_version | string | `8a94cf438e2c` | 항목 정의 버전 |
 | member.nickname_changed_at | string\|null | `2026-11-11 22:38` | 닉네임을 마지막으로 바꾼 시각 |
 | member.nickname_next_changeable_at | string\|null | `2026-12-11 22:38` | 회원 본인이 닉네임을 다시 바꿀 수 있는 시각 (변경 주기가 없거나 지났으면 null). 관리자 수정은 주기의 제한을 받지 않는다 |
@@ -2230,6 +2284,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | member.display_name_effective_kind_label | string | `닉네임` | 적용되는 종류의 이름 |
 | member.display_name | string\|null | `길동이` | 사이트 기본 영역에서 보이는 이름 |
 | member.display_name_admin | string\|null | `홍길동` | 관리자 화면 영역에서 보이는 이름 |
+| member | object | `{"nickname_changed_at":null,"nickname_next_changeable_at"…` | 그 회원의 회원 항목 부가 정보 객체 (하위 키는 위 `member.*` 행) |
 
 **응답 예시**
 
@@ -2259,6 +2314,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 회원 조회 권한이 없는 경우 |
 | 404 | Not Found | 회원이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

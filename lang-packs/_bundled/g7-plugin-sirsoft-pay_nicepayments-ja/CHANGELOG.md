@@ -4,6 +4,13 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.10] - 2026-12-26
+
+### Added
+
+- 쿠폰 사용 불가·할인 한도 소진으로 다시 결제할 수 없을 때 쇼핑몰의 안내 문구를 그대로 보여 주는 항목(`errors.retry_blocked`)을 일본어에도 추가했습니다. 안내 문구의 일본어 번역은 쇼핑몰 언어팩에 들어 있습니다.
+- 실사용 모드에서 상점 정보를 비웠을 때의 안내 일본어 번역을 추가했습니다.
+
 ## [1.0.9] - 2026-11-27
 
 ### Added

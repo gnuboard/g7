@@ -102,5 +102,25 @@
   "sirsoft-board.new.manage": {
     "name": "新着まとめ削除",
     "description": "新着まとめで選んだ投稿・コメントを削除（ユーザー画面の削除ボタンもこの権限を見ます）"
+  },
+  "sirsoft-board.board_groups": {
+    "name": "掲示板グループ管理",
+    "description": "掲示板グループ管理権限"
+  },
+  "sirsoft-board.board_groups.read": {
+    "name": "掲示板グループの閲覧",
+    "description": "掲示板グループの一覧および詳細の閲覧"
+  },
+  "sirsoft-board.board_groups.create": {
+    "name": "掲示板グループの作成",
+    "description": "新しい掲示板グループの作成"
+  },
+  "sirsoft-board.board_groups.update": {
+    "name": "掲示板グループの編集",
+    "description": "掲示板グループの情報・アクセスリスト・グループ管理者の編集"
+  },
+  "sirsoft-board.board_groups.delete": {
+    "name": "掲示板グループの削除",
+    "description": "掲示板グループの削除"
   }
 }

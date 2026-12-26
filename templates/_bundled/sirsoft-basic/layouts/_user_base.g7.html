@@ -150,7 +150,9 @@
       <toast type="info" message="{{$args[0].subject ?? '$t:mypage.notifications.new_notification_received'}}" :duration="5000"/>
     </on-receive>
   </data-source>
-  <computed name="siteMenu">{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i &amp;&amp; i.is_active !== false &amp;&amp; ((i.kind !== 'shop' &amp;&amp; i.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((i.kind !== 'boards' &amp;&amp; i.kind !== 'popular' &amp;&amp; i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (i.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (i.visibility === 'roles' &amp;&amp; (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c &amp;&amp; c.is_active !== false &amp;&amp; ((c.kind !== 'shop' &amp;&amp; c.kind !== 'coupons') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((c.kind !== 'boards' &amp;&amp; c.kind !== 'popular' &amp;&amp; c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (c.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (c.visibility === 'roles' &amp;&amp; (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}</computed>
+  <computed name="guestCartBlocked">{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid &amp;&amp; _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled === false}}</computed>
+  <computed name="guestCheckoutBlocked">{{_global.currentUser !== undefined &amp;&amp; !_global.currentUser?.uuid &amp;&amp; (_global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled === false || _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_checkout_enabled === false)}}</computed>
+  <computed name="siteMenu">{{(_global.templateSettings?.header?.menu ?? [{id: 'home', kind: 'home'}, {id: 'popular', kind: 'popular'}, {id: 'shop', kind: 'shop'}, {id: 'boards', kind: 'boards'}]).filter(i => i &amp;&amp; i.is_active !== false &amp;&amp; ((i.kind !== 'shop' &amp;&amp; i.kind !== 'coupons' &amp;&amp; i.kind !== 'exhibitions' &amp;&amp; i.kind !== 'time_sales') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((i.kind !== 'boards' &amp;&amp; i.kind !== 'popular' &amp;&amp; i.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((i.visibility ?? 'all') === 'all' || (i.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (i.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (i.visibility === 'roles' &amp;&amp; (i.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest'))))).map(i => ({...i, children: (i.children ?? []).filter(c => c &amp;&amp; c.is_active !== false &amp;&amp; ((c.kind !== 'shop' &amp;&amp; c.kind !== 'coupons' &amp;&amp; c.kind !== 'exhibitions' &amp;&amp; c.kind !== 'time_sales') || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)) &amp;&amp; ((c.kind !== 'boards' &amp;&amp; c.kind !== 'popular' &amp;&amp; c.kind !== 'new') || (_global.activeModules?.includes('sirsoft-board') ?? true)) &amp;&amp; ((c.visibility ?? 'all') === 'all' || (c.visibility === 'members' &amp;&amp; !!_global.currentUser?.uuid) || (c.visibility === 'guests' &amp;&amp; !_global.currentUser?.uuid) || (c.visibility === 'roles' &amp;&amp; (c.roles ?? []).some(r => (_global.currentUser?.uuid ? (_global.currentUser?.roles ?? []).some(o => o.identifier === r) : r === 'guest')))))})).filter(i => i.kind !== 'link' || !!i.url || i.children.length > 0)}}</computed>
   <computed name="documentLinks">{{({ info: [{ key: 'about', label: $t('user.footer.about'), href: String(_global.templateSettings?.documents?.about ?? '/page/about') }, { key: 'faq', label: $t('user.footer.faq'), href: String(_global.templateSettings?.documents?.faq ?? '/page/faq') }, { key: 'contact', label: $t('user.footer.contact'), href: String(_global.templateSettings?.documents?.contact ?? '/page/contact') }].filter(d =&gt; d.href !== '' &amp;&amp; pageAvailability?.data?.items?.[d.href] !== false), policy: [{ key: 'terms', label: $t('user.footer.terms'), href: String(_global.templateSettings?.documents?.terms ?? '/page/terms') }, { key: 'privacy', label: $t('user.footer.privacy'), href: String(_global.templateSettings?.documents?.privacy ?? '/page/privacy') }, { key: 'refund', label: $t('user.footer.refund'), href: String(_global.templateSettings?.documents?.refund ?? '/page/refund') }].filter(d =&gt; d.href !== '' &amp;&amp; pageAvailability?.data?.items?.[d.href] !== false) })}}</computed>
   <global-headers>
     <match pattern="/api/modules/sirsoft-ecommerce/*" X-Cart-Key="{{_global.cartKey}}" X-Currency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" X-Shipping-Country="{{_global.preferredShippingCountry ?? _global.modules?.['sirsoft-ecommerce']?.shipping?.default_country ?? 'KR'}}"/>
@@ -188,7 +190,7 @@
   </init>
   <!-- 통화 선택기 슬롯 주입 앵커 — 이커머스 모듈이 layout_extensions 로 'header_currency' 슬롯 노드를 여기에 주입한다(slot 노드는 원위치 렌더 안 함, SlotContext 등록만 → 헤더의 SlotContainer 가 떙겨 렌더). 미설치 시 빈 슬롯(렌더 영향 0). 헤더는 주입 모듈을 모른다. -->
   <div data-ref="header_currency_inject_anchor"/>
-  <toast data-type="composite" data-ref="global_toast" toasts="{{_global.toasts}}" position="bottom-center" :duration="5000"/>
+  <toast data-type="composite" data-ref="global_toast" toasts="{{raw:_global.toasts}}" position="bottom-center" :duration="5000"/>
   <page-transition-indicator data-type="composite" data-ref="page_transition_indicator"/>
   <div data-ref="user_layout_root" class="min-h-screen flex flex-col bg-gray-50 dark:bg-gray-900">
     <on type="keydown" key="Escape">
@@ -234,12 +236,14 @@
         <!-- 다크모드 전환 -->
         <theme-toggle data-type="composite" data-ref="mobile_theme_btn" data-if="{{_global.templateSettings?.header?.show_theme_toggle ?? true}}" autoText="$t:common.theme.auto" lightText="$t:common.theme.light" darkText="$t:common.theme.dark"/>
         <!-- 알림센터 드롭다운 — 모바일 (PC와 동일 순서: 알림 → 장바구니) -->
-        <notification-center data-type="composite" data-ref="mobile_notification_center" data-if="{{_global.currentUser?.uuid}}" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.notificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:mypage.notifications.title" emptyText="$t:mypage.notifications.empty" markAllReadText="$t:mypage.notifications.mark_all_read" deleteAllText="$t:mypage.notifications.delete_all" unreadOnlyText="$t:mypage.notifications.unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}" dropdownAlign="right">
+        <notification-center data-type="composite" data-ref="mobile_notification_center" data-if="{{_global.currentUser?.uuid}}" notifications="{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.notificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:mypage.notifications.title" emptyText="$t:mypage.notifications.empty" markAllReadText="$t:mypage.notifications.mark_all_read" deleteAllText="$t:mypage.notifications.delete_all" unreadOnlyText="$t:mypage.notifications.unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}" dropdownAlign="right">
           <on event="onClose">
-            <!-- 드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 배지만 다시 받고 목록은 그대로 둔다. -->
+            <!-- 드로어 알림 드롭다운을 닫을 때 그 사이 노출된 알림들을 일괄 읽음 처리한다 — 항목을 누르지 않고 훑어본 것도 읽은 것으로 본다. 목록도 처음부터 다시 받는다(데스크톱과 같다) — 그대로 두면 다음에 열 때 읽은 알림이 안 읽은 것으로 보인다. -->
             <sequence>
               <api-call if="{{notifications?.data?.abilities?.can_update === true}}" :auth_required="true" target="/api/user/notifications/read-batch" method="POST">
                 <success>
+                  <set-state target="global" :notificationsCurrentPage="1" :notificationsHasMore="null" :notificationsLoadingMore="false"/>
+                  <refetch-data-source dataSourceId="notifications"/>
                   <refetch-data-source dataSourceId="notification_unread_count"/>
                 </success>
                 <fail>
@@ -368,7 +372,7 @@
       <!-- 검색바 — 검색 공급자(게시판·쇼핑몰·페이지)가 모두 꺼졌을 때만 숨긴다(데스크톱 머리글 검색칸과 같은 기준). -->
       <div data-ref="mobile_drawer_search" data-if="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" class="p-4">
         <!-- 최근 검색어 검색창 — 머리글 검색칸·통합검색 화면과 같은 범위(core.site)라 목록을 함께 쓴다. 빈 칸에 초점을 두면 최근 검색어가 펼쳐지고, 제출할 때 검색창이 기록한다(기다리지 않음). -->
-        <recent-search-combobox data-type="composite" data-ref="mobile_drawer_search_box" scope="core.site" popularTerms="{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" name="q" resultPath="/search" placeholder="$t:user.search_placeholder" inputClassName="w-full min-h-[44px] pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+        <recent-search-combobox data-type="composite" data-ref="mobile_drawer_search_box" scope="core.site" popularTerms="{{raw:_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" name="q" resultPath="/search" placeholder="$t:user.search_placeholder" inputClassName="w-full min-h-[44px] pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
           <on event="onSearch">
             <!-- 드로어 검색 — 제출에서만 나간다(입력 중에는 아무 요청도 없다). 검색 결과로 이동하기 전에 드로어를 닫아 두어야 돌아왔을 때 열린 채로 남지 않는다. -->
             <sequence>
@@ -420,10 +424,10 @@
           <on type="click">
             <set-state target="global" mobileUserMenuOpen="{{!_global.mobileUserMenuOpen}}"/>
           </on>
-          <avatar data-type="composite" avatar="{{_global.currentUser?.avatar}}" name="{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}" size="md"/>
+          <avatar data-type="composite" avatar="{{_global.currentUser?.avatar}}" name="{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}" size="md"/>
           <div class="flex-1 min-w-0 text-left">
-            <div data-ref="mobile_drawer_user_name" class="font-medium text-gray-900 dark:text-white truncate">{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}</div>
-            <div class="text-sm text-gray-600 dark:text-gray-300 truncate">{{_global.currentUser?.email}}</div>
+            <div data-ref="mobile_drawer_user_name" class="font-medium text-gray-900 dark:text-white truncate">{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? '?'}}</div>
+            <div class="text-sm text-gray-600 dark:text-gray-300 truncate">{{raw:_global.currentUser?.email}}</div>
           </div>
           <!-- 아코디언 화살표 아이콘 -->
           <icon name="chevron-down" size="md" class="{{_global.mobileUserMenuOpen ? 'rotate-180' : ''}} text-gray-500 dark:text-gray-300 transition-transform duration-200"/>
@@ -581,6 +585,28 @@
             <icon name="ticket" size="md"/>
             <span>{{$localized(item.label) || $t('user.nav.coupons')}}</span>
           </a>
+          <a data-if="{{item.kind === 'exhibitions' &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}" data-ref="mobile_drawer_exhibitions_{{itemIndex}}" href="{{_global.shopBase}}/exhibitions" class="w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+            <on type="click">
+              <!-- 기획전 목록으로 — 앞머리(shopBase)는 상품 목록과 같다 -->
+              <sequence>
+                <set-state target="global" :mobileMenuOpen="false"/>
+                <navigate path="{{_global.shopBase}}/exhibitions"/>
+              </sequence>
+            </on>
+            <icon name="bullhorn" size="md"/>
+            <span>{{$localized(item.label) || $t('user.nav.exhibitions')}}</span>
+          </a>
+          <a data-if="{{item.kind === 'time_sales' &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}" data-ref="mobile_drawer_time_sales_{{itemIndex}}" href="{{_global.shopBase}}/time-sales" class="w-full flex items-center justify-start gap-3 px-3 py-2.5 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+            <on type="click">
+              <!-- 타임세일 목록으로 — 앞머리(shopBase)는 상품 목록과 같다 -->
+              <sequence>
+                <set-state target="global" :mobileMenuOpen="false"/>
+                <navigate path="{{_global.shopBase}}/time-sales"/>
+              </sequence>
+            </on>
+            <icon name="clock" size="md"/>
+            <span>{{$localized(item.label) || $t('user.nav.time_sales')}}</span>
+          </a>
           <div data-if="{{item.kind === 'boards' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" data-ref="mobile_drawer_boards_section_{{itemIndex}}">
             <div class="text-xs font-semibold text-muted uppercase tracking-wider mt-2 mb-2 px-3">{{$localized(item.label) || $t('user.nav.boards')}}</div>
             <div data-each="board in {{boards.data ?? []}}">
@@ -592,7 +618,7 @@
                     <navigate path="/board/{{board.slug}}"/>
                   </sequence>
                 </on>
-                <span class="min-w-0 truncate">{{board.name}}</span>
+                <span class="min-w-0 truncate">{{raw:board.name}}</span>
                 <span data-if="{{board.post_count &gt; 0}}" class="text-xs text-gray-600 dark:text-gray-300 shrink-0">{{board.post_count}}</span>
               </a>
             </div>
@@ -695,6 +721,28 @@
                   <icon name="ticket" size="md"/>
                   <span>{{$localized(child.label) || $t('user.nav.coupons')}}</span>
                 </a>
+                <a data-if="{{child.kind === 'exhibitions' &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}" href="{{_global.shopBase}}/exhibitions" class="w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+                  <on type="click">
+                    <!-- 기획전 목록으로 -->
+                    <sequence>
+                      <set-state target="global" :mobileMenuOpen="false"/>
+                      <navigate path="{{_global.shopBase}}/exhibitions"/>
+                    </sequence>
+                  </on>
+                  <icon name="bullhorn" size="md"/>
+                  <span>{{$localized(child.label) || $t('user.nav.exhibitions')}}</span>
+                </a>
+                <a data-if="{{child.kind === 'time_sales' &amp;&amp; (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}" href="{{_global.shopBase}}/time-sales" class="w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
+                  <on type="click">
+                    <!-- 타임세일 목록으로 -->
+                    <sequence>
+                      <set-state target="global" :mobileMenuOpen="false"/>
+                      <navigate path="{{_global.shopBase}}/time-sales"/>
+                    </sequence>
+                  </on>
+                  <icon name="clock" size="md"/>
+                  <span>{{$localized(child.label) || $t('user.nav.time_sales')}}</span>
+                </a>
                 <div data-if="{{child.kind === 'boards' &amp;&amp; (_global.activeModules?.includes('sirsoft-board') ?? true)}}" data-ref="mobile_drawer_boards_section_{{itemIndex}}_{{childIndex}}">
                   <div data-each="board in {{boards.data ?? []}}">
                     <a href="/board/{{board.slug}}" class="w-full flex items-center justify-between gap-2 pl-9 pr-3 py-2 text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg cursor-pointer">
@@ -705,7 +753,7 @@
                           <navigate path="/board/{{board.slug}}"/>
                         </sequence>
                       </on>
-                      <span class="min-w-0 truncate">{{board.name}}</span>
+                      <span class="min-w-0 truncate">{{raw:board.name}}</span>
                       <span data-if="{{board.post_count &gt; 0}}" class="text-xs text-gray-600 dark:text-gray-300 shrink-0">{{board.post_count}}</span>
                     </a>
                   </div>
@@ -802,7 +850,7 @@
     <!-- === 데스크톱 헤더 (Header 컴포넌트) - 모바일에서 숨김 ===
          shopProductsHref 는 봇 화면(seo-config header_nav)의 「쇼핑」 링크 전용이다 — 값과 글자가 섞인 attrs 패턴({shopBase}/products)을
          옛 코어(7.1.3 이하)의 봇 렌더가 치환하지 못해 완성된 주소 하나를 prop 으로 넘긴다. 컴포넌트는 이 prop 을 읽지 않는다. -->
-    <header data-type="composite" data-ref="desktop_header" registrationEnabled="{{(_global.appConfig?.auth?.registration_open ?? _global.settings?.security?.registration_enabled) !== false}}" logo="{{_global.settings?.general?.site_logo_url | thumb('md')}}" logoDark="{{_global.templateSettings?.branding?.logo_dark_url ?? ''}}" showThemeToggle="{{_global.templateSettings?.header?.show_theme_toggle ?? true}}" menu="{{_computed.siteMenu}}" seoLegacyNav="false" seoMenuLinks="{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" user="{{_global.currentUser}}" userLoading="{{_global.currentUser === undefined}}" cartCount="{{_global.cartCount ?? 0}}" notificationCount="{{_global.notificationCount ?? 0}}" shopBase="{{_global.shopBase ?? '/shop'}}" shopProductsHref="{{_global.shopBase ?? '/shop'}}/products" shopReviewsHref="{{_global.shopBase ?? '/shop'}}/reviews" boards="{{boards.data ?? []}}" maxVisibleBoards="{{_global.templateSettings?.header?.max_boards ?? 5}}" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" shopEnabled="{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}" searchEnabled="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" searchHistoryScope="core.site" popularSearches="{{_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" availableLocales="{{$locales}}" currentLocale="{{$locale}}" availableCurrencies="{{_global.availableCurrencies ?? []}}" preferredCurrency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" class="hidden" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" notificationHasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" notificationLoading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" notificationUnreadOnly="{{_global.notificationsUnreadOnly ?? true}}" notificationCanUpdate="{{notifications?.data?.abilities?.can_update === true}}" notificationCanDelete="{{notifications?.data?.abilities?.can_delete === true}}">
+    <header data-type="composite" data-ref="desktop_header" registrationEnabled="{{(_global.appConfig?.auth?.registration_open ?? _global.settings?.security?.registration_enabled) !== false}}" logo="{{_global.settings?.general?.site_logo_url | thumb('md')}}" logoDark="{{_global.templateSettings?.branding?.logo_dark_url ?? ''}}" showThemeToggle="{{_global.templateSettings?.header?.show_theme_toggle ?? true}}" menu="{{_computed.siteMenu}}" seoLegacyNav="false" seoMenuLinks="{{(_computed.siteMenu ?? []).flatMap(i => [i].concat(i.children ?? [])).flatMap(i => i.kind === 'link' ? (i.url ? [{href: i.url, label: $localized(i.label)}] : []) : i.kind === 'home' ? [{href: '/', label: $t('user.nav.home')}] : i.kind === 'new' ? [{href: '/boards/new', label: $t('user.nav.new')}] : i.kind === 'popular' ? [{href: '/boards/popular', label: $t('user.nav.popular')}] : i.kind === 'shop' ? [{href: (_global.shopBase ?? '/shop') + '/products', label: $t('user.nav.shop')}, {href: (_global.shopBase ?? '/shop') + '/reviews', label: $t('user.nav.reviews')}] : i.kind === 'coupons' ? [{href: (_global.shopBase ?? '/shop') + '/coupons', label: $localized(i.label) || $t('user.nav.coupons')}] : i.kind === 'exhibitions' ? [{href: (_global.shopBase ?? '/shop') + '/exhibitions', label: $localized(i.label) || $t('user.nav.exhibitions')}] : i.kind === 'time_sales' ? [{href: (_global.shopBase ?? '/shop') + '/time-sales', label: $localized(i.label) || $t('user.nav.time_sales')}] : i.kind === 'boards' ? (boards?.data ?? []).map(b => ({href: '/board/' + b.slug, label: b.name})) : [])}}" siteName="{{_global.settings?.general?.site_name ?? $t('user.base_layout_title')}}" user="{{raw:_global.currentUser}}" userLoading="{{_global.currentUser === undefined}}" cartCount="{{_global.cartCount ?? 0}}" notificationCount="{{_global.notificationCount ?? 0}}" shopBase="{{_global.shopBase ?? '/shop'}}" shopProductsHref="{{_global.shopBase ?? '/shop'}}/products" shopReviewsHref="{{_global.shopBase ?? '/shop'}}/reviews" boards="{{boards.data ?? []}}" maxVisibleBoards="{{_global.templateSettings?.header?.max_boards ?? 5}}" boardEnabled="{{_global.activeModules?.includes('sirsoft-board') ?? true}}" shopEnabled="{{_global.activeModules?.includes('sirsoft-ecommerce') ?? true}}" searchEnabled="{{(_global.activeModules?.includes('sirsoft-board') ?? true) || (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) || (_global.activeModules?.includes('sirsoft-page') ?? true)}}" searchHistoryScope="core.site" popularSearches="{{raw:_global.settings?.analytics?.public_popular_search_enabled === true ? (popular_searches?.data ?? null) : null}}" availableLocales="{{$locales}}" currentLocale="{{$locale}}" availableCurrencies="{{_global.availableCurrencies ?? []}}" preferredCurrency="{{_global.preferredCurrency ?? _global.defaultCurrency}}" class="hidden" notifications="{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" notificationHasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" notificationLoading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" notificationUnreadOnly="{{_global.notificationsUnreadOnly ?? true}}" notificationCanUpdate="{{notifications?.data?.abilities?.can_update === true}}" notificationCanDelete="{{notifications?.data?.abilities?.can_delete === true}}">
       <responsive on="desktop" class="block"/>
       <on event="onNotificationClose">
         <!-- 데스크톱 드롭다운을 닫을 때 노출된 알림 일괄 읽음 — 드롭다운이 닫혀도 목록 데이터는 남아 다음에 열 때 그대로 쓰이므로, 배지뿐 아니라 목록도 처음부터 다시 받아 읽음 상태를 맞춘다. -->
@@ -934,4 +982,6 @@
   <modal src="partials/_modal_required_info_pending.g7.html"/>
   <!-- 상품 카드의 옵션 선택 창 — 카드가 목록·검색·가로 상품 줄 등 여러 화면에 나오므로 상속원에 한 번만 둔다(쇼핑몰이 꺼져 있으면 창 본문을 그리지 않는다). -->
   <modal src="partials/shop/_modal_quick_option.g7.html"/>
+  <!-- 비회원 장바구니·구매를 끈 상점에서 비회원이 담기·구매를 눌렀을 때의 로그인 안내 창. 상품 카드가 여러 화면에 있어 여기 한 번만 둔다 -->
+  <modal src="partials/shop/_modal_guest_purchase_login.g7.html"/>
 </layout>

@@ -2,6 +2,8 @@
 
 namespace Modules\Sirsoft\Ecommerce\DTO;
 
+use Modules\Sirsoft\Ecommerce\Support\DecimalComparator;
+
 /**
  * 취소 가능 금액 산정 결과 DTO (D19)
  *
@@ -75,14 +77,15 @@ class CancellableAmount
     /**
      * 요청 금액이 취소 가능 한도 안인지 판정합니다.
      *
-     * 소수 통화의 반올림 오차를 허용한다 — 정수 통화(KRW)에는 영향이 없다.
+     * 정확히 비교한다 — 소수 통화에서도 1센트 초과는 거절한다(여유 없음). 더하기·빼기의 이진 잔차만
+     * 소수 4자리 비교(`DecimalComparator`)로 지운다.
      *
      * @param  float  $requested  요청 환불 금액 (기본 통화)
      * @return bool 한도 이내이면 true
      */
     public function allows(float $requested): bool
     {
-        return $requested <= $this->amount + 0.01;
+        return DecimalComparator::compare($requested, $this->amount) <= 0;
     }
 
     /**
@@ -133,8 +136,8 @@ class CancellableAmount
     {
         $remaining = $this->remainingByMethod();
 
-        return $cash <= $remaining['cash'] + 0.01
-            && $mileage <= $remaining['mileage'] + 0.01;
+        return DecimalComparator::compare($cash, $remaining['cash']) <= 0
+            && DecimalComparator::compare($mileage, $remaining['mileage']) <= 0;
     }
 
     /**

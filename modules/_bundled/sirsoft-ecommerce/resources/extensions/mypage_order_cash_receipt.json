@@ -222,7 +222,7 @@
                                     "props": {
                                         "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white"
                                     },
-                                    "text": "{{order.data.cash_receipt?.identifier_masked ?? ''}}"
+                                    "text": "{{raw:order.data.cash_receipt?.identifier_masked ?? ''}}"
                                 }
                             ]
                         },

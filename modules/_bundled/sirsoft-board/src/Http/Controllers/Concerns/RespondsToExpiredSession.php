@@ -30,4 +30,22 @@ trait RespondsToExpiredSession
 
         return $this->error($messageKey, 403);
     }
+
+    /**
+     * 본인 확인 실패 문구를 고릅니다 — 비회원 글·댓글에 비밀번호를 보냈는데 막혔으면 비밀번호가 틀린 것이다.
+     *
+     * 「권한이 없습니다」로 답하면 방문자는 비밀번호를 다시 넣어 볼 이유를 알 수 없다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  bool  $hasGuestPassword  비밀번호가 설정된 비회원 글·댓글인지
+     * @param  string  $wrongPasswordKey  비밀번호가 틀렸을 때의 문구 키
+     * @param  string  $deniedKey  그 밖의 거절 문구 키
+     * @return string 문구 키
+     */
+    protected function ownershipDeniedKey(Request $request, bool $hasGuestPassword, string $wrongPasswordKey, string $deniedKey): string
+    {
+        $password = $request->input('password');
+
+        return $hasGuestPassword && is_string($password) && $password !== '' ? $wrongPasswordKey : $deniedKey;
+    }
 }

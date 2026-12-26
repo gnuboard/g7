@@ -1,0 +1,30 @@
+feature: 게시판 서비스 계층의 권한 범위(본인만·소유역할) 적용
+
+description: |
+  게시판 라우트는 {slug}·{id} 를 써서 권한 미들웨어의 범위 검사가 건너뛰어지므로, 서비스(PostService·CommentService·
+  BoardService)가 목록·상세·댓글 목록에 범위를 다시 곱한다. 1.3.3 부터 목록의 범위는 목록 보기(posts.list),
+  상세·댓글의 범위는 글 읽기(posts.read)가 정한다.
+
+axes:
+  # 서비스 경로마다 의미 있는 범위 조합이 정해져 있어 실제 시나리오를 한 축으로 둔다
+  case:
+    - list_self_own_only
+    - list_role_same_role
+    - list_unscoped_all
+    - detail_self_other_denied
+    - detail_self_own_allowed
+    - comment_list_self_own_only
+    - guest_skips_scope
+    - lookup_without_scope_check
+    - board_index_no_error
+    - admin_list_self
+
+effects:
+  - post_list_follows_list_scope
+  - post_detail_follows_read_scope
+  - comment_list_follows_read_scope
+  - guest_has_no_scope
+  - board_lookup_bypasses_scope_when_asked
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardPermissionScopeServiceTest.php

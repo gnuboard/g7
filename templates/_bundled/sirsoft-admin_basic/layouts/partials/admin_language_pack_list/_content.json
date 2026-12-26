@@ -63,7 +63,7 @@
                                             "if": "{{!(response.data?.details ?? []).some(d => d.error) || response.data?.updates > 0}}",
                                             "params": {
                                                 "type": "success",
-                                                "message": "{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"
+                                                "message": "{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"
                                             }
                                         },
                                         {
@@ -268,7 +268,7 @@
                                             "if": "{{!(response.data?.details ?? []).some(d => d.error) || response.data?.updates > 0}}",
                                             "params": {
                                                 "type": "success",
-                                                "message": "{{response.data?.updates > 0 ? '$t:admin.language_packs.messages.check_updates_done|count=' + response.data.updates : '$t:admin.language_packs.messages.check_updates_none'}}"
+                                                "message": "{{response.data?.updates > 0 ? $t('admin.language_packs.messages.check_updates_done', { count: response.data.updates }) : '$t:admin.language_packs.messages.check_updates_none'}}"
                                             }
                                         },
                                         {
@@ -592,31 +592,18 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "이 칸은 확장 상세에서 들어왔을 때 통째로 감춰진다 — 그때는 범위가 그 확장으로 이미 정해져 있어 고를 여지가 없다.",
+                                    "comment": "담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterScope)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다.",
                                     "event": "onChange",
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "filterScope": "{{$event.target.value}}"
-                                    }
-                                },
-                                {
-                                    "comment": "화면 값과 주소를 **따로 두 번** 바꾼다 — 앞은 화면이 즉시 반응하도록, 뒤는 주소가 곧 조건이 되도록. 범위를 바꾸면 첫 쪽으로 돌아간다(이전 쪽이 새 조건에서는 없을 수 있다).",
-                                    "event": "onChange",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "scope": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        }
+                                        "draftScope": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:admin.language_packs.columns.scope",
-                                "value": "{{query.scope ?? ''}}",
+                                "value": "{{_local.draftScope ?? query.scope ?? ''}}",
                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100",
                                 "options": [
                                     {
@@ -653,31 +640,18 @@
                             },
                             "actions": [
                                 {
-                                    "comment": "상태 다섯 중 「미설치」는 아직 깔지 않은 번들 팩이고, 「오류」는 파일이나 매니페스트가 깨져 읽히지 않는 팩이다.",
+                                    "comment": "담아만 둔다 — 검색 버튼·Enter 가 한꺼번에 주소로 옮긴다. 목록 소스가 읽는 값(filterStatus)과 따로 두어, 검색 전에 쪽을 넘겨도 고르다 만 조건이 섞이지 않는다.",
                                     "event": "onChange",
                                     "handler": "setState",
                                     "params": {
                                         "target": "local",
-                                        "filterStatus": "{{$event.target.value}}"
-                                    }
-                                },
-                                {
-                                    "comment": "범위 칸과 같은 두 걸음. 조건 둘은 서로 합쳐져 주소에 함께 실린다.",
-                                    "event": "onChange",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "status": "{{$event.target.value || undefined}}",
-                                            "page": 1
-                                        }
+                                        "draftStatus": "{{$event.target.value}}"
                                     }
                                 }
                             ],
                             "props": {
                                 "aria-label": "$t:admin.language_packs.columns.status",
-                                "value": "{{query.status ?? ''}}",
+                                "value": "{{_local.draftStatus ?? query.status ?? ''}}",
                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm bg-white dark:bg-gray-800 dark:text-gray-100",
                                 "options": [
                                     {
@@ -722,7 +696,9 @@
                                         "filterScope": "{{_local.scopeLocked ? _local.filterScope : ''}}",
                                         "filterStatus": "",
                                         "filterLocale": "",
-                                        "filterSearch": ""
+                                        "filterSearch": "",
+                                        "draftScope": "",
+                                        "draftStatus": ""
                                     }
                                 },
                                 {
@@ -777,7 +753,7 @@
                                     "name": "Input",
                                     "actions": [
                                         {
-                                            "comment": "켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다).",
+                                            "comment": "audit:allow layout-admin-list-standard reason: 조회 조건이 아니라 코어·번들 보호 팩을 펼쳐 볼지 정하는 보기 스위치(확장 목록의 숨김 포함과 같음)라 켜는 즉시 바뀐다 — 켜 두는 것이 기본이라 **끌 때만** 주소에 값을 남긴다 — 기본 상태의 주소를 깨끗하게 두려는 것이다(그래서 주소에 이 값이 없으면 켜진 것으로 읽는다).",
                                             "event": "onChange",
                                             "handler": "navigate",
                                             "params": {
@@ -825,23 +801,38 @@
                                     }
                                 },
                                 {
-                                    "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 검색어는 조건에서 아예 빼 주소를 지저분하게 두지 않는다.",
+                                    "comment": "검색 버튼이나 Enter 에서 비로소 주소로 옮긴다. 빈 조건은 아예 빼 주소를 지저분하게 두지 않는다. 확장 상세에서 들어온 화면은 범위가 잠겨 있어 그대로 둔다.",
                                     "type": "submit",
-                                    "handler": "navigate",
-                                    "params": {
-                                        "path": "{{route.path}}",
-                                        "mergeQuery": true,
-                                        "query": {
-                                            "search": "{{_local.filterSearch || undefined}}",
-                                            "page": 1
+                                    "handler": "sequence",
+                                    "actions": [
+                                        {
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "local",
+                                                "filterScope": "{{_local.scopeLocked ? _local.filterScope : (_local.draftScope ?? query.scope ?? '')}}",
+                                                "filterStatus": "{{_local.draftStatus ?? query.status ?? ''}}"
+                                            }
+                                        },
+                                        {
+                                            "handler": "navigate",
+                                            "params": {
+                                                "path": "{{route.path}}",
+                                                "mergeQuery": true,
+                                                "query": {
+                                                    "search": "{{_local.filterSearch || undefined}}",
+                                                    "scope": "{{_local.scopeLocked ? query.scope : ((_local.draftScope ?? query.scope) || undefined)}}",
+                                                    "status": "{{(_local.draftStatus ?? query.status) || undefined}}",
+                                                    "page": 1
+                                                }
+                                            }
                                         }
-                                    }
+                                    ]
                                 }
                             ],
                             "props": {
                                 "name": "search",
                                 "placeholder": "$t:admin.language_packs.search_placeholder",
-                                "value": "{{_local.filterSearch ?? query.search ?? ''}}",
+                                "value": "{{raw:_local.filterSearch ?? query.search ?? ''}}",
                                 "showButton": true,
                                 "className": "w-72"
                             }
@@ -1222,7 +1213,7 @@
                         "currentPage": "{{language_packs?.data?.pagination?.current_page ?? 1}}",
                         "totalPages": "{{language_packs?.data?.pagination?.last_page ?? null}}",
                         "hasMorePages": "{{language_packs?.data?.pagination?.has_more_pages ?? false}}",
-                        "items": "{{(language_packs?.data?.data ?? []).map(p => ({\n        id: String(p.id ?? p.bundled_identifier ?? p.identifier),\n        row: p,\n        name: p.name ?? p.identifier,\n        version: p.version,\n        description: p.description ?? '',\n        vendor: p.vendor,\n        iconUrl: p.icon_url,\n        fallbackIcon: 'language',\n        iconBadge: p.icon_source !== 'manifest' ? { text: p.locale, srLabel: p.locale_native_name ?? p.locale ?? '' } : null,\n        dependencies: [],\n        badges: [\n          ...(p.status === 'active' ? [{ label: '$t:admin.language_packs.status.active', tone: 'success' }] : []),\n          ...(p.status === 'inactive' ? [{ label: '$t:admin.language_packs.status.inactive', tone: 'neutral' }] : []),\n          ...(p.status === 'uninstalled' ? [{ label: '$t:admin.language_packs.status.uninstalled', tone: 'info' }] : []),\n          ...(p.is_protected === true ? [{ label: '$t:admin.language_packs.messages.protected_badge', tone: 'accent' }] : []),\n          ...(p.files_missing === true ? [{ label: '$t:admin.language_packs.badge.files_missing', tone: 'danger' }] : []),\n          ...(p.unfinished_update ? [{ label: '$t:admin.extension_update.unfinished_badge', tone: 'warning', icon: 'exclamation-triangle', title: $t('admin.extension_update.unfinished_hint', {from: p.unfinished_update.from_version ?? '', to: p.unfinished_update.to_version ?? '', started: p.unfinished_update.started_at ?? ''}) }] : []),\n          ...(p.has_update === true && p.status !== 'uninstalled' ? [{ label: '$t:admin.language_packs.badge.update_available', tone: 'danger' }] : [])\n        ],\n        toggle: p.status !== 'uninstalled' ? { checked: p.status === 'active', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined, disabled: _global.appConfig?.runtime_role === 'stage' || p.is_protected === true || (p.abilities?.can_activate !== true && p.abilities?.can_deactivate !== true), label: p.name ?? p.identifier } : null,\n        secondaryAction: p.files_missing === true && p.bundled_source_available === true && p.abilities?.can_install === true\n          ? { label: '$t:admin.language_packs.actions.reinstall', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined }\n          : (p.unfinished_update && p.status !== 'uninstalled' && language_packs?.data?.abilities?.can_update ? { label: '$t:admin.extension_update.retry_force', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined } :\n            (p.has_update === true && p.status !== 'uninstalled' && language_packs?.data?.abilities?.can_update ? { label: '$t:admin.language_packs.actions.update', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined } : null)),\n        primaryAction: p.status === 'uninstalled'\n          ? { label: '$t:admin.language_packs.actions.install', icon: 'download', variant: 'solid', disabled: _global.appConfig?.runtime_role === 'stage' || p.abilities?.can_install !== true, title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined }\n          : null,\n        actions: [\n          { id: 'view_detail', label: '$t:admin.language_packs.actions.detail', iconName: 'info-circle' },\n          { id: 'reapply', label: '$t:admin.extension_update.reinstall', iconName: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage' || p.status === 'uninstalled' || p.has_update === true || !p.id || language_packs?.data?.abilities?.can_update !== true },\n          { id: 'uninstall', label: '$t:admin.language_packs.actions.uninstall', iconName: 'trash', variant: 'danger', disabledReason: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined, disabled: _global.appConfig?.runtime_role === 'stage' || p.is_protected === true || p.status === 'uninstalled' || p.abilities?.can_uninstall !== true }\n        ]\n      }))}}"
+                        "items": "{{(language_packs?.data?.data ?? []).map(p => ({\n        id: String(p.id ?? p.bundled_identifier ?? p.identifier),\n        row: p,\n        name: p.name ?? p.identifier,\n        version: p.version,\n        description: p.description ?? '',\n        vendor: p.vendor,\n        iconUrl: p.icon_url,\n        fallbackIcon: 'language',\n        iconBadge: p.icon_source !== 'manifest' ? { text: p.locale, srLabel: p.locale_native_name ?? p.locale ?? '' } : null,\n        dependencies: [],\n        badges: [\n          ...(p.status === 'active' ? [{ label: '$t:admin.language_packs.status.active', tone: 'success' }] : []),\n          ...(p.status === 'inactive' ? [{ label: '$t:admin.language_packs.status.inactive', tone: 'neutral' }] : []),\n          ...(p.status === 'uninstalled' ? [{ label: '$t:admin.language_packs.status.uninstalled', tone: 'info' }] : []),\n          ...(p.is_protected === true ? [{ label: '$t:admin.language_packs.messages.protected_badge', tone: 'accent' }] : []),\n          ...(p.files_missing === true ? [{ label: '$t:admin.language_packs.badge.files_missing', tone: 'danger' }] : []),\n          ...(p.unfinished_update ? [{ label: '$t:admin.extension_update.unfinished_badge', tone: 'warning', icon: 'exclamation-triangle', title: $t('admin.extension_update.unfinished_hint', {from: p.unfinished_update.from_version ?? '', to: p.unfinished_update.to_version ?? '', started: p.unfinished_update.started_at ?? ''}) }] : []),\n          ...(p.has_update === true && p.status !== 'uninstalled' ? [{ label: '$t:admin.language_packs.badge.update_available', tone: 'danger' }] : [])\n        ],\n        toggle: p.status !== 'uninstalled' ? { checked: p.status === 'active', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : (p.is_protected === true ? '$t:admin.language_packs.messages.protected_hint' : undefined), disabled: _global.appConfig?.runtime_role === 'stage' || p.is_protected === true || (p.abilities?.can_activate !== true && p.abilities?.can_deactivate !== true), label: p.name ?? p.identifier } : null,\n        secondaryAction: p.files_missing === true && p.bundled_source_available === true && p.abilities?.can_install === true\n          ? { label: '$t:admin.language_packs.actions.reinstall', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined }\n          : (p.unfinished_update && p.status !== 'uninstalled' && language_packs?.data?.abilities?.can_update ? { label: '$t:admin.extension_update.retry_force', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined } :\n            (p.has_update === true && p.status !== 'uninstalled' && language_packs?.data?.abilities?.can_update ? { label: '$t:admin.language_packs.actions.update', icon: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage', title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : undefined } : null)),\n        primaryAction: p.status === 'uninstalled'\n          ? { label: '$t:admin.language_packs.actions.install', icon: 'download', variant: 'solid', disabled: _global.appConfig?.runtime_role === 'stage' || p.abilities?.can_install !== true, title: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : (p.install_blocked_reason === 'target_not_installed' ? $t('admin.language_packs.modals.install_blocked_target_not_installed', { scope: p.scope ?? '', target: p.target_identifier ?? '' }) : (p.install_blocked_reason === 'target_version_too_old' ? $t('admin.language_packs.modals.install_blocked_target_version_too_old', { scope: p.scope ?? '', target: p.target_identifier ?? '' }) : (p.install_blocked_reason === 'core_locale_missing' ? $t('admin.language_packs.modals.install_bundled_core_required', { locale: p.locale ?? '' }) : undefined))) }\n          : null,\n        actions: [\n          { id: 'view_detail', label: '$t:admin.language_packs.actions.detail', iconName: 'info-circle' },\n          { id: 'reapply', label: '$t:admin.extension_update.reinstall', iconName: 'refresh', disabled: _global.appConfig?.runtime_role === 'stage' || p.status === 'uninstalled' || p.has_update === true || !p.id || language_packs?.data?.abilities?.can_update !== true },\n          { id: 'uninstall', label: '$t:admin.language_packs.actions.uninstall', iconName: 'trash', variant: 'danger', disabledReason: _global.appConfig?.runtime_role === 'stage' ? '$t:admin.stage_role.locked_hint' : (p.is_protected === true ? '$t:admin.language_packs.messages.protected_hint' : undefined), disabled: _global.appConfig?.runtime_role === 'stage' || p.is_protected === true || p.status === 'uninstalled' || p.abilities?.can_uninstall !== true }\n        ]\n      }))}}"
                     }
                 },
                 {

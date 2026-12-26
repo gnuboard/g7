@@ -42,10 +42,47 @@
         </div>
         <!-- 할인 상세 내역 -->
         <div class="ml-4 space-y-1.5">
+          <!-- 등급 배송비 혜택 — 등급 무료배송·조건부 무료배송으로 덜 낸 배송비. 총 할인(total_discount_amount)에 들어 있으므로(4-H-3)
+               배송비 아래가 아니라 할인 상세에 둔다 — 두 자리에 두면 같은 금액이 두 번 읽힌다(주문서 요약과 같은 배치) -->
+          <div data-if="{{Number(order.data.total_grade_shipping_discount_amount ?? 0) > 0}}" data-ref="order_grade_shipping_row" class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <icon name="truck" class="text-sm text-red-500 dark:text-red-500"/>
+              <span class="flex min-w-0 items-center gap-1.5 text-sm text-muted">
+                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{raw:order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_shipping_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_shipping_discount')}}</span>
+              </span>
+            </div>
+            <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_grade_shipping_discount_amount_formatted ?? ''}}</span>
+          </div>
+          <!-- 판매가 할인 — 타임세일·기획전·등급 할인 합계와 종류별 분해. 쿠폰과 따로 보인다 -->
+          <div data-if="{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}" data-ref="order_sale_discount_row" class="flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              <icon name="tag" class="text-sm text-red-500 dark:text-red-500"/>
+              <span class="text-sm text-muted">$t:mypage.order_detail.sale_discount</span>
+            </div>
+            <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_sale_discount_amount_formatted ?? ''}}</span>
+          </div>
+          <div data-if="{{Number(order.data.total_sale_discount_amount ?? 0) > 0}}" class="ml-5 space-y-1">
+            <div data-if="{{Number(order.data.total_timesale_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="text-xs text-muted">$t:mypage.order_detail.timesale_discount</span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_timesale_discount_amount_formatted ?? ''}}</span>
+            </div>
+            <div data-if="{{Number(order.data.total_exhibition_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="text-xs text-muted">$t:mypage.order_detail.exhibition_discount</span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_exhibition_discount_amount_formatted ?? ''}}</span>
+            </div>
+            <div data-if="{{Number(order.data.total_grade_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
+              <span class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+                <grade-emblem data-type="composite" data-if="{{!!order.data.user_grade?.name}}" name="{{raw:order.data.user_grade?.name}}" color="{{order.data.user_grade?.color}}" iconSpec="{{order.data.user_grade?.icon_spec}}" size="xs" class="shrink-0"/>
+                <span class="min-w-0 wrap-anywhere">{{order.data.user_grade?.name ? $t('mypage.order_detail.grade_discount_named', { grade: order.data.user_grade.name }) : $t('mypage.order_detail.grade_discount')}}</span>
+              </span>
+              <span class="text-xs text-red-600 dark:text-red-400">-{{order.data.total_grade_discount_amount_formatted ?? ''}}</span>
+            </div>
+          </div>
           <!-- 상품 쿠폰 할인 -->
           <div data-if="{{(order.data.total_product_coupon_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
-              <icon name="ticket" class="text-sm text-red-500 dark:text-red-500"/>
+              <icon name="tag" class="shrink-0 text-sm text-teal-600 dark:text-teal-400"/>
               <span class="text-sm text-muted">$t:mypage.order_detail.product_coupon_discount</span>
             </div>
             <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_product_coupon_discount_amount_formatted ?? ''}}</span>
@@ -54,8 +91,8 @@
           <div data-if="{{(order.data.promotions_applied_snapshot?.product_promotions?.coupons ?? []).length > 0}}" data-each="pCoupon in {{order.data.promotions_applied_snapshot?.product_promotions?.coupons ?? []}}" class="ml-5 space-y-1">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1">
-                <icon name="ticket" class="text-xs text-red-500 dark:text-red-500"/>
-                <span class="text-xs text-muted">{{pCoupon.name ?? ''}}</span>
+                <icon name="tag" class="shrink-0 text-xs text-teal-600 dark:text-teal-400"/>
+                <span class="text-xs text-muted">{{raw:pCoupon.name ?? ''}}</span>
               </div>
               <span class="text-xs text-red-600 dark:text-red-400">-{{pCoupon.total_discount_formatted ?? ''}}</span>
             </div>
@@ -63,7 +100,7 @@
           <!-- 주문 쿠폰 할인 -->
           <div data-if="{{(order.data.total_order_coupon_discount_amount ?? 0) > 0}}" class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
-              <icon name="ticket" class="text-sm text-red-500 dark:text-red-500"/>
+              <icon name="receipt" class="shrink-0 text-sm text-blue-600 dark:text-blue-400"/>
               <span class="text-sm text-muted">$t:mypage.order_detail.order_coupon_discount</span>
             </div>
             <span class="text-sm text-red-600 dark:text-red-400">-{{order.data.total_order_coupon_discount_amount_formatted ?? ''}}</span>
@@ -72,8 +109,8 @@
           <div data-if="{{(order.data.promotions_applied_snapshot?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount').length > 0}}" data-each="oCoupon in {{(order.data.promotions_applied_snapshot?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'order_amount')}}" class="ml-5 space-y-1">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1">
-                <icon name="ticket" class="text-xs text-red-500 dark:text-red-500"/>
-                <span class="text-xs text-muted">{{oCoupon.name ?? ''}}</span>
+                <icon name="receipt" class="shrink-0 text-xs text-blue-600 dark:text-blue-400"/>
+                <span class="text-xs text-muted">{{raw:oCoupon.name ?? ''}}</span>
               </div>
               <span class="text-xs text-red-600 dark:text-red-400">-{{oCoupon.total_discount_formatted ?? ''}}</span>
             </div>
@@ -91,7 +128,7 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1">
                 <icon name="tag" class="text-xs text-orange-600 dark:text-orange-500"/>
-                <span class="text-xs text-muted">{{dCode.code ?? ''}} ({{dCode.name ?? ''}})</span>
+                <span class="text-xs text-muted">{{dCode.code ?? ''}} ({{raw:dCode.name ?? ''}})</span>
               </div>
               <span class="text-xs text-red-600 dark:text-red-400">-{{dCode.total_discount_formatted ?? ''}}</span>
             </div>
@@ -119,8 +156,8 @@
       <div data-if="{{(order.data.promotions_applied_snapshot?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}" data-each="sCoupon in {{(order.data.promotions_applied_snapshot?.order_promotions?.coupons ?? []).filter(c => c.target_type === 'shipping_fee')}}" class="ml-4 space-y-1">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-1.5">
-            <icon name="ticket" class="text-sm text-red-500 dark:text-red-500"/>
-            <span class="text-xs text-muted">{{sCoupon.name ?? ''}}</span>
+            <icon name="truck" class="shrink-0 text-xs text-orange-600 dark:text-orange-400"/>
+            <span class="text-xs text-muted">{{raw:sCoupon.name ?? ''}}</span>
           </div>
           <span class="text-xs text-red-600 dark:text-red-400">-{{sCoupon.total_discount_formatted ?? ''}}</span>
         </div>
@@ -197,10 +234,15 @@
           <span data-if="{{order.data.payment?.is_cross_currency}}" class="block text-xs text-muted mt-0.5">$t:mypage.order_detail.charged_in_payment_currency|currency={{order.data.payment?.payment_currency}}|amount={{order.data.payment?.paid_amount_formatted}}</span>
         </div>
       </div>
-      <!-- 적립 예정 마일리지 (있을 때만) -->
-      <div data-if="{{(order.data.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.data.order_status !== 'cancelled' &amp;&amp; !order.data.is_partially_cancelled}}" class="flex items-center justify-between mt-1">
+      <!-- 적립 마일리지 — 클레임 뒤 실제 기준(Q13). 적립된 몫(구매확정 등으로 실제 적립)과 남은 적립 예정을 따로 보인다(있을 때만).
+           확정이 끝난 주문은 「적립 예정」 이 사라진다. 필드가 없는 옛 응답은 종전 목표액을 「적립 예정」 으로 -->
+      <div data-ref="order_payment_points_earned_row" data-if="{{(order.data.earned_points_done_amount ?? 0) > 0}}" class="flex items-center justify-between mt-1">
+        <span class="text-sm text-muted">$t:mypage.order_detail.points_earned</span>
+        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.earned_points_done_amount_formatted ?? ''}}</span>
+      </div>
+      <div data-ref="order_payment_points_earning_row" data-if="{{order.data.earned_points_remaining_amount !== undefined ? (order.data.earned_points_remaining_amount ?? 0) > 0 : ((order.data.total_earned_points_amount ?? 0) > 0 &amp;&amp; order.data.order_status !== 'cancelled' &amp;&amp; !order.data.is_partially_cancelled)}}" class="flex items-center justify-between mt-1">
         <span class="text-sm text-muted">$t:mypage.order_detail.points_earning</span>
-        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.total_earned_points_amount_formatted ?? ''}}</span>
+        <span class="text-sm font-medium text-blue-600 dark:text-blue-400">+{{order.data.earned_points_remaining_amount_formatted ?? order.data.total_earned_points_amount_formatted ?? ''}}</span>
       </div>
       <!-- 구분선 -->
       <div class="border-t border-gray-200 dark:border-gray-700 my-3"/>

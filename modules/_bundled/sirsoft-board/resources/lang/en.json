@@ -25,12 +25,18 @@
             "scraps": "Scrap list",
             "adminNewList": "New posts list (admin)",
             "postTemplates": "Post templates (board settings Templates tab)",
+            "post_field_defs": "Extra post field definitions (board settings Extra Fields tab)",
+            "guest_author_field_defs": "Guest author fields",
             "reactionTypes": "Reaction Types",
             "reactions": "Reaction list",
             "privacyTargets": "Retention processing targets (author IP and guest)",
             "privacyManualRuns": "Privacy action manual run status",
             "identityCheckpoints": "Identity checkpoints",
-            "latest_posts": "Latest posts"
+            "latest_posts": "Latest posts",
+            "board_groups": "Board groups",
+            "board_group": "Board group detail",
+            "group_form_meta": "Board group form meta",
+            "board_copy_jobs": "Board copy jobs (in progress, recent failures)"
         },
         "palette": {
             "group": "Board",
@@ -51,6 +57,9 @@
     "admin": {
         "board": {
             "$partial": "partial/en/admin/board.json"
+        },
+        "groups": {
+            "$partial": "partial/en/admin/groups.json"
         },
         "modals": {
             "$partial": "partial/en/admin/modals.json"

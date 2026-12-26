@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
 use Modules\Sirsoft\Ecommerce\Models\Brand;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
 use Modules\Sirsoft\Ecommerce\Models\ClaimReason;
@@ -76,6 +77,7 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.label.after_create' => ['method' => 'handleLabelAfterCreate', 'priority' => 20],
             'sirsoft-ecommerce.label.after_update' => ['method' => 'handleLabelAfterUpdate', 'priority' => 20],
             'sirsoft-ecommerce.label.after_delete' => ['method' => 'handleLabelAfterDelete', 'priority' => 20],
+            'sirsoft-ecommerce.label.after_reorder' => ['method' => 'handleLabelAfterReorder', 'priority' => 20],
             'sirsoft-ecommerce.label.after_toggle_status' => ['method' => 'handleLabelAfterToggleStatus', 'priority' => 20],
 
             // ─── ProductCommonInfo ───
@@ -127,6 +129,7 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
 
             // ─── ProductReview ───
             'sirsoft-ecommerce.product-review.after_create' => ['method' => 'handleReviewAfterCreate', 'priority' => 20],
+            'sirsoft-ecommerce.review.after_status_change' => ['method' => 'handleReviewAfterStatusChange', 'priority' => 20],
             'sirsoft-ecommerce.product-review.after_delete' => ['method' => 'handleReviewAfterDelete', 'priority' => 20],
             'sirsoft-ecommerce.product-review.after_bulk_delete' => ['method' => 'handleReviewAfterBulkDelete', 'priority' => 20],
 
@@ -346,6 +349,20 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
             'loggable' => $label,
             'description_key' => 'sirsoft-ecommerce::activity_log.description.label_toggle_status',
             'description_params' => ['label_id' => $label->id],
+        ]);
+    }
+
+    /**
+     * 상품 라벨 순서 저장 후 로그 기록
+     *
+     * @param  array<int, int>  $ids  라벨 ID 순서
+     * @return void
+     */
+    public function handleLabelAfterReorder(array $ids): void
+    {
+        $this->logActivity('label.reorder', [
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.label_reorder',
+            'properties' => ['ids' => array_values($ids)],
         ]);
     }
 
@@ -1014,9 +1031,14 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
      */
     public function handleImageAfterReorder(array $orders): void
     {
+        // 순서 묶음은 「이미지 ID => 순서」다 — 첫 이미지로 어느 상품인지 풀어 보인다
+        $first = reset($orders);
+        $imageId = is_array($first) ? ($first['id'] ?? null) : array_key_first($orders);
+
         $this->logActivity('product_image.reorder', [
 
             'description_key' => 'sirsoft-ecommerce::activity_log.description.product_image_reorder',
+            'description_params' => $imageId !== null ? ['image_id' => $imageId] : [],
             'properties' => ['count' => count($orders)],
         ]);
     }
@@ -1137,6 +1159,36 @@ class EcommerceAdminActivityLogListener implements HookListenerInterface
             'loggable' => $review,
             'description_key' => 'sirsoft-ecommerce::activity_log.description.product_review_create',
             'description_params' => ['review_id' => $review->id],
+        ]);
+    }
+
+    /**
+     * 상품 리뷰 상태 변경 후 로그 기록 (승인·반려·그 밖의 전환)
+     *
+     * @param  ProductReview  $review  상태가 바뀐 리뷰
+     * @param  string  $oldStatus  이전 상태값
+     * @param  string  $newStatus  새 상태값
+     * @param  array  $context  바꾼 계기 (source: admin·photo_added)
+     * @return void 반환값 없음
+     */
+    public function handleReviewAfterStatusChange(ProductReview $review, string $oldStatus, string $newStatus, array $context = []): void
+    {
+        $action = match (true) {
+            $newStatus === ReviewStatus::REJECTED->value => 'reject',
+            $oldStatus === ReviewStatus::PENDING->value && $newStatus === ReviewStatus::VISIBLE->value => 'approve',
+            default => 'status_change',
+        };
+
+        $this->logActivity('product_review.'.$action, [
+            'loggable' => $review,
+            'description_key' => 'sirsoft-ecommerce::activity_log.description.product_review_'.$action,
+            'description_params' => ['review_id' => $review->id],
+            'properties' => [
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'reject_reason' => $review->reject_reason,
+                'source' => $context['source'] ?? null,
+            ],
         ]);
     }
 

@@ -1105,9 +1105,21 @@ describe('팔레트 선언 자체 계약 — 번들 확장이 올린 모든 엔�
                 continue;
             }
 
+            // 화면 경로 값(`{{route.…}}`)으로 범위를 좁히는 짝은 정본이 아니다 — 그룹 메인(게시판 모듈 1.3.3)의
+            // `groupLatest` 는 같은 최신글 API 에 `board_group={{route.slug}}` 를 실어 그 그룹 글만 받는다.
+            // 팔레트 블록은 놓일 화면의 경로를 모르므로 그 값을 따라 박을 수 없고, 박지 않는 것이 맞다.
+            // 경로에 묶이지 않은 짝(홈 `recent_posts`)과는 계속 값이 같아야 한다.
+            const canonicalPeers = peers.filter(
+                (peer) => !Object.values(sentValues(peer)).some((value) => /\{\{\s*route\./.test(value)),
+            );
+            expect(
+                canonicalPeers.length,
+                `${endpoint} 를 부르는 레이아웃 짝이 모두 화면 경로에 묶였다 — 팔레트 값을 맞출 정본이 없다`,
+            ).toBeGreaterThan(0);
+
             checked += 1;
 
-            for (const peer of peers) {
+            for (const peer of canonicalPeers) {
                 expect(
                     sentValues(source),
                     `${file} 의 ${entry} 가 ${endpoint} 에 레이아웃과 다른 값을 보낸다 — 레이아웃이 ` +

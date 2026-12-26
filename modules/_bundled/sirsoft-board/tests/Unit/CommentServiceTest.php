@@ -288,6 +288,12 @@ class CommentServiceTest extends ModuleTestCase
         $mockComment->id = 1;
         $mockComment->content = '테스트 댓글';
 
+        // 저장 직전에 글을 잠그고 아직 같은 게시판에 있는지 본다(옮겨지는 중이면 기다린다)
+        $this->postRepository->shouldReceive('lockedBoardId')
+            ->with(1)
+            ->once()
+            ->andReturn(1);
+
         $this->commentRepository->shouldReceive('create')
             ->once()
             ->andReturn($mockComment);

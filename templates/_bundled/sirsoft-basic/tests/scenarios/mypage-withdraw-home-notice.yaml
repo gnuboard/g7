@@ -1,0 +1,23 @@
+feature: 회원 탈퇴 뒤 홈에 착지하고 그 화면에서 탈퇴 완료 안내를 띄운다
+
+description: |
+  마이페이지 › 내 정보 › 회원 탈퇴 → 동의 → 인증 → 확인. 종전에는 성공 연쇄 「창 닫기 → 성공 토스트 → logout」 의 logout 이 로그인 화면으로
+  전체 이동해 토스트가 한 번도 보이지 않았고 `/login?redirect=%2Fmypage%2Fprofile` 에 착지했다(브라우저 실측 캠페인 2026-12-18).
+  logout 이 호출 경로(`redirectPath`, engine-v1.102.0)로 홈 `/?withdrawn=1` 에 보내고, 홈 init 이 그 표시를 보고 완료 토스트를 띄운 뒤
+  주소에서 지운다. 엔진 쪽 경로 검증·우선순위는 tests/scenarios/auth-logout-redirect.yaml.
+
+# axis 의미:
+#   step — 탈퇴 창의 성공 연쇄(modal_success) / 홈 착지 뒤 init(home_landing)
+axes:
+  step: [modal_success, home_landing]
+
+effects:
+  - withdraw_logout_redirects_home      # 탈퇴 성공 연쇄의 마지막 logout 이 redirectPath=/?withdrawn=1, 창 안 토스트 없음
+  - home_shows_withdraw_notice          # 홈 init 이 query.withdrawn 일 때만 탈퇴 완료 토스트(success)를 띄운다
+  - home_clears_withdraw_marker         # 안내 뒤 replaceUrl 로 주소의 표시를 지운다(새로고침 재노출 없음)
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/mypage-withdraw-home-notice.test.ts
+
+validation:
+  browser_check: 자기 campaign- 계정으로 실제 탈퇴 → 착지 주소 `/`(쿼리 지워짐)·완료 토스트 노출(100ms 간격 관측)·콘솔 오류·새로고침 뒤 토스트 재노출 없음·헤더가 비로그인 상태

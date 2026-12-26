@@ -129,3 +129,17 @@ export function solidChipColors(hex: string | null | undefined): { background: s
   for (let t = 0; t <= 1.0001 && minOf(WHITE, bg) < TEXT_CONTRAST; t += 0.05) bg = blend(BLACK, t, rgb);
   return { background: toHex(bg), hoverBackground: toHex(blend(BLACK, 0.1, bg)), color: toHex(WHITE) };
 }
+
+/**
+ * 원형 배지 색 — 바탕은 데이터 색 그대로, 글자는 검정·흰색 중 대비가 큰 쪽.
+ *
+ * 마우스 올림이 없는 자리라 바탕을 짙힐 필요가 없다 — 어떤 색이든 둘 중 하나는 4.5 를 넘는다(최솟값 √21 ≈ 4.58).
+ *
+ * @param hex 데이터 색
+ * @returns 바탕·글자색(CSS 값), 색을 읽을 수 없으면 null
+ */
+export function discColors(hex: string | null | undefined): { background: string; color: string } | null {
+  const rgb = parseHexColor(hex);
+  if (!rgb) return null;
+  return { background: toHex(rgb), color: toHex(contrastRatio(BLACK, rgb) >= contrastRatio(WHITE, rgb) ? BLACK : WHITE) };
+}

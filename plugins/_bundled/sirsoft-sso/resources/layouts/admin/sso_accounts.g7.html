@@ -7,7 +7,7 @@
   <meta title="$t:sirsoft-sso.admin.accounts.title" description="$t:sirsoft-sso.admin.accounts.description"/>
   <!-- 연결 목록 — 필터·쪽은 모두 주소(query.*)에서 읽는다. 응답이 가능한 일(abilities)과 IdP 목록도 함께 준다. 403 은 빈 표 대신 오류 화면으로 바꾼다(빈 표는 「연결이 없다」로 읽힌다) -->
   <data-source id="ssoAccounts" label_key="$t:sirsoft-sso.editor.data_source.admin_accounts" type="api" endpoint="/api/plugins/sirsoft-sso/admin/accounts" method="GET" :auto_fetch="true" :auth_required="true" :refetchOnMount="true" loading_strategy="progressive">
-    <params page="{{query.page || 1}}" per_page="20" idp_id="{{query.idp_id || ''}}" status="{{query.status || ''}}" via="{{query.via || ''}}" q="{{query.q || ''}}"/>
+    <params page="{{query.page || 1}}" per_page="{{query.per_page || 20}}" idp_id="{{query.idp_id || ''}}" status="{{query.status || ''}}" via="{{query.via || ''}}" user_uuid="{{query.user_uuid || ''}}" q="{{query.q || ''}}"/>
     <fallback>
       <field name="data">
         <field name="idps" :value="[]"/>
@@ -24,10 +24,27 @@
       <on-code code="403">
         <show-error-page target="content"/>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·끊김) — 처음 받기는 본문 오류 화면(빈 목록 문구로 보이지 않게), 다시 받기 실패는 받아 둔 목록을 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <computed name="canProvision">{{ssoAccounts?.data?.abilities?.can_provision === true}}</computed>
   <init-local>
+    <field name="filter">
+      <field name="idp_id" value=""/>
+      <field name="status" value=""/>
+      <field name="via" value=""/>
+      <field name="q" value=""/>
+    </field>
     <field name="showAdd" :value="false"/>
     <field name="addForm">
       <field name="idp_id" value=""/>
@@ -46,12 +63,39 @@
     <field name="csvPreview" :value="null"/>
     <field name="csvResult" :value="null"/>
     <field name="isImporting" :value="false"/>
-    <field name="unlinkTarget" :value="null"/>
-    <field name="unlinkLastMethod" :value="false"/>
   </init-local>
   <permissions>
     <permission>sirsoft-sso.accounts.view</permission>
   </permissions>
+  <transition-overlay>
+    <wait-for>ssoAccounts</wait-for>
+  </transition-overlay>
+  <!-- 연결 목록 검색 — 검색 버튼과 Enter 가 함께 부른다. 조건을 주소로 옮기고 첫 쪽으로 돌린다 -->
+  <action name="searchAccounts">
+    <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
+      <query idp_id="{{_local.filter.idp_id || ''}}" status="{{_local.filter.status || ''}}" via="{{_local.filter.via || ''}}" q="{{_local.filter.q || ''}}" page=""/>
+    </navigate>
+  </action>
+  <!-- 조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다 -->
+  <action name="resetAccountsFilters">
+    <sequence>
+      <set-state target="local" filter.idp_id="" filter.status="" filter.via="" filter.q=""/>
+      <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 조건과 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다 -->
+      <navigate path="/admin/plugins/sirsoft-sso/accounts" :replace="true">
+        <query/>
+      </navigate>
+    </sequence>
+  </action>
+  <init>
+    <set-state target="local">
+      <field name="filter">
+        <field name="idp_id" value="{{query.idp_id || ''}}"/>
+        <field name="status" value="{{query.status || ''}}"/>
+        <field name="via" value="{{query.via || ''}}"/>
+        <field name="q" value="{{query.q || ''}}"/>
+      </field>
+    </set-state>
+  </init>
   <slot name="content">
     <div data-ref="sso_accounts_content" class="sso-admin-page-content">
       <div data-ref="page_header" class="sso:flex sso:flex-wrap sso:items-start sso:justify-between sso:gap-3 sso:mb-6">
@@ -76,6 +120,12 @@
             <icon name="fa-solid fa-file-csv" class="sso:text-xs"/>
             <span>$t:sirsoft-sso.admin.accounts.csv.open</span>
           </button>
+          <button data-ref="refresh_button" type="button" class="sso-btn-icon" title="$t:common.refresh" aria-label="$t:common.refresh">
+            <on type="click">
+              <refetch-data-source dataSourceId="ssoAccounts"/>
+            </on>
+            <icon name="arrows-rotate" class="sso:text-xl sso:leading-none"/>
+          </button>
         </div>
       </div>
       <!-- 연결 추가 -->
@@ -88,7 +138,7 @@
             <label class="sso-form-label">$t:sirsoft-sso.admin.accounts.fields.idp</label>
             <select name="idp_id" class="sso:w-full">
               <option value="">$t:sirsoft-sso.admin.accounts.select_idp</option>
-              <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
+              <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{raw:idp.label}}</option>
             </select>
           </div>
           <div>
@@ -141,8 +191,8 @@
           <ul data-if="{{(_local.userCandidates ?? []).length > 0}}" class="sso:divide-y sso:divide-gray-100 sso:dark:divide-gray-700">
             <li data-each="candidate in _local.userCandidates ?? []" data-key="{{candidate.uuid}}" class="sso:py-2 sso:flex sso:items-center sso:gap-3">
               <div class="sso:flex-1 sso:min-w-0">
-                <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{candidate.name}}</p>
-                <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{candidate.email ?? ''}}</p>
+                <p class="sso:text-sm sso:text-gray-900 sso:dark:text-white">{{raw:candidate.name}}</p>
+                <p class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{raw:candidate.email ?? ''}}</p>
               </div>
               <button type="button" class="sso-btn sso-btn-secondary sso:text-xs">
                 <on type="click">
@@ -228,7 +278,7 @@
             </on>
             <span>$t:sirsoft-sso.admin.accounts.csv.preview</span>
           </button>
-          <button data-ref="csv_execute_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}">
+          <button :lockRepeatClick="true" data-ref="csv_execute_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}">
             <on type="click">
               <!-- 가져오기 — 만들기, 연결 행만 처리한다. 나머지 행은 건너뛴다 -->
               <sequence confirm="$t:sirsoft-sso.admin.accounts.csv.execute_confirm">
@@ -262,6 +312,7 @@
         </div>
         <div data-ref="csv_rows" data-if="{{((_local.csvResult ?? _local.csvPreview)?.rows ?? []).length > 0}}" class="sso:overflow-x-auto">
           <table class="sso:w-full sso:text-xs">
+            <responsive on="mobile" class-merge="sso-table-cards"/>
             <thead>
               <tr class="sso:text-left sso-text-muted sso:border-b sso:border-gray-200 sso:dark:border-gray-700">
                 <th class="sso:py-2 sso:pr-3">$t:sirsoft-sso.admin.accounts.csv.col.line</th>
@@ -273,106 +324,134 @@
             </thead>
             <tbody>
               <tr data-each="row in (_local.csvResult ?? _local.csvPreview)?.rows ?? []" data-key="{{row.line}}" class="sso:border-b sso:border-gray-100 sso:dark:border-gray-700">
-                <td class="sso:py-1.5 sso:pr-3 sso-text-muted">{{row.line}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{row.email}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200">{{row.idp_key}}</td>
-                <td class="sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}">{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}</td>
-                <td class="sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300">{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.line" class="sso:py-1.5 sso:pr-3 sso-text-muted">{{row.line}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.email" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all">{{raw:row.email}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.idp" class="sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200">{{row.idp_key}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.outcome" class="sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}">{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}</td>
+                <td data-label="$t:sirsoft-sso.admin.accounts.csv.col.reason" class="sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300">{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
       <!-- 필터 -->
-      <div data-ref="accounts_filters" class="sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:mb-4">
-        <select data-ref="filter_idp" class="sso:w-44" value="{{query.idp_id || ''}}" aria-label="$t:sirsoft-sso.admin.accounts.fields.idp">
+      <div data-ref="accounts_filters" class="sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:mb-4">
+        <select data-ref="filter_idp" class="sso:w-44" value="{{_local.filter?.idp_id ?? ''}}" aria-label="$t:sirsoft-sso.admin.accounts.fields.idp">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_idps</option>
-          <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{idp.label}}</option>
+          <option data-each="idp in ssoAccounts?.data?.idps ?? []" value="{{idp.id}}">{{raw:idp.label}}</option>
           <on type="change">
-            <!-- IdP 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true">
-              <query idp_id="{{$event.target.value}}" :page="1"/>
-            </navigate>
+            <!-- IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.idp_id="{{$event.target.value}}"/>
           </on>
         </select>
-        <select data-ref="filter_status" class="sso:w-36" value="{{query.status || ''}}" aria-label="$t:sirsoft-sso.admin.accounts.col.status">
+        <select data-ref="filter_status" class="sso:w-36" value="{{_local.filter?.status ?? ''}}" aria-label="$t:sirsoft-sso.admin.accounts.col.status">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_status</option>
           <option value="active">$t:sirsoft-sso.admin.accounts.status.active</option>
           <option value="inactive">$t:sirsoft-sso.admin.accounts.status.deprovisioned</option>
           <on type="change">
-            <!-- 상태 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true">
-              <query status="{{$event.target.value}}" :page="1"/>
-            </navigate>
+            <!-- 상태 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.status="{{$event.target.value}}"/>
           </on>
         </select>
-        <select data-ref="filter_via" class="sso:w-40" value="{{query.via || ''}}" aria-label="$t:sirsoft-sso.admin.accounts.col.via">
+        <select data-ref="filter_via" class="sso:w-40" value="{{_local.filter?.via ?? ''}}" aria-label="$t:sirsoft-sso.admin.accounts.col.via">
           <option value="">$t:sirsoft-sso.admin.accounts.filters.all_via</option>
           <option data-each="via in ['jit', 'domain', 'verify', 'admin', 'csv', 'scim']" value="{{via}}">{{$t('sirsoft-sso.admin.accounts.via.' + via)}}</option>
           <on type="change">
-            <!-- 방식 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true">
-              <query via="{{$event.target.value}}" :page="1"/>
+            <!-- 방식 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.via="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <input data-ref="filter_q" type="search" class="sso-input sso:w-56" value="{{raw:_local.filter?.q ?? ''}}" placeholder="$t:sirsoft-sso.admin.accounts.filters.search" aria-label="$t:sirsoft-sso.admin.accounts.filters.search">
+          <on type="change">
+            <!-- 검색어 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다 -->
+            <set-state target="local" filter.q="{{$event.target.value}}"/>
+          </on>
+          <on type="keydown" key="Enter">
+            <action-ref name="searchAccounts"/>
+          </on>
+        </input>
+        <button data-ref="search_button" type="button" class="sso-btn sso-btn-primary">
+          <on type="click">
+            <action-ref name="searchAccounts"/>
+          </on>
+          <span>$t:common.search</span>
+        </button>
+        <button data-ref="reset_button" type="button" class="sso-btn sso-btn-outline">
+          <on type="click">
+            <action-ref name="resetAccountsFilters"/>
+          </on>
+          <span>$t:common.reset</span>
+        </button>
+      </div>
+      <div data-ref="member_filter_banner" data-if="{{!!query.user_uuid}}" class="sso:bg-blue-50 sso:dark:bg-blue-900/20 sso:border sso:border-blue-200 sso:dark:border-blue-800 sso:rounded-lg sso:p-3 sso:mb-4 sso:flex sso:items-center sso:gap-2">
+        <icon name="circle-info" class="sso:text-base sso:text-blue-600 sso:dark:text-blue-400"/>
+        <span class="sso:text-sm sso:text-blue-700 sso:dark:text-blue-300 sso:flex-1">$t:sirsoft-sso.admin.list_tools.member_filter_notice</span>
+        <button data-ref="member_filter_clear" type="button" class="sso-btn sso-btn-secondary sso-btn-sm">
+          <on type="click">
+            <!-- 회원 한정만 풀고 다른 조건은 남긴다 -->
+            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
+              <query user_uuid="" page=""/>
+            </navigate>
+          </on>
+          <span>$t:sirsoft-sso.admin.list_tools.member_filter_clear</span>
+        </button>
+      </div>
+      <div data-ref="list_toolbar" class="sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4">
+        <span data-ref="total_count" class="sso-text-label">
+          <blur-until-loaded sources="ssoAccounts"/>
+          $t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAccounts?.data?.pagination?.total ?? 0}}
+        </span>
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" class="sso:w-36 sso:text-sm" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="10">$t:sirsoft-sso.admin.list_tools.per_page|count=10</option>
+            <option value="20">$t:sirsoft-sso.admin.list_tools.per_page|count=20</option>
+            <option value="50">$t:sirsoft-sso.admin.list_tools.per_page|count=50</option>
+            <option value="100">$t:sirsoft-sso.admin.list_tools.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
+            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
+              <query per_page="{{$event.target.value}}" page=""/>
             </navigate>
           </on>
         </select>
-        <input data-ref="filter_q" type="search" class="sso-input sso:w-56" value="{{query.q || ''}}" placeholder="$t:sirsoft-sso.admin.accounts.filters.search" aria-label="$t:sirsoft-sso.admin.accounts.filters.search">
-          <on type="change">
-            <!-- 검색어 — 주소에 담아 목록을 다시 받고 첫 쪽으로 -->
-            <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true">
-              <query q="{{$event.target.value}}" :page="1"/>
-            </navigate>
-          </on>
-        </input>
       </div>
-      <div data-ref="unlink_last_method_alert" data-if="{{_local.unlinkLastMethod === true &amp;&amp; !!_local.unlinkTarget}}" role="alert" class="sso-alert-warning sso:mb-4 sso:flex-col sso:items-start sso:gap-2">
-        <span class="sso:text-sm sso:text-amber-800 sso:dark:text-amber-200">$t:sirsoft-sso.admin.accounts.last_method_warning|name={{_local.unlinkTarget?.user?.name ?? ''}}</span>
-        <div class="sso:flex sso:gap-2">
-          <button data-ref="unlink_last_method_confirm" type="button" class="sso-btn sso-btn-danger sso:text-xs">
-            <on type="click">
-              <!-- 마지막 수단이라는 경고를 확인하고 해제한다 -->
-              <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/accounts/{{_local.unlinkTarget?.id}}" method="DELETE" body="{{({ confirm_last_method: true })}}">
-                <success>
-                  <set-state target="local" :unlinkTarget="null" :unlinkLastMethod="false"/>
-                  <toast type="success" message="$t:sirsoft-sso.admin.accounts.unlinked"/>
-                  <refetch-data-source dataSourceId="ssoAccounts"/>
-                </success>
-                <fail>
-                  <toast type="error" message="{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"/>
-                </fail>
-              </api-call>
-            </on>
-            <span>$t:sirsoft-sso.admin.accounts.unlink_anyway</span>
-          </button>
-          <button type="button" class="sso-btn sso-btn-secondary sso:text-xs">
-            <on type="click">
-              <!-- 마지막 수단 경고를 닫고 해제하지 않는다 -->
-              <set-state target="local" :unlinkTarget="null" :unlinkLastMethod="false"/>
-            </on>
-            <span>$t:common.cancel</span>
-          </button>
-        </div>
-      </div>
-      <data-grid data-type="composite" data-ref="accounts_datagrid" data="{{ssoAccounts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAccounts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAccounts?.data?.pagination?.last_page ?? null}}" pageSize="20" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.accounts.empty">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/plugins/sirsoft-sso/accounts?page={page}" data-type="composite" data-ref="accounts_datagrid" data="{{raw:ssoAccounts?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{ssoAccounts?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{ssoAccounts?.data?.pagination?.last_page ?? null}}" pageSize="{{+(query.per_page || 20)}}" idField="id" :selectable="false" emptyMessage="$t:sirsoft-sso.admin.accounts.empty">
         <on type="change" event="onPageChange">
           <!-- 쪽 이동 — 다른 필터는 주소에 그대로 둔다 -->
-          <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true">
+          <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
             <query page="{{$args[0]}}"/>
           </navigate>
         </on>
         <column field="user" header="$t:sirsoft-sso.admin.accounts.col.user" :sortable="false">
           <cell>
-            <div class="sso:flex sso:flex-col">
-              <a href="/admin/users/{{row.user?.uuid}}" class="sso:text-sm sso:font-medium sso:text-blue-700 sso:dark:text-blue-300">{{row.user?.name ?? '-'}}</a>
-              <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" role="note" aria-label="{{$t('sirsoft-sso.admin.common.real_name_sub', { name: row.user?.real_name })}}" class="sso:text-xs sso-text-muted">{{row.user?.real_name}}</span>
-              <span class="sso:text-xs sso-text-muted sso:break-all sso-break-all">{{row.user?.email ?? ''}}</span>
+            <div>
+              <action-menu data-type="composite" data-if="{{!!row.user?.uuid}}" position="right">
+                <prop name="items">
+                  <item id="view_member" href="/admin/users/{{row.user.uuid}}" target="_blank" label="$t:sirsoft-sso.admin.list_tools.view_member" iconName="user"/>
+                  <item id="search_member" label="$t:sirsoft-sso.admin.list_tools.search_member" iconName="magnifying-glass"/>
+                </prop>
+                <on event="onItemClick">
+                  <!-- 이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다 -->
+                  <switch>
+                    <case when="search_member">
+                      <navigate path="/admin/plugins/sirsoft-sso/accounts" :mergeQuery="true" :replace="true" transition_overlay_target="accounts_datagrid__body">
+                        <query user_uuid="{{row.user.uuid}}" page=""/>
+                      </navigate>
+                    </case>
+                  </switch>
+                </on>
+                <span title="{{raw:[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}" class="sso:font-medium sso:whitespace-nowrap sso:text-gray-900 sso:dark:text-white sso:cursor-pointer sso:hover:underline">{{raw:row.user?.name ?? '-'}}</span>
+              </action-menu>
+              <!-- 실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
+              <span data-if="{{!!row.user?.real_name}}" data-testid="real-name-sub" class="sso:sr-only">{{raw:$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}</span>
+              <span data-if="{{!row.user?.uuid}}" class="sso-text-body">-</span>
             </div>
           </cell>
         </column>
         <column field="idp" header="$t:sirsoft-sso.admin.accounts.col.idp" :sortable="false" width="140px">
           <cell>
-            <span class="sso:text-sm sso:text-gray-800 sso:dark:text-gray-200">{{row.idp?.label ?? '-'}}</span>
+            <span class="sso:text-sm sso:text-gray-800 sso:dark:text-gray-200">{{raw:row.idp?.label ?? '-'}}</span>
           </cell>
         </column>
         <column field="subject_masked" header="$t:sirsoft-sso.admin.accounts.col.subject" :sortable="false" width="140px">
@@ -395,28 +474,64 @@
             <span class="sso:text-xs sso:text-gray-700 sso:dark:text-gray-300 sso:whitespace-nowrap">{{row.last_login_at | datetime | default('-')}}</span>
           </cell>
         </column>
-        <column field="id" header="" :sortable="false" width="100px">
-          <cell>
-            <!-- 표 셀 렌더 문맥에서는 레이아웃 계산값(computed)이 비어 있으므로 데이터소스 응답의 권한을 직접 읽는다 -->
-            <button data-ref="unlink_{{row.id}}" type="button" class="sso-btn sso-btn-secondary sso:text-xs" disabled="{{ssoAccounts?.data?.abilities?.can_unlink !== true}}" aria-label="$t:defer:sirsoft-sso.admin.accounts.unlink_named|name={{row.user?.name ?? ''}}">
-              <on type="click">
-                <!-- 연결 해제 — 마지막 로그인 수단이면 서버가 409 last_method 로 막고 화면이 경고를 띄운다 -->
-                <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/accounts/{{row.id}}" method="DELETE" confirm="$t:sirsoft-sso.admin.accounts.unlink_confirm">
-                  <success>
-                    <toast type="success" message="$t:sirsoft-sso.admin.accounts.unlinked"/>
-                    <refetch-data-source dataSourceId="ssoAccounts"/>
-                  </success>
-                  <fail>
-                    <set-state target="local" unlinkTarget="{{error.errors?.code === 'last_method' ? row : null}}" unlinkLastMethod="{{error.errors?.code === 'last_method'}}"/>
-                    <toast if="{{error.errors?.code !== 'last_method'}}" type="error" message="{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"/>
-                  </fail>
-                </api-call>
-              </on>
-              <span>$t:sirsoft-sso.admin.accounts.unlink</span>
-            </button>
-          </cell>
-        </column>
+        <prop name="rowActions">
+          <item id="view_member" href="/admin/users/{{row.user.uuid}}" target="_blank" label="$t:sirsoft-sso.admin.list_tools.view_member" iconName="user" disabledField="user.uuid"/>
+          <item id="unlink" label="$t:sirsoft-sso.admin.accounts.unlink" iconName="link-slash" variant="danger" disabled="{{ssoAccounts?.data?.abilities?.can_unlink !== true}}"/>
+        </prop>
+        <on type="action" event="onRowAction">
+          <!-- 행 메뉴 — 회원정보 보기는 새 창 링크라 갈래가 없다. 연결 해제는 확인 창을 연다 -->
+          <switch>
+            <case when="unlink">
+              <set-state target="global" ssoUnlinkRow="{{$args[1]}}" :ssoUnlinkLastMethod="false">
+                <success>
+                  <open-modal target="unlink_confirm_modal"/>
+                </success>
+              </set-state>
+            </case>
+          </switch>
+        </on>
       </data-grid>
     </div>
   </slot>
+  <modal>
+    <!-- 행 메뉴 「연결 해제」 확인 창. 마지막 로그인 수단이면 서버가 409 last_method 로 막고, 창을 닫지 않은 채 경고와 「그래도 해제」로 바꿔 한 번 더 확인받는다 -->
+    <modal data-type="composite" data-ref="unlink_confirm_modal" title="$t:sirsoft-sso.admin.accounts.unlink_named|name={{_global.ssoUnlinkRow?.user?.name ?? ''}}" size="sm">
+      <meta editor_label="$t:sirsoft-sso.admin.accounts.unlink"/>
+      <div class="sso:py-2">
+        <p data-if="{{_global.ssoUnlinkLastMethod !== true}}" class="sso:text-sm sso:text-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.admin.accounts.unlink_confirm</p>
+        <div data-ref="unlink_last_method_alert" data-if="{{_global.ssoUnlinkLastMethod === true}}" role="alert" class="sso-alert-warning">
+          <span class="sso:text-sm sso:text-amber-800 sso:dark:text-amber-200">$t:sirsoft-sso.admin.accounts.last_method_warning|name={{_global.ssoUnlinkRow?.user?.name ?? ''}}</span>
+        </div>
+      </div>
+      <footer>
+        <button type="button" class="sso-btn sso-btn-secondary" disabled="{{_global.isUnlinkingSso}}">
+          <on type="click">
+            <close-modal/>
+          </on>
+          <span>$t:common.cancel</span>
+        </button>
+        <button data-ref="unlink_confirm_button" type="button" class="sso-btn sso-btn-danger" disabled="{{_global.isUnlinkingSso}}">
+          <on type="click">
+            <!-- 처리 중에는 두 단추를 잠근다. 경고를 본 뒤의 두 번째 누름만 confirm_last_method 를 싣는다 -->
+            <sequence>
+              <set-state target="global" :isUnlinkingSso="true"/>
+              <api-call :auth_required="true" target="/api/plugins/sirsoft-sso/admin/accounts/{{_global.ssoUnlinkRow?.id}}" method="DELETE" body="{{({ confirm_last_method: _global.ssoUnlinkLastMethod === true })}}">
+                <success>
+                  <set-state target="global" :isUnlinkingSso="false" :ssoUnlinkLastMethod="false"/>
+                  <close-modal/>
+                  <toast type="success" message="$t:sirsoft-sso.admin.accounts.unlinked"/>
+                  <refetch-data-source dataSourceId="ssoAccounts"/>
+                </success>
+                <fail>
+                  <set-state target="global" :isUnlinkingSso="false" ssoUnlinkLastMethod="{{error.errors?.code === 'last_method'}}"/>
+                  <toast if="{{error.errors?.code !== 'last_method'}}" type="error" message="{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          <span>{{_global.ssoUnlinkLastMethod === true ? $t('sirsoft-sso.admin.accounts.unlink_anyway') : $t('sirsoft-sso.admin.accounts.unlink')}}</span>
+        </button>
+      </footer>
+    </modal>
+  </modal>
 </layout>

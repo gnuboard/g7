@@ -640,27 +640,71 @@ class GdprConsentServiceTest extends PluginTestCase
     }
 
     /**
-     * intent 미전달(기본값 false) 시 기존 동작 회귀 무영향 — 미동의는 revoked 로 기록.
+     * intent 미전달이어도 그 항목의 첫 결정이 미동의면 거부(rejected)다 — 동의한 적이 없으므로 철회가 아니다.
      *
      * @scenario entry=save_selection, subject=member, category=optional
      *
-     * @effects without_rejection_intent_false_is_revoked_not_rejected
+     * @effects first_choice_unselected_is_rejected
      *
      * @return void 반환값 없음
      */
-    public function test_without_rejection_intent_false_is_revoked_not_rejected(): void
+    public function test_first_decision_false_without_intent_is_rejected(): void
     {
         $user = User::factory()->create();
 
-        $this->service->updateConsent($user->id, null, 'cookie_analytics', false, 'mypage');
+        $this->service->updateConsent($user->id, null, 'cookie_analytics', false, 'banner');
 
         $consent = GdprUserConsent::where('user_id', $user->id)->first();
-        $this->assertFalse((bool) $consent->is_rejected, '거부 신호 없으면 is_rejected=false');
+        $this->assertTrue((bool) $consent->is_rejected, '첫 결정의 미동의는 거부');
+        $this->assertNotNull($consent->rejected_at);
 
         $this->assertDatabaseHas('gdpr_user_consent_histories', [
             'user_id' => $user->id,
-            'action' => 'revoked',
+            'action' => 'rejected',
         ]);
+    }
+
+    /**
+     * 비회원도 첫 결정의 미동의는 거부, 동의했던 항목을 나중에 끄면 철회다 — 같은 세션의 그 항목 이력으로 가른다(Q15).
+     *
+     * @scenario entry=save_selection, subject=guest, category=optional
+     *
+     * @effects first_choice_unselected_is_rejected, previously_granted_then_unselected_is_revoked
+     *
+     * @return void 반환값 없음
+     */
+    public function test_guest_first_false_is_rejected_and_false_after_grant_is_revoked(): void
+    {
+        $this->service->updateConsent(null, 'campaign-guest-q15-a', 'cookie_marketing', false, 'banner');
+        $this->service->updateConsent(null, 'campaign-guest-q15-b', 'cookie_analytics', true, 'banner');
+        $this->service->updateConsent(null, 'campaign-guest-q15-b', 'cookie_analytics', false, 'banner');
+
+        $actions = fn (string $session, string $key) => GdprUserConsentHistory::where('session_id', $session)
+            ->where('consent_key', $key)->orderBy('id')->pluck('action')
+            ->map(fn ($a) => $a instanceof \BackedEnum ? $a->value : (string) $a)->all();
+
+        $this->assertSame(['rejected'], $actions('campaign-guest-q15-a', 'cookie_marketing'));
+        $this->assertSame(['granted', 'revoked'], $actions('campaign-guest-q15-b', 'cookie_analytics'));
+    }
+
+    /**
+     * 거부 상태에서 같은 미동의를 다시 저장해도 상태·이력이 바뀌지 않는다 — 거부가 철회로 뒤집히지 않는다(Q15).
+     *
+     * @scenario entry=save_selection, subject=member, category=optional
+     *
+     * @effects rejected_then_unselected_again_is_noop
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rejected_then_false_again_is_noop(): void
+    {
+        $user = User::factory()->create();
+
+        $this->service->updateConsent($user->id, null, 'cookie_analytics', false, 'banner');
+        $this->service->updateConsent($user->id, null, 'cookie_analytics', false, 'banner');
+
+        $this->assertTrue((bool) GdprUserConsent::where('user_id', $user->id)->first()->is_rejected);
+        $this->assertSame(1, GdprUserConsentHistory::where('user_id', $user->id)->count());
     }
 
     /**

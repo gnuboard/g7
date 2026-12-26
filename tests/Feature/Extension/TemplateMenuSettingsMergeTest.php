@@ -98,9 +98,10 @@ class TemplateMenuSettingsMergeTest extends TestCase
      *
      * @param  string  $version  새 판 번호
      * @param  list<string>  $kinds  새 판 기본 메뉴
+     * @param  array<string, mixed>|null  $declaration  새 판 설정 선언 통째 (주면 `$kinds` 대신 쓴다)
      * @return void 반환값 없음
      */
-    private function stageBundledVersion(string $version, array $kinds = self::NEW): void
+    private function stageBundledVersion(string $version, array $kinds = self::NEW, ?array $declaration = null): void
     {
         $bundled = base_path("templates/_bundled/{$this->fixtureTemplate}");
         $this->fixturePaths[] = $bundled;
@@ -110,7 +111,7 @@ class TemplateMenuSettingsMergeTest extends TestCase
         $manifest = json_decode(File::get("{$bundled}/template.json"), true);
         $manifest['version'] = $version;
         File::put("{$bundled}/template.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-        File::put("{$bundled}/config/settings/defaults.json", json_encode($this->declaration($kinds), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        File::put("{$bundled}/config/settings/defaults.json", json_encode($declaration ?? $this->declaration($kinds), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
 
     /**
@@ -253,6 +254,294 @@ class TemplateMenuSettingsMergeTest extends TestCase
         $this->assertSame(['boards', 'shop', 'coupons', 'ext1', 'home'], array_column($menu, 'id'));
         $this->assertSame('new', $menu[3]['children'][0]['kind']);
         $this->assertSame(1, $result['settings_sync']['applied_count']);
+    }
+
+    /**
+     * 기본 사용자 템플릿의 실제 설정 선언에서 주어진 자동 항목을 뺀 판.
+     *
+     * 기획전 자동 항목이 생기기 전 판(1.5.0)은 `['exhibitions', 'time_sales']`, 타임세일 자동 항목이 생기기 전 판(1.5.1)은
+     * `['time_sales']` 를 뺀 모양이다. 아무것도 빼지 않으면 지금 판이다.
+     *
+     * @param  list<string>  $without  뺄 자동 항목 종류
+     * @return array<string, mixed> 선언
+     */
+    private function basicDeclaration(array $without = []): array
+    {
+        $declaration = json_decode(File::get(base_path('templates/_bundled/sirsoft-basic/config/settings/defaults.json')), true);
+
+        $declaration['defaults']['header']['menu'] = array_values(array_filter(
+            $declaration['defaults']['header']['menu'],
+            fn (array $item) => ! in_array($item['kind'], $without, true)
+        ));
+        foreach ($without as $kind) {
+            unset($declaration['schema']['header']['menu']['auto_items'][$kind]);
+        }
+
+        return $declaration;
+    }
+
+    /**
+     * 기본 사용자 템플릿 이전 판(기획전 없음)을 설치하고 운영자 메뉴를 저장해 둡니다.
+     *
+     * @param  list<array<string, mixed>>  $menu  운영자가 저장한 메뉴
+     * @return void 반환값 없음
+     */
+    private function installBasicWithoutExhibitions(array $menu): void
+    {
+        $this->installBasicDeclaration($menu, $this->basicDeclaration(['exhibitions', 'time_sales']));
+    }
+
+    /**
+     * 기본 사용자 템플릿의 주어진 선언 판을 설치하고 운영자 메뉴를 저장해 둡니다.
+     *
+     * @param  list<array<string, mixed>>  $menu  운영자가 저장한 메뉴
+     * @param  array<string, mixed>  $declaration  설치할 판의 설정 선언
+     * @return void 반환값 없음
+     */
+    private function installBasicDeclaration(array $menu, array $declaration): void
+    {
+        $this->makeFixtureTemplate(['home.json' => ['version' => '1.0.0', 'layout_name' => 'home', 'components' => []]]);
+        $this->writeFixtureTemplateManifest();
+        $this->fixturePaths[] = ExtensionStoragePath::template($this->fixtureTemplate);
+
+        $root = base_path("templates/{$this->fixtureTemplate}");
+        File::ensureDirectoryExists($root.'/config/settings');
+        File::put($root.'/config/settings/defaults.json', json_encode($declaration, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+
+        $service = app()->make(TemplateSettingsService::class);
+        $this->assertTrue($service->save($this->fixtureTemplate, ['header' => ['menu' => $menu]]));
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 헤더 메뉴를 저장해 둔 기존 사이트도 업데이트하면 「기획전」 이 쿠폰존 바로 뒤에 한 번 들어오고,
+     * 다른 항목(이름·순서·링크)은 그대로이며, 다시 업데이트해도 겹치지 않는다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_auto_item_enters_saved_menu_at_declared_place, operator_label_order_visibility_survive, rerun_changes_nothing
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_exhibitions_enter_saved_menu_right_after_coupons(): void
+    {
+        $this->installBasicWithoutExhibitions([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'shop', 'kind' => 'shop', 'label' => ['ko' => '장터']],
+            ['id' => 'coupons', 'kind' => 'coupons'],
+            ['id' => 'ext1', 'kind' => 'link', 'label' => ['ko' => '외부'], 'url' => 'https://example.com'],
+            ['id' => 'boards', 'kind' => 'boards'],
+        ]);
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration(['time_sales']));
+
+        $result = $this->runUpdate();
+
+        $this->assertTrue($result['success']);
+        $menu = $this->storedMenu();
+        $this->assertSame(['home', 'shop', 'coupons', 'exhibitions', 'ext1', 'boards'], array_column($menu, 'id'));
+        $this->assertSame('exhibitions', $menu[3]['kind']);
+        $this->assertTrue($menu[3]['is_active']);
+        $this->assertSame('all', $menu[3]['visibility']);
+        $this->assertSame(['ko' => '장터'], $menu[1]['label'], '운영자가 바꾼 이름은 그대로다');
+        $this->assertSame('https://example.com', $menu[4]['url']);
+        $this->assertSame(['header.menu[kind=exhibitions]'], array_column($result['settings_sync']['entries'][0]['applied'], 'path'));
+
+        // 다시 업데이트해도 겹치지 않는다 — 운영자가 지운 새글·인기글도 돌아오지 않는다
+        $this->stageBundledVersion('1.2.0', declaration: $this->basicDeclaration(['time_sales']));
+        $rerun = $this->runUpdate();
+
+        $this->assertSame(0, $rerun['settings_sync']['applied_count']);
+        $this->assertSame(['home', 'shop', 'coupons', 'exhibitions', 'ext1', 'boards'], array_column($this->storedMenu(), 'id'));
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 운영자가 쿠폰존을 지운 메뉴에는 기본 메뉴 순서의 가장 가까운 앞 항목(쇼핑) 뒤에 들어온다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_item_is_inserted_after_previous_neighbour, removed_item_never_returns
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_exhibitions_fall_back_to_nearest_previous_item_when_coupons_removed(): void
+    {
+        $this->installBasicWithoutExhibitions([
+            ['id' => 'boards', 'kind' => 'boards'],
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'shop', 'kind' => 'shop'],
+        ]);
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration(['time_sales']));
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(['boards', 'home', 'shop', 'exhibitions'], array_column($this->storedMenu(), 'id'));
+        $this->assertNotContains('coupons', array_column($this->storedMenu(), 'kind'), '지운 쿠폰존은 돌아오지 않는다');
+        $this->assertSame(1, $result['settings_sync']['applied_count']);
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 메뉴가 이미 30개(상한)면 넣지 않고 운영자 메뉴를 그대로 둔다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects item_limit_stops_insertion
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_exhibitions_respect_menu_item_limit(): void
+    {
+        $menu = [['id' => 'coupons', 'kind' => 'coupons']];
+        for ($i = 1; $i <= 29; $i++) {
+            $menu[] = ['id' => "l{$i}", 'kind' => 'link', 'label' => ['ko' => "링크 {$i}"], 'url' => "https://example.com/{$i}"];
+        }
+        $this->installBasicWithoutExhibitions($menu);
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration(['time_sales']));
+
+        $result = $this->runUpdate();
+
+        $stored = $this->storedMenu();
+        $this->assertCount(30, $stored);
+        $this->assertNotContains('exhibitions', array_column($stored, 'kind'));
+        $this->assertSame(0, $result['settings_sync']['applied_count']);
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 1.5.1(타임세일 자동 항목 없음)에서 메뉴를 저장해 둔 사이트가 업데이트하면 「타임세일」 이 기획전 바로 뒤에
+     * 한 번 들어오고, 운영자 항목은 그대로이며, 다시 업데이트해도 겹치지 않는다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_auto_item_enters_saved_menu_at_declared_place, operator_label_order_visibility_survive, rerun_changes_nothing
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_time_sales_enter_saved_menu_right_after_exhibitions(): void
+    {
+        $this->installBasicDeclaration([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'shop', 'kind' => 'shop', 'label' => ['ko' => '장터']],
+            ['id' => 'coupons', 'kind' => 'coupons'],
+            ['id' => 'exhibitions', 'kind' => 'exhibitions'],
+            ['id' => 'ext1', 'kind' => 'link', 'label' => ['ko' => '외부'], 'url' => 'https://example.com'],
+            ['id' => 'boards', 'kind' => 'boards'],
+        ], $this->basicDeclaration(['time_sales']));
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration());
+
+        $result = $this->runUpdate();
+
+        $this->assertTrue($result['success']);
+        $menu = $this->storedMenu();
+        $this->assertSame(['home', 'shop', 'coupons', 'exhibitions', 'time_sales', 'ext1', 'boards'], array_column($menu, 'id'));
+        $this->assertSame('time_sales', $menu[4]['kind']);
+        $this->assertTrue($menu[4]['is_active']);
+        $this->assertSame('all', $menu[4]['visibility']);
+        $this->assertSame(['ko' => '장터'], $menu[1]['label'], '운영자가 바꾼 이름은 그대로다');
+        $this->assertSame(['header.menu[kind=time_sales]'], array_column($result['settings_sync']['entries'][0]['applied'], 'path'));
+
+        $this->stageBundledVersion('1.2.0', declaration: $this->basicDeclaration());
+        $rerun = $this->runUpdate();
+
+        $this->assertSame(0, $rerun['settings_sync']['applied_count']);
+        $this->assertSame(['home', 'shop', 'coupons', 'exhibitions', 'time_sales', 'ext1', 'boards'], array_column($this->storedMenu(), 'id'));
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 1.5.0(기획전·타임세일 모두 없음)에서 바로 올라와도 둘 다 쿠폰존 뒤에 기본 순서(기획전 → 타임세일)로 들어온다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_item_is_inserted_after_previous_neighbour, removed_item_never_returns
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_time_sales_order_and_fallback_neighbour(): void
+    {
+        $this->installBasicWithoutExhibitions([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'coupons', 'kind' => 'coupons'],
+            ['id' => 'boards', 'kind' => 'boards'],
+        ]);
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration());
+
+        $this->runUpdate();
+
+        $this->assertSame(['home', 'coupons', 'exhibitions', 'time_sales', 'boards'], array_column($this->storedMenu(), 'id'));
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 운영자가 기획전을 지워 둔 1.5.1 메뉴에는 타임세일이 쿠폰존 뒤에 들어오고 기획전은 돌아오지 않는다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_item_is_inserted_after_previous_neighbour, removed_item_never_returns
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_time_sales_fall_back_to_coupons_when_exhibitions_removed(): void
+    {
+        $this->installBasicDeclaration([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'coupons', 'kind' => 'coupons'],
+            ['id' => 'boards', 'kind' => 'boards'],
+        ], $this->basicDeclaration(['time_sales']));
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration());
+
+        $result = $this->runUpdate();
+
+        $this->assertSame(['home', 'coupons', 'time_sales', 'boards'], array_column($this->storedMenu(), 'id'));
+        $this->assertNotContains('exhibitions', array_column($this->storedMenu(), 'kind'), '지운 기획전은 돌아오지 않는다');
+        $this->assertSame(1, $result['settings_sync']['applied_count']);
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 타임세일이 들어온 뒤 운영자가 지우면 다음 업데이트에도 되살아나지 않고, 운영자가 이미 다른 자리(하위 메뉴)에
+     * 둔 타임세일은 다시 넣지 않는다(같은 자동 항목은 하나).
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects removed_item_never_returns
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_time_sales_removed_or_already_placed_is_not_inserted(): void
+    {
+        // 지운 경우 — 기준 판(지금 판)에 타임세일이 있고 운영자 메뉴에 없다
+        $this->installBasicDeclaration([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'exhibitions', 'kind' => 'exhibitions'],
+        ], $this->basicDeclaration());
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration());
+
+        $this->runUpdate();
+
+        $this->assertNotContains('time_sales', array_column($this->storedMenu(), 'kind'), '지운 타임세일은 돌아오지 않는다');
+    }
+
+    /**
+     * 기본 사용자 템플릿 — 운영자가 타임세일을 이미 다른 id 로 하위 메뉴에 넣어 두었으면 업데이트가 또 넣지 않는다.
+     *
+     * @scenario source=template, path=update_backup_base
+     *
+     * @effects new_auto_item_enters_saved_menu_at_declared_place, merge_is_idempotent
+     *
+     * @return void 반환값 없음
+     */
+    public function test_basic_template_time_sales_already_placed_by_operator_is_not_inserted_again(): void
+    {
+        $this->installBasicDeclaration([
+            ['id' => 'home', 'kind' => 'home'],
+            ['id' => 'exhibitions', 'kind' => 'exhibitions'],
+            ['id' => 'more', 'kind' => 'link', 'label' => ['ko' => '더보기'], 'url' => '', 'children' => [
+                ['id' => 'my-ts', 'kind' => 'time_sales'],
+            ]],
+        ], $this->basicDeclaration(['time_sales']));
+        $this->stageBundledVersion('1.1.0', declaration: $this->basicDeclaration());
+
+        $result = $this->runUpdate();
+
+        $menu = $this->storedMenu();
+        $this->assertSame(['home', 'exhibitions', 'more'], array_column($menu, 'id'));
+        $this->assertSame('my-ts', $menu[2]['children'][0]['id']);
+        $this->assertSame(0, $result['settings_sync']['applied_count']);
     }
 
     /**

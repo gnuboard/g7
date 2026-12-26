@@ -9,6 +9,7 @@ use App\Extension\Integrity\PackageSignatureFormat;
 use App\Extension\Integrity\PackageSignatureVerifier;
 use App\Extension\Integrity\PackageVerification;
 use App\Extension\Integrity\PackageVerificationStatus;
+use App\Extension\Integrity\SignatureBackend;
 use App\Extension\Integrity\TrustKeyStatus;
 use App\Extension\Integrity\UnsignedPackagePolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -209,13 +210,13 @@ class PackageSignatureVerifierTest extends TestCase
         $verifier = new class(app(ExtensionTrustKeyRepositoryInterface::class)) extends PackageSignatureVerifier
         {
             /**
-             * sodium 이 없는 서버처럼 답합니다.
+             * sodium 확장도 순수 PHP 확인도 없는 서버처럼 답합니다.
              *
-             * @return bool 늘 false
+             * @return SignatureBackend 늘 None
              */
-            public function sodiumAvailable(): bool
+            public function backend(): SignatureBackend
             {
-                return false;
+                return SignatureBackend::None;
             }
         };
 
@@ -231,6 +232,116 @@ class PackageSignatureVerifierTest extends TestCase
             $this->assertTrue($e->canContinue);
         }
         $this->assertSame($result, app(UnsignedPackagePolicy::class)->decide($result, true));
+    }
+
+    /**
+     * 확인 방식 둘(sodium 확장·순수 PHP)이 같은 서명 집합으로 같은 판정을 낸다 — 정상 통과, 변조 서명·변조 ZIP 거부 (7.2.3).
+     * 확인을 설정으로 끄면(none) 사유가 `verification_disabled` 다.
+     *
+     * @scenario case=signature_backend_resolve
+     *
+     * @effects signature_backend_falls_back_to_pure_php_for_verification
+     *
+     * @return void 반환값 없음
+     */
+    public function test_native_and_compat_backends_agree_and_none_reason(): void
+    {
+        $key = $this->fixtureKey('glitter');
+        $this->trustVendorKey($key, ['glitter']);
+        $zip = $this->makePackageZip('module', 'glitter-board', '1.2.0');
+        $sig = File::get($this->signPackage($zip, $key, 'module', 'glitter-board', '1.2.0'));
+        $expect = new PackageExpectation('module', 'glitter-board', '1.2.0');
+        $doc = json_decode($sig, true);
+        $raw = base64_decode($doc['signature']);
+        $raw[0] = chr(ord($raw[0]) ^ 0x01);
+        $doc['signature'] = base64_encode($raw);
+        $tamperedSig = json_encode($doc);
+        $tamperedZip = $this->packageFixtureDir().DIRECTORY_SEPARATOR.'tampered.zip';
+        $bytes = File::get($zip);
+        $bytes[10] = chr(ord($bytes[10]) ^ 0xFF);
+        File::put($tamperedZip, $bytes);
+
+        $backends = SignatureBackend::nativeAvailable() ? ['native', 'compat'] : ['compat'];
+        $results = [];
+        try {
+            foreach ($backends as $backend) {
+                config(['app.update.signature_backend' => $backend]);
+                // 순수 PHP 반복은 확장으로 위임하지 못하게 막는다 — sodium 이 있는 시험 서버에서도 확장 없는 서버와 같은 계산을 한다
+                \ParagonIE_Sodium_Compat::$disableFallbackForUnitTests = $backend === 'compat';
+                $verified = $this->verifier()->verify($zip, $sig, $expect);
+                $this->assertSame(PackageVerificationStatus::Verified, $verified->status, $backend);
+                $this->assertSame($backend, $verified->backend, $backend.' — 결과가 확인 방식을 싣는다');
+                $results[$backend] = [
+                    $verified->status,
+                    $this->verifier()->verify($zip, $tamperedSig, $expect)->reason,
+                    $this->verifier()->verify($tamperedZip, $sig, $expect)->reason,
+                ];
+                $this->assertSame(PackageVerificationStatus::Verified, $this->verifier()->inspectDocument($sig, $expect)->status, $backend.' inspectDocument');
+            }
+        } finally {
+            \ParagonIE_Sodium_Compat::$disableFallbackForUnitTests = false;
+        }
+        $this->assertSame(['signature_mismatch', 'digest_mismatch'], array_slice($results['compat'], 1));
+        if (isset($results['native'])) {
+            $this->assertSame($results['native'], $results['compat'], '두 확인 방식의 판정이 같다');
+        }
+
+        config(['app.update.signature_backend' => 'none']);
+        $this->assertReason('verification_disabled', PackageVerificationStatus::Unverifiable, $this->verifier()->verify($zip, $sig, $expect));
+        $this->assertReason('verification_disabled', PackageVerificationStatus::Unverifiable, $this->verifier()->inspectDocument($sig, $expect));
+    }
+
+    /**
+     * `inspectDocument()` 는 ZIP 없이 문서 단계(형식 → 기대 패키지 대조 → 키 신뢰 → 확인 방식)를 판정하고, 각 단계의 결과가
+     * `verify()` 의 같은 단계와 같다 — 착수 전 판정과 내려받은 뒤 판정이 갈라지지 않는다(계획 §B·§5).
+     *
+     * @scenario case=signature_backend_resolve
+     *
+     * @effects signature_backend_falls_back_to_pure_php_for_verification
+     *
+     * @return void 반환값 없음
+     */
+    public function test_inspect_document_stages_match_verify(): void
+    {
+        $key = $this->fixtureKey('glitter');
+        $this->trustVendorKey($key, ['glitter']);
+        $zip = $this->makePackageZip('module', 'glitter-board', '1.2.0');
+        $sig = File::get($this->signPackage($zip, $key, 'module', 'glitter-board', '1.2.0'));
+        $other = $this->makeTestKey('stranger');
+        $untrustedSig = File::get($this->signPackage($zip, $other, 'module', 'glitter-board', '1.2.0'));
+        $expect = new PackageExpectation('module', 'glitter-board', '1.2.0');
+
+        // 단계 1 형식 · 단계 2 기대 패키지 · 단계 3 키 신뢰
+        $cases = [
+            'format' => ['{not json', $expect, PackageVerificationStatus::Invalid, 'format_unknown'],
+            'expectation' => [$sig, new PackageExpectation('module', 'glitter-board', '9.9.9'), PackageVerificationStatus::Invalid, 'version_mismatch'],
+            'trust' => [$untrustedSig, $expect, PackageVerificationStatus::Untrusted, null],
+        ];
+        foreach ($cases as $stage => [$document, $expectation, $status, $reason]) {
+            $inspected = $this->verifier()->inspectDocument($document, $expectation);
+            $this->assertSame($status, $inspected->status, $stage);
+            if ($reason !== null) {
+                $this->assertSame($reason, $inspected->reason, $stage);
+            }
+            $verified = $this->verifier()->verify($zip, $document, $expectation);
+            $this->assertSame([$verified->status, $verified->reason], [$inspected->status, $inspected->reason], $stage.' — verify 와 같은 판정');
+        }
+
+        // 단계 4 확인 방식 — 확인할 수 없는 서버는 sodium_missing
+        $none = new class(app(ExtensionTrustKeyRepositoryInterface::class)) extends PackageSignatureVerifier
+        {
+            /**
+             * sodium 확장도 순수 PHP 확인도 없는 서버처럼 답합니다.
+             *
+             * @return SignatureBackend 늘 None
+             */
+            public function backend(): SignatureBackend
+            {
+                return SignatureBackend::None;
+            }
+        };
+        $this->assertReason('sodium_missing', PackageVerificationStatus::Unverifiable, $none->inspectDocument($sig, $expect));
+        $this->assertSame(PackageVerificationStatus::Verified, $this->verifier()->inspectDocument($sig, $expect)->status);
     }
 
     /**

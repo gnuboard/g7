@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories\Contracts;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -172,18 +173,6 @@ interface OrderRepositoryInterface
     public function bulkUpdateStatus(array $ids, string $status): int;
 
     /**
-     * 주문 일괄 배송 정보 업데이트
-     *
-     * @param  array  $ids  주문 ID 배열
-     * @param  int|null  $courierId  택배사 ID
-     * @param  string|null  $trackingNumber  운송장 번호
-     * @return int 변경된 개수
-     *
-     * @deprecated 1.4.2 — OrderService::bulkUpdate()(송장 값이 있으면 order.before/after_bulk_shipping_update 발행)를 쓴다. 1.5.0 에서 제거
-     */
-    public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int;
-
-    /**
      * 주문의 옵션 상태 일괄 변경
      *
      * 쓰기만 한다 — 전이 훅(`order_option.after_sync_status`)은 호출한 Service 가 발행한다.
@@ -206,19 +195,6 @@ interface OrderRepositoryInterface
      * @return array<int, array{order_option_id: int, order_id: int, previous: string, new: string}> 상품별 전이 내역
      */
     public function collectOptionStatusSyncChanges(array $ids, string $status): array;
-
-    /**
-     * 주문에 딸린 클레임 신청 상품 행(교환·반품·취소·환불)을 모두 삭제합니다.
-     *
-     * 주문 삭제 경로 전용이다. 신청서 헤더를 지우기 **전에** 부른다 — 상품 행을 명시적으로 지운다(DB CASCADE
-     * 비의존). 헤더 외래키의 연쇄 삭제는 안전망일 뿐이다(외래키가 꺼진 환경에서는 헤더 없는 상품 행이 남는다).
-     *
-     * @param  int  $orderId  주문 ID
-     * @return int 삭제된 행 수
-     *
-     * @deprecated 1.4.2 — 각 상품 행 저장소의 deleteByClaimsOfOrder() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function deleteClaimItemRows(int $orderId): int;
 
     /**
      * 주문 통계 조회
@@ -451,4 +427,30 @@ interface OrderRepositoryInterface
      * @return int 바뀐 행 수
      */
     public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 상품 쿠폰 적용 점검에 쓸 주문을 묶음으로 읽어 넘깁니다. (조회 전용)
+     *
+     * 쿠폰 적용 기록이 있는 주문만 ID 순으로 읽는다. 주문 상품과 지금의 상품 분류(지운 상품 포함)를 함께 읽는다.
+     *
+     * @param  CarbonInterface|null  $from  주문일 시작 (없으면 처음부터)
+     * @param  CarbonInterface|null  $to  주문일 끝 (없으면 끝까지)
+     * @param  int  $size  한 묶음의 주문 수
+     * @param  callable(Collection<int, Order>): void  $callback  묶음을 받을 함수
+     * @return void 반환값 없음
+     */
+    public function chunkForCouponAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void;
+
+    /**
+     * 주문 금액 점검에 쓸 주문을 묶음으로 읽어 넘깁니다. (조회 전용)
+     *
+     * 주문자 정보는 읽지 않는다. 주문 상품·환불신청서·교환신청서를 함께 읽는다.
+     *
+     * @param  CarbonInterface|null  $from  주문일 시작 (없으면 처음부터)
+     * @param  CarbonInterface|null  $to  주문일 끝 (없으면 끝까지)
+     * @param  int  $size  한 묶음의 주문 수
+     * @param  callable(Collection<int, Order>): void  $callback  묶음을 받을 함수
+     * @return void 반환값 없음
+     */
+    public function chunkForAmountAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void;
 }

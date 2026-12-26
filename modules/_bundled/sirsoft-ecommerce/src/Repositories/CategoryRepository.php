@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CategoryRepositoryInterface;
 
@@ -242,8 +243,8 @@ class CategoryRepository implements CategoryRepositoryInterface
      */
     public function findPublicBySlug(string $slug): ?Category
     {
-        // 상품 수는 공개 상품 목록과 같은 기준(전시 상품)으로 센다 — 숨긴 상품이 메뉴 숫자에 남지 않게(자신·자식 모두)
-        $visibleProducts = ['products' => fn ($products) => $products->visible()];
+        // 상품 수는 공개 상품 목록과 같은 기준(전시 중이고 판매중지가 아님)으로 센다 — 숨김·판매중지 상품이 메뉴 숫자에 남지 않게(자신·자식 모두)
+        $visibleProducts = ['products' => fn ($products) => $products->listable()];
 
         return $this->model->newQuery()
             ->with([
@@ -307,5 +308,21 @@ class CategoryRepository implements CategoryRepositoryInterface
         $query->orderBy('depth')->orderBy('sort_order')->orderBy('id');
 
         return $query->get();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function detachManagers(int $categoryId): int
+    {
+        return DB::table($this->model->managers()->getTable())->where('category_id', $categoryId)->delete();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function removeManagerFromAll(int $userId): int
+    {
+        return DB::table($this->model->managers()->getTable())->where('user_id', $userId)->delete();
     }
 }

@@ -36,11 +36,11 @@
             "id": "realtime_pages",
             "type": "basic",
             "name": "Span",
-            "if": "{{(analytics_realtime?.data?.visitors ?? []).length > 0}}",
+            "if": "{{(analytics_realtime?.data?.visitors ?? []).some(v => !!v.page)}}",
             "props": {
                 "className": "text-label-subtle truncate"
             },
-            "text": "{{Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => (v.page ? { ...acc, [v.page]: (acc[v.page] || 0) + 1 } : acc), {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([page, n]) => page + ' (' + n + ')').join(' · ')}}"
+            "text": "{{raw:Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => (v.page ? { ...acc, [v.page]: (acc[v.page] || 0) + 1 } : acc), {})).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([page, n]) => page + ' (' + n + ')').join(' · ')}}"
         },
         {
             "type": "basic",

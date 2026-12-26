@@ -8,6 +8,7 @@ use App\Contracts\Repositories\ConfigRepositoryInterface;
 use App\Enums\ActivityLogType;
 use App\Services\SettingsService;
 use App\Support\IpAccessMatcher;
+use App\Support\PhpBinaryResolver;
 use App\Support\TrustedProxyDiagnostic;
 use Illuminate\Console\Command;
 
@@ -161,7 +162,7 @@ class SecurityIpRestrictionCommand extends Command
             ? (string) TrustedProxyDiagnostic::configuredProxies()
             : '<comment>'.__('common.console.security_ip_restriction.trusted_proxy_unset').'</comment>']));
         $this->line('  '.__('common.console.security_ip_restriction.config_file_row', ['path' => 'storage/app/settings/security.json']));
-        $this->line('  '.__('common.console.security_ip_restriction.emergency_row', ['command' => 'php artisan security:ip-restriction --disable']));
+        $this->line('  '.__('common.console.security_ip_restriction.emergency_row', ['command' => PhpBinaryResolver::artisanCommand('security:ip-restriction --disable')]));
         $this->line('');
     }
 

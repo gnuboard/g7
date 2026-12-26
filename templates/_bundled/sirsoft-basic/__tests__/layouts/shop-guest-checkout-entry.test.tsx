@@ -137,8 +137,8 @@ describe('로그인 화면 - 비회원 주문하기 버튼', () => {
     // if 식 전체가 {{}} 로 감싸져야 ConditionEvaluator 가 식으로 평가
     expect(guestBlock.if.startsWith('{{')).toBe(true);
     expect(guestBlock.if.endsWith('}}')).toBe(true);
-    // 1.3.0: 쇼핑몰 모듈이 꺼진 사이트에서는 숨긴다
-    expect(guestBlock.if).toBe("{{query.redirect && query.redirect.includes('checkout') && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true)}}");
+    // 1.3.0: 쇼핑몰 모듈이 꺼진 사이트에서는 숨긴다. 1.5.1: 운영자가 비회원 장바구니나 구매를 끈 상점에서도 숨긴다
+    expect(guestBlock.if).toBe("{{query.redirect && query.redirect.includes('checkout') && (_global.activeModules?.includes('sirsoft-ecommerce') ?? true) && _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_cart_enabled !== false && _global.modules?.['sirsoft-ecommerce']?.order_settings?.guest_checkout_enabled !== false}}");
   });
 
   // @scenario actor=guest

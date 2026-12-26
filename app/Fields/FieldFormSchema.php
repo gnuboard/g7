@@ -3,6 +3,7 @@
 namespace App\Fields;
 
 use App\Fields\Contracts\FieldTypeInterface;
+use App\Fields\Types\DateType;
 use App\Fields\Types\FileType;
 use App\Models\FieldDefinition;
 use Illuminate\Support\Collection;
@@ -76,6 +77,9 @@ class FieldFormSchema
         $attribute = $this->registry->attributeFor($definition);
         $deferred = $context->surface === FieldContext::SURFACE_SIGNUP && ! $type->supports(FieldTypeInterface::FEATURE_SIGNUP);
         $constraints = $definition->constraints ?? [];
+        if ($type instanceof DateType) {
+            $constraints = $type->publicConstraints($constraints);
+        }
         $ui = $definition->ui ?? [];
 
         return [
@@ -99,11 +103,14 @@ class FieldFormSchema
             'deferred' => $deferred,
             'options' => $this->options($definition),
             'constraints' => (object) $this->publicConstraints($constraints),
-            'default' => $this->defaultValue($definition),
+            'default' => $this->defaultValue($definition, $context),
             'ui' => (object) ($definition->ui ?? []),
             'parts' => $this->parts($definition, $type, $attribute),
             // 보기용 글자 — 값이 없으면 null. 「아니오」(false)는 필수 판정에서는 빈 값이지만 저장된 답이므로 글자로 보인다.
             'display_value' => $value !== false && $this->values->isEmpty($definition, $value) ? null : $this->values->display($definition, $value),
+            // 보기용 글자 앞 국기 — 국가 항목이면 두 글자 국가 코드, 확장이 선택지에 그림을 실었으면 고른 선택지의 그림 클래스. 없으면 null
+            'display_country' => ($constraints['widget'] ?? null) === 'country' && is_string($value) && preg_match('/^[A-Za-z]{2}$/', $value) === 1 ? strtoupper($value) : null,
+            'display_icon_class' => $this->displayIconClass($definition, $value),
             // 파일·이미지 항목 — 지금 올라가 있는 파일과 올릴 때의 제한(확장자, 개수, 크기). 그 밖의 유형은 null
             'files' => $type instanceof FileType ? (is_array($value) ? array_values($value) : []) : null,
             'file_rules' => $type instanceof FileType ? [
@@ -155,7 +162,7 @@ class FieldFormSchema
      * 선택지를 요청 로케일의 글자로 풉니다.
      *
      * @param  FieldDefinition  $definition  항목 정의
-     * @return array<int, array{value: string, label: string}> 선택지
+     * @return array<int, array{value: string, label: string, iconClass?: string}> 선택지
      */
     protected function options(FieldDefinition $definition): array
     {
@@ -165,13 +172,49 @@ class FieldFormSchema
                 continue;
             }
             $value = (string) $option['value'];
+            $iconClass = $this->iconClass($option);
             $options[] = [
                 'value' => $value,
                 'label' => FieldDefinition::localizeValue($option['label'] ?? null) ?? $value,
+                ...($iconClass !== null ? ['iconClass' => $iconClass] : []),
             ];
         }
 
         return $options;
+    }
+
+    /**
+     * 선택지에 실린 그림 클래스를 꺼냅니다 (확장이 `core.field.filter_definitions` 에서 채운다).
+     *
+     * @param  array<string, mixed>  $option  선택지
+     * @return string|null 클래스 이름으로 쓸 수 있는 글자면 그 값, 아니면 null
+     */
+    protected function iconClass(array $option): ?string
+    {
+        $iconClass = $option['iconClass'] ?? null;
+
+        return is_string($iconClass) && preg_match('/^[A-Za-z0-9_\- ]+$/', $iconClass) === 1 ? $iconClass : null;
+    }
+
+    /**
+     * 지금 값으로 고른 선택지의 그림 클래스를 찾습니다.
+     *
+     * @param  FieldDefinition  $definition  항목 정의
+     * @param  mixed  $value  현재 값
+     * @return string|null 그림 클래스 (없으면 null)
+     */
+    protected function displayIconClass(FieldDefinition $definition, mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        foreach ($definition->options ?? [] as $option) {
+            if (is_array($option) && (string) ($option['value'] ?? '') === $value) {
+                return $this->iconClass($option);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -199,15 +242,19 @@ class FieldFormSchema
      * 화면은 이 값을 보여 주기만 하고 회원이 바꾸기 전에는 보내지 않는다(언어 칸은 지금 보는 언어가 골라져 보인다).
      *
      * @param  FieldDefinition  $definition  항목 정의
+     * @param  FieldContext  $context  화면 문맥
      * @return mixed 기본값 (없으면 null)
      */
-    protected function defaultValue(FieldDefinition $definition): mixed
+    protected function defaultValue(FieldDefinition $definition, FieldContext $context): mixed
     {
         if ($definition->constraint('options_source') === 'supported_locales') {
             return app()->getLocale();
         }
 
-        return $definition->constraint('default');
+        // 저장된 값을 고치는 화면에는 처음 값을 주지 않는다 — 답하지 않은 항목이 켜진 것처럼 보인다(코어 항목의 선언값은 그대로).
+        $editsStored = in_array($context->surface, [FieldContext::SURFACE_SELF_UPDATE, FieldContext::SURFACE_ADMIN_UPDATE], true);
+
+        return $editsStored && $definition->isCustom() ? null : $definition->constraint('default');
     }
 
     /**

@@ -3,18 +3,24 @@
      금액 계산은 전부 `sirsoft-basic.*` 전용 핸들러가 맡는다 — 옵션 추가금·수량·통화가 얽혀 있어 표현식으로
      풀면 같은 계산이 여러 자리에 흩어지기 때문이다.
      옵션 선택 영역은 조각 `_purchase_options` 로, 담기·바로구매 동작은 상세 화면의 이름 붙은 액션
-     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다. -->
+     (`purchaseAddToCart`·`purchaseBuyNow`)으로 떼어 좁은 화면의 하단 구매바·바텀시트와 같이 쓴다.
+     판매 중이고 전화 문의가 아닌 상품만 그린다 — 전화 문의 상품은 상세 화면이 이 자리에 안내 상자를 둔다.
+     등급 전용으로 지금 보는 사람이 살 수 없는 상품은 옵션·담기·바로구매를 그리지 않고 잠긴 안내 카드만 둔다
+     (가격 블록의 안내 상자가 이유와 「등급 혜택 보기」를 보인다. 서버도 담기·주문을 grade_restricted 로 막는다). -->
 <partial description="옵션 선택, 선택상품 목록, 구매 버튼 카드">
-  <div data-if="{{product.data?.sales_status === 'on_sale'}}" class="card-plain p-5">
+  <div data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; !_computed.isPhoneInquiry}}">
+  <div data-if="{{!_computed.gradeLocked}}" class="card-plain p-5">
     <!-- === 배송 불가 사전 경고 (B8 — 선택 배송국가로 배송 불가) === -->
     <div data-if="{{product.data?.is_shippable_to_selected_country === false}}" class="flex items-start gap-2 px-3 py-2.5 mb-4 rounded-lg border bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800">
-      <icon name="triangle-exclamation" size="sm" class="text-red-500 dark:text-red-400 mt-0.5 shrink-0"/>
+      <icon name="triangle-exclamation" class="text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"/>
       <span class="text-sm font-medium text-red-700 dark:text-red-300">$t:shop.shippability.not_shippable</span>
     </div>
     <!-- 옵션 선택·수량·선택한 상품 — 좁은 화면의 바텀시트와 같이 쓰는 조각(같은 화면 상태를 읽고 쓴다) -->
     <include src="partials/shop/detail/_purchase_options.g7.html"/>
     <!-- === 총 금액 + 구매 버튼 섹션 (판매중일 때만) === -->
     <div data-if="{{product.data?.sales_status === 'on_sale'}}" class="border-t border-gray-200 dark:border-gray-700 pt-4">
+      <!-- 판매가 할인 상품 — 아래 합계는 옵션 판매가 기준이고, 판매가 할인은 장바구니·주문서 계산에서 줄마다 반영된다(옵션별 견적이 응답에 없다) -->
+      <p data-if="{{_computed.saleActive}}" data-testid="purchase-sale-note" class="mb-2 text-xs text-red-700 dark:text-red-300">$t:shop.sale.total_before_sale_note</p>
       <!-- 총 금액 (옵션 선택형 상품 - 2개 이상) -->
       <div data-if="{{product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1}}" class="flex justify-between items-center mb-4">
         <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.total_amount ({{(_local.selectedOptionItems ?? []).reduce((sum, item) => sum + item.quantity, 0)}}$t:shop.count_unit)</span>
@@ -23,20 +29,20 @@
       <!-- 총 금액 (옵션 없거나 기본 옵션 1개뿐인 상품) -->
       <div data-if="{{!product.data?.has_options || (product.data?.options?.length ?? 0) <= 1}}" class="flex justify-between items-center mb-4">
         <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.product.total_amount ({{_local.noOptionQuantity ?? 1}}$t:shop.product.count_unit)</span>
-        <span data-testid="purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}</span>
+        <span data-testid="purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''}}</span>
       </div>
       <!-- === 구매할 수 있는 옵션이 없는 상품 안내 — 판매 중인 옵션이 하나도 없으면(옵션 행 없음·전부 판매 중지)
            아래 두 버튼이 잠기므로 그 이유를 먼저 보여 준다. 서버도 같은 상품의 담기·바로 구매를 422 로 거절한다 === -->
       <div data-if="{{(Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0)}}" data-testid="no-purchasable-option" class="flex items-start gap-2 px-3 py-2.5 mb-3 rounded-lg border bg-gray-50 border-gray-200 dark:bg-gray-700/50 dark:border-gray-600">
-        <icon name="info-circle" size="sm" class="text-muted mt-0.5 shrink-0"/>
+        <icon name="info-circle" class="text-sm text-muted shrink-0 mt-[3px]"/>
         <span class="text-sm text-gray-700 dark:text-gray-300">$t:shop.product.no_purchasable_option</span>
       </div>
       <!-- === 바로구매 + 장바구니 버튼 (PC 2단, 모바일 1단) === -->
       <div class="grid gap-2">
         <responsive on="768-" class-merge="grid-cols-2"/>
-        <p data-if="{{product.data?.abilities?.can_order === false}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
+        <p data-if="{{product.data?.abilities?.can_order === false &amp;&amp; !_computed.guestCheckoutBlocked}}" class="text-xs text-amber-700 dark:text-amber-400 mb-2">$t:shop.order_permission_denied</p>
         <!-- 바로구매 버튼 — 판매 중인 옵션이 하나도 없는 상품은 잠근다(서버가 422 로 거절하는 상품). 옵션이 둘 이상인 상품은 선택한 옵션 라인 수량의 **합계**로 구매 한도를 판정한다. 라인별 max 만으로는 여러 라인을 합쳐 한도를 넘길 수 있다. 옵션이 없거나 하나뿐인 상품은 옵션 칸 대신 수량 선택기가 서고(위 분기와 같은 기준) 그 min/max 가 이미 막으므로 조건을 걸지 않는다 — option_groups 로 가르면 옵션 하나짜리 상품이 합계 0 으로 영영 잠긴다. -->
-        <button type="button" data-testid="buy-now" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || product.data?.abilities?.can_order !== true}}">
+        <button type="button" data-testid="buy-now" class="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true &amp;&amp; !_computed.guestCheckoutBlocked)}}">
           <on type="click">
             <action-ref name="purchaseBuyNow"/>
           </on>
@@ -47,7 +53,7 @@
           </div>
         </button>
         <!-- 장바구니 버튼 — 구매할 수 있는 옵션이 없는 상품 잠금과 구매 한도 판정은 바로구매 버튼과 동일. 옵션 상품만 합계로 본다. -->
-        <button type="button" data-testid="add-to-cart" class="w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}">
+        <button type="button" data-testid="add-to-cart" class="w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled="{{_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}">
           <on type="click">
             <action-ref name="purchaseAddToCart"/>
           </on>
@@ -57,5 +63,13 @@
         </button>
       </div>
     </div>
+  </div>
+  <!-- 등급 전용 잠금 — 구매 단추 대신 잠김 표시(누를 수 없는 단추를 두지 않는다). 이유·등급 혜택 링크는 가격 블록의 안내 상자에 있다 -->
+  <div data-if="{{!!_computed.gradeLocked}}" data-testid="purchase-grade-locked" class="card-plain p-5">
+    <p class="w-full py-3 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-lg font-medium inline-flex items-center justify-center gap-2">
+      <icon name="lock" size="sm"/>
+      <span>$t:shop.sale.cannot_purchase</span>
+    </p>
+  </div>
   </div>
 </partial>

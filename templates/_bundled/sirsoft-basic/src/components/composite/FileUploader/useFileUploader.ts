@@ -19,6 +19,7 @@ import { isDirectAssetUrl } from '../assetOrigin';
 import { attachmentThumbUrl } from '../../../support/thumbnail';
 import { routePath } from '../../../support/apiUrl';
 import { secretContentHeaders } from '../../../support/secretContentHeaders';
+import { requestErrorMessage } from '../../../support/requestErrorMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함) — 개발 모드에서만 찍히는 경고용
 const logger = ((window as any).G7Core?.createLogger?.('Comp:FileUploader')) ?? {
@@ -128,6 +129,8 @@ export interface UseFileUploaderOptions {
   uploadTriggerEvent?: string;
   confirmBeforeRemove: boolean;
   uploadParams?: Record<string, string>;
+  /** 기존 첨부를 지우는 요청에 함께 보낼 헤더 (값이 빈 헤더는 보내지 않는다) */
+  deleteHeaders?: Record<string, string>;
   /** 항목마다 설명을 받는지 (꺼져 있으면 콜백·결과 모양이 종전 그대로) */
   enableDescription?: boolean;
   /** 설명 글자 수 상한 */
@@ -208,6 +211,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     uploadTriggerEvent,
     confirmBeforeRemove,
     uploadParams,
+    deleteHeaders,
     enableDescription = false,
     descriptionMaxLength = 255,
   } = options;
@@ -627,7 +631,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
             );
           }
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : t('attachment.upload_failed');
+          const errorMessage = requestErrorMessage(error, t('attachment.upload_failed'));
           setPendingFiles((prev) =>
             prev.map((f) =>
               f.id === pendingFile.id ? { ...f, status: 'error', error: errorMessage } : f
@@ -711,6 +715,10 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
     }
   }, [autoUpload, pendingFiles, handleUploadAll]);
 
+  // 레이아웃이 렌더마다 새 객체를 넘기므로 최신 값만 ref 로 들고 있는다
+  const deleteHeadersRef = useRef(deleteHeaders);
+  deleteHeadersRef.current = deleteHeaders;
+
   // 실제 삭제 실행 (기존 첨부파일)
   const executeRemoveAttachment = useCallback(
     async (item: Attachment) => {
@@ -719,7 +727,8 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
         // id가 있는 경우만 서버 API 삭제 호출 (복사 모드 등 id 없는 이미지는 로컬 제거만)
         if (item.id && endpoints.delete) {
           const deleteUrl = endpoints.delete.replace(':id', String(item.id));
-          await G7Core.api.delete(deleteUrl);
+          const headers = Object.fromEntries(Object.entries(deleteHeadersRef.current ?? {}).filter(([, value]) => !!value));
+          await (Object.keys(headers).length > 0 ? G7Core.api.delete(deleteUrl, { headers }) : G7Core.api.delete(deleteUrl));
         }
         // 삭제 추적 — id와 hash 모두 기록 (복사 모드 이미지는 id 없이 hash만 존재)
         const itemKey = item.hash || item.id;
@@ -838,7 +847,7 @@ export function useFileUploader(options: UseFileUploaderOptions): UseFileUploade
           const response = await G7Core.api.patch(endpoints.reorder, { order: orderData });
           G7Core.toast.success(response.message);
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : t('attachment.reorder_failed');
+          const message = requestErrorMessage(error, t('attachment.reorder_failed'));
           G7Core.toast.error(message);
         }
       }

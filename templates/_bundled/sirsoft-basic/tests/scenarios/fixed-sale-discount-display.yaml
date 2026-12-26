@@ -1,0 +1,24 @@
+feature: 정액 판매가 할인 금액 표기
+
+description: |
+  정액이 든 판매가 할인은 상품 상세 가격에서 율 대신 1개 할인액으로, 기획전 상세의 머리 배지·상품 묶음 안내는
+  정액 줄의 1개당 금액으로 보인다. 정가 할인까지 겹쳐 취소선이 정가면 상세 배지는 정가와 할인가의 차이다.
+  마이페이지 주문 상품의 할인 내역 펼침은 금액이 주문 당시 전체 기준임을 적는다.
+
+axes:
+  case:
+    - fixed_display_detail_amount
+    - fixed_display_detail_rate_unchanged
+    - fixed_display_exhibition_badges
+    - fixed_display_lang_keys
+    - fixed_display_detail_list_price_gap
+    - order_item_discount_basis_note
+
+effects:
+  - fixed_display_detail_amount
+  - fixed_display_exhibition_badges
+  - fixed_display_detail_list_price_gap   # 취소선이 정가면 배지는 정가와 할인가의 차이(선택 통화)
+  - order_item_discount_basis_note        # 마이페이지 할인 내역 펼침의 「주문 당시 전체 기준」
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/__tests__/layouts/fixedSaleDiscountDisplay.test.ts

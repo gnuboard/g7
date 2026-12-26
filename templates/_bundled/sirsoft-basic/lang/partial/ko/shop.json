@@ -14,6 +14,8 @@
     "processing": "장바구니에 상품을 담는 중입니다…",
     "partial_title": "일부 상품을 추가했습니다",
     "partial_message": "아래 상품은 장바구니에 담지 못했습니다. 나머지는 정상적으로 추가되었습니다.",
+    "none_title": "장바구니에 담지 못했습니다",
+    "none_message": "아래 상품은 지금 장바구니에 담을 수 없습니다.",
     "go_cart": "장바구니로 이동",
     "back_to_orders": "주문내역으로 돌아가기",
     "error_title": "재주문에 실패했습니다",
@@ -55,6 +57,9 @@
   "buy_now": "바로구매",
   "add_to_cart": "장바구니 담기",
   "cart_added": "장바구니에 담았습니다.",
+  "label": {
+    "empty": "이 라벨의 상품이 없습니다."
+  },
   "no_products": "등록된 상품이 없습니다.",
   "no_search_results": "검색 결과가 없습니다.",
   "no_image": "이미지가 없습니다.",
@@ -143,7 +148,9 @@
     "admin_delete_modal_message_pending": "미답변 문의를 삭제합니다. 작성자의 문의가 영구 삭제되며 복구할 수 없습니다.",
     "admin_delete_modal_message_answered": "답변이 완료된 문의를 삭제합니다. 문의와 답변이 함께 영구 삭제되며 복구할 수 없습니다.",
     "updated": "문의가 수정되었습니다.",
-    "update_failed": "문의 수정에 실패했습니다."
+    "update_failed": "문의 수정에 실패했습니다.",
+    "list_denied": "문의를 볼 권한이 없습니다",
+    "content_hidden": "문의 내용을 볼 권한이 없습니다"
   },
   "tabs": {
     "detail_info": "상품 정보",
@@ -170,13 +177,16 @@
     "reset": "초기화"
   },
   "sort": {
+    "default": "기본순",
     "latest": "최신순",
     "sales": "판매순",
     "reviews": "리뷰순",
     "price_asc": "가격 낮은순",
-    "price_desc": "가격 높은순"
+    "price_desc": "가격 높은순",
+    "views": "조회 많은순"
   },
   "product": {
+    "label_link": "{{name}} 상품 보기",
     "new": "NEW",
     "discount": "{{percent}}% 할인",
     "original_price": "정가",
@@ -232,6 +242,9 @@
     "free_shipping_threshold": "무료배송",
     "free_shipping_over": "{{amount}} 이상 무료배송",
     "brand": "브랜드",
+    "manufacturer": "제조사",
+    "origin": "원산지",
+    "model_name": "모델명",
     "notice_title": "상품정보제공고시",
     "expand_detail": "상세정보 펼쳐보기",
     "collapse_detail": "상세정보 접기",
@@ -254,6 +267,7 @@
     "filter_rating_1": "⭐ 1점",
     "filter_reset": "필터 초기화",
     "category_path": "분류 경로",
+    "view_count": "조회 {{count}}",
     "buy_sheet_title": "옵션 선택"
   },
   "cart": {
@@ -328,7 +342,8 @@
     "restricted_item": "구매 권한이 없는 상품입니다.",
     "sold_out": "품절",
     "go_to_cart": "장바구니로 이동",
-    "checkout_with_count": "주문하기 ({{count}})"
+    "checkout_with_count": "주문하기 ({{count}})",
+    "grade_locked": "{{grade}} 등급부터 구매할 수 있어요 — 주문에서 빠집니다"
   },
   "checkout": {
     "title": "주문서 작성",
@@ -459,7 +474,10 @@
     "product_coupon_1": "상품 쿠폰 1",
     "product_coupon_2": "상품 쿠폰 2",
     "coupon_already_used": "다른 상품에 이미 적용됨",
+    "coupon_blocked_line": "할인 중인 상품이라 쿠폰을 함께 쓸 수 없습니다.",
+    "amount_raised": "상품 금액이 올라 결제할 금액이 바뀌었어요 ({{from}} → {{to}})",
     "coupon_not_applied": "일부 쿠폰을 적용할 수 없어 제외되었습니다. 최소 주문금액·사용 횟수·중복 사용 조건을 확인해 주세요.",
+    "coupon_unusable_selected": "적용할 수 없는 쿠폰 (다른 항목을 고르면 빠집니다)",
     "order_coupon": "주문 할인 쿠폰",
     "shipping_coupon": "배송비 할인 쿠폰",
     "coupon_disabled_exclusive": "다른 쿠폰과 중복 사용 불가",
@@ -505,7 +523,12 @@
     "refund_bank_account_placeholder": "계좌번호 (- 없이 입력)",
     "refund_bank_holder_placeholder": "예금주",
     "refund_bank_partial_notice": "셋 중 하나라도 입력하면 나머지도 입력해야 합니다.",
-    "mileage_min_product_total": "상품 합계 {{amount}} 이상 구매 시 마일리지를 사용할 수 있습니다."
+    "mileage_min_product_total": "상품 합계 {{amount}} 이상 구매 시 마일리지를 사용할 수 있습니다.",
+    "mileage_min_use": "마일리지는 {{amount}}점부터 사용할 수 있습니다.",
+    "desired_delivery_date": "희망배송일",
+    "desired_delivery_date_range": "{{min}} ~ {{max}} 사이에서 고를 수 있습니다.",
+    "guest_privacy_agree": "(필수) 개인정보 수집·이용에 동의합니다",
+    "guest_privacy_view": "내용 보기"
   },
   "checkout_fields": {
     "orderer_extra": "주문자 추가 정보",
@@ -582,6 +605,7 @@
     "currency_unit": "원",
     "off": "할인",
     "min_order_amount": "최소 주문금액",
+    "max_discount": "최대 {{amount}}",
     "valid_until": "유효기간:",
     "no_expiry": "기한 없음",
     "already_downloaded": "다운로드 완료",
@@ -597,7 +621,14 @@
     "confirm_title": "쿠폰 다운로드",
     "confirm_message": "이 쿠폰을 다운로드하시겠습니까?",
     "fetch_failed": "쿠폰 목록을 불러오는데 실패했습니다.",
-    "download_all": "모두 받기"
+    "download_all": "모두 받기",
+    "grade_only": "{{grades}} 등급 전용",
+    "kind_product": "상품 할인",
+    "kind_order": "주문 할인",
+    "kind_shipping": "배송비 할인",
+    "type_rate": "정율",
+    "per_item": "상품 1개당",
+    "type_fixed": "정액"
   },
   "wishlist": {
     "title": "찜 목록",
@@ -666,7 +697,12 @@
     "empty_filtered": "조건에 맞는 후기가 없습니다."
   },
   "exclude_sold_out": "품절 제외",
+  "label_filter": {
+    "group": "라벨로 거르기",
+    "all": "전체"
+  },
   "product_card": {
+    "label_link": "{{name}} 상품 보기",
     "add_to_cart": "장바구니 담기: {{name}}",
     "wishlist": "찜하기: {{name}}"
   },
@@ -678,5 +714,225 @@
     "title": "쿠폰존",
     "login_hint": "로그인하면 쿠폰을 받을 수 있어요",
     "count": "받을 수 있는 쿠폰 {{count}}장"
+  },
+  "exhibitions": {
+    "title": "기획전",
+    "category_all": "전체",
+    "category_tabs_label": "기획전 분류",
+    "empty": "진행 중인 기획전이 없습니다",
+    "always_on": "상시 진행",
+    "back_to_list": "기획전 목록으로",
+    "view_count": "조회수 {{views}}",
+    "ended_notice": "종료된 기획전입니다. 상품 가격과 혜택은 지금과 다를 수 있습니다.",
+    "preparing": "준비 중인 기획전입니다",
+    "nav_label": "기획전 바로가기",
+    "load_more": "더보기",
+    "load_more_failed": "상품을 더 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "discount_badge": "기획전 할인 최대 {{rate}}%",
+    "section_discount": "이 묶음 {{rate}}% 할인",
+    "discount_badge_amount": "기획전 할인 최대 {{amount}}",
+    "section_discount_amount": "이 묶음 1개당 {{amount}} 할인"
+  },
+  "guest_purchase": {
+    "login_title": "로그인 필요",
+    "login_message": "로그인 후 이용할 수 있습니다.",
+    "go_login": "로그인",
+    "cart_login_message": "로그인 후 장바구니를 이용할 수 있습니다."
+  },
+  "phone_inquiry": {
+    "label": "전화 문의",
+    "guide": "전화로 문의해 주세요",
+    "call": "전화 걸기",
+    "cart_item": "전화 문의 상품",
+    "not_addable": "전화 문의 상품은 장바구니에 담을 수 없습니다.",
+    "exchange_blocked": "전화 문의 상품으로 바뀌어 교환할 수 없습니다."
+  },
+  "personal_payment": {
+    "page_title": "결제 요청",
+    "heading": "결제 요청",
+    "won": "원",
+    "recipient": "받는 분",
+    "payment_number": "요청 번호",
+    "amount": "결제 금액",
+    "due": "결제 기한",
+    "amount_changed": "결제 금액이 바뀌었습니다. 바뀐 금액을 확인하고 다시 결제해 주세요.",
+    "consent": "위 결제 내용을 확인했으며 결제에 동의합니다.",
+    "pay_button": "{{amount}} 결제하기",
+    "pay_with_mileage": "마일리지로 결제",
+    "paying": "결제 진행 중…",
+    "result": {
+      "success": "결제가 완료되었습니다.",
+      "success_pending": "결제 결과를 확인하고 있습니다. 잠시 뒤 새로고침해 주세요.",
+      "success_waiting_deposit": "가상계좌가 발급되었습니다. 입금 기한 안에 아래 계좌로 입금하면 결제가 완료됩니다.",
+      "failed": "결제하지 못했습니다.",
+      "cancelled": "결제를 취소하셨습니다. 다시 결제할 수 있습니다.",
+      "error_code": "실패 코드 {{code}}",
+      "retry_hint": "아래에서 다시 결제할 수 있습니다. 계속 실패하면 다른 결제수단을 이용해 주세요."
+    },
+    "summary": {
+      "title": "결제 금액",
+      "request_amount": "요청 금액",
+      "mileage_used": "마일리지 사용",
+      "charge": "총 결제금액",
+      "earn": "적립 예정 마일리지"
+    },
+    "mileage": {
+      "title": "마일리지",
+      "balance": "사용 가능",
+      "login_required": "마일리지를 쓰려면 로그인하세요.",
+      "login": "로그인",
+      "other_account": "받는 분 계정으로 로그인해야 마일리지를 쓸 수 있습니다.",
+      "max_usable": "최대 {{amount}}P 사용 가능",
+      "min_use": "최소 {{amount}}P부터",
+      "use_unit": "{{unit}}P 단위",
+      "input_label": "사용할 마일리지",
+      "input_placeholder": "사용할 마일리지",
+      "use_all": "전액 사용",
+      "apply": "적용",
+      "empty": "사용할 수 있는 마일리지가 없습니다.",
+      "summary": "마일리지 사용 −{{used}}P · 결제할 금액 {{charge}} · 적립 예정 마일리지 {{earn}}P",
+      "full_notice": "마일리지로 전액 결제합니다. 결제수단을 고르지 않아도 됩니다."
+    },
+    "method": {
+      "title": "결제수단",
+      "none": "지금 고를 수 있는 결제수단이 없습니다. 쇼핑몰에 문의해 주세요.",
+      "vbank_info": "결제하기를 누르면 가상계좌가 발급됩니다. 결제 기한 안에 입금해 주세요."
+    },
+    "dbank": {
+      "info": "입금할 계좌를 고르고 입금자명을 적어 주세요. 결제 기한까지 입금하지 않으면 결제가 진행되지 않습니다.",
+      "select_account": "입금 계좌",
+      "depositor_name": "입금자명",
+      "depositor_placeholder": "비우면 받는 분 이름으로 접수합니다"
+    },
+    "cash_receipt": {
+      "request": "현금영수증 신청",
+      "purpose": "용도",
+      "income": "소득공제용",
+      "expense": "지출증빙용",
+      "identifier_type": "발급수단",
+      "phone": "휴대폰번호",
+      "business": "사업자등록번호",
+      "card": "현금영수증카드",
+      "identifier": "번호",
+      "identifier_placeholder": "숫자만 입력",
+      "issued_title": "현금영수증",
+      "amount": "발급 금액",
+      "issue_number": "승인 번호",
+      "view": "현금영수증 보기",
+      "submit": "신청하기",
+      "submitting": "신청 중…",
+      "issued_toast": "현금영수증이 발급되었습니다.",
+      "failed": "현금영수증을 발급하지 못했습니다."
+    },
+    "deposit": {
+      "title": "입금을 기다리고 있습니다",
+      "bank": "은행",
+      "account_number": "계좌번호",
+      "holder": "예금주",
+      "depositor": "입금자명",
+      "amount": "입금할 금액",
+      "due": "입금 기한",
+      "copy": "계좌 복사",
+      "copied": "계좌번호를 복사했습니다.",
+      "notice": "입금이 확인되면 결제가 완료됩니다. 기한이 지나면 입금할 수 없습니다."
+    },
+    "paid": {
+      "title": "결제가 완료되었습니다",
+      "title_partial": "일부 환불되었습니다",
+      "title_refunded": "환불이 완료되었습니다",
+      "paid_at": "결제 시각",
+      "method": "결제수단",
+      "method_mileage": "마일리지",
+      "installment": "{{months}}개월 할부",
+      "lump_sum": "일시불",
+      "mileage_used": "마일리지 사용",
+      "pg_amount": "결제수단 결제액",
+      "mileage_earned": "적립 마일리지",
+      "refunded_amount": "환불 금액",
+      "receipt": "영수증 보기"
+    },
+    "expired": {
+      "title": "결제 기한이 지났습니다",
+      "body": "다시 결제하려면 쇼핑몰에 문의해 주세요."
+    },
+    "cancelled": {
+      "title": "취소된 결제 요청입니다",
+      "body": "궁금한 점은 쇼핑몰에 문의해 주세요."
+    }
+  },
+  "sale": {
+    "countdown_days": "{{days}}일",
+    "badge_timesale": "타임세일",
+    "badge_exhibition": "기획전 할인",
+    "badge_grade": "회원 할인",
+    "ended_short": "종료",
+    "ends_in": "남은 시간",
+    "grade_locked": "{{grade}} 등급부터 구매할 수 있어요",
+    "grade_locked_generic": "회원 등급 조건이 맞지 않아 구매할 수 없어요",
+    "grade_hidden": "{{grade}} 등급 전용 상품이에요",
+    "grade_hidden_desc": "등급 조건을 만족하면 상품 정보와 구매 버튼이 보여요.",
+    "timesale_ends_in": "타임세일 종료까지",
+    "timesale_ended": "타임세일이 끝났어요",
+    "timesale_ended_notice": "타임세일이 끝나 가격이 바뀌었어요. 최신 가격을 불러왔어요.",
+    "grade_price_note": "{{label}} 회원가 적용",
+    "timesale_starts_at": "타임세일이 {{at}}에 시작해요",
+    "notify_subscribe": "시작 알림 신청",
+    "notify_subscribed": "알림 신청 취소",
+    "view_grade_benefits": "등급 혜택 보기",
+    "login_to_check_grade": "로그인하고 내 등급 확인",
+    "cannot_purchase": "구매할 수 없는 상품",
+    "total_before_sale_note": "합계는 판매가 할인 전 금액이에요. 할인은 장바구니·주문서에서 반영돼요.",
+    "total_before_sale_short": "할인 전 합계",
+    "cart_price_changed": "세일이 끝나 가격이 바뀌었어요 ({{from}} → {{to}})",
+    "summary_sale_discount": "판매가 할인",
+    "summary_timesale": "타임세일",
+    "summary_exhibition": "기획전 할인",
+    "summary_grade": "등급 할인",
+    "summary_grade_shipping": "등급 배송비 혜택",
+    "auto_coupons_title": "자동 적용된 할인",
+    "auto_coupons_hint": "다운로드하지 않아도 조건에 맞으면 저절로 붙습니다.",
+    "auto_coupon_replaced": "더 큰 할인인 「{{name}}」을(를) 대신 적용했어요. 고른 쿠폰은 해제했어요.",
+    "auto_coupon_use": "{{name}} 사용",
+    "auto_coupon_off": "사용 안 함",
+    "auto_coupon_mark": "자동",
+    "payment_affects_price": "결제수단에 따라 할인 금액이 달라질 수 있어요.",
+    "recalculating": "할인을 다시 계산하는 중…",
+    "amount_changed": "주문 금액이 바뀌었어요. 바뀐 금액을 확인한 뒤 다시 결제해 주세요.",
+    "limit_quota": "타임세일 한정 수량이 모두 팔렸어요.",
+    "limit_per_user": "타임세일은 1인당 {{limit}}개까지 살 수 있어요.",
+    "timesale_sold_out": "세일 수량이 모두 팔렸어요",
+    "timesale_remaining": "남은 수량 {{count}}",
+    "payment_method_discount": "{{method}} 결제 시 {{amount}} 추가 할인",
+    "amount_off": "{{amount}} 할인",
+    "coupon_price": "쿠폰 적용가",
+    "coupon_price_badge": "쿠폰가 {{price}}",
+    "coupon_applied_auto": "자동 적용",
+    "coupon_price_note": "1개 구매 기준이에요. 쿠폰 한도와 할인 조건은 주문서에서 다시 확인해요.",
+    "coupon_price_payment_note": "결제수단에 따라 달라질 수 있어요.",
+    "points_earning": "적립 예정",
+    "payment_price": "{{method}} 결제 시",
+    "quantity_price": "{{count}}개 구매 시",
+    "quantity_price_value": "개당 {{unit}} (총 {{total}})",
+    "coupons_preselected": "할인이 가장 큰 쿠폰을 골라 두었어요. 다른 쿠폰으로 바꿀 수 있어요.",
+    "badge_grade_named": "{{grade}} 회원가",
+    "grade_price_named": "{{grade}} 회원가 {{price}}",
+    "line_grade": "{{grade}} 등급",
+    "summary_grade_named": "{{grade}} 등급 할인",
+    "summary_grade_shipping_named": "{{grade}} 배송비 혜택",
+    "discount_lines_title": "적용된 할인"
+  },
+  "time_sales": {
+    "title": "타임세일",
+    "tabs_label": "타임세일 구분",
+    "tab_ongoing": "진행 중",
+    "tab_upcoming": "진행 예정",
+    "ends_at": "{{at}} 종료",
+    "starts_at": "{{at}} 시작",
+    "remaining": "남은 시간",
+    "starts_in": "시작까지",
+    "started": "시작했어요",
+    "empty_ongoing": "지금 진행 중인 타임세일이 없어요",
+    "empty_ongoing_hint": "진행 예정 탭에서 곧 시작할 세일을 확인해 보세요.",
+    "empty_upcoming": "예정된 타임세일이 없어요"
   }
 }

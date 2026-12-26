@@ -28,7 +28,7 @@
                             "props": {
                                 "className": "text-2xl font-bold text-gray-900 dark:text-white break-words"
                             },
-                            "text": "{{posts?.data?.board?.name ?? ''}}"
+                            "text": "{{raw:posts?.data?.board?.name ?? ''}}"
                         },
                         {
                             "type": "basic",
@@ -37,7 +37,7 @@
                             "props": {
                                 "className": "text-gray-600 dark:text-gray-400 mt-1 break-words"
                             },
-                            "text": "{{posts?.data?.board?.description}}"
+                            "text": "{{raw:posts?.data?.board?.description}}"
                         }
                     ]
                 },
@@ -171,7 +171,7 @@
                             "name": "Select",
                             "actions": [
                                 {
-                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다",
+                                    "comment": "검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키})",
                                     "type": "change",
                                     "handler": "setState",
                                     "params": {
@@ -184,24 +184,7 @@
                                 "aria-label": "$t:common.search_field",
                                 "value": "{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}",
                                 "className": "px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                                "options": [
-                                    {
-                                        "value": "title_content",
-                                        "label": "$t:board.search_fields.title_content"
-                                    },
-                                    {
-                                        "value": "title",
-                                        "label": "$t:board.search_fields.title"
-                                    },
-                                    {
-                                        "value": "content",
-                                        "label": "$t:board.search_fields.content"
-                                    },
-                                    {
-                                        "value": "author",
-                                        "label": "$t:board.search_fields.author"
-                                    }
-                                ]
+                                "options": "{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}"
                             }
                         },
                         {
@@ -235,7 +218,7 @@
                             "props": {
                                 "scope": "sirsoft-board.posts",
                                 "name": "search",
-                                "value": "{{query.search || ''}}",
+                                "value": "{{raw:query.search || ''}}",
                                 "placeholder": "$t:board.search_placeholder",
                                 "submitEmpty": true,
                                 "showClear": true,
@@ -246,6 +229,10 @@
                     ]
                 }
             ]
+        },
+        {
+            "comment": "관리 줄 (이동·복사) — 게시판 관리 권한자에게만",
+            "partial": "../../index/_manage_bar.json"
         },
         {
             "comment": "갤러리형 게시글 목록 — 이미지 풀커버 + 오버레이 구조",
@@ -307,6 +294,38 @@
                             }
                         },
                         {
+                            "comment": "선택 칸 (관리 권한자, 원글만) — 카드 왼쪽 위 모서리",
+                            "type": "basic",
+                            "name": "Label",
+                            "if": "{{posts?.data?.abilities?.can_manage === true && !post?.is_reply}}",
+                            "props": {
+                                "className": "absolute top-2 left-2 z-30 flex items-center justify-center w-8 h-8 rounded-lg bg-white/90 dark:bg-gray-800/90 border border-gray-300 dark:border-gray-600 cursor-pointer"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Checkbox",
+                                    "actions": [
+                                        {
+                                            "comment": "이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다",
+                                            "type": "change",
+                                            "handler": "setState",
+                                            "params": {
+                                                "target": "global",
+                                                "boardSelectedPostIds": "{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id => id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"
+                                            }
+                                        }
+                                    ],
+                                    "props": {
+                                        "data-testid": "board-select-post",
+                                        "checked": "{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}",
+                                        "autoBinding": false,
+                                        "aria-label": "{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
                             "comment": "배경 이미지 또는 플레이스홀더 — 카드 전체 채움",
                             "type": "basic",
                             "name": "Div",
@@ -334,7 +353,7 @@
                                     "name": "Div",
                                     "if": "{{!post?.thumbnail}}",
                                     "props": {
-                                        "className": "w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center"
+                                        "className": "w-full h-full bg-gray-700 dark:bg-gray-800 flex items-center justify-center gap-2"
                                     },
                                     "children": [
                                         {
@@ -345,6 +364,14 @@
                                                 "size": "2x",
                                                 "className": "text-gray-400 dark:text-gray-500"
                                             }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "text-xs text-gray-300 dark:text-gray-400"
+                                            },
+                                            "text": "$t:userinfo.no_image"
                                         }
                                     ]
                                 }
@@ -385,7 +412,7 @@
                             "name": "Div",
                             "if": "{{post?.category || post?.is_notice || post?.is_new}}",
                             "props": {
-                                "className": "absolute inset-x-0 top-0 flex items-start justify-between p-2 z-20"
+                                "className": "absolute inset-x-0 top-0 flex items-start justify-between p-2 {{posts?.data?.abilities?.can_manage === true && !post?.is_reply ? 'pl-12' : ''}} z-20"
                             },
                             "children": [
                                 {
@@ -428,7 +455,7 @@
                                             "props": {
                                                 "className": "inline-block truncate max-w-32 px-2 py-0.5 rounded text-sm font-medium bg-black/60 text-white backdrop-blur-sm flex-shrink-0"
                                             },
-                                            "text": "{{post?.category}}"
+                                            "text": "{{raw:post?.category}}"
                                         }
                                     ]
                                 },
@@ -538,6 +565,18 @@
                                     ]
                                 },
                                 {
+                                    "comment": "글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다",
+                                    "id": "board_row_fields_{{post.id}}",
+                                    "type": "basic",
+                                    "name": "P",
+                                    "if": "{{(post?.extra_fields ?? []).length > 0}}",
+                                    "props": {
+                                        "title": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}",
+                                        "className": "text-xs text-gray-300 dark:text-gray-300 truncate mb-1.5"
+                                    },
+                                    "text": "{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}"
+                                },
+                                {
                                     "comment": "메타 행 (작성자 + 날짜 | 조회수 + 댓글수)",
                                     "type": "basic",
                                     "name": "Div",
@@ -557,7 +596,7 @@
                                                     "name": "Avatar",
                                                     "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "size": "xs",
                                                         "className": "{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"
                                                     }
@@ -566,7 +605,7 @@
                                                     "type": "composite",
                                                     "name": "UserInfo",
                                                     "props": {
-                                                        "author": "{{post?.author}}",
+                                                        "author": "{{raw:post?.author}}",
                                                         "showDropdown": true,
                                                         "stopPropagation": true,
                                                         "className": "relative z-20 text-xs font-medium {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-400 dark:text-gray-400' : 'text-gray-200 dark:text-gray-200'}}"

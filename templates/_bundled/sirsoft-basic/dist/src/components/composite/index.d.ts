@@ -12,6 +12,10 @@ export type { NotificationCenterProps, NotificationItem } from './NotificationCe
 export { default as ProductCard } from './ProductCard';
 export { BrandMark } from './BrandMark';
 export type { BrandMarkProps, BrandMarkData } from './BrandMark';
+export { SaleCountdown } from './SaleCountdown';
+export type { SaleCountdownProps } from './SaleCountdown';
+export { GradeEmblem } from './GradeEmblem';
+export type { GradeEmblemProps, GradeEmblemSize, GradeIconSpec } from './GradeEmblem';
 export { default as ImageGallery } from './ImageGallery';
 export { default as ProductImageViewer } from './ProductImageViewer';
 export { default as QuantitySelector } from './QuantitySelector';
@@ -19,6 +23,8 @@ export { ProductRail } from './ProductRail';
 export type { ProductRailProps } from './ProductRail';
 export { ChipRows } from './ChipRows';
 export type { ChipRowsProps } from './ChipRows';
+export { ExhibitionNav } from './ExhibitionNav';
+export type { ExhibitionNavProps, ExhibitionNavTab, ExhibitionNavItem } from './ExhibitionNav';
 export { MobileBuyBar } from './MobileBuyBar';
 export type { MobileBuyBarProps } from './MobileBuyBar';
 export { BottomSheet } from './BottomSheet';
@@ -73,6 +79,8 @@ export declare const compositeComponents: {
     NotificationCenter: () => Promise<typeof import("./NotificationCenter")>;
     ProductCard: () => Promise<typeof import("./ProductCard")>;
     BrandMark: () => Promise<typeof import("./BrandMark")>;
+    SaleCountdown: () => Promise<typeof import("./SaleCountdown")>;
+    GradeEmblem: () => Promise<typeof import("./GradeEmblem")>;
     ImageGallery: () => Promise<typeof import("./ImageGallery")>;
     ProductImageViewer: () => Promise<typeof import("./ProductImageViewer")>;
     QuantitySelector: () => Promise<typeof import("./QuantitySelector")>;
@@ -104,6 +112,7 @@ export declare const compositeComponents: {
     Modal: () => Promise<typeof import("./Modal")>;
     TabNavigation: () => Promise<typeof import("./TabNavigation")>;
     'sirsoft-board.LatestPosts': () => Promise<typeof import("../overrides/sirsoft-board/LatestPosts")>;
+    'sirsoft-ecommerce.LabelProducts': () => Promise<typeof import("../overrides/sirsoft-ecommerce/LabelProducts")>;
 };
 /**
  * 컴포넌트 타입 정의 (TypeScript 자동완성용)

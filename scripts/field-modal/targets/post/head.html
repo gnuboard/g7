@@ -1,0 +1,18 @@
+<!-- 글 추가 항목의 추가·수정·보기 겸용 창. 게시판 수정 화면 「추가 항목」 구역의 「항목 추가」와 각 행의 [수정]·[보기]가 연다.
+  이 파일은 회원 항목 창에서 만든다(`scripts/field-modal/sync-field-modals.mjs --write`). 공통 부분은 원본에서, 이 창만의 부분은 `scripts/field-modal/targets/post/` 에서 고친다.
+  상태는 전역 한 객체(`_global.member_field_form_modal`)에 모은다. 여는 쪽이 매번 통째로 만들어 넣고(집합 식별자 `set` 포함), 닫을 때 통째로 비운다 —
+  등록된 창은 화면의 `_local` 을 보지 못하기 때문이다.
+
+  **추가는 두 단계다.** 먼저 유형 타일을 고르고(`step === 'type'`) 「다음」으로 내용을 적는다(`step === 'form'`). 저장하기 전에는
+  「바꾸기」로 유형을 다시 고를 수 있고, 유형이 바뀌면 유형별 옵션만 비운다(이름과 공통 옵션은 그대로). 수정에서는 키와 유형을 바꿀 수 없다.
+
+  **선택지는 저장해야 적용된다.** 수정 창은 선택지마다 그 값을 고른 글 수를 보인다. 저장된 선택지의 값(영문)은 글 값과 이어져 있어 못 바꾸고,
+  지우면 그 자리에서 빼지 않고 「이 값을 고른 글 N건의 값이 비워집니다」를 보인 채 되돌릴 수 있게 둔다. 창을 저장할 때 서버가 그 값을 비운다.
+
+  **작성 중 닫기는 한 번 묻는다.** 칸을 하나라도 고치면 `dirty` 가 서고, [취소]나 Esc 는 바로 닫지 않고 하단을 확인 단추로 바꾼다.
+  머리의 닫기(X)와 바깥 클릭은 엔진이 곧바로 닫는 경로라 가로챌 수 없어 껐다. Esc 는 창 본문 안에 초점이 있을 때 본문의 키 입력으로 받는다.
+
+  저장 요청은 여는 순간(수정은 상세를 받은 순간)의 정의 버전을 싣는다. 다른 관리자가 먼저 바꿔 409 `fields_changed` 가 오면
+  저장하지 않고 알린 뒤 표를 다시 받고, 적은 내용은 그대로 둔다. 조회 권한만 있는 관리자가 연 창(`readOnly`)은 모든 칸이 잠긴다. -->
+<partial description="게시판 글 추가 항목 추가·수정·보기 창" editor_label="$t:admin.settings.member.fields.form.title.create">
+  <modal data-type="composite" data-ref="post_field_form_modal" title="{{_global.member_field_form_modal?.readOnly === true ? '$t:admin.settings.member.fields.form.title.view' : (_global.member_field_form_modal?.isNew === true ? '$t:admin.settings.member.fields.form.title.create' : '$t:admin.settings.member.fields.form.title.edit')}}" size="lg" :closeOnOverlayClick="false" :closeOnEscape="false" :showCloseButton="false">

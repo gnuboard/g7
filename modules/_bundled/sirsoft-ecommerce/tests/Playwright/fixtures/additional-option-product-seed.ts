@@ -148,6 +148,71 @@ export async function seedAdditionalOptionProduct(
 }
 
 /**
+ * 옵션·추가옵션 없이 바로 살 수 있는 판매 중 상품을 만든다.
+ *
+ * 「바로구매」 단추가 옵션 선택 없이 동작하는 상품이 공유 개발 DB 에 있는지에 기대면, 그런 상품이 없을 때
+ * spec 이 건너뛰어져 아무것도 재지 않는다. 그래서 spec 이 직접 만들고 지운다.
+ *
+ * @param request Playwright APIRequestContext
+ * @param token 상품 생성·삭제 권한이 있는 관리자 토큰
+ * @return 시드한 상품의 id·코드
+ */
+export async function seedSimpleProduct(
+  request: APIRequestContext,
+  token: string,
+): Promise<{ id: number; code: string }> {
+  const headers = adminHeaders(token);
+
+  const categories = await request.get(`${CATEGORY_API}?per_page=1`, { headers });
+  const categoryJson = await categories.json();
+  const categoryId = categoryJson?.data?.data?.[0]?.id ?? categoryJson?.data?.[0]?.id;
+  if (!categoryId) {
+    throw new Error(`카테고리가 1건 이상 있어야 상품을 만들 수 있다 (status ${categories.status()})`);
+  }
+
+  const policies = await request.get(`${SHIPPING_POLICY_API}?per_page=100`, { headers });
+  const policyRows: any[] = policies.ok() ? ((await policies.json())?.data?.data ?? []) : [];
+  const shippingPolicyId = policyRows.find((p) => p?.is_default)?.id ?? null;
+
+  const code = `E2E-SP-${`${Date.now()}`.slice(-9)}`;
+  const created = await request.post(PRODUCT_API, {
+    headers,
+    data: {
+      name: tr(`E2E 단일 상품 ${code}`),
+      product_code: code,
+      category_ids: [categoryId],
+      list_price: 10000,
+      selling_price: 10000,
+      stock_quantity: 999,
+      sales_status: 'on_sale',
+      display_status: 'visible',
+      tax_status: 'taxable',
+      shipping_policy_id: shippingPolicyId,
+      has_options: false,
+      // 옵션을 쓰지 않는 상품도 판매 단위로 기본 옵션 한 줄을 갖는다 (빈 목록은 422)
+      options: [
+        {
+          option_code: `${code}-1`,
+          option_name: tr('기본'),
+          option_values: [{ key: tr('구분'), value: tr('기본') }],
+          list_price: 10000,
+          selling_price: 10000,
+          stock_quantity: 999,
+          is_default: true,
+          is_active: true,
+        },
+      ],
+    },
+  });
+  const createdJson = await created.json().catch(() => null);
+  if (created.status() !== 201) {
+    throw new Error(`단일 상품 생성 실패 (${created.status()}): ${JSON.stringify(createdJson?.errors ?? createdJson)}`);
+  }
+
+  return { id: Number(createdJson?.data?.id), code };
+}
+
+/**
  * 시드 상품을 지운다 (장바구니 행은 FK cascade 로 함께 지워진다).
  *
  * @param request Playwright APIRequestContext

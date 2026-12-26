@@ -62,6 +62,16 @@ class CartRepository implements CartRepositoryInterface
     /**
      * {@inheritDoc}
      */
+    public function updateQuotedUnitPrices(array $pricesByCartId): void
+    {
+        foreach ($pricesByCartId as $cartId => $price) {
+            Cart::query()->whereKey((int) $cartId)->update(['quoted_unit_price' => $price]);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function delete(Cart $cart): bool
     {
         return $cart->delete();
@@ -341,7 +351,7 @@ class CartRepository implements CartRepositoryInterface
             perPage: $perPage,
             relations: [
                 'user:'.User::displayColumns(),
-                'product:id,name,display_status,sales_status',
+                'product:id,product_code,name,display_status,sales_status',
                 'productOption',
             ],
             resultCap: PaginationLimits::resultCap('admin.carts'),

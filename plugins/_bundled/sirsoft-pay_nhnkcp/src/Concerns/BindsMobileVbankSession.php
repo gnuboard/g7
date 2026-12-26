@@ -4,6 +4,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Concerns;
 
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\Data\OrderRecord;
+use Plugins\Sirsoft\PayNhnkcp\Support\PersonalMobileVbankState;
 
 /**
  * 모바일 가상계좌 콜백을 인증된 결제 세션에 묶는 일회성 state.
@@ -35,10 +36,15 @@ trait BindsMobileVbankSession
      * 저장에 실패하면 null 을 반환한다 — 호출부는 nonce 없이 결제창을 열지 않는다
      * (검증 불가능한 콜백을 만들지 않기 위해서다).
      *
+     * 서버가 정한 결제창 사실(에스크로 여부·결제창 site_cd)도 함께 남긴다 — 모바일 평문 발급 콜백에는 서버 승인 응답이
+     * 없어, 에스크로 표식과 거래 site_cd 의 근거를 브라우저 값 대신 이 기록에서 얻는다.
+     *
      * @param  OrderRecord  $order  대상 주문
+     * @param  bool  $escrow  서버가 결제창에 에스크로(escw_used=Y)를 실었는지
+     * @param  string  $siteCd  서버가 결제창에 실은 site_cd
      * @return string|null 발급된 nonce, 저장 실패 시 null
      */
-    protected function issueMobileVbankState(OrderRecord $order): ?string
+    protected function issueMobileVbankState(OrderRecord $order, bool $escrow = false, string $siteCd = ''): ?string
     {
         if ($order->payment === null) {
             return null;
@@ -50,6 +56,8 @@ trait BindsMobileVbankSession
             $this->bridge->mergePaymentMeta($order->orderNumber, 'nhnkcp', [
                 self::MOBILE_VBANK_STATE_KEY => [
                     'nonce' => $nonce,
+                    'escrow' => $escrow,
+                    'site_cd' => $siteCd,
                     // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) API 기계값 — 표시는 *_formatted
                     'issued_at' => now()->toIso8601String(),
                 ],
@@ -93,5 +101,60 @@ trait BindsMobileVbankSession
         }
 
         return hash_equals($stored, $echoedState);
+    }
+
+    /**
+     * 승인키 발급 때 서버가 남긴 모바일 결제창 사실을 돌려줍니다.
+     *
+     * state 를 대조한 뒤에만 쓴다 — 기록이 없으면 에스크로 아님·site_cd 없음이다.
+     *
+     * @param  OrderRecord  $order  대상 주문
+     * @return array{escrow: bool, site_cd: string} 에스크로 여부와 결제창 site_cd
+     */
+    protected function mobileVbankWindowFacts(OrderRecord $order): array
+    {
+        $state = $order->payment?->paymentMeta[self::MOBILE_VBANK_STATE_KEY] ?? [];
+
+        return [
+            'escrow' => is_array($state) && ($state['escrow'] ?? false) === true,
+            'site_cd' => is_array($state) && is_string($state['site_cd'] ?? null) ? $state['site_cd'] : '',
+        ];
+    }
+
+    /**
+     * 개인결제(PP 채번) 모바일 가상계좌 세션 nonce 를 발급합니다.
+     *
+     * 개인결제는 주문 결제 meta 가 없어 같은 nonce 를 결제번호 키의 확장 캐시에 둔다(`PersonalMobileVbankState`).
+     * 콜백은 `personalMobileVbankStateMatches()` 로 대조하고 한 번 쓰면 지운다.
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  bool  $escrow  서버가 결제창에 에스크로를 실었는지
+     * @param  string  $siteCd  서버가 결제창에 실은 site_cd
+     * @return string|null 발급된 nonce, 저장 실패 시 null
+     */
+    protected function issuePersonalMobileVbankState(string $paymentNumber, bool $escrow = false, string $siteCd = ''): ?string
+    {
+        try {
+            return app(PersonalMobileVbankState::class)->issue($paymentNumber, $escrow, $siteCd);
+        } catch (\Exception $e) {
+            Log::error('KCP: failed to persist personal payment mobile vbank state', [
+                'payment_number' => $paymentNumber,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * 개인결제 모바일 가상계좌 콜백의 `param_opt_2` 가 발급한 nonce 와 같은지 확인하고, 같으면 그 기록을 지웁니다(1회용).
+     *
+     * @param  string  $paymentNumber  개인결제 번호
+     * @param  string|null  $echoedState  콜백이 되돌려준 param_opt_2
+     * @return bool 일치 여부
+     */
+    protected function personalMobileVbankStateMatches(string $paymentNumber, ?string $echoedState): bool
+    {
+        return app(PersonalMobileVbankState::class)->consume($paymentNumber, $echoedState);
     }
 }

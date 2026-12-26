@@ -49,7 +49,7 @@ class GdprAdminNoticeController extends AdminBaseController
     public function index(IndexNoticeLogRequest $request): JsonResponse
     {
         // audit:allow repository-paginate-column-pruning reason: 서비스 위임이며 Repository의 paginateWithDeferredJoin에서 목록 컬럼을 명시합니다.
-        $page = $this->notices->paginate((int) $request->validated('per_page', 20));
+        $page = $this->notices->paginate((int) $request->validated('per_page', 20), $request->validated('user_uuid'));
 
         return ResponseHelper::success('common.success', [
             'data' => GdprNoticeLogResource::collection($page->items()),

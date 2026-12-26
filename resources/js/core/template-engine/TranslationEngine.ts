@@ -182,6 +182,16 @@ export interface TranslationOptions {
 }
 
 /**
+ * 문자열 번역 해석 옵션
+ *
+ * @since engine-v1.103.0
+ */
+export interface ResolveTranslationsOptions {
+  /** 계산해도 되는 인자 식(`{{…}}`) 목록 — 레이아웃 원문에서 모은다(`collectParamSources`). 없으면 어떤 식도 계산하지 않는다 */
+  paramSources?: ReadonlySet<string>;
+}
+
+/**
  * 캐시 엔트리
  */
 interface CacheEntry {
@@ -470,14 +480,20 @@ export class TranslationEngine {
   /**
    * 문자열 내 모든 번역 표현식을 치환합니다.
    *
+   * 인자 값의 `{{식}}` 은 `options.paramSources`(레이아웃 원문에 적힌 식 목록 — `collectParamSources`)에 글자 그대로 있을 때만
+   * 계산한다. 데이터에서 온 식과, 목록을 넘기지 않은 호출의 식은 글자 그대로 남는다(engine-v1.103.0).
+   *
    * @param text 번역할 텍스트
    * @param context 번역 컨텍스트
    * @param dataContext 데이터 컨텍스트 (파라미터 바인딩용)
+   * @param options 해석 옵션
+   * @returns 번역한 텍스트
    */
   resolveTranslations(
     text: string,
     context: TranslationContext,
-    dataContext?: any
+    dataContext?: any,
+    options?: ResolveTranslationsOptions
   ): string {
     // 0단계: 바인딩 해석이 `$t:` 인자 자리에 넣은 값(보호 구간)을 자리 번호로 바꾼다 (engine-v1.80.1).
     // 값에 든 `&`·`|`·`=`·끝 ` /`·`$t:`·줄바꿈이 인자 분리·문장 꼬리·토큰 경계 판정에 끼지 않게 하고,
@@ -519,7 +535,7 @@ export class TranslationEngine {
         const { cleanedParams, trailing } = this.separateTrailingText(paramsStr);
 
         // 번역 수행 후 trailing 텍스트 붙이기
-        return this.translateWithParamString(key, context, cleanedParams, dataContext, protectedValues) + trailing;
+        return this.translateWithParamString(key, context, cleanedParams, dataContext, protectedValues, options?.paramSources) + trailing;
       }
     );
 
@@ -537,20 +553,23 @@ export class TranslationEngine {
    * @param context 번역 컨텍스트
    * @param paramsStr 파라미터 문자열 (예: '|count=5') 또는 인자 객체 (예: { count: 5 })
    * @param dataContext 데이터 컨텍스트 (문자열 인자의 `{{…}}` 해석용)
+   * @param options 해석 옵션 (문자열 인자의 `{{…}}` 는 `paramSources` 에 있을 때만 계산한다 — engine-v1.103.0)
+   * @returns 번역한 텍스트
    * @since engine-v1.80.1 인자 객체
    */
   translate(
     key: string,
     context: TranslationContext,
     paramsStr?: string | Record<string, unknown>,
-    dataContext?: any
+    dataContext?: any,
+    options?: ResolveTranslationsOptions
   ): string {
     if (paramsStr !== null && typeof paramsStr === 'object') {
       const params = toTranslationParams(paramsStr);
       return this.replaceParams(this.getTranslation(key, context, pluralCount(params)), params);
     }
 
-    return this.translateWithParamString(key, context, paramsStr, dataContext);
+    return this.translateWithParamString(key, context, paramsStr, dataContext, undefined, options?.paramSources);
   }
 
   /**
@@ -561,6 +580,7 @@ export class TranslationEngine {
    * @param paramsStr 파라미터 문자열
    * @param dataContext 데이터 컨텍스트 (`{{…}}` 해석용)
    * @param protectedValues 보호 구간 값 목록 — 자리 번호(resolveTranslations 0단계)를 되돌릴 값
+   * @param paramSources 계산해도 되는 인자 식 목록 (없으면 계산하지 않는다)
    * @returns 번역 문구
    */
   private translateWithParamString(
@@ -568,14 +588,15 @@ export class TranslationEngine {
     context: TranslationContext,
     paramsStr?: string,
     dataContext?: any,
-    protectedValues?: readonly string[]
+    protectedValues?: readonly string[],
+    paramSources?: ReadonlySet<string>
   ): string {
     // 파라미터 문자열의 trailing 비파라미터 텍스트 정리
     const cleanedParamsStr = paramsStr ? this.cleanParamsStr(paramsStr) : paramsStr;
 
     // 파라미터 치환
     if (cleanedParamsStr) {
-      const params = this.parseParams(cleanedParamsStr, dataContext, protectedValues);
+      const params = this.parseParams(cleanedParamsStr, dataContext, protectedValues, paramSources);
       // 복수형 선택은 해석된 `count` 값으로 한다(engine-v1.78.7).
       const text = this.getTranslation(key, context, pluralCount(params));
       return this.replaceParams(text, params);
@@ -727,11 +748,13 @@ export class TranslationEngine {
    * @param paramsStr 파라미터 문자열 (예: '|count=5&name=홍길동')
    * @param dataContext 데이터 컨텍스트
    * @param protectedValues 보호 구간 값 목록 (자리 번호 → 값)
+   * @param paramSources 계산해도 되는 인자 식 목록
    */
   private parseParams(
     paramsStr: string,
     dataContext?: any,
-    protectedValues?: readonly string[]
+    protectedValues?: readonly string[],
+    paramSources?: ReadonlySet<string>
   ): TranslationParams {
     const params: TranslationParams = {};
 
@@ -759,7 +782,7 @@ export class TranslationEngine {
       const trimmedValue = restoredValue.trim();
       params[key.trim()] = protectedValues && hasTranslationParamMarker(trimmedValue)
         ? restoreTranslationParamValues(trimmedValue, protectedValues)
-        : this.resolveParamValue(trimmedValue, dataContext);
+        : this.resolveParamValue(trimmedValue, dataContext, paramSources);
     }
 
     return params;
@@ -770,10 +793,14 @@ export class TranslationEngine {
    *
    * @param value 파라미터 값 (예: '{{user.name}}' 또는 '홍길동')
    * @param dataContext 데이터 컨텍스트
+   * @param paramSources 계산해도 되는 인자 식 목록
    */
-  private resolveParamValue(value: string, dataContext?: any): string {
+  private resolveParamValue(value: string, dataContext?: any, paramSources?: ReadonlySet<string>): string {
     // {{variable}} 패턴 처리
     if (value.startsWith('{{') && value.endsWith('}}')) {
+      // 레이아웃 원문에 없는 식은 데이터(사용자 입력)에서 온 글자다 — 계산하지 않고 그대로 보여 준다 (engine-v1.103.0)
+      if (!paramSources?.has(value)) return value;
+
       const expression = value.slice(2, -2).trim();
 
       // 파이프 필터(`{{x | datetime}}`)는 표현식 평가기가 모른다 — `|` 를 비트 연산자로

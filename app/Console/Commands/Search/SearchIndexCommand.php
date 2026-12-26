@@ -7,6 +7,7 @@ use App\Console\Commands\Traits\LocalizesDescription;
 use App\Enums\SearchIndexStatus;
 use App\Search\DTO\SearchIndexHealth;
 use App\Search\SearchIndexMaintenanceManager;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 /**
@@ -186,7 +187,7 @@ class SearchIndexCommand extends Command
 
         if ($counts[SearchIndexStatus::Stale->value] > 0 && ! $this->option('repair')) {
             $this->newLine();
-            $this->components->warn(__('search.index.stale_hint'));
+            $this->components->warn(__('search.index.stale_hint', ['command' => PhpBinaryResolver::artisanCommand('search:index --repair')]));
         }
 
         if ($counts[SearchIndexStatus::Degraded->value] > 0) {

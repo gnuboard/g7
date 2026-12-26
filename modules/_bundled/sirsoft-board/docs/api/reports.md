@@ -364,7 +364,7 @@ _단건 응답: `data` 객체의 필드._
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 
 **요청 예시**
 
@@ -416,7 +416,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 
 **요청 예시**
 
@@ -544,7 +544,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 | per_page | query | integer | 아니오 | min 1, max 100 | 페이지당 항목 수 |
 | page | query | integer | 아니오 | min 1 | 조회할 페이지 번호 (1부터 시작) |
 
@@ -619,7 +619,7 @@ HTTP/1.1 200
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| report | path | string | 예 | — | 대상 report의 식별자 |
+| report | path | integer | 예 | — | 대상 report의 식별자 |
 | status | body | string | 예 | — | 전환할 신고 상태 (`ReportStatus` 허용값). 현재 상태에서 전환 불가한 값(영구삭제 등)은 검증에서 422로 차단됩니다. |
 | process_note | body | string | 아니오 | max 1000 | 처리 메모 (최대 1000자). 상태 변경 사유나 조치 내용을 처리 이력에 함께 기록합니다. |
 
@@ -741,7 +741,7 @@ _단건 응답: `data` 객체의 필드 (`ReportResource` — 상태 변경 후 
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.reports.manage`)이 없거나, 권한 스코프(본인만/역할 범위)를 벗어난 신고에 접근한 경우 (`auth.scope_denied`) |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). 영구삭제(`deleted`) 상태 신고의 상태를 변경하려 한 경우에도 422 (`sirsoft-board::messages.reports.cannot_change_deleted_status`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). 영구삭제(`deleted`) 상태 신고의 상태를 변경하려 한 경우에도 422 (`sirsoft-board::messages.reports.cannot_change_deleted_status`) |
 | 500 | Internal Server Error | 상태 변경 처리 중 오류가 발생한 경우 (`sirsoft-board::messages.reports.status_update_failed`) |
 
 <!-- @generated:end -->
@@ -805,7 +805,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | post_id | integer | `99999` | 이동 대상 글 ID (댓글 신고도 부모 글로 갑니다) |
 | comment_id | integer | `306` | 댓글 신고일 때의 댓글 ID |
 | title | string | `삭제된 게시판의 게시글` | 신고 시점 스냅샷 제목 |
-| excerpt | string | `게시판이 삭제되어 원본을 확인할 수 없는 신고 케이스입니다.` | 신고 시점 스냅샷 본문 발췌 |
+| excerpt | string | `게시판이 삭제되어 원본을 확인할 수 없는 신고 케이스입니다.` | 신고 시점 스냅샷 본문 발췌. 글 읽기 권한이 없거나, 지금 볼 수 없는 비밀글·비밀 댓글(신고 뒤 비밀글이 된 글과 그 댓글 포함)이면 null |
 | reason_type | string | `spam` | 신고 사유 구분 (`abuse`, `hate_speech`, `spam`, `copyright`, `privacy`, `misinformation`, `sexual`, `violence`, `other`) |
 | reason_type_label | string | `스팸/광고` | `reason_type` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | reason_detail | string | `광고성 스팸 게시글입니다. 동일한 내용이 반복적으로 게시되고 있습니다.` | 신고자가 적은 사유 설명 |
@@ -942,7 +942,7 @@ HTTP/1.1 200
 | post_id | integer\|null | 이동 대상 글 ID (댓글 신고도 부모 글로 갑니다) |
 | comment_id | integer\|null | 댓글 신고일 때의 댓글 ID |
 | title | string\|null | 신고 시점 스냅샷 제목 |
-| excerpt | string\|null | 신고 시점 스냅샷 본문 발췌 |
+| excerpt | string\|null | 신고 시점 스냅샷 본문 발췌. 글 읽기 권한이 없거나, 지금 볼 수 없는 비밀글·비밀 댓글(신고 뒤 비밀글이 된 글과 그 댓글 포함)이면 null |
 | reason_type / reason_type_label | string\|null | 신고 사유 구분과 그 라벨 |
 | reason_detail | string\|null | 신고자가 적은 사유 설명 |
 | status / status_label | string\|null | 처리 상태와 그 라벨 |
@@ -951,7 +951,8 @@ HTTP/1.1 200
 | target_deleted | boolean | 대상 소실 여부 |
 
 스냅샷(`title`·`excerpt`)은 신고 당시 값입니다. 원글이 지워져도 무엇을 신고했는지는 남아야
-하기 때문입니다.
+하기 때문입니다. 다만 신고한 댓글이 지금 볼 수 없는 비밀 댓글이면 `excerpt` 는 `null` 이고 내용
+검색에도 걸리지 않습니다(1.3.3). 행과 제목은 그대로 남습니다.
 
 **응답 메타**: `data.query`(적용된 필터 에코) · `data.pagination`(표준 페이지네이션)
 

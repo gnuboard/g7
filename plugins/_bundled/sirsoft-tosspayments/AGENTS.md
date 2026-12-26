@@ -87,7 +87,10 @@
 `sirsoft-ecommerce.payment.refund` 필터 발화 → `PaymentRefundListener`가 토스 취소 API 호출
 → `before_cancel`/`after_cancel` 훅 발화.
 
-부분취소의 **면세분(`taxFreeAmount`)** 은 주문의 면세·과세 합계로 안분하되,
+부분취소의 **면세분(`taxFreeAmount`)** 은 이번 환불 기록의 취소 전후 세금 값 차이
+(`original_calculation_snapshot` − `recalculated_snapshot` 의 면세 + 영세, 영세를 뺀 과세)로 안분합니다 —
+잔여 주문 합계로 나누면 과세 상품만 취소해도 면세분이 섞여 나가고, 마지막 면세 상품을 취소하면 면세분이 빠집니다.
+세금 값을 담지 않은 기록(교환 차액 환불)은 주문의 면세·과세 합계로 안분합니다. 어느 쪽이든
 「**승인 면세액 − 이미 소진한 면세분**」 으로 계산한 잔여 예산을 상한으로 갖습니다.
 주문의 `total_tax_free_amount` / `total_tax_amount` 는 환불이 완료될 때마다 **잔여로 줄어들기**
 때문에, 비율만으로 보내면 회차별 안분분의 합이 승인분을 넘어 토스가
@@ -112,8 +115,8 @@
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 4개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 17개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 12개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 25개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 14개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 3개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 0개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -149,6 +152,8 @@
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 를 확인 — 이 확장은 자기 전용 `data_source`(`settings`, 입금통보 웹훅 전체 URL 을 받는 `webhook_info`)를 쓰므로 `editor-spec.json` 의 `sampleData.byDataSourceId` 와 화면 상태(`initialState.local`)에 같은 ID·키로 샘플을 함께 추가한다
 - [ ] 토스페이먼츠가 SDK 호스트를 바꾸면 `plugin.json` 의 `trusted_script_hosts`(+`trusted_script_hosts_reason`)와 `resources/js/handlers/requestPayment.ts` 의 `KNOWN_SDK_HOSTS` 를 **함께** 갱신 — 두 목록이 어긋나면 테스트가 실패하며, 코드 상수에 없는 호스트는 주입 직전 확인에서 거부되어 결제가 진행되지 않는다(fail-closed). 변경 후 `php artisan ext:docgen --scope=plugin:sirsoft-tosspayments` 재실행
 - [ ] 서버가 주는 앱 내 복귀 경로(`claim_cancel_return_url` 등, 접두사 없음)로 전체 이동할 때도 `sitePath()` 를 거친다 — 그대로 `location.href` 에 넣으면 하위 폴더 설치에서 교환/반품 신청서로 돌아오지 못하고 사이트 밖으로 나간다
+- [ ] 클레임 추가결제(CP 채번) 분기가 있는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)를 고치거나 새로 만들면 개인결제(PP 채번) 분기도 함께 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 고치면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 판별은 브리지 `isClaimPaymentNumber`·`isPersonalPaymentNumber`
+- [ ] 사람이 입력했거나 바깥에서 받은 값(입금자명·PG 응답 값 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -173,10 +178,10 @@
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 34개 | `plugins/_bundled/sirsoft-tosspayments/tests` |
+| PHPUnit | 39개 | `plugins/_bundled/sirsoft-tosspayments/tests` |
 | Vitest | 15개 | `vitest.config.ts` |
 | Playwright | 0개 | — |
-| 시나리오 매니페스트 | 30개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 32개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

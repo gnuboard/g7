@@ -22,11 +22,13 @@ class SocialFlowException extends RuntimeException
      * @param  string  $errorCode  오류 코드
      * @param  int  $status  HTTP 상태
      * @param  string|null  $messageKeyOverride  응답 문구 키(플러그인 번역 도메인 안) — 같은 코드라도 화면마다 문구가 다를 때만
+     * @param  string|null  $field  거절 이유가 된 입력 칸 — 화면이 그 칸 아래에 문구를 보일 때만
      */
     public function __construct(
         public readonly string $errorCode,
         public readonly int $status = 422,
         private readonly ?string $messageKeyOverride = null,
+        public readonly ?string $field = null,
     ) {
         parent::__construct(__('sirsoft-social_login::'.$this->messageKey()));
     }

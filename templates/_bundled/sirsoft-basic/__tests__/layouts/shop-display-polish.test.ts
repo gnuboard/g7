@@ -92,7 +92,8 @@ describe('상점 화면 표시 다듬기', () => {
   // @scenario case=c04
   // @effects coupon_modal_rate_has_no_trailing_zero
   it('쿠폰 받기 창의 정률 할인율을 숫자로 바꿔 소수 끝 0 을 떼어 낸다', () => {
-    const text = JSON.stringify(loadJson('partials/shop/_modal_coupon_download.json'));
+    expect(JSON.stringify(loadJson('partials/shop/_modal_coupon_download.json'))).toContain('partials/shop/coupons/_benefit_head.json');
+    const text = JSON.stringify(loadJson('partials/shop/coupons/_benefit_head.json'));
     expect(text).toContain('{{Number(coupon.discount_value)}}%');
     expect(text).not.toContain('{{coupon.discount_value}}%');
   });
@@ -107,6 +108,13 @@ describe('상점 화면 표시 다듬기', () => {
     expect(String(notice.if)).toContain('summary?.subtotal');
     expect(String(notice.if)).toContain('> 0');
     expect(String(notice.props?.className ?? '')).toMatch(/dark:/);
+
+    // 조건을 실제 값으로 평가한다 — 합계를 알 수 없는 주문서(전화 문의로 바뀐 상품, subtotal null)에는 안내하지 않는다
+    const shows = new Function('checkoutData', `return (${String(notice.if).replace(/^{{|}}$/g, '')});`) as (d: any) => boolean;
+    const data = (subtotal: number | null) => ({ data: { mileage: { usage_policy: { min_product_total_for_use: 50000 } }, calculation: { summary: { subtotal } } } });
+    expect(shows(data(30000))).toBe(true);
+    expect(shows(data(50000))).toBe(false);
+    expect(shows(data(null))).toBe(false);
   });
 
   // @scenario case=c06

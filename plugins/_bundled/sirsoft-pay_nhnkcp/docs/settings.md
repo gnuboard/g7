@@ -12,11 +12,15 @@
 | `test_site_key` | `string` | - | 테스트 사이트 키 (site_key) |
 | `live_site_cd` | `string` | - | 라이브 사이트 코드 (site_cd) |
 | `live_site_key` | `string` | - | 라이브 사이트 키 (site_key) |
+| `api_mode` | `enum` | `rest` | KCP 연동 방식 |
+| `live_cert_pem` | `string` | - | 라이브 서비스 인증서 (REST) |
+| `live_private_key_pem` | `string` | - | 라이브 개인키 (REST, PKCS8) |
+| `live_private_key_password` | `string` | - | 라이브 개인키 비밀번호 (REST) |
 | `redirect_success_url` | `string` | `{shopBase}/orders/{orderId}/complete` | 결제 성공 리다이렉트 URL |
 | `redirect_fail_url` | `string` | `{shopBase}/checkout` | 결제 실패 리다이렉트 URL |
 | `use_escrow` | `boolean` | `false` | 에스크로 결제 활성화 |
 | `escrow_test_site_cd` | `string` | - | 테스트 에스크로 사이트 코드 |
-| `vbank_expire_days` | `integer` | `3` | 가상계좌 입금 만료(일) — 사용 안 함 |
+| `vbank_expire_days` | `integer` | `3` | 입금 유효기간 (사용 안 함) |
 | `easy_pay_allow_with_other_pg` | `boolean` | `false` | - |
 | `easy_pay_payco` | `boolean` | `false` | - |
 | `easy_pay_naverpay` | `boolean` | `false` | - |
@@ -26,6 +30,8 @@
 
 기본값 파일: `config/settings/defaults.json` · 설정 화면 레이아웃: `resources/layouts/admin/plugin_settings.g7.html`
 <!-- @generated:settings-schema END -->
+
+**REST 인증 자료** — 라이브 인증 자료 칸은 전환 전에 미리 넣을 수 있도록 두 모드 모두에서 보입니다. 인증서·개인키는 파일을 고르거나 끌어다 놓으면 `readPemFile` 핸들러가 브라우저에서 글자로 읽어 칸에 채웁니다 — 파일 업로드 경로는 없고, 저장·검사·암호화는 붙여 넣을 때와 같습니다. 인증서 칸은 암호화하지 않으므로 개인키가 든 파일은 칸에 넣지 않습니다. 테스트 인증 자료는 설정으로 받지 않습니다 — 테스트 모드는 플러그인에 동봉한 KCP 공개 테스트 서비스 인증서·개인키(KCP 개발자센터 공개본, 2031-06-28 만료, 비밀번호 공개값)를 쓰고, KCP 가 재발급하면 플러그인 업데이트로 바뀝니다. 라이브(`live_*`)에는 대체값이 없습니다. 시스템 점검 응답 `summary.rest_credentials.source` 가 `stored`·`public_test` 로 출처를 알립니다.
 
 <!-- @intent START -->
 `test_*`/`live_*` 쌍 구조는 `sirsoft-pay_kginicis`와 동일한 이유입니다 — 테스트 모드와 운영
@@ -91,7 +97,7 @@ _등록하는 메뉴가 없습니다._
 
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `>=1.4.0` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.5.0` | ✅ |
 
 **이 확장에 의존하는 확장** (이 확장을 비활성화하면 함께 영향을 받습니다)
 
@@ -99,9 +105,9 @@ _등록하는 메뉴가 없습니다._
 <!-- @generated:dependencies END -->
 
 <!-- @intent START -->
-`sirsoft-ecommerce >=1.3.0` 하드 의존은 §data-model.md 에서 설명한 구조(결제 상태는
+`sirsoft-ecommerce >=1.5.0` 하드 의존은 §data-model.md 에서 설명한 구조(결제 상태는
 이커머스가 소유, 이 플러그인은 절차만 소유)의 직접적 결과입니다 — 이커머스 없이는 이
 플러그인이 다룰 주문 자체가 존재하지 않습니다. 이커머스의 PG 등록 훅이나 `Order` 모델
 구조가 바뀌면 이 최소 버전을 올려야 합니다(§코어 AGENTS.md "확장 → 확장 동기화").
-최소 버전 1.3.0 은 관리자 주문 목록 결제수단 칸의 표시 자리(확장점 `admin_order_list_payment_method_badges`)와 표시 라벨 필터 훅(`sirsoft-ecommerce.order.filter_payment_method_display_label`)이 도입된 버전입니다.
+최소 버전 1.5.0 은 결제 조회 계약에 「세금 값을 담은 가장 이른 환불 기록」 조회를 더하고 PG 환불 결과 불명 표식을 둔 버전입니다 — 승인 때 복합과세 기록이 없는 옛 결제의 부분취소 판정과 결과 불명 환불의 장부 표식을 이 계약으로 처리합니다(업그레이드 스텝 1.3.0 의 `00_RequireEcommerce150` 가 그보다 낮은 이커머스에서 갱신을 멈춥니다). 그 앞 1.3.3 은 영세(세율 0%) 금액을 주문 정보로 나눠 주는 버전입니다 — 결제창·부분취소의 비과세 금액(면세 + 영세)을 이 값으로 계산합니다. 그 앞 1.3.0 은 관리자 주문 목록 결제수단 칸의 표시 자리(확장점 `admin_order_list_payment_method_badges`)와 표시 라벨 필터 훅(`sirsoft-ecommerce.order.filter_payment_method_display_label`)을 도입했습니다.
 <!-- @intent END -->

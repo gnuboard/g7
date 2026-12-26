@@ -1,0 +1,20 @@
+feature: 환불 신청서 상품 줄 「환불 예정」 = 실제 환불 몫 안분
+
+description: |
+  회원·비회원 클레임 상세의 상품 줄 「환불 예정」 은 그 줄의 결제 몫(저장값)이었고, 같은 화면 요약 「환불」 은 취소로 빠지는
+  주문 쿠폰을 회수한 실제 환불이었다(줄 18,085 · 요약 15,500). 응답의 상품 줄 `refund_amount` 를 실제 환불 중 상품 몫
+  (현금 + 마일리지 − 배송비 환불)을 저장 몫 비율로 나눈 값으로 내고, 통화 단위 반올림 끝수는 마지막 줄이 받는다 —
+  줄 합계 + 배송비 환불 = 요약. 저장값(정산 근거)은 바꾸지 않는다. 화면(_detail_items)은 같은 필드를 그대로 읽는다.
+
+  조용히 깨지는 지점:
+    - 줄마다 따로 반올림하면 합계가 1원씩 어긋난다 — 끝수를 마지막 줄에 모은다.
+    - 마일리지 환불을 빼거나 배송비 환불을 넣으면 합계가 요약과 다르다.
+
+axes:
+  case: [coupon_recovery_single, multiple_lines, points_and_shipping]
+
+effects:
+  - claim_item_refund_allocated_to_actual_refund
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Http/Resources/ClaimResourceRefundItemAllocationTest.php

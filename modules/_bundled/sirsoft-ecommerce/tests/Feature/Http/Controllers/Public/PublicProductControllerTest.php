@@ -46,7 +46,7 @@ class PublicProductControllerTest extends ModuleTestCase
     // ========================================
 
     /**
-     * 공개 상품 목록 조회 테스트 - display_status=visible 상품만 반환 (sales_status 무관)
+     * 공개 상품 목록 조회 테스트 - display_status=visible 이고 판매중지가 아닌 상품만 반환
      *
      * @scenario endpoint=index
      * @effects public_product_list_shows_only_visible_products
@@ -80,7 +80,31 @@ class PublicProductControllerTest extends ModuleTestCase
         $this->assertNotContains($hiddenProduct->id, $ids);
         // 전시중(visible)이면 판매상태와 관계없이 표시
         $this->assertContains($soldOutProduct->id, $ids);
-        $this->assertContains($suspendedProduct->id, $ids);
+        // 판매중지는 목록에서 빠진다(1.4.3) — 상세 주소 직접 진입만 열린다
+        $this->assertNotContains($suspendedProduct->id, $ids);
+    }
+
+    /**
+     * 판매중지 상품은 공개 목록에서 빠지고 품절·출시예정은 남는다
+     *
+     * @scenario surface=index
+     * @effects public_product_list_excludes_suspended
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function test_index_excludes_suspended_products(): void
+    {
+        $onSale = Product::factory()->onSale()->create();
+        $soldOut = Product::factory()->soldOut()->create();
+        $comingSoon = Product::factory()->create(['sales_status' => 'coming_soon', 'display_status' => 'visible']);
+        $suspended = Product::factory()->suspended()->create();
+
+        $ids = collect($this->getJson('/api/modules/sirsoft-ecommerce/products?per_page=100')->assertOk()->json('data.data'))->pluck('id')->all();
+
+        $this->assertContains($onSale->id, $ids);
+        $this->assertContains($soldOut->id, $ids);
+        $this->assertContains($comingSoon->id, $ids);
+        $this->assertNotContains($suspended->id, $ids);
     }
 
     /**

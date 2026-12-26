@@ -1,0 +1,28 @@
+feature: 번들 레이아웃은 바깥에서 온 값을 번역 면제로 묶는다 (7.2.3)
+
+description: |
+  주소의 검색어를 채우는 검색 입력칸, 주소에서 옮겨 적은 식별자, 대기열 예외 문구, 통째로 적은 JSON 글자와 활동 기록의
+  변경값, 토스트 목록, 결제·환불 계좌, 방문 수집·알림 발송 실패 문구, 예약 작업의 출력과 외부 로그인·환불·현금영수증 실패 문구, 검색봇에게 주는 통합검색·글 보기의 제목, 편집기에서 놓는 블록과 자동값 연결 칩이 `{{raw:…}}` 로 묶였는지 번들 레이아웃 전부에서 센다. 새로 들어오는 자리는 감사 규칙 layout-user-input-raw 가 본다.
+
+axes:
+  place: [search_input, operator_typed_name, operator_typed_input, address_identifier, queue_exception, whole_json, toast_list, payment_account, failure_message, external_error, bot_title, editor_block, editor_data_change, repeat_mixed_text, editor_raw_expression, attachment_slot]
+
+effects:
+  - editing_input_keeps_stored_text   # 이름을 고치는 칸이 저장된 글자로 열려, 다른 값만 고쳐 저장해도 이름이 바뀌지 않는다
+  - operator_typed_names_are_shown_as_written   # 상품·쿠폰·게시판처럼 운영자가 친 이름에 번역 키 모양 글자가 있어도 다른 문구로 바뀌지 않는다
+  - every_bundled_place_is_raw_bound   # 바깥에서 온 값을 보이는 자리마다 번역 면제가 붙어 있다
+  - editor_reads_raw_binding_as_connected   # 편집기가 번역 면제 바인딩을 데이터 연결로 보여 바꾸기와 바로가기를 낸다
+  - editor_keeps_raw_when_data_changes   # 편집기에서 데이터를 바꿔도 번역 면제가 남는다
+  - replaced_uploader_gets_file_names_as_written   # 업로더를 바꿔 끼워도 회원이 쓴 파일 이름이 글자 그대로 전달된다
+  - received_title_is_shown_as_written   # 실시간 알림 토스트가 회원이 쓴 제목을 글자 그대로 보인다
+  - mixed_raw_text_kept_in_repeat   # 표 칸·반복 항목에서 글자와 섞인 번역 면제 값도 글자 그대로이고 바깥 문구만 번역된다
+  - editor_opens_raw_expression_in_parts   # 조건·이어 붙이기가 든 번역 면제 식이 편집기에서 조각으로 열린다
+  - raw_expression_text_saved_as_translate_call   # 조각에 넣은 문구가 번역되는 호출로 저장된다
+  - raw_expression_reopens_in_parts   # 저장한 식을 다시 열어도 같은 조각이다
+
+test_files:
+  - tests/Unit/Services/CustomTranslationUsageInRawExpressionTest.php
+  - resources/js/core/template-engine/layout-editor/__tests__/spec/rawExpressionValueTree.test.ts
+  - resources/js/core/template-engine/layout-editor/__tests__/components/rawBindingEditing.test.tsx
+  - resources/js/core/template-engine/__tests__/BundledUserValueRawBinding.test.ts
+  - resources/js/core/template-engine/helpers/__tests__/RenderHelpers.mixedRaw.test.tsx

@@ -185,7 +185,7 @@
                 <on-code code="500">
                   <sequence>
                     <set-state target="global" :isSaving="false"/>
-                    <toast type="error" message="$t:errors.server_error"/>
+                    <toast type="error" message="{{error.message ?? '$t:errors.server_error'}}"/>
                   </sequence>
                 </on-code>
               </error-handling>

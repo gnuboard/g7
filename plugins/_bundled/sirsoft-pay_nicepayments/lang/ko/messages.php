@@ -7,6 +7,8 @@ return [
         'tid_required' => 'TID를 입력하세요.',
         'order_not_found' => '주문을 찾을 수 없습니다.',
         'invalid_request' => '잘못된 요청입니다.',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'invalid_amount' => '요청 금액이 유효하지 않습니다.',
         'vbank_refund_order_not_found' => '환불할 주문을 찾을 수 없습니다.',
         'vbank_refund_invalid_payment' => '환불 가능한 나이스페이먼츠 가상계좌 입금완료 결제가 아닙니다.',
@@ -59,5 +61,8 @@ return [
         'order_not_found' => '주문을 찾을 수 없습니다.',
         'ownership_verification_failed' => '주문 소유자 확인에 실패했습니다.',
         'too_many_requests' => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    ],
+    'settings_validation' => [
+        'live_mid_required' => '실사용(운영) 모드에서는 라이브 상점 ID(MID)를 입력해 주세요.',
     ],
 ];

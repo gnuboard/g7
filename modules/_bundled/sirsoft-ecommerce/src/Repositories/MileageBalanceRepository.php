@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Repositories;
 
 use App\Helpers\TimezoneHelper;
+use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -12,23 +13,15 @@ use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\EarnFamilyCalculator;
 
 /**
  * 마일리지 잔액 캐시 Repository 구현체 (단방향 파생 — 원장/옵션 → 캐시)
  */
 class MileageBalanceRepository implements MileageBalanceRepositoryInterface
 {
-    /**
-     * 취소 상태 값 목록 (pending 집계 제외 대상)
-     *
-     * 취소는 옵션 단위로 처리되어 option_status 가 'cancelled' 로만 전이된다.
-     * (부분취소는 별도 상태가 아니라 일부 옵션 cancelled + 잔여 활성 옵션 공존 — partial_cancelled 제거.)
-     *
-     * @var array<int, string>
-     */
-    private const CANCELLED_STATUSES = [
-        'cancelled',
-    ];
+    /** 적립 예정을 계산할 때 한 번에 읽는 주문 수 */
+    private const PENDING_CHUNK = 200;
 
     /**
      * {@inheritdoc}
@@ -179,10 +172,20 @@ class MileageBalanceRepository implements MileageBalanceRepositoryInterface
     /**
      * {@inheritdoc}
      */
-    public function getExpiringTargets(?int $limit = null): Collection
+    public function getExpiringTargets(Carbon $from, Carbon $to, ?int $limit = null): Collection
     {
+        $balances = (new MileageBalance)->getTable();
+        $lots = (new MileageTransaction)->getTable();
+
         $query = MileageBalance::query()
             ->with('user')
+            // 아직 알리지 않은 적립 묶음이 하나라도 있는 회원만 — 같은 묶음을 날마다 알리지 않는다
+            ->whereExists(MileageTransaction::query()
+                ->selectRaw('1')
+                ->whereColumn($lots.'.user_id', $balances.'.user_id')
+                ->whereColumn($lots.'.currency', $balances.'.currency')
+                ->unnotifiedExpiringBetween($from, $to)
+                ->toBase())
             ->where('expiring_soon', '>', 0)
             ->whereNotNull('expiring_date')
             ->orderBy('expiring_date', 'asc');
@@ -197,7 +200,7 @@ class MileageBalanceRepository implements MileageBalanceRepositoryInterface
     /**
      * pending(적립 예정) 금액을 계산합니다.
      *
-     * 미취소 + earn ledger 부재 옵션의 subtotal_earned_points_amount 합.
+     * 받을 몫이 남은 행이 있는 주문만 골라, 지급 때와 같은 가족 한도로 남은 적립을 더한다.
      *
      * @param  int  $userId  회원 ID
      * @param  string  $currency  통화 코드
@@ -210,20 +213,38 @@ class MileageBalanceRepository implements MileageBalanceRepositoryInterface
         $optionsTable = (new OrderOption)->getTable();
         $ordersTable = (new Order)->getTable();
         $transactionsTable = (new MileageTransaction)->getTable();
+        $netTypes = [MileageTransactionTypeEnum::PURCHASE_EARN->value, MileageTransactionTypeEnum::EARN_CANCEL->value];
 
-        return (float) DB::table("{$optionsTable} as opt")
+        $orderIds = DB::table("{$optionsTable} as opt")
             ->join("{$ordersTable} as ord", 'opt.order_id', '=', 'ord.id')
             ->where('ord.user_id', $userId)
             ->where('ord.currency', $currency)
-            ->whereNotIn('opt.option_status', self::CANCELLED_STATUSES)
-            ->where('opt.subtotal_earned_points_amount', '>', 0)
-            ->whereNotExists(function ($q) use ($transactionsTable) {
-                $q->select(DB::raw(1))
-                    ->from("{$transactionsTable} as tx")
-                    ->whereColumn('tx.order_option_id', 'opt.id')
-                    ->whereIn('tx.type', MileageTransactionTypeEnum::earningValues());
+            ->whereNotIn('opt.option_status', EarnFamilyCalculator::ENDED_STATUSES)
+            ->where('opt.subtotal_earned_points_amount', '>', function ($sub) use ($transactionsTable, $netTypes) {
+                $sub->from($transactionsTable)
+                    ->selectRaw('COALESCE(SUM(amount), 0)')
+                    ->whereColumn('order_option_id', 'opt.id')
+                    ->whereIn('type', $netTypes);
             })
-            ->sum('opt.subtotal_earned_points_amount');
+            ->distinct()
+            ->pluck('opt.order_id');
+
+        $pending = 0.0;
+        foreach ($orderIds->chunk(self::PENDING_CHUNK) as $ids) {
+            $rows = DB::table($optionsTable)->whereIn('order_id', $ids)->get(EarnFamilyCalculator::COLUMNS);
+            $net = DB::table($transactionsTable)
+                ->whereIn('order_option_id', $rows->pluck('id'))
+                ->whereIn('type', $netTypes)
+                ->groupBy('order_option_id')
+                ->selectRaw('order_option_id, SUM(amount) as net')
+                ->pluck('net', 'order_option_id')
+                ->map(fn ($amount) => (float) $amount)
+                ->all();
+
+            $pending += array_sum(array_column(EarnFamilyCalculator::evaluate($rows, $net), 'allocated'));
+        }
+
+        return $pending;
     }
 
     /**

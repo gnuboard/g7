@@ -266,7 +266,7 @@
         "live_iniapi_iv": "라이브 INIAPI IV",
         "live_iniapi_iv_hint": "취소/조회 API 암호화 초기화 벡터입니다.",
         "live_mobile_hash_key": "라이브 모바일 위변조 해시키",
-        "live_mobile_hash_key_hint": "모바일 결제창의 P_CHKFAKE 생성에 사용됩니다.",
+        "live_mobile_hash_key_hint": "INIpay PRO 결제창과 모바일 결제창의 P_CHKFAKE 생성에 사용됩니다. 모바일 결제와 INIpay PRO 결제창에 모두 필요합니다.",
         "section_easy_pay": "간편결제",
         "section_easy_pay_hint": "KG 이니시스 간편결제 서비스를 설정합니다.",
         "easy_pay_allow_with_other_pg": "타 PG와 사용가능함",
@@ -282,6 +282,8 @@
         "section_general_options": "일반 결제 옵션",
         "use_credit_point": "KG이니시스 신용카드 포인트 결제",
         "use_credit_point_hint": "신용카드 포인트 결제에 대해 이니시스와 계약을 맺은 상점에서만 적용하는 옵션입니다. 활성화 시 PC 결제에서는 신용카드 포인트 사용 여부 팝업이 표시되고, 모바일에서는 신용카드 포인트 사용이 가능합니다.",
+        "use_inipay_pro": "INIpay PRO 결제창 사용",
+        "use_inipay_pro_hint": "켜면 국내 결제(PC·모바일)를 KG 이니시스 INIpay PRO 결제창으로 엽니다. 라이브 모바일 위변조 해시키가 있어야 하며(테스트 모드는 기본 키 사용), 없으면 켜도 기존 결제창을 씁니다. 1,000원 미만 결제와 신용카드 포인트를 켠 상점의 PC 일반 신용카드도 기존 결제창을 씁니다. 끄면 PC 표준결제창과 모바일 결제창으로 결제합니다. 이미 결제된 주문의 취소·환불·입금통보는 이 설정과 관계없이 처리됩니다.",
         "section_japan": "일본 결제 (CBT)",
         "section_japan_hint": "KG 이니시스 CBT(Cross Border Trade)를 통한 일본 엔(JPY) 결제 설정입니다.",
         "japan_enabled": "일본 결제 활성화",
@@ -351,8 +353,18 @@
     },
     "payment": {
         "error": {
+            "popup_blocked": "결제 팝업을 열지 못했습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 결제해 주세요.",
             "sdk_url_untrusted": "결제 모듈 주소가 올바르지 않아 결제를 진행할 수 없습니다. 관리자에게 문의해 주세요.",
-            "request_failed": "결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요."
+            "request_failed": "결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "sdk_unavailable": "결제 모듈을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "method_missing": "결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.",
+            "config_unavailable": "결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            "japan_method_requires_jpy": "일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.",
+            "unsupported_currency": "원화 또는 엔화 주문만 결제할 수 있습니다.",
+            "japan_not_configured": "일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.",
+            "jpy_method_restricted": "엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.",
+            "standard_not_configured": "결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.",
+            "mobile_not_configured": "모바일 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요."
         }
     },
     "plugin_read_only": "이 플러그인 설정을 수정할 권한이 없어 읽기 전용으로 표시됩니다."

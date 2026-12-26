@@ -225,8 +225,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "info-circle",
-                                "size": "sm",
-                                "className": "mt-0.5 flex-shrink-0"
+                                "className": "text-[10px] flex-shrink-0 mt-[3px]"
                             }
                         },
                         {
@@ -251,8 +250,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "info-circle",
-                                "size": "sm",
-                                "className": "mt-0.5 flex-shrink-0"
+                                "className": "text-[10px] flex-shrink-0 mt-[3px]"
                             }
                         },
                         {
@@ -321,7 +319,7 @@
                                             "props": {
                                                 "className": "truncate"
                                             },
-                                            "text": "{{(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}"
+                                            "text": "{{raw:(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}"
                                         },
                                         {
                                             "type": "basic",
@@ -329,7 +327,7 @@
                                             "props": {
                                                 "className": "flex-shrink-0"
                                             },
-                                            "text": "{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : $t:admin.users.bulk_roles.reason_last_admin))}}"
+                                            "text": "{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : (skip.reason === 'self_admin' ? $t:admin.users.bulk_roles.reason_self_admin : $t:admin.users.bulk_roles.reason_last_admin)))}}"
                                         }
                                     ]
                                 }
@@ -377,7 +375,7 @@
                                                     "props": {
                                                         "className": "truncate"
                                                     },
-                                                    "text": "{{(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}"
+                                                    "text": "{{raw:(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}"
                                                 },
                                                 {
                                                     "type": "basic",

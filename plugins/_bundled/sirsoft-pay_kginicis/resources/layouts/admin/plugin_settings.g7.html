@@ -34,7 +34,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" id="kginicis_settings_validation_error" role="alert" aria-live="assertive" :tabIndex="-1" class="pay-kginicis-alert-danger paykginicis:scroll-mt-32">
         <div class="paykginicis:flex paykginicis:gap-3">
-          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:text-red-600 paykginicis:dark:text-red-400 paykginicis:flex-shrink-0"/>
           <div>
             <h3 class="pay-kginicis-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="paykginicis:mt-2 paykginicis:list-disc paykginicis:list-inside paykginicis:space-y-1">
@@ -43,7 +43,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="paykginicis:p-6">
           <div class="paykginicis:flex paykginicis:items-center paykginicis:justify-between">
             <div>
@@ -56,14 +57,14 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="paykginicis:mt-6 paykginicis:bg-amber-50 paykginicis:dark:bg-amber-900/20 paykginicis:border paykginicis:border-amber-200 paykginicis:dark:border-amber-700 paykginicis:rounded-lg paykginicis:p-4">
         <div class="paykginicis:flex paykginicis:gap-3">
-          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"/>
           <div>
             <h3 class="paykginicis:text-sm paykginicis:font-semibold pay-kginicis-tone-warning-strong">$t:sirsoft-pay_kginicis.settings.live_mode_warning_title</h3>
             <p class="paykginicis:mt-1 paykginicis:text-sm pay-kginicis-tone-warning">$t:sirsoft-pay_kginicis.settings.live_mode_warning_body</p>
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_live_keys</h3>
           <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.section_live_keys_hint</p>
@@ -83,6 +84,7 @@
                 <input type="text" name="live_mid" placeholder="shoptest" class="paykginicis:flex-1 paykginicis:px-3 paykginicis:py-2 paykginicis:bg-white paykginicis:dark:bg-gray-700 paykginicis:font-mono paykginicis:text-sm paykginicis:outline-none paykginicis:border-0" disabled="{{_computed.isPluginReadOnly}}"/>
               </div>
               <p class="paykginicis:mt-1.5 pay-kginicis-text-tertiary">$t:sirsoft-pay_kginicis.settings.live_mid_example</p>
+              <span data-if="{{_local.errors?.live_mid}}" class="pay-kginicis-text-error-soft">{{_local.errors?.live_mid?.[0]}}</span>
             </div>
           </div>
           <div data-ref="field_live_sign_key" class="paykginicis:grid paykginicis:grid-cols-1 paykginicis:gap-4 paykginicis:items-start">
@@ -175,7 +177,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="easy_pay_section" data-if="{{false}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="easy_pay_section" inert="{{_local.isSaving === true}}" data-if="{{false}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_easy_pay</h3>
           <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.section_easy_pay_hint</p>
@@ -218,9 +220,16 @@
           </div>
         </div>
       </div>
-      <div data-ref="general_options_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="general_options_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_general_options</h3>
+        </div>
+        <div data-ref="field_use_inipay_pro" class="pay-kginicis-panel-header-row">
+          <div>
+            <label class="pay-kginicis-form-label">$t:sirsoft-pay_kginicis.settings.use_inipay_pro</label>
+            <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.use_inipay_pro_hint</p>
+          </div>
+          <toggle data-type="composite" name="use_inipay_pro" disabled="{{_computed.isPluginReadOnly}}"/>
         </div>
         <div class="pay-kginicis-panel-header-row">
           <div>
@@ -230,7 +239,7 @@
           <toggle data-type="composite" name="use_credit_point" disabled="{{_computed.isPluginReadOnly}}"/>
         </div>
       </div>
-      <div data-ref="japan_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="japan_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_japan</h3>
           <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.section_japan_hint</p>
@@ -253,7 +262,7 @@
             </div>
             <div data-ref="cbt_test_helper_card" class="paykginicis:rounded-lg paykginicis:border paykginicis:border-blue-200 paykginicis:dark:border-blue-700 paykginicis:bg-blue-50 paykginicis:dark:bg-blue-900/20 paykginicis:p-4">
               <div class="pay-kginicis-flex-start paykginicis:gap-3 paykginicis:mb-3">
-                <icon name="flask" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+                <icon name="flask" class="paykginicis:text-xl paykginicis:text-blue-600 paykginicis:dark:text-blue-400 paykginicis:flex-shrink-0"/>
                 <div>
                   <h4 class="paykginicis:text-sm paykginicis:font-semibold paykginicis:text-blue-900 paykginicis:dark:text-blue-200">$t:sirsoft-pay_kginicis.settings.cbt_helper_title</h4>
                   <p class="paykginicis:mt-1 paykginicis:text-xs pay-kginicis-tone-info-strong paykginicis:leading-relaxed">$t:sirsoft-pay_kginicis.settings.cbt_helper_description</p>
@@ -296,7 +305,7 @@
             <!-- CBT 호스트 연결 진단 — egress IP + DNS + TCP 443 도달성 -->
             <div data-ref="cbt_connectivity_card" class="paykginicis:rounded-lg paykginicis:border paykginicis:border-amber-200 paykginicis:dark:border-amber-700 paykginicis:bg-amber-50 paykginicis:dark:bg-amber-900/20 paykginicis:p-4">
               <div class="pay-kginicis-flex-start paykginicis:gap-3 paykginicis:mb-3">
-                <icon name="shield-alt" class="paykginicis:text-xl paykginicis:leading-none paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0 paykginicis:mt-0.5"/>
+                <icon name="shield-alt" class="paykginicis:text-xl paykginicis:text-amber-600 paykginicis:dark:text-amber-400 paykginicis:flex-shrink-0"/>
                 <div>
                   <h4 class="paykginicis:text-sm paykginicis:font-semibold paykginicis:text-amber-900 paykginicis:dark:text-amber-200">$t:sirsoft-pay_kginicis.settings.cbt_connectivity_title</h4>
                   <p class="paykginicis:mt-1 paykginicis:text-xs pay-kginicis-tone-warning-strong paykginicis:leading-relaxed">$t:sirsoft-pay_kginicis.settings.cbt_connectivity_description</p>
@@ -448,7 +457,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="escrow_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="escrow_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_escrow</h3>
           <p class="pay-kginicis-form-hint">$t:sirsoft-pay_kginicis.settings.section_escrow_hint</p>
@@ -463,7 +472,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="redirect_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
+      <div data-ref="redirect_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-gray-200 paykginicis:dark:border-gray-700">
         <div class="pay-kginicis-flex-start paykginicis:justify-between paykginicis:px-6 paykginicis:py-4">
           <h3 class="pay-kginicis-section-heading-md">$t:sirsoft-pay_kginicis.settings.section_redirect</h3>
         </div>
@@ -494,7 +503,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="vbank_notify_section" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-blue-200 paykginicis:dark:border-blue-800">
+      <div data-ref="vbank_notify_section" inert="{{_local.isSaving === true}}" class="paykginicis:mt-6 paykginicis:bg-white paykginicis:dark:bg-gray-800 paykginicis:rounded-lg paykginicis:shadow-sm paykginicis:border paykginicis:border-blue-200 paykginicis:dark:border-blue-800">
         <div class="paykginicis:px-6 paykginicis:py-4 paykginicis:border-b paykginicis:border-blue-200 paykginicis:dark:border-blue-800 paykginicis:bg-blue-50 paykginicis:dark:bg-blue-900/20 paykginicis:rounded-t-lg">
           <div class="pay-kginicis-flex-center paykginicis:gap-2">
             <icon name="bell" class="paykginicis:text-base paykginicis:leading-none paykginicis:text-blue-600 paykginicis:dark:text-blue-400"/>
@@ -536,9 +545,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors ?? { _general: error.message }}}"/>

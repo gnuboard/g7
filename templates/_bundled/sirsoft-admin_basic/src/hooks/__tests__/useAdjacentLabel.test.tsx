@@ -16,6 +16,33 @@ import { TagInput } from '../../components/composite/TagInput';
 
 describe('곁 라벨을 입력 이름으로 잇는다', () => {
   /**
+   * @scenario control=switch
+   * @effects form_controls_named_by_adjacent_label
+   */
+  it('라벨의 for 가 화면에 없는 id 를 가리키면 곁 라벨로 잇고, 다른 칸을 가리키면 잇지 않는다', () => {
+    render(
+      <div>
+        <div>
+          <div><label className="form-label" htmlFor="not_rendered">캐시 자동 무효화</label><p>설명</p></div>
+          <div><Toggle name="purge_enabled" checked={false} /></div>
+        </div>
+        <div>
+          <label className="form-label" htmlFor="rate_not_rendered">환율 종류</label>
+          <Select name="rate_type" options={[{ value: 'a', label: '매매기준율' }]} value="a" />
+        </div>
+        <input id="elsewhere" />
+        <div>
+          <label className="form-label" htmlFor="elsewhere">다른 칸</label>
+          <Input type="number" name="own_key" />
+        </div>
+      </div>
+    );
+    expect(screen.getByRole('switch', { name: '캐시 자동 무효화' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /환율 종류/ })).toBeTruthy();
+    expect(screen.queryByRole('spinbutton', { name: '다른 칸' })).toBeNull();
+  });
+
+  /**
    * @scenario control=input_number
    * @effects form_controls_named_by_adjacent_label
    */

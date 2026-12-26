@@ -6,6 +6,7 @@ use App\Extension\HookManager;
 use App\Fields\Contracts\FieldTypeInterface;
 use App\Fields\FieldTypeRegistry;
 use App\Models\FieldDefinition;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 /**
@@ -49,6 +50,22 @@ class StoreFieldDefinitionRequest extends FieldDefinitionRequest
         }
 
         return HookManager::applyFilters('core.field_definition.store_validation_rules', $rules, $this);
+    }
+
+    /**
+     * 서로 어긋난 제한 값을 확인합니다.
+     *
+     * @param  Validator  $validator  검증기
+     * @return void 반환값 없음
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(fn (Validator $validator) => $this->addConstraintConflicts(
+            $validator,
+            $this->fieldType(is_string($this->input('type')) ? $this->input('type') : null),
+            (array) $this->input('constraints', []),
+            (array) $this->input('options', []),
+        ));
     }
 
     /**

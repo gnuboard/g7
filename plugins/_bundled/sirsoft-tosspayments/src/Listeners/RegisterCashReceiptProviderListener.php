@@ -6,6 +6,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptType;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Plugins\Sirsoft\Tosspayments\Exceptions\TossPaymentsApiException;
 use Plugins\Sirsoft\Tosspayments\Services\TossPaymentsApiService;
 
@@ -48,6 +49,17 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             ],
             'sirsoft-ecommerce.cash_receipt.cancel' => [
                 'method' => 'cancel',
+                'type' => 'filter',
+                'priority' => 10,
+            ],
+            // 개인결제 현금영수증 — 발급·취소 본문은 주문과 같다(payload 의 order_number 자리에 PP 번호)
+            'sirsoft-ecommerce.personal_payment.cash_receipt_issue' => [
+                'method' => 'issueForPersonalPayment',
+                'type' => 'filter',
+                'priority' => 10,
+            ],
+            'sirsoft-ecommerce.personal_payment.cash_receipt_cancel' => [
+                'method' => 'cancelForPersonalPayment',
                 'type' => 'filter',
                 'priority' => 10,
             ],
@@ -99,11 +111,40 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             return $result;
         }
 
+        return $this->requestIssue($payload, ['order_id' => $order->id]);
+    }
+
+    /**
+     * 개인결제 현금영수증을 발급합니다. (`personal_payment.cash_receipt_issue` — 발급 본문은 주문과 같다)
+     *
+     * @param  array  $result  이전 필터 누적 결과
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  string  $providerId  발급 대상 프로바이더 ID
+     * @param  array  $payload  발급 페이로드 (order_number 자리에 PP 번호)
+     * @return array 발급 결과
+     */
+    public function issueForPersonalPayment(array $result, PersonalPayment $payment, string $providerId, array $payload): array
+    {
+        if ($providerId !== self::PROVIDER_ID) {
+            return $result;
+        }
+
+        return $this->requestIssue($payload, ['personal_payment' => $payment->payment_number]);
+    }
+
+    /**
+     * 현금영수증 발급 본문 (주문·개인결제 공용)
+     *
+     * @param  array  $payload  발급 페이로드
+     * @param  array  $logContext  로그 문맥
+     * @return array 발급 결과
+     */
+    private function requestIssue(array $payload, array $logContext): array
+    {
         $orderId = $this->buildCashReceiptOrderId($payload);
 
         if ($orderId === null) {
-            Log::warning('토스페이먼츠 현금영수증 orderId 제약 위반', [
-                'order_id' => $order->id,
+            Log::warning('토스페이먼츠 현금영수증 orderId 제약 위반', $logContext + [
                 'order_number' => $payload['order_number'] ?? null,
             ]);
 
@@ -146,8 +187,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             // 동일하다 — 멱등키로 그대로 쓰면 재시도로 인한 이중 발급을 토스가 차단한다.
             $response = $this->getApiService()->issueCashReceipt($body, $orderId);
 
-            Log::info('토스페이먼츠 현금영수증 발급 성공', [
-                'order_id' => $order->id,
+            Log::info('토스페이먼츠 현금영수증 발급 성공', $logContext + [
                 'receipt_key' => $response['receiptKey'] ?? null,
             ]);
 
@@ -164,8 +204,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'raw_response' => $response,
             ];
         } catch (\Exception $e) {
-            Log::error('토스페이먼츠 현금영수증 발급 실패', [
-                'order_id' => $order->id,
+            Log::error('토스페이먼츠 현금영수증 발급 실패', $logContext + [
                 'error' => $e->getMessage(),
             ]);
 
@@ -200,6 +239,36 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
             return $result;
         }
 
+        return $this->requestCancel($receiptKey, ['order_id' => $order->id]);
+    }
+
+    /**
+     * 개인결제 현금영수증을 취소합니다. (`personal_payment.cash_receipt_cancel`)
+     *
+     * @param  array  $result  이전 필터 누적 결과
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  string  $providerId  발급 프로바이더 ID
+     * @param  string  $receiptKey  취소할 영수증 키
+     * @return array 취소 결과
+     */
+    public function cancelForPersonalPayment(array $result, PersonalPayment $payment, string $providerId, string $receiptKey): array
+    {
+        if ($providerId !== self::PROVIDER_ID) {
+            return $result;
+        }
+
+        return $this->requestCancel($receiptKey, ['personal_payment' => $payment->payment_number]);
+    }
+
+    /**
+     * 현금영수증 취소 본문 (주문·개인결제 공용)
+     *
+     * @param  string  $receiptKey  영수증 키
+     * @param  array  $logContext  로그 문맥
+     * @return array 취소 결과
+     */
+    private function requestCancel(string $receiptKey, array $logContext): array
+    {
         try {
             // 취소 대상 영수증 키는 재시도 간에 안정적이다 — 멱등키로 쓰면 재시도가
             // 이미 취소된 영수증을 다시 취소하려다 실패하는 것을 토스가 차단한다.
@@ -209,8 +278,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'cr-cancel-'.$receiptKey,
             );
 
-            Log::info('토스페이먼츠 현금영수증 취소 성공', [
-                'order_id' => $order->id,
+            Log::info('토스페이먼츠 현금영수증 취소 성공', $logContext + [
                 'receipt_key' => $receiptKey,
             ]);
 
@@ -225,8 +293,7 @@ class RegisterCashReceiptProviderListener implements HookListenerInterface
                 'raw_response' => $response,
             ];
         } catch (\Exception $e) {
-            Log::error('토스페이먼츠 현금영수증 취소 실패', [
-                'order_id' => $order->id,
+            Log::error('토스페이먼츠 현금영수증 취소 실패', $logContext + [
                 'receipt_key' => $receiptKey,
                 'error' => $e->getMessage(),
             ]);

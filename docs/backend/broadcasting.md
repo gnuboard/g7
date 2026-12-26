@@ -589,7 +589,7 @@ stdout_logfile=/var/log/reverb.log
 
 [program:queue-worker]
 ; 환경설정 → 드라이버 → 「큐 워커」에 등록한 연결·큐 그대로 (화면이 명령을 보여 준다)
-command=php /var/www/g7/artisan queue:work database --queue=default --sleep=3 --tries=3 --max-time=3600
+command=php /var/www/g7/artisan queue:work database --queue=default --sleep=3 --tries=3 --max-time=3600 --memory=512
 directory=/var/www/g7
 user=www-data
 autostart=true
@@ -600,7 +600,7 @@ stdout_logfile=/var/log/queue-worker.log
 [program:queue-worker-long]
 ; 긴 작업 전용(등록 시) — 통계 재집계·익명화·개인정보 직권 실행. 반드시 *-long 연결 이름으로 띄운다
 ; (같은 jobs 표라 `database --queue=long` 으로 띄우면 retry_after 90 이 적용돼 실행 중인 잡을 다시 집는다)
-command=php /var/www/g7/artisan queue:work database-long --queue=long --sleep=3 --tries=3 --timeout=3600 --max-time=7200
+command=php /var/www/g7/artisan queue:work database-long --queue=long --sleep=3 --tries=3 --timeout=3600 --max-time=7200 --memory=512
 directory=/var/www/g7
 user=www-data
 numprocs=1
@@ -613,7 +613,7 @@ stdout_logfile=/var/log/queue-worker-long.log
 [program:queue-worker-sitemap]
 ; 사이트맵 생성 전용 큐 — 등록과 무관하게 큐 드라이버 연결의 sitemap 큐로 잡이 간다(「큐 워커」 화면에 명령이 나온다).
 ; 동시 중복 생성을 막으려 워커는 1개만 둔다
-command=php /var/www/g7/artisan queue:work database --queue=sitemap --sleep=3 --tries=3 --max-time=3600 --timeout=1800
+command=php /var/www/g7/artisan queue:work database --queue=sitemap --sleep=3 --tries=3 --max-time=3600 --memory=512 --timeout=1800
 directory=/var/www/g7
 user=www-data
 numprocs=1
@@ -623,6 +623,12 @@ autorestart=true
 redirect_stderr=true
 stdout_logfile=/var/log/queue-worker-sitemap.log
 ```
+
+### 워커 메모리와 재기동
+
+- `--memory` 는 워커가 작업 하나를 끝낼 때마다 견주는 상한(MB)이다. 넘으면 그 작업을 마치고 스스로 내려가고 Supervisor 가 다시 띄운다. 적지 않으면 128 이라, 글이 바뀔 때 도는 검색엔진 페이지 재생성 하나만으로도 넘는다. 512 를 권한다.
+- PHP CLI 의 `memory_limit` 은 이보다 커야 한다(`php -i | grep memory_limit` 로 확인). 작으면 스스로 내려가기 전에 작업 도중 메모리 부족 오류로 죽는다.
+- Supervisor 는 `startsecs`(기본 1초) 안에 끝난 기동을 실패로 세고, `startretries`(기본 3회) 를 넘기면 FATAL 로 두고 다시 띄우지 않는다. 재시작 신호가 잇따르면 여기에 걸릴 수 있으니 확장 설치·업데이트를 연달아 했으면 `supervisorctl status` 로 RUNNING 인지 본다. FATAL 이면 `supervisorctl start <프로그램>` 으로 되살린다.
 
 드라이버 탭을 저장하면 서버가 `queue:restart` 를 보낸다 — 워커는 지금 잡을 마치고 종료하며 Supervisor 가 새 설정으로 다시 띄운다. 큐 드라이버가 `sync` 면 워커가 필요 없다.
 

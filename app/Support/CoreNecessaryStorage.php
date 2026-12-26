@@ -23,6 +23,19 @@ final class CoreNecessaryStorage
     public const SEARCH_HISTORY_KEY = 'g7_search_history';
 
     /**
+     * 레이아웃 미리보기 허가 쿠키 — 비활성 템플릿 레이아웃 미리보기 창이 그 템플릿 자원을 받는 데 쓴다(7.2.3, Q16).
+     * 값은 관리자가 만든 만료 있는 미리보기 토큰이고 경로가 `/api/templates` 로 좁다. 동의 전 지우면 미리보기 창이
+     * 활성 템플릿 자원 없이 부팅해 화면이 깨진다 — 방문자 추적과 무관한 기능 쿠키라 필수로 선언한다.
+     */
+    public const TEMPLATE_PREVIEW_COOKIE = 'g7_template_preview';
+
+    /**
+     * 시각 편집기 자원 허가 쿠키의 앞부분 — 뒤에 템플릿 식별자가 붙는다(7.2.3). 비활성 템플릿을 편집기로 열 때
+     * 그 템플릿의 부품 번들·글꼴·이미지를 받는 데 쓴다. 편집 권한이 있는 관리자에게만 굽는 기능 쿠키다.
+     */
+    public const TEMPLATE_EDITOR_COOKIE_PREFIX = 'g7_template_editor_';
+
+    /**
      * 코어 필수 저장 키를 저장소 종류별로 반환합니다.
      *
      * @return array{localStorage: array<int, string>, sessionStorage: array<int, string>, cookie: array<int, string>} 저장소 종류 → 키 목록
@@ -32,7 +45,7 @@ final class CoreNecessaryStorage
         return [
             'localStorage' => [self::SEARCH_HISTORY_KEY],
             'sessionStorage' => [],
-            'cookie' => [],
+            'cookie' => [self::TEMPLATE_PREVIEW_COOKIE, self::TEMPLATE_EDITOR_COOKIE_PREFIX.'*'],
         ];
     }
 }

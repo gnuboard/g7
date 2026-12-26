@@ -72,6 +72,48 @@ class Plugin extends AbstractPlugin
                     'en' => 'Keep this key secret.',
                 ],
             ],
+            'api_mode' => [
+                'type' => 'enum',
+                'options' => ['rest', 'legacy'],
+                'default' => 'rest',
+                'label' => ['ko' => 'KCP 연동 방식', 'en' => 'KCP Integration Method'],
+                'hint' => [
+                    'ko' => 'REST API 는 서버에 실행파일 없이 HTTPS 로 통신합니다. 기존 방식(실행파일·SOAP)은 2.0.0 에서 제거됩니다.',
+                    'en' => 'The REST API talks to KCP over HTTPS without server-side binaries. The legacy method (binaries and SOAP) is removed in 2.0.0.',
+                ],
+            ],
+            'live_cert_pem' => [
+                'type' => 'string',
+                'default' => '',
+                'max' => 65536,
+                'label' => ['ko' => '라이브 서비스 인증서 (REST)', 'en' => 'Live Service Certificate (REST)'],
+                'hint' => [
+                    'ko' => 'KCP 에서 발급받은 서비스 인증서 PEM 전체(-----BEGIN CERTIFICATE----- 부터)를 붙여 넣습니다.',
+                    'en' => 'Paste the whole service certificate PEM issued by KCP (from -----BEGIN CERTIFICATE-----).',
+                ],
+            ],
+            'live_private_key_pem' => [
+                'type' => 'string',
+                'default' => '',
+                'max' => 65536,
+                'sensitive' => true,
+                'label' => ['ko' => '라이브 개인키 (REST, PKCS8)', 'en' => 'Live Private Key (REST, PKCS8)'],
+                'hint' => [
+                    'ko' => 'KCP 에서 발급받은 PKCS8 개인키 PEM 전체. 저장하면 암호화되어 다시 표시되지 않습니다.',
+                    'en' => 'The whole PKCS8 private key PEM issued by KCP. It is encrypted on save and never shown again.',
+                ],
+            ],
+            'live_private_key_password' => [
+                'type' => 'string',
+                'default' => '',
+                'max' => 255,
+                'sensitive' => true,
+                'label' => ['ko' => '라이브 개인키 비밀번호 (REST)', 'en' => 'Live Private Key Password (REST)'],
+                'hint' => [
+                    'ko' => '개인키를 발급받을 때 정한 비밀번호. 저장하면 암호화되어 다시 표시되지 않습니다.',
+                    'en' => 'The password set when the private key was issued. It is encrypted on save and never shown again.',
+                ],
+            ],
             'redirect_success_url' => [
                 'type' => 'string',
                 'default' => '{shopBase}/orders/{orderId}/complete',
@@ -113,7 +155,7 @@ class Plugin extends AbstractPlugin
                 'default' => 3,
                 'min' => 1,
                 'max' => 30,
-                'label' => ['ko' => '가상계좌 입금 만료(일) — 사용 안 함', 'en' => 'Virtual Account Expiry (days) — not used'],
+                'label' => ['ko' => '입금 유효기간 (사용 안 함)', 'en' => 'Deposit Validity Period (not used)'],
                 'hint' => [
                     'ko' => '계좌 기한은 주문 입금 기한(이커머스 「주문 자동취소」 기한)을 따른다. 주문에 입금 기한이 없는 예외 경우에만 vcnt_expire_term 예비값으로 쓴다.',
                     'en' => 'The account deadline follows the order deposit deadline (Ecommerce "Auto Cancel Order"). Used as the vcnt_expire_term fallback only when an order has no deposit deadline.',
@@ -136,6 +178,10 @@ class Plugin extends AbstractPlugin
             'test_site_key' => '',
             'live_site_cd' => '',
             'live_site_key' => '',
+            'api_mode' => 'rest',
+            'live_cert_pem' => '',
+            'live_private_key_pem' => '',
+            'live_private_key_password' => '',
             'redirect_success_url' => '{shopBase}/orders/{orderId}/complete',
             'redirect_fail_url' => '{shopBase}/checkout',
             'use_escrow' => false,
@@ -177,10 +223,15 @@ class Plugin extends AbstractPlugin
     {
         return [
             Listeners\ValidateRedirectUrlSettingsListener::class,
+            Listeners\RequireLiveMerchantIdListener::class,
+            Listeners\ValidateKcpCredentialSettingsListener::class,
             Listeners\RegisterPgProviderListener::class,
             Listeners\PaymentRefundListener::class,
             Listeners\ClaimPaymentApproveListener::class,
             Listeners\ClaimPaymentRefundListener::class,
+            // 개인결제(PP) 승인·이중 승인 취소 / 환불·가상계좌 닫기·부분 취소 판정
+            Listeners\PersonalPaymentApproveListener::class,
+            Listeners\PersonalPaymentListener::class,
             Listeners\CancelActivityLogListener::class,
             Listeners\RegisterEasyPayMethodsListener::class,
             Listeners\AdjustEcommercePaymentMethodsLayoutListener::class,

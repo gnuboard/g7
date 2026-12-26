@@ -29,7 +29,7 @@
               <query id="{{_global.pendingItemId}}" mode="view"/>
             </replace-url>
             <set-state target="global" selectedId="{{_global.pendingItemId}}" selectedItem="{{_global.pendingItem}}" panelMode="view" :pendingItemId="null" :pendingItem="null"/>
-            <set-state target="local" :form="null" :errors="null" :isSaving="false" :showPreview="false"/>
+            <set-state target="local" :form="null" :errors="null" :isSaving="false" :showPreview="false" contentMediaTempKey="{{$uuid()}}"/>
             <set-state target="local">
               <field name="form">
                 <field name="name">

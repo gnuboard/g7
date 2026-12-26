@@ -16,14 +16,10 @@ use Modules\Sirsoft\Board\Tests\ModuleTestCase;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
- * 게시판 최근글 쌍둥이 메서드가 같은 읽기 스코프를 거는지 검증합니다 (전수조사 ⑤).
+ * 게시판 최근글이 읽기 범위를 거는지 검증합니다 (전수조사 ⑤).
  *
- * 수정 전 결함: `BoardRepository::getBoardRecentPosts($slug, …)` 에는 읽기 스코프 적용이 빠져 있고
- * 짝인 `getBoardRecentPostsById($boardId, …)` 에만 있었다. 지금은 현장 호출부가 slug 판본을 쓰지
- * 않아 사용자에게 보이는 결함이 없지만, 다음 코드가 그 쪽을 집으면 스코프가 **조용히** 빠진다 —
- * 같은 일을 하는 메서드가 서로 다른 판정을 들고 있는 것 자체가 결함이다.
- *
- * 「본인만」(self) 범위로 준 읽기 권한에서는 두 판본 모두 **내 글만** 돌려주어야 한다.
+ * 예전에는 슬러그로 부르는 판본과 ID 로 부르는 판본이 따로 있었고 슬러그 쪽에만 범위가 빠져 있었다. 슬러그 판본은 부르는
+ * 곳이 없어 1.3.3 에서 지웠고, 남은 ID 판본이 「본인만」(self) 범위에서 **내 글만** 돌려주는지 본다.
  */
 class BoardRecentPostsScopeParityTest extends ModuleTestCase
 {
@@ -58,18 +54,22 @@ class BoardRecentPostsScopeParityTest extends ModuleTestCase
 
         $this->board = Board::factory()->create(['is_active' => true, 'slug' => 'parity-'.uniqid()]);
 
-        $permission = Permission::firstOrCreate(
-            ['identifier' => "sirsoft-board.{$this->board->slug}.posts.read"],
-            ['name' => ['ko' => '글 조회', 'en' => 'Read posts'], 'type' => 'user']
-        );
-        // 스코프는 권한 메타(`owner_key`)로 「무엇이 본인 것인가」를 정한다 — 글은 `user_id` 다.
-        $permission->forceFill(['resource_route_key' => 'post', 'owner_key' => 'user_id'])->save();
-
         $role = Role::create([
             'identifier' => 'parity-self-'.uniqid(),
             'name' => ['ko' => '본인만 읽기', 'en' => 'Self read'],
         ]);
-        $role->permissions()->attach($permission->id, ['scope_type' => 'self', 'granted_at' => now()]);
+
+        // 1.3.3 — 최근글은 제목만 싣는 행이라 목록 보기(posts.list) 범위를 따른다. 업그레이드는 posts.read 의 범위를
+        // posts.list 로 그대로 옮기므로, 픽스처도 같은 「본인만」 범위를 두 키에 준다.
+        foreach (['posts.list' => '목록 보기', 'posts.read' => '글 읽기'] as $key => $label) {
+            $permission = Permission::firstOrCreate(
+                ['identifier' => "sirsoft-board.{$this->board->slug}.{$key}"],
+                ['name' => ['ko' => $label, 'en' => $key], 'type' => 'user']
+            );
+            // 스코프는 권한 메타(`owner_key`)로 「무엇이 본인 것인가」를 정한다 — 글은 `user_id` 다.
+            $permission->forceFill(['resource_route_key' => 'post', 'owner_key' => 'user_id'])->save();
+            $role->permissions()->attach($permission->id, ['scope_type' => 'self', 'granted_at' => now()]);
+        }
 
         $this->selfScopedViewer = User::factory()->create();
         $this->selfScopedViewer->roles()->attach($role->id);
@@ -99,55 +99,25 @@ class BoardRecentPostsScopeParityTest extends ModuleTestCase
         ])->id;
     }
 
+    // @scenario surface=board_recent_posts, access=allowed
     /**
-     * 두 판본이 같은 글 ID 집합을 돌려줍니다.
-     *
-     * @scenario surface=board_recent_posts, access=allowed
-     *
-     * @effects board_recent_posts_slug_and_id_variants_match
-     *
-     * @return void 반환값 없음
-     */
-    #[Test]
-    public function slug_and_id_variants_return_the_same_posts(): void
-    {
-        $this->actingAs($this->selfScopedViewer);
-        request()->setUserResolver(fn () => $this->selfScopedViewer);
-
-        $repository = app(BoardRepositoryInterface::class);
-
-        $bySlug = array_column($repository->getBoardRecentPosts($this->board->slug, 20), 'id');
-        $byId = array_column($repository->getBoardRecentPostsById($this->board->id, 20), 'id');
-
-        sort($bySlug);
-        sort($byId);
-
-        $this->assertSame($byId, $bySlug, 'slug 판본과 id 판본은 같은 결과를 돌려주어야 한다.');
-    }
-
-    /**
-     * 「본인만」 범위에서는 두 판본 모두 남의 글을 빼야 합니다.
+     * 「본인만」 범위에서는 게시판 최근글이 내 글만 싣는다.
      *
      * @scenario surface=board_recent_posts, access=denied
      *
-     * @effects board_recent_posts_slug_and_id_variants_match
+     * @effects board_recent_posts_follow_self_scope
      *
      * @return void 반환값 없음
      */
     #[Test]
-    public function both_variants_apply_the_self_read_scope(): void
+    public function recent_posts_apply_the_self_scope(): void
     {
         $this->actingAs($this->selfScopedViewer);
         request()->setUserResolver(fn () => $this->selfScopedViewer);
 
-        $repository = app(BoardRepositoryInterface::class);
+        $ids = array_column(app(BoardRepositoryInterface::class)->getBoardRecentPostsById($this->board->id, 20), 'id');
 
-        $bySlug = array_column($repository->getBoardRecentPosts($this->board->slug, 20), 'id');
-        $byId = array_column($repository->getBoardRecentPostsById($this->board->id, 20), 'id');
-
-        $this->assertContains($this->ownPostId, $bySlug, '내 글은 slug 판본에 있어야 한다(대조군).');
-        $this->assertContains($this->ownPostId, $byId, '내 글은 id 판본에 있어야 한다(대조군).');
-        $this->assertNotContains($this->otherPostId, $bySlug, '「본인만」 범위에서 남의 글이 slug 판본에 섞이면 안 된다.');
-        $this->assertNotContains($this->otherPostId, $byId, '「본인만」 범위에서 남의 글이 id 판본에 섞이면 안 된다.');
+        $this->assertContains($this->ownPostId, $ids, '내 글은 있어야 한다(대조군).');
+        $this->assertNotContains($this->otherPostId, $ids, '「본인만」 범위에서 남의 글이 섞이면 안 된다.');
     }
 }

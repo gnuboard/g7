@@ -9,11 +9,12 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { assertTrustedSdkUrl, buildInicisTaxAmounts, InicisUserFacingError, KNOWN_SDK_HOSTS, requestPaymentHandler, resolvePaymentErrorMessage } from '../../handlers/requestPayment';
+import { assertTrustedSdkUrl, buildInicisTaxAmounts, InicisUserFacingError, KNOWN_SDK_HOSTS, normalizePersonalPaymentData, requestPaymentHandler, resolvePaymentErrorMessage } from '../../handlers/requestPayment';
 import {
     clearMobilePaymentReturnPending,
     consumeMobilePaymentReturnPending,
 } from '../../paymentDomCleanup';
+import { clearStandardPaymentCloseReportContext, handleStandardPaymentWindowClosed } from '../../paymentCloseMessageListener';
 
 /** 서버(client-config)가 사이트 주소로 만들어 내려주는 결과 수신 주소의 origin */
 const SITE_ORIGIN = 'https://shop.example.test';
@@ -71,7 +72,7 @@ describe('requestPaymentHandler', () => {
         expect(setLocalSpy).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제수단 정보를 확인할 수 없습니다. 주문을 다시 진행해 주세요.',
             }),
         );
     });
@@ -87,13 +88,8 @@ describe('requestPaymentHandler', () => {
         expect(setLocalSpy).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
             }),
-        );
-        // 진단용 내부 문구는 콘솔에 남는다.
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'Failed to fetch KG Inicis client config' }),
         );
     });
 
@@ -135,10 +131,101 @@ describe('requestPaymentHandler', () => {
                     claim_cancel_return_url: '/mypage/claims/EX-1?claim_payment=cancelled&claim_number=EX-1',
                 },
             },
-        })).rejects.toThrow('결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        })).rejects.toThrow('결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
 
         expect(modalOpen).not.toHaveBeenCalled();
         expect(setLocalSpy).not.toHaveBeenCalledWith(expect.objectContaining({ paymentErrorMessage: expect.anything() }));
+    });
+
+    /** G7Core.api 가 던지는 Axios 오류 모양 */
+    const axiosError = (message: string, response?: unknown) =>
+        Object.assign(new Error(message), { isAxiosError: true, response });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('서버가 사유를 주면 Axios 영문 문구 대신 서버 사유를 보여 준다', async () => {
+        apiGet.mockRejectedValue(axiosError('Request failed with status code 422', {
+            status: 422,
+            data: { message: '서버가 번역한 사유입니다.' },
+        }));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ paymentErrorMessage: '서버가 번역한 사유입니다.' }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('5xx 응답의 message 는 예외 원문일 수 있어 일반 안내로 바꾼다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(axiosError('Request failed with status code 500', {
+            status: 500,
+            data: { message: 'SQLSTATE[42S02]: Base table or view not found', file: '/app/Foo.php' },
+        }));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('서버 사유가 없는 요청 실패는 Axios 영문 문구를 노출하지 않는다', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(axiosError('Network Error'));
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            }),
+        );
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it.each([
+        ['코드 오류', new TypeError("Cannot read properties of undefined (reading 'data')"), 'Cannot read'],
+        ['SDK 일반 오류', new Error('INIPayPro: invalid parameter'), 'INIPayPro'],
+        ['Error 가 아닌 값', 'boom', 'boom'],
+    ])('%s 는 구매자에게 일반 안내만 보이고 원문은 진단 로그에 남긴다', async (_label, thrown, logged) => {
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+        apiGet.mockRejectedValue(thrown);
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ isSubmittingOrder: false, paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.' }),
+        );
+        expect(JSON.stringify(consoleError.mock.calls)).toContain(logged);
+    });
+
+    // @scenario flow=entry_guard
+    // @effects payment_error_never_shows_raw_english_to_the_buyer
+    it('번역이 있으면 결제 오류 문구를 번역으로 보여 준다', async () => {
+        const translate = (key: string) => `번역:${key}`;
+        (window as Record<string, unknown>).G7Core = {
+            api: { get: apiGet },
+            state: { setLocal: setLocalSpy },
+            modal: { open: vi.fn() },
+            t: translate,
+        };
+        apiGet.mockResolvedValue({});
+
+        await requestPaymentHandler({ params: { pgPaymentData: PG_PAYMENT } });
+
+        expect(setLocalSpy).toHaveBeenCalledWith(
+            expect.objectContaining({
+                paymentErrorMessage: '번역:sirsoft-pay_kginicis.payment.error.config_unavailable',
+            }),
+        );
     });
 });
 
@@ -261,13 +348,8 @@ describe('requestPaymentHandler — PC closeUrl', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '원화 또는 엔화 주문만 결제할 수 있습니다.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis supports only KRW standard payments or JPY Japan CBT payments.' }),
         );
     });
 
@@ -293,19 +375,16 @@ describe('requestPaymentHandler — PC closeUrl', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis live standard payment is not configured.' }),
         );
     });
 
     // @scenario flow=pc_standard
-    // @effects payment_entry_fails_closed
-    it('비활성화된 KG 이니시스 간편결제 수단은 직접 결제 호출을 중단한다', async () => {
+    // @effects easy_pay_follows_the_checkout_listing
+    it('주문서에서 고른 간편결제는 결제 시점에 플러그인이 다시 막지 않는다', async () => {
+        // 간편결제 사용 여부는 주문서 표시(이커머스 주문설정)가 정한다. 옛 서버가 활성 목록을 실어 보내도
+        // 그 목록으로 다시 판정하지 않는다 — 두 값이 어긋나면 주문서에 보이는 수단이 결제하기에서 막혔다.
         apiGet.mockResolvedValue({
             data: {
                 ...CLIENT_CONFIG.data,
@@ -319,19 +398,12 @@ describe('requestPaymentHandler — PC closeUrl', () => {
             },
         });
 
-        expect(apiPost).not.toHaveBeenCalled();
-        expect(paySpy).not.toHaveBeenCalled();
-        expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
+        expect((window as any).G7Core.state.setLocal).not.toHaveBeenCalledWith(
             expect.objectContaining({
-                isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: expect.stringContaining('간편결제'),
             }),
         );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'Selected KG Inicis easy pay method is disabled.' }),
-        );
+        expect(getLastPaymentFormFields().gopaymethod).toBe('onlynaverpay');
     });
 
     // @scenario flow=pc_standard
@@ -638,13 +710,8 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '일본 결제수단은 엔화 주문에서만 사용할 수 있습니다.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis Japan payment methods require a JPY order.' }),
         );
     });
 
@@ -685,13 +752,8 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '엔화 주문은 일본 결제수단으로만 결제할 수 있습니다.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'JPY orders can only use KG Inicis Japan CBT payment methods.' }),
         );
     });
 
@@ -763,13 +825,8 @@ describe('requestPaymentHandler — CBT (JPPG) 분기', () => {
         expect((window as any).G7Core.state.setLocal).toHaveBeenCalledWith(
             expect.objectContaining({
                 isSubmittingOrder: false,
-                paymentErrorMessage: '결제를 시작하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                paymentErrorMessage: '일본 결제 설정이 완료되지 않았습니다. 관리자에게 문의해 주세요.',
             }),
-        );
-        // 사유(내부 영어 문구)는 화면이 아니라 콘솔에 남는다.
-        expect(console.error).toHaveBeenCalledWith(
-            expect.stringContaining('requestPayment error'),
-            expect.objectContaining({ message: 'KG Inicis Japan CBT payment is not configured.' }),
         );
     });
 });
@@ -1181,5 +1238,140 @@ describe('resolvePaymentErrorMessage — 화면에 보일 결제 오류 문구',
         };
         expect(resolvePaymentErrorMessage(new Error('KG Inicis live standard payment is not configured.'))).toBe('Could not start the payment. Please try again in a moment.');
         expect(resolvePaymentErrorMessage(new Error('Network Error'))).toBe('Could not start the payment. Please try again in a moment.');
+    });
+});
+
+/**
+ * 개인결제(PP…) 결제 링크 복귀
+ *
+ * 서버가 개인결제 결제 데이터에 `payment_context='personal_payment'`·`return_url`(결제 링크 화면)을 싣는다. 결제창을 닫으면
+ * 체크아웃이 아니라 그 주소로 돌아가고, 결제창을 열기 전 실패는 주문서 오류 모달을 열지 않고 문구를 담아 던진다(결제 링크
+ * 화면 핸들러가 받는다). 다른 맥락의 `return_url` 은 복귀 주소로 쓰지 않는다.
+ */
+describe('requestPaymentHandler — 개인결제(PP) 결제 링크 복귀', () => {
+    const RETURN_URL = `${SITE_ORIGIN}/pay/link-token-1?pp_result=cancelled`;
+    const PP_PAYMENT = {
+        payment_method: 'card',
+        order_number: 'PP20261220000001',
+        order_name: '개인결제',
+        amount: 5000,
+        payment_context: 'personal_payment',
+        return_url: RETURN_URL,
+    };
+    const CLIENT_CONFIG = {
+        data: {
+            mid: 'INIpayTest',
+            sdk_url: 'https://stgstdpay.inicis.com/stdjs/INIStdPay.js',
+            japan_enabled: false,
+            japan_mid: '',
+            use_escrow: false,
+            use_credit_point: false,
+            callback_urls: {
+                signature: '/api/plugins/sirsoft-pay_kginicis/payment/signature',
+                close_report: `${SITE_ORIGIN}/api/plugins/sirsoft-pay_kginicis/payment/close-report`,
+                callback: `${SITE_ORIGIN}/plugins/sirsoft-pay_kginicis/payment/callback`,
+                close: `${SITE_ORIGIN}/plugins/sirsoft-pay_kginicis/payment/close`,
+            },
+        },
+    };
+
+    let originalLocation: Location;
+    let originalUserAgent: PropertyDescriptor | undefined;
+    let hrefSet: string[];
+    let apiGet: ReturnType<typeof vi.fn>;
+    let apiPost: ReturnType<typeof vi.fn>;
+    let modalOpen: ReturnType<typeof vi.fn>;
+    let paySpy: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.spyOn(console, 'info').mockImplementation(() => {});
+        originalLocation = window.location;
+        hrefSet = [];
+        Object.defineProperty(window, 'location', {
+            value: {
+                origin: SITE_ORIGIN,
+                pathname: '/pay/link-token-1',
+                search: '',
+                get href() { return `${SITE_ORIGIN}/pay/link-token-1`; },
+                set href(v: string) { hrefSet.push(v); },
+            },
+            configurable: true,
+            writable: true,
+        });
+        originalUserAgent = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent');
+        Object.defineProperty(window.navigator, 'userAgent', {
+            value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)',
+            configurable: true,
+        });
+        apiGet = vi.fn().mockResolvedValue(CLIENT_CONFIG);
+        apiPost = vi.fn().mockResolvedValue({ data: { signature: 's', verification: 'v', mKey: 'm' } });
+        modalOpen = vi.fn();
+        paySpy = vi.fn();
+        (window as any).INIStdPay = { pay: paySpy };
+        (window as Record<string, unknown>).G7Core = {
+            api: { get: apiGet, post: apiPost },
+            state: { setLocal: vi.fn() },
+            modal: { open: modalOpen },
+        };
+        clearStandardPaymentCloseReportContext();
+    });
+
+    afterEach(() => {
+        Object.defineProperty(window, 'location', { value: originalLocation, configurable: true, writable: true });
+        if (originalUserAgent) {
+            Object.defineProperty(window.navigator, 'userAgent', originalUserAgent);
+        }
+        delete (window as any).INIStdPay;
+        delete (window as Record<string, unknown>).G7Core;
+        document.body.innerHTML = '';
+        clearStandardPaymentCloseReportContext();
+        vi.restoreAllMocks();
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_return_url_becomes_the_window_return
+    it('payment_context=personal_payment 일 때만 return_url 을 결제창 복귀 주소로 옮긴다', () => {
+        const pp: Record<string, unknown> = { ...PP_PAYMENT };
+        normalizePersonalPaymentData(pp as never);
+        expect(pp.claim_cancel_return_url).toBe(RETURN_URL);
+
+        const other: Record<string, unknown> = { ...PP_PAYMENT, payment_context: 'order' };
+        normalizePersonalPaymentData(other as never);
+        expect(other.claim_cancel_return_url).toBeUndefined();
+
+        const empty: Record<string, unknown> = { ...PP_PAYMENT, return_url: '' };
+        normalizePersonalPaymentData(empty as never);
+        expect(empty.claim_cancel_return_url).toBeUndefined();
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_window_close_returns_to_the_link_page
+    it('PC 결제창을 닫으면 주문 닫힘 보고 없이 결제 링크 화면(return_url)으로 돌아간다', async () => {
+        await requestPaymentHandler({ params: { pgPaymentData: { ...PP_PAYMENT } } });
+
+        expect(paySpy).toHaveBeenCalledTimes(1);
+        expect(apiPost).toHaveBeenCalledWith(
+            expect.stringContaining('/plugins/sirsoft-pay_kginicis/payment/signature'),
+            expect.objectContaining({ oid: 'PP20261220000001', price: 5000 }),
+        );
+
+        handleStandardPaymentWindowClosed('inicis-close-url');
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(hrefSet).toEqual([RETURN_URL]);
+        expect(apiPost).not.toHaveBeenCalledWith(expect.stringContaining('close-report'), expect.anything());
+    });
+
+    // @scenario flow=personal_payment
+    // @effects personal_payment_entry_failure_is_handed_to_the_link_page
+    it('결제창을 열기 전 실패는 주문서 오류 모달을 열지 않고 문구를 담아 결제 링크 화면에 넘긴다', async () => {
+        apiGet.mockResolvedValue({});
+
+        await expect(requestPaymentHandler({ params: { pgPaymentData: { ...PP_PAYMENT } } }))
+            .rejects.toThrow('결제 설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+
+        expect(modalOpen).not.toHaveBeenCalled();
+        expect(paySpy).not.toHaveBeenCalled();
     });
 });

@@ -292,6 +292,64 @@
                                     "className": "board-text-label"
                                 },
                                 "text": "$t:sirsoft-board.admin.reactions.total_count|count={{reactions?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다",
+                                        "type": "change",
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "selectedIds": []
+                                                }
+                                            },
+                                            {
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/boards/reactions",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "reactions_data_grid__body",
+                                                    "query": {
+                                                        "per_page": "{{$event.target.value}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "props": {
+                                    "name": "per_page",
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "board:w-36",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.20"
+                                        },
+                                        {
+                                            "value": "30",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.30"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-board.admin.posts.per_page.100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -379,12 +437,6 @@
                                             "path": "/admin/board/{{$args[1]?.board?.slug}}/post/{{$args[1]?.post_id}}"
                                         }
                                     },
-                                    "go_to_member": {
-                                        "handler": "navigate",
-                                        "params": {
-                                            "path": "/admin/users/{{$args[1]?.member?.uuid}}"
-                                        }
-                                    },
                                     "delete": {
                                         "handler": "sequence",
                                         "actions": [
@@ -408,7 +460,7 @@
                             "pageHrefMergeQuery": true,
                             "pageHref": "/admin/boards/reactions?page={page}",
                             "rowLabelField": "target_title",
-                            "data": "{{reactions?.data?.data}}",
+                            "data": "{{raw:reactions?.data?.data}}",
                             "sortable": true,
                             "sortField": "created_at",
                             "sortDirection": "{{query.sort_order || 'desc'}}",
@@ -439,6 +491,7 @@
                                 },
                                 {
                                     "href": "/admin/users/{{row.member?.uuid}}",
+                                    "target": "_blank",
                                     "id": "go_to_member",
                                     "label": "$t:sirsoft-board.admin.reactions.actions.go_to_member",
                                     "iconName": "user",
@@ -534,10 +587,10 @@
                                                                     "type": "basic",
                                                                     "name": "Span",
                                                                     "props": {
-                                                                        "title": "{{row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
+                                                                        "title": "{{raw:row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}",
                                                                         "className": "board-text-heading board:cursor-pointer board:hover:underline"
                                                                     },
-                                                                    "text": "{{row.member?.name}}"
+                                                                    "text": "{{raw:row.member?.name}}"
                                                                 }
                                                             ]
                                                         },
@@ -548,7 +601,7 @@
                                                             "props": {
                                                                 "className": "board-text-heading"
                                                             },
-                                                            "text": "{{row.member?.name}}"
+                                                            "text": "{{raw:row.member?.name}}"
                                                         },
                                                         {
                                                             "type": "composite",
@@ -568,9 +621,9 @@
                                                             "props": {
                                                                 "data-testid": "author-real-name",
                                                                 "className": "board-text-tertiary board:sr-only",
-                                                                "aria-label": "{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
+                                                                "aria-label": "{{raw:$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}"
                                                             },
-                                                            "text": "{{row.member?.real_name}}"
+                                                            "text": "{{raw:row.member?.real_name}}"
                                                         }
                                                     ]
                                                 }
@@ -622,16 +675,16 @@
                                                                 "href": "/admin/board/{{row.board?.slug}}/post/{{row.post_id}}",
                                                                 "className": "board:font-medium board:truncate board:cursor-pointer board:hover:underline"
                                                             },
-                                                            "text": "{{row.target_title}}"
+                                                            "text": "{{raw:row.target_title}}"
                                                         },
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "if": "{{row.is_target_deleted || !row.board}}",
+                                                            "if": "{{(row.is_target_deleted || !row.board) && !!row.target_title}}",
                                                             "props": {
                                                                 "className": "board:font-medium board:truncate board:line-through board-text-muted"
                                                             },
-                                                            "text": "{{row.target_title}}"
+                                                            "text": "{{raw:row.target_title}}"
                                                         }
                                                     ]
                                                 },
@@ -643,7 +696,7 @@
                                                     "props": {
                                                         "className": "board-text-tertiary board:truncate"
                                                     },
-                                                    "text": "{{row.target_excerpt}}"
+                                                    "text": "{{raw:row.target_excerpt}}"
                                                 }
                                             ]
                                         }
@@ -668,7 +721,7 @@
                                                     "props": {
                                                         "className": "board:text-sm"
                                                     },
-                                                    "text": "{{row.board?.name}}"
+                                                    "text": "{{raw:row.board?.name}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -734,7 +787,7 @@
                                                     "props": {
                                                         "className": "board:text-sm"
                                                     },
-                                                    "text": "{{row.reaction_type?.name ?? ''}}"
+                                                    "text": "{{raw:row.reaction_type?.name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "composite",
@@ -766,7 +819,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
+                                                        "className": "board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}"
                                                     },
                                                     "text": "{{row.target_status_label}}"
                                                 },

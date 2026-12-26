@@ -13,11 +13,6 @@
  * 토큰을 실은 요청으로 원본 파일명의 파일이 저장되는지를 브라우저 수준에서 확인한다.
  *
  * 전용 게시판(e2e-reply-attachment)을 spec 안에서 생성/삭제하므로 시드 의존이 없다.
- *
- * @scenario outcome=success
- * @effects admin_card_calls_module_owned_download_handler,
- *          reply_card_lists_its_own_attachments,
- *          admin_detail_downloads_post_and_reply_attachments_in_browser
  */
 import { test, expect, authenticatePage } from '../../fixtures/board-auth';
 
@@ -145,7 +140,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('관리자 게시글 상세 — 원글·답변 첨부 내려받기', () => {
     // @scenario outcome=success
-    // @effects reply_card_lists_its_own_attachments, admin_detail_downloads_post_and_reply_attachments_in_browser
+    // @effects admin_card_calls_module_owned_download_handler, reply_card_lists_its_own_attachments, admin_detail_downloads_post_and_reply_attachments_in_browser
     test('답변 카드에도 자기 첨부가 보이고, 두 카드 모두 토큰을 실어 원본 파일명으로 저장된다', async ({
         page,
         replyAttachmentToken,
@@ -169,7 +164,8 @@ test.describe('관리자 게시글 상세 — 원글·답변 첨부 내려받기
             // 내려받기 요청의 Authorization 헤더를 모은다 (행위자 기록 경로)
             const downloadAuth: string[] = [];
             page.on('request', (request) => {
-                if (request.url().includes(`/boards/${SLUG}/attachment/`) && !request.url().endsWith('/preview')) {
+                // 관리자 화면은 관리자 내려받기 라우트로 받는다
+                if (request.url().includes(`/admin/board/${SLUG}/attachments/download/`)) {
                     downloadAuth.push(request.headers()['authorization'] ?? '');
                 }
             });

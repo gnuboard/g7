@@ -20,10 +20,11 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.page || 1}}",
-                "per_page": "20",
+                "per_page": "{{query.per_page || 20}}",
                 "idp_id": "{{query.idp_id || ''}}",
                 "status": "{{query.status || ''}}",
                 "via": "{{query.via || ''}}",
+                "user_uuid": "{{query.user_uuid || ''}}",
                 "q": "{{query.q || ''}}"
             },
             "fallback": {
@@ -44,12 +45,43 @@
                     "params": {
                         "target": "content"
                     }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·끊김) — 처음 받기는 본문 오류 화면(빈 목록 문구로 보이지 않게), 다시 받기 실패는 받아 둔 목록을 두고 알린다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "연결 목록 — 필터·쪽은 모두 주소(query.*)에서 읽는다. 응답이 가능한 일(abilities)과 IdP 목록도 함께 준다. 403 은 빈 표 대신 오류 화면으로 바꾼다(빈 표는 「연결이 없다」로 읽힌다)"
         }
     ],
     "initLocal": {
+        "filter": {
+            "idp_id": "",
+            "status": "",
+            "via": "",
+            "q": ""
+        },
         "showAdd": false,
         "addForm": {
             "idp_id": "",
@@ -67,15 +99,76 @@
         "csvText": "",
         "csvPreview": null,
         "csvResult": null,
-        "isImporting": false,
-        "unlinkTarget": null,
-        "unlinkLastMethod": false
+        "isImporting": false
     },
     "computed": {
         "canProvision": "{{ssoAccounts?.data?.abilities?.can_provision === true}}"
     },
     "permissions": [
         "sirsoft-sso.accounts.view"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "ssoAccounts"
+        ]
+    },
+    "named_actions": {
+        "searchAccounts": {
+            "comment": "연결 목록 검색 — 검색 버튼과 Enter 가 함께 부른다. 조건을 주소로 옮기고 첫 쪽으로 돌린다",
+            "handler": "navigate",
+            "params": {
+                "path": "/admin/plugins/sirsoft-sso/accounts",
+                "mergeQuery": true,
+                "replace": true,
+                "transition_overlay_target": "accounts_datagrid__body",
+                "query": {
+                    "idp_id": "{{_local.filter.idp_id || ''}}",
+                    "status": "{{_local.filter.status || ''}}",
+                    "via": "{{_local.filter.via || ''}}",
+                    "q": "{{_local.filter.q || ''}}",
+                    "page": ""
+                }
+            }
+        },
+        "resetAccountsFilters": {
+            "comment": "조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.idp_id": "",
+                        "filter.status": "",
+                        "filter.via": "",
+                        "filter.q": ""
+                    }
+                },
+                {
+                    "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 조건과 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다",
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-sso/accounts",
+                        "replace": true,
+                        "query": {}
+                    }
+                }
+            ]
+        }
+    },
+    "init_actions": [
+        {
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "filter": {
+                    "idp_id": "{{query.idp_id || ''}}",
+                    "status": "{{query.status || ''}}",
+                    "via": "{{query.via || ''}}",
+                    "q": "{{query.q || ''}}"
+                }
+            }
+        }
     ],
     "slots": {
         "content": [
@@ -208,6 +301,36 @@
                                                 "text": "$t:sirsoft-sso.admin.accounts.csv.open"
                                             }
                                         ]
+                                    },
+                                    {
+                                        "id": "refresh_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "type": "click",
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "ssoAccounts"
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "type": "button",
+                                            "className": "sso-btn-icon",
+                                            "title": "$t:common.refresh",
+                                            "aria-label": "$t:common.refresh"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "props": {
+                                                    "name": "arrows-rotate",
+                                                    "className": "sso:text-xl sso:leading-none"
+                                                }
+                                            }
+                                        ]
                                     }
                                 ]
                             }
@@ -292,7 +415,7 @@
                                                         "props": {
                                                             "value": "{{idp.id}}"
                                                         },
-                                                        "text": "{{idp.label}}"
+                                                        "text": "{{raw:idp.label}}"
                                                     }
                                                 ]
                                             }
@@ -540,7 +663,7 @@
                                                                 "props": {
                                                                     "className": "sso:text-sm sso:text-gray-900 sso:dark:text-white"
                                                                 },
-                                                                "text": "{{candidate.name}}"
+                                                                "text": "{{raw:candidate.name}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -548,7 +671,7 @@
                                                                 "props": {
                                                                     "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
                                                                 },
-                                                                "text": "{{candidate.email ?? ''}}"
+                                                                "text": "{{raw:candidate.email ?? ''}}"
                                                             }
                                                         ]
                                                     },
@@ -979,6 +1102,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "sso-btn sso-btn-primary sso:text-sm",
                                             "disabled": "{{!_local.csvPreview || _local.isImporting || ((_local.csvPreview?.counts?.create ?? 0) + (_local.csvPreview?.counts?.link ?? 0)) === 0}}"
@@ -1065,6 +1189,11 @@
                                     {
                                         "type": "basic",
                                         "name": "Table",
+                                        "responsive": {
+                                            "mobile": {
+                                                "classMerge": "sso-table-cards"
+                                            }
+                                        },
                                         "props": {
                                             "className": "sso:w-full sso:text-xs"
                                         },
@@ -1144,6 +1273,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.line",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso-text-muted"
                                                                 },
                                                                 "text": "{{row.line}}"
@@ -1152,14 +1282,16 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.email",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200 sso:break-all sso-break-all"
                                                                 },
-                                                                "text": "{{row.email}}"
+                                                                "text": "{{raw:row.email}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.idp",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-800 sso:dark:text-gray-200"
                                                                 },
                                                                 "text": "{{row.idp_key}}"
@@ -1168,6 +1300,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.outcome",
                                                                     "className": "sso:py-1.5 sso:pr-3 {{row.outcome === 'error' || row.outcome === 'conflict' ? 'sso:text-red-700 sso:dark:text-red-300' : 'sso:text-gray-800 sso:dark:text-gray-200'}}"
                                                                 },
                                                                 "text": "{{$t('sirsoft-sso.admin.accounts.csv.outcomes.' + row.outcome)}}"
@@ -1176,6 +1309,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-sso.admin.accounts.csv.col.reason",
                                                                     "className": "sso:py-1.5 sso:pr-3 sso:text-gray-600 sso:dark:text-gray-300"
                                                                 },
                                                                 "text": "{{row.reason ? $t('sirsoft-sso.admin.accounts.csv.reasons.' + row.reason) : ''}}"
@@ -1196,7 +1330,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
-                            "className": "sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:mb-4"
+                            "className": "sso-admin-card sso:flex sso:flex-wrap sso:items-center sso:gap-2 sso:mb-4"
                         },
                         "children": [
                             {
@@ -1205,22 +1339,18 @@
                                 "name": "Select",
                                 "actions": [
                                     {
-                                        "comment": "IdP 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로",
+                                        "comment": "IdP 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/accounts",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "idp_id": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.idp_id": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-44",
-                                    "value": "{{query.idp_id || ''}}",
+                                    "value": "{{_local.filter?.idp_id ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.accounts.fields.idp"
                                 },
                                 "children": [
@@ -1242,7 +1372,7 @@
                                         "props": {
                                             "value": "{{idp.id}}"
                                         },
-                                        "text": "{{idp.label}}"
+                                        "text": "{{raw:idp.label}}"
                                     }
                                 ]
                             },
@@ -1252,22 +1382,18 @@
                                 "name": "Select",
                                 "actions": [
                                     {
-                                        "comment": "상태 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로",
+                                        "comment": "상태 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/accounts",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "status": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.status": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-36",
-                                    "value": "{{query.status || ''}}",
+                                    "value": "{{_local.filter?.status ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.accounts.col.status"
                                 },
                                 "children": [
@@ -1303,22 +1429,18 @@
                                 "name": "Select",
                                 "actions": [
                                     {
-                                        "comment": "방식 필터 — 주소에 담아 목록을 다시 받고 첫 쪽으로",
+                                        "comment": "방식 필터 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/accounts",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "via": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.via": "{{$event.target.value}}"
                                         }
                                     }
                                 ],
                                 "props": {
                                     "className": "sso:w-40",
-                                    "value": "{{query.via || ''}}",
+                                    "value": "{{_local.filter?.via ?? ''}}",
                                     "aria-label": "$t:sirsoft-sso.admin.accounts.col.via"
                                 },
                                 "children": [
@@ -1350,141 +1472,199 @@
                                 "name": "Input",
                                 "actions": [
                                     {
-                                        "comment": "검색어 — 주소에 담아 목록을 다시 받고 첫 쪽으로",
+                                        "comment": "검색어 조건을 담아 둔다 — 찾기는 Enter 나 「검색」 버튼 때 한다",
                                         "type": "change",
-                                        "handler": "navigate",
+                                        "handler": "setState",
                                         "params": {
-                                            "path": "/admin/plugins/sirsoft-sso/accounts",
-                                            "mergeQuery": true,
-                                            "query": {
-                                                "q": "{{$event.target.value}}",
-                                                "page": 1
-                                            }
+                                            "target": "local",
+                                            "filter.q": "{{$event.target.value}}"
                                         }
+                                    },
+                                    {
+                                        "type": "keydown",
+                                        "key": "Enter",
+                                        "actionRef": "searchAccounts"
                                     }
                                 ],
                                 "props": {
                                     "type": "search",
                                     "className": "sso-input sso:w-56",
-                                    "value": "{{query.q || ''}}",
+                                    "value": "{{raw:_local.filter?.q ?? ''}}",
                                     "placeholder": "$t:sirsoft-sso.admin.accounts.filters.search",
                                     "aria-label": "$t:sirsoft-sso.admin.accounts.filters.search"
                                 }
+                            },
+                            {
+                                "id": "search_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "searchAccounts"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "sso-btn sso-btn-primary"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.search"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "reset_button",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "type": "click",
+                                        "actionRef": "resetAccountsFilters"
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "sso-btn sso-btn-outline"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.reset"
+                                    }
+                                ]
                             }
                         ]
                     },
                     {
-                        "id": "unlink_last_method_alert",
+                        "id": "member_filter_banner",
                         "type": "basic",
                         "name": "Div",
-                        "if": "{{_local.unlinkLastMethod === true && !!_local.unlinkTarget}}",
+                        "if": "{{!!query.user_uuid}}",
                         "props": {
-                            "role": "alert",
-                            "className": "sso-alert-warning sso:mb-4 sso:flex-col sso:items-start sso:gap-2"
+                            "className": "sso:bg-blue-50 sso:dark:bg-blue-900/20 sso:border sso:border-blue-200 sso:dark:border-blue-800 sso:rounded-lg sso:p-3 sso:mb-4 sso:flex sso:items-center sso:gap-2"
                         },
                         "children": [
                             {
                                 "type": "basic",
-                                "name": "Span",
+                                "name": "Icon",
                                 "props": {
-                                    "className": "sso:text-sm sso:text-amber-800 sso:dark:text-amber-200"
-                                },
-                                "text": "$t:sirsoft-sso.admin.accounts.last_method_warning|name={{_local.unlinkTarget?.user?.name ?? ''}}"
+                                    "name": "circle-info",
+                                    "className": "sso:text-base sso:text-blue-600 sso:dark:text-blue-400"
+                                }
                             },
                             {
                                 "type": "basic",
-                                "name": "Div",
+                                "name": "Span",
                                 "props": {
-                                    "className": "sso:flex sso:gap-2"
+                                    "className": "sso:text-sm sso:text-blue-700 sso:dark:text-blue-300 sso:flex-1"
+                                },
+                                "text": "$t:sirsoft-sso.admin.list_tools.member_filter_notice"
+                            },
+                            {
+                                "id": "member_filter_clear",
+                                "type": "basic",
+                                "name": "Button",
+                                "actions": [
+                                    {
+                                        "comment": "회원 한정만 풀고 다른 조건은 남긴다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-sso/accounts",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "accounts_datagrid__body",
+                                            "query": {
+                                                "user_uuid": "",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "type": "button",
+                                    "className": "sso-btn sso-btn-secondary sso-btn-sm"
                                 },
                                 "children": [
                                     {
-                                        "id": "unlink_last_method_confirm",
                                         "type": "basic",
-                                        "name": "Button",
-                                        "actions": [
-                                            {
-                                                "comment": "마지막 수단이라는 경고를 확인하고 해제한다",
-                                                "type": "click",
-                                                "handler": "apiCall",
-                                                "target": "/api/plugins/sirsoft-sso/admin/accounts/{{_local.unlinkTarget?.id}}",
-                                                "auth_required": true,
-                                                "params": {
-                                                    "method": "DELETE",
-                                                    "body": "{{({ confirm_last_method: true })}}"
-                                                },
-                                                "onSuccess": [
-                                                    {
-                                                        "handler": "setState",
-                                                        "params": {
-                                                            "target": "local",
-                                                            "unlinkTarget": null,
-                                                            "unlinkLastMethod": false
-                                                        }
-                                                    },
-                                                    {
-                                                        "handler": "toast",
-                                                        "params": {
-                                                            "type": "success",
-                                                            "message": "$t:sirsoft-sso.admin.accounts.unlinked"
-                                                        }
-                                                    },
-                                                    {
-                                                        "handler": "refetchDataSource",
-                                                        "params": {
-                                                            "dataSourceId": "ssoAccounts"
-                                                        }
-                                                    }
-                                                ],
-                                                "onError": {
-                                                    "handler": "toast",
-                                                    "params": {
-                                                        "type": "error",
-                                                        "message": "{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"
-                                                    }
-                                                }
-                                            }
-                                        ],
-                                        "props": {
-                                            "type": "button",
-                                            "className": "sso-btn sso-btn-danger sso:text-xs"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:sirsoft-sso.admin.accounts.unlink_anyway"
-                                            }
-                                        ]
-                                    },
-                                    {
-                                        "type": "basic",
-                                        "name": "Button",
-                                        "actions": [
-                                            {
-                                                "comment": "마지막 수단 경고를 닫고 해제하지 않는다",
-                                                "type": "click",
-                                                "handler": "setState",
-                                                "params": {
-                                                    "target": "local",
-                                                    "unlinkTarget": null,
-                                                    "unlinkLastMethod": false
-                                                }
-                                            }
-                                        ],
-                                        "props": {
-                                            "type": "button",
-                                            "className": "sso-btn sso-btn-secondary sso:text-xs"
-                                        },
-                                        "children": [
-                                            {
-                                                "type": "basic",
-                                                "name": "Span",
-                                                "text": "$t:common.cancel"
-                                            }
-                                        ]
+                                        "name": "Span",
+                                        "text": "$t:sirsoft-sso.admin.list_tools.member_filter_clear"
                                     }
                                 ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "list_toolbar",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "sso:flex sso:flex-wrap sso:items-center sso:justify-between sso:gap-3 sso:mb-4"
+                        },
+                        "children": [
+                            {
+                                "id": "total_count",
+                                "type": "basic",
+                                "name": "Span",
+                                "blur_until_loaded": {
+                                    "enabled": true,
+                                    "data_sources": "ssoAccounts"
+                                },
+                                "props": {
+                                    "className": "sso-text-label"
+                                },
+                                "text": "$t:sirsoft-sso.admin.list_tools.total_count|count={{ssoAccounts?.data?.pagination?.total ?? 0}}"
+                            },
+                            {
+                                "id": "per_page_select",
+                                "type": "basic",
+                                "name": "Select",
+                                "actions": [
+                                    {
+                                        "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                        "type": "change",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "path": "/admin/plugins/sirsoft-sso/accounts",
+                                            "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "accounts_datagrid__body",
+                                            "query": {
+                                                "per_page": "{{$event.target.value}}",
+                                                "page": ""
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "aria-label": "$t:common.per_page",
+                                    "className": "sso:w-36 sso:text-sm",
+                                    "value": "{{query.per_page || '20'}}",
+                                    "options": [
+                                        {
+                                            "value": "10",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=10"
+                                        },
+                                        {
+                                            "value": "20",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=20"
+                                        },
+                                        {
+                                            "value": "50",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=50"
+                                        },
+                                        {
+                                            "value": "100",
+                                            "label": "$t:sirsoft-sso.admin.list_tools.per_page|count=100"
+                                        }
+                                    ]
+                                }
                             }
                         ]
                     },
@@ -1501,22 +1681,63 @@
                                 "params": {
                                     "path": "/admin/plugins/sirsoft-sso/accounts",
                                     "mergeQuery": true,
+                                    "replace": true,
+                                    "transition_overlay_target": "accounts_datagrid__body",
                                     "query": {
                                         "page": "{{$args[0]}}"
+                                    }
+                                }
+                            },
+                            {
+                                "comment": "행 메뉴 — 회원정보 보기는 새 창 링크라 갈래가 없다. 연결 해제는 확인 창을 연다",
+                                "type": "action",
+                                "event": "onRowAction",
+                                "handler": "switch",
+                                "cases": {
+                                    "unlink": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "ssoUnlinkRow": "{{$args[1]}}",
+                                            "ssoUnlinkLastMethod": false
+                                        },
+                                        "onSuccess": {
+                                            "handler": "openModal",
+                                            "target": "unlink_confirm_modal"
+                                        }
                                     }
                                 }
                             }
                         ],
                         "props": {
-                            "data": "{{ssoAccounts?.data?.data}}",
+                            "pageHrefMergeQuery": true,
+                            "pageHref": "/admin/plugins/sirsoft-sso/accounts?page={page}",
+                            "data": "{{raw:ssoAccounts?.data?.data}}",
                             "pagination": true,
                             "serverSidePagination": true,
                             "serverCurrentPage": "{{ssoAccounts?.data?.pagination?.current_page ?? 1}}",
                             "serverTotalPages": "{{ssoAccounts?.data?.pagination?.last_page ?? null}}",
-                            "pageSize": "20",
+                            "pageSize": "{{+(query.per_page || 20)}}",
                             "idField": "id",
                             "selectable": false,
                             "emptyMessage": "$t:sirsoft-sso.admin.accounts.empty",
+                            "rowActions": [
+                                {
+                                    "id": "view_member",
+                                    "href": "/admin/users/{{row.user.uuid}}",
+                                    "target": "_blank",
+                                    "label": "$t:sirsoft-sso.admin.list_tools.view_member",
+                                    "iconName": "user",
+                                    "disabledField": "user.uuid"
+                                },
+                                {
+                                    "id": "unlink",
+                                    "label": "$t:sirsoft-sso.admin.accounts.unlink",
+                                    "iconName": "link-slash",
+                                    "variant": "danger",
+                                    "disabled": "{{ssoAccounts?.data?.abilities?.can_unlink !== true}}"
+                                }
+                            ],
                             "columns": [
                                 {
                                     "field": "user",
@@ -1526,39 +1747,81 @@
                                         {
                                             "type": "basic",
                                             "name": "Div",
-                                            "props": {
-                                                "className": "sso:flex sso:flex-col"
-                                            },
                                             "children": [
                                                 {
-                                                    "type": "basic",
-                                                    "name": "A",
+                                                    "type": "composite",
+                                                    "name": "ActionMenu",
+                                                    "if": "{{!!row.user?.uuid}}",
+                                                    "actions": [
+                                                        {
+                                                            "comment": "이름 메뉴 — 「회원정보 보기」는 항목 자체가 새 창 링크라 갈래가 없고, 「이 회원으로 검색」만 회원 한정(user_uuid)을 건다",
+                                                            "event": "onItemClick",
+                                                            "handler": "switch",
+                                                            "cases": {
+                                                                "search_member": {
+                                                                    "handler": "navigate",
+                                                                    "params": {
+                                                                        "path": "/admin/plugins/sirsoft-sso/accounts",
+                                                                        "mergeQuery": true,
+                                                                        "replace": true,
+                                                                        "transition_overlay_target": "accounts_datagrid__body",
+                                                                        "query": {
+                                                                            "user_uuid": "{{row.user.uuid}}",
+                                                                            "page": ""
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ],
                                                     "props": {
-                                                        "href": "/admin/users/{{row.user?.uuid}}",
-                                                        "className": "sso:text-sm sso:font-medium sso:text-blue-700 sso:dark:text-blue-300"
+                                                        "position": "right",
+                                                        "items": [
+                                                            {
+                                                                "id": "view_member",
+                                                                "href": "/admin/users/{{row.user.uuid}}",
+                                                                "target": "_blank",
+                                                                "label": "$t:sirsoft-sso.admin.list_tools.view_member",
+                                                                "iconName": "user"
+                                                            },
+                                                            {
+                                                                "id": "search_member",
+                                                                "label": "$t:sirsoft-sso.admin.list_tools.search_member",
+                                                                "iconName": "magnifying-glass"
+                                                            }
+                                                        ]
                                                     },
-                                                    "text": "{{row.user?.name ?? '-'}}"
+                                                    "children": [
+                                                        {
+                                                            "type": "basic",
+                                                            "name": "Span",
+                                                            "props": {
+                                                                "title": "{{raw:[row.user?.real_name ? $t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name }) : '', row.user?.email ?? ''].filter(Boolean).join(' · ')}}",
+                                                                "className": "sso:font-medium sso:whitespace-nowrap sso:text-gray-900 sso:dark:text-white sso:cursor-pointer sso:hover:underline"
+                                                            },
+                                                            "text": "{{raw:row.user?.name ?? '-'}}"
+                                                        }
+                                                    ]
                                                 },
                                                 {
-                                                    "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
+                                                    "comment": "실명은 이름 툴팁과 이 낭독기용 줄로만 알린다 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "if": "{{!!row.user?.real_name}}",
                                                     "props": {
                                                         "data-testid": "real-name-sub",
-                                                        "role": "note",
-                                                        "aria-label": "{{$t('sirsoft-sso.admin.common.real_name_sub', { name: row.user?.real_name })}}",
-                                                        "className": "sso:text-xs sso-text-muted"
+                                                        "className": "sso:sr-only"
                                                     },
-                                                    "text": "{{row.user?.real_name}}"
+                                                    "text": "{{raw:$t('sirsoft-sso.admin.list_tools.real_name', { name: row.user?.real_name })}}"
                                                 },
                                                 {
                                                     "type": "basic",
                                                     "name": "Span",
+                                                    "if": "{{!row.user?.uuid}}",
                                                     "props": {
-                                                        "className": "sso:text-xs sso-text-muted sso:break-all sso-break-all"
+                                                        "className": "sso-text-body"
                                                     },
-                                                    "text": "{{row.user?.email ?? ''}}"
+                                                    "text": "-"
                                                 }
                                             ]
                                         }
@@ -1576,7 +1839,7 @@
                                             "props": {
                                                 "className": "sso:text-sm sso:text-gray-800 sso:dark:text-gray-200"
                                             },
-                                            "text": "{{row.idp?.label ?? '-'}}"
+                                            "text": "{{raw:row.idp?.label ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1643,79 +1906,6 @@
                                             "text": "{{row.last_login_at | datetime | default('-')}}"
                                         }
                                     ]
-                                },
-                                {
-                                    "field": "id",
-                                    "header": "",
-                                    "sortable": false,
-                                    "width": "100px",
-                                    "cellChildren": [
-                                        {
-                                            "comment": "표 셀 렌더 문맥에서는 레이아웃 계산값(computed)이 비어 있으므로 데이터소스 응답의 권한을 직접 읽는다",
-                                            "id": "unlink_{{row.id}}",
-                                            "type": "basic",
-                                            "name": "Button",
-                                            "actions": [
-                                                {
-                                                    "comment": "연결 해제 — 마지막 로그인 수단이면 서버가 409 last_method 로 막고 화면이 경고를 띄운다",
-                                                    "type": "click",
-                                                    "handler": "apiCall",
-                                                    "target": "/api/plugins/sirsoft-sso/admin/accounts/{{row.id}}",
-                                                    "auth_required": true,
-                                                    "params": {
-                                                        "method": "DELETE"
-                                                    },
-                                                    "confirm": "$t:sirsoft-sso.admin.accounts.unlink_confirm",
-                                                    "onSuccess": [
-                                                        {
-                                                            "handler": "toast",
-                                                            "params": {
-                                                                "type": "success",
-                                                                "message": "$t:sirsoft-sso.admin.accounts.unlinked"
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "refetchDataSource",
-                                                            "params": {
-                                                                "dataSourceId": "ssoAccounts"
-                                                            }
-                                                        }
-                                                    ],
-                                                    "onError": [
-                                                        {
-                                                            "handler": "setState",
-                                                            "params": {
-                                                                "target": "local",
-                                                                "unlinkTarget": "{{error.errors?.code === 'last_method' ? row : null}}",
-                                                                "unlinkLastMethod": "{{error.errors?.code === 'last_method'}}"
-                                                            }
-                                                        },
-                                                        {
-                                                            "handler": "toast",
-                                                            "if": "{{error.errors?.code !== 'last_method'}}",
-                                                            "params": {
-                                                                "type": "error",
-                                                                "message": "{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"
-                                                            }
-                                                        }
-                                                    ]
-                                                }
-                                            ],
-                                            "props": {
-                                                "type": "button",
-                                                "className": "sso-btn sso-btn-secondary sso:text-xs",
-                                                "disabled": "{{ssoAccounts?.data?.abilities?.can_unlink !== true}}",
-                                                "aria-label": "$t:defer:sirsoft-sso.admin.accounts.unlink_named|name={{row.user?.name ?? ''}}"
-                                            },
-                                            "children": [
-                                                {
-                                                    "type": "basic",
-                                                    "name": "Span",
-                                                    "text": "$t:sirsoft-sso.admin.accounts.unlink"
-                                                }
-                                            ]
-                                        }
-                                    ]
                                 }
                             ]
                         }
@@ -1723,5 +1913,170 @@
                 ]
             }
         ]
-    }
+    },
+    "modals": [
+        {
+            "comment": "행 메뉴 「연결 해제」 확인 창. 마지막 로그인 수단이면 서버가 409 last_method 로 막고, 창을 닫지 않은 채 경고와 「그래도 해제」로 바꿔 한 번 더 확인받는다",
+            "id": "unlink_confirm_modal",
+            "type": "composite",
+            "name": "Modal",
+            "props": {
+                "title": "$t:sirsoft-sso.admin.accounts.unlink_named|name={{_global.ssoUnlinkRow?.user?.name ?? ''}}",
+                "size": "sm",
+                "footer": [
+                    {
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "type": "click",
+                                "handler": "closeModal"
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "sso-btn sso-btn-secondary",
+                            "disabled": "{{_global.isUnlinkingSso}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "$t:common.cancel"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "unlink_confirm_button",
+                        "type": "basic",
+                        "name": "Button",
+                        "actions": [
+                            {
+                                "comment": "처리 중에는 두 단추를 잠근다. 경고를 본 뒤의 두 번째 누름만 confirm_last_method 를 싣는다",
+                                "type": "click",
+                                "handler": "sequence",
+                                "actions": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "isUnlinkingSso": true
+                                        }
+                                    },
+                                    {
+                                        "handler": "apiCall",
+                                        "target": "/api/plugins/sirsoft-sso/admin/accounts/{{_global.ssoUnlinkRow?.id}}",
+                                        "auth_required": true,
+                                        "params": {
+                                            "method": "DELETE",
+                                            "body": "{{({ confirm_last_method: _global.ssoUnlinkLastMethod === true })}}"
+                                        },
+                                        "onSuccess": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "isUnlinkingSso": false,
+                                                    "ssoUnlinkLastMethod": false
+                                                }
+                                            },
+                                            {
+                                                "handler": "closeModal"
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "success",
+                                                    "message": "$t:sirsoft-sso.admin.accounts.unlinked"
+                                                }
+                                            },
+                                            {
+                                                "handler": "refetchDataSource",
+                                                "params": {
+                                                    "dataSourceId": "ssoAccounts"
+                                                }
+                                            }
+                                        ],
+                                        "onError": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "global",
+                                                    "isUnlinkingSso": false,
+                                                    "ssoUnlinkLastMethod": "{{error.errors?.code === 'last_method'}}"
+                                                }
+                                            },
+                                            {
+                                                "handler": "toast",
+                                                "if": "{{error.errors?.code !== 'last_method'}}",
+                                                "params": {
+                                                    "type": "error",
+                                                    "message": "{{error.message ?? '$t:sirsoft-sso.admin.settings.save_failed'}}"
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "props": {
+                            "type": "button",
+                            "className": "sso-btn sso-btn-danger",
+                            "disabled": "{{_global.isUnlinkingSso}}"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "text": "{{_global.ssoUnlinkLastMethod === true ? $t('sirsoft-sso.admin.accounts.unlink_anyway') : $t('sirsoft-sso.admin.accounts.unlink')}}"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "sso:py-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.ssoUnlinkLastMethod !== true}}",
+                            "props": {
+                                "className": "sso:text-sm sso:text-gray-700 sso:dark:text-gray-300"
+                            },
+                            "text": "$t:sirsoft-sso.admin.accounts.unlink_confirm"
+                        },
+                        {
+                            "id": "unlink_last_method_alert",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{_global.ssoUnlinkLastMethod === true}}",
+                            "props": {
+                                "role": "alert",
+                                "className": "sso-alert-warning"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "sso:text-sm sso:text-amber-800 sso:dark:text-amber-200"
+                                    },
+                                    "text": "$t:sirsoft-sso.admin.accounts.last_method_warning|name={{_global.ssoUnlinkRow?.user?.name ?? ''}}"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "meta": {
+                "editor_label": "$t:sirsoft-sso.admin.accounts.unlink"
+            }
+        }
+    ]
 }

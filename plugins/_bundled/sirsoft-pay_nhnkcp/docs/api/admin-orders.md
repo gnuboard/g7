@@ -72,12 +72,19 @@
 
 `GET .../admin/health`
 
-설정 화면의 시스템 점검 카드가 부르는 경로다(7.1.0 부터 플러그인 설정 수정 권한으로도 읽는다). CLI 실행 권한 자동 복구(chmod)는 플러그인 설정 수정 권한(`core.plugins.update`)이 있을 때만 하고, 그 밖에는 진단과 조치 안내만 돌려준다. CLI 바이너리·`pub.key`·WSDL 등 결제에 필요한 파일이 플러그인 `bin` 디렉토리에 있고 실행 가능한지 확인한다. 응답은 공통 성공 형식이며 `message` 에 점검 완료 안내(`sirsoft-pay_nhnkcp::messages.health.checked`, 요청 언어로 번역)가 실린다.
+설정 화면의 시스템 점검 카드가 부르는 경로다(7.1.0 부터 플러그인 설정 수정 권한으로도 읽는다). 점검 항목은 설정의 KCP 연동 방식(`api_mode`)을 따른다.
+
+- **기존 방식(`legacy`)**: CLI 바이너리·`pub.key`·WSDL 등 결제에 필요한 파일이 플러그인 `bin` 디렉토리에 있고 실행 가능한지 확인하고, 「2.0.0 에서 제거」 경고 항목(`legacy_api_mode`)을 더한다. CLI 실행 권한 자동 복구(chmod)는 플러그인 설정 수정 권한(`core.plugins.update`)이 있을 때만 하고, 그 밖에는 진단과 조치 안내만 돌려준다.
+- **REST API(`rest`)**: cURL(TLS 1.2)·OpenSSL·현재 모드(테스트/라이브)의 서비스 인증서·개인키(형식·비밀번호·짝·유효기간, 30일 안 만료는 경고)를 확인한다. 인증서 원문·개인키·비밀번호는 응답에 싣지 않는다.
+
+응답은 공통 성공 형식이며 `message` 에 점검 완료 안내(`sirsoft-pay_nhnkcp::messages.health.checked`, 요청 언어로 번역)가 실린다.
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `data.summary` | object | PC·모바일 결제 가능 여부와 상태별 건수(`error`·`warning`·`fixed`) |
-| `data.checks` | array | 점검 항목별 결과 목록 |
+| `data.summary` | object | PC·모바일 결제 가능 여부와 상태별 건수(`error`·`warning`·`fixed`), 취소 서버 IP 후보(`cancel_server_ip`) |
+| `data.summary.api_mode` | string | 현재 연동 방식 — `legacy` 또는 `rest` |
+| `data.summary.rest_credentials` | object | REST 모드에서만. 저장된 인증서 요약 — `mode`(`test`·`live`)·`ok`·`subject`(발급 대상 CN)·`valid_to`(YYYY-MM-DD)·`days_left`·`fingerprint`(SHA-256) |
+| `data.checks` | array | 점검 항목별 결과 목록 (`id`·`category`(`pc`·`mobile`·`rest`)·`label`·`status`·`detail`, 조치가 필요하면 `remediation`) |
 
 ---
 

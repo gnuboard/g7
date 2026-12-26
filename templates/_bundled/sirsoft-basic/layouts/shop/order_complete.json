@@ -325,7 +325,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_name}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_name}}"
                                                     }
                                                 ]
                                             },
@@ -350,7 +350,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_account}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_account}}"
                                                     }
                                                 ]
                                             },
@@ -375,7 +375,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.dbank_holder}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.dbank_holder}}"
                                                     }
                                                 ]
                                             },
@@ -402,7 +402,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.depositor_name}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.depositor_name}}"
                                                     }
                                                 ]
                                             },
@@ -572,7 +572,7 @@
                                                         "props": {
                                                             "className": "font-medium text-gray-900 dark:text-white"
                                                         },
-                                                        "text": "{{orderData?.data?.payment?.vbank_holder}}"
+                                                        "text": "{{raw:orderData?.data?.payment?.vbank_holder}}"
                                                     }
                                                 ]
                                             },
@@ -793,7 +793,7 @@
                                                                     "thumbPreset": "sm",
                                                                     "loading": "lazy",
                                                                     "decoding": "async",
-                                                                    "alt": "{{$localized(item.product_name)}}",
+                                                                    "alt": "{{raw:$localized(item.product_name)}}",
                                                                     "className": "w-16 h-16 object-cover rounded"
                                                                 }
                                                             },
@@ -828,7 +828,7 @@
                                                                         "props": {
                                                                             "className": "font-medium text-gray-900 dark:text-white truncate"
                                                                         },
-                                                                        "text": "{{$localized(item.product_name)}}"
+                                                                        "text": "{{raw:$localized(item.product_name)}}"
                                                                     },
                                                                     {
                                                                         "comment": "옵션명 (product_option_name 또는 option_snapshot fallback)",
@@ -836,9 +836,9 @@
                                                                         "name": "P",
                                                                         "if": "{{item.product_option_name || item.option_snapshot?.option_name}}",
                                                                         "props": {
-                                                                            "className": "text-sm text-muted"
+                                                                            "className": "wrap-anywhere text-sm text-muted"
                                                                         },
-                                                                        "text": "{{$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}"
+                                                                        "text": "{{raw:$localized(item.product_option_name ?? item.option_snapshot?.option_name)}}"
                                                                     },
                                                                     {
                                                                         "comment": "선택된 추가옵션 (스냅샷 — 옵션 라인 바로 아래)",
@@ -857,9 +857,9 @@
                                                                                 "type": "basic",
                                                                                 "name": "P",
                                                                                 "props": {
-                                                                                    "className": "text-xs text-muted"
+                                                                                    "className": "text-xs text-muted wrap-anywhere"
                                                                                 },
-                                                                                "text": "{{addOpt.name}}{{(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
+                                                                                "text": "{{raw:addOpt.name}}{{raw:(addOpt.custom_text ?? '') !== '' ? ' (' + addOpt.custom_text + ')' : ''}}{{(addOpt.price_adjustment ?? 0) > 0 ? ' (' + (addOpt.price_adjustment_formatted ?? ('+' + addOpt.price_adjustment.toLocaleString())) + ')' : ''}}"
                                                                             }
                                                                         ]
                                                                     },
@@ -1005,7 +1005,7 @@
                                                                 "props": {
                                                                     "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{extraField.display_value}}"
+                                                                "text": "{{raw:extraField.display_value}}"
                                                             }
                                                         ]
                                                     }
@@ -1035,7 +1035,7 @@
                                                 "props": {
                                                     "className": "text-gray-700 dark:text-gray-300"
                                                 },
-                                                "text": "{{orderData?.data?.shipping_address?.recipient_name}} ({{orderData?.data?.shipping_address?.recipient_phone}})"
+                                                "text": "{{raw:orderData?.data?.shipping_address?.recipient_name}} ({{raw:orderData?.data?.shipping_address?.recipient_phone}})"
                                             },
                                             {
                                                 "comment": "국내 주소",
@@ -1045,10 +1045,10 @@
                                                 "props": {
                                                     "className": "text-gray-600 dark:text-gray-400 text-sm"
                                                 },
-                                                "text": "({{orderData?.data?.shipping_address?.zipcode}}) {{orderData?.data?.shipping_address?.address}} {{orderData?.data?.shipping_address?.address_detail}}"
+                                                "text": "({{raw:orderData?.data?.shipping_address?.zipcode}}) {{raw:orderData?.data?.shipping_address?.address}} {{raw:orderData?.data?.shipping_address?.address_detail}}"
                                             },
                                             {
-                                                "comment": "해외 주소",
+                                                "comment": "해외 주소 — 주문 응답은 해외 칸을 address_line_*·intl_* 로 준다. 국내 칸(address·zipcode)은 비어 있다",
                                                 "type": "basic",
                                                 "name": "Div",
                                                 "if": "{{(orderData?.data?.shipping_address?.recipient_country_code ?? 'KR') !== 'KR'}}",
@@ -1059,17 +1059,58 @@
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.address}}"
+                                                        "text": "{{raw:[orderData?.data?.shipping_address?.address_line_1 || orderData?.data?.shipping_address?.address, orderData?.data?.shipping_address?.address_line_2].filter(Boolean).join(' ')}}"
                                                     },
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.city}}, {{orderData?.data?.shipping_address?.state}} {{orderData?.data?.shipping_address?.zipcode}}"
+                                                        "text": "{{raw:[[orderData?.data?.shipping_address?.intl_city, orderData?.data?.shipping_address?.intl_state].filter(Boolean).join(', '), orderData?.data?.shipping_address?.intl_postal_code].filter(Boolean).join(' ')}}"
                                                     },
                                                     {
                                                         "type": "basic",
                                                         "name": "P",
-                                                        "text": "{{orderData?.data?.shipping_address?.recipient_country_code}}"
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "props": {
+                                                                    "className": "{{'fi fi-' + (orderData?.data?.shipping_address?.recipient_country_code ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "{{$localized(orderData?.data?.shipping_address?.recipient_country_name) || orderData?.data?.shipping_address?.recipient_country_code}}"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "희망배송일 (고른 주문만)",
+                                                "id": "order_complete_desired_delivery_date",
+                                                "type": "basic",
+                                                "name": "P",
+                                                "if": "{{!!orderData?.data?.desired_delivery_date_label}}",
+                                                "props": {
+                                                    "className": "mt-2 flex gap-2 text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "shrink-0 text-gray-600 dark:text-gray-400"
+                                                        },
+                                                        "text": "{{$t('shop.checkout.desired_delivery_date')}}:"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "props": {
+                                                            "className": "text-gray-900 dark:text-white"
+                                                        },
+                                                        "text": "{{orderData?.data?.desired_delivery_date_label}}"
                                                     }
                                                 ]
                                             },
@@ -1109,7 +1150,7 @@
                                                                 "props": {
                                                                     "className": "min-w-0 text-gray-900 dark:text-white break-words"
                                                                 },
-                                                                "text": "{{extraField.display_value}}"
+                                                                "text": "{{raw:extraField.display_value}}"
                                                             }
                                                         ]
                                                     }
@@ -1363,7 +1404,7 @@
                                                 "comment": "적립 예정 마일리지 (있을 때만) — 마일리지는 base_currency 단일 정산",
                                                 "type": "basic",
                                                 "name": "Div",
-                                                "if": "{{(orderData?.data?.total_earned_points_amount ?? 0) > 0 && orderData?.data?.order_status !== 'cancelled' && !orderData?.data?.is_partially_cancelled}}",
+                                                "if": "{{orderData?.data?.earned_points_remaining_amount !== undefined ? (orderData?.data?.earned_points_remaining_amount ?? 0) > 0 : ((orderData?.data?.total_earned_points_amount ?? 0) > 0 && orderData?.data?.order_status !== 'cancelled' && !orderData?.data?.is_partially_cancelled)}}",
                                                 "props": {
                                                     "className": "flex justify-between mt-2 text-sm"
                                                 },
@@ -1382,7 +1423,7 @@
                                                         "props": {
                                                             "className": "font-medium text-blue-600 dark:text-blue-400"
                                                         },
-                                                        "text": "+{{orderData?.data?.total_earned_points_amount_formatted}}"
+                                                        "text": "+{{orderData?.data?.earned_points_remaining_amount_formatted ?? orderData?.data?.total_earned_points_amount_formatted}}"
                                                     }
                                                 ]
                                             }

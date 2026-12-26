@@ -504,6 +504,11 @@
                                         "id": "analytics_trend_table",
                                         "type": "basic",
                                         "name": "Table",
+                                        "responsive": {
+                                            "mobile": {
+                                                "classMerge": "table-cards"
+                                            }
+                                        },
                                         "props": {
                                             "className": "table whitespace-nowrap"
                                         },
@@ -597,14 +602,16 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.trend_table.period",
                                                                     "className": "tabular-nums"
                                                                 },
-                                                                "text": "{{row.label}}"
+                                                                "text": "{{raw:row.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.visits",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(row.visits ?? 0).toLocaleString()}}"
@@ -613,6 +620,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(row.visitors ?? 0).toLocaleString()}}"
@@ -621,6 +629,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.pageviews",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(row.pageviews ?? 0).toLocaleString()}}"
@@ -629,6 +638,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.quality.bounce_rate",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{row.bounce_rate == null ? '-' : row.bounce_rate + '%'}}"
@@ -637,6 +647,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.quality.avg_time",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{row.avg_time == null ? '-' : Math.floor(row.avg_time / 60) + ':' + String(row.avg_time % 60).padStart(2, '0')}}"
@@ -645,6 +656,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.new_visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{row.new_visitors == null ? '-' : Number(row.new_visitors).toLocaleString()}}"
@@ -653,6 +665,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.returning_visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{row.returning_visitors == null ? '-' : Number(row.returning_visitors).toLocaleString()}}"
@@ -670,12 +683,16 @@
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
+                                                                "props": {
+                                                                    "data-label": "$t:admin.analytics.trend_table.period"
+                                                                },
                                                                 "text": "$t:admin.analytics.trend_table.total"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.visits",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(_computed.trendTotals?.visits ?? 0).toLocaleString()}}"
@@ -684,6 +701,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(_computed.trendTotals?.visitors ?? 0).toLocaleString()}}"
@@ -692,6 +710,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.common.pageviews",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Number(_computed.trendTotals?.pageviews ?? 0).toLocaleString()}}"
@@ -700,6 +719,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.quality.bounce_rate",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{(_computed.trendTotals?.bounce_rate ?? 0) + '%'}}"
@@ -708,6 +728,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.quality.avg_time",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{Math.floor((_computed.trendTotals?.avg_time ?? 0) / 60) + ':' + String((_computed.trendTotals?.avg_time ?? 0) % 60).padStart(2, '0')}}"
@@ -716,6 +737,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.new_visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{_computed.trendTotals?.new_visitors == null ? '-' : Number(_computed.trendTotals.new_visitors).toLocaleString()}}"
@@ -724,6 +746,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:admin.analytics.overview.returning_visitors",
                                                                     "className": "text-right tabular-nums"
                                                                 },
                                                                 "text": "{{_computed.trendTotals?.returning_visitors == null ? '-' : Number(_computed.trendTotals.returning_visitors).toLocaleString()}}"
@@ -1039,9 +1062,9 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1189,9 +1212,9 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                                     },
                                                     {
                                                         "type": "basic",
@@ -1339,9 +1362,23 @@
                                                         "name": "Span",
                                                         "props": {
                                                             "className": "text-body truncate",
-                                                            "title": "{{row.label ?? ''}}"
+                                                            "title": "{{raw:row.label ?? ''}}"
                                                         },
-                                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                                        "children": [
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "if": "{{(row.label ?? '').length === 2}}",
+                                                                "props": {
+                                                                    "className": "{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "type": "basic",
+                                                                "name": "Span",
+                                                                "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
+                                                            }
+                                                        ]
                                                     },
                                                     {
                                                         "type": "basic",

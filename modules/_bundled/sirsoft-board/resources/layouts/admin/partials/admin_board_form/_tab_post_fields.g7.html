@@ -1,0 +1,551 @@
+<!-- 게시판 폼 「추가 항목」 구역 — 위는 이 게시판만의 「글 추가 항목」(행사일, 지역처럼 글마다 받는 값), 아래는 「비회원 작성자 항목」(이메일처럼 비회원 작성자의 정보).
+
+  **두 표의 저장 방식이 다르다.** 글 추가 항목의 조작(추가, 수정, 삭제, 스위치, 순서)은 누르자마자 코어 항목 API 로 나가고 `post_field_defs` 만 다시 받는다.
+  설정 폼(`_local.form`)과 「변경 있음」은 건드리지 않으므로 화면 아래 「저장」과 무관하다(구역 설명에 그렇게 적어 둔다). 비회원 작성자 항목은 폼 값이라
+  화면 아래 「저장」으로 저장한다.
+
+  항목은 게시판마다 따로 있는 집합(`_local.postFieldSet`)에 만들어진다. 집합 이름에 게시판 번호가 들어가 새 게시판에서는 저장한 뒤에야 쓸 수 있다.
+  요청마다 정의 버전(`fields_version`)을 싣고, 요청이 도는 동안(`_global.postFieldBusy`)에는 다른 스위치와 손잡이를 잠근다 — 새 버전이 도착하기 전에
+  다음 조작이 나가면 자기 자신의 앞선 저장 때문에 409 로 거부된다. 넓은 화면은 표, 1024px 미만은 같은 배선의 카드다. 한쪽을 고치면 다른 쪽도 같이 본다. -->
+<partial description="Board Form - Extra Fields Tab Content">
+  <div data-ref="section_post_fields_card" class="board:space-y-6">
+    <div data-ref="post_fields_card" class="board-admin-card">
+      <on listen="sirsoft-board:post-fields-loaded">
+        <!-- 표를 다시 받을 때마다 기본 정렬로 고른 항목이 아직 쓸 수 있는지 본다. 지워졌거나 꺼졌으면 폼의 값도 작성일 최신순으로 맞춘다 —
+             서버는 이미 되돌렸고, 그대로 두면 쓸 수 없는 항목이라 게시판 저장 전체가 거부된다. 운영자가 고친 것이 아니므로 「변경 있음」은 켜지 않는다 -->
+        <set-state if="{{_local.form?.order_by === 'field' &amp;&amp; !(_eventData.fields ?? []).some(f =&gt; f.key === _local.form?.order_field_key &amp;&amp; f.enabled === true)}}" target="local" form.order_by="created_at" form.order_direction="DESC" form.order_field_key="{{null}}"/>
+      </on>
+      <div data-ref="post_fields_header" class="board:flex board:items-start board:justify-between board:gap-3 board:mb-3">
+        <div class="board:min-w-0">
+          <h3 class="board-card-title">$t:sirsoft-board.admin.form.post_fields.title</h3>
+          <p data-ref="post_fields_description" class="board-form-hint board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.description</p>
+        </div>
+        <button data-ref="post_field_add_button" data-testid="post-field-add" data-if="{{!!route?.slug}}" type="button" class="board-btn board-btn-primary board:whitespace-nowrap board:flex-shrink-0" disabled="{{_computed.postFieldsReadOnly || _computed.postFields.length &gt;= _computed.postFieldsMax}}">
+          <on type="click">
+            <!-- 항목 추가 창 열기. 창 상태를 여기서 통째로 만들어 넣고(창은 자기 초기값이 없다) 유형을 고르는 첫 단계로 연다.
+                 앞서 연 항목의 상태를 먼저 비운다. 깊은 병합은 빈 객체로 앞 값을 지우지 못한다. -->
+            <sequence>
+              <set-state target="global" :postFieldForm="null"/>
+              <set-state target="global" postFieldForm="{{({step: 'type', isNew: true, readOnly: false, loading: false, dirty: false, confirmClose: false, errors: null, isSaving: false, set: _local.postFieldSet, listMax: _computed.postFieldsListMax, fieldsVersion: _computed.postFieldsVersion, form: {id: null, key: '', type: '', name: {}, description: {}, placeholder: {}, options: [], constraints: null, enabled: true, required: false, admin_list_column: false, admin_searchable: false}})}}"/>
+              <open-modal target="post_field_form_modal"/>
+            </sequence>
+          </on>
+          <icon name="plus" class="board:text-xs"/>
+          <span>$t:sirsoft-board.admin.form.post_fields.add_button</span>
+        </button>
+      </div>
+      <!-- 새 게시판에는 아직 집합이 없다 — 표 대신 안내를 둔다. 복사로 만드는 중이면 함께 복사될 항목 수를 알린다.
+           「저장했는가」의 출처는 라우트 인자다(폼의 slug 는 주소를 입력하는 순간 채워진다). -->
+      <div data-ref="post_fields_requires_save" data-if="{{!route?.slug}}" class="board:rounded-lg board:border board:border-dashed board:border-gray-300 board:dark:border-gray-600 board:p-6 board:text-center">
+        <p data-ref="post_fields_requires_save_text" class="board-text-tertiary board:break-words board-break-words">{{Number(_local.form?.post_field_copy_count ?? 0) &gt; 0 ? $t(_local.form?.copy_mode === 'with_posts' ? 'sirsoft-board.admin.form.post_fields.copy_notice_with_posts' : 'sirsoft-board.admin.form.post_fields.copy_notice', { count: Number(_local.form?.post_field_copy_count ?? 0) }) : $t('sirsoft-board.admin.form.post_fields.requires_save')}}</p>
+      </div>
+      <div data-ref="post_fields_manage" data-if="{{!!route?.slug}}" class="board:space-y-3">
+        <p data-ref="post_fields_count" data-if="{{!!post_field_defs?.data}}" class="board-form-hint">$t:sirsoft-board.admin.form.post_fields.count|current={{_computed.postFields.length}}|max={{_computed.postFieldsMax}}</p>
+        <div data-ref="post_fields_loading" data-if="{{post_field_defs === undefined}}" role="status" class="board-flex-center board:gap-2 board-text-tertiary">
+          <icon name="spinner" class="board-spinner-sm board:text-base"/>
+          <span>$t:common.loading</span>
+        </div>
+        <!-- 목록을 받지 못했을 때 — 「아직 없음」과 구분해 알리고 다시 받게 한다 -->
+        <div data-ref="post_fields_load_failed" data-testid="post-fields-load-failed" data-if="{{!!_dataSourceErrors?.post_field_defs}}" role="alert" class="board-flex-between board:gap-2 board:rounded-lg board:border board:border-red-200 board:dark:border-red-800 board:bg-red-50 board:dark:bg-red-900/20 board:px-4 board:py-3">
+          <p class="board:text-sm board:text-red-700 board:dark:text-red-300 board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.list_load_failed</p>
+          <button data-testid="post-fields-reload" type="button" class="board-btn board-btn-secondary board-btn-sm board:whitespace-nowrap">
+            <on type="click">
+              <refetch-data-source dataSourceId="post_field_defs"/>
+            </on>
+            <span>$t:sirsoft-board.admin.form.post_fields.reload</span>
+          </button>
+        </div>
+        <p data-ref="post_fields_empty" data-if="{{!!post_field_defs?.data &amp;&amp; !_dataSourceErrors?.post_field_defs &amp;&amp; _computed.postFields.length === 0}}" class="board-text-tertiary board:py-4 board:text-center board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.empty</p>
+        <div data-ref="post_fields_table_desktop" data-if="{{_computed.postFields.length &gt; 0}}" class="board:overflow-x-auto">
+          <responsive on="portable" data-if="{{false}}"/>
+          <table data-ref="post_fields_table" class="board:w-full board:text-sm">
+            <thead>
+              <tr>
+                <th class="board:px-2 board:py-2 board:w-10">
+                  <span class="board:sr-only">$t:sirsoft-board.admin.form.post_fields.col.order</span>
+                </th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.name</th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.type</th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.enabled</th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.required</th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.admin_list_column</th>
+                <th class="board:px-3 board:py-2 board:text-left board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.admin_searchable</th>
+                <th class="board:px-3 board:py-2 board:text-right board:text-xs board:font-semibold board:text-gray-700 board:dark:text-gray-300">$t:sirsoft-board.admin.form.post_fields.col.actions</th>
+              </tr>
+            </thead>
+            <tbody data-ref="post_fields_tbody">
+              <sortable source="{{_computed.postFields}}" item-var="row" item-key="id" index-var="rowIdx" strategy="verticalList" handle="[data-drag-handle]" wrapper-element="tr"/>
+              <item-template>
+                <fragment>
+                  <td class="board:px-2 board:py-2 board:text-center board:border-t board:border-gray-200 board:dark:border-gray-700">
+                    <div data-if="{{!_computed.postFieldsReadOnly &amp;&amp; !_global.postFieldBusy}}" data-testid="{{'post-field-table-handle-' + row.key}}" :data-drag-handle="true" role="button" aria-label="$t:sirsoft-board.admin.form.post_fields.drag_handle|name={{row.label ?? row.key}}" title="$t:sirsoft-board.admin.form.post_fields.drag_hint" class="board:inline-flex board:items-center board:justify-center board:cursor-grab board-text-muted board:hover:text-gray-700 board:dark:hover:text-gray-200">
+                      <icon name="grip-vertical" class="board:text-sm"/>
+                    </div>
+                    <button data-if="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy}}" data-testid="{{'post-field-table-handle-disabled-' + row.key}}" type="button" :disabled="true" aria-label="$t:sirsoft-board.admin.form.post_fields.drag_handle|name={{row.label ?? row.key}}" class="board:inline-flex board:items-center board:justify-center board-text-muted board:opacity-50 board:cursor-not-allowed board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+                      <icon name="grip-vertical" class="board:text-sm"/>
+                    </button>
+                  </td>
+                  <td class="board:px-3 board:py-2 board:border-t board:border-gray-200 board:dark:border-gray-700">
+                    <div class="board-text-heading board:break-words board-break-words">{{raw:row.label ?? row.key}}</div>
+                    <div class="board-text-tertiary board:font-mono board:text-xs board:break-all board-break-all">{{row.key}}</div>
+                  </td>
+                  <td class="board:px-3 board:py-2 board:border-t board:border-gray-200 board:dark:border-gray-700 board:text-gray-700 board:dark:text-gray-300 board:whitespace-nowrap">{{row.type_label ?? row.type}}</td>
+                  <td data-each="cell in {{[{p: 'enabled', s: null, label: $t('sirsoft-board.admin.form.post_fields.col.enabled')}, {p: 'required', s: null, label: $t('sirsoft-board.admin.form.post_fields.col.required')}, {p: 'admin_list_column', s: 'list_column', label: $t('sirsoft-board.admin.form.post_fields.col.admin_list_column')}, {p: 'admin_searchable', s: 'search', label: $t('sirsoft-board.admin.form.post_fields.col.admin_searchable')}]}}" class="board:px-3 board:py-2 board:border-t board:border-gray-200 board:dark:border-gray-700">
+                    <toggle data-type="composite" data-ref="post-field-table-{{cell.p}}-{{row.key}}" checked="{{Boolean(row[cell.p])}}" ariaLabel="$t:common.row_cell|row={{row.label ?? row.key}}|column={{cell.label}}" size="sm" :awaitConfirmation="true" pending="{{_global.postFieldBusy === row.id + ':' + cell.p}}" disabled="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy || (cell.p === 'required' &amp;&amp; row.enabled !== true) || (cell.s !== null &amp;&amp; row.supports?.[cell.s] === false) || (cell.p === 'admin_list_column' &amp;&amp; row.admin_list_column !== true &amp;&amp; _computed.postFieldsListFull)}}">
+                      <on type="change">
+                        <!-- 한 칸을 뒤집어 바로 저장한다(표 판). 스위치는 다시 받은 서버 값으로만 바뀌므로 실패하면 원래 모양 그대로다. 다른 관리자가 먼저 바꿨으면(409) 알리고 표를 다시 받는다. -->
+                        <sequence if="{{!_global.postFieldBusy}}">
+                          <set-state target="global" postFieldBusy="{{row.id + ':' + cell.p}}"/>
+                          <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="PUT" body="{{Object.fromEntries([[cell.p, !row[cell.p]], ['fields_version', _computed.postFieldsVersion]])}}">
+                            <success>
+                              <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.saved"/>
+                              <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                              <refetch-data-source dataSourceId="post_field_defs"/>
+                            </success>
+                            <fail>
+                              <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                              <refetch-data-source dataSourceId="post_field_defs"/>
+                            </fail>
+                          </api-call>
+                        </sequence>
+                      </on>
+                    </toggle>
+                  </td>
+                  <td class="board:px-3 board:py-2 board:border-t board:border-gray-200 board:dark:border-gray-700 board:text-right board:whitespace-nowrap">
+                    <div class="board:inline-flex board:gap-1">
+                      <button data-testid="{{'post-field-table-open-' + row.key}}" type="button" aria-label="$t:common.row_cell|row={{row.label ?? row.key}}|column={{_computed.postFieldsReadOnly ? $t('sirsoft-board.admin.form.post_fields.btn.view') : $t('sirsoft-board.common.edit')}}" class="board-btn board-btn-secondary board-btn-sm board:whitespace-nowrap" disabled="{{!!_global.postFieldBusy || _global.postFieldForm?.loading === true}}">
+                        <on type="click">
+                          <!-- 항목 창 열기. 조회 권한만 있으면 읽기 전용 [보기]다. 행의 값으로 창을 먼저 채우고 상세(선택지별 사용 글 수)를 받아 덮는다. 받는 동안에는 창이 입력을 막는다. -->
+                          <sequence>
+                            <set-state target="global" :postFieldForm="null"/>
+                            <set-state target="global" postFieldForm="{{({step: 'form', isNew: false, readOnly: _computed.postFieldsReadOnly, loading: true, dirty: false, confirmClose: false, errors: null, isSaving: false, set: _local.postFieldSet, listMax: _computed.postFieldsListMax, fieldsVersion: _computed.postFieldsVersion, form: row})}}"/>
+                            <open-modal target="post_field_form_modal"/>
+                            <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="GET">
+                              <success>
+                                <set-state target="global" postFieldForm.form="{{response?.data?.field ?? row}}" postFieldForm.fieldsVersion="{{response?.data?.fields_version ?? _computed.postFieldsVersion}}" :postFieldForm.loading="false"/>
+                              </success>
+                              <fail>
+                                <set-state target="global" :postFieldForm.loading="false"/>
+                                <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.post_fields.load_failed'}}"/>
+                              </fail>
+                            </api-call>
+                          </sequence>
+                        </on>
+                        <span>{{_computed.postFieldsReadOnly ? $t('sirsoft-board.admin.form.post_fields.btn.view') : $t('sirsoft-board.common.edit')}}</span>
+                      </button>
+                      <button data-if="{{!_computed.postFieldsReadOnly}}" data-testid="{{'post-field-table-delete-' + row.key}}" type="button" aria-label="$t:common.row_cell|row={{row.label ?? row.key}}|column={{$t('sirsoft-board.common.delete')}}" class="board-btn board-btn-sm board-btn-danger board:whitespace-nowrap" disabled="{{!!_global.postFieldBusy || _global.postFieldDelete?.loading === true}}">
+                        <on type="click">
+                          <!-- 삭제 창 열기. 창을 먼저 열고 이 항목의 값이 든 글 수를 받아 안내한다. 기본 정렬로 쓰는 항목인지는 지금 폼의 값으로 본다. -->
+                          <sequence>
+                            <set-state target="global" :postFieldDelete="null"/>
+                            <set-state target="global" postFieldDelete="{{({set: _local.postFieldSet, id: row.id, label: row.label ?? row.key, usedForSort: _local.form?.order_by === 'field' &amp;&amp; _local.form?.order_field_key === row.key, loading: true, values_count: null, isDeleting: false, fieldsVersion: _computed.postFieldsVersion})}}"/>
+                            <open-modal target="post_field_delete_modal"/>
+                            <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="GET">
+                              <success>
+                                <set-state target="global" postFieldDelete.values_count="{{Number(response?.data?.field?.values_count ?? 0)}}" postFieldDelete.fieldsVersion="{{response?.data?.fields_version ?? _computed.postFieldsVersion}}" :postFieldDelete.loading="false"/>
+                              </success>
+                              <fail>
+                                <set-state target="global" :postFieldDelete.loading="false" :postFieldDelete.loadFailed="true"/>
+                              </fail>
+                            </api-call>
+                          </sequence>
+                        </on>
+                        <span>$t:sirsoft-board.common.delete</span>
+                      </button>
+                    </div>
+                  </td>
+                </fragment>
+              </item-template>
+              <on event="onSortEnd">
+                <!-- 끌어 놓자마자 새 순서를 저장한다(표 판). 화면은 놓은 순서를 임시 값(`postFieldOrder`)으로 먼저 그리고, 표를 다시 받으면 그 값을 버려
+                     서버 순서를 따른다. 그래서 실패하면 서버 순서로 돌아간다. -->
+                <sequence>
+                  <set-state target="global" postFieldBusy="order" postFieldOrder="{{$sortedItems.map(f =&gt; f.id)}}"/>
+                  <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/order'}}" method="PUT">
+                    <body order="{{$sortedItems.map(f =&gt; f.id)}}" fields_version="{{_computed.postFieldsVersion}}"/>
+                    <success>
+                      <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.order_saved"/>
+                      <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                      <refetch-data-source dataSourceId="post_field_defs"/>
+                    </success>
+                    <fail>
+                      <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                      <refetch-data-source dataSourceId="post_field_defs"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+            </tbody>
+          </table>
+        </div>
+        <div data-ref="post_fields_cards_portable" data-if="{{false}}">
+          <responsive on="portable" data-if="{{_computed.postFields.length &gt; 0}}"/>
+          <!-- 좁은 화면 카드 판 — 정렬 목록을 단 노드는 자기 자신을 그리지 않고 항목 래퍼만 부모에 놓으므로 바깥 상자를 하나 더 둔다 -->
+          <div data-ref="post_fields_cards" class="board:space-y-3">
+            <div data-ref="post_fields_cards_sortable">
+              <sortable source="{{_computed.postFields}}" item-var="row" item-key="id" index-var="rowIdx" strategy="verticalList" handle="[data-drag-handle]"/>
+              <item-template>
+                <div class="board-excel-card board:mb-3">
+                  <div class="board-excel-card-header">
+                    <div class="board:flex board:items-start board:gap-2 board:min-w-0 board:flex-1">
+                      <div class="board:flex-shrink-0">
+                        <div data-if="{{!_computed.postFieldsReadOnly &amp;&amp; !_global.postFieldBusy}}" data-testid="{{'post-field-card-handle-' + row.key}}" :data-drag-handle="true" role="button" aria-label="$t:sirsoft-board.admin.form.post_fields.drag_handle|name={{row.label ?? row.key}}" title="$t:sirsoft-board.admin.form.post_fields.drag_hint" class="board:inline-flex board:items-center board:justify-center board:cursor-grab board-text-muted board:hover:text-gray-700 board:dark:hover:text-gray-200">
+                          <icon name="grip-vertical" class="board:text-sm"/>
+                        </div>
+                        <button data-if="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy}}" data-testid="{{'post-field-card-handle-disabled-' + row.key}}" type="button" :disabled="true" aria-label="$t:sirsoft-board.admin.form.post_fields.drag_handle|name={{row.label ?? row.key}}" class="board:inline-flex board:items-center board:justify-center board-text-muted board:opacity-50 board:cursor-not-allowed board:disabled:opacity-50 board:disabled:cursor-not-allowed">
+                          <icon name="grip-vertical" class="board:text-sm"/>
+                        </button>
+                      </div>
+                      <div class="board:min-w-0">
+                        <div class="board-excel-card-title board:min-w-0 board:wrap-anywhere board-wrap-anywhere">{{raw:row.label ?? row.key}}</div>
+                        <p class="board-form-hint board:break-words board-break-words">{{(row.type_label ?? row.type) + ' · ' + row.key}}</p>
+                      </div>
+                    </div>
+                    <div class="board:flex board:gap-1 board:flex-shrink-0">
+                      <button data-testid="{{'post-field-card-up-' + row.key}}" type="button" aria-label="$t:sirsoft-board.admin.form.post_fields.move_up|name={{row.label ?? row.key}}" title="$t:sirsoft-board.admin.form.post_fields.move_up_short" class="board-btn board-btn-secondary board-btn-sm" disabled="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy || rowIdx === 0}}">
+                        <on type="click">
+                          <!-- 위로 한 칸. 이웃 항목과 자리를 바꾼 순서를 끌어 놓기와 같은 순서 API 로 보낸다. 좁은 화면과 키보드에서 끌기 대신 쓴다. -->
+                          <sequence if="{{!_global.postFieldBusy}}">
+                            <set-state target="global" postFieldBusy="order" postFieldOrder="{{(function() { const ids = _computed.postFields.map(f =&gt; f.id); const i = ids.indexOf(row.id); if (i &lt;= 0) return ids; return ids.map((id, k) =&gt; k === i - 1 ? ids[i] : (k === i ? ids[i - 1] : id)); })()}}"/>
+                            <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/order'}}" method="PUT">
+                              <body order="{{(function() { const ids = _computed.postFields.map(f =&gt; f.id); const i = ids.indexOf(row.id); if (i &lt;= 0) return ids; return ids.map((id, k) =&gt; k === i - 1 ? ids[i] : (k === i ? ids[i - 1] : id)); })()}}" fields_version="{{_computed.postFieldsVersion}}"/>
+                              <success>
+                                <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.order_saved"/>
+                                <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                                <refetch-data-source dataSourceId="post_field_defs"/>
+                              </success>
+                              <fail>
+                                <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                                <refetch-data-source dataSourceId="post_field_defs"/>
+                              </fail>
+                            </api-call>
+                          </sequence>
+                        </on>
+                        <icon name="arrow-up" class="board:text-sm"/>
+                      </button>
+                      <button data-testid="{{'post-field-card-down-' + row.key}}" type="button" aria-label="$t:sirsoft-board.admin.form.post_fields.move_down|name={{row.label ?? row.key}}" title="$t:sirsoft-board.admin.form.post_fields.move_down_short" class="board-btn board-btn-secondary board-btn-sm" disabled="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy || rowIdx === _computed.postFields.length - 1}}">
+                        <on type="click">
+                          <!-- 아래로 한 칸. 이웃 항목과 자리를 바꾼 순서를 끌어 놓기와 같은 순서 API 로 보낸다. 좁은 화면과 키보드에서 끌기 대신 쓴다. -->
+                          <sequence if="{{!_global.postFieldBusy}}">
+                            <set-state target="global" postFieldBusy="order" postFieldOrder="{{(function() { const ids = _computed.postFields.map(f =&gt; f.id); const i = ids.indexOf(row.id); if (i &lt; 0 || i &gt;= ids.length - 1) return ids; return ids.map((id, k) =&gt; k === i + 1 ? ids[i] : (k === i ? ids[i + 1] : id)); })()}}"/>
+                            <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/order'}}" method="PUT">
+                              <body order="{{(function() { const ids = _computed.postFields.map(f =&gt; f.id); const i = ids.indexOf(row.id); if (i &lt; 0 || i &gt;= ids.length - 1) return ids; return ids.map((id, k) =&gt; k === i + 1 ? ids[i] : (k === i ? ids[i + 1] : id)); })()}}" fields_version="{{_computed.postFieldsVersion}}"/>
+                              <success>
+                                <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.order_saved"/>
+                                <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                                <refetch-data-source dataSourceId="post_field_defs"/>
+                              </success>
+                              <fail>
+                                <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                                <refetch-data-source dataSourceId="post_field_defs"/>
+                              </fail>
+                            </api-call>
+                          </sequence>
+                        </on>
+                        <icon name="arrow-down" class="board:text-sm"/>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="board-excel-card-body">
+                    <div data-each="cell in {{[{p: 'enabled', s: null, label: $t('sirsoft-board.admin.form.post_fields.col.enabled')}, {p: 'required', s: null, label: $t('sirsoft-board.admin.form.post_fields.col.required')}, {p: 'admin_list_column', s: 'list_column', label: $t('sirsoft-board.admin.form.post_fields.col.admin_list_column')}, {p: 'admin_searchable', s: 'search', label: $t('sirsoft-board.admin.form.post_fields.col.admin_searchable')}]}}" class="board-excel-card-row">
+                      <span class="board-excel-card-label">{{cell.label}}</span>
+                      <div class="board-excel-card-value">
+                        <toggle data-type="composite" data-ref="post-field-card-{{cell.p}}-{{row.key}}" checked="{{Boolean(row[cell.p])}}" ariaLabel="$t:common.row_cell|row={{row.label ?? row.key}}|column={{cell.label}}" size="sm" :awaitConfirmation="true" pending="{{_global.postFieldBusy === row.id + ':' + cell.p}}" disabled="{{_computed.postFieldsReadOnly || !!_global.postFieldBusy || (cell.p === 'required' &amp;&amp; row.enabled !== true) || (cell.s !== null &amp;&amp; row.supports?.[cell.s] === false) || (cell.p === 'admin_list_column' &amp;&amp; row.admin_list_column !== true &amp;&amp; _computed.postFieldsListFull)}}">
+                          <on type="change">
+                            <!-- 한 칸을 뒤집어 바로 저장한다(카드 판). 스위치는 다시 받은 서버 값으로만 바뀌므로 실패하면 원래 모양 그대로다. 다른 관리자가 먼저 바꿨으면(409) 알리고 표를 다시 받는다. -->
+                            <sequence if="{{!_global.postFieldBusy}}">
+                              <set-state target="global" postFieldBusy="{{row.id + ':' + cell.p}}"/>
+                              <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="PUT" body="{{Object.fromEntries([[cell.p, !row[cell.p]], ['fields_version', _computed.postFieldsVersion]])}}">
+                                <success>
+                                  <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.saved"/>
+                                  <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                                  <refetch-data-source dataSourceId="post_field_defs"/>
+                                </success>
+                                <fail>
+                                  <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                                  <refetch-data-source dataSourceId="post_field_defs"/>
+                                </fail>
+                              </api-call>
+                            </sequence>
+                          </on>
+                        </toggle>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="board:flex board:justify-end board:gap-2 board:pt-2">
+                    <button data-testid="{{'post-field-card-open-' + row.key}}" type="button" aria-label="$t:common.row_cell|row={{row.label ?? row.key}}|column={{_computed.postFieldsReadOnly ? $t('sirsoft-board.admin.form.post_fields.btn.view') : $t('sirsoft-board.common.edit')}}" class="board-btn board-btn-secondary board-btn-sm board:whitespace-nowrap" disabled="{{!!_global.postFieldBusy || _global.postFieldForm?.loading === true}}">
+                      <on type="click">
+                        <!-- 항목 창 열기. 조회 권한만 있으면 읽기 전용 [보기]다. 행의 값으로 창을 먼저 채우고 상세(선택지별 사용 글 수)를 받아 덮는다. 받는 동안에는 창이 입력을 막는다. -->
+                        <sequence>
+                          <set-state target="global" :postFieldForm="null"/>
+                          <set-state target="global" postFieldForm="{{({step: 'form', isNew: false, readOnly: _computed.postFieldsReadOnly, loading: true, dirty: false, confirmClose: false, errors: null, isSaving: false, set: _local.postFieldSet, listMax: _computed.postFieldsListMax, fieldsVersion: _computed.postFieldsVersion, form: row})}}"/>
+                          <open-modal target="post_field_form_modal"/>
+                          <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="GET">
+                            <success>
+                              <set-state target="global" postFieldForm.form="{{response?.data?.field ?? row}}" postFieldForm.fieldsVersion="{{response?.data?.fields_version ?? _computed.postFieldsVersion}}" :postFieldForm.loading="false"/>
+                            </success>
+                            <fail>
+                              <set-state target="global" :postFieldForm.loading="false"/>
+                              <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.post_fields.load_failed'}}"/>
+                            </fail>
+                          </api-call>
+                        </sequence>
+                      </on>
+                      <span>{{_computed.postFieldsReadOnly ? $t('sirsoft-board.admin.form.post_fields.btn.view') : $t('sirsoft-board.common.edit')}}</span>
+                    </button>
+                    <button data-if="{{!_computed.postFieldsReadOnly}}" data-testid="{{'post-field-card-delete-' + row.key}}" type="button" aria-label="$t:common.row_cell|row={{row.label ?? row.key}}|column={{$t('sirsoft-board.common.delete')}}" class="board-btn board-btn-sm board-btn-danger board:whitespace-nowrap" disabled="{{!!_global.postFieldBusy || _global.postFieldDelete?.loading === true}}">
+                      <on type="click">
+                        <!-- 삭제 창 열기. 창을 먼저 열고 이 항목의 값이 든 글 수를 받아 안내한다. 기본 정렬로 쓰는 항목인지는 지금 폼의 값으로 본다. -->
+                        <sequence>
+                          <set-state target="global" :postFieldDelete="null"/>
+                          <set-state target="global" postFieldDelete="{{({set: _local.postFieldSet, id: row.id, label: row.label ?? row.key, usedForSort: _local.form?.order_by === 'field' &amp;&amp; _local.form?.order_field_key === row.key, loading: true, values_count: null, isDeleting: false, fieldsVersion: _computed.postFieldsVersion})}}"/>
+                          <open-modal target="post_field_delete_modal"/>
+                          <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/' + row.id}}" method="GET">
+                            <success>
+                              <set-state target="global" postFieldDelete.values_count="{{Number(response?.data?.field?.values_count ?? 0)}}" postFieldDelete.fieldsVersion="{{response?.data?.fields_version ?? _computed.postFieldsVersion}}" :postFieldDelete.loading="false"/>
+                            </success>
+                            <fail>
+                              <set-state target="global" :postFieldDelete.loading="false" :postFieldDelete.loadFailed="true"/>
+                            </fail>
+                          </api-call>
+                        </sequence>
+                      </on>
+                      <span>$t:sirsoft-board.common.delete</span>
+                    </button>
+                  </div>
+                </div>
+              </item-template>
+              <on event="onSortEnd">
+                <!-- 끌어 놓자마자 새 순서를 저장한다(카드 판). 표 판과 같은 배선이다. -->
+                <sequence>
+                  <set-state target="global" postFieldBusy="order" postFieldOrder="{{$sortedItems.map(f =&gt; f.id)}}"/>
+                  <api-call :auth_required="true" target="{{'/api/admin/field-sets/' + _local.postFieldSet + '/fields/order'}}" method="PUT">
+                    <body order="{{$sortedItems.map(f =&gt; f.id)}}" fields_version="{{_computed.postFieldsVersion}}"/>
+                    <success>
+                      <toast type="success" message="$t:sirsoft-board.admin.form.post_fields.order_saved"/>
+                      <update-data-source dataSourceId="post_field_defs" data="{{ { ...(post_field_defs ?? { }), data: { ...(post_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? post_field_defs?.data?.fields_version ?? null } } }}"/>
+                      <refetch-data-source dataSourceId="post_field_defs"/>
+                    </success>
+                    <fail>
+                      <toast type="error" message="{{error.error_code === 'fields_changed' ? '$t:sirsoft-board.admin.form.post_fields.changed_by_other' : (error.message ?? '$t:sirsoft-board.admin.form.post_fields.save_failed')}}"/>
+                      <refetch-data-source dataSourceId="post_field_defs"/>
+                    </fail>
+                  </api-call>
+                </sequence>
+              </on>
+            </div>
+          </div>
+        </div>
+        <p data-ref="post_fields_list_limit" data-if="{{_computed.postFieldsListFull}}" class="board-form-hint board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.list_limit|count={{_computed.postFieldsListMax}}|max={{_computed.postFieldsListMax}}</p>
+        <p data-ref="post_fields_max_notice" data-if="{{_computed.postFields.length &gt;= _computed.postFieldsMax}}" class="board-form-hint board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.max_notice|count={{_computed.postFieldsMax}}|max={{_computed.postFieldsMax}}</p>
+        <p data-ref="post_fields_required_notice" class="board-form-hint board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.required_notice</p>
+        <p data-ref="post_fields_privacy_notice" class="board-form-hint board:break-words board-break-words">$t:sirsoft-board.admin.form.post_fields.privacy_notice</p>
+      </div>
+    </div>
+    <div data-ref="guest_author_fields_card" class="board-admin-card">
+      <!-- 비회원 작성자 항목 — 비회원이 글과 댓글을 쓸 때 받는 항목의 사용, 필수를 게시판별로 정한다.
+           행은 서버가 준 `form.guest_author_field_rows`(고정 항목 이름과 비밀번호 + 항목 엔진의 항목)이고,
+           스위치가 바꾸는 값은 `form.guest_author_fields[항목 키].{post|comment}.{enabled|required}`(불리언)이다.
+           행마다 `_v` 에 지금 값(폼 값 우선, 없으면 서버가 준 행 값)을 얹어 네 칸이 같은 값을 읽는다. 「사용」이 꺼지면 「필수」도 꺼진 것으로 본다.
+           운영자 항목은 표 위 「항목 추가」(창 `_guest_author_field_form_modal`)로 만들고, 그 행(`row.is_custom`)만 고치고 지울 수 있다.
+           항목은 집합 전체(모든 게시판)에 생기고 지워지므로, 만들 때는 꺼진 채로 두고 지울 때는 모든 게시판에서 사라진다고 묻는다.
+           다른 확장이 기여한 항목은 그 확장이, 모듈이 선언한 항목은 모듈이 맡아 지울 수 없다.
+           넓은 화면은 표, 좁은 화면은 항목별 카드로 같은 값을 그린다 -->
+      <div data-ref="guest_author_fields_field">
+        <label data-ref="guest_author_fields_label" class="board-form-label">
+          <span>$t:sirsoft-board.admin.form.guest_author_fields.label</span>
+        </label>
+        <p data-ref="guest_author_fields_description" class="board-form-hint">$t:sirsoft-board.admin.form.guest_author_fields.description</p>
+        <on listen="sirsoft-board:guest-author-field-saved">
+          <!-- 창이 항목을 만들면 이 표에 행을 더하고(꺼진 채, 다른 게시판과 같은 기본), 고치면 그 행의 이름만 바꾼다. 창은 이 화면의 상태를 직접 고치지 않는다 -->
+          <conditions>
+            <when if="{{(_local.form?.guest_author_field_rows ?? []).some(r => r.key === _eventData.field?.key)}}">
+              <set-state target="local" form.guest_author_field_rows="{{(_local.form?.guest_author_field_rows ?? []).map(r => r.key === _eventData.field?.key ? Object.assign({}, r, {label: _eventData.field?.label ?? $localized(_eventData.field?.name) ?? _eventData.field?.key}) : r)}}"/>
+            </when>
+            <else>
+              <set-state target="local" form.guest_author_field_rows="{{[...(_local.form?.guest_author_field_rows ?? []), {id: _eventData.field?.id, is_custom: true, key: _eventData.field?.key, label: _eventData.field?.label ?? $localized(_eventData.field?.name) ?? _eventData.field?.key, type: _eventData.field?.type, fixed: false, available: true, source_type: 'custom', source_label: null, post: {enabled: false, required: false, enabled_locked: false, required_locked: false, lock_reason: null}, comment: {enabled: false, required: false, enabled_locked: false, required_locked: false, lock_reason: null}}]}}" form.guest_author_fields="{{Object.assign({}, _local.form?.guest_author_fields ?? {}, Object.fromEntries([[_eventData.field?.key, {post: {enabled: false, required: false}, comment: {enabled: false, required: false}}]]))}}"/>
+            </else>
+          </conditions>
+        </on>
+        <div data-ref="guest_author_fields_toolbar" data-if="{{!_computed.isReadOnly}}" class="board:flex board:justify-end board:mt-2">
+          <button data-ref="guest_author_field_add_button" type="button" class="board-btn board-btn-secondary board-flex-center board:gap-2">
+            <on type="click">
+              <!-- 창 상태를 통째로 새로 만들고 연다 -->
+              <sequence>
+                <set-state target="global" :guestAuthorFieldForm="null"/>
+                <set-state target="global" guestAuthorFieldForm="{{({step: 'type', isNew: true, readOnly: false, loading: false, dirty: false, confirmClose: false, errors: null, isSaving: false, fieldsVersion: guest_author_field_defs?.data?.fields_version ?? null, form: {id: null, key: '', type: '', name: {}, description: {}, placeholder: {}, options: [], constraints: null}})}}"/>
+                <open-modal target="guest_author_field_form_modal"/>
+              </sequence>
+            </on>
+            <icon name="plus" size="sm"/>
+            <span>$t:sirsoft-board.admin.form.guest_author_fields.add.button</span>
+          </button>
+        </div>
+        <div data-ref="guest_author_fields_list" class="board:overflow-x-clip board:mt-2">
+          <responsive on="portable" class="board:mt-2">
+            <div data-ref="board_guest_author_fields_cards">
+              <div data-ref="guest_field_card_{{row.key}}" data-each="row in (_local.form?.guest_author_field_rows ?? []).map(r => ({...r, _v: {post: {enabled: (_local.form?.guest_author_fields?.[r.key]?.post?.enabled ?? r.post?.enabled) === true, required: (_local.form?.guest_author_fields?.[r.key]?.post?.enabled ?? r.post?.enabled) === true &amp;&amp; (_local.form?.guest_author_fields?.[r.key]?.post?.required ?? r.post?.required) === true}, comment: {enabled: (_local.form?.guest_author_fields?.[r.key]?.comment?.enabled ?? r.comment?.enabled) === true, required: (_local.form?.guest_author_fields?.[r.key]?.comment?.enabled ?? r.comment?.enabled) === true &amp;&amp; (_local.form?.guest_author_fields?.[r.key]?.comment?.required ?? r.comment?.required) === true}}}))" class="board-excel-card board:mb-3">
+                <div class="board-excel-card-header">
+                  <div class="board:min-w-0">
+                    <div class="board-excel-card-title board:min-w-0 board:wrap-anywhere">{{row.label}}</div>
+                    <p data-if="{{row.fixed === true}}" class="board-form-hint">$t:sirsoft-board.admin.form.guest_author_fields.fixed_hint</p>
+                    <p data-if="{{row.fixed !== true &amp;&amp; row.available !== false &amp;&amp; !!(row.post?.lock_reason ?? row.comment?.lock_reason)}}" class="board-form-hint">{{row.post?.lock_reason ?? row.comment?.lock_reason ?? ''}}</p>
+                  </div>
+                  <span class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200 board:shrink-0">{{row.source_label ? row.source_label : (row.source_type === 'custom' ? $t('sirsoft-board.admin.form.guest_author_fields.source.custom') : $t('sirsoft-board.admin.form.guest_author_fields.source.board'))}}</span>
+                  <button data-ref="guest_field_card_edit_{{row.key}}" data-if="{{row.is_custom === true &amp;&amp; row.available !== false &amp;&amp; !_computed.isReadOnly}}" type="button" aria-label="$t:common.row_cell|row={{row.label}}|column={{$t('sirsoft-board.common.edit')}}" class="board:p-1 board:shrink-0 board-text-muted board:hover:text-gray-900 board:dark:hover:text-white">
+                    <on type="click">
+                      <!-- 수정 창 열기. 행의 이름으로 먼저 열고 상세(선택지별 사용 수)를 받아 덮는다. 받는 동안에는 창이 입력을 막는다 -->
+                      <sequence>
+                        <set-state target="global" :guestAuthorFieldForm="null"/>
+                        <set-state target="global" guestAuthorFieldForm="{{({step: 'form', isNew: false, readOnly: false, loading: true, dirty: false, confirmClose: false, errors: null, isSaving: false, fieldsVersion: guest_author_field_defs?.data?.fields_version ?? null, form: {id: row.id, key: row.key, type: row.type}})}}"/>
+                        <open-modal target="guest_author_field_form_modal"/>
+                        <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-board.guest_author/fields/' + row.id}}" method="GET">
+                          <success>
+                            <set-state target="global" guestAuthorFieldForm.form="{{response?.data?.field ?? null}}" guestAuthorFieldForm.fieldsVersion="{{response?.data?.fields_version ?? null}}" :guestAuthorFieldForm.loading="false"/>
+                          </success>
+                          <fail>
+                            <!-- 받지 못한 채 저장하면 선택지와 제한이 비워진다 — 창을 닫는다 -->
+                            <close-modal target="guest_author_field_form_modal"/>
+                            <set-state target="global" :guestAuthorFieldForm="null"/>
+                            <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.post_fields.load_failed'}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                    <icon name="pen" size="sm"/>
+                  </button>
+                  <button data-ref="guest_field_card_delete_{{row.key}}" data-if="{{row.is_custom === true &amp;&amp; !_computed.isReadOnly}}" type="button" aria-label="$t:sirsoft-board.admin.form.guest_author_fields.delete|label={{row.label}}" class="board:p-1 board:shrink-0 board-text-muted board:hover:text-red-600 board:dark:hover:text-red-400">
+                    <on type="click">
+                      <!-- 확인을 받고 지운다. 항목은 모든 게시판에서 사라지고 받은 값도 지워진다. 성공하면 이 표에서 행과 값을 뺀다(게시판 저장과 따로 즉시 반영) -->
+                      <sequence confirm="$t:sirsoft-board.admin.form.guest_author_fields.delete_confirm|label={{row.label}}">
+                        <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-board.guest_author/fields/' + row.id}}" method="DELETE">
+                          <success>
+                            <set-state target="local" form.guest_author_field_rows="{{(_local.form?.guest_author_field_rows ?? []).filter(r => r.key !== row.key)}}" form.guest_author_fields="{{Object.fromEntries(Object.entries(_local.form?.guest_author_fields ?? {}).filter(([k]) => k !== row.key))}}"/>
+                            <toast type="success" message="$t:sirsoft-board.admin.form.guest_author_fields.delete_success"/>
+                            <!-- 항목 창이 쓸 정의 버전을 새것으로 바꾼다. 그대로 두면 바로 이어 여는 추가 창의 저장이 「다른 관리자가 바꿨습니다」로 거절된다 -->
+                            <update-data-source dataSourceId="guest_author_field_defs" data="{{ { ...(guest_author_field_defs ?? { }), data: { ...(guest_author_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? null } } }}"/>
+                            <refetch-data-source dataSourceId="guest_author_field_defs"/>
+                          </success>
+                          <fail>
+                            <toast type="error" message="{{error.message}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                    <icon name="trash" size="sm"/>
+                  </button>
+                </div>
+                <div class="board-excel-card-body">
+                  <div data-if="{{row.available === false}}" class="board-excel-card-row">
+                    <span class="board-badge board-badge-yellow">$t:sirsoft-board.admin.form.guest_author_fields.unavailable</span>
+                    <span class="board-excel-card-value board-text-tertiary">{{row.post?.lock_reason ?? row.comment?.lock_reason ?? $t('sirsoft-board.admin.form.guest_author_fields.unavailable_hint')}}</span>
+                  </div>
+                  <div data-each="cell in (row.available === false ? [] : [{s: 'post', p: 'enabled', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.post_enabled')}, {s: 'post', p: 'required', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.post_required')}, {s: 'comment', p: 'enabled', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.comment_enabled')}, {s: 'comment', p: 'required', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.comment_required')}])" class="board-excel-card-row">
+                    <span class="board-excel-card-label">{{cell.label}}</span>
+                    <div class="board-excel-card-value">
+                      <toggle data-type="composite" data-ref="guest_field_{{row.key}}_{{cell.s}}_{{cell.p}}_m" checked="{{row._v[cell.s][cell.p]}}" ariaLabel="$t:common.row_cell|row={{row.label}}|column={{cell.label}}" size="sm" disabled="{{_computed.isReadOnly || row.fixed === true || row[cell.s]?.[cell.p + '_locked'] === true || (cell.p === 'required' &amp;&amp; !row._v[cell.s].enabled)}}">
+                        <on type="change">
+                          <!-- 넓은 화면 표의 스위치와 같은 규칙으로 같은 값을 바꾼다 -->
+                          <set-state target="local" form.guest_author_fields="{{Object.assign({}, _local.form?.guest_author_fields ?? {}, Object.fromEntries([[row.key, Object.assign({}, row._v, Object.fromEntries([[cell.s, cell.p === 'enabled' ? {enabled: !row._v[cell.s].enabled, required: false} : {enabled: row._v[cell.s].enabled, required: !row._v[cell.s].required}]]))]]))}}" :hasChanges="true"/>
+                        </on>
+                      </toggle>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </responsive>
+          <table data-ref="board_guest_author_fields_table" class="board:w-full">
+            <thead>
+              <tr>
+                <th class="board-text-tertiary board:text-left board:font-medium board:px-4 board:py-2">$t:sirsoft-board.admin.form.guest_author_fields.columns.field</th>
+                <th class="board-text-tertiary board:text-left board:font-medium board:px-4 board:py-2 board:w-32">$t:sirsoft-board.admin.form.guest_author_fields.columns.source</th>
+                <th class="board-text-tertiary board:text-center board:font-medium board:px-4 board:py-2 board:w-20">$t:sirsoft-board.admin.form.guest_author_fields.columns.post_enabled</th>
+                <th class="board-text-tertiary board:text-center board:font-medium board:px-4 board:py-2 board:w-20">$t:sirsoft-board.admin.form.guest_author_fields.columns.post_required</th>
+                <th class="board-text-tertiary board:text-center board:font-medium board:px-4 board:py-2 board:w-20">$t:sirsoft-board.admin.form.guest_author_fields.columns.comment_enabled</th>
+                <th class="board-text-tertiary board:text-center board:font-medium board:px-4 board:py-2 board:w-20">$t:sirsoft-board.admin.form.guest_author_fields.columns.comment_required</th>
+                <th class="board-text-tertiary board:text-center board:font-medium board:px-4 board:py-2 board:w-16">$t:sirsoft-board.admin.form.guest_author_fields.columns.actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-ref="guest_field_row_{{row.key}}" data-each="row in (_local.form?.guest_author_field_rows ?? []).map(r => ({...r, _v: {post: {enabled: (_local.form?.guest_author_fields?.[r.key]?.post?.enabled ?? r.post?.enabled) === true, required: (_local.form?.guest_author_fields?.[r.key]?.post?.enabled ?? r.post?.enabled) === true &amp;&amp; (_local.form?.guest_author_fields?.[r.key]?.post?.required ?? r.post?.required) === true}, comment: {enabled: (_local.form?.guest_author_fields?.[r.key]?.comment?.enabled ?? r.comment?.enabled) === true, required: (_local.form?.guest_author_fields?.[r.key]?.comment?.enabled ?? r.comment?.enabled) === true &amp;&amp; (_local.form?.guest_author_fields?.[r.key]?.comment?.required ?? r.comment?.required) === true}}}))" class="board:border-t board:border-gray-200 board:dark:border-gray-700">
+                <td class="board:px-4 board:py-2">
+                  <div class="board-flex-center board:gap-2 board:min-w-0">
+                    <icon data-if="{{row.fixed === true}}" name="lock" class="board:text-xs board-text-muted board:flex-shrink-0"/>
+                    <span class="board-text-heading board:min-w-0 board:wrap-anywhere">{{row.label}}</span>
+                  </div>
+                  <p data-if="{{row.fixed === true}}" class="board-form-hint">$t:sirsoft-board.admin.form.guest_author_fields.fixed_hint</p>
+                  <p data-ref="guest_field_lock_reason_{{row.key}}" data-if="{{row.fixed !== true &amp;&amp; row.available !== false &amp;&amp; !!(row.post?.lock_reason ?? row.comment?.lock_reason)}}" class="board-form-hint">{{row.post?.lock_reason ?? row.comment?.lock_reason ?? ''}}</p>
+                </td>
+                <td class="board:px-4 board:py-2">
+                  <span data-ref="guest_field_source_{{row.key}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded board:text-xs board:font-medium board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200">{{row.source_label ? row.source_label : (row.source_type === 'custom' ? $t('sirsoft-board.admin.form.guest_author_fields.source.custom') : $t('sirsoft-board.admin.form.guest_author_fields.source.board'))}}</span>
+                </td>
+                <!-- 유형을 제공한 확장이 꺼진 항목은 스위치 대신 「사용 불가」 한 칸으로 남긴다(행을 지우지 않는다 — 확장을 다시 켜면 설정이 그대로 돌아온다) -->
+                <td data-ref="guest_field_unavailable_{{row.key}}" data-if="{{row.available === false}}" :colSpan="4" class="board:px-4 board:py-2">
+                  <div class="board-flex-center board:gap-2">
+                    <span class="board-badge board-badge-yellow">$t:sirsoft-board.admin.form.guest_author_fields.unavailable</span>
+                    <span class="board-text-tertiary">{{row.post?.lock_reason ?? row.comment?.lock_reason ?? $t('sirsoft-board.admin.form.guest_author_fields.unavailable_hint')}}</span>
+                  </div>
+                </td>
+                <td data-each="cell in (row.available === false ? [] : [{s: 'post', p: 'enabled', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.post_enabled')}, {s: 'post', p: 'required', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.post_required')}, {s: 'comment', p: 'enabled', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.comment_enabled')}, {s: 'comment', p: 'required', label: $t('sirsoft-board.admin.form.guest_author_fields.columns.comment_required')}])" class="board:px-4 board:py-2 board:text-center">
+                  <toggle data-type="composite" data-ref="guest_field_{{row.key}}_{{cell.s}}_{{cell.p}}" checked="{{row._v[cell.s][cell.p]}}" ariaLabel="$t:common.row_cell|row={{row.label}}|column={{cell.label}}" size="sm" disabled="{{_computed.isReadOnly || row.fixed === true || row[cell.s]?.[cell.p + '_locked'] === true || (cell.p === 'required' &amp;&amp; !row._v[cell.s].enabled)}}">
+                    <on type="change">
+                      <!-- 한 칸을 뒤집는다. 「사용」을 끄면 같은 표면의 「필수」도 끈다(쓰지 않는 항목이 필수일 수 없다). 값은 항목 키 아래 네 칸을 통째로 불리언으로 다시 쓴다 — 서버가 문자열 값을 받지 않는다 -->
+                      <set-state target="local" form.guest_author_fields="{{Object.assign({}, _local.form?.guest_author_fields ?? {}, Object.fromEntries([[row.key, Object.assign({}, row._v, Object.fromEntries([[cell.s, cell.p === 'enabled' ? {enabled: !row._v[cell.s].enabled, required: false} : {enabled: row._v[cell.s].enabled, required: !row._v[cell.s].required}]]))]]))}}" :hasChanges="true"/>
+                    </on>
+                  </toggle>
+                </td>
+                <!-- 운영자가 만든 항목만 지울 수 있다 -->
+                <td class="board:px-4 board:py-2 board:text-center">
+                  <button data-ref="guest_field_edit_{{row.key}}" data-if="{{row.is_custom === true &amp;&amp; row.available !== false &amp;&amp; !_computed.isReadOnly}}" type="button" aria-label="$t:common.row_cell|row={{row.label}}|column={{$t('sirsoft-board.common.edit')}}" class="board:p-1 board-text-muted board:hover:text-gray-900 board:dark:hover:text-white">
+                    <on type="click">
+                      <!-- 수정 창 열기. 행의 이름으로 먼저 열고 상세(선택지별 사용 수)를 받아 덮는다. 받는 동안에는 창이 입력을 막는다 -->
+                      <sequence>
+                        <set-state target="global" :guestAuthorFieldForm="null"/>
+                        <set-state target="global" guestAuthorFieldForm="{{({step: 'form', isNew: false, readOnly: false, loading: true, dirty: false, confirmClose: false, errors: null, isSaving: false, fieldsVersion: guest_author_field_defs?.data?.fields_version ?? null, form: {id: row.id, key: row.key, type: row.type}})}}"/>
+                        <open-modal target="guest_author_field_form_modal"/>
+                        <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-board.guest_author/fields/' + row.id}}" method="GET">
+                          <success>
+                            <set-state target="global" guestAuthorFieldForm.form="{{response?.data?.field ?? null}}" guestAuthorFieldForm.fieldsVersion="{{response?.data?.fields_version ?? null}}" :guestAuthorFieldForm.loading="false"/>
+                          </success>
+                          <fail>
+                            <!-- 받지 못한 채 저장하면 선택지와 제한이 비워진다 — 창을 닫는다 -->
+                            <close-modal target="guest_author_field_form_modal"/>
+                            <set-state target="global" :guestAuthorFieldForm="null"/>
+                            <toast type="error" message="{{error.message ?? '$t:sirsoft-board.admin.form.post_fields.load_failed'}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                    <icon name="pen" size="sm"/>
+                  </button>
+                  <button data-ref="guest_field_delete_{{row.key}}" data-if="{{row.is_custom === true &amp;&amp; !_computed.isReadOnly}}" type="button" aria-label="$t:sirsoft-board.admin.form.guest_author_fields.delete|label={{row.label}}" class="board:p-1 board-text-muted board:hover:text-red-600 board:dark:hover:text-red-400">
+                    <on type="click">
+                      <!-- 확인을 받고 지운다. 항목은 모든 게시판에서 사라지고 받은 값도 지워진다. 성공하면 이 표에서 행과 값을 뺀다(게시판 저장과 따로 즉시 반영) -->
+                      <sequence confirm="$t:sirsoft-board.admin.form.guest_author_fields.delete_confirm|label={{row.label}}">
+                        <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-board.guest_author/fields/' + row.id}}" method="DELETE">
+                          <success>
+                            <set-state target="local" form.guest_author_field_rows="{{(_local.form?.guest_author_field_rows ?? []).filter(r => r.key !== row.key)}}" form.guest_author_fields="{{Object.fromEntries(Object.entries(_local.form?.guest_author_fields ?? {}).filter(([k]) => k !== row.key))}}"/>
+                            <toast type="success" message="$t:sirsoft-board.admin.form.guest_author_fields.delete_success"/>
+                            <!-- 항목 창이 쓸 정의 버전을 새것으로 바꾼다. 그대로 두면 바로 이어 여는 추가 창의 저장이 「다른 관리자가 바꿨습니다」로 거절된다 -->
+                            <update-data-source dataSourceId="guest_author_field_defs" data="{{ { ...(guest_author_field_defs ?? { }), data: { ...(guest_author_field_defs?.data ?? { }), fields_version: response?.data?.fields_version ?? null } } }}"/>
+                            <refetch-data-source dataSourceId="guest_author_field_defs"/>
+                          </success>
+                          <fail>
+                            <toast type="error" message="{{error.message}}"/>
+                          </fail>
+                        </api-call>
+                      </sequence>
+                    </on>
+                    <icon name="trash" size="sm"/>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <span data-ref="guest_author_fields_error" data-if="{{_local.errors?.guest_author_fields}}" class="board-form-error-xs board:mt-1">{{_local.errors?.guest_author_fields?.[0] ?? ''}}</span>
+      </div>
+    </div>
+  </div>
+</partial>

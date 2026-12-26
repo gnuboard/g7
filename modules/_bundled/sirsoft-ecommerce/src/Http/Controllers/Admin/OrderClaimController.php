@@ -267,17 +267,7 @@ class OrderClaimController extends AdminBaseController
      */
     public static function canAutoAdvanceRefund(Order $order, ClaimScopeGuard $claimScope): bool
     {
-        if (! PermissionHelper::check(self::PERMISSION_EXECUTE_REFUND)) {
-            return false;
-        }
-
-        try {
-            $claimScope->assertOrderAccessible($order, self::PERMISSION_EXECUTE_REFUND);
-        } catch (AccessDeniedHttpException) {
-            return false;
-        }
-
-        return true;
+        return $claimScope->canAccessOrder($order, self::PERMISSION_EXECUTE_REFUND);
     }
 
     /**
@@ -290,17 +280,7 @@ class OrderClaimController extends AdminBaseController
      */
     protected function canApproveOnReceipt(Order $order): bool
     {
-        if (! PermissionHelper::check(self::PERMISSION_UPDATE_STATUS)) {
-            return false;
-        }
-
-        try {
-            $this->claimScope->assertOrderAccessible($order, self::PERMISSION_UPDATE_STATUS);
-        } catch (AccessDeniedHttpException) {
-            return false;
-        }
-
-        return true;
+        return $this->claimScope->canAccessOrder($order, self::PERMISSION_UPDATE_STATUS);
     }
 
     /**

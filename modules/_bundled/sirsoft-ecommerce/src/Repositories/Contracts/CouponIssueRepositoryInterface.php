@@ -46,7 +46,7 @@ interface CouponIssueRepositoryInterface
      * 상태별로 분류하여 조회합니다.
      *
      * @param  int  $userId  사용자 ID
-     * @param  string|null  $status  필터 상태 (available, used, expired)
+     * @param  string|null  $status  필터 상태 (available, upcoming, used, expired)
      * @param  int  $perPage  페이지당 항목 수
      * @return LengthAwarePaginator 쿠폰함 페이지네이터
      */
@@ -126,6 +126,20 @@ interface CouponIssueRepositoryInterface
     public function updateIfStatus(int $id, CouponIssueRecordStatus $expected, array $data): int;
 
     /**
+     * 이 주문이 쥔 「사용됨」 쿠폰 발급일 때만 갱신합니다. (주문 취소·환불의 쿠폰 복원)
+     *
+     * 복원된 쿠폰을 다른 주문이 다시 쓰면 발급 레코드의 주문 번호가 그 주문으로 바뀐다. 상태만 보고 되돌리면
+     * 먼저 취소한 주문을 한 번 더 처리하는 것만으로 다른 주문이 쓰고 있는 쿠폰이 풀린다. 주문 번호가 비어 있는
+     * 옛 레코드는 어느 주문의 것인지 알 수 없으므로 종전처럼 복원한다.
+     *
+     * @param  int  $id  쿠폰 발급 ID
+     * @param  int  $orderId  복원하려는 주문 ID
+     * @param  array  $data  업데이트 데이터
+     * @return int 갱신된 행 수 (0 이면 다른 주문이 쓰고 있거나 이미 상태가 바뀜)
+     */
+    public function updateIfUsedByOrder(int $id, int $orderId, array $data): int;
+
+    /**
      * ID 목록으로 쿠폰 발급 레코드를 조회합니다.
      *
      * @param  int[]  $ids  쿠폰 발급 ID 배열
@@ -199,4 +213,40 @@ interface CouponIssueRepositoryInterface
      * @return int 갱신된 행 수
      */
     public function updateColumnsQuietlyByOrderId(int $orderId, array $values): int;
+
+    /**
+     * 자동 적용 발급 행에 주문을 잇습니다.
+     *
+     * @param  array<int, int>  $issueIds  발급 ID
+     * @param  int  $orderId  주문 ID
+     * @return int 바뀐 행 수
+     */
+    public function assignOrder(array $issueIds, int $orderId): int;
+
+    /**
+     * 회원이 쿠폰별로 사용을 마친 건수를 한 번에 조회합니다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  array<int, int>  $couponIds  쿠폰 ID
+     * @return array<int, int> 쿠폰 ID → 건수 (사용이 없는 쿠폰은 빠진다)
+     */
+    public function getUserUsedCountsByCoupon(int $userId, array $couponIds): array;
+
+    /**
+     * 기간 안에 발급된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 회수·취소된 발급은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 발급 수
+     */
+    public function countIssuedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
+
+    /**
+     * 기간 안에 사용된 쿠폰 수를 셉니다 (쿠폰 조회 권한 범위 안, 주문 취소로 되돌린 사용은 뺀다).
+     *
+     * @param  \DateTimeInterface  $from  시작 시각 (포함, UTC)
+     * @param  \DateTimeInterface  $to  끝 시각 (제외, UTC)
+     * @return int 사용 수
+     */
+    public function countUsedBetween(\DateTimeInterface $from, \DateTimeInterface $to): int;
 }

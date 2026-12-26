@@ -38,4 +38,6 @@ export { Svg, type SvgProps } from './Svg';
 export { Icon, type IconProps } from './Icon';
 export { Code, type CodeProps } from './Code';
 export { Hr, type HrProps } from './Hr';
+export { Fragment, type FragmentProps } from './Fragment';
+export { ScopedStylesheet, type ScopedStylesheetProps } from './ScopedStylesheet';
 export { IconName, type IconStyle, type IconSize } from './IconTypes';

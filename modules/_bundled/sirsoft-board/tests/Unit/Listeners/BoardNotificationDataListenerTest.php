@@ -1258,6 +1258,10 @@ class BoardNotificationDataListenerTest extends ModuleTestCase
         $user = Mockery::mock(User::class)->makePartial();
         $user->id = $id;
         $user->name = $name;
+        // 1.3.3(S19) 리스너가 받는 사람의 목록 보기·글 읽기를 본다 — 이 단위 시험은 데이터 추출만 보고, 받는 사람 판정은
+        // Feature/Notification/NotificationBodyMaskTest 가 실제 역할로 고정한다. 모형 사용자는 권한이 있는 회원으로 둔다
+        $user->shouldReceive('hasPermission')->andReturn(true)->byDefault();
+        $user->shouldReceive('getPermissionScopeType')->andReturn(null)->byDefault();
 
         return $user;
     }

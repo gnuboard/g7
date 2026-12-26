@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Board\Tests\Feature\Seo;
 
 use App\Extension\HookManager;
+use App\Models\Role;
 use App\Seo\Contracts\SeoCacheManagerInterface;
 use App\Seo\SeoCacheRegenerator;
 use Illuminate\Support\Facades\Queue;
@@ -103,5 +104,66 @@ class BoardSeoCacheInvalidationScopeTest extends BoardTestCase
         $this->assertNull($cache->get("/board/{$slug}", 'ko'));
         $this->assertNull($cache->get("/board/{$slug}?page=2", 'ko'), '목록 2쪽 캐시가 옛 목록으로 남았습니다.');
         $this->assertNull($cache->get("/board/{$slug}/{$post->id}", 'ko'));
+    }
+
+    /**
+     * 역할 관리나 게시판 폼에서 권한이 바뀌거나 복사가 끝나면 그 게시판의 봇용 화면 캐시를 지운다.
+     *
+     * @scenario listener=seo_board, queue=database
+     *
+     * @effects permission_change_invalidates_board_screens
+     *
+     * @return void 반환값 없음
+     */
+    public function test_permission_change_and_copy_invalidate_board_screens(): void
+    {
+        $slug = $this->board->slug;
+        $guest = Role::where('identifier', 'guest')->firstOrFail();
+        $read = "sirsoft-board.{$slug}.posts.read";
+        $fire = [
+            '역할 관리에서 회수' => fn () => HookManager::doAction('core.role.after_sync_permissions', $guest, [$read], []),
+            '복사 완료' => fn () => HookManager::doAction('sirsoft-board.board.after_copy', $this->board, $this->board->fresh(), 'settings', 0),
+        ];
+
+        foreach ($fire as $label => $call) {
+            $cache = $this->seedSeoCache(["/board/{$slug}?page=2", "/board/{$slug}/1", '/board/other-keep/1']);
+            $call();
+            $this->assertNull($cache->get("/board/{$slug}?page=2", 'ko'), "{$label}: 목록");
+            $this->assertNull($cache->get("/board/{$slug}/1", 'ko'), "{$label}: 글 상세");
+            $this->assertNotNull($cache->get('/board/other-keep/1', 'ko'), "{$label}: 다른 게시판은 남는다");
+        }
+    }
+
+    /**
+     * 비회원의 목록 보기·글 읽기 권한이 바뀔 때만 검색 노출용 화면을 비운다. 이름이 비슷한 다른 권한이나 다른 역할은 건드리지 않는다.
+     *
+     * @scenario listener=seo_board, queue=database
+     *
+     * @effects only_guest_list_or_read_change_invalidates
+     *
+     * @return void 반환값 없음
+     */
+    public function test_only_guest_list_or_read_permission_change_invalidates(): void
+    {
+        $slug = $this->board->slug;
+        $guest = Role::where('identifier', 'guest')->firstOrFail();
+        $member = Role::where('identifier', 'user')->firstOrFail();
+        $cases = [
+            ['posts.list', $guest, true],
+            ['posts.read', $guest, true],
+            ['posts.read-secret', $guest, false],
+            ['admin.posts.read', $guest, false],
+            ['comments.read', $guest, false],
+            ['posts.write', $guest, false],
+            ['posts.list', $member, false],
+        ];
+
+        foreach ($cases as [$key, $role, $cleared]) {
+            foreach (['부여' => [[], ["sirsoft-board.{$slug}.{$key}"]], '회수' => [["sirsoft-board.{$slug}.{$key}"], []]] as $label => [$before, $after]) {
+                $cache = $this->seedSeoCache(["/board/{$slug}/1"]);
+                HookManager::doAction('core.role.after_sync_permissions', $role, $before, $after);
+                $this->assertSame($cleared, $cache->get("/board/{$slug}/1", 'ko') === null, "{$role->identifier} {$key} {$label}");
+            }
+        }
     }
 }

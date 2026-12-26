@@ -13,7 +13,7 @@
            내린 채 저장해도 보인다. 문구는 코어 알림 템플릿 창과 같은 키를 쓴다. -->
       <div data-ref="board_template_save_warnings" data-if="{{(_global.board_notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="board:flex-shrink-0 board:mb-3 board:p-3 board:rounded-lg board:border board:border-amber-300 board:dark:border-amber-700 board:bg-amber-50 board:dark:bg-amber-900/30 board:text-amber-800 board:dark:text-amber-300 board:text-sm">
         <div class="board:flex board:gap-3">
-          <icon name="triangle-exclamation" size="sm" class="board:flex-shrink-0 board:mt-0.5"/>
+          <icon name="triangle-exclamation" class="board:text-xs board:flex-shrink-0 board:mt-1"/>
           <div class="board:min-w-0">
             <h3 class="board:font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="board:mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -26,7 +26,7 @@
       <div class="board:flex-1 board:overflow-y-auto board:space-y-5 board:pr-1">
         <div data-ref="board_template_validation_error" data-if="{{_global.board_notification_template_form_modal?.errors}}" class="board-alert-danger board:items-start">
           <div class="board:flex board:items-start board:gap-3">
-            <icon name="triangle-exclamation" class="board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"/>
+            <icon name="triangle-exclamation" class="board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"/>
             <div>
               <h3 class="board-text-error-strong">$t:sirsoft-board.admin.settings.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.board_notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.board_notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.board_notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="board:mt-2 board:list-disc board:list-inside board:space-y-1">
@@ -133,7 +133,7 @@
                     <!-- 고른 회원 칩 — 하나씩 뺄 수 있다. 드롭다운 위에 둔다 — 펼친 목록은 트리거 아래로 떠서 그 아래를 덮고, 여러 개를 고르는 칸은 고른 뒤에도 목록이 열려 있어 칩이 아래에 있으면 방금 고른 칩과 빼기 단추가 가려졌다(7.1.0 실측). -->
                     <div data-ref="board_rcpt_user_chips_{{rcptIdx}}" data-if="{{(rcpt.value ?? []).length > 0}}" class="board:flex board:flex-wrap board:gap-1.5 board:mb-2">
                       <div data-each="uid, uidIdx in {{rcpt.value ?? []}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:font-medium board:px-2 board:py-0.5 board:rounded-full board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900/40 board:dark:text-purple-300">
-                        <span>{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
+                        <span>{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
                         <button type="button" class="board:inline-flex board:items-center board:hover:text-purple-900 board:dark:hover:text-purple-200" aria-label="$t:admin.settings.notification_definitions.recipients.remove_selected|name={{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}">
                           <on type="click">
                             <!-- 이 회원 한 명을 규칙 줄에서 뺀다 — 검색어로 걸러져 목록에 안 보이는 회원도 여기서 풀 수 있다.
@@ -144,7 +144,7 @@
                         </button>
                       </div>
                     </div>
-                    <searchable-dropdown data-type="composite" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" data-ref="board_rcpt_users_{{rcptIdx}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.board_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="board:w-full">
+                    <searchable-dropdown data-type="composite" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" data-ref="board_rcpt_users_{{rcptIdx}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.board_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="board:w-full">
                       <on event="onSearch">
                         <!-- 회원 찾기 — 역할 칸과 같은 짜임이지만 결과를 담는 자리가 다르다(`userSearchResults`). 두 칸이 한 자리를 나눠 쓰면 한쪽 검색이 다른 쪽 선택지를 갈아치운다.
                           검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 검색은 빈 검색어를 422 로 거절한다(역할 목록은 빈 검색어면 전체를 주므로 조건이 없다)
@@ -209,7 +209,7 @@
               <span>$t:sirsoft-board.admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="board-text-required">*</span>
             </label>
-            <input type="text" value="{{_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목 — 언어별 값 묶음을 통째로 다시 지으면서 지금 탭의 언어 자리만 바꾼다(그래야 다른 언어에 적어 둔 제목이 지워지지 않는다) -->
                 <set-state target="global" board_notification_template_form_modal.template.subject="{{Object.assign({}, _global.board_notification_template_form_modal?.template?.subject, {[_global.board_notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -266,7 +266,7 @@
           <div data-ref="board_template_variables_own" data-if="{{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="board:flex board:flex-wrap board:gap-2">
             <span data-each="v in {{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-1 board:bg-white board:dark:bg-gray-800 board:border board:border-gray-200 board:dark:border-gray-600 board:rounded board:text-gray-700 board:dark:text-gray-300">
               <span class="board:font-mono">{</span>
-              <span class="board:font-mono">{{v.key}}</span>
+              <span class="board:font-mono board:wrap-anywhere">{{v.key}}</span>
               <span class="board:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -286,7 +286,7 @@
             <div data-ref="board_template_variables_member_list" data-if="{{_global.board_notification_template_form_modal?.memberVariablesOpen === true}}" class="board:flex board:flex-wrap board:gap-2">
               <span data-each="mv in {{(_global.board_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-1 board:bg-white board:dark:bg-gray-800 board:border board:border-gray-200 board:dark:border-gray-600 board:rounded board:text-gray-700 board:dark:text-gray-300">
                 <span class="board:font-mono">{</span>
-                <span class="board:font-mono">{{mv.key}}</span>
+                <span class="board:font-mono board:wrap-anywhere">{{mv.key}}</span>
                 <span class="board:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

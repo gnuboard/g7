@@ -7,13 +7,16 @@ use App\Fields\FieldFormSchema;
 use App\Fields\FieldRegistry;
 use App\Fields\FieldRuleFactory;
 use App\Fields\FieldValueService;
+use App\Helpers\TimezoneHelper;
 use App\Models\FieldDefinition;
 use App\Models\User;
 use App\Support\LocalizedValue;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Rules\DesiredDeliveryDateInRange;
 
 /**
  * 주문서 항목 창구 (항목 집합 `sirsoft-ecommerce.order_contact`).
@@ -23,7 +26,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
  * | 갈래 | 항목 | 규칙 | 저장 |
  * | --- | --- | --- | --- |
  * | 잠긴 항목 | 주문자 이름과 연락처, 수령인 이름과 연락처, 배송 주소 | 주문 요청의 고정 규칙 (운영자도 다른 확장도 사용과 필수를 바꿀 수 없다) | 주문 주소의 컬럼 |
- * | 설정 가능한 기본 항목 | 주문자 이메일, 상세 주소, 배송 메모 | 운영자가 정한 사용과 필수를 항목 엔진에서 받아 기존 요청 키에 건다 | 주문 주소의 컬럼 (종전 코드가 저장) |
+ * | 설정 가능한 기본 항목 | 주문자 이메일, 상세 주소, 배송 메모, 희망배송일 | 운영자가 정한 사용과 필수를 항목 엔진에서 받아 기존 요청 키에 건다 | 주문 주소의 컬럼, 희망배송일은 주문 행의 컬럼 (종전 코드가 저장) |
  * | 추가 항목 | 운영자가 추가한 항목, 다른 확장이 기여한 항목 | 항목 엔진 | 공용 값 테이블 또는 기여 확장의 핸들러 |
  *
  * 항목 엔진은 항목 키를 요청 속성 경로로 쓰지만 기본 항목의 요청 키는 종전 그대로다(`orderer.email` 등).
@@ -75,6 +78,7 @@ class OrderContactFields
         'orderer_email' => 'orderer.email',
         'address_detail' => 'shipping.address_detail',
         'shipping_memo' => 'shipping_memo',
+        'desired_delivery_date' => 'desired_delivery_date',
     ];
 
     /**
@@ -90,6 +94,8 @@ class OrderContactFields
         // 해외 주소 폼에는 상세 주소가 없다. 해외 주소 1행이 없을 때만 필수다.
         'address_detail' => ['enabled' => true, 'required' => true, 'rule' => 'required_without:shipping.address_line_1|nullable|string|max:255'],
         'shipping_memo' => ['enabled' => true, 'required' => false, 'rule' => 'nullable|string|max:500'],
+        // 1.4.3 에 생긴 항목이라 종전 규칙이 없다. 항목 정의가 동기화되고 운영자가 켜기 전에는 받지 않는다.
+        'desired_delivery_date' => ['enabled' => false, 'required' => false, 'rule' => ['nullable', 'date_format:Y-m-d']],
     ];
 
     /**
@@ -125,7 +131,7 @@ class OrderContactFields
     }
 
     /**
-     * 설정 가능한 기본 항목 3개의 사용과 필수를 반환합니다.
+     * 설정 가능한 기본 항목의 사용과 필수를 반환합니다.
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
      * @return array<string, array{enabled: bool, required: bool}> 항목 키 => 사용과 필수
@@ -165,14 +171,16 @@ class OrderContactFields
      * | 상세 주소 | 필수 | `required_without:shipping.address_line_1` (해외 주소 폼에는 상세 주소가 없다) |
      * | 상세 주소 | 선택 | `nullable` |
      * | 배송 메모 | 필수 | `required` |
+     * | 희망배송일 | 사용 | 필수면 `required`, 날짜 형식, 고를 수 있는 범위({@see DesiredDeliveryDateInRange}) |
      * | 추가 항목 | 필수 | `extra_fields.{키}` 에 `required` (화면은 빈 값의 키를 보내지 않는다) |
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
+     * @param  Order|null  $order  고치는 주문 (새 주문이면 null — 있으면 저장된 값과 견준다)
      * @return array<string, mixed> 요청 속성 경로 => 규칙
      */
-    public function rules(?User $actor): array
+    public function rules(?User $actor, ?Order $order = null): array
     {
-        $context = $this->context($actor);
+        $context = $this->context($actor, $order);
         $definitions = $this->definitions($actor);
         $factoryRules = $definitions->isEmpty() ? [] : $this->ruleFactory->rules(self::SET, $context);
 
@@ -230,7 +238,7 @@ class OrderContactFields
      * 유형을 쓸 수 없는 항목도 뺀다.
      *
      * @param  User|null  $actor  주문하는 회원 (비회원은 null)
-     * @return array{fields_version: string, builtin: array<string, array{enabled: bool, required: bool}>, orderer: array<int, array<string, mixed>>, shipping: array<int, array<string, mixed>>} 정의 버전, 기본 항목의 사용과 필수, 구획별 추가 항목 계약
+     * @return array{fields_version: string, builtin: array<string, array{enabled: bool, required: bool, min_date?: string, max_date?: string}>, orderer: array<int, array<string, mixed>>, shipping: array<int, array<string, mixed>>} 정의 버전, 기본 항목의 사용과 필수(희망배송일을 켰으면 고를 수 있는 첫날과 끝날), 구획별 추가 항목 계약
      */
     public function formPayload(?User $actor): array
     {
@@ -243,11 +251,37 @@ class OrderContactFields
             $groups[$this->sectionOf((array) $field['ui'])][] = $field;
         }
 
+        // 고를 수 있는 날짜는 서버가 정해 준다 — 화면이 계산하면 보는 사람의 시간대에 따라 검증과 갈린다
+        $builtin = $this->builtin($actor);
+        if ($builtin['desired_delivery_date']['enabled']) {
+            $builtin['desired_delivery_date'] += $this->desiredDeliveryRange();
+        }
+
         return [
             'fields_version' => $this->registry->version(self::SET),
-            'builtin' => $this->builtin($actor),
+            'builtin' => $builtin,
             self::GROUP_ORDERER => $groups[self::GROUP_ORDERER],
             self::GROUP_SHIPPING => $groups[self::GROUP_SHIPPING],
+        ];
+    }
+
+    /**
+     * 주문서에서 고를 수 있는 희망배송일의 첫날과 끝날을 반환합니다 (양 끝 포함).
+     *
+     * 첫날은 「오늘 + N일」, 끝날은 거기서 M일째 되는 날이다. 오늘은 사이트 시간대 기준이고 N 과 M 은 주문설정 값이다.
+     *
+     * @return array{min_date: string, max_date: string} 첫날과 끝날 (Y-m-d)
+     */
+    public function desiredDeliveryRange(): array
+    {
+        $minDays = max(0, (int) module_setting('sirsoft-ecommerce', 'order_settings.desired_delivery_min_days', 3));
+        $windowDays = max(1, (int) module_setting('sirsoft-ecommerce', 'order_settings.desired_delivery_window_days', 30));
+
+        $first = Carbon::now(TimezoneHelper::getSiteTimezone())->startOfDay()->addDays($minDays);
+
+        return [
+            'min_date' => $first->toDateString(),
+            'max_date' => $first->copy()->addDays($windowDays - 1)->toDateString(),
         ];
     }
 
@@ -276,6 +310,152 @@ class OrderContactFields
         return $written;
     }
 
+    // ==========================================
+    // 주문 뒤의 수정
+    // ==========================================
+
+    /**
+     * 주문의 추가 항목을 지금 고칠 수 있는지 반환합니다 (배송지 변경과 같은 기준 — 배송 전).
+     *
+     * @param  Order  $order  주문
+     * @return bool 고칠 수 있으면 true
+     */
+    public function isEditable(Order $order): bool
+    {
+        return $order->order_status?->isBeforeShipping() === true;
+    }
+
+    /**
+     * 주문 상세 화면의 수정 칸이 쓰는 값을 반환합니다 (주문 응답의 `extra_fields_form`).
+     *
+     * 주문 한 건의 응답에서만 부른다. 고칠 수 없는 주문이면 항목과 값을 싣지 않는다. 추가 항목이 하나도 없는 사이트에서는 값
+     * 테이블을 읽지 않는다.
+     *
+     * @param  Order  $order  주문
+     * @return array{editable: bool, fields: array<int, array<string, mixed>>, values: object} 수정 가능 여부, 항목 계약, 항목 키 => 원값
+     */
+    public function editForm(Order $order): array
+    {
+        $closed = ['editable' => false, 'fields' => [], 'values' => new \stdClass];
+        if (! $order->exists || ! $this->isEditable($order)) {
+            return $closed;
+        }
+
+        $payload = $this->formPayload($this->ordererOf($order));
+        $fields = [...$payload[self::GROUP_ORDERER], ...$payload[self::GROUP_SHIPPING]];
+        if ($fields === []) {
+            return $closed;
+        }
+
+        $keys = array_column($fields, 'key');
+        $definitions = $this->registry->active(self::SET)
+            ->filter(fn (FieldDefinition $definition) => in_array($definition->key, $keys, true))
+            ->values();
+
+        return [
+            'editable' => true,
+            'fields' => $fields,
+            'values' => (object) array_filter($this->valueService->read($order, self::SET, $definitions), fn ($value) => $value !== null),
+        ];
+    }
+
+    /**
+     * 주문의 추가 항목을 고치는 요청의 규칙을 반환합니다 (주문서와 같은 규칙에서 추가 항목만).
+     *
+     * @param  Order  $order  주문
+     * @return array<string, mixed> 요청 속성 경로 => 규칙
+     */
+    public function editRules(Order $order): array
+    {
+        $rules = array_filter(
+            $this->rules($this->ordererOf($order), $order),
+            fn (string $attribute) => str_starts_with($attribute, self::BUNDLE.'.'),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return [self::BUNDLE => ['required', 'array']] + $rules;
+    }
+
+    /**
+     * 주문의 추가 항목 값을 고칩니다 (보내지 않은 항목은 그대로 둔다).
+     *
+     * @param  Order  $order  주문
+     * @param  array<string, mixed>  $input  항목 키 => 값 (null 이면 값을 지운다)
+     * @return array<string, array{old: mixed, new: mixed}> 바뀐 항목 키 => 이전 값과 새 값
+     */
+    public function update(Order $order, array $input): array
+    {
+        return $this->store($order, $input, $this->ordererOf($order));
+    }
+
+    /**
+     * 항목 키를 화면 이름으로 바꿉니다 (언어별).
+     *
+     * @param  array<int, string>  $keys  항목 키 목록
+     * @return array<string, array<string, string>> 항목 키 => 언어별 이름
+     */
+    public function namesOf(array $keys): array
+    {
+        return $this->registry->forSet(self::SET)
+            ->filter(fn (FieldDefinition $definition) => in_array($definition->key, $keys, true))
+            ->mapWithKeys(fn (FieldDefinition $definition) => [$definition->key => is_array($definition->name) ? $definition->name : []])
+            ->all();
+    }
+
+    /**
+     * 항목 규칙과 저장의 기준이 되는 주문자를 반환합니다 (관리자가 고쳐도 주문자 기준이다).
+     *
+     * @param  Order  $order  주문
+     * @return User|null 주문한 회원 (비회원 주문이면 null)
+     */
+    protected function ordererOf(Order $order): ?User
+    {
+        return $order->user instanceof User ? $order->user : null;
+    }
+
+    // ==========================================
+    // 주문 내보내기
+    // ==========================================
+
+    /**
+     * 주문 내보내기의 열이 되는 추가 항목을 반환합니다 (꺼 둔 항목도 지난 주문의 기록이라 넣는다).
+     *
+     * @return Collection<int, FieldDefinition> 추가 항목 (표시 순서)
+     */
+    public function exportDefinitions(): Collection
+    {
+        return $this->registry->forSet(self::SET)
+            ->filter(fn (FieldDefinition $definition) => $definition->storage !== FieldDefinition::STORAGE_COLUMN
+                && $this->registry->isAvailable($definition))
+            ->values();
+    }
+
+    /**
+     * 주문 여럿의 추가 항목 값을 보기용 글자로 한 번에 읽습니다 (값 조회 쿼리 한 번).
+     *
+     * @param  Collection<int, Order>  $orders  주문 목록
+     * @return array<int, array<string, string|null>> 주문 ID => (항목 키 => 보기용 글자. 값이 없는 항목은 싣지 않는다)
+     */
+    public function displayValuesForMany(Collection $orders): array
+    {
+        $definitions = $this->exportDefinitions();
+        if ($definitions->isEmpty() || $orders->isEmpty()) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($this->valueService->preload($orders, self::SET, $definitions) as $orderId => $values) {
+            foreach ($definitions as $definition) {
+                $value = $values[$definition->key] ?? null;
+                if (! $this->valueService->isEmpty($definition, $value)) {
+                    $result[$orderId][$definition->key] = $this->valueService->display($definition, $value);
+                }
+            }
+        }
+
+        return $result;
+    }
+
     /**
      * 주문에 저장된 추가 항목의 이름과 보기용 글자를 주문 행에 스냅숏으로 남깁니다.
      *
@@ -295,12 +475,27 @@ class OrderContactFields
                 'display_value' => $row['display_value'],
             ];
         }
-        if ($snapshot === []) {
+
+        // 주문 뒤의 수정에서도 부른다 — 그 사이 운영자가 지운 항목은 값 행이 없어 스냅숏이 유일한 기록이므로 이어 둔다
+        $meta = is_array($order->order_meta) ? $order->order_meta : [];
+        $previous = is_array($meta[self::SNAPSHOT_META_KEY] ?? null) ? $meta[self::SNAPSHOT_META_KEY] : [];
+        if ($previous !== []) {
+            $declared = $this->registry->forSet(self::SET)->pluck('key')->all();
+            foreach ($previous as $entry) {
+                if (is_array($entry) && ! in_array((string) ($entry['key'] ?? ''), $declared, true)) {
+                    $snapshot[] = $entry;
+                }
+            }
+        }
+        if ($snapshot === [] && $previous === []) {
             return;
         }
 
-        $meta = is_array($order->order_meta) ? $order->order_meta : [];
-        $meta[self::SNAPSHOT_META_KEY] = $snapshot;
+        if ($snapshot === []) {
+            unset($meta[self::SNAPSHOT_META_KEY]);
+        } else {
+            $meta[self::SNAPSHOT_META_KEY] = $snapshot;
+        }
         $this->orders->update($order, ['order_meta' => $meta]);
     }
 
@@ -434,7 +629,7 @@ class OrderContactFields
             return ['required', 'email', 'max:255'];
         }
         if (! $definition instanceof FieldDefinition) {
-            return self::DEFAULTS[$key]['rule'];
+            return self::DEFAULTS[$key]['enabled'] ? self::DEFAULTS[$key]['rule'] : null;
         }
         if (! is_array($factoryRule) || $factoryRule === []) {
             return null;
@@ -454,6 +649,11 @@ class OrderContactFields
             default => ['required'],
         };
         $rule = [...$presence, ...$typeRules];
+
+        if ($key === 'desired_delivery_date') {
+            // 형식이 틀린 값은 범위를 견줄 수 없으므로 첫 오류에서 멈춘다
+            return ['bail', ...$rule, new DesiredDeliveryDateInRange(...array_values($this->desiredDeliveryRange()))];
+        }
 
         // 종전 규칙은 문자열이다. 필터가 객체나 클로저 규칙을 더했으면 배열로 둔다.
         return array_filter($rule, fn ($part) => ! is_string($part)) === [] ? implode('|', $rule) : $rule;

@@ -30,7 +30,7 @@
             "name": "Avatar",
             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
             "props": {
-                "author": "{{comment?.author}}",
+                "author": "{{raw:comment?.author}}",
                 "size": "sm"
             }
         },
@@ -63,7 +63,7 @@
                                     "type": "composite",
                                     "name": "UserInfo",
                                     "props": {
-                                        "author": "{{comment?.author}}",
+                                        "author": "{{raw:comment?.author}}",
                                         "subText": "{{comment?.created_at_formatted ?? ''}}",
                                         "subTextTitle": "{{comment?.created_at ?? ''}}",
                                         "layout": "horizontal"
@@ -101,7 +101,7 @@
                             "comment": "더보기 드롭다운 메뉴 (답글/수정/삭제/신고) - 삭제/블라인드 댓글에서 숨김, 가능한 액션이 없으면 숨김",
                             "type": "basic",
                             "name": "Div",
-                            "if": "{{!comment?.deleted_at && comment?.status !== 'blinded' && ((comment?.is_author && post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author) || (post?.data?.abilities?.can_write_comments && (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) && post?.data?.status !== 'blinded' && post?.data?.status !== 'deleted' && !post?.data?.deleted_at))}}",
+                            "if": "{{!comment?.deleted_at && comment?.status !== 'blinded' && ((comment?.is_author && post?.data?.abilities?.can_write_comments) || comment?.is_guest_comment || post?.data?.abilities?.can_manage || (_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !(comment?.is_secret && comment?.content === null)) || (post?.data?.abilities?.can_write_comments && (comment?.depth ?? 0) < (post?.data?.board?.max_comment_depth ?? 10) && post?.data?.status !== 'blinded' && post?.data?.status !== 'deleted' && !post?.data?.deleted_at))}}",
                             "props": {
                                 "className": "relative"
                             },
@@ -246,6 +246,7 @@
                                                                 "replyToCommentId": null,
                                                                 "replyToCommentDepth": null,
                                                                 "verifiedGuestPassword": null,
+                                                                "commentEditGuestValues": null,
                                                                 "commentEdit": {
                                                                     "editingCommentId": "{{comment?.id}}",
                                                                     "editingCommentContent": "{{comment?.content}}"
@@ -336,7 +337,7 @@
                                             "comment": "신고 메뉴 아이템 — 미신고 상태 (모달 오픈)",
                                             "type": "basic",
                                             "name": "Button",
-                                            "if": "{{_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !comment?.is_already_reported}}",
+                                            "if": "{{_global.currentUser?.uuid && post?.data?.board?.use_report && !comment?.is_author && !comment?.is_already_reported && !(comment?.is_secret && comment?.content === null)}}",
                                             "actions": [
                                                 {
                                                     "type": "click",
@@ -717,7 +718,7 @@
                                                                     "if": "{{error.error_code !== 'required_fields_pending'}}",
                                                                     "params": {
                                                                         "type": "error",
-                                                                        "message": "$t:board.reaction.failed"
+                                                                        "message": "{{error.message ?? $t('board.reaction.failed')}}"
                                                                     }
                                                                 }
                                                             ]
@@ -785,7 +786,7 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "if": "{{!commentReactionType.icon_url}}",
-                                            "text": "{{commentReactionType.name ?? ''}}"
+                                            "text": "{{raw:commentReactionType.name ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -814,7 +815,8 @@
                                 "params": {
                                     "target": "global",
                                     "commentEdit": "{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEdit ?? null)}}",
-                                    "verifiedGuestPassword": "{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}"
+                                    "verifiedGuestPassword": "{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.verifiedGuestPassword ?? null)}}",
+                                    "commentEditGuestValues": "{{_global.commentEdit?.editingCommentId === comment?.id ? null : (_global.commentEditGuestValues ?? null)}}"
                                 }
                             }
                         ]
@@ -849,6 +851,32 @@
                             }
                         },
                         {
+                            "comment": "게시판이 켠 비회원 항목(이메일, 추가 항목) — 비밀번호로 본인임을 확인한 비회원이 자기 댓글을 고칠 때만 그린다(저장값이 확인 응답에 실려 온 경우). 게시판 관리자는 작성자의 정보를 고치지 않으므로 그리지 않는다. 저장값이 없는 칸에 항목의 기본값이 골라져 보이지 않게 기본값을 비운다",
+                            "id": "board_comment_edit_guest_fields",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{comment?.is_guest_comment && !!_global.commentEditGuestValues && (post?.data?.board?.guest_fields?.comment ?? []).length > 0}}",
+                            "dataKey": "commentEditGuestForm",
+                            "props": {
+                                "className": "mt-3"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "iteration": {
+                                        "source": "{{[{ key: 'comment_edit', formKey: 'commentEditGuestForm', fields: (post?.data?.board?.guest_fields?.comment ?? []).map(function(f) { return Object.assign({}, f, { default: null }); }), errors: (_local.commentEditErrors && typeof _local.commentEditErrors === 'object') ? _local.commentEditErrors : {}, disabled: _local.editingCommentSubmitting === true, inputClassName: 'w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500' }]}}",
+                                        "item_var": "boardGuestFieldGroup"
+                                    },
+                                    "children": [
+                                        {
+                                            "partial": "partials/board/_guest_fields.json"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
                             "type": "basic",
                             "name": "Div",
                             "props": {
@@ -860,13 +888,14 @@
                                     "name": "Button",
                                     "actions": [
                                         {
-                                            "comment": "수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다).",
+                                            "comment": "수정 취소 — 고치던 내용과 함께 비회원 확인으로 받아 둔 비밀번호와 작성자 항목 값도 버린다(그대로 두면 다음 수정이 확인 없이 통과한다).",
                                             "type": "click",
                                             "handler": "setState",
                                             "params": {
                                                 "target": "global",
                                                 "commentEdit": null,
                                                 "verifiedGuestPassword": null,
+                                                "commentEditGuestValues": null,
                                                 "form": {
                                                     "editing_comment_content": ""
                                                 }
@@ -884,7 +913,7 @@
                                     "name": "Button",
                                     "actions": [
                                         {
-                                            "comment": "수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호를 함께 보낸다(회원이면 아예 싣지 않는다). 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다.",
+                                            "comment": "수정 저장 — 비회원 댓글이면 앞서 확인받아 둔 비밀번호와 작성자 항목 값을 함께 보낸다(회원이면 아예 싣지 않는다, 비운 칸은 null 이라 서버가 값을 지운다). 검증 오류는 칸 아래에 그리도록 담아 둔다. 성공하면 수정 모드와 그 비밀번호를 함께 비우고 글을 다시 받는다.",
                                             "type": "click",
                                             "handler": "sequence",
                                             "if": "{{_local.editingCommentSubmitting !== true}}",
@@ -893,7 +922,8 @@
                                                     "handler": "setState",
                                                     "params": {
                                                         "target": "local",
-                                                        "editingCommentSubmitting": true
+                                                        "editingCommentSubmitting": true,
+                                                        "commentEditErrors": null
                                                     }
                                                 },
                                                 {
@@ -904,7 +934,8 @@
                                                         "method": "PUT",
                                                         "body": {
                                                             "content": "{{_global.commentEdit?.editingCommentContent}}",
-                                                            "password": "{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}"
+                                                            "password": "{{comment?.is_guest_comment ? _global.verifiedGuestPassword : undefined}}",
+                                                            "guest_fields": "{{(comment?.is_guest_comment && !!_global.commentEditGuestValues && (post?.data?.board?.guest_fields?.comment ?? []).length > 0) ? Object.fromEntries(post.data.board.guest_fields.comment.map(function(f) { return [f.key, (_local.commentEditGuestForm?.guest_fields ?? {})[f.key] ?? null]; })) : undefined}}"
                                                         }
                                                     },
                                                     "onSuccess": [
@@ -923,7 +954,8 @@
                                                             "params": {
                                                                 "target": "global",
                                                                 "commentEdit": null,
-                                                                "verifiedGuestPassword": null
+                                                                "verifiedGuestPassword": null,
+                                                                "commentEditGuestValues": null
                                                             }
                                                         },
                                                         {
@@ -951,7 +983,8 @@
                                                             "handler": "setState",
                                                             "params": {
                                                                 "target": "local",
-                                                                "editingCommentSubmitting": false
+                                                                "editingCommentSubmitting": false,
+                                                                "commentEditErrors": "{{error.errors ?? null}}"
                                                             }
                                                         },
                                                         {
@@ -1081,7 +1114,7 @@
                                                         "required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-invalid": "{{!!_local.replyErrors?.author_name}}",
-                                                        "value": "{{_local.guest_reply_author_name ?? ''}}",
+                                                        "value": "{{raw:_local.guest_reply_author_name ?? ''}}",
                                                         "placeholder": "$t:board.guest_author_name",
                                                         "className": "min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.replyErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-blue-300 dark:border-blue-600 focus:ring-blue-500 focus:border-blue-500'}}"
                                                     }
@@ -1219,7 +1252,7 @@
                                     "name": "Avatar",
                                     "if": "{{_global.currentUser?.uuid}}",
                                     "props": {
-                                        "name": "{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}",
+                                        "name": "{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? ''}}",
                                         "avatar": "{{_global.currentUser?.avatar}}",
                                         "size": "sm"
                                     }

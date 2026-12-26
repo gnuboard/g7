@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Migrations;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -89,9 +90,9 @@ class ClaimItemTrackingSchemaTest extends ModuleTestCase
         $this->assertTrue(Schema::hasIndex('ecommerce_order_exchange_options', 'ecommerce_order_ex_opts_redelivery_tracking_index'));
         $this->assertTrue(Schema::hasIndex('ecommerce_order_return_options', 'ecommerce_order_rt_opts_collection_tracking_index'));
 
-        $this->assertContains('fk_ex_opt_collection_carrier_id', $this->foreignKeyNames('ecommerce_order_exchange_options'));
-        $this->assertContains('fk_ex_opt_redelivery_carrier_id', $this->foreignKeyNames('ecommerce_order_exchange_options'));
-        $this->assertContains('fk_rt_opt_collection_carrier_id', $this->foreignKeyNames('ecommerce_order_return_options'));
+        $this->assertContains(DB::getTablePrefix().'fk_ex_opt_collection_carrier_id', $this->foreignKeyNames('ecommerce_order_exchange_options'));
+        $this->assertContains(DB::getTablePrefix().'fk_ex_opt_redelivery_carrier_id', $this->foreignKeyNames('ecommerce_order_exchange_options'));
+        $this->assertContains(DB::getTablePrefix().'fk_rt_opt_collection_carrier_id', $this->foreignKeyNames('ecommerce_order_return_options'));
     }
 
     /**

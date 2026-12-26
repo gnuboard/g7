@@ -7,12 +7,14 @@ return [
     'vbank_close_reason' => 'Order cancelled before deposit',
     'errors' => [
         'cash_receipt_issue_failed' => 'Failed to issue cash receipt.',
+        'cash_receipt_buyer_email_required' => 'An email address is required to issue a cash receipt. Enter the recipient email or the email in the shop basic information.',
         'order_not_found' => 'Order not found.',
         'cbt_failed' => 'Failed to process the cross-border payment.',
         'payment_failed' => 'Payment could not be completed. Please try again in a moment.',
         'escrow_in_progress' => 'Another escrow request for this order is being processed. Please try again in a moment.',
         'escrow_delivery_already_registered' => 'Escrow delivery has already been registered. Refresh the page and submit it as a change.',
         'escrow_deny_already_confirmed' => 'The purchase refusal has already been confirmed.',
+        'callback_locked' => 'Your payment is still being processed. Please check the result in your order history shortly.',
     ],
     'cash_receipt' => [
         'provider_name' => 'KG Inicis',
@@ -62,6 +64,7 @@ return [
         'retry_failed' => 'CBT refund retry failed.',
     ],
     'settings_validation' => [
+        'live_mid_required' => 'Enter the live merchant ID (MID) to use live mode.',
         'test_japan_sign_key_required' => 'The test Japan CBT hash key is required to use Japan payment (CBT).',
         'live_japan_mid_required' => 'The live Japan MID is required to use Japan payment (CBT) in live mode.',
         'live_japan_sign_key_required' => 'The live Japan CBT hash key is required to use Japan payment (CBT) in live mode.',
@@ -166,6 +169,8 @@ return [
         'cbt_not_configured' => 'Japan CBT payment is not configured.',
         'cbt_token_invalid' => 'CBT checkout token verification failed. Please start the payment again.',
         'claim_amount_mismatch' => 'Payment amount does not match the claim payment amount.',
+        'personal_payment_not_found' => 'Personal payment not found.',
+        'personal_payment_not_payable' => 'This personal payment is not awaiting payment.',
         'claim_payment_not_found' => 'Claim payment not found.',
         'claim_payment_not_payable' => 'This claim payment cannot be paid.',
         'credentials_not_configured' => 'KG Inicis payment credentials are not configured.',
@@ -176,5 +181,8 @@ return [
         'ownership_verification_failed' => 'Order ownership verification failed.',
         'timestamp_stale' => 'The request timestamp is stale or invalid. Please start the payment again.',
         'too_many_requests' => 'Too many requests. Please try again later.',
+    ],
+    'personal_payment' => [
+        'cbt_not_supported' => 'Overseas (JPY) payment is not available for personal payments.',
     ],
 ];

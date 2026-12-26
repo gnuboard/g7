@@ -475,7 +475,7 @@
                                                         "handler": "toast",
                                                         "params": {
                                                             "type": "error",
-                                                            "message": "$t:errors.server_error"
+                                                            "message": "{{error.message ?? '$t:errors.server_error'}}"
                                                         }
                                                     }
                                                 ]

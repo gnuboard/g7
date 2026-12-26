@@ -6,6 +6,7 @@ use App\Models\User;
 use Modules\Sirsoft\Ecommerce\Enums\MileageTransactionTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderOptionSourceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Http\Resources\OrderOptionResource;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -164,5 +165,49 @@ class ExchangeEarnOnceTest extends ModuleTestCase
         $this->service->earnForOrderOption($this->order, $this->successorOf($child), MileageTransactionTypeEnum::PURCHASE_EARN);
 
         $this->assertEquals(600, $this->totalEarned());
+    }
+
+    /**
+     * 원 행이 이미 적립받은 교환품 행은 화면에 「적립 예정」을 말하지 않는다 (2차 브라우저 실측 D22)
+     *
+     * 실측: 구매확정해 200P 받은 단품을 교환 → 교환품 줄 구매확정 창 「적립 예정 포인트 200P」·관리자 「적립예정」 배지 →
+     * 확정해도 적립 0(위 이중 적립 방지). 표시는 목표액만 읽어 지켜지지 않는 예정을 말했다.
+     *
+     * @scenario points_earn=exchange_chain_earned
+     *
+     * @effects exchange_successor_reads_as_earned_with_zero_remaining
+     *
+     * @return void 반환값 없음
+     */
+    public function test_successor_resource_reads_chain_earned_as_earned_with_zero_remaining(): void
+    {
+        $original = $this->row(['option_status' => OrderStatusEnum::EXCHANGED]);
+        $this->earned($original, 300);
+        $successor = $this->successorOf($original);
+
+        $resource = (new OrderOptionResource($successor->fresh()))->resolve();
+
+        $this->assertTrue($resource['is_points_earned'], '원 행이 받은 적립은 이 구매의 적립이다 — 「적립예정」 배지를 띄우지 않는다');
+        $this->assertSame(0.0, (float) $resource['remaining_earn_points_amount'], '확정해도 더 적립되지 않는다 — 구매확정 창의 적립 예정은 0');
+    }
+
+    /**
+     * 원 행이 적립받지 않았으면 교환품 행이 적립 예정 전액을 말한다 (D22 경계)
+     *
+     * @scenario points_earn=exchange_chain_not_earned
+     *
+     * @effects exchange_successor_reads_as_earned_with_zero_remaining
+     *
+     * @return void 반환값 없음
+     */
+    public function test_successor_resource_keeps_full_remaining_when_original_not_earned(): void
+    {
+        $original = $this->row(['option_status' => OrderStatusEnum::EXCHANGED]);
+        $successor = $this->successorOf($original);
+
+        $resource = (new OrderOptionResource($successor->fresh()))->resolve();
+
+        $this->assertFalse($resource['is_points_earned']);
+        $this->assertSame(300.0, (float) $resource['remaining_earn_points_amount']);
     }
 }

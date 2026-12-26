@@ -1,0 +1,59 @@
+<div data-ref="member_field_common_options" class="space-y-3">
+  <h4 class="text-primary text-sm font-semibold">$t:admin.settings.member.fields.form.section.common</h4>
+  <div class="grid grid-cols-1 gap-2">
+    <responsive on="768-" class="grid grid-cols-2 gap-2"/>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-enabled" checked="{{_global.member_field_form_modal?.form?.enabled !== false}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true)}}">
+          <on type="change">
+            <!-- 사용. 끄면 글쓰기·글 보기·목록·검색에서 모두 빠진다. 이미 받은 값은 지워지지 않아 다시 켜면 돌아온다. -->
+            <set-state target="global" member_field_form_modal.form.enabled="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.enabled</span>
+      </label>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['enabled']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['enabled']?.[0] ?? '')}}</span>
+    </div>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-required" checked="{{_global.member_field_form_modal?.form?.required === true}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || _global.member_field_form_modal?.form?.enabled === false}}">
+          <on type="change">
+            <!-- 필수. 사용이 켜져 있을 때만 켤 수 있다. -->
+            <set-state target="global" member_field_form_modal.form.required="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.required</span>
+      </label>
+      <p class="form-hint ml-6">$t:admin.settings.member.fields.form.opt.required_hint</p>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['required']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['required']?.[0] ?? '')}}</span>
+    </div>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-admin_list_column" checked="{{_global.member_field_form_modal?.form?.admin_list_column === true &amp;&amp; (_global.member_field_form_modal?.form?.supports?.list_column ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.list_column) !== false}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !((_global.member_field_form_modal?.form?.supports?.list_column ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.list_column) !== false) || (_global.member_field_form_modal?.form?.admin_list_column !== true &amp;&amp; (memberFieldDefs?.data?.fields ?? []).filter(f =&gt; f.admin_list_column === true &amp;&amp; f.id !== _global.member_field_form_modal?.form?.id).length &gt;= (_global.member_field_form_modal?.listMax ?? 3))}}">
+          <on type="change">
+            <!-- 목록 표시. 글 목록에 값을 보인다. 게시판당 세 개까지라, 다른 항목이 이미 다 썼으면 잠근다. 유형이 지원하지 않아도 잠근다. -->
+            <set-state target="global" member_field_form_modal.form.admin_list_column="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.admin_list_column</span>
+      </label>
+      <p data-if="{{!((_global.member_field_form_modal?.form?.supports?.list_column ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.list_column) !== false)}}" class="form-hint ml-6">$t:admin.settings.member.fields.unsupported</p>
+      <p data-if="{{(_global.member_field_form_modal?.form?.supports?.list_column ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.list_column) !== false &amp;&amp; _global.member_field_form_modal?.form?.admin_list_column !== true &amp;&amp; (memberFieldDefs?.data?.fields ?? []).filter(f =&gt; f.admin_list_column === true &amp;&amp; f.id !== _global.member_field_form_modal?.form?.id).length &gt;= (_global.member_field_form_modal?.listMax ?? 3)}}" class="form-hint ml-6">$t:admin.settings.member.fields.list_limit|count={{_global.member_field_form_modal?.listMax ?? 3}}|max={{_global.member_field_form_modal?.listMax ?? 3}}</p>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['admin_list_column']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['admin_list_column']?.[0] ?? '')}}</span>
+    </div>
+    <div>
+      <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+        <checkbox data-testid="member-field-form-admin_searchable" checked="{{_global.member_field_form_modal?.form?.admin_searchable === true &amp;&amp; (_global.member_field_form_modal?.form?.supports?.search ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.search) !== false}}" disabled="{{(_global.member_field_form_modal?.readOnly === true || _global.member_field_form_modal?.isSaving === true) || !((_global.member_field_form_modal?.form?.supports?.search ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.search) !== false)}}">
+          <on type="change">
+            <!-- 검색 대상. 게시판 안 검색에서 이 항목을 골라 찾을 수 있게 한다. 유형이 지원하지 않으면 잠근다. -->
+            <set-state target="global" member_field_form_modal.form.admin_searchable="{{$event.target.checked}}" :member_field_form_modal.dirty="true"/>
+          </on>
+        </checkbox>
+        <span>$t:admin.settings.member.fields.form.opt.admin_searchable</span>
+      </label>
+      <p data-if="{{!((_global.member_field_form_modal?.form?.supports?.search ?? (memberFieldDefs?.data?.types ?? []).find(t =&gt; t.key === (_global.member_field_form_modal?.form?.type ?? ''))?.supports?.search) !== false)}}" class="form-hint ml-6">$t:admin.settings.member.fields.unsupported</p>
+      <span data-if="{{(_global.member_field_form_modal?.errors?.errors?.['admin_searchable']?.[0] ?? '') !== ''}}" class="form-error">{{(_global.member_field_form_modal?.errors?.errors?.['admin_searchable']?.[0] ?? '')}}</span>
+    </div>
+  </div>
+</div>
+<p data-ref="member_field_form_privacy_notice" class="form-hint break-words">$t:admin.settings.member.fields.privacy_notice</p>

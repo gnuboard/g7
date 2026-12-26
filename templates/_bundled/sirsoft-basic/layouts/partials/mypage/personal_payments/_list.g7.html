@@ -1,0 +1,52 @@
+<!-- 마이페이지 「개인결제」 탭 본체 — 운영자가 회원에게 보낸 결제 요청을 모아 본다. 상태 고르기는 주소(?status=)와 상태(_local.ppStatus)를 함께 바꾼다 —
+     목록은 주소 쿼리를 읽는 `personalPayments` 가 채우고, 고른 값 표시는 `_local` 을 읽는다. 고르면 쪽을 1로 되돌린다(좁힌 결과에 앞 쪽 번호가 없을 수 있다).
+     카드 한 건은 주문 상세 「추가 결제」 칸과 같은 조각(_row)이다. -->
+<partial description="마이페이지 개인결제 목록 (상태 고르기 + 카드 + 페이지네이션)" editor_label="$t:user.modal_label.mypage_personal_payments.list">
+  <div class="mt-6">
+    <blur-until-loaded sources="personalPayments"/>
+    <responsive on="portable" class="mt-4"/>
+    <!-- 상태 고르기 -->
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <p class="text-sm text-muted">$t:mypage.personal_payments.total|count={{Number(personalPayments?.data?.pagination?.total ?? 0).toLocaleString()}}</p>
+      <select data-ref="pp_status_filter" name="pp_status" aria-label="$t:mypage.personal_payments.filter_label" value="{{_local.ppStatus ?? ''}}" options="{{[{ value: '', label: $t('mypage.personal_payments.status.all') }].concat(['pending', 'waiting_deposit', 'paid', 'partial_refunded', 'refunded', 'expired', 'cancelled'].map(s => ({ value: s, label: $t('mypage.personal_payments.status.' + s) })))}}" class="w-auto px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500">
+        <on type="change">
+          <!-- 고른 상태로 주소를 바꾸고 쪽을 1로 되돌린다 — replace 라 여러 번 골라도 뒤로 가기 이력이 쌓이지 않는다 -->
+          <sequence>
+            <set-state target="local" ppStatus="{{$event.target.value}}" :ppPage="1"/>
+            <navigate path="/mypage/personal-payments" :mergeQuery="true" :replace="true">
+              <query status="{{$event.target.value}}" page="1"/>
+            </navigate>
+          </sequence>
+        </on>
+      </select>
+    </div>
+    <!-- 카드 목록 -->
+    <div data-ref="pp_list" data-if="{{(personalPayments?.data?.data ?? []).length &gt; 0}}" class="space-y-3">
+      <div data-each="pp, ppIdx in {{personalPayments?.data?.data ?? []}}">
+        <include src="partials/mypage/personal_payments/_row.g7.html"/>
+      </div>
+    </div>
+    <!-- 없음 — 받은 뒤에만 -->
+    <div data-ref="pp_empty" data-if="{{personalPayments !== undefined &amp;&amp; (personalPayments?.data?.data ?? []).length === 0}}" class="card-plain p-8 text-center">
+      <responsive on="portable" class="card-plain p-6 text-center"/>
+      <icon name="receipt" size="3x" class="mx-auto text-gray-500 dark:text-gray-500 mb-3"/>
+      <p class="text-muted">
+        <responsive on="portable" class-merge="text-sm"/>
+        {{(_local.ppStatus ?? '') !== '' ? $t('mypage.personal_payments.empty_filtered') : $t('mypage.personal_payments.empty')}}
+      </p>
+    </div>
+    <!-- 페이지네이션 -->
+    <pagination pageHref="/mypage/personal-payments?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((personalPayments?.data?.pagination?.last_page ?? 0) &gt; 1) || (personalPayments?.data?.pagination?.has_more_pages === true) || ((personalPayments?.data?.pagination?.current_page ?? 1) &gt; 1)}}" currentPage="{{personalPayments?.data?.pagination?.current_page}}" totalPages="{{personalPayments?.data?.pagination?.last_page ?? null}}" hasMorePages="{{personalPayments?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
+      <responsive on="portable" currentPage="{{personalPayments?.data?.pagination?.current_page}}" totalPages="{{personalPayments?.data?.pagination?.last_page ?? null}}" hasMorePages="{{personalPayments?.data?.pagination?.has_more_pages ?? false}}" class="mt-3"/>
+      <on event="onPageChange">
+        <!-- 쪽 이동 — 상태 고르기는 주소에 남아 있으므로 함께 실린다 -->
+        <sequence>
+          <set-state target="local" ppPage="{{$args[0]}}"/>
+          <navigate path="/mypage/personal-payments" :mergeQuery="true" :replace="true">
+            <query page="{{$args[0]}}"/>
+          </navigate>
+        </sequence>
+      </on>
+    </pagination>
+  </div>
+</partial>

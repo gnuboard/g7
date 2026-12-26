@@ -27,6 +27,7 @@ axes:
   gate_side: [shipped, not_shipped]
 
 effects:
+  - admin_return_request_shows_refund_split  # 반품 접수 창이 결제수단·마일리지 환불 몫을 보인다
   - admin_return_is_accepted_after_the_request_period
   - admin_request_is_approved_with_the_request_by_default
   - admin_exchange_keeps_the_requested_status_and_overridden_fee
@@ -86,6 +87,7 @@ effects:
   - admin_withdraw_on_behalf_notifies_the_customer
   - customer_self_withdraw_sends_no_customer_withdraw_notification
   - admin_update_request_recalculates_the_fee_on_reason_change
+  - admin_update_request_accepts_a_charge_method_for_a_new_charge
   - admin_update_request_is_limited_to_editable_stages
   - admin_update_request_logs_before_and_after_with_the_operator_flag
   - admin_update_request_without_a_change_logs_nothing

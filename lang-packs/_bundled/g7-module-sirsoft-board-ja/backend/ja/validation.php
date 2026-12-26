@@ -36,7 +36,17 @@ return [
     ],
     'order_by' => [
         'required' => '並べ替え基準は必須です。',
-        'in' => '並べ替え基準は created_at、view_count、title、author のいずれかである必要があります。',
+        'in' => '並べ替え基準として選択できない値です。',
+    ],
+    'order_field_key' => [
+        'required_if' => '投稿の追加項目で並べ替えるには、項目を選択してください。',
+        'in' => '並べ替え基準に使用できない項目です。使用中の項目から選択してください。',
+    ],
+    'post_fields' => [
+        'max_files' => 'ファイルは:max個までアップロードできます。',
+        'not_file_field' => 'ファイルを受け付ける項目ではありません。',
+        'max_fields' => '投稿の追加項目は掲示板ごとに:max個まで作成できます。',
+        'max_list_fields' => '投稿一覧には項目を:max個まで表示できます。',
     ],
     'order_direction' => [
         'required' => '並べ替え方向は必須です。',
@@ -203,6 +213,10 @@ return [
         ],
     ],
     'post' => [
+        // 본문 HTML 사용 권한(1.3.3, posts.use-html)
+        'content_mode' => [
+            'html_denied' => 'HTML を使用する権限がありません',
+        ],
         'title' => [
             'required' => 'タイトルは必須です。',
             'string' => 'タイトルは文字列である必要があります。',
@@ -284,13 +298,23 @@ return [
                 'max' => '理由は:max文字を超えることができません。',
             ],
         ],
+        'relocate' => [
+            'action' => '移動またはコピーを選択してください。',
+            'targets' => [
+                'required' => '対象掲示板を選択してください。',
+                'move_one' => '移動先は1つの掲示板のみ選択できます。',
+                'copy_max' => '対象掲示板は:max個まで選択できます。',
+                'distinct' => '同じ掲示板を2回選択することはできません。',
+                'same_board' => '現在の掲示板は対象に選択できません。',
+            ],
+            'missing_category' => [
+                'not_in_board' => '対象掲示板にあるカテゴリを選択してください。',
+            ],
+        ],
     ],
-
-    // 게시판 표시 순서 저장 (관리자 게시판 목록 「순서 변경」)
     'boards' => [
         'reorder_stale' => '掲示板一覧が変更されました。並び順変更ウィンドウを閉じて、もう一度開いてください。',
     ],
-
     'new_rss_attributes' => [
         'new_secret_visibility' => '新着まとめの秘密投稿表示',
         'new_retention_days' => '新着まとめの保存期間',
@@ -301,8 +325,6 @@ return [
         'rss_cache_ttl' => 'RSS キャッシュ寿命',
         'rss_feed_limit_total' => '統合 RSS の件数上限',
     ],
-
-    // 掲示板設定の小項目 — 掲示板の登録・編集・既定値・一括適用の4リクエストが同じラベルを使う
     'board_option_attributes' => [
         'comment_lock_modify_count' => 'コメント数による編集ロック',
         'comment_lock_delete_count' => 'コメント数による削除ロック',
@@ -313,16 +335,15 @@ return [
         'use_ip_view' => '投稿者のIPを表示',
         'ip_view_mask_octets' => 'IPを隠す桁数',
         'ip_view_targets' => 'IPを表示する箇所',
+        'show_relocation_history' => '移動・コピー履歴の表示',
         'use_search' => 'サイト統合検索に含める',
         'allow_post_template_choice' => '会員のテンプレート選択を許可',
         'copy_from_board_id' => 'コピー元の掲示板',
+        'copy_mode' => 'コピー範囲',
     ],
-
-    // 掲示板の投稿テンプレート
     'post_template' => [
         'max' => 'テンプレートは掲示板ごとに最大 :max件まで作成できます。',
     ],
-
     'post_template_attributes' => [
         'name' => 'テンプレート名',
         'content' => 'テンプレート内容',
@@ -331,8 +352,13 @@ return [
         'is_active' => '使用',
         'sort_order' => '表示順',
     ],
-
     'attributes' => [
+        'post_relocate' => [
+            'action' => '処理の種類',
+            'ids' => '選択した投稿',
+            'targets' => '対象掲示板',
+            'missing_category' => '存在しない分類の扱い',
+        ],
         'board_new' => [
             'view' => '種別',
             'board' => '掲示板',
@@ -364,6 +390,7 @@ return [
             'basic_defaults.per_page' => 'ページあたりの投稿数',
             'basic_defaults.per_page_mobile' => 'モバイルページあたりの投稿数',
             'basic_defaults.order_by' => '並べ替え基準',
+            'basic_defaults.order_field_key' => '並べ替え基準の項目',
             'basic_defaults.order_direction' => '並べ替え方向',
             'basic_defaults.secret_mode' => '非公開投稿モード',
             'basic_defaults.use_comment' => 'コメント使用有無',
@@ -396,7 +423,6 @@ return [
             'basic_defaults.rss_content_length' => 'RSS 本文の長さ',
             'basic_defaults.rss_cache_ttl' => 'RSS キャッシュ寿命',
             'basic_defaults.rss_feed_limit_total' => '統合 RSS の件数上限',
-            // 掲示板設定の小項目
             'basic_defaults.comment_lock_modify_count' => 'コメント数による編集ロック',
             'basic_defaults.comment_lock_delete_count' => 'コメント数による削除ロック',
             'basic_defaults.reply_order' => '返信の並び順',
@@ -406,6 +432,7 @@ return [
             'basic_defaults.use_ip_view' => '投稿者のIPを表示',
             'basic_defaults.ip_view_mask_octets' => 'IPを隠す桁数',
             'basic_defaults.ip_view_targets' => 'IPを表示する箇所',
+            'basic_defaults.show_relocation_history' => '移動・コピー履歴の表示',
             'basic_defaults.use_search' => 'サイト統合検索に含める',
             'basic_defaults.allow_post_template_choice' => '会員のテンプレート選択を許可',
             'basic_defaults.show_download_count' => 'ダウンロード回数を表示',
@@ -426,7 +453,6 @@ return [
             'spam_security.report_cooldown_seconds' => '通報クールダウン(秒)',
             'spam_security.view_count_cache_ttl' => '閲覧数キャッシュ有効期限(秒)',
             'spam_security.link_download_dedupe_minutes' => 'リンククリック・ダウンロードの重複防止時間(分)',
-            // グループ・その他の項目 — 代替メッセージにフィールドキーが出ないよう画面上の名前を使う
             '_tab' => '設定タブ',
             'basic_defaults' => '掲示板設定',
             'basic_defaults.use_scrap' => 'スクラップの使用',
@@ -467,6 +493,8 @@ return [
             'basic_defaults.reaction_types.*.icon_attachment_id' => '反応タイプアイコン',
             'basic_defaults.reaction_types.*.display_order' => '反応タイプ表示順序',
             'basic_defaults.reaction_types.*.is_active' => '反応タイプ使用有無',
+            'seo.meta_board_group_title' => '掲示板グループメインページのメタタイトル',
+            'seo.meta_board_group_description' => '掲示板グループメインページのメタ説明',
         ],
         'post' => [
             'title' => 'タイトル',
@@ -558,6 +586,8 @@ return [
             'override_values.use_file_description' => 'ファイル説明を使用',
             'attachment_settings.purge_enabled' => '削除添付の永久クリーンアップ',
             'attachment_settings.purge_retention_days' => '削除添付の保持期間',
+            'group_ids' => '対象グループ',
+            'group_ids.*' => '対象グループ',
         ],
         'scrap' => [
             'ids' => 'スクラップID',
@@ -585,6 +615,22 @@ return [
             'user_uuids' => '会員',
             'member_type' => '区分',
             'mode' => '操作',
+        ],
+        'board_group' => [
+            'slug' => 'グループアドレス',
+            'name' => 'グループ名',
+            'description' => 'グループの説明',
+            'display_order' => '並び順',
+            'access_users' => 'アクセスリストの会員',
+            'access_roles' => 'アクセスリストのロール',
+            'admins' => 'グループ管理者',
+            'boards' => '所属掲示板',
+            'is_active' => '使用有無',
+            'use_access_restriction' => 'アクセス制限',
+            'search' => '検索キーワード',
+            'boards_action' => '所属掲示板の処理',
+            'target_group_id' => '移動先のグループ',
+            'group_ids' => 'グループの並び順',
         ],
     ],
     'blind' => [
@@ -648,7 +694,6 @@ return [
     'content_media' => [
         'temp_key_required' => '本文メディアのアップロードには一時キー(UUID)が必要です。画面を再読み込みしてからもう一度お試しください。',
     ],
-
     'attachment' => [
         'file' => [
             'required' => 'ファイルは必須です。',
@@ -715,11 +760,14 @@ return [
             ],
         ],
         'posts' => [
+            'list' => '一覧表示',
             'read' => '投稿閲覧',
             'write' => '投稿作成',
+            'write-reply' => '返信投稿の作成',
             'read-secret' => '非公開投稿閲覧',
             'write-notice' => 'お知らせ登録',
             'write-link' => 'リンク入力',
+            'use-html' => 'HTML使用',
         ],
         'comments' => [
             'read' => 'コメント閲覧',
@@ -844,8 +892,6 @@ return [
         'guest_retention_days' => '非会員作成者情報保有期間',
         'guest_mode' => '非会員投稿処理方式',
     ],
-
-    // 掲示板リクエスト共通の代替メッセージ (Concerns\ProvidesFallbackRuleMessages)
     'fallback' => [
         'in' => '選択された :attribute の値は正しくありません。',
         'not_in' => '選択された :attribute の値は使用できません。',
@@ -858,10 +904,11 @@ return [
         'same' => ':attribute と :other は一致する必要があります。',
         'different' => ':attribute と :other は異なる必要があります。',
     ],
-
-    // 掲示板リクエスト共通の項目名 (Concerns\ProvidesFallbackRuleMessages) — リクエストが attributes() で
-    // 名前を付けていない項目に使う。配列の要素(キー.*)は親項目の名前を引き継ぐ。
     'fallback_attributes' => [
+        'action' => '処理の種類',
+        'targets' => '対象掲示板',
+        'target_board_ids' => '対象掲示板',
+        'missing_category' => 'ないカテゴリの処理',
         'ids' => '選択項目',
         'reason' => '理由',
         'limit' => '表示件数',
@@ -911,11 +958,24 @@ return [
         'secret_reply_visibility' => '非公開返信の閲覧範囲',
         'attachment_ids' => '添付ファイル',
         'password' => 'パスワード',
+        'board_group' => '掲示板グループ',
     ],
-
-    // 本人認証ポリシータブの検証メッセージ
     'identity_policy' => [
         'target_not_owned' => '掲示板の本人認証ポリシーは掲示板の地点のみを対象にできます。フック・カスタム範囲は「sirsoft-board.」、ルート範囲は「api.modules.sirsoft-board.」で始まる必要があります。',
         'nothing_to_update' => '変更する項目がありません。',
+    ],
+    'board_group' => [
+        'slug_required' => 'グループアドレスは必須です。',
+        'slug_format' => 'グループアドレスには英小文字・数字・ハイフンのみ使用でき、英小文字で始める必要があります。',
+        'slug_unique' => 'このグループアドレスはすでに使用されています。',
+        'name_required' => 'グループ名は必須です。',
+        'description_no_html' => 'グループの説明には HTML を使用できません。',
+        'access_users_max' => 'アクセスリストの会員は最大500人まで指定できます。',
+        'access_role_invalid' => '使用中のロールのみ選択できます(非会員ロールを除く)。',
+        'board_invalid' => '存在しない掲示板です。一覧を再読み込みしてから選び直してください。',
+        'reorder_stale' => 'グループ一覧が変更されました。ウィンドウを閉じて開き直してください。',
+        'boards_action_invalid' => '所属掲示板の処理方法を選択してください。',
+        'target_group_required' => '移動先のグループを選択してください。',
+        'target_group_invalid' => '移動先のグループは、削除するグループとは別のグループである必要があります。',
     ],
 ];

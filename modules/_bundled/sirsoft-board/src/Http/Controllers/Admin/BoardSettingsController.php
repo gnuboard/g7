@@ -11,6 +11,7 @@ use App\Privacy\PrivacyRetentionManager;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Modules\Sirsoft\Board\Exceptions\BoardCopyInProgressException;
 use Modules\Sirsoft\Board\Exceptions\BulkApplyAbortedException;
 use Modules\Sirsoft\Board\Exceptions\ReactionTypeInUseException;
 use Modules\Sirsoft\Board\Http\Requests\Admin\BulkApplySettingsRequest;
@@ -22,6 +23,7 @@ use Modules\Sirsoft\Board\Privacy\BoardIpRetentionHandler;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\BoardSettingsService;
 use Modules\Sirsoft\Board\Services\ReactionTypeService;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
  * 게시판 모듈 환경설정 컨트롤러
@@ -255,21 +257,32 @@ class BoardSettingsController extends AdminBaseController
             $applyAll = $request->validated('apply_all');
             $boardIds = $request->validated('board_ids', []);
             $overrideValues = $request->validated('override_values', []);
+            $groupIds = $request->validated('group_ids', []);
 
             $updatedCount = $this->boardService->bulkApplySettings(
                 $fields,
                 $applyAll,
                 $boardIds,
-                $overrideValues
+                $overrideValues,
+                $groupIds
             );
+
+            // 범위 밖이라 건너뛴 게시판(「전체」·「그룹」 대상, ③) — 확인 창이 사유 scope 로 보인다
+            $skipped = $this->boardService->lastBulkApplySkipped();
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-board',
                 'messages.settings.bulk_apply_success',
-                ['updated_count' => $updatedCount, 'rolled_back' => false],
+                ['updated_count' => $updatedCount, 'rolled_back' => false, 'skipped' => $skipped],
                 200,
                 ['count' => $updatedCount]
             );
+        } catch (AccessDeniedHttpException $e) {
+            // 직접 고른 게시판 중 범위 밖이 있으면 거부(③) — 아무것도 바꾸지 않았다
+            return $this->error('auth.scope_denied', 403);
+        } catch (BoardCopyInProgressException $e) {
+            // 직접 고른 게시판 중 글 포함 복사로 채워지는 중인 것이 있다(S17) — 아무것도 바꾸지 않았다
+            return $this->error($e->getMessageKey(), 409);
         } catch (BulkApplyAbortedException $e) {
             // 일괄 적용 중 실패 → 전체 롤백됨 (의도된 정상 동작). HTTP 200 + rolled_back 플래그로
             // 프론트 onSuccess 흐름에서 안내 처리. board=null 이면 컬럼 업데이트 실패(generic).

@@ -1,0 +1,235 @@
+{
+    "comment": "타임세일 일괄 변경 확인 창 (V1). 대상(`_global.timeSaleBulkIds`)과 작업(`_global.timeSaleBulkAction` = show|hide|delete)은\n  목록 아래 일괄 변경 줄이 정한다. 노출 켜기·끄기는 PATCH bulk-visibility, 삭제는 DELETE bulk 로 간다.\n  `timeSaleBulkRunning` 이 단추 잠금을 쥐고 있어 성공·실패 양쪽에서 푼다. 성공하면 체크·작업을 비우고 목록을 다시 받는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale Bulk Change Confirm Modal"
+    },
+    "id": "time_sale_bulk_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.timeSaleBulkRunning}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "time_sale_bulk_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "실행 — 삭제면 DELETE bulk, 노출 켜기·끄기면 PATCH bulk-visibility",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "timeSaleBulkRunning": true
+                                }
+                            },
+                            {
+                                "handler": "conditions",
+                                "conditions": [
+                                    {
+                                        "if": "{{_global.timeSaleBulkAction === 'delete'}}",
+                                        "then": {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/admin/time-sales/bulk",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "DELETE",
+                                                "body": {
+                                                    "ids": "{{_global.timeSaleBulkIds || []}}"
+                                                }
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "timeSaleBulkRunning": false,
+                                                        "timeSaleBulkIds": [],
+                                                        "timeSaleBulkAction": ""
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "{{response?.message}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "closeModal"
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "timeSales"
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "timeSaleBulkRunning": false
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        "then": {
+                                            "handler": "apiCall",
+                                            "target": "/api/modules/sirsoft-ecommerce/admin/time-sales/bulk-visibility",
+                                            "auth_required": true,
+                                            "params": {
+                                                "method": "PATCH",
+                                                "body": {
+                                                    "ids": "{{_global.timeSaleBulkIds || []}}",
+                                                    "is_visible": "{{_global.timeSaleBulkAction === 'show'}}"
+                                                }
+                                            },
+                                            "onSuccess": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "timeSaleBulkRunning": false,
+                                                        "timeSaleBulkIds": [],
+                                                        "timeSaleBulkAction": ""
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "{{response?.message}}"
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "closeModal"
+                                                },
+                                                {
+                                                    "handler": "refetchDataSource",
+                                                    "params": {
+                                                        "dataSourceId": "timeSales"
+                                                    }
+                                                }
+                                            ],
+                                            "onError": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "global",
+                                                        "timeSaleBulkRunning": false
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "{{error.message}}"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "{{_global.timeSaleBulkAction === 'delete' ? 'ecommerce-btn ecommerce-btn-danger' : 'ecommerce-btn ecommerce-btn-primary'}}",
+                    "disabled": "{{_global.timeSaleBulkRunning}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{!_global.timeSaleBulkRunning}}",
+                        "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.confirm"
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{_global.timeSaleBulkRunning}}",
+                        "text": "$t:common.loading"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.timeSaleBulkAction === 'show'}}",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_show|count={{(_global.timeSaleBulkIds || []).length}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.timeSaleBulkAction === 'hide'}}",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_hide|count={{(_global.timeSaleBulkIds || []).length}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{_global.timeSaleBulkAction === 'delete'}}",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk_modal.message_delete|count={{(_global.timeSaleBulkIds || []).length}}"
+                }
+            ]
+        }
+    ]
+}

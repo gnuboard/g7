@@ -234,7 +234,7 @@
                                                                 "thumbPreset": "sm",
                                                                 "loading": "lazy",
                                                                 "decoding": "async",
-                                                                "alt": "{{item.product_name ?? ''}}",
+                                                                "alt": "{{raw:item.product_name ?? ''}}",
                                                                 "className": "w-full h-full object-cover"
                                                             }
                                                         }
@@ -283,7 +283,7 @@
                                                                 "href": "{{item.product?.url ?? '/'}}",
                                                                 "className": "block text-xs font-medium text-muted mb-0.5 truncate max-w-full hover:underline hover:text-gray-700 dark:hover:text-gray-200 text-left"
                                                             },
-                                                            "text": "{{item.product_name ?? ''}}"
+                                                            "text": "{{raw:item.product_name ?? ''}}"
                                                         },
                                                         {
                                                             "comment": "상품명 (URL 없을 때) - 일반 텍스트",
@@ -293,7 +293,7 @@
                                                             "props": {
                                                                 "className": "block text-xs font-medium text-muted mb-0.5 truncate"
                                                             },
-                                                            "text": "{{item.product_name ?? ''}}"
+                                                            "text": "{{raw:item.product_name ?? ''}}"
                                                         },
                                                         {
                                                             "comment": "🔒 비공개 아이콘 + 분류태그 + 문의 제목",
@@ -320,7 +320,7 @@
                                                                     "props": {
                                                                         "className": "shrink-0 inline-block truncate max-w-32 px-2 py-0.5 text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded"
                                                                     },
-                                                                    "text": "{{item.category ?? ''}}"
+                                                                    "text": "{{raw:item.category ?? ''}}"
                                                                 },
                                                                 {
                                                                     "type": "basic",
@@ -328,7 +328,7 @@
                                                                     "props": {
                                                                         "className": "font-semibold text-gray-900 dark:text-white truncate"
                                                                     },
-                                                                    "text": "{{item.title ?? item.content ?? ''}}"
+                                                                    "text": "{{raw:item.title ?? item.content ?? ''}}"
                                                                 }
                                                             ]
                                                         },
@@ -654,7 +654,7 @@
                                                                     "props": {
                                                                         "className": "text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line leading-relaxed"
                                                                     },
-                                                                    "text": "{{item.content ?? ''}}"
+                                                                    "text": "{{raw:item.content ?? ''}}"
                                                                 }
                                                             ]
                                                         }

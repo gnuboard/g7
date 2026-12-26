@@ -5,14 +5,14 @@
 ## 레이아웃 목록
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 229개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 230개 (루트: `layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
 | `(root)` | 42개 |
 | `auth` | 1개 |
 | `errors` | 7개 |
-| `partials` | 179개 |
+| `partials` | 180개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
@@ -223,6 +223,7 @@
 | `_modal_file_delete_confirm` | `partials` | partial | - |
 | `_modal_file_form` | `partials` | partial | - |
 | `_modal_version_history` | `partials` | partial | - |
+| `_compat_check_section` | `partials` | partial | - |
 | `_drawer_manifest_preview` | `partials` | partial | - |
 | `_modal_activate` | `partials` | partial | - |
 | `_modal_deactivate` | `partials` | partial | - |
@@ -403,7 +404,7 @@ auto·접힘으로 되돌립니다 — 한 곳이라도 빠지면 직전에 고�
 min/max 는 `_meta.limits.security_*` 바인딩입니다. 만료 대상 두 행(사전 안내·만료 처리)은 개인정보 탭 휴면 행과 같은 모양이고 꺼져 있어도
 보입니다 — 건수(`passwordExpiryPreview`)·「대상 보기」(개인정보 명단 창 재사용, 명단 권한이 있으면 0명이어도)·「지금 실행」(전용 확인 창
 `_modal_password_expiry_run`, 저장 안 한 변경·처리 중·**저장된 만료 꺼짐**이면 잠김 — 서버도 409)·마지막 실행 결과 줄
-(`passwordExpiryManualRuns`, 진행 중이면 3초 폴링). 저장 성공 시 보안 탭이면 건수를 다시 받습니다.
+(`passwordExpiryManualRuns`, 진행 중이면 3초 폴링). 저장 성공 시 보안 탭이면 건수를 다시 받습니다. 확인 창의 「전체 대상 N명 중 이번 실행 M명」은 창을 열 때 받은 미리보기 응답(`preview.total`·`preview.batch_size`·`count`)으로 셉니다 — 페이지를 열 때의 배지 값과 섞지 않습니다(응답에 없으면 배지 값으로 대체).
 
 ### 보안 탭 「활동 로그(접속기록) 보관」 카드
 
@@ -718,7 +719,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _modal_password_expiry_run.g7.html (보안 — 비밀번호 만료 지금 실행 확인 창)
 │           ├── _tab_security_activity_log.g7.html (보안 > 활동 로그(접속기록) 보관 카드)
 │           ├── _tab_security_csp.g7.html (보안 > 콘텐츠 보안 정책(CSP) 카드 — 모드·추가 호스트·자동 포함 호스트·정책 미리보기)
-│           ├── _tab_security_extension_trust.g7.html (보안 > 확장 신뢰 키 카드 — 내장 키 읽기 전용, 제작자 키 목록·추가·삭제, 「미서명 패키지 차단」 스위치는 탭 저장)
+│           ├── _tab_security_extension_trust.g7.html (보안 > 확장 신뢰 키 카드 — 내장 키 읽기 전용, 제작자 키 목록·추가·삭제, 「미서명 패키지 차단」 스위치는 탭 저장. 7.2.3 — 신뢰 키 API 의 `signature_backend` 로 경고 카드(`none`)·순수 PHP 정보 줄(`compat`, 확장이 있는데 설정으로 고른 서버는 `compat_forced_info`)을 가른다)
 │           ├── _modal_extension_trust_key_add.g7.html (보안 — 제작자 키 추가 창, 공개키·서명자 이름·신뢰 vendor 와 비밀번호 재확인)
 │           ├── _modal_extension_trust_key_delete.g7.html (보안 — 제작자 키 삭제 확인 창, 비밀번호 재확인)
 │           ├── _tab_privacy.g7.html (개인정보 — 보유기간 파기·휴면 계정, 조치 대상은 대상마다 한 행: 건수 · 대상 보기 · 지금 실행 · 결과 줄)
@@ -735,7 +736,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _tab_info.g7.html (시스템 정보 — PHP 확장 카드: 필수·선택(코어 SSoT)과 「확장이 요구하는 모듈」(`php_extensions.requested_by`))
 │           ├── _tab_system.g7.html (시스템 — 긴 작업의 실행 방식(별도 프로세스 또는 요청 안)과 웹 크론 예약 작업 호출 주소)
 │           ├── _modal_cron_token_rotate.g7.html (시스템 — 웹 크론 호출 주소 재발급 확인 창, 성공하면 부모 화면의 주소칸을 새 주소로 바꿈)
-│           ├── _tab_update.g7.html (업데이트 — 명령줄 없이 화면에서 코어 업데이트, 대기 → 진행 중 → 완료 또는 실패의 4상태, 코어 업데이트 권한이 있을 때만 보임)
+│           ├── _tab_update.g7.html (업데이트 — 명령줄 없이 화면에서 코어 업데이트, 대기 → 진행 중 → 완료 또는 실패의 4상태, 코어 업데이트 권한이 있을 때만 보임. 7.2.3 — 서명 배지 3상태와 확인 방식 줄(`signature_verifiable`·`signature_backend`), 실패 화면의 「미서명으로 계속해 다시 시작」·차단 설정 링크·「바뀐 것 없음」(`rollback.files_were_applied=false`), 안내 명령은 상태 응답 `commands` 를 먼저 쓴다)
 │           ├── _modal_ip_restriction_rule_form.g7.html (IP 접근 제한 규칙 추가·수정)
 │           ├── _modal_cache_delete.g7.html
 │           ├── _modal_core_changelog.g7.html
@@ -759,7 +760,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │           ├── _tab_member_nickname.g7.html (회원 > 닉네임 정책 — 중복 금지, 금지어, 변경 주기. 하단 「저장」으로 보내고 중복 금지를 켤 때 겹치는 닉네임을 먼저 확인)
 │           ├── _tab_member_profile.g7.html (회원 > 프로필 공개 — 공개 설정 재변경 기간(일, `member.profile_visibility_change_interval_days`, 0 이면 제한 없음). 구획 `member_section_profile`)
 │           ├── _tab_member_avatar.g7.html (회원 > 프로필 이미지 — 이름 옆 프로필 이미지 표시, 최대 용량(KB), 최대 가로, 세로(px, 0 이면 업로드 설정을 따름), 올릴 역할은 「프로필 이미지 올리기」 권한으로 정한다는 안내와 역할 관리 링크. 구획 `member_section_avatar`)
-│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계. 「공개 프로필 노출」 도움말은 회원이 프로필을 비공개로 하면 보이지 않는다고 알림)
+│           ├── _modal_member_field_form.g7.html (회원 항목 추가, 수정, 보기 겸용 창 — 추가는 유형 고르기 다음 내용 적기의 두 단계. 「공개 프로필 노출」 도움말은 회원이 프로필을 비공개로 하면 보이지 않는다고 알림. 글·비회원 작성자·주문서 항목 창의 원본이라 고친 뒤 `node scripts/field-modal/sync-field-modals.mjs --write` 를 돌린다)
 │           ├── _modal_member_field_delete.g7.html (회원 항목 삭제 확인 — 값이 있는 회원 수를 보이고 확인 체크 뒤에 삭제, 표시 이름 종류로 쓰이면 서버가 409 로 막음)
 │           ├── _modal_member_field_required.g7.html (회원 항목을 필수로 바꿀 때 비어 있는 기존 회원에게 언제 입력을 요구할지 고르는 창)
 │           ├── _modal_notification_identity_definition_add.g7.html (알림 설정 > 본인인증 — 정책별 문구 추가)
@@ -796,6 +797,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │   │       ├── _tab_admin.g7.html (Admin 템플릿 탭)
 │   │       ├── _tab_user.g7.html (User 템플릿 탭)
 │   │       ├── _modal_detail.g7.html
+│   │       ├── _compat_check_section.g7.html (상세 창의 「호환성 점검」 구획)
 │   │       ├── _modal_install.g7.html
 │   │       ├── _modal_manual_install.g7.html
 │   │       ├── _modal_uninstall.g7.html
@@ -877,7 +879,7 @@ _admin_base.g7.html (베이스 레이아웃)
 │   ├── partials/_modal_license.g7.html
 │   ├── partials/_modal_lifecycle_warnings.g7.html (확장 설치·활성화·업데이트·레이아웃 갱신이 일부 항목 실패·안내를 남긴 결과 창. 단계 이름은 번역이 있으면 그 이름, 지금 언어에 없으면 대체 언어 이름, 어느 언어에도 없으면 원문 키. `cause: declaration` 항목(확장 manifest 선언 형식 오류)은 「확장 개발자가 고칠 선언」 안내를 붙이고, 실패가 모두 그런 항목이면 제목·요약도 「확장 선언에 틀린 값이 있습니다」·버린 선언 건수(`declaration_title`·`declaration_summary`)로 바꾸고 「다시 실행」 대신 개발자에게 알리라는 문구 — 모듈·플러그인·템플릿·언어팩 목록·대시보드·환경설정이 연다)
 │   ├── partials/_identity_challenge_modal.g7.html (2단계 인증 재확인 모달)
-│   ├── partials/_package_integrity_notice.g7.html (패키지 서명 확인 결과·미서명 경고 패널 — 모듈·플러그인·템플릿 설치·업데이트 창과 언어팩 설치·업데이트 창이 공유, 닫히면 결과 전역값을 지움. 서버의 큰 문구가 사유 문장을 이미 품으면 사유 문단을 다시 그리지 않는다)
+│   ├── partials/_package_integrity_notice.g7.html (패키지 서명 확인 결과·미서명 경고 패널 — 모듈·플러그인·템플릿 설치·업데이트 창과 언어팩 설치·업데이트 창이 공유, 닫히면 결과 전역값을 지움. 서버의 큰 문구가 사유 문장을 이미 품으면 사유 문단을 다시 그리지 않는다. 막힌 경우의 안내는 상태·사유별 — 미서명 `blocked_hint`, 검증 불가 `blocked_hint_unverifiable`, 확인을 설정으로 끈 서버(`reason=verification_disabled`) `blocked_hint_unverifiable_disabled`)
 │   ├── partials/_modal_lifecycle_warnings.g7.html (확장 설치·활성화·업데이트 부분 실패 경고 결과 창 — 대시보드·모듈·플러그인·언어팩·환경설정 공유)
 │   ├── partials/_shared/_layout_sync_preview.g7.html (화면별 처리 미리보기 — 모듈·플러그인·템플릿 목록의 레이아웃 갱신·업데이트 창 공용. 처리 방식(수정 유지·모두 교체)과 화면별 결정을 고르고, 판정은 서버 미리보기 API 결과를 그대로 그린다)
 │   ├── partials/_shared/_extension_update_advanced.g7.html (확장 업데이트 창의 「고급 설정」 접이식 안 카드 — 터미널 업데이트 명령과 같은 선택지: PHP 라이브러리 설치 방식(모듈·플러그인만), 소스, ZIP, 강제. 모듈·플러그인·템플릿·언어팩 업데이트 창 공용, 7.2.1)

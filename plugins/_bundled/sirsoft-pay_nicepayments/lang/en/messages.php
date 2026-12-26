@@ -7,6 +7,8 @@ return [
         'tid_required' => 'Please enter the TID.',
         'order_not_found' => 'Order not found.',
         'invalid_request' => 'Invalid request.',
+        // 이커머스가 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 재결제를 막았을 때 — 이커머스의 안내 문구를 그대로 싣는다
+        'retry_blocked' => ':message',
         'invalid_amount' => 'The requested amount is invalid.',
         'vbank_refund_order_not_found' => 'The order to refund could not be found.',
         'vbank_refund_invalid_payment' => 'This is not a refundable completed NicePayments virtual-account payment.',
@@ -59,5 +61,8 @@ return [
         'order_not_found' => 'Order not found.',
         'ownership_verification_failed' => 'Order ownership verification failed.',
         'too_many_requests' => 'Too many requests. Please try again later.',
+    ],
+    'settings_validation' => [
+        'live_mid_required' => 'Enter the live merchant ID (MID) to use live mode.',
     ],
 ];

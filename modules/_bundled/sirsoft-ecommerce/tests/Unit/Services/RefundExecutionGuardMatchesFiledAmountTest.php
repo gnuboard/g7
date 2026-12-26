@@ -136,13 +136,14 @@ class RefundExecutionGuardMatchesFiledAmountTest extends ModuleTestCase
              * @param  Order  $order  대상 주문
              * @param  OrderAdjustment  $adjustment  변경 DTO
              * @param  RefundPriorityEnum  $refundPriority  환불 우선순위
+             * @param  bool  $closeReturnedRows  반품된 행을 닫고 계산할지
              * @return AdjustmentResult 실제 계산 결과
              */
-            public function calculate(Order $order, OrderAdjustment $adjustment, RefundPriorityEnum $refundPriority = RefundPriorityEnum::PG_FIRST): AdjustmentResult
+            public function calculate(Order $order, OrderAdjustment $adjustment, RefundPriorityEnum $refundPriority = RefundPriorityEnum::PG_FIRST, bool $closeReturnedRows = false): AdjustmentResult
             {
                 $this->seen = $adjustment;
 
-                return $this->inner->calculate($order, $adjustment, $refundPriority);
+                return $this->inner->calculate($order, $adjustment, $refundPriority, $closeReturnedRows);
             }
         };
 

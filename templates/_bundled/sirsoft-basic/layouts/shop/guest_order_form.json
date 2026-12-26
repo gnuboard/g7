@@ -104,7 +104,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "{{query.claim_payment === 'success' ? 'circle-check' : (query.claim_payment === 'failed' ? 'circle-exclamation' : 'circle-info')}}",
-                                                    "className": "{{query.claim_payment === 'success' ? 'text-base text-green-700 dark:text-green-400 flex-shrink-0' : (query.claim_payment === 'failed' ? 'text-base text-red-600 dark:text-red-400 flex-shrink-0' : 'text-base text-muted flex-shrink-0')}}"
+                                                    "className": "{{query.claim_payment === 'success' ? 'text-base text-green-700 dark:text-green-400 flex-shrink-0 mt-0.5' : (query.claim_payment === 'failed' ? 'text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5' : 'text-base text-muted flex-shrink-0 mt-0.5')}}"
                                                 }
                                             },
                                             {
@@ -261,7 +261,7 @@
                                                         "name": "Icon",
                                                         "props": {
                                                             "name": "exclamation-circle",
-                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
+                                                            "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
                                                         }
                                                     },
                                                     {
@@ -381,7 +381,7 @@
                                                             "aria-label": "$t:shop.guest_order_form.orderer_phone",
                                                             "type": "tel",
                                                             "name": "orderer_phone",
-                                                            "value": "{{_local.form?.orderer_phone ?? ''}}",
+                                                            "value": "{{raw:_local.form?.orderer_phone ?? ''}}",
                                                             "placeholder": "$t:shop.guest_order_form.orderer_phone_placeholder",
                                                             "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400",
                                                             "required": true,

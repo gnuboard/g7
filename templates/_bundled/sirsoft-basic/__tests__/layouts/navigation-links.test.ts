@@ -55,6 +55,8 @@ const EXCEPTIONS: Array<{ file: string; node: string; path: string; reason: stri
   { file: 'auth/reset_password.json', node: 'Modal', path: '/', reason: '모달 자체의 닫기 이동 — 누를 링크 요소가 없다' },
   { file: 'partials/board/form/_password_verify_modal.json', node: 'Modal', path: '/board/{{route.slug}}/{{route.id}}', reason: '모달 자체의 닫기 이동 — 누를 링크 요소가 없다' },
   { file: 'partials/shop/list/_sort_bar.json', node: 'Button', path: '{{route.path}}', reason: '검색 초기화 — 조건을 모두 비우는 단추(전체 목록·분류 화면이 같이 쓰는 정렬 줄 조각)' },
+  { file: 'partials/shop/list/_label_filter.json', node: 'Button', path: '{{route.path}}', reason: '라벨 칩 「전체」 — 같은 목록의 라벨 조건을 비우는 눌림 단추(aria-pressed)' },
+  { file: 'partials/shop/list/_label_filter.json', node: 'Button', path: '{{route.path}}', reason: '라벨 칩 — 같은 목록의 라벨 조건을 켜고 끄는 눌림 단추(aria-pressed). 켜짐 여부를 읽어 주려면 링크가 될 수 없다' },
   { file: 'partials/mypage/activity/_list.json', node: 'Button', path: '/mypage/activity', reason: '기간 [조회] — 입력한 시작·끝 날짜를 쿼리로 옮기는 필터 제출 단추. 갈 곳이 입력값에 달려 있어 미리 정한 href 가 없다' },
   { file: 'partials/mypage/claims/_list.json', node: 'Button', path: "{{(_local.claimDetailPathBase ?? '') + '/' + (claim.claim_number ?? '')}}", reason: '비회원 주문상세 셸 전용 번호(same_window) — 조회 토큰이 탭에 묶여 새 탭은 조회 폼으로. 7.1.1 부터 role=link 글자 대신 키보드로 누르는 단추' },
   { file: 'shop/order_complete.json', node: 'Button', path: "{{(_global.shopBase ?? '/shop') + '/guest/orders/' + orderData?.data?.order_number}}", reason: '비회원 갈래 — 비회원 주문 조회 토큰이 탭에 묶여 새 탭은 조회 폼으로(회원 갈래는 링크)' },
@@ -81,6 +83,9 @@ const GUEST_SCOPE_LINK_EXCEPTIONS: Array<{ file: string; href: string; reason: s
     href: "{{(_local.claimDetailPathBase ?? '') + '/' + (claim.claim_number ?? '')}}",
     reason: '새 창 상세 번호 링크 — `claimDetailLinkMode: new_window` 는 회원 주문 상세 셸만 세우고 비회원 셸은 same_window(단추)',
   },
+  // 주문 상세 「추가 결제」 칸 — 결제 링크 화면은 링크 토큰이 권한인 공개 화면이라 비회원 조회 토큰과 무관하다(새 탭으로 열어도 그대로 열린다).
+  { file: 'partials/mypage/personal_payments/_row.json', href: '{{pp.link_url}}', reason: '개인결제 결제 링크(링크 토큰이 권한인 공개 화면) — 조회 토큰과 무관' },
+  { file: 'partials/mypage/personal_payments/_row.json', href: '{{pp.receipt_url}}', reason: '결제사 영수증(바깥 사이트, 새 창) — 조회 토큰과 무관' },
 ];
 
 /**

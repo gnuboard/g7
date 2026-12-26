@@ -163,6 +163,62 @@
             ]
         },
         {
+            "comment": "할인이 가장 큰 쿠폰을 미리 골라 둔 주문서 — 구매자가 쿠폰을 바꾸면 응답 값이 꺼져 안내가 사라진다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{checkoutData?.data?.coupons_preselected === true && !(checkoutData?.data?.validation_errors ?? []).length}}",
+            "props": {
+                "data-testid": "checkout-coupons-preselected",
+                "className": "mb-4 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-800 dark:text-blue-300"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "text-xs shrink-0 mt-1"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "$t:shop.sale.coupons_preselected"
+                }
+            ]
+        },
+        {
+            "comment": "고른 쿠폰이 계산에서 빠져 있는 동안 남는 안내 — 결제수단·배송지·마일리지를 바꾸거나 새로고침한 뒤에도 쿠폰 칸은 고른 채라 적용된 줄로 읽힌다",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{(checkoutData?.data?.validation_errors ?? []).length > 0}}",
+            "props": {
+                "data-testid": "checkout-coupons-excluded",
+                "className": "mb-4 flex items-start gap-1.5 px-3 py-2 rounded-lg bg-amber-50 dark:bg-yellow-900/20 text-sm text-amber-800 dark:text-yellow-200"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Icon",
+                    "props": {
+                        "name": "circle-info",
+                        "className": "text-xs shrink-0 mt-1"
+                    }
+                },
+                {
+                    "type": "basic",
+                    "name": "Span",
+                    "props": {
+                        "className": "wrap-anywhere"
+                    },
+                    "text": "$t:shop.checkout.coupon_not_applied"
+                }
+            ]
+        },
+        {
             "comment": "주문 쿠폰 선택 (로그인 사용자만)",
             "type": "basic",
             "name": "Div",
@@ -188,7 +244,24 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.order_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "receipt",
+                                        "className": "shrink-0 text-sm text-blue-600 dark:text-blue-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.order_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
@@ -232,6 +305,15 @@
                                     },
                                     "onSuccess": [
                                         {
+                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                            "handler": "toast",
+                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                            }
+                                        },
+                                        {
                                             "handler": "updateDataSource",
                                             "params": {
                                                 "dataSourceId": "checkoutData",
@@ -239,11 +321,29 @@
                                             }
                                         },
                                         {
-                                            "handler": "toast",
-                                            "params": {
-                                                "type": "success",
-                                                "message": "{{$event.target.value ? '$t:shop.checkout.order_coupon_applied' : '$t:shop.checkout.order_coupon_removed'}}"
-                                            }
+                                            "comment": "서버가 쿠폰을 빼고 계산하면(중복 사용 불가 등 validation_errors) 적용 안내 대신 제외 안내 — 상품 쿠폰 칸과 같은 판정",
+                                            "handler": "conditions",
+                                            "conditions": [
+                                                {
+                                                    "if": "{{(response.data?.validation_errors ?? []).length > 0}}",
+                                                    "then": {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "warning",
+                                                            "message": "$t:shop.checkout.coupon_not_applied"
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "then": {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "success",
+                                                            "message": "{{$event.target.value ? '$t:shop.checkout.order_coupon_applied' : '$t:shop.checkout.order_coupon_removed'}}"
+                                                        }
+                                                    }
+                                                }
+                                            ]
                                         }
                                     ],
                                     "onError": [
@@ -254,8 +354,14 @@
                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                         },
                                         {
+                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
                                             "handler": "toast",
-                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "type": "error",
                                                 "message": "{{error.message}}"
@@ -271,7 +377,7 @@
                         "aria-label": "$t:shop.checkout.order_coupon_select",
                         "value": "{{_local.checkout?.order_coupon_issue_id ?? ''}}",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500",
-                        "options": "{{[{ value: '', label: (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'order_amount').length > 0 ? '$t:shop.checkout.order_coupon_placeholder' : '$t:shop.checkout.order_coupon_no_available' }].concat((checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'order_amount').map(coupon => ({ value: String(coupon.id), label: '[' + coupon.target_type_short_label + '] ' + coupon.localized_name + ' (' + (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted) + ')' })))}}"
+                        "options": "{{raw:[{ value: '', label: (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'order_amount').length > 0 ? $t('shop.checkout.order_coupon_placeholder') : $t('shop.checkout.order_coupon_no_available') }].concat(_local.checkout?.order_coupon_issue_id && !(checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'order_amount').some(c => String(c.id) === String(_local.checkout?.order_coupon_issue_id)) ? [{ value: String(_local.checkout?.order_coupon_issue_id), label: $t('shop.checkout.coupon_unusable_selected') }] : [], (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'order_amount').map(coupon => ({ value: String(coupon.id), label: '[' + coupon.target_type_short_label + '] ' + coupon.localized_name + ' (' + (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted) + ')' })))}}"
                     }
                 },
                 {
@@ -280,7 +386,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.order_coupon_issue_id && (checkoutData.data.calculation?.summary?.order_coupon_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-blue-700 dark:text-blue-300 flex items-center gap-1"
                     },
                     "children": [
                         {
@@ -326,14 +432,31 @@
                         {
                             "type": "basic",
                             "name": "Span",
-                            "text": "$t:shop.checkout.shipping_coupon_select"
+                            "props": {
+                                "className": "inline-flex items-center gap-1.5"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "truck",
+                                        "className": "shrink-0 text-sm text-orange-600 dark:text-orange-400"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:shop.checkout.shipping_coupon_select"
+                                }
+                            ]
                         },
                         {
                             "type": "basic",
                             "name": "Span",
                             "if": "{{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0}}",
                             "props": {
-                                "className": "ml-2 text-xs text-blue-600 dark:text-blue-400"
+                                "className": "ml-2 text-xs text-orange-600 dark:text-orange-400"
                             },
                             "text": "({{(checkoutData.data.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length}}$t:shop.checkout.coupon_count_suffix)"
                         }
@@ -370,6 +493,15 @@
                                     },
                                     "onSuccess": [
                                         {
+                                            "comment": "주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면 알린다. 갈아 끼우기 전 값과 견줘야 하므로 갱신보다 먼저 둔다",
+                                            "handler": "toast",
+                                            "if": "{{((before, after) => !!before && !!after && Number(after.subtotal ?? 0) - Number(after.sale_discount ?? 0) > Number(before.subtotal ?? 0) - Number(before.sale_discount ?? 0))(checkoutData?.data?.calculation?.summary, response?.data?.calculation?.summary)}}",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "$t:shop.checkout.amount_raised|from={{checkoutData?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? checkoutData?.data?.calculation?.summary?.final_amount_formatted ?? ''}}|to={{response?.data?.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.final_amount_formatted ?? response?.data?.calculation?.summary?.final_amount_formatted ?? ''}}"
+                                            }
+                                        },
+                                        {
                                             "handler": "updateDataSource",
                                             "params": {
                                                 "dataSourceId": "checkoutData",
@@ -377,11 +509,29 @@
                                             }
                                         },
                                         {
-                                            "handler": "toast",
-                                            "params": {
-                                                "type": "success",
-                                                "message": "{{$event.target.value ? '$t:shop.checkout.shipping_coupon_applied' : '$t:shop.checkout.shipping_coupon_removed'}}"
-                                            }
+                                            "comment": "서버가 쿠폰을 빼고 계산하면(중복 사용 불가 등 validation_errors) 적용 안내 대신 제외 안내 — 상품 쿠폰 칸과 같은 판정",
+                                            "handler": "conditions",
+                                            "conditions": [
+                                                {
+                                                    "if": "{{(response.data?.validation_errors ?? []).length > 0}}",
+                                                    "then": {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "warning",
+                                                            "message": "$t:shop.checkout.coupon_not_applied"
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    "then": {
+                                                        "handler": "toast",
+                                                        "params": {
+                                                            "type": "success",
+                                                            "message": "{{$event.target.value ? '$t:shop.checkout.shipping_coupon_applied' : '$t:shop.checkout.shipping_coupon_removed'}}"
+                                                        }
+                                                    }
+                                                }
+                                            ]
                                         }
                                     ],
                                     "onError": [
@@ -392,8 +542,14 @@
                                             "if": "{{error.error_code === 'required_fields_pending'}}"
                                         },
                                         {
+                                            "comment": "비회원 장바구니·구매가 주문서를 연 뒤 꺼져 거부된 요청(403, errors.code guest_*_disabled)이면 로그인 안내 창을 연다",
+                                            "handler": "openModal",
+                                            "target": "guest_purchase_login_modal",
+                                            "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}"
+                                        },
+                                        {
                                             "handler": "toast",
-                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                            "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                             "params": {
                                                 "type": "error",
                                                 "message": "{{error.message}}"
@@ -409,7 +565,7 @@
                         "aria-label": "$t:shop.checkout.shipping_coupon_select",
                         "value": "{{_local.checkout?.shipping_coupon_issue_id ?? ''}}",
                         "className": "w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500",
-                        "options": "{{[{ value: '', label: (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0 ? '$t:shop.checkout.shipping_coupon_placeholder' : '$t:shop.checkout.shipping_coupon_no_available' }].concat((checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').map(coupon => ({ value: String(coupon.id), label: '[' + coupon.target_type_short_label + '] ' + coupon.localized_name + ' (' + (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted) + ')' })))}}"
+                        "options": "{{raw:[{ value: '', label: (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').length > 0 ? $t('shop.checkout.shipping_coupon_placeholder') : $t('shop.checkout.shipping_coupon_no_available') }].concat(_local.checkout?.shipping_coupon_issue_id && !(checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').some(c => String(c.id) === String(_local.checkout?.shipping_coupon_issue_id)) ? [{ value: String(_local.checkout?.shipping_coupon_issue_id), label: $t('shop.checkout.coupon_unusable_selected') }] : [], (checkoutData?.data?.available_coupons ?? []).filter(c => c.target_type === 'shipping_fee').map(coupon => ({ value: String(coupon.id), label: '[' + coupon.target_type_short_label + '] ' + coupon.localized_name + ' (' + (coupon.multi_currency_benefit_formatted?.[_global.preferredCurrency ?? _global.defaultCurrency] ?? coupon.benefit_formatted) + ')' })))}}"
                     }
                 },
                 {
@@ -418,7 +574,7 @@
                     "name": "Div",
                     "if": "{{_local.checkout?.shipping_coupon_issue_id && (checkoutData.data.calculation?.summary?.shipping_discount ?? 0) > 0}}",
                     "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
+                        "className": "mt-2 text-sm font-medium text-orange-700 dark:text-orange-300 flex items-center gap-1"
                     },
                     "children": [
                         {
@@ -433,142 +589,6 @@
                             "type": "basic",
                             "name": "Span",
                             "text": "-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.shipping_discount_formatted ?? checkoutData.data.calculation?.summary?.shipping_discount_formatted ?? ($t('sirsoft-ecommerce.currency.krw_prefix') + checkoutData.data.calculation?.summary?.shipping_discount + $t('sirsoft-ecommerce.currency.krw_suffix'))}}"
-                        }
-                    ]
-                }
-            ]
-        },
-        {
-            "comment": "할인코드 입력",
-            "type": "basic",
-            "name": "Div",
-            "children": [
-                {
-                    "type": "basic",
-                    "name": "Label",
-                    "props": {
-                        "className": "form-label mb-2"
-                    },
-                    "text": "$t:shop.checkout.discount_code"
-                },
-                {
-                    "type": "basic",
-                    "name": "Div",
-                    "props": {
-                        "className": "flex gap-2"
-                    },
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Input",
-                            "responsive": {
-                                "portable": {
-                                    "classMerge": "px-3 text-sm"
-                                }
-                            },
-                            "actions": [
-                                {
-                                    "comment": "코드는 담기만 하고 적용은 옆 버튼이 한다. `Object.assign` 으로 통째 교체하는 이유는\n                 주문서 상태가 한 객체이고 그 객체 전체가 다음 PUT 의 본문이 되기 때문이다",
-                                    "type": "change",
-                                    "handler": "setState",
-                                    "params": {
-                                        "target": "local",
-                                        "checkout": "{{Object.assign({}, _local.checkout, { discount_code: $event.target.value || null })}}"
-                                    }
-                                }
-                            ],
-                            "props": {
-                                "aria-label": "$t:shop.checkout.discount_code",
-                                "type": "text",
-                                "name": "discount_code",
-                                "value": "{{_local.checkout?.discount_code ?? ''}}",
-                                "placeholder": "$t:shop.checkout.discount_code_placeholder",
-                                "className": "flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500"
-                            }
-                        },
-                        {
-                            "comment": "할인코드 적용. 서버가 코드의 유효성과 이 주문에 쓸 수 있는지를 함께 판정하므로 화면에서 미리 거르지 않는다",
-                            "type": "basic",
-                            "name": "Button",
-                            "responsive": {
-                                "portable": {
-                                    "classMerge": "px-3 text-sm"
-                                }
-                            },
-                            "actions": [
-                                {
-                                    "type": "click",
-                                    "handler": "apiCall",
-                                    "target": "/api/modules/sirsoft-ecommerce/checkout",
-                                    "auth_mode": "optional",
-                                    "params": {
-                                        "method": "PUT",
-                                        "body": "{{_local.checkout}}"
-                                    },
-                                    "onSuccess": [
-                                        {
-                                            "handler": "updateDataSource",
-                                            "params": {
-                                                "dataSourceId": "checkoutData",
-                                                "data": "{{response}}"
-                                            }
-                                        },
-                                        {
-                                            "handler": "toast",
-                                            "params": {
-                                                "type": "success",
-                                                "message": "$t:shop.checkout.discount_code_applied"
-                                            }
-                                        }
-                                    ],
-                                    "onError": [
-                                        {
-                                            "comment": "추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다",
-                                            "handler": "openModal",
-                                            "target": "required_info_pending_modal",
-                                            "if": "{{error.error_code === 'required_fields_pending'}}"
-                                        },
-                                        {
-                                            "handler": "toast",
-                                            "if": "{{error.error_code !== 'required_fields_pending'}}",
-                                            "params": {
-                                                "type": "error",
-                                                "message": "{{error.message ?? '$t:shop.checkout.discount_code_invalid'}}"
-                                            }
-                                        }
-                                    ]
-                                }
-                            ],
-                            "props": {
-                                "type": "button",
-                                "className": "px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors disabled:opacity-50",
-                                "disabled": "{{!_local.checkout?.discount_code}}"
-                            },
-                            "text": "$t:shop.checkout.discount_code_apply"
-                        }
-                    ]
-                },
-                {
-                    "comment": "적용된 할인코드 정보",
-                    "type": "basic",
-                    "name": "Div",
-                    "if": "{{(checkoutData.data.calculation?.summary?.code_discount ?? 0) > 0}}",
-                    "props": {
-                        "className": "mt-2 text-sm text-green-700 dark:text-green-400 flex items-center gap-1"
-                    },
-                    "children": [
-                        {
-                            "type": "basic",
-                            "name": "Icon",
-                            "props": {
-                                "name": "check-circle",
-                                "size": "sm"
-                            }
-                        },
-                        {
-                            "type": "basic",
-                            "name": "Span",
-                            "text": "-{{checkoutData.data.calculation?.summary?.multi_currency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.code_discount_formatted ?? checkoutData.data.calculation?.summary?.code_discount_formatted}}"
                         }
                     ]
                 }

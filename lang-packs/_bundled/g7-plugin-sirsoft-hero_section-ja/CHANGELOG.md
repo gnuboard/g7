@@ -5,6 +5,12 @@
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
 
+## [1.0.2] - 2026-12-26
+
+### Added
+
+- 레이아웃 편집기 화면 상태의 「히어로 배너 없음」·「히어로 배너 있음」(`editor.state.hero_banners_none`·`hero_banners_shown`) 일본어 번역을 추가했습니다.
+- 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
 ## [1.0.1] - 2026-12-11
 
 ### Added

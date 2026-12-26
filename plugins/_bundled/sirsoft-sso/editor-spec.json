@@ -327,6 +327,56 @@
             }
           }
         ]
+      },
+      {
+        "comment": "관리자 SSO 연결 계정 — 행 메뉴 「연결 해제」 확인 창. 행 메뉴가 _global.ssoUnlinkRow 에 그 행을 담고, 서버가 409 last_method 로 막으면 _global.ssoUnlinkLastMethod 가 참이 되어 경고로 바뀐다.",
+        "scope": {
+          "kind": "modal",
+          "match": "unlink_confirm_modal"
+        },
+        "items": [
+          {
+            "id": "unlink_confirm",
+            "label": "$t:sirsoft-sso.editor.state.unlink_confirm",
+            "default": true,
+            "initialState": {
+              "global": {
+                "ssoUnlinkRow": {
+                  "id": 1,
+                  "user": {
+                    "id": 2,
+                    "uuid": "00000000-0000-4000-8000-000000000001",
+                    "name": "홍길동"
+                  },
+                  "idp_key": "corp",
+                  "idp_label": "Corp SSO"
+                },
+                "ssoUnlinkLastMethod": false,
+                "isUnlinkingSso": false
+              }
+            }
+          },
+          {
+            "id": "unlink_last_method",
+            "label": "$t:sirsoft-sso.editor.state.unlink_last_method",
+            "initialState": {
+              "global": {
+                "ssoUnlinkRow": {
+                  "id": 1,
+                  "user": {
+                    "id": 2,
+                    "uuid": "00000000-0000-4000-8000-000000000001",
+                    "name": "홍길동"
+                  },
+                  "idp_key": "corp",
+                  "idp_label": "Corp SSO"
+                },
+                "ssoUnlinkLastMethod": true,
+                "isUnlinkingSso": false
+              }
+            }
+          }
+        ]
       }
     ]
   }

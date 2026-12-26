@@ -1,0 +1,28 @@
+feature: 디바운스 폼(data-key + data-debounce)에서 지연 칸의 대기 쓰기가 그 창 안에 바뀐 다른 칸을 되돌리지 않는다 (engine-v1.102.1)
+
+description: |
+  지연 칸의 예약 쓰기(performStateUpdate)가 예약 때 렌더의 `_local` 전체 스냅숏을 바탕으로 저장소 A 에 깊게 병합하고 pending 에 실어,
+  이어지는 setLocal 이 그 사본으로 저장소 B 를 통째 교체했다. 300ms 창 안에 바꾼 스위치·다른 지연 칸·선택상자가 예약 때 값으로 돌아갔고
+  오류 없이 저장 본문에 실렸다(관리자 회원등급 추가 — c7c6cd4791 부터). 축 case 는 「지연 칸 → 창 안의 다른 칸 종류 × 저장 시점」 가운데
+  다른 경로를 타는 조합이다: 즉시 쓰기(checked 바인딩), 다른 지연 칸(value 바인딩), 선택상자(value 바인딩), 창 안 저장(flush),
+  경로 중 배열, 역순 대조군, 그리고 바탕이 종전 계열(렌더 스냅숏)에 머무는지(B 바탕으로 바꾸면 사례 22·39·40 회귀).
+
+axes:
+  case: [deferred_then_toggle, deferred_then_deferred, deferred_then_select, deferred_then_toggle_then_save, deferred_array_element_then_toggle, toggle_then_deferred, write_base_stays_render_lineage]
+
+effects:
+  - other_field_kept_in_store_b   # 창 안에 바꾼 다른 칸이 저장소 B·getLocal 에 남는다
+  - other_field_kept_on_screen    # 그 칸이 화면에도 남는다(저장소 A)
+  - deferred_value_written        # 지연 칸 값도 쓰인다
+  - save_body_holds_both_fields   # 창 안에서 누른 저장 본문에 두 칸이 모두 실린다
+  - array_shape_kept              # 경로 중 배열의 다른 원소·형제 키를 잃지 않는다
+  - write_base_render_lineage     # 쓰기 바탕은 종전 계열(렌더 스냅숏 = dataContext._local → A → forced) — 그려지지 않은 B 전용 키를 pending·저장소 A 에 섞지 않는다(사례 22·39·40)
+
+test_files:
+  - resources/js/core/template-engine/__tests__/DynamicRenderer.autoBindingDebounceInterleave.test.tsx
+
+validation:
+  browser_check: 개발 서버 관리자 회원등급 추가 S1~S8 재실측 + 번들 data-debounce 폼 8화면(상품·회원등급·배송정책·기획전·타임세일·쿠폰·개인결제·주문 상세) 구·신 번들 교대 표본
+  note: |
+    fail-first: 바탕을 종전(클로저의 parentFormContext.state)으로 되돌리면 4 failed / 7 (S1·S3·S4·배열 원소). 창 안 저장(S5)·역순 대조군·렌더 계열 바탕 보호는
+    수정 전에도 통과한다(대조·보호 시험). 렌더 계열 보호 시험은 B 바탕 시도(기각)에서 red 였다.

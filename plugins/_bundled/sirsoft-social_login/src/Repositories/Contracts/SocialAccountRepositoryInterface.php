@@ -74,6 +74,14 @@ interface SocialAccountRepositoryInterface
     public function socialOnlyUserCountForProvider(string $providerKey): int;
 
     /**
+     * 관리자 계정이 이 제공자에 연결돼 있는지 확인합니다 (제공자 신원 칸 잠금).
+     *
+     * @param  string  $providerKey  제공자 키
+     * @return bool 있으면 true
+     */
+    public function hasPrivilegedLinkedUser(string $providerKey): bool;
+
+    /**
      * 여러 회원의 연결 제공자 키 목록을 한 번의 쿼리로 반환합니다 (회원 목록 열).
      *
      * @param  array<int, int>  $userIds  회원 ID 목록

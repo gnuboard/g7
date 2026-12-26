@@ -1004,7 +1004,7 @@
       "date_display_format": "Date Display Format",
       "date_display_format_hint": "Choose how dates are displayed in post and comment lists. Applied immediately across all boards on the user-facing pages.",
       "clear_cache": "Clear Cache",
-      "clear_cache_description": "Clear all board-related caches",
+      "clear_cache_description": "Clears the board list and aggregate caches (post counts, recent and popular posts). View-count duplicate records are kept, so views are not counted again.",
       "clear_cache_success": "Cache has been cleared.",
       "clear_cache_error": "Failed to clear cache.",
       "descriptions": {
@@ -1097,27 +1097,7 @@
       "header_user": "User",
       "header_guest": "Guest",
       "select_permissions": "Select permissions",
-      "select_roles": "Select roles",
-      "permissions": {
-        "admin.posts.read": "View Posts",
-        "admin.posts.write": "Create/Edit/Delete Posts",
-        "admin.posts.read-secret": "View Secret Posts",
-        "admin.comments.read": "View Comments",
-        "admin.comments.write": "Create/Edit/Delete Comments",
-        "admin.attachments.upload": "Upload/Delete Files",
-        "admin.attachments.download": "Download Files",
-        "admin.manage": "Manage Board",
-        "posts.read": "View Posts",
-        "posts.write": "Create/Edit/Delete Posts",
-        "posts.read-secret": "View Secret Posts",
-        "posts.write-notice": "Create Notice Posts",
-        "comments.read": "View Comments",
-        "comments.write": "Create/Edit/Delete Comments",
-        "attachments.upload": "Upload/Delete Files",
-        "attachments.download": "Download Files",
-        "manager": "Manage Board",
-        "posts.write-link": "Add Links"
-      }
+      "select_roles": "Select roles"
     },
     "notification_channels": {
       "channel_mail": "Email",
@@ -1306,7 +1286,9 @@
       "go_to_posts": "Manage Inquiries",
       "go_to_posts_desc": "View and respond to product inquiries submitted by customers. Add this board to the admin sidebar menu for quicker access.",
       "add_to_admin_menu": "Add to Admin Menu",
-      "add_to_admin_menu_desc": "Adds a posts management item for this board to the sidebar admin menu."
+      "add_to_admin_menu_desc": "Adds a posts management item for this board to the sidebar admin menu.",
+      "create_board": "Create inquiry board",
+      "create_board_hint": "Creates a board set up for product inquiries and connects it right away."
     }
   }
 }

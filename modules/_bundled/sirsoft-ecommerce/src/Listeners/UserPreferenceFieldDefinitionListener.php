@@ -10,6 +10,7 @@ use App\Models\FieldDefinition;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Ecommerce\Fields\UserPreferenceFieldHandler;
+use Modules\Sirsoft\Ecommerce\Services\EcommerceSettingsService;
 use Modules\Sirsoft\Ecommerce\Services\ShippingCountryResolver;
 use Modules\Sirsoft\Ecommerce\Services\SignupCurrencyResolver;
 use Modules\Sirsoft\Ecommerce\Services\UserCurrencyService;
@@ -132,6 +133,7 @@ class UserPreferenceFieldDefinitionListener implements HookListenerInterface
         $this->apply(
             $definition,
             $options,
+            array_map(fn (string $code) => EcommerceSettingsService::currencyFlagCode($code), array_combine(array_map('strval', array_keys($options)), array_map('strval', array_keys($options)))),
             $this->currencyResolver->defaultCurrency(),
             $this->lockedForActor($surface, $owner, $actor, UserPreferenceFieldHandler::CURRENCY_PERMISSION),
         );
@@ -188,6 +190,7 @@ class UserPreferenceFieldDefinitionListener implements HookListenerInterface
         $this->apply(
             $definition,
             $options,
+            array_combine(array_map('strval', array_keys($options)), array_map('strval', array_keys($options))),
             $this->shippingCountryResolver->defaultCountry(),
             $this->lockedForActor($surface, $owner, $actor, UserPreferenceFieldHandler::SHIPPING_COUNTRY_PERMISSION),
         );
@@ -218,14 +221,21 @@ class UserPreferenceFieldDefinitionListener implements HookListenerInterface
      *
      * @param  FieldDefinition  $definition  항목 사본
      * @param  array<string, string>  $options  값 => 표시 글
+     * @param  array<string, string>  $flags  값 => 국기 코드 (두 글자가 아니면 국기를 붙이지 않는다)
      * @param  string|null  $default  값이 없을 때 화면이 보여 줄 초기값
      * @param  bool  $locked  이 요청에서 읽기 전용으로 내보낼지
      * @return void 반환값 없음
      */
-    private function apply(FieldDefinition $definition, array $options, ?string $default, bool $locked): void
+    private function apply(FieldDefinition $definition, array $options, array $flags, ?string $default, bool $locked): void
     {
         $definition->options = array_map(
-            fn (string $value, string $label) => ['value' => $value, 'label' => $label],
+            fn (string $value, string $label) => [
+                'value' => $value,
+                'label' => $label,
+                ...(preg_match('/^[A-Za-z]{2}$/', $flags[$value] ?? '') === 1
+                    ? ['iconClass' => 'ecommerce-flag ecommerce-flag-'.strtolower($flags[$value])]
+                    : []),
+            ],
             array_map('strval', array_keys($options)),
             array_values($options),
         );

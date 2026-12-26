@@ -6,8 +6,8 @@
          제목 칸은 최소 8rem 을 지키며 남는 폭을 쓰고, 그 폭도 안 나오면 버튼 묶음이 다음 줄 오른쪽 끝(ml-auto)으로 내린다 — 297px 에서 제목 칸이 54px 로 눌려 26줄로 접혔다(공개 #143). 보통 이름은 수정 전처럼 제목 옆 오른쪽에 둔다. -->
     <div class="flex flex-wrap justify-between items-start gap-3 mb-6">
       <div class="min-w-0 flex-1 basis-32">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white break-words">{{posts?.data?.board?.name ?? ''}}</h1>
-        <p data-if="{{posts?.data?.board?.description}}" class="text-gray-600 dark:text-gray-400 mt-1 break-words">{{posts?.data?.board?.description}}</p>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white break-words">{{raw:posts?.data?.board?.name ?? ''}}</h1>
+        <p data-if="{{posts?.data?.board?.description}}" class="text-gray-600 dark:text-gray-400 mt-1 break-words">{{raw:posts?.data?.board?.description}}</p>
       </div>
       <!-- 상단 액션 (관리자 진입 링크 + 글쓰기 버튼) -->
       <div class="flex items-center gap-2 shrink-0 whitespace-nowrap ml-auto">
@@ -44,20 +44,14 @@
       <!-- 검색 줄 (오른쪽 정렬) — 검색 대상 셀렉트 + 검색 바. 셀렉트는 담아만 두고(_local.boardSearchField) 제출 시 URL 의 search_field 로 옮긴다. URL 에 값이 있으면 그것이 초기값이라 뒤로가기·링크 공유에서 고른 대상이 그대로 살아난다 -->
       <div class="w-full flex gap-2">
         <responsive on="640-" class="w-auto ml-auto flex gap-2"/>
-        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
-          <options>
-            <option value="title_content">$t:board.search_fields.title_content</option>
-            <option value="title">$t:board.search_fields.title</option>
-            <option value="content">$t:board.search_fields.content</option>
-            <option value="author">$t:board.search_fields.author</option>
-          </options>
+        <select data-ref="board_search_field_select" aria-label="$t:common.search_field" value="{{_local.boardSearchField ?? query.search_field ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: 'title_content', label: $t('board.search_fields.title_content') }, { value: 'title', label: $t('board.search_fields.title') }, { value: 'content', label: $t('board.search_fields.content') }, { value: 'author', label: $t('board.search_fields.author') }].concat((posts?.data?.board?.settings?.post_field_search ?? []).map(function(f) { return { value: 'field:' + f.key, label: f.label }; }))}}">
           <on type="change">
-            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다 -->
+            <!-- 검색 대상만 담아 둔다 — 조회는 검색창 제출 때 일어난다. 고정 대상 뒤에는 운영자가 「검색 대상」을 켠 글 추가 항목이 이름으로 붙는다(값은 field:{항목 키}) -->
             <set-state target="local" boardSearchField="{{$event.target.value}}"/>
           </on>
         </select>
         <!-- 최근 검색어 검색창(게시글 검색 범위 sirsoft-board.posts — 게시판·목록 유형을 가리지 않고 목록을 함께 쓴다). 주소의 search 는 보이기만 하고 기록하지 않는다 — 제출(Enter·목록 항목)할 때 검색창이 기록한다. 게시판이 꺼져 범위가 없으면 평범한 검색칸이다. 칸을 비우고 제출하면 검색어 조건이 풀린다(submitEmpty). -->
-        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+        <recent-search-combobox data-type="composite" data-ref="board_search_box" scope="sirsoft-board.posts" name="search" value="{{raw:query.search || ''}}" placeholder="$t:board.search_placeholder" :submitEmpty="true" :showClear="true" class="w-full" inputClassName="w-full pl-10 pr-11 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
           <responsive on="640-" class="w-64"/>
           <on event="onSearch">
             <!-- 글 검색 — 다른 조건(분류·삭제글 보기)은 그대로 두고 검색어와 검색 대상만 갈아 끼운다. 결과가 줄어들면 보던 페이지 번호가 뜻을 잃으므로 반드시 1페이지로 되돌린다. -->
@@ -68,14 +62,22 @@
         </recent-search-combobox>
       </div>
     </div>
+    <!-- 관리 줄 (이동·복사) — 게시판 관리 권한자에게만 -->
+    <include src="../../index/_manage_bar.g7.html"/>
     <!-- 테이블형 게시글 목록 -->
     <div>
       <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-x-auto">
-        <!-- 테이블 헤더 (데스크톱) -->
+        <!-- 테이블 헤더 (데스크톱). 「목록 표시」를 켠 글 추가 항목이 있으면 제목과 작성자 사이에 항목마다 한 열을 넣고 칸 폭을 인라인으로 준다 — 항목이 없고 관리 권한도 없으면 아래 클래스의 폭 그대로다 -->
         <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300">
           <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 bg-gray-100 dark:bg-gray-700 border-b-2 border-gray-200 dark:border-gray-600 font-medium text-sm text-gray-700 dark:text-gray-300"/>
+          <prop name="style">
+            <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+          </prop>
+          <!-- 선택 칸 열 — 관리 권한자에게만 있고, 전체 선택은 위 관리 줄이 맡는다 -->
+          <span data-if="{{posts?.data?.abilities?.can_manage === true}}" aria-hidden="true"/>
           <span class="text-center">$t:board.no</span>
           <span>$t:board.title</span>
+          <span data-ref="board_list_field_head_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{listField.label}}" class="min-w-0 truncate">{{listField.label}}</span>
           <span>$t:board.author</span>
           <span class="text-center">$t:board.created_at</span>
           <span data-if="{{posts?.data?.board?.settings?.show_view_count !== false}}" class="text-center">$t:board.views</span>
@@ -95,6 +97,20 @@
             <!-- 데스크톱: 테이블 행 -->
             <div class="hidden {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center">
               <responsive on="desktop" class="grid {{posts?.data?.board?.settings?.show_view_count !== false ? 'grid-cols-[60px_minmax(300px,1fr)_160px_100px_70px]' : 'grid-cols-[60px_minmax(300px,1fr)_160px_100px]'}} gap-4 px-4 py-3 items-center"/>
+              <prop name="style">
+                <field name="gridTemplateColumns" value="{{(posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 || posts?.data?.abilities?.can_manage === true ? (posts?.data?.abilities?.can_manage === true ? '24px ' : '') + '60px ' + ((posts?.data?.board?.settings?.post_field_list ?? []).length &gt; 0 ? 'minmax(240px, 1fr) repeat(' + posts.data.board.settings.post_field_list.length + ', minmax(80px, 140px))' : 'minmax(300px, 1fr)') + ' 160px 100px' + (posts?.data?.board?.settings?.show_view_count !== false ? ' 70px' : '') : undefined}}"/>
+              </prop>
+              <!-- 선택 칸 — 답변글은 원글과 함께만 가므로 빈 칸을 둔다(열이 밀리지 않게) -->
+              <div data-if="{{posts?.data?.abilities?.can_manage === true}}" class="relative z-20 flex justify-center">
+                <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="flex items-center justify-center w-6 h-6 cursor-pointer">
+                  <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+                    <on type="change">
+                      <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+                      <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+                    </on>
+                  </checkbox>
+                </label>
+              </div>
               <!-- 순번 -->
               <div class="flex justify-center">
                 <!-- 공지사항 순번 -->
@@ -114,7 +130,7 @@
                 <!-- 답글 화살표 아이콘 -->
                 <icon data-if="{{post?.row_type === 'reply'}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0"/>
                 <!-- 카테고리 배지 -->
-                <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{post?.category}}</span>
+                <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{raw:post?.category}}</span>
                 <!-- 비밀글 아이콘 -->
                 <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
                 <!-- 블라인드 아이콘 -->
@@ -130,10 +146,12 @@
                 <span data-if="{{post?.deleted_at}}" class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 flex-shrink-0">$t:board.post.deleted_badge</span>
                 <span data-if="{{post?.is_new}}" class="px-1.5 py-0.5 text-xs bg-red-600 dark:bg-red-600 text-white rounded flex-shrink-0">N</span>
               </div>
+              <!-- 글 추가 항목 — 헤더와 같은 순서로 이 글의 값을 키로 찾아 그린다. 값이 없거나 볼 수 없는 글은 빈 칸이다 -->
+              <span data-ref="board_list_field_{{post.id}}_{{listField.key}}" data-each="listField in {{posts?.data?.board?.settings?.post_field_list ?? []}}" title="{{raw:(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}" class="min-w-0 truncate text-sm text-gray-600 dark:text-gray-400">{{raw:(post?.extra_fields ?? []).find(function(f) { return f.key === listField.key; })?.display_value ?? ''}}</span>
               <!-- 작성자 -->
               <div class="flex items-center gap-2">
-                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-                <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-sm {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
+                <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-sm {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
               </div>
               <!-- 작성일 -->
               <span class="text-sm text-center whitespace-nowrap {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}" title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>
@@ -145,6 +163,15 @@
               <responsive on="desktop" class-merge="hidden"/>
               <!-- 상단: 순번 + 제목 -->
               <div class="flex items-start gap-2">
+                <!-- 선택 칸 (관리 권한자, 원글만) -->
+                <label data-if="{{posts?.data?.abilities?.can_manage === true &amp;&amp; !post?.is_reply}}" class="relative z-20 flex items-center justify-center w-6 h-6 -mt-0.5 flex-shrink-0 cursor-pointer">
+                  <checkbox data-testid="board-select-post" checked="{{(_global.boardSelectedPostIds ?? []).includes(post.id)}}" :autoBinding="false" aria-label="{{raw:$t('board.relocate.select_post', { title: post?.title ?? '' })}}">
+                    <on type="change">
+                      <!-- 이동·복사할 글로 고르거나 뺀다. 칸은 행 전체를 덮은 링크 위(z-20)에 있다 -->
+                      <set-state target="global" boardSelectedPostIds="{{(_global.boardSelectedPostIds ?? []).includes(post.id) ? (_global.boardSelectedPostIds ?? []).filter(id =&gt; id !== post.id) : (_global.boardSelectedPostIds ?? []).concat([post.id])}}"/>
+                    </on>
+                  </checkbox>
+                </label>
                 <!-- 공지 배지 -->
                 <span data-if="{{post?.row_type === 'notice'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-blue-600 text-white dark:bg-blue-600 flex-shrink-0">
                   <span>{{post?.number ?? '-'}}</span>
@@ -162,7 +189,7 @@
                     <!-- 답글 화살표 아이콘 -->
                     <icon data-if="{{post?.row_type === 'reply'}}" name="turn-up" size="sm" class="fa-rotate-90 text-muted flex-shrink-0"/>
                     <!-- 카테고리 배지 -->
-                    <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{post?.category}}</span>
+                    <span data-if="{{post?.category}}" class="inline-block truncate max-w-32 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300 flex-shrink-0">{{raw:post?.category}}</span>
                     <!-- 비밀글 아이콘 -->
                     <icon data-if="{{post?.is_secret}}" name="lock" size="sm" class="text-muted flex-shrink-0"/>
                     <!-- 블라인드 아이콘 -->
@@ -181,11 +208,13 @@
                   </div>
                 </div>
               </div>
+              <!-- 글 추가 항목 — 「목록 표시」를 켠 항목의 값을 한 줄로 잇는다. 본문을 볼 수 없는 글은 서버가 값을 싣지 않는다 -->
+              <p data-ref="board_row_fields_{{post.id}}" data-if="{{(post?.extra_fields ?? []).length &gt; 0}}" title="{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}" class="text-xs text-muted truncate">{{raw:(post?.extra_fields ?? []).map(function(f) { return f.label + ' ' + f.display_value; }).join(' · ')}}</p>
               <!-- 하단: 작성자, 작성일, 조회수 -->
               <div class="flex items-center justify-between text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}">
                 <div class="flex items-center gap-2">
-                  <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
-                  <user-info data-type="composite" author="{{post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
+                  <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" author="{{raw:post?.author}}" size="xs" class="{{(post?.status === 'blinded' || post?.deleted_at) ? 'opacity-40' : ''}}"/>
+                  <user-info data-type="composite" author="{{raw:post?.author}}" :showDropdown="true" :stopPropagation="true" class="relative z-20 text-xs {{(post?.status === 'blinded' || post?.deleted_at) ? 'text-gray-600 dark:text-gray-400' : 'text-gray-600 dark:text-gray-400'}}"/>
                 </div>
                 <div class="flex items-center gap-3">
                   <span title="{{post?.created_at ?? ''}}">{{post?.created_at_formatted ?? ''}}</span>

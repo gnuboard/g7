@@ -83,7 +83,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.abilities` + `data
 | member.name | string | `홍길동` | 회원 이름. 탈퇴 회원(`status=withdrawn`)이면 이름 대신 「탈퇴한 사용자」(`user.withdrawn_user`) |
 | member.email | string\|null | `user@example.com` | 회원 이메일. 회원 이메일 노출 게이트(`canExposeMemberEmail`)를 통과할 때만 싣고, 아니면 `null` |
 | member.is_withdrawn | boolean | `false` | 탈퇴 회원 여부 |
-| product | object\|null | `{"id":415,"name":"베이직 티셔츠",…}` | 찜한 상품. 상품이 지워져 관계가 없으면 `null`. 숨김 상품과 판매중지 상품도 그대로 싣는다 |
+| product | object\|null | `{"id":415,"name":"베이직 티셔츠",…}` | 찜한 상품. 상품이 지워져 관계가 없으면 `null`. 숨김 상품과 판매중지 상품도 그대로 싣는다. `product_code` 는 목록의 상품 링크(상품 수정 화면)가 쓴다 |
 | product.id | integer | `415` | 상품 ID |
 | product.name | string | `베이직 티셔츠` | 상품명 (요청 로케일 기준 다국어 해석값) |
 | product.display_status | string\|null | `hidden` | 전시 상태 (`visible` 전시 / `hidden` 숨김) |
@@ -290,7 +290,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.wishlists.manage`)이 없는 경우, 또는 고른 행 중 하나라도 역할의 권한 범위(「본인만」 또는 「소유역할」) 밖 회원의 것인 경우 (`auth.scope_denied` — 전체를 거부하고 아무것도 지우지 않음) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) — `ids` 누락, 빈 배열, 100개 초과, 정수가 아닌 원소, 중복 ID, 이미 지워졌거나 없는 ID(`ids.N` 의 `exists` 위반. 목록이 낡았다는 신호라 조용히 건너뛰지 않음) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) — `ids` 누락, 빈 배열, 100개 초과, 정수가 아닌 원소, 중복 ID, 이미 지워졌거나 없는 ID(`ids.N` 의 `exists` 위반. 목록이 낡았다는 신호라 조용히 건너뛰지 않음) |
 
 <!-- @generated:end -->
 

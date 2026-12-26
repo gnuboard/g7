@@ -5,7 +5,7 @@
         "ko": "나이스페이먼츠",
         "en": "NicePayments"
     },
-    "version": "1.2.2",
+    "version": "1.2.3",
     "license": "MIT",
     "github_url": "https://github.com/gnuboard/g7-plugin-sirsoft-pay_nicepayments",
     "github_changelog_url": "https://github.com/gnuboard/g7-plugin-sirsoft-pay_nicepayments/blob/main/CHANGELOG.md",
@@ -16,7 +16,7 @@
     "g7_version": ">=7.2.0",
     "dependencies": {
         "modules": {
-            "sirsoft-ecommerce": ">=1.4.0"
+            "sirsoft-ecommerce": ">=1.5.0"
         },
         "plugins": {}
     },

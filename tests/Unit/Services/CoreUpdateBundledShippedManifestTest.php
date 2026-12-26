@@ -384,4 +384,44 @@ class CoreUpdateBundledShippedManifestTest extends TestCase
             app()->useStoragePath($originalStorage);
         }
     }
+
+    /**
+     * 다른 판의 목록이 남은 채 다시 설치하면 설치기가 지금 판의 목록으로 바꾼다. 같은 판의 목록은 건드리지 않는다.
+     *
+     * 남겨 두면 다음 업데이트가 그 옛 목록과 대조해, 새 판이 지운 번들 파일을 찾지 못한다.
+     *
+     * @scenario case=reinstall_seed
+     *
+     * @effects reinstall_replaces_manifest_of_other_version, installer_rerun_keeps_same_version_manifest
+     *
+     * @return void 반환값 없음
+     */
+    public function test_reinstall_replaces_the_manifest_of_another_version(): void
+    {
+        $originalStorage = app()->storagePath();
+        app()->useStoragePath($this->root.'/storage');
+        File::ensureDirectoryExists($this->root.'/storage/app/core-update');
+        $current = (string) CoreUpdateService::readSourceVersion(base_path());
+        $stale = ['modules/_bundled/acme-shop/only-in-other-version.json' => md5('x')];
+
+        try {
+            $service = $this->mock(CoreUpdateService::class);
+            $service->shouldReceive('seedDeployFragmentLedger')->andReturn([]);
+            $service->shouldReceive('getLastRootFileWarnings')->andReturn([]);
+
+            BundledShippedManifest::write($stale, $current, keepPrevious: false);
+            $this->artisan('core:deploy-ledger-seed', ['--fresh-install' => true])->assertExitCode(0);
+            $this->assertSame($stale, BundledShippedManifest::read(), '같은 판을 이어서 설치했는데 목록을 다시 만들었다');
+
+            BundledShippedManifest::write($stale, '9.9.9', keepPrevious: false);
+            $this->artisan('core:deploy-ledger-seed')->assertExitCode(0);
+            $this->assertSame($stale, BundledShippedManifest::read(), '손으로 돌린 씨앗이 목록을 바꿨다');
+
+            $this->artisan('core:deploy-ledger-seed', ['--fresh-install' => true])->assertExitCode(0);
+            $this->assertArrayNotHasKey(array_key_first($stale), (array) BundledShippedManifest::read(), '다른 판의 목록이 그대로 남았다');
+            $this->assertSame($current, BundledShippedManifest::readVersion());
+        } finally {
+            app()->useStoragePath($originalStorage);
+        }
+    }
 }

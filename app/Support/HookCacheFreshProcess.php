@@ -30,7 +30,7 @@ class HookCacheFreshProcess
             return ['ok' => false, 'exit_code' => null, 'output' => 'proc_open 비활성'];
         }
 
-        $command = [config('process.php_binary', PHP_BINARY), base_path('artisan'), ...$arguments];
+        $command = [PhpBinaryResolver::resolve(), base_path('artisan'), ...$arguments];
         $commandLine = implode(' ', array_map('escapeshellarg', $command)).' 2>&1';
 
         // 업데이트 트리 안이면 APP_VERSION·업데이트 플래그를 고정해 넘긴다 (공개 #145 F10 — 훅 캐시의 core_version 표지).

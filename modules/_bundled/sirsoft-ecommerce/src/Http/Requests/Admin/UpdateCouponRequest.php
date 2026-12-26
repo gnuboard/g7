@@ -18,6 +18,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\Concerns\ValidatesCouponIssueRules;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\Concerns\ValidatesCouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\Concerns\ValidatesCouponValidityPair;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Concerns\NormalizesUnlimitedDiscountCap;
 use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Models\Product;
 
@@ -26,6 +27,7 @@ use Modules\Sirsoft\Ecommerce\Models\Product;
  */
 class UpdateCouponRequest extends FormRequest
 {
+    use NormalizesUnlimitedDiscountCap;
     use ValidatesCouponIssueRules;
     use ValidatesCouponTargetScope;
     use ValidatesCouponValidityPair;
@@ -71,6 +73,16 @@ class UpdateCouponRequest extends FormRequest
             if ($this->input($field) === '') {
                 $merge[$field] = null;
             }
+        }
+
+        // 최대 할인액 0 은 무제한 — 빈칸으로 저장한다
+        $maxAmount = $this->input('discount_max_amount');
+        if (is_numeric($maxAmount) && (float) $maxAmount === 0.0) {
+            $merge['discount_max_amount'] = null;
+        }
+        // 공통 조건의 주문 1건·회원 월 최대 할인액도 같은 규칙이다
+        if (is_array($this->input('conditions'))) {
+            $merge['conditions'] = $this->withUnlimitedCaps($this->input('conditions'));
         }
 
         // min_order_amount 는 NOT NULL default 0 → 명시적으로 빈 문자열/ null 전송 시 0
@@ -243,6 +255,6 @@ class UpdateCouponRequest extends FormRequest
     {
         return [
             'name' => __('sirsoft-ecommerce::validation.attributes.coupon_name'),
-        ];
+        ] + $this->issueRuleAttributes();
     }
 }

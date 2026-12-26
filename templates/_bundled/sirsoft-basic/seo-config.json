@@ -37,6 +37,12 @@
             "item_content": "{label}",
             "badge_field": "badge"
         },
+        "exhibition_tabs": {
+            "type": "iterate",
+            "source": "$props_source",
+            "item_tag": "span",
+            "item_content": "{name}"
+        },
         "select_options": {
             "type": "iterate",
             "source": "$props_source",
@@ -185,7 +191,9 @@
                 {
                     "tag": "p",
                     "children": [
-                        { "tag": "span", "content": "{selling_price_formatted}" },
+                        { "tag": "span", "content": "$t:shop.phone_inquiry.label", "if": "{is_phone_inquiry}" },
+                        { "tag": "span", "content": "{sale_price_formatted|selling_price_formatted}" },
+                        { "tag": "del", "content": "{selling_price_formatted}", "if": "{sale_discount_amount}" },
                         { "tag": "del", "content": "{list_price_formatted}", "if": "{discount_rate}" },
                         { "tag": "span", "content": "{discount_rate}%", "if": "{discount_rate}" }
                     ]
@@ -351,6 +359,14 @@
             "render": "product_card_view",
             "props_source": "product"
         },
+        "SaleCountdown": {
+            "tag": "span",
+            "skip": true
+        },
+        "GradeEmblem": {
+            "tag": "span",
+            "skip": true
+        },
         "ImageGallery": {
             "tag": "div",
             "render": "image_gallery",
@@ -386,6 +402,15 @@
         },
         "ChipRows": {
             "tag": "nav"
+        },
+        "ExhibitionNav": {
+            "tag": "nav",
+            "render": "exhibition_tabs",
+            "props_source": "tabs"
+        },
+        "ScopedStylesheet": {
+            "tag": "div",
+            "skip": true
         },
         "ThemeToggle": {
             "tag": "div",

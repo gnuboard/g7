@@ -1,0 +1,42 @@
+<!-- 기획전 선택 삭제 확인 창. 목록 일괄 바의 [선택 삭제] 가 연다 — 고른 기획전은 `_global.exhibitionSelectedIds` 다.
+  지우면 각 기획전의 구역·탭·상품·쿠폰 연결과 이미지·본문 미디어까지 서버가 함께 지운다(하나라도 실패하면 모두 되돌린다).
+  되돌릴 수 없어 한 번 더 묻는다. 단건 삭제 창과 문구 체계가 같다. -->
+<partial description="Exhibition Bulk Delete Confirm Modal">
+  <modal data-type="composite" data-ref="exhibition_bulk_delete_modal" title="$t:sirsoft-ecommerce.admin.exhibition.bulk_delete_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-3">
+      <p class="ecommerce-text-primary ecommerce:text-base">$t:sirsoft-ecommerce.admin.exhibition.bulk_delete_modal.message|count={{(_global.exhibitionSelectedIds ?? []).length}}</p>
+      <p class="ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.exhibition.delete_modal.warning</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary" disabled="{{_global.exhibitionBulkSubmitting === true}}">
+        <on type="click">
+          <close-modal/>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="exhibition_bulk_delete_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-danger" disabled="{{_global.exhibitionBulkSubmitting === true}}">
+        <on type="click">
+          <!-- 선택 삭제 실행 — 성공하면 선택을 비우고 목록을 다시 받은 뒤 서버 문구로 알리고 닫는다 -->
+          <sequence>
+            <set-state target="global" :exhibitionBulkSubmitting="true"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/exhibitions/bulk-delete" method="POST">
+              <success>
+                <set-state target="global" :exhibitionBulkSubmitting="false" :exhibitionSelectedIds="[]"/>
+                <refetch-data-source dataSourceId="exhibitions"/>
+                <toast type="success" message="{{response?.message || '$t:sirsoft-ecommerce.admin.exhibition.messages.bulk_deleted'}}"/>
+                <close-modal/>
+              </success>
+              <fail>
+                <set-state target="global" :exhibitionBulkSubmitting="false"/>
+                <toast type="error" message="{{error.message ?? '$t:sirsoft-ecommerce.common.error.general'}}"/>
+              </fail>
+              <body ids="{{_global.exhibitionSelectedIds ?? []}}"/>
+            </api-call>
+          </sequence>
+        </on>
+        <span data-if="{{_global.exhibitionBulkSubmitting !== true}}">$t:common.delete</span>
+        <span data-if="{{_global.exhibitionBulkSubmitting === true}}">$t:common.loading</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

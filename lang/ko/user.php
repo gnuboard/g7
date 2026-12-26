@@ -172,6 +172,7 @@ return [
         'password_expiry_policy_invalid' => '비밀번호 만료는 따름·적용·제외 중 하나여야 합니다.',
         'password_confirmation_required' => '비밀번호 확인을 입력해주세요.',
         'language_required' => '언어를 선택해주세요.',
+        'language_string' => '언어 값의 형식이 올바르지 않습니다.',
         'language_invalid' => '지원하지 않는 언어입니다.',
         'country_required' => '국가를 선택해주세요.',
         'country_size' => '국가 코드는 2자리여야 합니다.',

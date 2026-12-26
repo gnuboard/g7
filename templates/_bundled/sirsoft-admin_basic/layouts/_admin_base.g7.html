@@ -88,7 +88,7 @@
   </transition-overlay>
   <!-- 통화 선택기 슬롯 주입 앵커 — 이커머스 모듈이 layout_extensions 로 'header_currency' 슬롯 노드를 여기에 주입한다(slot 노드는 원위치 렌더 안 함, SlotContext 등록만 → header_right 의 SlotContainer 가 떙겨 렌더). 미설치 시 빈 슬롯. 헤더는 주입 모듈을 모른다. -->
   <div data-ref="header_currency_inject_anchor"/>
-  <toast data-type="composite" data-ref="global_toast" toasts="{{_global.toasts}}" position="bottom-center" :duration="5000"/>
+  <toast data-type="composite" data-ref="global_toast" toasts="{{raw:_global.toasts}}" position="bottom-center" :duration="5000"/>
   <page-transition-indicator data-type="composite" data-ref="page_transition_indicator"/>
   <layout-warnings data-type="composite" data-ref="layout_warnings" warnings="{{_global.layoutWarnings}}" class="layout_warnings"/>
   <div data-ref="admin_layout_root" class="admin_layout_root">
@@ -199,7 +199,7 @@
           <language-selector data-type="composite" data-ref="language_selector_desktop" availableLocales="{{_global.appConfig.supportedLocales ?? $locales}}" languageText="$t:admin.language" :showCode="true"/>
           <!-- 통화 선택 — 이커머스 모듈이 'header_currency' 슬롯에 주입(layout_extensions). 헤더는 슬롯 이름만 알고 통화/모듈을 모름. 모듈 비활성 시 빈 슬롯 → 미렌더(인프라 자동 게이트). -->
           <slot-container data-type="composite" data-ref="header_currency_slot_desktop" slotId="header_currency" class="flex items-center"/>
-          <notification-center data-type="composite" data-ref="notification_center_desktop" data-if="{{_global.adminNotificationsReadable !== false}}" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.adminNotificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:admin.notifications" emptyText="$t:admin.no_notifications" markAllReadText="$t:admin.notifications_mark_all_read" deleteAllText="$t:admin.notifications_delete_all" unreadOnlyText="$t:admin.notifications_unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}" dropdownAlign="right">
+          <notification-center data-type="composite" data-ref="notification_center_desktop" data-if="{{_global.adminNotificationsReadable !== false}}" notifications="{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.adminNotificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:admin.notifications" emptyText="$t:admin.no_notifications" markAllReadText="$t:admin.notifications_mark_all_read" deleteAllText="$t:admin.notifications_delete_all" unreadOnlyText="$t:admin.notifications_unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}" dropdownAlign="right">
             <on event="onClose">
               <!-- 드롭다운을 닫는 순간, 열려 있는 동안 화면에 보인 알림들을 한 번에 읽음 처리한다
                    (컴포넌트가 그 id 목록을 넘겨준다). 더보기로 쌓인 페이지 상태는 여기서 초기화한다 —
@@ -320,16 +320,16 @@
             <div data-ref="user_avatar" class="user_avatar">
               <!-- 사용자 사진 — 관리자 사용자 응답의 사진 필드는 avatar 다(avatar_url 은 응답에 없는 필드라 늘 대신 그림이 나왔다). 작은 원 칸이라 xs 규격.
                    모든 관리자 화면의 첫 화면 머리에 걸리므로 로고와 같이 지연 로딩하지 않는다(eager). 이름이 없을 때의 대체 문구는 옆 이름 줄과 같은 키다. -->
-              <img data-ref="user_avatar_img" data-if="{{current_user.data?.avatar}}" src="{{current_user.data?.avatar}}" thumbPreset="xs" loading="eager" alt="{{current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}" class="user_avatar_img"/>
+              <img data-ref="user_avatar_img" data-if="{{current_user.data?.avatar}}" src="{{current_user.data?.avatar}}" thumbPreset="xs" loading="eager" alt="{{raw:current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name')}}" class="user_avatar_img"/>
               <!-- 사진 없을 때의 대신 그림 — 옆에 이름이 있어 장식이다(읽지 않음). 원 바탕(gray-200 / 다크 gray-600) 위 3:1 이상인 단계(종전 icon-muted 다크 2.9) -->
               <i data-ref="user_avatar_fallback" data-if="{{current_user !== undefined &amp;&amp; (!current_user.data?.avatar)}}" aria-hidden="true" class="fas fa-user text-gray-600 dark:text-gray-300"/>
             </div>
             <div data-ref="user_info" class="hidden min-w-0">
               <responsive on="768-" class="block min-w-0"/>
-              <p data-ref="user_name" class="text-primary text-sm font-bold leading-none truncate max-w-xs">{{current_user === undefined ? '' : (current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name'))}}</p>
-              <p data-ref="user_email" class="text-tertiary text-[11px] mt-1 truncate max-w-xs">{{current_user.data?.email ?? ''}}</p>
+              <p data-ref="user_name" class="text-primary text-sm font-bold leading-none truncate max-w-xs">{{raw:current_user === undefined ? '' : (current_user.data?.display_name ?? current_user.data?.name ?? $t('admin.default_user_name'))}}</p>
+              <p data-ref="user_email" class="text-tertiary text-[11px] mt-1 truncate max-w-xs">{{raw:current_user.data?.email ?? ''}}</p>
             </div>
-            <user-profile data-type="composite" data-ref="user_dropdown" user="{{current_user.data}}" profileText="$t:admin.profile_settings" logoutText="$t:admin.logout" languageText="$t:admin.language" availableLocales="{{_global.appConfig.supportedLocales ?? $locales}}" :showAvatar="false" :showName="false" :dropdownOnly="true" :showChevron="false" dropdownDirection="down"/>
+            <user-profile data-type="composite" data-ref="user_dropdown" user="{{raw:current_user.data}}" profileText="$t:admin.profile_settings" logoutText="$t:admin.logout" languageText="$t:admin.language" availableLocales="{{_global.appConfig.supportedLocales ?? $locales}}" :showAvatar="false" :showName="false" :dropdownOnly="true" :showChevron="false" dropdownDirection="down"/>
           </div>
         </div>
       </div>
@@ -352,7 +352,7 @@
         </div>
         <div data-ref="mobile_header_right" class="mobile_header_right">
           <theme-toggle data-type="composite" data-ref="theme_toggle_mobile" autoText="$t:admin.theme.auto" lightText="$t:admin.theme.light" darkText="$t:admin.theme.dark"/>
-          <notification-center data-type="composite" data-ref="notification_center_mobile" data-if="{{_global.adminNotificationsReadable !== false}}" notifications="{{(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.adminNotificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:admin.notifications" emptyText="$t:admin.no_notifications" markAllReadText="$t:admin.notifications_mark_all_read" deleteAllText="$t:admin.notifications_delete_all" unreadOnlyText="$t:admin.notifications_unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}">
+          <notification-center data-type="composite" data-ref="notification_center_mobile" data-if="{{_global.adminNotificationsReadable !== false}}" notifications="{{raw:(notifications?.data?.data ?? []).map(n => ({ id: n.id, title: n.subject ?? '', message: n.body ?? '', time: n.created_at ?? '', read: !!n.read_at, url: n.url ?? '', data: n.data ?? {} }))}}" unreadCount="{{_global.adminNotificationCount ?? 0}}" hasMore="{{_global.notificationsHasMore ?? notifications?.data?.pagination?.has_more_pages ?? false}}" loading="{{_global.notificationsLoadingMore ?? (notifications === undefined)}}" titleText="$t:admin.notifications" emptyText="$t:admin.no_notifications" markAllReadText="$t:admin.notifications_mark_all_read" deleteAllText="$t:admin.notifications_delete_all" unreadOnlyText="$t:admin.notifications_unread_only" unreadOnly="{{_global.notificationsUnreadOnly ?? true}}" canUpdate="{{notifications?.data?.abilities?.can_update === true}}" canDelete="{{notifications?.data?.abilities?.can_delete === true}}">
             <on event="onClose">
               <!-- 드롭다운을 닫는 순간, 열려 있는 동안 화면에 보인 알림들을 한 번에 읽음 처리한다
                    (컴포넌트가 그 id 목록을 넘겨준다). 더보기로 쌓인 페이지 상태는 여기서 초기화한다 —

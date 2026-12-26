@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\AttachmentController as AdminAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardCopyController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardGroupController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardNewController as AdminBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardSettingsController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\BoardThumbnailController;
@@ -12,6 +14,7 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\ContentMediaController as Admin
 use Modules\Sirsoft\Board\Http\Controllers\Admin\DashboardController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\IdentityPolicyController as AdminIdentityPolicyController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostController as AdminPostController;
+use Modules\Sirsoft\Board\Http\Controllers\Admin\PostRelocationController as AdminPostRelocationController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostScrapController as AdminPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\PostTemplateController;
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionController as AdminReactionController;
@@ -19,11 +22,13 @@ use Modules\Sirsoft\Board\Http\Controllers\Admin\ReactionTypeController as Admin
 use Modules\Sirsoft\Board\Http\Controllers\Admin\ReportController as AdminReportController;
 use Modules\Sirsoft\Board\Http\Controllers\User\AttachmentController as UserAttachmentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardController as UserBoardController;
+use Modules\Sirsoft\Board\Http\Controllers\User\BoardGroupController as UserBoardGroupController;
 use Modules\Sirsoft\Board\Http\Controllers\User\BoardNewController as UserBoardNewController;
 use Modules\Sirsoft\Board\Http\Controllers\User\CommentController as UserCommentController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController as UserContentMediaController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostController as UserPostController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostLinkController as UserPostLinkController;
+use Modules\Sirsoft\Board\Http\Controllers\User\PostRelocationController as UserPostRelocationController;
 use Modules\Sirsoft\Board\Http\Controllers\User\PostScrapController as UserPostScrapController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReactionController as UserReactionController;
 use Modules\Sirsoft\Board\Http\Controllers\User\ReportController as UserReportController;
@@ -98,12 +103,18 @@ Route::prefix('boards')->middleware(['optional.sanctum', 'throttle:600,1'])->nam
         ->name('index');
 
     // 게시판 상세 정보 조회
+    // 게시판 그룹 메인 (1.3.3, S12) — `{slug}` 게시판 라우트보다 먼저 둔다(`groups` 는 게시판 slug 예약어, S8)
+    Route::get('/groups/{groupSlug}', [UserBoardGroupController::class, 'show'])
+        ->where('groupSlug', '[a-z][a-z0-9-]*')
+        ->name('groups.show');
+
     Route::get('/{slug}', [UserBoardController::class, 'show'])
         ->name('show');
 
-    // 첨부파일 다운로드 (해시 기반, 권한 체크)
+    // 첨부파일 다운로드 (해시 기반, 권한 체크) — 글 읽기 권한과 다운로드 권한을 함께 요구한다(AND, 결함 ②).
+    // 글을 열 수 없는 사람이 해시만으로 파일을 받지 못하게 한다. 글 읽기 범위(본인 글만 등)는 서비스가 다시 본다
     Route::get('/{slug}/attachment/{hash}', [UserAttachmentController::class, 'download'])
-        ->middleware('permission:user,sirsoft-board.{slug}.attachments.download')
+        ->middleware('permission:user,sirsoft-board.{slug}.posts.read|sirsoft-board.{slug}.attachments.download')
         ->where('hash', '[a-zA-Z0-9]{12}')
         ->name('attachment.download');
 
@@ -258,6 +269,69 @@ Route::prefix('admin/board-types')->middleware(['auth:sanctum', 'admin', 'thrott
 
 /*
 |--------------------------------------------------------------------------
+| Admin Board Group Routes (게시판 그룹 관리, 1.3.3)
+|--------------------------------------------------------------------------
+|
+| 최종 URL 예시: /api/modules/sirsoft-board/admin/board-groups
+| 최종 Name 예시: api.modules.sirsoft-board.admin.board-groups.index
+|
+| `{board_group}` 은 권한 범위 메타(resource_route_key = board_group)와 이름이 같은 모델 바인딩이다 — 미들웨어가
+| 범위를 판정한다(그룹 관리자는 「본인만」 범위를 BoardGroupScopeListener 가 자기 그룹까지 넓힌다).
+| 접근 명단은 그룹 관리자도 고칠 수 있어(D3) 라우트는 읽기 권한으로 열고, 명단 관리 권한은 액터 능력 미들웨어
+| EnsureBoardGroupActorAbility(module.php 등록, 라우트→능력 짝은 그 ABILITIES)가 본다.
+|
+*/
+Route::prefix('admin/board-groups')->middleware(['auth:sanctum', 'admin', 'throttle:600,1'])->name('admin.board-groups.')->group(function () {
+    Route::get('/form-data', [BoardGroupController::class, 'formData'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('form-data');
+
+    Route::get('/', [BoardGroupController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('index');
+
+    Route::post('/', [BoardGroupController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.create')
+        ->name('store');
+
+    // 순서 저장 (와일드카드보다 먼저 — `order` 가 {board_group} 으로 해석되지 않게)
+    Route::put('/order', [BoardGroupController::class, 'reorder'])
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('order');
+
+    Route::get('/{board_group}', [BoardGroupController::class, 'show'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('show');
+
+    Route::put('/{board_group}', [BoardGroupController::class, 'update'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('update');
+
+    Route::put('/{board_group}/access', [BoardGroupController::class, 'updateAccess'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.read')
+        ->name('access');
+
+    Route::put('/{board_group}/admins', [BoardGroupController::class, 'updateAdmins'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.update')
+        ->name('admins');
+
+    Route::get('/{board_group}/delete-preview', [BoardGroupController::class, 'deletePreview'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.delete')
+        ->name('delete-preview');
+
+    Route::delete('/{board_group}', [BoardGroupController::class, 'destroy'])
+        ->whereNumber('board_group')
+        ->middleware('permission:admin,sirsoft-board.board_groups.delete')
+        ->name('destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Admin Board Routes (게시판 관리)
 |--------------------------------------------------------------------------
 */
@@ -299,6 +373,7 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
 
     // 게시판 수정
     Route::put('/{board}', [BoardController::class, 'update'])
+        // 소속 그룹을 바꾸는 요청은 board_groups.update 전체 범위 액터만(D3) — 본문에 따라 달라 EnsureBoardGroupActorAbility(module.php)가 본다
         ->middleware('permission:admin,sirsoft-board.boards.update')
         ->name('update');
 
@@ -343,6 +418,35 @@ Route::prefix('admin/boards')->middleware(['auth:sanctum', 'admin', 'throttle:60
     Route::post('/{board}/add-to-menu', [BoardController::class, 'addToAdminMenu'])
         ->middleware('permission:admin,sirsoft-board.boards.update')
         ->name('add-to-menu');
+
+    // 복사 확인 창의 원본 규모(글·댓글·첨부 수·용량)·sync 큐 여부·글 포함 복사 가능 여부 (1.3.3).
+    // 복사는 게시판 만들기라 만들기 권한으로 열고, 원본 조회 범위는 서비스가 본다(S15)
+    Route::get('/{board}/copy-summary', [BoardCopyController::class, 'summary'])
+        ->middleware('permission:admin,sirsoft-board.boards.create')
+        ->whereNumber('board')
+        ->name('copy-summary');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Admin Board Copy Job Routes (게시판 글 포함 복사 작업, 1.3.3)
+|--------------------------------------------------------------------------
+|
+| 최종 URL 예시: /api/modules/sirsoft-board/admin/board-copy-jobs
+| 최종 Name 예시: api.modules.sirsoft-board.admin.board-copy-jobs.index
+|
+*/
+Route::prefix('admin/board-copy-jobs')->middleware(['auth:sanctum', 'admin', 'throttle:600,1'])->name('admin.board-copy-jobs.')->group(function () {
+    // 진행 중·최근 실패 작업 (관리자 게시판 목록 카드 배지·실패 띠 — 진행 중이면 화면이 5초마다 다시 부른다)
+    Route::get('/', [BoardCopyController::class, 'index'])
+        ->middleware('permission:admin,sirsoft-board.boards.read')
+        ->name('index');
+
+    // 실패 띠 닫기
+    Route::post('/{copyJob}/dismiss', [BoardCopyController::class, 'dismiss'])
+        ->middleware('permission:admin,sirsoft-board.boards.create')
+        ->whereNumber('copyJob')
+        ->name('dismiss');
 });
 
 /*
@@ -519,6 +623,20 @@ Route::prefix('admin/board/{slug}/posts')->middleware(['auth:sanctum', 'admin', 
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
         ->name('bulk-restore');
 
+    // 다른 게시판으로 이동·복사 — 원 게시판 권한은 여기서, 대상 게시판 권한과 범위는 서비스가 게시판마다 본다.
+    // 'relocate-targets' 가 id 로 잡히지 않도록 /{id} 보다 먼저 선언한다.
+    Route::get('/relocate-targets', [AdminPostRelocationController::class, 'targets'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate-targets');
+
+    Route::post('/relocate-preflight', [AdminPostRelocationController::class, 'preflight'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate-preflight');
+
+    Route::post('/relocate', [AdminPostRelocationController::class, 'store'])
+        ->middleware('permission:admin,sirsoft-board.{slug}.admin.manage')
+        ->name('relocate');
+
     // 게시글 상세 조회
     Route::get('/{id}', [AdminPostController::class, 'show'])
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.posts.read')
@@ -582,8 +700,9 @@ Route::prefix('admin/board/{slug}/attachments')->middleware(['auth:sanctum', 'ad
         ->name('download');
 });
 
+// throttle 의 세 번째 인자(접두사)는 필수 — 없으면 다른 화면 요청과 횟수를 함께 세어 화면 몇 개만 봐도 막힌다
 // 관리자 본문 미디어 업로드 — 서빙은 사용자 경로(boards/{slug}/content-media/{hash})를 함께 쓴다
-Route::prefix('admin/board/{slug}/content-media')->middleware(['auth:sanctum', 'admin', 'throttle:60,1'])->name('admin.board.content-media.')->group(function () {
+Route::prefix('admin/board/{slug}/content-media')->middleware(['auth:sanctum', 'admin', 'throttle:60,1,sirsoft-board.admin-content-media'])->name('admin.board.content-media.')->group(function () {
     Route::post('/', [AdminContentMediaController::class, 'upload'])
         ->middleware('permission:admin,sirsoft-board.{slug}.admin.attachments.upload')
         ->name('upload');
@@ -651,45 +770,62 @@ Route::prefix('admin/board/{slug}/posts/{postId}/comments')->middleware(['auth:s
 // optional.sanctum: Bearer 토큰이 있으면 인증, 없으면 guest로 통과
 Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:600,1'])->name('boards.posts.')->group(function () {
     // 게시글 폼 데이터 조회 (생성/수정/답글 모드)
-    // 수정 모드는 비회원 글 비밀번호를 직접 받을 수 있다 — 비밀번호가 실린 요청만 확인 요청과 같은 제한기로 센다
+    // 수정 모드는 비회원 글 비밀번호를 직접 받을 수 있다 — 비밀번호가 실린 요청만 확인 요청과 같은 제한기로 센다.
+    // 권한(새 글=posts.write, 답변=posts.write-reply 또는 회원 원글 작성자 예외)은 컨트롤러가 판정한다(계획 D4·S12) —
+    // 작성자 예외는 권한 식별자로 나타낼 수 없어 라우트 권한 미들웨어로는 막을 수 없다
     Route::get('/form-data', [UserPostController::class, 'getFormData'])
-        ->middleware(['permission:user,sirsoft-board.{slug}.posts.write', 'throttle:sirsoft-board.secret-password-verify'])
+        ->middleware(['throttle:sirsoft-board.secret-password-verify'])
         ->name('form-data');
 
-    // 게시글 폼 메타 데이터 조회
+    // 게시글 폼 메타 데이터 조회 (권한은 form-data 와 같이 컨트롤러가 판정)
     Route::get('/form-meta', [UserPostController::class, 'getFormMeta'])
-        ->middleware('permission:user,sirsoft-board.{slug}.posts.write')
         ->name('form-meta');
 
-    // 게시글 목록 조회
+    // 게시글 목록 조회 — 목록 보기 권한(posts.list, 1.3.3). 행의 본문 계열 값(미리보기·썸네일·추가 항목)은 행마다 글 읽기로 다시 판정한다
     Route::get('/', [UserPostController::class, 'index'])
-        ->middleware('permission:user,sirsoft-board.{slug}.posts.read')
+        ->middleware('permission:user,sirsoft-board.{slug}.posts.list')
         ->name('index');
+
+    // 다른 게시판으로 이동·복사 (게시판 관리 권한자) — /{id} 보다 먼저 선언한다.
+    // 관리 권한은 종류가 다른 두 권한(사용자 manager · 관리자 admin.manage) 중 하나면 되는데 permission 미들웨어는
+    // 한 종류만 볼 수 있다. 원·대상 게시판의 권한과 범위를 모두 서비스(PostRelocationService)가 판정한다.
+    Route::get('/relocate-targets', [UserPostRelocationController::class, 'targets'])
+        ->middleware('auth:sanctum')
+        ->name('relocate-targets');
+
+    Route::post('/relocate-preflight', [UserPostRelocationController::class, 'preflight'])
+        ->middleware('auth:sanctum')
+        ->name('relocate-preflight');
+
+    Route::post('/relocate', [UserPostRelocationController::class, 'store'])
+        ->middleware('auth:sanctum')
+        ->name('relocate');
 
     // 게시글 상세 조회
     Route::get('/{id}', [UserPostController::class, 'show'])
         ->middleware('permission:user,sirsoft-board.{slug}.posts.read')
         ->name('show');
 
-    // 게시글 이전/다음 네비게이션 조회 (비동기 로딩용)
+    // 게시글 이전/다음 네비게이션 조회 (비동기 로딩용) — 상세의 부속이라 글 읽기 권한으로 열고, 목록 보기 권한이 없으면
+    // 서비스가 이웃 글 제목을 싣지 않는다(빈 쌍 200, 계획 S7)
     Route::get('/{id}/navigation', [UserPostController::class, 'navigation'])
         ->middleware('permission:user,sirsoft-board.{slug}.posts.read')
         ->name('navigation');
 
-    // 게시글 생성
+    // 게시글 생성 — 권한(새 글=posts.write, 답변=posts.write-reply 또는 회원 원글 작성자 예외)은 모듈 선언 미들웨어
+    // EnsurePostWriteOrReply 가 판정한다(계획 D4·S12, module.php getMiddleware). 응답 코드는 권한 미들웨어와 같다(비회원 401·회원 403)
     Route::post('/', [UserPostController::class, 'store'])
-        ->middleware('permission:user,sirsoft-board.{slug}.posts.write')
         ->name('store');
 
-    // 게시글 수정 (작성자 posts.write 또는 게시판 관리 manager)
-    // 비밀번호를 실어 보낸 요청은 비밀번호 확인과 같은 제한기로 센다 (없는 요청은 세지 않는다).
+    // 게시글 수정 — 권한(작성자 posts.write 또는 게시판 관리 manager, 답변글은 posts.write-reply·원글 작성자 예외도)은
+    // EnsurePostWriteOrReply 가 판정한다. 비밀번호를 실어 보낸 요청은 비밀번호 확인과 같은 제한기로 센다 (없는 요청은 세지 않는다).
     Route::put('/{id}', [UserPostController::class, 'update'])
-        ->middleware(['permission:user,sirsoft-board.{slug}.posts.write|sirsoft-board.{slug}.manager,false', 'throttle:sirsoft-board.secret-password-verify'])
+        ->middleware('throttle:sirsoft-board.secret-password-verify')
         ->name('update');
 
-    // 게시글 삭제 (비밀번호를 실어 보낸 요청은 비밀번호 확인과 같은 제한기)
+    // 게시글 삭제 (권한은 수정과 같다. 비밀번호를 실어 보낸 요청은 비밀번호 확인과 같은 제한기)
     Route::delete('/{id}', [UserPostController::class, 'destroy'])
-        ->middleware(['permission:user,sirsoft-board.{slug}.posts.write|sirsoft-board.{slug}.manager,false', 'throttle:sirsoft-board.secret-password-verify'])
+        ->middleware('throttle:sirsoft-board.secret-password-verify')
         ->name('destroy');
 
     // 비밀글 조회용 비밀번호 검증 (posts.read 권한 필요, 비밀번호 대입 제한)
@@ -702,9 +838,9 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
         ->middleware(['permission:user,sirsoft-board.{slug}.posts.read', 'throttle:sirsoft-board.secret-password-verify'])
         ->name('verify-thread-password');
 
-    // 수정/삭제용 비밀번호 검증 (posts.write 권한 필요, 비밀번호 대입 제한 — 비밀글 확인과 같은 제한기)
+    // 수정/삭제용 비밀번호 검증 (권한은 수정과 같다 — EnsurePostWriteOrReply, 비밀번호 대입 제한 — 비밀글 확인과 같은 제한기)
     Route::post('/{id}/verify-password-for-modify', [UserPostController::class, 'verifyPasswordForModify'])
-        ->middleware(['permission:user,sirsoft-board.{slug}.posts.write', 'throttle:sirsoft-board.secret-password-verify'])
+        ->middleware('throttle:sirsoft-board.secret-password-verify')
         ->name('verify-password-for-modify');
 
     // 글 링크 클릭 집계 (글 읽기 권한 + 본문 게이트, 같은 사람·같은 링크는 중복 방지 시간 안에 한 번).
@@ -729,10 +865,10 @@ Route::prefix('boards/{slug}/posts')->middleware(['optional.sanctum', 'throttle:
 */
 // optional.sanctum: Bearer 토큰이 있으면 인증, 없으면 guest로 통과
 Route::prefix('boards/{slug}/posts/{postId}/comments')->middleware(['optional.sanctum', 'throttle:600,1'])->name('boards.posts.comments.')->group(function () {
-    // 댓글 목록 조회
+    // 댓글 목록 조회 — 글 읽기 권한과 댓글 조회 권한을 함께 요구한다(AND, 결함 ①). 글을 열 수 없는 사람이 댓글만 받지 못하게 한다
     Route::get('/', [UserCommentController::class, 'index'])
         ->whereNumber('postId')
-        ->middleware('permission:user,sirsoft-board.{slug}.comments.read')
+        ->middleware('permission:user,sirsoft-board.{slug}.posts.read|sirsoft-board.{slug}.comments.read')
         ->name('index');
 
     // 댓글 생성
@@ -905,7 +1041,7 @@ Route::prefix('boards/{slug}/attachments')->middleware(['optional.sanctum', 'thr
 });
 
 // 본문 미디어 업로드 — 편집기 본문 이미지·동영상·오디오. 「파일 첨부 사용」과 무관하게 업로드 권한 + 본문 미디어 정책으로 판정
-Route::prefix('boards/{slug}/content-media')->middleware(['optional.sanctum', 'throttle:60,1'])->name('boards.content-media.')->group(function () {
+Route::prefix('boards/{slug}/content-media')->middleware(['optional.sanctum', 'throttle:60,1,sirsoft-board.content-media'])->name('boards.content-media.')->group(function () {
     // 글 번호와 비회원 글 비밀번호를 함께 받을 수 있다 — 비밀번호가 실린 요청만 확인 요청과 같은 제한기로 센다
     Route::post('/', [UserContentMediaController::class, 'upload'])
         ->middleware(['permission:user,sirsoft-board.{slug}.attachments.upload', 'throttle:sirsoft-board.secret-password-verify'])

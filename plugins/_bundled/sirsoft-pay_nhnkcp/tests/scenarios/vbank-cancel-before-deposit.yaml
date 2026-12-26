@@ -11,6 +11,7 @@ axes:
 
 effects:
   - kcp_closes_unpaid_vbank_with_full_cancel
+  - kcp_closes_unpaid_escrow_vbank_with_ste5   # 에스크로 미입금 계좌는 STSC 대신 발급계좌해지(STE5)
   - kcp_deposit_on_cancelled_order_is_recorded
 
 test_files:

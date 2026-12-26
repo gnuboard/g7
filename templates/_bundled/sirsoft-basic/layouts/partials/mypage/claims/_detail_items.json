@@ -87,7 +87,7 @@
                                                 "thumbPreset": "sm",
                                                 "loading": "lazy",
                                                 "decoding": "async",
-                                                "alt": "{{item.product_name ?? ''}}",
+                                                "alt": "{{raw:item.product_name ?? ''}}",
                                                 "className": "w-full h-full object-cover"
                                             }
                                         },
@@ -132,7 +132,7 @@
                                                     "props": {
                                                         "className": "text-sm font-medium text-gray-900 dark:text-white min-w-0 break-words"
                                                     },
-                                                    "text": "{{item.product_name ?? ''}}"
+                                                    "text": "{{raw:item.product_name ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "상품 단위 상태 배지 — 헤더 상태와 다를 때만 세운다. 항상 세우면 같은 값이 두 번 보여 어느 쪽이 이 상품의 상태인지 흐려진다.",
@@ -163,7 +163,7 @@
                                             "props": {
                                                 "className": "text-xs text-muted mt-0.5 break-words"
                                             },
-                                            "text": "{{item.product_option_name ?? ''}}"
+                                            "text": "{{raw:item.product_option_name ?? ''}}"
                                         },
                                         {
                                             "type": "basic",
@@ -240,7 +240,7 @@
                                                         "rel": "noopener noreferrer",
                                                         "className": "text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all"
                                                     },
-                                                    "text": "{{item.collection_carrier_name ?? ''}} {{item.collection_tracking_number ?? ''}}"
+                                                    "text": "{{raw:item.collection_carrier_name ?? ''}} {{item.collection_tracking_number ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -249,7 +249,7 @@
                                                     "props": {
                                                         "className": "text-xs text-gray-900 dark:text-white break-all"
                                                     },
-                                                    "text": "{{item.collection_carrier_name ?? ''}} {{item.collection_tracking_number ?? ''}}"
+                                                    "text": "{{raw:item.collection_carrier_name ?? ''}} {{item.collection_tracking_number ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -279,7 +279,7 @@
                                                         "rel": "noopener noreferrer",
                                                         "className": "text-xs text-indigo-600 dark:text-indigo-400 hover:underline break-all"
                                                     },
-                                                    "text": "{{item.redelivery_carrier_name ?? ''}} {{item.redelivery_tracking_number ?? ''}}"
+                                                    "text": "{{raw:item.redelivery_carrier_name ?? ''}} {{item.redelivery_tracking_number ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -288,7 +288,7 @@
                                                     "props": {
                                                         "className": "text-xs text-gray-900 dark:text-white break-all"
                                                     },
-                                                    "text": "{{item.redelivery_carrier_name ?? ''}} {{item.redelivery_tracking_number ?? ''}}"
+                                                    "text": "{{raw:item.redelivery_carrier_name ?? ''}} {{item.redelivery_tracking_number ?? ''}}"
                                                 }
                                             ]
                                         },
@@ -376,7 +376,7 @@
                                     "props": {
                                         "className": "text-xs text-gray-600 dark:text-gray-400 mt-0.5 break-words"
                                     },
-                                    "text": "+ {{(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
+                                    "text": "+ {{raw:(item.new_additional_options ?? []).map(o => o.custom_text ? (o.name + ' (' + o.custom_text + ')') : o.name).join(', ')}}"
                                 },
                                 {
                                     "type": "basic",

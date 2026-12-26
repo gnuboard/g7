@@ -2,7 +2,8 @@
      정책 탭과 같은 편집 칸(_local.policyForm.policy)이고 같은 저장(savePolicy)을 쓴다. -->
 <partial name="partials/plugin_settings/_retention_tab" description="보존 탭">
   <div data-ref="retention_tab" data-if="{{_computed.activeTab === 'retention'}}" data-key="policyForm" class="sso:mt-6 sso:space-y-6">
-    <div data-ref="retention_section" class="sso-admin-card sso:space-y-6">
+    <!-- 저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+    <div data-ref="retention_section" inert="{{_local.isSavingPolicy === true}}" class="sso-admin-card sso:space-y-6">
       <h2 class="sso:text-lg sso:font-semibold sso:text-gray-900 sso:dark:text-white">$t:sirsoft-sso.admin.settings.retention.title</h2>
       <div data-each="field in ['attempts_retention_days', 'scim_retention_days', 'session_retention_days']" data-key="{{field}}" data-ref="retention_field_{{field}}" class="sso:grid sso:grid-cols-1 sso:gap-4 sso:items-start">
         <responsive on="1024-" class="sso:grid sso:grid-cols-3 sso:gap-4 sso:items-start"/>
@@ -21,7 +22,7 @@
         </div>
       </div>
     </div>
-    <div data-ref="alerts_section" class="sso-admin-card sso:space-y-6">
+    <div data-ref="alerts_section" inert="{{_local.isSavingPolicy === true}}" class="sso-admin-card sso:space-y-6">
       <h2 class="sso:text-lg sso:font-semibold sso:text-gray-900 sso:dark:text-white">$t:sirsoft-sso.admin.settings.retention.alerts</h2>
       <div class="sso:grid sso:grid-cols-1 sso:gap-4 sso:items-start">
         <responsive on="1024-" class="sso:grid sso:grid-cols-3 sso:gap-4 sso:items-start"/>
@@ -79,7 +80,7 @@
       </div>
     </div>
     <div class="sso:flex sso:flex-wrap sso:gap-2">
-      <button data-ref="retention_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || _local.isSavingPolicy}}">
+      <button data-ref="retention_save_button" type="button" class="sso-btn sso-btn-primary sso:text-sm" disabled="{{!_computed.canUpdate || !_computed.policyChanged || _local.isSavingPolicy}}">
         <on type="click">
           <action-ref name="savePolicy"/>
         </on>

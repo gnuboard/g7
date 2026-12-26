@@ -846,20 +846,36 @@ class AuthService
      */
     private function resolveTwoFactorProviderId(User $user): ?string
     {
-        if (! (bool) g7_core_settings('security.two_factor_auth', false)) {
+        if (! $this->twoFactorAppliesTo($user)) {
             return null;
+        }
+
+        // 코드를 받을 수단이 없으면 요구할 수 없다 — 요구하면 그 계정은 영구히 잠긴다.
+        return $this->resolveTwoFactorProvider($user);
+    }
+
+    /**
+     * 사이트 보안 설정상 이 사용자의 로그인에 2단계 인증을 거는지 판정합니다.
+     *
+     * 로그인 판정(`resolveTwoFactorProviderId()`)의 앞 단계와 같은 함수다 — 사이트 설정 「2단계 인증」 이 꺼져
+     * 있거나 적용 범위 밖(범위 「관리자」 인데 일반 회원)이면 false. 인증 앱 등록 카드가 「로그인할 때 코드를
+     * 확인합니다」 를 말할 수 있는지 이 값으로 고른다(Q14) — 화면이 설정을 따로 읽으면 판정이 두 벌이 된다.
+     * 수단 등록 여부는 보지 않는다(그것은 등록 카드 자신이 안다).
+     *
+     * @param  User  $user  판정할 사용자
+     * @return bool 사이트 설정이 이 사용자에게 2단계 인증을 거는지
+     */
+    public function twoFactorAppliesTo(User $user): bool
+    {
+        if (! (bool) g7_core_settings('security.two_factor_auth', false)) {
+            return false;
         }
 
         // 적용 범위. 레거시 저장값(`two_factor_auth=true` 단독)의 의미는 "전체"였으므로
         // 기본값 'all' 이 그 의미를 그대로 보존한다 — 설정 마이그레이션 불필요.
         $scope = (string) g7_core_settings('security.two_factor_scope', 'all');
 
-        if ($scope === 'admin' && ! $user->isAdmin()) {
-            return null;
-        }
-
-        // 코드를 받을 수단이 없으면 요구할 수 없다 — 요구하면 그 계정은 영구히 잠긴다.
-        return $this->resolveTwoFactorProvider($user);
+        return ! ($scope === 'admin' && ! $user->isAdmin());
     }
 
     /**
@@ -1553,8 +1569,9 @@ class AuthService
             'status' => $status,
         ];
         $userData = array_merge($fields['columns'], ['country' => $this->detectCountryFromAcceptLanguage()], $fixedData);
-        // 언어를 받지 않았으면 종전 기본값을 쓴다(컬럼이 NOT NULL).
-        $userData['language'] = $userData['language'] ?? 'ko';
+        // 언어를 받지 않았으면 지금 보는 언어를 쓴다(컬럼이 NOT NULL). 가입 화면은 이 값을 골라 보이기만 하고
+        // 회원이 바꾸기 전에는 보내지 않는다(FieldFormSchema::defaultValue()) — 다른 값을 넣으면 화면과 어긋난다.
+        $userData['language'] = $userData['language'] ?? app()->getLocale();
 
         // 표시 이름 종류 — 고를 권한이 있고 운영자가 허용한 종류일 때만 저장한다. 요청 규칙을 거친 가입은 이미 통과했고,
         // 요청을 거치지 않는 경로가 실어 보낸 값도 같은 판정으로 거른다(맞지 않으면 버리고 회원 기본 종류로 보인다).

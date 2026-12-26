@@ -54,10 +54,11 @@ class SeoMetaResolver
             'tiers' => [
                 fn () => $this->getResourceMetaField($context, 'meta_title'),
                 fn () => $this->getPageSeoMetaField($context, 'title'),
-                fn () => $this->resolveLayoutSeoValue($seoConfig, 'title', $context),
-                fn () => $this->resolveTemplateTitle($seoConfig, $context, $moduleIdentifier, $pluginIdentifier),
-                fn () => $this->resolveLayoutMetaTitle($seoConfig, $context),
-                fn () => ($routeTitle !== null && $routeTitle !== '' && $routeTitle !== []) ? $this->safeEval($routeTitle, $context) : '',
+                // 식 계산 오류 진단의 자리 이름표는 'title' (7.2.3)
+                fn () => ExpressionDiagnostics::instance()->withSource('title', fn () => $this->resolveLayoutSeoValue($seoConfig, 'title', $context)),
+                fn () => ExpressionDiagnostics::instance()->withSource('title', fn () => $this->resolveTemplateTitle($seoConfig, $context, $moduleIdentifier, $pluginIdentifier)),
+                fn () => ExpressionDiagnostics::instance()->withSource('title', fn () => $this->resolveLayoutMetaTitle($seoConfig, $context)),
+                fn () => ($routeTitle !== null && $routeTitle !== '' && $routeTitle !== []) ? $this->evalAt('title', $routeTitle, $context) : '',
             ],
             'site_name' => $siteName,
             'suffix' => $localizedSuffix,
@@ -65,11 +66,11 @@ class SeoMetaResolver
         ]);
         $title = $picked['title'];
 
-        $description = $this->resolveDescription($seoConfig, $context, $moduleIdentifier, $pluginIdentifier, $routeParams);
-        $keywords = $this->resolveKeywords($context, $moduleIdentifier);
+        $description = ExpressionDiagnostics::instance()->withSource('description', fn () => $this->resolveDescription($seoConfig, $context, $moduleIdentifier, $pluginIdentifier, $routeParams));
+        $keywords = ExpressionDiagnostics::instance()->withSource('keywords', fn () => $this->resolveKeywords($context, $moduleIdentifier));
 
         if ($description === '') {
-            $description = $this->resolveLayoutMetaDescription($seoConfig, $context);
+            $description = ExpressionDiagnostics::instance()->withSource('description', fn () => $this->resolveLayoutMetaDescription($seoConfig, $context));
         }
         if ($description === '') {
             $description = $coreDescription;
@@ -369,7 +370,13 @@ class SeoMetaResolver
     {
         $resolved = [];
         foreach ($varsDecl as $name => $expr) {
-            $resolved[$name] = $this->resolveVarExpression((string) $expr, $context, $moduleIdentifier, $pluginIdentifier);
+            // 글자가 아닌 선언(배열 등)은 식이 아니다 — 종전 (string) 캐스팅은 배열에서 예외를 냈다(7.2.3)
+            if (! is_string($expr)) {
+                $resolved[$name] = $this->resolveLocalizedValue($expr);
+
+                continue;
+            }
+            $resolved[$name] = ExpressionDiagnostics::instance()->withSource('vars.'.$name, fn () => $this->resolveVarExpression($expr, $context, $moduleIdentifier, $pluginIdentifier));
         }
 
         return $resolved;
@@ -531,9 +538,9 @@ class SeoMetaResolver
     {
         $og = $seoConfig['og'] ?? [];
 
-        $title = $this->stripHtml($this->safeEval($og['title'] ?? '', $context)) ?: $fallbackTitle;
-        $description = $this->stripHtml($this->safeEval($og['description'] ?? '', $context)) ?: $fallbackDescription;
-        $image = $this->absoluteUrl($this->safeEval($og['image'] ?? '', $context));
+        $title = $this->stripHtml($this->evalAt('og.title', $og['title'] ?? '', $context)) ?: $fallbackTitle;
+        $description = $this->stripHtml($this->evalAt('og.description', $og['description'] ?? '', $context)) ?: $fallbackDescription;
+        $image = $this->absoluteUrl($this->evalAt('og.image', $og['image'] ?? '', $context));
 
         // 사이트 기본 OG 이미지 폴백 (공개 이슈 #22) — 도메인 콘텐츠 폴백(본문 캐시)은
         // 각 모듈 레이아웃/훅 바인딩이 공급하므로 코어는 사이트 기본값 한 단만 담당한다.
@@ -548,32 +555,32 @@ class SeoMetaResolver
         }
 
         $secureUrl = isset($og['image_secure_url'])
-            ? $this->absoluteUrl($this->safeEval($og['image_secure_url'], $context))
+            ? $this->absoluteUrl($this->evalAt('og.image_secure_url', $og['image_secure_url'], $context))
             : ($image !== '' && str_starts_with($image, 'https://') ? $image : '');
 
         // site_name fallback: 코어 설정이 다국어 array 일 수 있으므로 resolveLocalizedValue 통과
-        $explicitSiteName = $this->stripHtml($this->safeEval($og['site_name'] ?? '', $context));
+        $explicitSiteName = $this->stripHtml($this->evalAt('og.site_name', $og['site_name'] ?? '', $context));
         $siteNameFallback = g7_core_settings('seo.og_default_site_name');
         if ($siteNameFallback === null || $siteNameFallback === '') {
             $siteNameFallback = g7_core_settings('general.site_name', '');
         }
 
         return [
-            'type' => $this->safeEval($og['type'] ?? 'website', $context),
+            'type' => $this->evalAt('og.type', $og['type'] ?? 'website', $context),
             'title' => $title,
             'description' => $description,
             'image' => $image,
             'image_secure_url' => $secureUrl,
             'image_width' => $this->resolveIntOrSetting($og['image_width'] ?? null, 'seo.og_image_default_width', $context),
             'image_height' => $this->resolveIntOrSetting($og['image_height'] ?? null, 'seo.og_image_default_height', $context),
-            'image_type' => $this->safeEval($og['image_type'] ?? '', $context),
+            'image_type' => $this->evalAt('og.image_type', $og['image_type'] ?? '', $context),
             // 레이아웃이 이미지 크기를 직접 선언했으면 그 이미지는 이미 그 크기다 — 렌더가 og 썸네일로 바꾸지 않는다.
             'image_size_declared' => isset($og['image_width']) || isset($og['image_height']),
-            'image_alt' => $this->stripHtml($this->safeEval($og['image_alt'] ?? $og['title'] ?? '', $context)),
+            'image_alt' => $this->stripHtml($this->evalAt('og.image_alt', $og['image_alt'] ?? $og['title'] ?? '', $context)),
             'site_name' => $explicitSiteName !== '' ? $explicitSiteName : $this->resolveLocalizedValue($siteNameFallback),
             // og:locale 은 `언어_지역`(ko_KR) 형식이다 — 레이아웃 선언값(편집기 「언어」 칸)이 있으면 그대로, 없으면 현재 언어를
             // 지역 붙은 형식으로 바꾼다(공개 #172). `core.seo.filter_og_data` 로 바꾼 값이 봇 HTML og:locale 에 나간다.
-            'locale' => $this->safeEval($og['locale'] ?? '', $context) ?: LocaleTag::ogLocale(app()->getLocale()),
+            'locale' => $this->evalAt('og.locale', $og['locale'] ?? '', $context) ?: LocaleTag::ogLocale(app()->getLocale()),
             // og:locale:alternate — 현재 언어를 뺀 지원 언어들(같은 형식). 필터로 바꾸거나 비울 수 있다.
             'locale_alternate' => LocaleTag::ogLocaleAlternates(
                 LocaleTag::ogLocale(app()->getLocale()),
@@ -603,21 +610,21 @@ class SeoMetaResolver
         $siteFallback = g7_core_settings('seo.twitter_default_site', '');
 
         return [
-            'card' => isset($tw['card']) ? $this->safeEval((string) $tw['card'], $context) : $this->resolveLocalizedValue($cardFallback),
-            'site' => isset($tw['site']) ? $this->safeEval((string) $tw['site'], $context) : $this->resolveLocalizedValue($siteFallback),
-            'creator' => $this->safeEval($tw['creator'] ?? '', $context),
+            'card' => isset($tw['card']) ? $this->evalAt('twitter.card', $tw['card'], $context) : $this->resolveLocalizedValue($cardFallback),
+            'site' => isset($tw['site']) ? $this->evalAt('twitter.site', $tw['site'], $context) : $this->resolveLocalizedValue($siteFallback),
+            'creator' => $this->evalAt('twitter.creator', $tw['creator'] ?? '', $context),
             'title' => isset($tw['title'])
-                ? $this->stripHtml($this->safeEval($tw['title'], $context))
-                : (string) ($ogData['title'] ?? ''),
+                ? $this->stripHtml($this->evalAt('twitter.title', $tw['title'], $context))
+                : $this->resolveLocalizedValue($ogData['title'] ?? ''),
             'description' => isset($tw['description'])
-                ? $this->stripHtml($this->safeEval($tw['description'], $context))
-                : (string) ($ogData['description'] ?? ''),
+                ? $this->stripHtml($this->evalAt('twitter.description', $tw['description'], $context))
+                : $this->resolveLocalizedValue($ogData['description'] ?? ''),
             'image' => isset($tw['image'])
-                ? $this->absoluteUrl($this->safeEval($tw['image'], $context))
-                : (string) ($ogData['image'] ?? ''),
+                ? $this->absoluteUrl($this->evalAt('twitter.image', $tw['image'], $context))
+                : $this->resolveLocalizedValue($ogData['image'] ?? ''),
             'image_alt' => isset($tw['image_alt'])
-                ? $this->stripHtml($this->safeEval($tw['image_alt'], $context))
-                : (string) ($ogData['image_alt'] ?? ''),
+                ? $this->stripHtml($this->evalAt('twitter.image_alt', $tw['image_alt'], $context))
+                : $this->resolveLocalizedValue($ogData['image_alt'] ?? ''),
             'image_size_declared' => ! isset($tw['image']) && (bool) ($ogData['image_size_declared'] ?? false),
             'extra' => is_array($tw['extra'] ?? null) ? $tw['extra'] : [],
         ];
@@ -639,7 +646,7 @@ class SeoMetaResolver
             return null;
         }
 
-        return $this->resolveStructuredDataRecursive($structuredData, $context);
+        return $this->resolveStructuredDataRecursive($structuredData, $context, 'structured_data');
     }
 
     /**
@@ -651,31 +658,31 @@ class SeoMetaResolver
     public function renderOgHtml(array $og): string
     {
         $tags = '';
-        $type = (string) ($og['type'] ?? '');
+        $type = $this->resolveLocalizedValue($og['type'] ?? '');
         if ($type === '') {
             return '';
         }
 
         $tags .= '<meta property="og:type" content="'.e($type).'">'."\n";
 
-        $title = (string) ($og['title'] ?? '');
+        $title = $this->resolveLocalizedValue($og['title'] ?? '');
         if ($title !== '') {
             $tags .= '    <meta property="og:title" content="'.e($title).'">'."\n";
         }
-        $description = (string) ($og['description'] ?? '');
+        $description = $this->resolveLocalizedValue($og['description'] ?? '');
         if ($description !== '') {
             $tags .= '    <meta property="og:description" content="'.e($description).'">'."\n";
         }
 
-        $image = $this->ogThumbnail((string) ($og['image'] ?? ''), $og);
+        $image = $this->ogThumbnail($this->resolveLocalizedValue($og['image'] ?? ''), $og);
         if ($image !== '') {
             $tags .= '    <meta property="og:image" content="'.e($image).'">'."\n";
 
-            $secure = $this->ogThumbnail((string) ($og['image_secure_url'] ?? ''), $og);
+            $secure = $this->ogThumbnail($this->resolveLocalizedValue($og['image_secure_url'] ?? ''), $og);
             if ($secure !== '' && str_starts_with($secure, 'https://')) {
                 $tags .= '    <meta property="og:image:secure_url" content="'.e($secure).'">'."\n";
             }
-            $imageType = (string) ($og['image_type'] ?? '');
+            $imageType = $this->resolveLocalizedValue($og['image_type'] ?? '');
             if ($imageType !== '') {
                 $tags .= '    <meta property="og:image:type" content="'.e($imageType).'">'."\n";
             }
@@ -687,13 +694,13 @@ class SeoMetaResolver
             if (is_numeric($height) && (int) $height > 0) {
                 $tags .= '    <meta property="og:image:height" content="'.(int) $height.'">'."\n";
             }
-            $imageAlt = (string) ($og['image_alt'] ?? '');
+            $imageAlt = $this->resolveLocalizedValue($og['image_alt'] ?? '');
             if ($imageAlt !== '') {
                 $tags .= '    <meta property="og:image:alt" content="'.e($imageAlt).'">'."\n";
             }
         }
 
-        $siteName = (string) ($og['site_name'] ?? '');
+        $siteName = $this->resolveLocalizedValue($og['site_name'] ?? '');
         if ($siteName !== '') {
             $tags .= '    <meta property="og:site_name" content="'.e($siteName).'">'."\n";
         }
@@ -702,8 +709,8 @@ class SeoMetaResolver
             if (! is_array($entry)) {
                 continue;
             }
-            $prop = (string) ($entry['property'] ?? '');
-            $content = (string) ($entry['content'] ?? '');
+            $prop = $this->resolveLocalizedValue($entry['property'] ?? '');
+            $content = $this->resolveLocalizedValue($entry['content'] ?? '');
             if ($prop !== '' && $content !== '') {
                 $tags .= '    <meta property="'.e($prop).'" content="'.e($content).'">'."\n";
             }
@@ -742,7 +749,7 @@ class SeoMetaResolver
      */
     public function renderTwitterHtml(array $tw): string
     {
-        $card = (string) ($tw['card'] ?? '');
+        $card = $this->resolveLocalizedValue($tw['card'] ?? '');
         if ($card === '') {
             return '';
         }
@@ -750,7 +757,7 @@ class SeoMetaResolver
         $tags = '<meta name="twitter:card" content="'.e($card).'">'."\n";
 
         foreach (['site', 'creator', 'title', 'description', 'image'] as $key) {
-            $val = (string) ($tw[$key] ?? '');
+            $val = $this->resolveLocalizedValue($tw[$key] ?? '');
             if ($key === 'image') {
                 $val = $this->ogThumbnail($val, $tw);
             }
@@ -758,7 +765,7 @@ class SeoMetaResolver
                 $tags .= '    <meta name="twitter:'.$key.'" content="'.e($val).'">'."\n";
             }
         }
-        $imageAlt = (string) ($tw['image_alt'] ?? '');
+        $imageAlt = $this->resolveLocalizedValue($tw['image_alt'] ?? '');
         if ($imageAlt !== '') {
             $tags .= '    <meta name="twitter:image:alt" content="'.e($imageAlt).'">'."\n";
         }
@@ -766,8 +773,8 @@ class SeoMetaResolver
             if (! is_array($entry)) {
                 continue;
             }
-            $name = (string) ($entry['name'] ?? '');
-            $content = (string) ($entry['content'] ?? '');
+            $name = $this->resolveLocalizedValue($entry['name'] ?? '');
+            $content = $this->resolveLocalizedValue($entry['content'] ?? '');
             if ($name !== '' && $content !== '') {
                 $tags .= '    <meta name="'.e($name).'" content="'.e($content).'">'."\n";
             }
@@ -822,6 +829,21 @@ class SeoMetaResolver
         }
 
         return $this->resolveLocalizedValue($expr);
+    }
+
+    /**
+     * 자리 이름표를 걸고 `safeEval()` 합니다 — 식 계산 오류 진단(편집기 봇 미리보기 경고)에 그 이름표가 나간다.
+     *
+     * @param  string  $source  자리 이름표 (예: `og.title`, `twitter.card`)
+     * @param  mixed  $expr  평가할 표현식 또는 값
+     * @param  array  $context  평가 컨텍스트
+     * @return string 평가 결과 문자열
+     *
+     * @since 7.2.3
+     */
+    private function evalAt(string $source, mixed $expr, array $context): string
+    {
+        return ExpressionDiagnostics::instance()->withSource($source, fn () => $this->safeEval($expr, $context));
     }
 
     /**
@@ -886,15 +908,16 @@ class SeoMetaResolver
      *
      * @param  array  $data  구조화 데이터
      * @param  array  $context  데이터 컨텍스트
+     * @param  string  $path  진단 이름표에 쓰는 이 객체의 위치(예: `structured_data.author`) — 7.2.3
      * @return array 평가된 데이터
      */
-    private function resolveStructuredDataRecursive(array $data, array $context): array
+    private function resolveStructuredDataRecursive(array $data, array $context, string $path = 'structured_data'): array
     {
         $result = [];
 
         foreach ($data as $key => $value) {
             if (is_array($value)) {
-                $resolved = $this->resolveStructuredDataRecursive($value, $context);
+                $resolved = $this->resolveStructuredDataRecursive($value, $context, $path.'.'.$key);
                 // @type이 있는 하위 객체에서 필수 값이 모두 빈 문자열이면 제거
                 // 예: aggregateRating의 ratingValue/reviewCount가 모두 빈 경우
                 if ($this->isEmptyStructuredDataObject($resolved)) {
@@ -902,7 +925,7 @@ class SeoMetaResolver
                 }
                 $result[$key] = $resolved;
             } elseif (is_string($value)) {
-                $evaluated = $this->evaluator->evaluate($value, $context);
+                $evaluated = ExpressionDiagnostics::instance()->withSource($path.'.'.$key, fn () => $this->evaluator->evaluate($value, $context));
                 // 구조화 데이터의 description 필드는 HTML 태그 제거
                 $result[$key] = ($key === 'description') ? $this->stripHtml($evaluated) : $evaluated;
             } else {

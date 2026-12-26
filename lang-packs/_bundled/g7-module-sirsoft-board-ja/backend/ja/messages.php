@@ -1,8 +1,6 @@
 <?php
 
 return [
-
-    // 掲示板の投稿テンプレート
     'post_templates' => [
         'list_success' => 'テンプレート一覧を取得しました。',
         'create_success' => 'テンプレートを追加しました。',
@@ -10,8 +8,24 @@ return [
         'delete_success' => 'テンプレートを削除しました。',
         'not_found' => 'テンプレートが見つかりません。',
     ],
-
     'boards' => [
+        // 글 포함 복사(1.3.3)
+        'copy_with_posts_denied' => 'コピー元掲示板の全体閲覧権限がないため、投稿データをコピーできません',
+        'copy_summary_retrieved' => 'コピー元掲示板の規模を取得しました。',
+        'copy_jobs_retrieved' => '掲示板コピー作業を取得しました。',
+        'copy_job_dismissed' => 'コピー失敗のお知らせを閉じました。',
+        'copy_job_not_found' => 'コピー作業が見つかりません。',
+        'copy_in_progress' => '投稿データをコピー中の掲示板です。コピーが終わるまで編集できません。',
+        'copy_in_progress_delete' => '投稿データをコピー中の掲示板です。コピーが終わるまで削除できません。',
+        'copy_in_progress_copy' => '投稿データをコピー中の掲示板です。コピーが終わってからコピー元に選べます。',
+        'copy_failed' => '「:name」のコピーに失敗しました: :reason コピー先の掲示板とファイルは削除しました。',
+        'copy_failed_left_behind' => '「:name」のコピーに失敗しました: :reason コピー先の掲示板を削除できませんでした。一覧から直接削除してください。',
+        'copy_failed_reasons' => [
+            'source_deleted' => 'コピー元の掲示板が削除されました。',
+            'stalled' => 'コピーが30分以上止まったため中断しました。キューワーカーが起動しているか確認してください。',
+            'copy_error' => 'コピー中にエラーが発生しました(ファイルをコピーできませんでした)。',
+            'queue_error' => 'コピー作業を開始できませんでした。キューの設定を確認してください。',
+        ],
         'reorder_success' => '掲示板の並び順を保存しました。',
         'reorder_failed' => '掲示板の並び順を保存できませんでした。',
         'not_found' => '掲示板が見つかりません。',
@@ -90,7 +104,6 @@ return [
         'guest_upload_not_allowed' => 'この掲示板は非会員によるファイルアップロードが許可されていません。',
         'secret_post_not_allowed' => 'この掲示板では秘密投稿を使用できません。',
         'modify_permission_denied' => '投稿の編集権限がありません。',
-        // コメント数ロック — 添付・本文画像の追加も編集しきい値を使うため同じ文面を使う
         'comment_lock_modify_denied' => 'コメントが :count件ついているため、これ以上編集できません。(:threshold件からロックされます)',
         'comment_lock_delete_denied' => 'コメントが :count件ついているため、削除できません。(:threshold件からロックされます)',
         'delete_permission_denied' => '投稿の削除権限がありません。',
@@ -141,8 +154,6 @@ return [
         'upload_failed' => '本文メディアをアップロードできませんでした。',
         'target_success' => '本文メディアのアップロード条件を取得しました。',
     ],
-
-    // 投稿リンクのクリック集計
     'links' => [
         'click_recorded' => 'リンクのクリックを記録しました。',
         'not_found' => 'リンクが見つかりません。',
@@ -172,7 +183,8 @@ return [
         'denied' => 'アクセス権限がありません。',
         'insufficient_permission' => '権限が不足しています。',
         'login_required' => 'ログインが必要な機能です。',
-        'posts_read_denied' => '投稿閲覧権限がありません。',
+        'posts_read_denied' => '投稿を読む権限がありません',
+        'posts_list_denied' => '投稿一覧を見る権限がありません。',
         'posts_write_denied' => '投稿作成権限がありません。',
         'posts_update_denied' => '投稿編集権限がありません。',
         'posts_delete_denied' => '投稿削除権限がありません。',
@@ -286,11 +298,9 @@ return [
         'delete_success' => '選択した投稿とコメントを削除しました。',
         'delete_failed' => '選択した投稿とコメントの削除に失敗しました。',
     ],
-
     'feed' => [
         'combined_description' => 'このサイトの掲示板の新しい投稿をまとめたフィードです。',
     ],
-
     'user_activities' => [
         'fetch_success' => 'マイアクティビティ投稿を閲覧しました。',
         'fetch_failed' => 'マイアクティビティ投稿の閲覧に失敗しました。',
@@ -358,6 +368,7 @@ return [
         'not_found' => 'スクラップが見つかりません。',
         'scrap_disabled' => 'この掲示板はスクラップ機能が無効化されています。',
         'post_not_found' => '投稿が見つかりません。',
+        'content_locked' => '本文を閲覧できない投稿はスクラップできません。',
         'bulk_removed' => ':count個のスクラップを解除しました。',
         'admin' => [
             'retrieved' => 'スクラップ一覧を閲覧しました。',
@@ -381,6 +392,38 @@ return [
             'not_found' => 'この掲示板に見つからない投稿',
             'unknown_action' => '不明な処理',
             'error' => '処理中にエラーが発生しました',
+        ],
+    ],
+    'posts_relocate' => [
+        'targets_success' => '対象掲示板の一覧を取得しました。',
+        'preflight_success' => '移動・コピーの結果を事前に確認しました。',
+        'move_success' => ':count件の投稿を移動しました。(スキップ :skipped件)',
+        'copy_success' => ':count件の投稿をコピーしました。(スキップ :skipped件)',
+        'skip_reasons' => [
+            'not_found' => 'この掲示板に見つからない投稿',
+            'reply_only' => '返信だけを移動・コピーすることはできません(元の投稿も一緒に選択してください)',
+            'secret_not_allowed' => '対象掲示板は非公開投稿を使用していません',
+            'deleted' => '削除された投稿はコピーできません',
+            'blocked' => '他の機能と連携している投稿',
+            'error' => '処理中のエラー',
+        ],
+        'warnings' => [
+            'attachment_count_exceeded' => '添付ファイル数の制限(:max件)を超える投稿 — そのまま処理されます',
+            'attachment_size_exceeded' => '添付サイズの制限(:maxMB)を超えるファイルがある投稿 — そのまま処理されます',
+            'attachment_extension_not_allowed' => '対象掲示板が受け付けない形式の添付がある投稿 — そのまま処理されます',
+            'file_upload_disabled' => '対象掲示板は添付ファイルを使用していません — 既存の添付はそのまま残ります',
+            'comments_disabled' => '対象掲示板はコメントを使用していません — コメントは画面に表示されません',
+            'replies_disabled' => '対象掲示板は返信投稿を使用していません — 既存の返信はそのまま残ります',
+            'reply_depth_exceeded' => '対象掲示板の返信階層の制限を超える返信 — そのまま処理されます',
+            'links_disabled' => '対象掲示板はリンクを使用していません — リンクは画面に表示されません',
+            'title_length' => 'タイトルの長さが対象掲示板の制限に合わない投稿 — そのまま処理されます',
+            'content_length' => '本文の長さが対象掲示板の制限に合わない投稿 — そのまま処理されます',
+            'secret_forced' => '対象掲示板はすべての投稿が非公開です — 非公開投稿に変わります',
+            'category_missing' => '対象掲示板にないカテゴリを使用している投稿',
+            'fields_unavailable' => '対象掲示板に同じ追加項目がない投稿 — その項目の値は画面に表示されません',
+            'reactions_disabled' => '対象掲示板はリアクションを使用していません — リアクションは画面に表示されません',
+            'scraps_disabled' => '対象掲示板はスクラップを使用していません — 既存のスクラップはそのまま残ります',
+            'reports_disabled' => '対象掲示板は通報を使用していません — 通報履歴はそのまま残ります',
         ],
     ],
     'reaction' => [
@@ -449,8 +492,14 @@ return [
         'parent_comment_author' => '元コメントの投稿者',
         'original_post_author' => '元投稿の投稿者',
         'board_managers' => '掲示板管理者',
+        'board_group_managers' => 'グループ管理者',
     ],
-    // 通知テンプレート編集ウィンドウ「使用可能な変数」の説明 — common は変数キーごとの既定、by_type はその通知でのみ意味が異なる変数。キーがない場合は宣言文字列をそのまま使う。
+    // 알림 본문 가림(1.3.3 S19) — 받는 사람이 글·댓글을 읽을 수 없을 때 댓글 내용 자리에 싣는다
+    'notification_content_hidden' => '(投稿を読む権限がないため、コメント内容は表示されません)',
+
+    // 받는 사람이 목록을 볼 수 없을 때 글 제목 자리(1.3.3 S19)
+    'notification_title_hidden' => '投稿',
+
     'notification_variables' => [
         'common' => [
             'name' => '受信者名',
@@ -481,7 +530,6 @@ return [
             ],
         ],
     ],
-    // コンソールコマンド出力
     'console' => [
         'recount' => [
             'headers' => [
@@ -523,8 +571,10 @@ return [
             'purge_done' => '保持期間(:days日)を過ぎた削除済み添付ファイル:scanned件のうち:deleted件を完全に削除しました。(失敗:failed件)',
         ],
     ],
-    // 掲示板モジュールシーダーのコンソール出力
     'seeders' => [
+        'board_permission_name' => [
+            'synced' => '掲示板の権限名を:count件同期しました。',
+        ],
         'issue162_measure' => [
             'guard' => 'ブラウザ実測シーダーは CLI と G7_PLAYWRIGHT_BYPASS=1 でのみ実行します。',
             'member' => '  会員 :email / :password',
@@ -678,8 +728,20 @@ return [
             ],
         ],
     ],
-    // 最近の検索語の範囲名 (module.json search_scopes.posts.label)
     'search_history' => [
         'scope_posts' => '投稿検索',
+    ],
+    'board_group' => [
+        'fetch_success' => '掲示板グループを取得しました。',
+        'created' => '掲示板グループを作成しました。',
+        'updated' => '掲示板グループを編集しました。',
+        'deleted' => '掲示板グループを削除しました。掲示板と投稿はそのまま残ります。',
+        'reordered' => '掲示板グループの並び順を保存しました。',
+        'access_saved' => 'アクセスリストを保存しました。',
+        'admins_saved' => 'グループ管理者を保存しました。',
+        'escalation_denied' => '自分が持つ権限より広い権限は付与できません。グループ管理者の指定・グループへの追加は、その掲示板の権限をすべて持つ管理者のみが行えます。',
+        'boards_escalation_denied' => '「:board」掲示板の権限をすべて持っていないため、このグループに追加できません。掲示板をグループに入れるとその権限がすべてグループ管理者に委任されるため、権限をすべて持つ管理者のみ追加できます。何も保存されていません。',
+        'board_copy_in_progress' => '「:board」掲示板は投稿データをコピー中です。コピーが終わってからグループを変更または削除できます。',
+        'reorder_forbidden' => 'グループの並び順は、グループ編集権限を全体範囲で持つ管理者のみが変更できます。',
     ],
 ];

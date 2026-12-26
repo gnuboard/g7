@@ -13,9 +13,9 @@
 <partial description="Coupon List - Filter Section with Slot System">
   <div data-ref="filter_card" data-key="filter" class="ecommerce-admin-card">
     <div data-ref="slot_registration_area" class="ecommerce:hidden ecommerce-hidden ecommerce-filter-grid" aria-hidden="true">
-      <div data-ref="target_type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('targetType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center">
+      <div data-ref="target_type_filter_row" data-slot="{{(_local.visibleFilters || []).includes('targetType') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="1" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start">
         <responsive on="portable" class="ecommerce:flex ecommerce:gap-2 ecommerce:flex-col ecommerce:items-start"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('targetType')}}">
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('targetType')}}">
           <on type="change">
             <!-- 혜택 대상 필터 노출 스위치. 어떤 필터를 기본에 둘지는 운영자 취향이라 서버가 아니라 브라우저에 남긴다 — 여기서는 상태만 바꾸고, 저장은 셸의 필터 표시 선택기가 바뀐 값을 받아 브라우저에 남긴다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('targetType') ? (_local.visibleFilters || []).filter(f => f !== 'targetType') : [...(_local.visibleFilters || []), 'targetType']}}"/>
@@ -24,8 +24,8 @@
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="targetType" value="all" checked="{{(_local.filter.targetType || 'all') === 'all'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 혜택 대상 — 전체. 하나만 고르는 값이라 "전체" 도 값(`all`)이다. -->
@@ -34,38 +34,41 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
             </input>
             <span class="ecommerce-text-body">$t:common.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="targetType" value="product_amount" checked="{{_local.filter.targetType === 'product_amount'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 상품금액 할인. 장바구니의 해당 상품 값에서 깎인다. -->
                 <set-state target="_local" filter.targetType="product_amount"/>
               </on>
             </input>
+            <icon name="tag" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.product_amount</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="targetType" value="order_amount" checked="{{_local.filter.targetType === 'order_amount'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 주문금액 할인. 주문 전체 합계에서 깎이므로 상품금액 할인과 함께 쓰면 적용 순서가 결과를 가른다. -->
                 <set-state target="_local" filter.targetType="order_amount"/>
               </on>
             </input>
+            <icon name="receipt" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.order_amount</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="targetType" value="shipping_fee" checked="{{_local.filter.targetType === 'shipping_fee'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 배송비 할인. 상품 값은 그대로 두고 배송비만 낮춘다. -->
                 <set-state target="_local" filter.targetType="shipping_fee"/>
               </on>
             </input>
+            <icon name="truck" class="ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"/>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_target_type.shipping_fee</span>
           </label>
         </div>
       </div>
       <div data-ref="issue_status_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueStatus') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="2" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueStatus')}}">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueStatus')}}">
           <on type="change">
             <!-- 발급상태 필터 노출 스위치. 발급중/중지만 가르는 짧은 행이라 기본에 두는 일이 많다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueStatus') ? (_local.visibleFilters || []).filter(f => f !== 'issueStatus') : [...(_local.visibleFilters || []), 'issueStatus']}}"/>
@@ -74,8 +77,8 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueStatus" value="all" checked="{{(_local.filter.issueStatus || 'all') === 'all'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 발급상태 — 전체. -->
@@ -84,7 +87,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status</span>
             </input>
             <span class="ecommerce-text-body">$t:common.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueStatus" value="issuing" checked="{{_local.filter.issueStatus === 'issuing'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 발급중. 새 발급이 열려 있는 상태다. -->
@@ -93,7 +96,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_status.issuing</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueStatus" value="stopped" checked="{{_local.filter.issueStatus === 'stopped'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 발급중지. 새 발급만 막히고 **이미 나간 쿠폰은 그대로 살아 있다**(회수는 발급취소다). -->
@@ -116,16 +119,16 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.created_at</span>
         <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <div class="ecommerce-flex-center ecommerce:gap-2">
+          <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
             <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-            <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.created_at')}}" type="date" name="createdStartDate" value="{{_local.filter.createdStartDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.created_at')}}" type="date" name="createdStartDate" value="{{_local.filter.createdStartDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 만든 날 시작. 직접 고르면 빠른 기간 버튼의 선택 표시를 지운다 — 남겨 두면 버튼과 실제 범위가 갈린다. -->
                 <set-state target="_local" filter.createdStartDate="{{$event.target.value}}" filter.createdDateQuick=""/>
               </on>
             </input>
             <span class="ecommerce-text-muted">~</span>
-            <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.created_at')}}" type="date" name="createdEndDate" value="{{_local.filter.createdEndDate || ''}}" class="ecommerce-input ecommerce:w-36">
+            <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.created_at')}}" type="date" name="createdEndDate" value="{{_local.filter.createdEndDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
               <on type="change">
                 <!-- 만든 날 종료. 시작일과 같은 이유로 빠른 기간 표시를 지운다. -->
                 <set-state target="_local" filter.createdEndDate="{{$event.target.value}}" filter.createdDateQuick=""/>
@@ -226,8 +229,8 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.benefit_amount</span>
         </div>
       </div>
       <div data-ref="issue_method_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueMethod') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="5" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueMethod')}}">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueMethod')}}">
           <on type="change">
             <!-- 발급방법 필터 노출 스위치. 아래 발급조건과 짝으로 보는 일이 많아 둘을 같은 쪽에 두는 편이 낫다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueMethod') ? (_local.visibleFilters || []).filter(f => f !== 'issueMethod') : [...(_local.visibleFilters || []), 'issueMethod']}}"/>
@@ -236,8 +239,8 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.benefit_amount</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueMethod" value="all" checked="{{(_local.filter.issueMethod || 'all') === 'all'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 발급방법 — 전체. -->
@@ -246,7 +249,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
             </input>
             <span class="ecommerce-text-body">$t:common.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueMethod" value="direct" checked="{{_local.filter.issueMethod === 'direct'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 직접발급. 관리자가 회원을 지정해 주는 방식이다(즉시발급 창). -->
@@ -255,7 +258,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_method.direct</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueMethod" value="download" checked="{{_local.filter.issueMethod === 'download'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 다운로드. 회원이 쇼핑몰에서 직접 받아 가는 방식이다. -->
@@ -264,20 +267,29 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_method.download</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueMethod" value="auto" checked="{{_local.filter.issueMethod === 'auto'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 자동발급. 아래 "발급조건" 이 맞을 때 시스템이 준다 — 그래서 이 둘은 함께 보는 일이 많다. -->
                 <set-state target="_local" filter.issueMethod="auto"/>
               </on>
             </input>
-            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_method.auto</span>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueMethod" value="auto_apply" checked="{{_local.filter.issueMethod === 'auto_apply'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 자동 적용. 발급 없이 주문서에 저절로 붙는 쿠폰 — 발급조건은 늘 수동이다. -->
+                <set-state target="_local" filter.issueMethod="auto_apply"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto_apply</span>
           </label>
         </div>
       </div>
       <div data-ref="issue_condition_filter_row" data-slot="{{(_local.visibleFilters || []).includes('issueCondition') ? 'basic_filters' : 'detail_filters'}}" data-slot-order="6" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
-        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"/>
-        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueCondition')}}">
+        <responsive on="768-" class="ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"/>
+        <input type="checkbox" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition" class="{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}" checked="{{(_local.visibleFilters || []).includes('issueCondition')}}">
           <on type="change">
             <!-- 발급조건 필터 노출 스위치. 자동발급을 쓰지 않는 몰에서는 늘 "전체" 로 남는 행이다. -->
               <set-state target="_local" visibleFilters="{{(_local.visibleFilters || []).includes('issueCondition') ? (_local.visibleFilters || []).filter(f => f !== 'issueCondition') : [...(_local.visibleFilters || []), 'issueCondition']}}"/>
@@ -286,8 +298,8 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
-        <div class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2">
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+        <div class="ecommerce-filter-options">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueCondition" value="all" checked="{{(_local.filter.issueCondition || 'all') === 'all'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 발급조건 — 전체. -->
@@ -296,7 +308,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
             </input>
             <span class="ecommerce-text-body">$t:common.all</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueCondition" value="manual" checked="{{_local.filter.issueCondition === 'manual'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 수동. 조건 없이 관리자가 줄 때다. -->
@@ -305,7 +317,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_condition.manual</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueCondition" value="signup" checked="{{_local.filter.issueCondition === 'signup'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 회원가입. 가입 시점에 자동으로 나간다. -->
@@ -314,7 +326,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_condition.signup</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueCondition" value="first_purchase" checked="{{_local.filter.issueCondition === 'first_purchase'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 첫 구매. 첫 주문이 확정될 때 나간다. -->
@@ -323,7 +335,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_condition.first_purchase</span>
           </label>
-          <label class="ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer">
+          <label class="ecommerce-filter-option">
             <input type="radio" :autoBinding="false" name="issueCondition" value="birthday" checked="{{_local.filter.issueCondition === 'birthday'}}" class="ecommerce-radio">
               <on type="change">
                 <!-- 생일. 생일 정보가 없는 회원에게는 나가지 않는다. -->
@@ -331,6 +343,24 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition</span>
               </on>
             </input>
             <span class="ecommerce-text-body">$t:sirsoft-ecommerce.enums.coupon_issue_condition.birthday</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueCondition" value="grade_periodic" checked="{{_local.filter.issueCondition === 'grade_periodic'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 등급 정기 지급. 주기일마다 대상 등급 회원에게 나간다. -->
+                <set-state target="_local" filter.issueCondition="grade_periodic"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_periodic</span>
+          </label>
+          <label class="ecommerce-filter-option">
+            <input type="radio" :autoBinding="false" name="issueCondition" value="grade_promotion" checked="{{_local.filter.issueCondition === 'grade_promotion'}}" class="ecommerce-radio">
+              <on type="change">
+                <!-- 승급 축하. 그 등급에 처음 오른 회원에게 한 번 나간다. -->
+                <set-state target="_local" filter.issueCondition="grade_promotion"/>
+              </on>
+            </input>
+            <span class="ecommerce-text-body">$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_promotion</span>
           </label>
         </div>
       </div>
@@ -366,16 +396,16 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.min_order_amount</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period</span>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
           <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period')}}" type="date" name="validStartDate" value="{{_local.filter.validStartDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period')}}" type="date" name="validStartDate" value="{{_local.filter.validStartDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 사용 가능 기간 시작. 만든 날과 달리 빠른 기간 버튼이 없고, 값을 지워도 다른 값에 영향을 주지 않는다. -->
               <set-state target="_local" filter.validStartDate="{{$event.target.value}}"/>
             </on>
           </input>
           <span class="ecommerce-text-muted">~</span>
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period')}}" type="date" name="validEndDate" value="{{_local.filter.validEndDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period')}}" type="date" name="validEndDate" value="{{_local.filter.validEndDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 사용 가능 기간 종료. 지난 쿠폰을 찾을 때 쓴다. -->
               <set-state target="_local" filter.validEndDate="{{$event.target.value}}"/>
@@ -394,16 +424,16 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.valid_period</span>
         <span class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:block ecommerce:mb-2 ecommerce:dark:text-gray-400 ecommerce:w-28">
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period</span>
-        <div class="ecommerce-flex-center ecommerce:gap-2">
+        <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full">
           <icon name="calendar" class="ecommerce:text-base ecommerce:text-gray-500 ecommerce:dark:text-gray-500"/>
-          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period')}}" type="date" name="issueStartDate" value="{{_local.filter.issueStartDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_start|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period')}}" type="date" name="issueStartDate" value="{{_local.filter.issueStartDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 발급 기간 시작. 사용 기간과 다른 축이다 — 발급은 끝났는데 아직 쓸 수 있는 쿠폰이 있을 수 있다. -->
               <set-state target="_local" filter.issueStartDate="{{$event.target.value}}"/>
             </on>
           </input>
           <span class="ecommerce-text-muted">~</span>
-          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period')}}" type="date" name="issueEndDate" value="{{_local.filter.issueEndDate || ''}}" class="ecommerce-input ecommerce:w-36">
+          <input aria-label="$t:common.range_end|label={{$t('sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period')}}" type="date" name="issueEndDate" value="{{_local.filter.issueEndDate || ''}}" class="ecommerce-input ecommerce:w-36 ecommerce:min-w-0">
             <on type="change">
               <!-- 발급 기간 종료. -->
               <set-state target="_local" filter.issueEndDate="{{$event.target.value}}"/>
@@ -423,7 +453,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_period</span>
           <responsive on="768-" class="ecommerce:text-sm ecommerce:text-gray-600 ecommerce:dark:text-gray-400 ecommerce:mb-0 ecommerce:shrink-0 ecommerce:flex ecommerce:items-center ecommerce:w-28"/>
 $t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator</span>
         <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:flex-1">
-          <searchable-dropdown data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator" options="{{_local.creatorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_initial" class="ecommerce:w-64">
+          <searchable-dropdown data-type="composite" aria-label="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator" options="{{raw:_local.creatorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_select" searchPlaceholder="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_initial" class="ecommerce:w-64">
             <on event="onSearch">
               <!-- 만든 사람 검색. 관리자 수가 많을 수 있어 미리 받아 두지 않고 입력할 때마다 코어 회원 검색 API 를 친다(300ms 로 묶는다). 실패하면 이전 결과를 비운다 — 남기면 방금 친 검색어와 맞지 않는 목록이 붙어 있게 된다. 검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 검색은 빈 검색어를 422 로 거절한다. -->
               <api-call :debounce="300" :auth_required="true" if="{{String($args[0] ?? '').trim() !== ''}}" target="/api/admin/users/search" method="GET">
@@ -467,7 +497,7 @@ $t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator</span>
             <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input type="text" name="searchKeyword" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.search.placeholder" value="{{_local.filter.searchKeyword || ''}}">
+        <input type="text" name="searchKeyword" class="ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]" placeholder="$t:sirsoft-ecommerce.admin.promotion_coupon.search.placeholder" value="{{raw:_local.filter.searchKeyword || ''}}">
           <responsive on="portable" class="ecommerce-input ecommerce:flex-1"/>
           <on type="change">
             <!-- 타이핑은 담기만 한다 — 실제 조회는 Enter 나 검색 버튼이다. -->

@@ -7,10 +7,13 @@ use App\Enums\TotalRelation;
 use App\Helpers\PermissionHelper;
 use App\Search\SearchCategoryPayload;
 use App\Search\SearchHighlighter;
+use App\Support\LocalizedValue;
 use App\Support\Query\BoundedCount;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
 use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 
@@ -24,6 +27,8 @@ use Modules\Sirsoft\Ecommerce\Support\EcommerceScreenUrl;
 class SearchProductsListener implements HookListenerInterface
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
+    use MasksPhoneInquiryPrice;
 
     /**
      * 상품 서비스를 주입받습니다.
@@ -258,25 +263,21 @@ class SearchProductsListener implements HookListenerInterface
     {
         $name = $product->getLocalizedName();
         $description = $product->getLocalizedDescription() ?? '';
-        $shortDescription = $this->extractContentPreview($description, $keyword, 100);
+        // 상세 설명에서 검색어 둘레를 잘라 강조한다 — 카드가 그리는 검색 결과 설명이다
+        $descriptionExcerpt = $this->extractContentPreview($description, $keyword, 100);
         $primaryCategory = $product->primaryCategory->first();
 
-        $labels = $product->activeLabelAssignments->map(function ($assignment) {
-            $label = $assignment->label;
+        $labels = $product->publicLabels();
 
-            return [
-                'name' => $label->getLocalizedName(),
-                'color' => $label->color,
-            ];
-        })->toArray();
-
-        return [
+        return $this->maskPhoneInquiryPrice([
             'id' => $product->id,
             'product_code' => $product->product_code,
             'name' => $name,
             'name_highlighted' => $this->highlightKeyword($name, $keyword),
-            'short_description' => $shortDescription,
-            'description_highlighted' => $this->highlightKeyword($shortDescription, $keyword),
+            // 기본설명(운영자가 적은 한 줄 소개) — 공개 상품 목록 응답과 같은 키·같은 뜻. 상세 발췌를 이 키에 싣던 탓에
+            // 같은 카드가 목록과 검색에서 다른 글을 받았다
+            'short_description' => LocalizedValue::pick($product->short_description ?? []) ?? '',
+            'description_highlighted' => $this->highlightKeyword($descriptionExcerpt, $keyword),
             'thumbnail_url' => $product->getThumbnailUrl(),
             'category_name' => $primaryCategory?->getLocalizedName() ?? '',
             // 상품 카드가 읽는 이름 — 공개 상품 목록 응답과 같은 키·같은 모양(대표 분류 이름)
@@ -290,6 +291,7 @@ class SearchProductsListener implements HookListenerInterface
             'brand_name' => $product->brand?->getLocalizedName() ?? '',
             'sales_status' => $product->sales_status?->value,
             'sales_status_label' => $product->sales_status?->label(),
+            'is_phone_inquiry' => (bool) $product->is_phone_inquiry,
             'selling_price' => $product->selling_price,
             // 통화 코드를 못 박지 않는다 — 이 문자열은 화면이 표시 통화 환산값을 찾지 못했을 때
             // 쓰는 폴백이라, 기준통화 금액에 다른 통화 기호가 붙으면 그대로 노출된다.
@@ -299,12 +301,14 @@ class SearchProductsListener implements HookListenerInterface
             'discount_rate' => $product->getDiscountRate(),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($product->selling_price),
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($product->list_price),
+            // 판매가 할인 후 가격·배지·등급 잠금 — 공개 상품 목록 응답과 같은 키
+            ...$this->saleQuoteFields($product),
             'labels' => $labels,
             // 상점 주소는 운영자 설정 — 기본값 리터럴은 주소를 바꾼 상점에서 죽은 링크가 된다 (공개 #85)
             'url' => EcommerceScreenUrl::product((string) $product->product_code),
             'review_count' => (int) ($product->review_count ?? 0),
             'rating_avg' => $product->rating_avg !== null ? round((float) $product->rating_avg, 1) : 0.0,
-        ];
+        ], $product);
     }
 
     /**

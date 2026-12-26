@@ -7,12 +7,14 @@ return [
     'vbank_close_reason' => '입금 전 주문 취소',
     'errors' => [
         'cash_receipt_issue_failed' => '현금영수증 발행에 실패했습니다.',
+        'cash_receipt_buyer_email_required' => '현금영수증을 발행하려면 이메일이 필요합니다. 받는 사람 이메일이나 쇼핑몰 기본정보의 이메일을 입력해 주세요.',
         'order_not_found' => '주문을 찾을 수 없습니다.',
         'cbt_failed' => '해외결제 처리에 실패했습니다.',
         'payment_failed' => '결제 처리에 실패했습니다. 잠시 후 다시 시도해 주세요.',
         'escrow_in_progress' => '이 주문의 에스크로 요청을 다른 곳에서 처리하고 있습니다. 잠시 후 다시 시도해 주세요.',
         'escrow_delivery_already_registered' => '이미 에스크로 배송등록이 완료되었습니다. 화면을 새로 고친 뒤 변경으로 다시 등록해 주세요.',
         'escrow_deny_already_confirmed' => '이미 구매거절확인이 완료되었습니다.',
+        'callback_locked' => '결제 처리가 진행 중입니다. 잠시 후 주문 내역에서 결제 결과를 확인해 주세요.',
     ],
     'cash_receipt' => [
         'provider_name' => 'KG이니시스',
@@ -62,6 +64,7 @@ return [
         'retry_failed' => 'CBT 환불 재시도에 실패했습니다.',
     ],
     'settings_validation' => [
+        'live_mid_required' => '실사용(운영) 모드에서는 라이브 상점 ID(MID)를 입력해 주세요.',
         'test_japan_sign_key_required' => '일본 결제(CBT)를 사용하려면 테스트 일본 CBT 해시키가 필요합니다.',
         'live_japan_mid_required' => '운영 모드에서 일본 결제(CBT)를 사용하려면 라이브 일본 MID가 필요합니다.',
         'live_japan_sign_key_required' => '운영 모드에서 일본 결제(CBT)를 사용하려면 라이브 일본 CBT 해시키가 필요합니다.',
@@ -166,6 +169,8 @@ return [
         'cbt_not_configured' => '일본 해외결제(CBT) 설정이 완료되지 않았습니다.',
         'cbt_token_invalid' => '해외결제 요청을 확인하지 못했습니다. 결제를 다시 시작해 주세요.',
         'claim_amount_mismatch' => '결제 금액이 청구 결제 금액과 일치하지 않습니다.',
+        'personal_payment_not_found' => '개인결제를 찾을 수 없습니다.',
+        'personal_payment_not_payable' => '결제 대기 중인 개인결제가 아니라 결제를 진행할 수 없습니다.',
         'claim_payment_not_found' => '청구 결제를 찾을 수 없습니다.',
         'claim_payment_not_payable' => '결제할 수 없는 청구 결제입니다.',
         'credentials_not_configured' => 'KG이니시스 결제 설정이 완료되지 않았습니다.',
@@ -176,5 +181,8 @@ return [
         'ownership_verification_failed' => '주문 소유자 확인에 실패했습니다.',
         'timestamp_stale' => '요청 시각이 만료되었거나 올바르지 않습니다. 결제를 다시 시작해 주세요.',
         'too_many_requests' => '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.',
+    ],
+    'personal_payment' => [
+        'cbt_not_supported' => '해외(엔화) 결제는 개인결제에서 쓸 수 없습니다.',
     ],
 ];

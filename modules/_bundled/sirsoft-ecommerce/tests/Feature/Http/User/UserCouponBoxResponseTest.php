@@ -3,8 +3,10 @@
 namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\User;
 
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\Product;
 use Modules\Sirsoft\Ecommerce\Tests\Feature\Coupon\AutoIssue\Concerns\CreatesAutoIssueCoupons;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -90,6 +92,33 @@ class UserCouponBoxResponseTest extends ModuleTestCase
     }
 
     /**
+     * 사용 시작일이 오지 않은 쿠폰은 「사용 가능」이 아니라 「사용 예정」에 실리고, 시작일과 함께 쓸 수 없음으로 표시된다.
+     *
+     * @scenario case=user_coupons_status_filter
+     *
+     * @effects coupon_box_separates_upcoming_coupons
+     *
+     * @return void 반환값 없음
+     */
+    public function test_not_started_coupon_is_listed_as_upcoming(): void
+    {
+        $user = $this->createUser();
+        $now = $this->issue($this->makeDownloadCoupon(), $user->id);
+        $later = $this->issue($this->makeDownloadCoupon(['valid_from' => now()->addDays(2), 'valid_to' => now()->addDays(9)]), $user->id);
+        $list = fn (string $status) => collect($this->actingAs($user)->getJson(self::URL.'?status='.$status)->assertOk()->json('data.coupons.data'));
+
+        $this->assertSame([$now->id], $list('available')->pluck('id')->all());
+        $this->assertSame([$later->id], $list('upcoming')->pluck('id')->all());
+        $this->assertSame([], $list('expired')->all());
+
+        $row = $list('upcoming')->first();
+        $this->assertTrue($row['is_upcoming']);
+        $this->assertFalse($row['is_usable']);
+        $this->assertNotEmpty($row['starts_at']);
+        $this->assertFalse($list('available')->first()['is_upcoming']);
+    }
+
+    /**
      * 적용 상품 이름은 3개까지만 싣고 전체 수를 함께 준다. 쿠폰이 지워진 발급 건은 쿠폰 블록이 null 이다.
      *
      * @scenario case=user_coupons_names_and_deleted
@@ -101,8 +130,8 @@ class UserCouponBoxResponseTest extends ModuleTestCase
     public function test_target_names_limited_and_deleted_coupon_block_is_null(): void
     {
         $user = $this->createUser();
-        $coupon = $this->makeDownloadCoupon(['target_scope' => \Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope::PRODUCTS]);
-        $products = \Modules\Sirsoft\Ecommerce\Models\Product::factory()->count(4)->create();
+        $coupon = $this->makeDownloadCoupon(['target_scope' => CouponTargetScope::PRODUCTS]);
+        $products = Product::factory()->count(4)->create();
         $coupon->includedProducts()->attach($products->pluck('id')->all());
         $this->issue($coupon, $user->id);
 

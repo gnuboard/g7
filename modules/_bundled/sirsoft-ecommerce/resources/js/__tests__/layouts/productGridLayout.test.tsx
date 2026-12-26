@@ -44,7 +44,7 @@ describe('상품 그리드 레이아웃 구조 검증', () => {
         const iterationNode = gridContainer.children[0];
         const productCard = iterationNode.children[0];
 
-        expect(productCard.props.product).toBe('{{product}}');
+        expect(productCard.props.product).toBe('{{raw:product}}');
     });
 
     it('빈 상태 영역이 조건부로 표시되어야 함', () => {

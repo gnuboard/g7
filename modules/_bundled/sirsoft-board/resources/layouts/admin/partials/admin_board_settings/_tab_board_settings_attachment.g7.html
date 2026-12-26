@@ -62,19 +62,19 @@
           </div>
         </div>
         <div data-ref="field_allowed_extensions">
-          <div class="board:px-3 board:py-2">
-            <label class="board-flex-start board:gap-2 board-text-body board:font-medium board:cursor-pointer board:mb-2">
-              <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('allowed_extensions')}}" disabled="{{!_computed.canBulkApply}}">
-                <on type="change">
-                  <!-- 「올릴 수 있는 확장자 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
-                  <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('allowed_extensions') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'allowed_extensions') : [...(_local.bulkApplyFields ?? []), 'allowed_extensions']}}"/>
-                </on>
-              </input>
-              <div>
-                <span>$t:sirsoft-board.admin.settings.fields.allowed_extensions</span>
-                <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.allowed_extensions</p>
-              </div>
-            </label>
+          <label class="board-flex-start board:gap-2 board-text-body board:font-medium board:cursor-pointer board:mb-2">
+            <input type="checkbox" class="board-checkbox-aligned" checked="{{(_local.bulkApplyFields ?? []).includes('allowed_extensions')}}" disabled="{{!_computed.canBulkApply}}">
+              <on type="change">
+                <!-- 「올릴 수 있는 확장자 목록」을 일괄 적용 대상에 넣었다 뺐다 한다 -->
+                <set-state target="local" bulkApplyFields="{{(_local.bulkApplyFields ?? []).includes('allowed_extensions') ? (_local.bulkApplyFields ?? []).filter(f => f !== 'allowed_extensions') : [...(_local.bulkApplyFields ?? []), 'allowed_extensions']}}"/>
+              </on>
+            </input>
+            <div>
+              <span>$t:sirsoft-board.admin.settings.fields.allowed_extensions</span>
+              <p class="board-text-field-hint">$t:sirsoft-board.admin.settings.fields.descriptions.allowed_extensions</p>
+            </div>
+          </label>
+          <div class="board-row-content-indent">
             <tag-input aria-label="$t:sirsoft-board.admin.settings.fields.allowed_extensions" data-type="composite" name="basic_defaults.allowed_extensions" placeholder="$t:sirsoft-board.admin.settings.fields.allowed_extensions_placeholder" :creatable="true" class="board:w-full" disabled="{{_computed.isReadOnly}}"/>
           </div>
         </div>

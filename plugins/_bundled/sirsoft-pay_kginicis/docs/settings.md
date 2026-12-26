@@ -41,6 +41,7 @@
 | `easy_pay_lpay` | `boolean` | `false` | KG이니시스 L.pay 사용 |
 | `easy_pay_kakaopay` | `boolean` | `false` | KG이니시스 카카오페이 사용 |
 | `use_credit_point` | `boolean` | `false` | 신용카드 포인트 사용 |
+| `use_inipay_pro` | `boolean` | `true` | INIpay PRO 결제창 사용 |
 
 기본값 파일: `config/settings/defaults.json` · 설정 화면 레이아웃: `resources/layouts/admin/plugin_settings.g7.html`
 <!-- @generated:settings-schema END -->
@@ -109,7 +110,7 @@ _등록하는 메뉴가 없습니다._
 
 | 확장 | 유형 | 버전 제약 | 번들 |
 |---|---|---|---|
-| `sirsoft-ecommerce` | 모듈 | `>=1.4.0` | ✅ |
+| `sirsoft-ecommerce` | 모듈 | `>=1.5.0` | ✅ |
 
 **이 확장에 의존하는 확장** (이 확장을 비활성화하면 함께 영향을 받습니다)
 

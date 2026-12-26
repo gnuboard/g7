@@ -15,6 +15,7 @@ use App\Enums\ExtensionStatus;
 use App\Enums\LayoutSyncMode;
 use App\Exceptions\ExtensionOperationLockException;
 use App\Exceptions\ExtensionUpdateRequestFailedException;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\TemplateNotFoundException;
 use App\Exceptions\TemplateOperationException;
@@ -41,6 +42,7 @@ use App\Services\Extension\ExtensionIconResolver;
 use App\Services\Layout\LayoutDeletionService;
 use App\Services\Layout\TemplateChildrenDeleter;
 use App\Support\CustomAssets;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionDependencies;
 use App\Support\Filesystem\PathGuard;
 use App\Support\LayoutMarkup\EmptyMap;
@@ -467,6 +469,55 @@ class TemplateService
     public const TEMPLATE_EXPOSE_RESERVED = ['expose', 'cache_version'];
 
     /**
+     * 공개 템플릿 자원 API 가 이 템플릿을 내줄 수 있는지 판정합니다.
+     *
+     * 활성 템플릿이거나, 비활성이라도 그 템플릿을 가리키는 유효한 레이아웃 미리보기 토큰 쿠키가 실린 요청이면 내준다
+     * (비활성 템플릿 미리보기 창이 그 템플릿으로 부팅). 토큰 없는 공개 요청의 비활성 차단은 그대로다.
+     *
+     * @param  Template  $template  템플릿
+     * @return bool 서빙 가능 여부
+     */
+    public function isPubliclyServable(Template $template): bool
+    {
+        if ($template->status === ExtensionStatus::Active->value) {
+            return true;
+        }
+
+        return $template->status === ExtensionStatus::Inactive->value
+            && app(TemplatePreviewGrantService::class)->allowsInactive($template->identifier);
+    }
+
+    /**
+     * 이 요청이 비활성 템플릿을 미리보기 허가로만 받는지 판정합니다 — 그 응답은 캐시에 남기지 않는다(Q16).
+     *
+     * 공개 캐시(라우트·언어·설정)에 미리보기로 만든 비활성 템플릿 데이터가 남으면 뒤이은 토큰 없는 요청이 캐시로 받는다.
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @return bool 미리보기 허가로만 서빙되는지
+     */
+    public function servesOnlyByPreviewGrant(string $identifier): bool
+    {
+        $template = $this->templateRepository->findByIdentifier($identifier);
+
+        return $template !== null
+            && $template->status === ExtensionStatus::Inactive->value
+            && app(TemplatePreviewGrantService::class)->allowsInactive($identifier);
+    }
+
+    /**
+     * 공개 요청에 대해 비활성(미리보기 허가 없음)이라 막아야 하는 템플릿인지 판정합니다 — 캐시를 읽기 전에 쓴다(Q16).
+     *
+     * @param  string  $identifier  템플릿 식별자
+     * @return bool 막아야 하면 true (없는 템플릿은 각 서비스 메서드가 판정하므로 false)
+     */
+    public function blocksPublicServing(string $identifier): bool
+    {
+        $template = $this->templateRepository->findByIdentifier($identifier);
+
+        return $template !== null && ! $this->isPubliclyServable($template);
+    }
+
+    /**
      * 활성 템플릿의 template.json 을 읽습니다 — config API(`GET /api/templates/{id}/config`)와 셸 인라인이 같은 캐시를 쓴다.
      *
      * 캐시 키는 `template.config.{identifier}`(1시간)이고 템플릿 생명주기 캐시 무효화(`TemplateManager`)가 지운다.
@@ -486,7 +537,7 @@ class TemplateService
         }
 
         $template = $this->findByIdentifier($identifier);
-        if (! $template || $template->status !== ExtensionStatus::Active->value) {
+        if (! $template || ! $this->isPubliclyServable($template)) {
             return ['error' => 'template_not_found'];
         }
 
@@ -501,7 +552,10 @@ class TemplateService
         }
 
         $result = ['success' => true, 'data' => $data];
-        $cache->put($key, $result, 3600);
+        // 미리보기 허가로만 내주는 비활성 템플릿은 캐시에 남기지 않는다(Q16) — 남기면 토큰 없는 요청이 캐시로 받는다
+        if ($template->status === ExtensionStatus::Active->value) {
+            $cache->put($key, $result, 3600);
+        }
 
         return $result;
     }
@@ -865,7 +919,7 @@ class TemplateService
         //    관리자 화면이 설치된 템플릿 설정 화면을 그 템플릿 부품으로 그리기 때문이다
         $template = $this->templateRepository->findByIdentifier($identifier);
         $servable = $template && (
-            $template->status === ExtensionStatus::Active->value
+            $this->isPubliclyServable($template)
             || ($template->status === ExtensionStatus::Inactive->value && TemplateSettingsSchema::isSettingsAssetPath($path))
         );
 
@@ -959,7 +1013,7 @@ class TemplateService
         // 1. 활성화된 템플릿 확인
         $template = $this->templateRepository->findByIdentifier($identifier);
 
-        if (! $template || $template->status !== ExtensionStatus::Active->value) {
+        if (! $template || ! $this->isPubliclyServable($template)) {
             return [
                 'success' => false,
                 'componentsPath' => null,
@@ -1007,7 +1061,7 @@ class TemplateService
 
         // 2. 템플릿 DB 조회 및 활성화 여부 확인
         $template = $this->templateRepository->findByIdentifier($identifier);
-        if (! $template || (! $includeInactive && $template->status !== ExtensionStatus::Active->value)) {
+        if (! $template || (! $includeInactive && ! $this->isPubliclyServable($template))) {
             return [
                 'success' => false,
                 'langPath' => null,
@@ -1422,7 +1476,7 @@ class TemplateService
 
         // 1. 템플릿 DB 조회 및 활성화 여부 확인
         $template = $this->templateRepository->findByIdentifier($identifier);
-        if (! $template || $template->status !== ExtensionStatus::Active->value) {
+        if (! $template || ! $this->isPubliclyServable($template)) {
             return [
                 'success' => false,
                 'data' => null,
@@ -2432,7 +2486,7 @@ class TemplateService
         $icon = null;
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             $result = ZipInstallHelper::extractAndValidate(
                 $file->getRealPath(), $extractPath, 'template.json', 'templates', UploadedFileName::original($file)
@@ -2484,7 +2538,7 @@ class TemplateService
         $extractPath = $tempPath.'/'.uniqid('template_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             // 서명 검증(해제 전 바이트) — 업로드 임시 파일은 옆 서명 파일을 자동으로 찾지 않는다(서명 파일 칸으로만, 7.2.0)
             $acquirer = app(PackageAcquirer::class);
@@ -2559,7 +2613,7 @@ class TemplateService
         $downloadDir = $tempPath.'/'.uniqid('download_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
 
@@ -2961,7 +3015,10 @@ class TemplateService
         } catch (\Exception $e) {
             // Manager의 RuntimeException은 이미 번역된 메시지를 포함하므로
             // getPrevious()로 원본 에러를 추출하여 이중 래핑 방지
-            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) ? $e : ($e->getPrevious() ?? $e));
+            // 공간 부족 예외는 그 문장(필요·여유·정리 명령)이 사용자용이다 — 벗기면 원문 쓰기 경고가 나간다(7.2.3 계획 대조 3회차, F26)
+            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) || $e instanceof InsufficientDiskSpaceException
+                ? $e
+                : ($e->getPrevious() ?? $e));
 
             // 실패 뒤 상태(outcome)·경고·재실행 명령을 함께 싣는다 — 같은 422 검증 오류라 기존 응답 모양은 그대로다(7.2.1 출시 전)
             throw ExtensionUpdateRequestFailedException::make(

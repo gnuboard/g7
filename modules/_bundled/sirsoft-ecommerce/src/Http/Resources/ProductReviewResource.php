@@ -82,14 +82,17 @@ class ProductReviewResource extends BaseApiResource
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'status_badge_color' => $this->status->badgeColor(),
+            // 반려 사유는 관리자와 작성자만 본다 — 공개 목록은 노출 중인 리뷰만 실어 이 키가 없다
+            'reject_reason' => $this->when($this->status === ReviewStatus::REJECTED, $this->reject_reason),
+            'moderated_at' => $this->when($area === MemberDisplayName::AREA_ADMIN, fn () => $this->formatDateTimeStringForUser($this->moderated_at)),
 
-            // 이미지 — 숨김(HIDDEN) 리뷰의 이미지는 한시 서명 download URL 로 직렬화한다.
-            // 숨김 리뷰가 이미지와 함께 직렬화되는 경로는 관리자(권한 미들웨어) 응답뿐이므로
+            // 이미지 — 노출 중이 아닌(숨김·승인 대기·반려) 리뷰의 이미지는 한시 서명 download URL 로 직렬화한다.
+            // 그런 리뷰가 이미지와 함께 직렬화되는 경로는 관리자(권한 미들웨어) 응답과 작성자 본인의 내 리뷰뿐이므로
             // (공개 목록은 VISIBLE 필터, 작성 직후는 이미지 미로드) 서명 발급이 곧
             // 게이트 통과 자격의 위임이다. 전시중 리뷰는 무서명 공개 URL 유지.
             'images' => $this->whenLoaded('images', fn () => ProductReviewImageResource::collectionFor(
                 $this->images,
-                signedDownload: $this->status === ReviewStatus::HIDDEN
+                signedDownload: $this->status !== ReviewStatus::VISIBLE
             )),
             // 첨부 개수는 목록 쿼리의 DB 집계(`withCount('images as image_count')`)를 우선 쓴다.
             // 관계 기반 계산만 두면, 이미지를 로드하지 않는 목록에서 개수까지 함께 사라진다.

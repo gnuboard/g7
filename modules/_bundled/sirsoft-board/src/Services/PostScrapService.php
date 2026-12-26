@@ -11,8 +11,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Exceptions\PostNotFoundException;
+use Modules\Sirsoft\Board\Exceptions\ScrapContentLockedException;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\ReadHookContext;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -57,12 +59,20 @@ class PostScrapService
      * @return array{added: bool} added=true 면 등록, false 면 해제
      *
      * @throws PostNotFoundException postId 가 boardId 게시판 소속이 아닌 경우 (교차 접근 차단)
+     * @throws ScrapContentLockedException 본문을 볼 수 없는 글을 새로 담으려는 경우
      */
     public function toggle(int $userId, int $postId, int $boardId): array
     {
         // 교차 접근 차단 — postId 가 실제로 이 게시판 소속인지 검증한다 (중첩 리소스 스코프).
-        if (! $this->postRepository->findByBoardId($boardId, $postId)) {
+        $post = $this->postRepository->findByBoardId($boardId, $postId);
+        if (! $post) {
             throw new PostNotFoundException($postId);
+        }
+
+        // 본문을 볼 수 없는 글(잠긴 비밀글·남의 블라인드 글)은 새로 담을 수 없다. 이미 담은 글의 해제는 막지 않는다(KVE-2026-3719).
+        if (! $this->repository->isScraped($userId, $postId)
+            && ! app(PostContentGate::class)->canReadBody($post->loadMissing('board'), request(), $post->board?->slug)) {
+            throw new ScrapContentLockedException;
         }
 
         HookManager::doAction('sirsoft-board.scrap.before_toggle', $userId, $postId);
@@ -143,8 +153,8 @@ class PostScrapService
     /**
      * 회원의 스크랩 목록을 최근 스크랩순으로 조회합니다.
      *
-     * 담은 뒤 읽기 권한을 잃은 게시판의 스크랩은 뺀다 — 「내가 댓글 단 글」과 같은 판정
-     * ({@see BoardService::getUnreadableActiveBoardIds()})을 쓴다.
+     * 담은 뒤 목록 보기 권한을 잃은 게시판의 스크랩은 뺀다(1.3.3 — 행은 목록 판정) — 「내가 댓글 단 글」과 같은 판정
+     * ({@see BoardService::getUnlistableActiveBoardIds()})을 쓴다.
      * 개수 배지는 이 응답의 `pagination.total` 을 그대로 읽으므로 목록과 숫자가 함께 맞는다.
      *
      * @param  int  $userId  회원 ID
@@ -159,7 +169,9 @@ class PostScrapService
         ?string $search = null,
         string $searchField = PostScrapRepositoryInterface::SEARCH_FIELD_DEFAULT
     ): LengthAwarePaginator {
-        $excludedBoardIds = $this->boardService->getUnreadableActiveBoardIds();
+        $excludedBoardIds = $this->boardService->getUnlistableActiveBoardIds();
+
+        $bodyScope = $search !== null && trim($search) !== '' ? $this->boardService->myListBodySearchScope() : null;
 
         $hookContext = ReadHookContext::make([
             'subject_user_id' => $userId,
@@ -170,7 +182,7 @@ class PostScrapService
 
         HookManager::doAction('sirsoft-board.scrap.before_user_list', $hookContext);
 
-        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField, $excludedBoardIds);
+        $scraps = $this->repository->paginateByUser($userId, $perPage, $search, $searchField, $excludedBoardIds, $bodyScope);
 
         $scraps = HookManager::applyFilters('sirsoft-board.scrap.filter_user_list_result', $scraps, $hookContext);
 
@@ -188,7 +200,9 @@ class PostScrapService
      */
     public function paginateForAdmin(array $filters, int $perPage = 20): Paginator
     {
-        return $this->repository->paginateForAdmin($filters, $perPage);
+        $bodyScope = trim((string) ($filters['search'] ?? '')) !== '' ? $this->boardService->adminListBodySearchScope() : null;
+
+        return $this->repository->paginateForAdmin($filters, $perPage, $bodyScope);
     }
 
     /**

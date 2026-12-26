@@ -290,8 +290,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "board:flex-shrink-0 board:mt-0.5"
+                                        "className": "board:text-xs board:flex-shrink-0 board:mt-1"
                                     }
                                 },
                                 {
@@ -374,7 +373,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"
+                                                "className": "board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"
                                             }
                                         },
                                         {
@@ -832,7 +831,7 @@
                                                                                         {
                                                                                             "type": "basic",
                                                                                             "name": "Span",
-                                                                                            "text": "{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
+                                                                                            "text": "{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
                                                                                         },
                                                                                         {
                                                                                             "type": "basic",
@@ -918,7 +917,7 @@
                                                                                 "aria-label": "$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}",
                                                                                 "multiple": true,
                                                                                 "value": "{{rcpt.value ?? []}}",
-                                                                                "options": "{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.board_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
+                                                                                "options": "{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.board_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
                                                                                 "searchPlaceholder": "$t:admin.settings.notification_definitions.recipients.users_placeholder",
                                                                                 "noResultsText": "$t:admin.settings.notification_definitions.recipients.users_no_options",
                                                                                 "initialText": "$t:admin.settings.notification_definitions.recipients.users_placeholder",
@@ -1099,7 +1098,7 @@
                                             ],
                                             "props": {
                                                 "type": "text",
-                                                "value": "{{_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}"
+                                                "value": "{{raw:_global.board_notification_template_form_modal?.template?.subject?.[_global.board_notification_template_form_modal?.editLang ?? $locale] ?? ''}}"
                                             }
                                         }
                                     ]
@@ -1321,7 +1320,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "board:font-mono"
+                                                        "className": "board:font-mono board:wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1430,7 +1429,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "board:font-mono"
+                                                                "className": "board:font-mono board:wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

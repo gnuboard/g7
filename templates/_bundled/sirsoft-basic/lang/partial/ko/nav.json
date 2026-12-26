@@ -14,5 +14,7 @@
   "cart_with_count": "장바구니 (담긴 상품 {{count}}개)",
   "close_menu": "메뉴 닫기",
   "reviews": "리뷰",
-  "coupons": "쿠폰존"
+  "coupons": "쿠폰존",
+  "exhibitions": "기획전",
+  "time_sales": "타임세일"
 }

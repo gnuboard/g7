@@ -10,12 +10,14 @@ description: |
 
 axes:
   operation: [submit_post_report, submit_comment_report, query_reports]
-  condition: [reportable_target, own_target, blinded_target, by_status, by_type, by_board, by_date_range, chained_filters]
+  condition: [reportable_target, own_target, blinded_target, unreadable_target, by_status, by_type, by_board, by_date_range, chained_filters]
 
 exclusions:
+  - { operation: submit_post_report, condition: unreadable_target,
+      reason: "볼 수 없는 비밀글 신고 거부는 비밀글 하위 쓰기 게이트 시험(SecretPostChildWriteGateTest)이 잠근다." }
   - { operation: [submit_post_report, submit_comment_report], condition: [by_status, by_type, by_board, by_date_range, chained_filters],
       reason: "조회 거르개는 접수된 신고를 읽을 때 쓰는 조건이라 신고 접수 요청의 입력이 아니다." }
-  - { operation: query_reports, condition: [reportable_target, own_target, blinded_target],
+  - { operation: query_reports, condition: [reportable_target, own_target, blinded_target, unreadable_target],
       reason: "조회 범위는 이미 접수된 신고 행을 거르므로 접수 단계에서 판정하는 대상 상태를 입력으로 받지 않는다." }
 
 effects:
@@ -30,6 +32,8 @@ effects:
   - authenticated_user_can_report_comment
   - cannot_report_own_comment
   - cannot_report_blinded_comment
+  - cannot_report_unreadable_comment
+  - post_author_can_report_secret_comment
   - report_create_activity_log_carries_reason_and_target_type
   - additional_report_on_open_case_updates_last_reported_at
   - additional_report_moves_case_to_top_of_admin_list

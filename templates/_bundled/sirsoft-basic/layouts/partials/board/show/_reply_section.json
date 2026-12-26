@@ -133,7 +133,7 @@
                                             "name": "Avatar",
                                             "if": "{{_global.settings?.member?.avatar_icon_enabled !== false}}",
                                             "props": {
-                                                "author": "{{reply?.author}}",
+                                                "author": "{{raw:reply?.author}}",
                                                 "size": "sm"
                                             }
                                         },
@@ -141,7 +141,7 @@
                                             "type": "composite",
                                             "name": "UserInfo",
                                             "props": {
-                                                "author": "{{reply?.author}}",
+                                                "author": "{{raw:reply?.author}}",
                                                 "layout": "horizontal"
                                             }
                                         }
@@ -250,7 +250,7 @@
                                     "if": "{{reply?.status !== 'blinded' && !(reply?.is_secret && reply?.content == null)}}",
                                     "props": {
                                         "ugcLinks": true,
-                                        "content": "{{reply?.content ?? ''}}",
+                                        "content": "{{raw:reply?.content ?? ''}}",
                                         "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                         "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                     },
@@ -260,7 +260,7 @@
                                             "name": "HtmlContent",
                                             "props": {
                                                 "ugcLinks": true,
-                                                "content": "{{reply?.content ?? ''}}",
+                                                "content": "{{raw:reply?.content ?? ''}}",
                                                 "isHtml": "{{(reply?.content_mode ?? 'text') === 'html'}}",
                                                 "className": "prose-sm dark:prose-invert max-w-none {{_local?.expandedReplyId === reply?.id ? '' : '[&_img]:!hidden [&_table]:!hidden'}}"
                                             }
@@ -309,6 +309,41 @@
                                             "type": "basic",
                                             "name": "Span",
                                             "text": "{{_local?.expandedReplyId === reply?.id ? '$t:board.show_less' : '$t:board.show_more'}}"
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "comment": "이 답변에 답변하기 — 답변 상세를 열 수 없는 원글 작성자(글 읽기 범위 「본인 글만」)에게만 보인다. 상세를 열 수 있으면 그 화면의 [답변] 을 쓴다",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{reply?.abilities?.can_open === false && reply?.abilities?.can_write_reply && post?.data?.board?.use_reply && !reply?.is_notice && (reply?.depth ?? 0) < (post?.data?.board?.max_reply_depth ?? 1) && reply?.status !== 'blinded' && !reply?.deleted_at && !(reply?.is_secret && reply?.content == null) && !reply?.reply_locked_by_secret_ancestor}}",
+                            "props": {
+                                "className": "flex justify-end"
+                            },
+                            "children": [
+                                {
+                                    "id": "reply_to_reply_{{reply.id}}",
+                                    "type": "basic",
+                                    "name": "A",
+                                    "props": {
+                                        "href": "/board/{{route.slug}}/write?parent_id={{reply.id}}",
+                                        "className": "px-3 py-1.5 text-sm border border-blue-300 dark:border-blue-600 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors flex items-center gap-1 cursor-pointer"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "reply",
+                                                "size": "sm"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:board.post.reply"
                                         }
                                     ]
                                 }

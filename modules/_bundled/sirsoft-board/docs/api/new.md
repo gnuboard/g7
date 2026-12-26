@@ -112,7 +112,7 @@ Accept: application/json
 | query.user_name | string 또는 null | `null` | 작성자 필터 대상 회원의 표시 이름(목록 행의 `author.name` 과 같은 규칙). 그 쪽에 행이 없어도 실립니다. 필터가 없거나 해석되지 않으면 `null` |
 | query.per_page | integer | `20` | 적용된 페이지당 항목 수 |
 | query.page | integer | `1` | 적용된 페이지 번호 |
-| available_boards[].slug | string | `sample-board` | 이 열람자가 읽을 수 있는 활성 게시판의 슬러그 (필터 선택칸용) |
+| available_boards[].slug | string | `sample-board` | 이 열람자가 목록을 볼 수 있는 활성 게시판의 슬러그 (필터 선택칸용) |
 | available_boards[].name | string | `샘플 게시판` | 그 게시판의 표시 이름 |
 | feed_url | string 또는 null | `https://example.test/modules/sirsoft-board/rss.xml` | 통합 RSS 피드 주소. RSS 를 켠 게시판이 하나도 없으면 `null` 이고, 화면은 이 값이 있을 때만 피드 아이콘을 그린다 |
 | abilities.can_manage | boolean | `false` | 「선택 삭제」 노출 여부 (`sirsoft-board.new.manage`) |
@@ -189,7 +189,8 @@ HTTP/1.1 200
 | 422 | 검증 실패 | `user` 가 uuid 형식이 아님, `to` 가 `from` 보다 이전, `per_page` 가 1~100 밖 |
 | 429 | 요청 과다 | 분당 600회 상한 초과 |
 | 500 | 조회 실패 | 목록 조립 중 예외 (`board_new.fetch_failed`) |
-<!-- @generated:end:api.modules.sirsoft-board.boards.new.index -->
+
+<!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-board/boards/new
 <!-- @generated:start:api.modules.sirsoft-board.boards.new.destroy -->
@@ -269,7 +270,8 @@ HTTP/1.1 200
 | 403 | 권한·스코프 거부 | `sirsoft-board.new.manage` 없음, 또는 게시판 단위 관리 스코프 밖이 섞임 — 이 경우 **아무것도 지우지 않고 전량 거부**합니다 |
 | 422 | 검증 실패 | `items` 비어 있음·100건 초과, `type` 이 `post`/`comment` 밖 |
 | 500 | 삭제 실패 | 삭제 처리 중 예외 (`board_new.delete_failed`) |
-<!-- @generated:end:api.modules.sirsoft-board.boards.new.destroy -->
+
+<!-- @generated:end -->
 
 ---
 
@@ -379,7 +381,8 @@ HTTP/1.1 200
 | 403 | 권한 거부 | 관리자 영역 진입 불가, 또는 `sirsoft-board.new.view` 없음 |
 | 422 | 검증 실패 | 사용자용 조회와 같음 |
 | 500 | 조회 실패 | 목록 조립 중 예외 |
-<!-- @generated:end:api.modules.sirsoft-board.admin.new.index -->
+
+<!-- @generated:end -->
 
 ### DELETE /api/modules/sirsoft-board/admin/new/bulk
 <!-- @generated:start:api.modules.sirsoft-board.admin.new.bulk-destroy -->
@@ -444,7 +447,8 @@ HTTP/1.1 200
 | 403 | 권한·스코프 거부 | 관리자 영역 진입 불가, `sirsoft-board.new.manage` 없음, 또는 게시판 단위 관리 스코프 밖이 섞임(전량 거부) |
 | 422 | 검증 실패 | 사용자용 삭제와 같음 |
 | 500 | 삭제 실패 | 삭제 처리 중 예외 |
-<!-- @generated:end:api.modules.sirsoft-board.admin.new.bulk-destroy -->
+
+<!-- @generated:end -->
 
 ---
 

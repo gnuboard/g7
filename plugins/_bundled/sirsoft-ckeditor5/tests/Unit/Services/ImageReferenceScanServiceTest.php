@@ -2,11 +2,21 @@
 
 namespace Plugins\Sirsoft\Ckeditor5\Tests\Unit\Services;
 
+use App\Contracts\Extension\HookListenerInterface;
+use App\Contracts\Extension\PluginInterface;
+use App\Contracts\Extension\PluginManagerInterface;
+use App\Contracts\Repositories\ModuleRepositoryInterface;
+use App\Contracts\Repositories\PluginRepositoryInterface;
+use App\Enums\ExtensionStatus;
 use App\Extension\HookManager;
+use App\Models\Plugin as PluginRecord;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Plugins\Sirsoft\Ckeditor5\Models\Ckeditor5ImageUpload;
+use Plugins\Sirsoft\Ckeditor5\Repositories\Contracts\ImageReferenceSourceRepositoryInterface;
 use Plugins\Sirsoft\Ckeditor5\Services\ImageReferenceScanService;
 use Plugins\Sirsoft\Ckeditor5\Tests\PluginTestCase;
 
@@ -258,5 +268,54 @@ class ImageReferenceScanServiceTest extends PluginTestCase
 
         $this->assertTrue($map[$referenced->id]);
         $this->assertFalse($map[$unreferenced->id]);
+    }
+
+    /**
+     * 참조 소스를 등록하는 플러그인이 꺼져 있으면 판정이 불완전하다고 본다. 등록하지 않는 플러그인이 꺼진 것은 상관없다.
+     *
+     * @effects reference_sources_inactive_plugin_detected
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function an_inactive_plugin_that_registers_sources_marks_the_scan_incomplete(): void
+    {
+        $listener = new class implements HookListenerInterface
+        {
+            /**
+             * 참조 소스 필터 훅을 구독한다고 알린다.
+             *
+             * @return array<string, mixed> 구독 훅
+             */
+            public static function getSubscribedHooks(): array
+            {
+                return [ImageReferenceScanService::FILTER_REFERENCE_SOURCES => ['method' => 'handle', 'type' => 'filter']];
+            }
+
+            /**
+             * 훅을 받는 자리만 채운다(판정은 구독 목록만 본다).
+             *
+             * @param  mixed  ...$args  훅 인수
+             * @return void 반환값 없음
+             */
+            public function handle(...$args): void {}
+        };
+        $scan = function (string $status, array $listeners): bool {
+            $modules = Mockery::mock(ModuleRepositoryInterface::class);
+            $modules->shouldReceive('getAll')->andReturn(new Collection);
+            $plugins = Mockery::mock(PluginRepositoryInterface::class);
+            $plugins->shouldReceive('getAll')->andReturn(new Collection([(new PluginRecord)->forceFill(['identifier' => 'rel-sample', 'status' => $status])]));
+            $instance = Mockery::mock(PluginInterface::class);
+            $instance->shouldReceive('getHookListeners')->andReturn($listeners);
+            $manager = Mockery::mock(PluginManagerInterface::class);
+            $manager->shouldReceive('getPlugin')->with('rel-sample')->andReturn($instance);
+
+            return (new ImageReferenceScanService(app(ImageReferenceSourceRepositoryInterface::class), $modules, $plugins, $manager))->hasPotentiallyMissingSources();
+        };
+
+        $this->assertTrue($scan(ExtensionStatus::Inactive->value, [$listener::class]));
+        $this->assertFalse($scan(ExtensionStatus::Inactive->value, []));
+        $this->assertFalse($scan(ExtensionStatus::Active->value, [$listener::class]));
+        $this->assertFalse($scan(ExtensionStatus::Uninstalled->value, [$listener::class]));
     }
 }

@@ -6,6 +6,8 @@ use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
+use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 use Modules\Sirsoft\Board\Traits\ResolvesScrapAuthorName;
 
@@ -58,7 +60,7 @@ class UserReactionResource extends BaseApiResource
 
             // 제목은 언제나 글 제목이다 (댓글은 "어느 글의 댓글"인지가 맥락이다).
             'title' => $post?->title,
-            'excerpt' => $isComment ? $this->buildExcerpt($comment) : null,
+            'excerpt' => $isComment ? $this->buildExcerpt($comment, $post, $board, $request) : null,
 
             'board' => $board === null ? null : [
                 'slug' => $board->slug,
@@ -124,14 +126,30 @@ class UserReactionResource extends BaseApiResource
     }
 
     /**
-     * 댓글 본문 발췌를 만듭니다 (삭제된 댓글은 본문을 내지 않는다).
+     * 댓글 본문 발췌를 만듭니다 (삭제된 댓글과 볼 수 없는 댓글은 본문을 내지 않는다).
+     *
+     * 반응을 남긴 뒤 글이나 댓글이 블라인드·비밀이 될 수 있어, 글 상세와 같은 열람 판정을 다시 거친다(KVE-2026-3719).
      *
      * @param  mixed  $comment  댓글
+     * @param  mixed  $post  댓글이 달린 글
+     * @param  mixed  $board  게시판
+     * @param  Request  $request  HTTP 요청
      * @return string|null 발췌
      */
-    private function buildExcerpt($comment): ?string
+    private function buildExcerpt($comment, $post, $board, Request $request): ?string
     {
         if ($comment === null || $comment->deleted_at !== null) {
+            return null;
+        }
+
+        $post?->setRelation('board', $board);
+
+        // 남의 댓글 발췌는 글 읽기 + 댓글 조회 권한과 그 범위가 있어야 한다(1.3.3 — 행은 목록 판정, 본문은 읽기)
+        if ($board !== null && $post !== null && ! BoardReadGate::canOpenComment($board, $post, $comment)) {
+            return null;
+        }
+
+        if (! app(PostContentGate::class)->canReadCommentBody($comment, $post, $request, $board?->slug)) {
             return null;
         }
 

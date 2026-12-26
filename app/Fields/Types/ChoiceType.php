@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 class ChoiceType extends AbstractFieldType
 {
     /** 「기타」 입력 글의 최대 길이 */
-    protected const OTHER_MAX = 100;
+    public const OTHER_MAX = 100;
 
     protected array $features = [self::FEATURE_SIGNUP, self::FEATURE_SEARCH, self::FEATURE_LIST_COLUMN, self::FEATURE_OPTIONS];
 
@@ -55,7 +55,7 @@ class ChoiceType extends AbstractFieldType
             $attribute => [function (string $attr, mixed $value, \Closure $fail) use ($allowed) {
                 $picked = is_array($value) ? ($value['value'] ?? null) : $value;
                 if (! is_string($picked) || ! in_array($picked, $allowed, true)) {
-                    $fail(__('validation.in', ['attribute' => $attr]));
+                    $fail(__('validation.in'));
 
                     return;
                 }
@@ -64,7 +64,7 @@ class ChoiceType extends AbstractFieldType
                     if ($other === '') {
                         $fail(__('fields.validation.other_required'));
                     } elseif (mb_strlen($other) > self::OTHER_MAX) {
-                        $fail(trans_choice('validation.max.string', self::OTHER_MAX, ['attribute' => $attr, 'max' => self::OTHER_MAX]));
+                        $fail(trans_choice('validation.max.string', self::OTHER_MAX, ['max' => self::OTHER_MAX]));
                     }
                 }
             }],

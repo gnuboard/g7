@@ -93,6 +93,8 @@ class AdminPostScrapTest extends BoardTestCase
         $this->admin = $this->createAdminUser([
             'sirsoft-board.scraps.view',
             'sirsoft-board.scraps.manage',
+            // 실제 관리자 역할처럼 글 읽기 권한을 준다 — 없는 게시판의 글은 본문 검색에 걸리지 않는다
+            "sirsoft-board.{$this->board->slug}.admin.posts.read",
             // 회원 상세 요약 주입 검증에 필요 (코어 회원 상세 라우트 권한)
             'core.users.read',
         ]);
@@ -133,7 +135,7 @@ class AdminPostScrapTest extends BoardTestCase
     public function test_index_lists_all_users_scraps_recent_first(): void
     {
         $first = $this->scrap($this->memberA, $this->createTestPost(['title' => '먼저']));
-        $second = $this->scrap($this->memberB, $this->createTestPost(['title' => '나중']));
+        $second = $this->scrap($this->memberB, $this->createTestPost(['title' => '나중', 'user_id' => $this->memberA->id]));
 
         $response = $this->actingAs($this->admin)->getJson($this->indexUrl());
 
@@ -141,6 +143,8 @@ class AdminPostScrapTest extends BoardTestCase
         $response->assertJsonCount(2, 'data.data');
         $response->assertJsonPath('data.data.0.id', $second);
         $response->assertJsonPath('data.data.1.id', $first);
+        // 작성자 이름 메뉴(회원정보 보기)가 쓰는 회원 식별자
+        $response->assertJsonPath('data.data.0.author_uuid', $this->memberA->uuid);
         $response->assertJsonPath('data.abilities.can_view', true);
         $response->assertJsonPath('data.abilities.can_manage', true);
     }

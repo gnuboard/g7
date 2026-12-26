@@ -131,7 +131,7 @@ describe('Router — custom 주소 전체 페이지 이동', () => {
     await Promise.resolve();
 
     expect(assign).not.toHaveBeenCalled();
-    expect(pushState).toHaveBeenCalledWith({}, '', '/shop/products');
+    expect(pushState).toHaveBeenCalledWith({ g7Depth: expect.any(Number) }, '', '/shop/products');
     expect(spy).toHaveBeenCalled();
   });
 
@@ -147,7 +147,7 @@ describe('Router — custom 주소 전체 페이지 이동', () => {
     await Promise.resolve();
 
     expect(assign).not.toHaveBeenCalled();
-    expect(pushState).toHaveBeenCalledWith({}, '', '/board/free');
+    expect(pushState).toHaveBeenCalledWith({ g7Depth: expect.any(Number) }, '', '/board/free');
     expect(spy).toHaveBeenCalled();
   });
 

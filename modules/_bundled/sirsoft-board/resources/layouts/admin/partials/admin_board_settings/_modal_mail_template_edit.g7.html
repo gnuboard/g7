@@ -5,7 +5,7 @@
       <div class="board:flex-1 board:overflow-y-auto board:space-y-5 board:pr-1">
         <div data-ref="board_validation_error_banner" data-if="{{$parent._local.templateErrors}}" class="board-alert-danger board:items-start">
           <div class="board:flex board:items-start board:gap-3">
-            <icon name="triangle-exclamation" class="board:text-sm board:leading-5 board:text-red-600 board:dark:text-red-400 board:flex-shrink-0"/>
+            <icon name="triangle-exclamation" class="board:text-sm board:text-red-600 board:dark:text-red-400 board:flex-shrink-0 board:mt-[3px]"/>
             <div>
               <h3 class="board-text-error-strong">$t:sirsoft-board.admin.settings.mail_templates.edit_modal.validation_error</h3>
               <ul data-if="{{typeof $parent._local.templateErrors === 'object' &amp;&amp; Object.keys($parent._local.templateErrors).length > 0}}" data-each="errMsg in Object.entries($parent._local.templateErrors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="board:mt-2 board:list-disc board:list-inside board:space-y-1">
@@ -41,7 +41,7 @@
               <span>$t:sirsoft-board.admin.settings.mail_templates.edit_modal.subject</span>
               <span class="board-text-required">*</span>
             </label>
-            <input type="text" value="{{$parent._local.editingTemplate?.subject?.ko ?? ''}}" class="{{$parent._local.templateErrors?.['subject.ko'] ? 'board-input-error' : ''}}" disabled="{{$parent._computed.isReadOnly}}">
+            <input type="text" value="{{raw:$parent._local.editingTemplate?.subject?.ko ?? ''}}" class="{{$parent._local.templateErrors?.['subject.ko'] ? 'board-input-error' : ''}}" disabled="{{$parent._computed.isReadOnly}}">
               <on type="change">
                 <!-- 한국어 제목 — 필수 값이라 비면 저장에서 걸리고 이 칸에 붉은 테두리가 붙는다 -->
                 <set-state target="$parent._local" editingTemplate.subject.ko="{{$event.target.value}}"/>
@@ -53,7 +53,7 @@
         <div data-ref="board_edit_subject_en" data-if="{{($parent._local.editLang ?? $locale) === 'en'}}">
           <div>
             <label class="board-form-label">$t:sirsoft-board.admin.settings.mail_templates.edit_modal.subject</label>
-            <input type="text" value="{{$parent._local.editingTemplate?.subject?.en ?? ''}}" class="{{$parent._local.templateErrors?.['subject.en'] ? 'board-input-error' : ''}}" disabled="{{$parent._computed.isReadOnly}}">
+            <input type="text" value="{{raw:$parent._local.editingTemplate?.subject?.en ?? ''}}" class="{{$parent._local.templateErrors?.['subject.en'] ? 'board-input-error' : ''}}" disabled="{{$parent._computed.isReadOnly}}">
               <on type="change">
                 <!-- 영어 제목 — 한국어와 달리 필수가 아니라 비워 둘 수 있다 -->
                 <set-state target="$parent._local" editingTemplate.subject.en="{{$event.target.value}}"/>
@@ -103,7 +103,7 @@
           <div class="board:flex board:flex-wrap board:gap-2">
             <span data-each="v, vi in {{$parent._local.editingTemplate?.variables ?? []}}" class="board:inline-flex board:items-center board:gap-1 board:text-xs board:px-2 board:py-1 board:bg-white board:dark:bg-gray-800 board:border board:border-gray-200 board:dark:border-gray-600 board:rounded board:text-gray-700 board:dark:text-gray-300">
               <span>{</span>
-              <span>{{v.key}}</span>
+              <span class="board:wrap-anywhere">{{v.key}}</span>
               <span>} - {{v.description ?? ''}}</span>
             </span>
           </div>

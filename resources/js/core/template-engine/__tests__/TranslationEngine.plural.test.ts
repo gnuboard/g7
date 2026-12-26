@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TranslationEngine, type TranslationContext } from '../TranslationEngine';
+import { collectParamSources } from '../helpers/translationParamSources';
 
 const T = 'sirsoft-basic';
 
@@ -44,7 +45,7 @@ describe('TranslationEngine 복수형 선택', () => {
   it('en: 데이터 바인딩으로 들어온 수도 범주를 고른다', () => {
     const out = engine.resolveTranslations('$t:board.post_count|count={{board.posts_count}}', en, {
       board: { posts_count: 1 },
-    });
+    }, { paramSources: collectParamSources('$t:board.post_count|count={{board.posts_count}}') });
     expect(out).toBe('1 post');
   });
 
@@ -59,7 +60,7 @@ describe('TranslationEngine 복수형 선택', () => {
   it('en: count 가 수가 아니면 기본 키', () => {
     expect(engine.translate('board.post_count', en, '|count=many')).toBe('many posts');
     // 값이 비어 풀린 바인딩('' — Number('') 는 0 이지만 수로 보지 않는다)
-    expect(engine.translate('board.post_count', en, '|count={{missing}}', {})).toBe(' posts');
+    expect(engine.translate('board.post_count', en, '|count={{missing}}', {}, { paramSources: collectParamSources(`$t:key${'|count={{missing}}'}`) })).toBe(' posts');
   });
 
   // @scenario count_form=absent

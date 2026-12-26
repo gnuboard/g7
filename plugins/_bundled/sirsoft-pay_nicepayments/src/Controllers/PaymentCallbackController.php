@@ -31,6 +31,7 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
 use Modules\Sirsoft\Ecommerce\Helpers\DeviceDetector;
 use Modules\Sirsoft\Ecommerce\Support\ClaimPaymentRedirect;
+use Modules\Sirsoft\Ecommerce\Support\PersonalPaymentRedirect;
 use Plugins\Sirsoft\PayNicepayments\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayNicepayments\Concerns\IssuesReceiptCookie;
 use Plugins\Sirsoft\PayNicepayments\Concerns\PreventsReplayCallback;
@@ -67,6 +68,9 @@ class PaymentCallbackController
 
     /** 이커머스 결제 계약에 넘기는 이 플러그인의 결제사 id */
     private const PG = 'nicepayments';
+
+    /** @var string|null 마지막 재결제 복구를 계약이 고객 안내 사유(쿠폰 사용 불가·할인 한도 소진)로 거부했을 때의 안내 문구 */
+    private ?string $retryBlockedMessage = null;
 
     /** 조회 계약에 넘기는 이 플러그인 결제 행의 결제사 id(옛 식별자 포함 — 옛 id 로 발급된 가상계좌의 입금통보도 받는다) */
     private const PG_SCOPE = ['nicepayments', 'nicepay'];
@@ -207,6 +211,16 @@ class PaymentCallbackController
 
             // 클레임 추가결제(CP 채번)는 체크아웃이 아니라 신청서 상세로 돌려보낸다. 인증 단계
             // 실패는 사용자 취소와 구분할 수 없어 주문 경로처럼 오류 안내 없이 복귀시킨다.
+            if ($moid !== '' && $this->paymentGateway->isPersonalPaymentNumber($moid)) {
+                $personal = $this->findPersonalPaymentModel($moid);
+
+                if ($personal) {
+                    $this->paymentGateway->markPersonalPaymentWindowClosed($moid, 'nicepayments', 'USER_CANCEL');
+
+                    return redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::cancelled($personal)));
+                }
+            }
+
             if ($moid !== '' && $this->paymentGateway->isClaimPaymentNumber($moid)) {
                 $claimPayment = $this->findClaimPayment($moid);
 
@@ -241,6 +255,14 @@ class PaymentCallbackController
 
             // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 완료 화면으로 보내면 결제번호를
             // 주문번호로 읽어 빈 화면이 뜨고, 영수증 쿠키도 존재하지 않는 주문 앞으로 발급된다.
+            if ($this->paymentGateway->isPersonalPaymentNumber($moid)) {
+                $personal = $this->findPersonalPaymentModel($moid);
+
+                return $personal !== null
+                    ? redirect(ScreenUrl::toAbsolute(PersonalPaymentRedirect::success($personal)))
+                    : redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found']));
+            }
+
             if ($this->paymentGateway->isClaimPaymentNumber($moid)) {
                 $claimPayment = $this->findClaimPayment($moid);
 
@@ -283,6 +305,17 @@ class PaymentCallbackController
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         // 승인은 모듈 위임(필터 발화 → 이 플러그인의 승인 리스너)이고, 승인 금액 불일치는 승인이
         // 확정된 뒤의 거절이므로 망취소로 보상한다.
+        // 개인결제(PP 채번) — 승인은 모듈 위임(PersonalPaymentCallback), 결제번호 단위 락으로 직렬화한다.
+        if ($this->paymentGateway->isPersonalPaymentNumber($moid)) {
+            $personal = $this->findPersonalPaymentModel($moid);
+
+            if (! $personal) {
+                return redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found', 'orderId' => $moid]));
+            }
+
+            return $this->approvePersonalPaymentSerialized('authCallback', $personal, $validated);
+        }
+
         if ($this->paymentGateway->isClaimPaymentNumber($moid)) {
             $claimPayment = $this->findClaimPayment($moid);
 
@@ -797,6 +830,24 @@ class PaymentCallbackController
         }
         RateLimiter::hit($rateLimitKey, 60);
 
+        // 개인결제(PP 채번) — 시도의 청구액과 대조한 뒤 서명을 낸다(링크 토큰이 권한이라 구매자 대조 없음).
+        if ($this->paymentGateway->isPersonalPaymentNumber($moid)) {
+            $personalError = $this->validatePersonalSignDataContext($moid, $amt);
+
+            if ($personalError !== null) {
+                return $personalError;
+            }
+
+            $ediDate = $this->apiService->generateEdiDate();
+
+            // audit:allow response-helper-bypass reason: 결제 핸들러가 최상위 signData, ediDate, mid 를 읽는다(주문·클레임 분기와 같은 응답 모양)
+            return response()->json([
+                'ediDate' => $ediDate,
+                'signData' => $this->apiService->generateSignData($ediDate, $amt),
+                'mid' => trim($this->apiService->getMid()),
+            ]);
+        }
+
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 결제 건 기준으로 같은 강도의 검증을 적용한다.
         if ($this->paymentGateway->isClaimPaymentNumber($moid)) {
             $claimError = $this->validateClaimSignDataContext($request, $moid, $amt);
@@ -908,6 +959,11 @@ class PaymentCallbackController
                     'ip' => $request->ip(),
                 ]);
 
+                // 쿠폰 사용 불가·할인 한도 소진이면 이커머스가 준 안내(새로 주문)를 그대로 싣는다
+                if ($this->retryBlockedMessage !== null) {
+                    return ResponseHelper::error('messages.errors.retry_blocked', 422, null, ['message' => $this->retryBlockedMessage], 'sirsoft-pay_nicepayments', ['retry_blocked' => true]);
+                }
+
                 return ResponseHelper::pluginError('sirsoft-pay_nicepayments', 'messages.errors.invalid_request', 422);
             }
         }
@@ -982,6 +1038,29 @@ class PaymentCallbackController
         $moid = (string) $validated['MOID'];
         $amt = (int) $validated['Amt'];
         $resultCode = (string) $validated['ResultCode'];
+
+        // 개인결제(PP 채번) 입금 통보 — 입금완료(4110)만 모듈에 넘긴다(발급 거래번호·금액을 모듈이 대조).
+        // 통보에는 서명이 없다 — 주문 경로와 같이 PG 거래 조회로 입금이 확인될 때만 넘기고, 아니면 FAIL 로 재통보를 받는다.
+        if ($this->paymentGateway->isPersonalPaymentNumber($moid)) {
+            if ($resultCode === '4110') {
+                $confirmError = $this->confirmVbankDepositByQuery([], $tid, $amt);
+
+                if ($confirmError !== null) {
+                    Log::warning('NicePayments: personal payment vbank notify not confirmed by transaction query', [
+                        'reason' => $confirmError,
+                        'tid' => $tid,
+                        'moid' => $moid,
+                        'amt' => $amt,
+                    ]);
+
+                    return response('FAIL', 200)->header('Content-Type', 'text/plain');
+                }
+
+                $this->paymentGateway->recordPersonalPaymentDeposit($moid, self::PG, (float) $amt, $tid, isset($validated['VbankInputName']) ? (string) $validated['VbankInputName'] : null);
+            }
+
+            return response('OK', 200)->header('Content-Type', 'text/plain');
+        }
 
         // 입금완료 통보 (4110) 만 결제완료 처리.
         // 4100/계좌발급은 authCallback 에서 이미 처리됐고, 그 외 코드는 입금취소/오류 등.
@@ -1249,7 +1328,19 @@ class PaymentCallbackController
      */
     private function confirmVbankDepositWithPg(PaymentRecord $payment, string $tid, int $amount): ?string
     {
-        $meta = $payment->paymentMeta;
+        return $this->confirmVbankDepositByQuery($payment->paymentMeta, $tid, $amount);
+    }
+
+    /**
+     * 거래 조회로 입금을 확인하는 본문 — 주문(결제 meta)·개인결제(발급 당시 자격증명 없음)가 함께 쓴다.
+     *
+     * @param  array<string, mixed>  $meta  발급 당시 MID·모드 (`mid`·`is_test_mode`, 없으면 현재 설정으로 조회)
+     * @param  string  $tid  통보 거래번호
+     * @param  int  $amount  통보 금액
+     * @return string|null 거절 사유 코드 (확인되면 null)
+     */
+    private function confirmVbankDepositByQuery(array $meta, string $tid, int $amount): ?string
+    {
         $storedMid = trim((string) ($meta['mid'] ?? ''));
         if ($storedMid !== '' && array_key_exists('is_test_mode', $meta)) {
             $this->apiService->useStoredCredentials((bool) $meta['is_test_mode'], $storedMid);
@@ -1305,6 +1396,7 @@ class PaymentCallbackController
      */
     private function restoreRetryableFailedOrder(OrderRecord $order, PaymentRecord $payment): bool
     {
+        $this->retryBlockedMessage = null;
         if (! $this->isRetryableNicepayFailure($order, $payment)) {
             return false;
         }
@@ -1317,6 +1409,10 @@ class PaymentCallbackController
                 new RetryRestoreRequest(metaPrefix: self::PG, expectedAmount: null, clearTransaction: false, recordFailureStage: false),
             );
         } catch (InvalidPaymentTransition|ProviderMismatch|PaymentNotFound $e) {
+            // 고객이 할 일이 있는 사유면 안내 문구를 남긴다 (이커머스 1.5.0 미만은 메서드가 없다)
+            if ($e instanceof InvalidPaymentTransition && method_exists($e, 'customerMessage')) {
+                $this->retryBlockedMessage = $e->customerMessage();
+            }
             Log::warning('NicePayments: retry restore rejected by ecommerce payment contract', [
                 'moid' => $order->orderNumber,
                 'exception_class' => $e::class,

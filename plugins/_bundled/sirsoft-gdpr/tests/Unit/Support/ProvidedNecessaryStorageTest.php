@@ -117,6 +117,16 @@ class ProvidedNecessaryStorageTest extends PluginTestCase
     }
 
     /**
+     * 코어 선언 cookie 키 목록 (코어 7.2.3 레이아웃 미리보기 허가 쿠키 — 옛 코어면 빈 배열).
+     *
+     * @return array<int, string> 키 목록
+     */
+    private static function coreCookieKeys(): array
+    {
+        return class_exists(CoreNecessaryStorage::class) ? CoreNecessaryStorage::keys()['cookie'] : [];
+    }
+
+    /**
      * 테스트가 붙인 필터를 떼고 원래 필터와 요청 메모를 되돌립니다.
      *
      * @return void 반환값 없음
@@ -146,7 +156,7 @@ class ProvidedNecessaryStorageTest extends PluginTestCase
     public function test_provided_set_is_empty_without_listeners(): void
     {
         $this->assertSame(
-            ['localStorage' => self::coreLocalKeys(), 'sessionStorage' => [], 'cookie' => []],
+            ['localStorage' => self::coreLocalKeys(), 'sessionStorage' => [], 'cookie' => self::coreCookieKeys()],
             Plugin::providedNecessaryStorage()
         );
     }
@@ -169,7 +179,7 @@ class ProvidedNecessaryStorageTest extends PluginTestCase
 
         $this->assertSame(['ext_a.pending', 'ext_b.stash'], $provided['sessionStorage']);
         $this->assertSame(['ext_b_cart', ...self::coreLocalKeys()], $provided['localStorage']);
-        $this->assertSame([], $provided['cookie']);
+        $this->assertSame(self::coreCookieKeys(), $provided['cookie']);
     }
 
     /**
@@ -209,7 +219,7 @@ class ProvidedNecessaryStorageTest extends PluginTestCase
         HookManager::addFilter(Plugin::PROVIDED_NECESSARY_STORAGE_HOOK, $callback);
 
         $this->assertSame(
-            ['localStorage' => self::coreLocalKeys(), 'sessionStorage' => [], 'cookie' => []],
+            ['localStorage' => self::coreLocalKeys(), 'sessionStorage' => [], 'cookie' => self::coreCookieKeys()],
             Plugin::providedNecessaryStorage()
         );
     }

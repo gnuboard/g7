@@ -11,17 +11,18 @@ use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 
 /**
  * 게시판 RSS 피드 조립
  *
  * **비회원 관점으로 고정한다.** 피드는 인증 없이 열리는 주소이고 리더·프록시가 캐시해 공유하므로
- * 열람자를 보지 않는다 — 비회원이 읽을 수 있는 게시판의, 비회원이 볼 수 있는 글만 싣는다.
+ * 열람자를 보지 않는다 — 비회원이 목록을 볼 수 있는 게시판의 열린 글만 싣고, 본문은 비회원이 글을 읽을 수 있는 게시판만 싣는다.
  * 그래서 항목 조회는 권한 판정을 열람자별로 하지 않고 `status = published` AND `is_secret = false`
  * AND `deleted_at IS NULL` 로 고정한다(비밀글·블라인드·삭제는 어느 피드에도 들어가지 않는다).
  *
- * 게시판 집합은 `BoardService::guestReadableActiveBoards()` 를 쓴다 — 공개 사이트맵과 **같은
+ * 게시판 집합은 `BoardService::guestListableActiveBoards()` 를 쓴다 — 공개 사이트맵과 **같은
  * 집합**이다. 두 공개 산출물이 서로 다른 집합을 보면 한쪽만 고쳐져 어긋난다.
  */
 class BoardFeedService
@@ -51,9 +52,10 @@ class BoardFeedService
      */
     public function buildBoardFeed(string $slug): ?array
     {
-        $board = $this->boardService->guestReadableActiveBoards()->firstWhere('slug', $slug);
+        // 채널은 비회원 목록 판정이다(1.3.3) — 항목 본문은 아래 renderItem 에서 비회원 글 읽기로 따로 판정한다
+        $board = $this->boardService->guestListableActiveBoards()->firstWhere('slug', $slug);
 
-        // 없음·비활성·비회원 읽기 권한 없음 → 집합에 없다. RSS 꺼짐도 같은 null 이다.
+        // 없음·비활성·비회원 목록 권한 없음 → 집합에 없다. RSS 꺼짐도 같은 null 이다.
         if ($board === null || ! $board->use_rss) {
             return null;
         }
@@ -69,7 +71,7 @@ class BoardFeedService
             selfUrl: BoardFeedUrl::board($board->slug),
             posts: $posts,
             boards: [(int) $board->id => $board],
-            fingerprint: "board:{$board->id}:{$limit}:".($board->rss_include_content ? '1' : '0').':'.$this->contentLength($board),
+            fingerprint: "board:{$limit}:".$this->bodyFingerprint($board),
         );
     }
 
@@ -83,7 +85,7 @@ class BoardFeedService
      */
     public function buildCombinedFeed(): ?array
     {
-        $boards = $this->boardService->guestReadableActiveBoards()
+        $boards = $this->boardService->guestListableActiveBoards()
             ->filter(fn (Board $board) => (bool) $board->use_rss)
             ->values();
 
@@ -104,8 +106,23 @@ class BoardFeedService
             selfUrl: BoardFeedUrl::all(),
             posts: $posts,
             boards: $boards->keyBy('id')->all(),
-            fingerprint: 'all:'.implode(',', $boardIds).":{$limit}",
+            // 게시판마다 본문을 싣는지(본문 포함 설정·비회원 글 읽기)와 길이 상한을 함께 섞는다 — 읽기 권한을 빼도 게시판 집합은
+            // 그대로라, 섞지 않으면 리더가 옛 본문 사본을 계속 쓴다(게시판별 피드와 같은 판정)
+            fingerprint: 'all:'.$boards->map(fn (Board $board) => $this->bodyFingerprint($board))->implode(',').":{$limit}",
         );
+    }
+
+    /**
+     * 게시판 하나의 본문 노출 지문을 만듭니다 — 본문을 싣는지와 길이 상한이 바뀌면 값이 달라진다.
+     *
+     * @param  Board  $board  게시판
+     * @return string 지문 조각
+     */
+    private function bodyFingerprint(Board $board): string
+    {
+        $withBody = $board->rss_include_content && BoardReadGate::guestCanRead($board);
+
+        return $board->id.':'.($withBody ? '1' : '0').':'.$this->contentLength($board);
     }
 
     /**
@@ -159,7 +176,10 @@ class BoardFeedService
                 'link' => BoardScreenUrl::post($board->slug, $post->id, absolute: true),
                 'guid' => $this->renderer->guidFor($board->slug, (int) $post->id),
                 'published_at' => $post->created_at,
-                'description' => $board->rss_include_content ? $this->renderBody($post, $this->contentLength($board)) : null,
+                // 본문은 비회원이 글을 읽을 수 있을 때만 싣는다(1.3.3 — 목록 보기만이면 설명 칸을 비운다)
+                'description' => $board->rss_include_content && BoardReadGate::guestCanRead($board)
+                    ? $this->renderBody($post, $this->contentLength($board))
+                    : null,
                 'board_slug' => $board->slug,
             ];
         }

@@ -573,6 +573,17 @@ class PasswordExpiryService
     }
 
     /**
+     * 한 단계의 전체 대상 수를 셉니다 (상한 적용 전).
+     *
+     * @param  string  $stage  처리 단계 식별자 — 사전 안내 notice · 만료 처리 expire ({@see self::STAGES})
+     * @return int 전체 대상 수
+     */
+    public function stageTotal(string $stage): int
+    {
+        return $this->stageQuery($stage)->count();
+    }
+
+    /**
      * 이번 실행에서 처리할 건수를 셉니다 — min(대상 수, 상한).
      *
      * @param  string  $stage  처리 단계 식별자 — 사전 안내 notice · 만료 처리 expire ({@see self::STAGES})
@@ -580,7 +591,7 @@ class PasswordExpiryService
      */
     public function runCount(string $stage): int
     {
-        $total = $this->stageQuery($stage)->count();
+        $total = $this->stageTotal($stage);
         $cap = $this->batchSize();
 
         return $cap > 0 ? min($total, $cap) : $total;

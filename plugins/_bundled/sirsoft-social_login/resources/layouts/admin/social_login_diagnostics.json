@@ -38,7 +38,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.attempt_page || 1}}",
-                "per_page": "20",
+                "per_page": "{{query.attempt_per_page || 20}}",
                 "provider": "{{query.attempt_provider || ''}}",
                 "outcome": "{{query.attempt_outcome === 'all' ? '' : (query.attempt_outcome || 'failed')}}"
             },
@@ -66,7 +66,7 @@
             "loading_strategy": "progressive",
             "params": {
                 "page": "{{query.webhook_page || 1}}",
-                "per_page": "20",
+                "per_page": "{{query.webhook_per_page || 20}}",
                 "provider": "{{query.webhook_provider || ''}}",
                 "status": "{{query.webhook_status || ''}}"
             },
@@ -86,6 +86,108 @@
     ],
     "permissions": [
         "sirsoft-social_login.settings.view"
+    ],
+    "named_actions": {
+        "searchAttempts": {
+            "comment": "시도 기록 검색·초기화 — 한 화면에 표가 둘이라 자기 조건과 쪽만 바꾸고 다른 표의 조건은 그대로 둔다",
+            "handler": "navigate",
+            "params": {
+                "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                "mergeQuery": true,
+                "replace": true,
+                "transition_overlay_target": "attempts_datagrid__body",
+                "query": {
+                    "attempt_provider": "{{_local.filter?.attempt_provider || ''}}",
+                    "attempt_outcome": "{{_local.filter?.attempt_outcome || ''}}",
+                    "attempt_page": ""
+                }
+            }
+        },
+        "resetAttempts": {
+            "comment": "로그인 시도 조건 초기화 — 폼 값은 기본(실패만)으로 되돌리고 주소의 시도 조건만 비운다. 웹훅 조건은 그대로 둔다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.attempt_provider": "",
+                        "filter.attempt_outcome": "failed"
+                    }
+                },
+                {
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                        "mergeQuery": true,
+                        "replace": true,
+                        "transition_overlay_target": "attempts_datagrid__body",
+                        "query": {
+                            "attempt_provider": "",
+                            "attempt_outcome": "",
+                            "attempt_page": ""
+                        }
+                    }
+                }
+            ]
+        },
+        "searchWebhooks": {
+            "comment": "웹훅 기록 검색·초기화 — 한 화면에 표가 둘이라 자기 조건과 쪽만 바꾸고 다른 표의 조건은 그대로 둔다",
+            "handler": "navigate",
+            "params": {
+                "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                "mergeQuery": true,
+                "replace": true,
+                "transition_overlay_target": "webhooks_datagrid__body",
+                "query": {
+                    "webhook_provider": "{{_local.filter?.webhook_provider || ''}}",
+                    "webhook_status": "{{_local.filter?.webhook_status || ''}}",
+                    "webhook_page": ""
+                }
+            }
+        },
+        "resetWebhooks": {
+            "comment": "웹훅 기록 조건 초기화 — 폼 값과 주소의 웹훅 조건만 비우고 로그인 시도 조건은 그대로 둔다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "filter.webhook_provider": "",
+                        "filter.webhook_status": ""
+                    }
+                },
+                {
+                    "handler": "navigate",
+                    "params": {
+                        "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                        "mergeQuery": true,
+                        "replace": true,
+                        "transition_overlay_target": "webhooks_datagrid__body",
+                        "query": {
+                            "webhook_provider": "",
+                            "webhook_status": "",
+                            "webhook_page": ""
+                        }
+                    }
+                }
+            ]
+        }
+    },
+    "init_actions": [
+        {
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "filter": {
+                    "attempt_provider": "{{query.attempt_provider || ''}}",
+                    "attempt_outcome": "{{query.attempt_outcome || 'failed'}}",
+                    "webhook_provider": "{{query.webhook_provider || ''}}",
+                    "webhook_status": "{{query.webhook_status || ''}}"
+                }
+            }
+        }
     ],
     "slots": {
         "content": [
@@ -506,6 +608,11 @@
                                         "id": "providers_status_table",
                                         "type": "basic",
                                         "name": "Table",
+                                        "responsive": {
+                                            "mobile": {
+                                                "classMerge": "sl-table-cards"
+                                            }
+                                        },
                                         "props": {
                                             "className": "sl:w-full sl:text-sm"
                                         },
@@ -585,14 +692,16 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.provider",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-900 sl:dark:text-white"
                                                                 },
-                                                                "text": "{{row.label}}"
+                                                                "text": "{{raw:row.label}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.state",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap"
                                                                 },
                                                                 "children": [
@@ -610,6 +719,7 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.last_success",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300"
                                                                 },
                                                                 "text": "{{row.last_success_at ?? '-'}}"
@@ -618,14 +728,16 @@
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.last_error",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300"
                                                                 },
-                                                                "text": "{{row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}"
+                                                                "text": "{{raw:row.last_error_at ? row.last_error_at + ' (' + (row.last_error_code ?? '') + ')' : '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",
                                                                 "name": "Td",
                                                                 "props": {
+                                                                    "data-label": "$t:sirsoft-social_login.admin.diagnostics.providers.last_webhook",
                                                                     "className": "sl:py-2 sl:pr-3 sl:whitespace-nowrap sl:text-gray-700 sl:dark:text-gray-300"
                                                                 },
                                                                 "text": "{{row.last_webhook_at ?? '-'}}"
@@ -676,22 +788,18 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "시도 기록을 제공자로 거른다 — 주소 쿼리에 담아 새로고침 뒤에도 남기고, 첫 쪽으로 돌린다",
+                                                        "comment": "조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/plugins/sirsoft-social_login/diagnostics",
-                                                            "mergeQuery": true,
-                                                            "query": {
-                                                                "attempt_provider": "{{$event.target.value}}",
-                                                                "attempt_page": 1
-                                                            }
+                                                            "target": "local",
+                                                            "filter.attempt_provider": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "className": "sl:w-40",
-                                                    "value": "{{query.attempt_provider || ''}}",
+                                                    "value": "{{_local.filter?.attempt_provider ?? ''}}",
                                                     "aria-label": "$t:sirsoft-social_login.admin.diagnostics.filters.provider"
                                                 },
                                                 "children": [
@@ -713,7 +821,7 @@
                                                         "props": {
                                                             "value": "{{row.key}}"
                                                         },
-                                                        "text": "{{row.label}}"
+                                                        "text": "{{raw:row.label}}"
                                                     }
                                                 ]
                                             },
@@ -723,22 +831,18 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "시도 기록을 결과로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다",
+                                                        "comment": "조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/plugins/sirsoft-social_login/diagnostics",
-                                                            "mergeQuery": true,
-                                                            "query": {
-                                                                "attempt_outcome": "{{$event.target.value}}",
-                                                                "attempt_page": 1
-                                                            }
+                                                            "target": "local",
+                                                            "filter.attempt_outcome": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "className": "sl:w-40",
-                                                    "value": "{{query.attempt_outcome || 'failed'}}",
+                                                    "value": "{{_local.filter?.attempt_outcome ?? 'failed'}}",
                                                     "aria-label": "$t:sirsoft-social_login.admin.diagnostics.filters.outcome"
                                                 },
                                                 "children": [
@@ -799,8 +903,120 @@
                                                         "text": "$t:sirsoft-social_login.admin.diagnostics.outcomes.login"
                                                     }
                                                 ]
+                                            },
+                                            {
+                                                "id": "attempt_search_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "searchAttempts"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "sl-btn sl-btn-primary sl:text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:common.search"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "attempt_reset_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "resetAttempts"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "sl-btn sl-btn-outline sl:text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:common.reset"
+                                                    }
+                                                ]
                                             }
                                         ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "attempt_list_toolbar",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-3 sl:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "id": "attempt_total_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "blur_until_loaded": {
+                                            "enabled": true,
+                                            "data_sources": "attempts"
+                                        },
+                                        "props": {
+                                            "className": "sl-text-label"
+                                        },
+                                        "text": "$t:sirsoft-social_login.admin.list_tools.total_count|count={{attempts?.data?.pagination?.total ?? 0}}"
+                                    },
+                                    {
+                                        "id": "attempt_per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "attempts_datagrid__body",
+                                                    "query": {
+                                                        "attempt_per_page": "{{$event.target.value}}",
+                                                        "attempt_page": ""
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "className": "sl:w-40 sl:text-sm",
+                                            "value": "{{query.attempt_per_page || '20'}}",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=100"
+                                                }
+                                            ]
+                                        }
                                     }
                                 ]
                             },
@@ -817,6 +1033,8 @@
                                         "params": {
                                             "path": "/admin/plugins/sirsoft-social_login/diagnostics",
                                             "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "attempts_datagrid__body",
                                             "query": {
                                                 "attempt_page": "{{$args[0]}}"
                                             }
@@ -824,12 +1042,14 @@
                                     }
                                 ],
                                 "props": {
-                                    "data": "{{attempts?.data?.data}}",
+                                    "pageHrefMergeQuery": true,
+                                    "pageHref": "/admin/plugins/sirsoft-social_login/diagnostics?attempt_page={page}",
+                                    "data": "{{raw:attempts?.data?.data}}",
                                     "pagination": true,
                                     "serverSidePagination": true,
                                     "serverCurrentPage": "{{attempts?.data?.pagination?.current_page ?? 1}}",
                                     "serverTotalPages": "{{attempts?.data?.pagination?.last_page ?? null}}",
-                                    "pageSize": "20",
+                                    "pageSize": "{{+(query.attempt_per_page || 20)}}",
                                     "idField": "id",
                                     "selectable": false,
                                     "emptyMessage": "{{attempts === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.attempts.empty')}}",
@@ -909,7 +1129,7 @@
                                                     "props": {
                                                         "className": "sl:text-xs sl:font-mono sl:text-gray-700 sl:dark:text-gray-300 sl:break-all sl-break-all"
                                                     },
-                                                    "text": "{{(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}"
+                                                    "text": "{{raw:(row.error_code ?? '-') + (row.error_message ? ' — ' + row.error_message : '')}}"
                                                 }
                                             ]
                                         }
@@ -954,22 +1174,18 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "웹훅 기록을 제공자로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다",
+                                                        "comment": "조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/plugins/sirsoft-social_login/diagnostics",
-                                                            "mergeQuery": true,
-                                                            "query": {
-                                                                "webhook_provider": "{{$event.target.value}}",
-                                                                "webhook_page": 1
-                                                            }
+                                                            "target": "local",
+                                                            "filter.webhook_provider": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "className": "sl:w-40",
-                                                    "value": "{{query.webhook_provider || ''}}",
+                                                    "value": "{{_local.filter?.webhook_provider ?? ''}}",
                                                     "aria-label": "$t:sirsoft-social_login.admin.diagnostics.filters.provider"
                                                 },
                                                 "children": [
@@ -1013,22 +1229,18 @@
                                                 "name": "Select",
                                                 "actions": [
                                                     {
-                                                        "comment": "웹훅 기록을 처리 상태로 거른다 — 주소 쿼리에 담고 첫 쪽으로 돌린다",
+                                                        "comment": "조건을 담아 둔다 — 찾기는 「검색」 버튼 때 한다",
                                                         "type": "change",
-                                                        "handler": "navigate",
+                                                        "handler": "setState",
                                                         "params": {
-                                                            "path": "/admin/plugins/sirsoft-social_login/diagnostics",
-                                                            "mergeQuery": true,
-                                                            "query": {
-                                                                "webhook_status": "{{$event.target.value}}",
-                                                                "webhook_page": 1
-                                                            }
+                                                            "target": "local",
+                                                            "filter.webhook_status": "{{$event.target.value}}"
                                                         }
                                                     }
                                                 ],
                                                 "props": {
                                                     "className": "sl:w-40",
-                                                    "value": "{{query.webhook_status || ''}}",
+                                                    "value": "{{_local.filter?.webhook_status ?? ''}}",
                                                     "aria-label": "$t:sirsoft-social_login.admin.diagnostics.filters.status"
                                                 },
                                                 "children": [
@@ -1073,8 +1285,120 @@
                                                         "text": "$t:sirsoft-social_login.admin.diagnostics.statuses.failed"
                                                     }
                                                 ]
+                                            },
+                                            {
+                                                "id": "webhook_search_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "searchWebhooks"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "sl-btn sl-btn-primary sl:text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:common.search"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "id": "webhook_reset_button",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "actionRef": "resetWebhooks"
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "className": "sl-btn sl-btn-outline sl:text-sm"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:common.reset"
+                                                    }
+                                                ]
                                             }
                                         ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "webhook_list_toolbar",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "sl:flex sl:flex-wrap sl:items-center sl:justify-between sl:gap-3 sl:mb-4"
+                                },
+                                "children": [
+                                    {
+                                        "id": "webhook_total_count",
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "blur_until_loaded": {
+                                            "enabled": true,
+                                            "data_sources": "webhookEvents"
+                                        },
+                                        "props": {
+                                            "className": "sl-text-label"
+                                        },
+                                        "text": "$t:sirsoft-social_login.admin.list_tools.total_count|count={{webhookEvents?.data?.pagination?.total ?? 0}}"
+                                    },
+                                    {
+                                        "id": "webhook_per_page_select",
+                                        "type": "basic",
+                                        "name": "Select",
+                                        "actions": [
+                                            {
+                                                "comment": "한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다",
+                                                "type": "change",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/plugins/sirsoft-social_login/diagnostics",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "webhooks_datagrid__body",
+                                                    "query": {
+                                                        "webhook_per_page": "{{$event.target.value}}",
+                                                        "webhook_page": ""
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "aria-label": "$t:common.per_page",
+                                            "className": "sl:w-40 sl:text-sm",
+                                            "value": "{{query.webhook_per_page || '20'}}",
+                                            "options": [
+                                                {
+                                                    "value": "10",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=10"
+                                                },
+                                                {
+                                                    "value": "20",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=20"
+                                                },
+                                                {
+                                                    "value": "50",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=50"
+                                                },
+                                                {
+                                                    "value": "100",
+                                                    "label": "$t:sirsoft-social_login.admin.list_tools.per_page|count=100"
+                                                }
+                                            ]
+                                        }
                                     }
                                 ]
                             },
@@ -1091,6 +1415,8 @@
                                         "params": {
                                             "path": "/admin/plugins/sirsoft-social_login/diagnostics",
                                             "mergeQuery": true,
+                                            "replace": true,
+                                            "transition_overlay_target": "webhooks_datagrid__body",
                                             "query": {
                                                 "webhook_page": "{{$args[0]}}"
                                             }
@@ -1098,12 +1424,14 @@
                                     }
                                 ],
                                 "props": {
-                                    "data": "{{webhookEvents?.data?.data}}",
+                                    "pageHrefMergeQuery": true,
+                                    "pageHref": "/admin/plugins/sirsoft-social_login/diagnostics?webhook_page={page}",
+                                    "data": "{{raw:webhookEvents?.data?.data}}",
                                     "pagination": true,
                                     "serverSidePagination": true,
                                     "serverCurrentPage": "{{webhookEvents?.data?.pagination?.current_page ?? 1}}",
                                     "serverTotalPages": "{{webhookEvents?.data?.pagination?.last_page ?? null}}",
-                                    "pageSize": "20",
+                                    "pageSize": "{{+(query.webhook_per_page || 20)}}",
                                     "idField": "id",
                                     "selectable": false,
                                     "emptyMessage": "{{webhookEvents === undefined ? '' : $t('sirsoft-social_login.admin.diagnostics.webhooks.empty')}}",

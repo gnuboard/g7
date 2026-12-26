@@ -1,0 +1,15 @@
+feature: 확장 수동 설치 — 의존성 미충족은 422
+
+description: |
+  관리자 → 플러그인 관리 → 수동 설치 → 의존 모듈이 없는 플러그인 ZIP → 미서명으로 계속. 문구(「의존하는 모듈 … 설치되지 않았거나
+  비활성 상태입니다」)는 맞지만 HTTP 500(서버 오류)이었다(2차 브라우저 실측 2026-12-19 D28). 매니저의 의존성 검사가 맨 \Exception 을 던져
+  서비스의 사용자 입력 오류 승격(\RuntimeException → 422)을 비껴갔다. 모듈·템플릿 매니저도 같은 결함군(템플릿은 사용자 템플릿 ZIP 실측으로 발견).
+
+axes:
+  extension_kind: [module, plugin, template]
+
+effects:
+  - unmet_dependency_install_returns_422
+
+test_files:
+  - tests/Unit/Extension/ExtensionInstallUnmetDependencyExceptionTest.php

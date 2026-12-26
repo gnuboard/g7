@@ -42,6 +42,8 @@
 
 관리자 주 버튼은 검정(다크 흰색)이다. 7.2.1 에서 파랑 인라인 주 버튼과 오류 문구 색을 이 표로 통일했다.
 
+검색 필터의 체크 상자·라디오 묶음은 `filter-options`(묶음)·`filter-option`(선택지)·`filter-hint`(묶음 아래 안내 문구)로 간격을 정한다 — [관리자 목록 필터 컨벤션 — 선택지 묶음](admin-list-filter-convention.md#선택지-묶음). 감사 규칙 `layout-filter-option-group` 이 막는다.
+
 ### 여백이 다른 카드
 
 관리자 화면에서 카드 모양(`bg-white` + `dark:bg-gray-800` + `rounded-lg` + `border`, 테두리 색은 무엇이든)인 상자는 둘 중 하나로 적는다.
@@ -108,6 +110,32 @@
 ```html
 <button type="submit" variant="primary" size="sm">$t:common.save</button>
 ```
+
+## 표를 휴대폰에서 카드로
+
+직접 쓴 `<table>` 은 휴대폰(768px 미만)에서 줄마다 카드 하나로 접는다. 표를 옆으로 밀게 두지 않는다. 표를 한 벌 더 만들지 않고 같은 표를 `table-cards` 로 접으며, 칸마다 열 이름을 `data-label` 로 적는다.
+
+```html
+<div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <responsive on="mobile" class-merge="table-cards"/>
+    <thead><tr><th>$t:shop.col_grade</th><th>$t:shop.col_benefit</th></tr></thead>
+    <tbody>
+      <tr data-each="row in {{rows}}">
+        <td data-label="$t:shop.col_grade">{{row.name}}</td>
+        <td data-label="$t:shop.col_benefit">{{row.benefit}}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+- `data-label` 은 그 열 머리글(`<th>`)과 같은 문구를 쓴다. 줄 제목처럼 카드 폭을 다 쓸 칸에는 적지 않는다.
+- 값이 빈 칸은 이름표째 숨는다.
+- 감싸개에 테두리·둥근 모서리가 있으면 mobile 구간에서 뺀다(카드 안에 카드가 겹쳐 보인다).
+- 확장은 `{namespace}-table-cards` 로 쓰고 변환 도구로 정의를 복사한다.
+- DataGrid 는 `responsiveBreakpoint`(기본 768)가 같은 일을 한다.
+- 표 그대로 두는 것은 인쇄하는 문서 양식(거래명세서)과 폭에 들어가는 이름·값 두 칸 표뿐이다. 번들 레이아웃은 시험 `BundledTablesMobileCards.test.ts` 가 잠근다.
 
 ## 확장 화면
 

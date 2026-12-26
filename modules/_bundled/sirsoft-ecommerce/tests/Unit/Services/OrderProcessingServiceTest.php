@@ -6,6 +6,8 @@ use App\Extension\HookManager;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\App;
+use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
+use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\TempOrderFactory;
 use Modules\Sirsoft\Ecommerce\DTO\AppliedPromotions;
 use Modules\Sirsoft\Ecommerce\DTO\AppliedShippingPolicy;
@@ -30,6 +32,7 @@ use Modules\Sirsoft\Ecommerce\Listeners\CouponUseListener;
 use Modules\Sirsoft\Ecommerce\Models\Cart;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
@@ -126,6 +129,7 @@ class OrderProcessingServiceTest extends ModuleTestCase
             'expiry_enabled' => false,
             'expiry_days' => 365,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        app(EcommerceSettingsService::class)->clearCache();
     }
 
     /**
@@ -139,6 +143,9 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     private function setCardMileageTiming(string $timing): void
     {
+        // 차감 시점은 마일리지 기능이 켜져 있어야 의미가 있다 (배포 기본값은 꺼짐)
+        $this->allowAnyMileageUsage();
+
         app(EcommerceSettingsService::class)->saveSettings([
             'order_settings' => [
                 'payment_methods' => [
@@ -1357,6 +1364,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_create_from_temp_order_sets_total_due_amount_to_post_mileage_final_amount(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
 
         // 마일리지 사용 훅의 FIFO 차감을 위한 잔액 시드 (2,000 사용)
@@ -3816,6 +3825,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_create_from_temp_order_full_mileage_payment_fires_payment_complete_hooks(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         MileageTransaction::create([
             'user_id' => $user->id,
@@ -3916,6 +3927,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_payment_complete_timing_does_not_deduct_mileage_at_order_creation(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 
@@ -3953,6 +3966,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_complete_payment_deducts_mileage_for_payment_complete_timing(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 
@@ -4065,6 +4080,8 @@ class OrderProcessingServiceTest extends ModuleTestCase
      */
     public function test_fail_payment_does_not_create_phantom_mileage_when_not_deducted(): void
     {
+        $this->allowAnyMileageUsage();
+
         $user = User::factory()->create();
         $tempOrder = $this->makePartialMileageTempOrder($user, 2000, 53000);
 
@@ -4103,5 +4120,50 @@ class OrderProcessingServiceTest extends ModuleTestCase
     public function test_order_status_enum_list_hidden_values_contains_only_pending_order(): void
     {
         $this->assertEquals(['pending_order'], OrderStatusEnum::listHiddenValues());
+    }
+
+    /**
+     * 같은 옵션을 두 줄로 주문하면 줄 금액의 합이 주문 합계와 같고, 무게·배송 행·할인 원장도 줄마다 자기 몫만 갖는다.
+     *
+     * @scenario case=order_lines_sum_to_order_total
+     *
+     * @effects order_lines_sum_to_order_total, shipping_rows_per_line, weight_counts_every_line, ledger_records_line_share
+     *
+     * @return void 반환값 없음
+     */
+    public function test_duplicate_option_lines_are_stored_as_line_shares(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $product = ProductFactory::new()->create(['selling_price' => 10000, 'list_price' => 10000, 'tax_status' => 'taxable']);
+        $option = ProductOptionFactory::new()->forProduct($product)
+            ->create(['price_adjustment' => 0, 'stock_quantity' => 100, 'is_default' => true, 'weight' => 2]);
+        $line = fn (int $additional, int $quantity) => new ItemCalculation(
+            productId: $product->id, productOptionId: $option->id, quantity: $quantity, unitPrice: 10000, additionalOptionsTotal: $additional,
+            subtotal: 40000, saleDiscountAmount: 4000, timesaleDiscountAmount: 4000, taxableAmount: 36000, finalAmount: 36000, pointsEarning: 360,
+            saleDiscounts: [['kind' => 'timesale', 'rule_id' => 7, 'amount' => 4000]],
+            appliedShippingPolicy: new AppliedShippingPolicy(shippingAmount: 3000, totalShippingAmount: 3000),
+        );
+        $result = $this->makeCalculationResult(39000, ['items' => [$line(0, 1), $line(5000, 2)], 'subtotal' => 40000, 'taxable_amount' => 39000, 'points_earning' => 360]);
+        $result->metadata['sale_discount_rules'] = [['kind' => 'timesale', 'rule_id' => 7, 'conditions' => ['max_discount_per_member_month' => 4000]]];
+        $this->mockCalculationService($result);
+
+        [$orderer, $shipping] = $this->ordererAndShipping();
+        $order = $this->service->createFromTempOrder($this->createTestTempOrder($user, 39000), $orderer, $shipping, 'card', 39000, null)->fresh(['options', 'shippings']);
+        $rows = $order->options->sortBy('id')->values();
+
+        $this->assertEquals([10000, 30000], $rows->map(fn ($row) => (float) $row->subtotal_price)->all());
+        $this->assertEquals([9000, 27000], $rows->map(fn ($row) => (float) $row->subtotal_paid_amount)->all());
+        $this->assertEquals([1000, 3000], $rows->map(fn ($row) => (float) $row->subtotal_discount_amount)->all());
+        $this->assertEquals([90, 270], $rows->map(fn ($row) => (float) $row->subtotal_earned_points_amount)->all());
+        $this->assertEquals([1000, 3000], $rows->map(fn ($row) => (float) $row->promotions_applied_snapshot['sale_discounts'][0]['amount'])->all());
+        $this->assertEquals(9000, $rows[0]->mc_final_amount['KRW'] ?? 9000);
+        $this->assertEquals(6, $order->total_weight, '모든 줄의 무게를 더한다');
+        $this->assertSame($rows->pluck('id')->all(), $order->shippings->sortBy('id')->pluck('order_option_id')->all());
+        $this->assertEquals([750, 2250], $order->shippings->sortBy('id')->map(fn ($row) => (float) $row->total_shipping_amount)->values()->all());
+
+        $ledger = DiscountUsage::where('order_id', $order->id)->where('kind', 'member_month_cap')->orderBy('id')->get();
+        $this->assertSame($rows->pluck('id')->all(), $ledger->pluck('order_option_id')->all());
+        $this->assertEquals(4000, $ledger->sum('amount'));
     }
 }

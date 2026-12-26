@@ -96,7 +96,7 @@ effects:
   - member_and_granter_cells_have_context_menu
   - row_edit_action_loads_row_and_opens_edit_modal
   # 수동 지급/차감 창 (Vitest 레이아웃 계약)
-  - manual_modal_member_search_submits_uuid          # 검색 자동완성 → uuid 저장 → user_id 로 전송
+  - manual_transaction_member_picker_submits_uuid          # 검색 자동완성 → uuid 저장 → user_id 로 전송
   - manual_modal_deduct_exceed_warning_and_submit_guard
   - manual_modal_submit_refreshes_list_on_success
   - manual_modal_validation_feedback_and_saving_state

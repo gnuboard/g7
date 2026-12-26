@@ -60,6 +60,29 @@ class AdvancedTabCategoryPersistenceTest extends TestCase
     }
 
     /**
+     * SEO 탭의 캐시 스위치가 고급 탭 전용 이름 변환에 걸려 다른 칸으로 새지 않는지 확인합니다.
+     *
+     * @scenario cap_source=settings
+     *
+     * @effects tab_save_uses_only_its_own_key_map
+     *
+     * @return void 반환값 없음
+     */
+    public function test_seo_tab_cache_switch_is_saved_under_its_own_key(): void
+    {
+        $service = app(SettingsService::class);
+        $repository = app(ConfigRepositoryInterface::class);
+
+        foreach ([false, true, null] as $value) {
+            $this->assertTrue($service->saveSettings(['_tab' => 'seo', 'seo' => ['cache_enabled' => $value]]));
+
+            $seo = $repository->getCategory('seo');
+            $this->assertSame($value, $seo['cache_enabled'] ?? null);
+            $this->assertArrayNotHasKey('enabled', $seo, 'SEO 캐시 스위치가 `enabled` 라는 다른 칸에 저장됐습니다.');
+        }
+    }
+
+    /**
      * 고급 탭에 병합되는 모든 카테고리가 저장 경로에서 분류되는지 확인합니다.
      *
      * 모집단은 스키마에서 도출하므로, 분류표가 뒤처지면 그 카테고리에서 실패합니다.

@@ -19,6 +19,7 @@ use Modules\Sirsoft\Ecommerce\Exceptions\OrderCancellationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderClaimException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderEmailChannelUnavailableException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderMileageDeductionException;
+use Modules\Sirsoft\Ecommerce\Exceptions\OrderModificationException;
 use Modules\Sirsoft\Ecommerce\Exceptions\OrderProcessingException;
 use Modules\Sirsoft\Ecommerce\Exceptions\PaymentAmountMismatchException;
 use Modules\Sirsoft\Ecommerce\Exceptions\ReactivationCouponConflictException;
@@ -32,6 +33,7 @@ use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\OrderListRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\OrderLogsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\ResetGuestLookupPasswordRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\SendOrderEmailRequest;
+use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateOrderExtraFieldsRequest;
 use Modules\Sirsoft\Ecommerce\Http\Requests\Admin\UpdateOrderRequest;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderCollection;
 use Modules\Sirsoft\Ecommerce\Http\Resources\OrderResource;
@@ -42,6 +44,8 @@ use Modules\Sirsoft\Ecommerce\Services\OrderCancellationService;
 use Modules\Sirsoft\Ecommerce\Services\OrderOptionService;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Services\OrderService;
+use Modules\Sirsoft\Ecommerce\Services\OrderStatementService;
+use Modules\Sirsoft\Ecommerce\Services\PersonalPaymentMethodPolicy;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
@@ -74,9 +78,10 @@ class OrderController extends AdminBaseController
      * 필터링된 주문 목록을 조회합니다.
      *
      * @param  OrderListRequest  $request  주문 목록 요청 데이터
+     * @param  PersonalPaymentMethodPolicy  $methodPolicy  결제수단 필터 선택지 (개인결제 목록과 같은 기준)
      * @return JsonResponse 주문 목록과 통계 정보를 포함한 JSON 응답
      */
-    public function index(OrderListRequest $request): JsonResponse
+    public function index(OrderListRequest $request, PersonalPaymentMethodPolicy $methodPolicy): JsonResponse
     {
         try {
             $filters = $request->validated();
@@ -84,11 +89,15 @@ class OrderController extends AdminBaseController
             $statistics = $this->orderService->getStatistics();
 
             $collection = new OrderCollection($orders);
+            $payload = $collection->withStatistics($statistics);
+            // 결제수단 필터 선택지 — 고객 선택 가능 후보 수단 전부 + 꺼짐 표시.
+            // 쇼핑몰 설정 API 는 설정 권한 게이트라 주문 조회 권한만 가진 운영자에게 비므로 목록 응답이 싣는다
+            $payload['payment_methods'] = $methodPolicy->listFilterOptions();
 
             return ResponseHelper::moduleSuccess(
                 'sirsoft-ecommerce',
                 'messages.orders.fetch_success',
-                $collection->withStatistics($statistics)
+                $payload
             );
         } catch (AccessDeniedHttpException $e) {
             return ResponseHelper::forbidden('auth.scope_denied');
@@ -98,6 +107,27 @@ class OrderController extends AdminBaseController
                 'messages.orders.fetch_failed',
                 500
             );
+        }
+    }
+
+    /**
+     * 거래명세서 — 관리자 주문 상세의 [거래명세서].
+     *
+     * @param  Order  $order  주문
+     * @param  OrderStatementService  $statements  명세서 서비스
+     * @return JsonResponse 명세서
+     */
+    public function statement(Order $order, OrderStatementService $statements): JsonResponse
+    {
+        try {
+            $detail = $this->orderService->getDetail($order->id);
+            if (! $detail) {
+                return ResponseHelper::notFound('messages.orders.not_found', [], 'sirsoft-ecommerce');
+            }
+
+            return ResponseHelper::moduleSuccess('sirsoft-ecommerce', 'messages.orders.fetch_success', $statements->build($detail));
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
         }
     }
 
@@ -169,6 +199,32 @@ class OrderController extends AdminBaseController
                 'messages.orders.update_failed',
                 500
             );
+        }
+    }
+
+    /**
+     * 주문서 추가 항목의 값을 고칩니다 (배송 전 주문만).
+     *
+     * @param  UpdateOrderExtraFieldsRequest  $request  검증된 추가 항목 값
+     * @param  Order  $order  수정할 주문 모델
+     * @return JsonResponse 수정된 주문 정보를 포함한 JSON 응답
+     */
+    public function updateExtraFields(UpdateOrderExtraFieldsRequest $request, Order $order): JsonResponse
+    {
+        try {
+            return ResponseHelper::moduleSuccess(
+                'sirsoft-ecommerce',
+                'messages.orders.extra_fields_updated',
+                new OrderResource($this->orderService->updateExtraFields($order, $request->extraFields()))
+            );
+        } catch (OrderModificationException $e) {
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.cannot_modify_extra_fields', 422);
+        } catch (AccessDeniedHttpException $e) {
+            return ResponseHelper::forbidden('auth.scope_denied');
+        } catch (Exception $e) {
+            Log::error('관리자 주문서 추가 항목 수정 실패', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+
+            return ResponseHelper::moduleError('sirsoft-ecommerce', 'messages.orders.update_failed', 500);
         }
     }
 
@@ -454,6 +510,9 @@ class OrderController extends AdminBaseController
     public function estimateRefund(EstimateRefundRequest $request, Order $order): JsonResponse
     {
         try {
+            // 라우트 권한(`claims.create`)은 주문 조회 범위를 보지 않는다 — 접수 창의 다른 경로와 같은 가드를 거친다
+            app(ClaimScopeGuard::class)->assertOrderAccessible($order, 'sirsoft-ecommerce.claims.create');
+
             $result = $this->cancellationService->previewRefund(
                 $order,
                 $request->getCancelItems(),

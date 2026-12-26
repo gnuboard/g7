@@ -32,19 +32,21 @@
               <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.min_use_amount'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.min_use')}}" value="{{rule.min_use_amount ?? 0}}" min="0" class="ecommerce-input ecommerce:w-24 ecommerce:text-center" disabled="{{_computed.isReadOnly}}"/>
               <span class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_settings.currency.min_use_suffix</span>
             </div>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.min_use_amount']?.[0] ?? ''}}</span>
           </td>
           <td class="ecommerce:align-top">
             <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-1">
               <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.use_unit'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.use_unit')}}" value="{{rule.use_unit ?? 1}}" min="1" class="ecommerce-input ecommerce:w-20 ecommerce:text-center" disabled="{{_computed.isReadOnly}}"/>
               <span class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.mileage_settings.currency.use_unit_suffix</span>
             </div>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.use_unit']?.[0] ?? ''}}</span>
           </td>
           <td class="ecommerce:align-top">
             <div class="ecommerce:space-y-2">
               <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
                 <on type="click">
                   <!-- 마일리지 사용 한도 방식 — 비율(%). 라디오는 클릭을 받지 않게 두고 감싼 label 이 값을 정한다. -->
-                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}" :hasChanges="true"/>
+                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'percent' } : c)}}" :hasChanges="true" :preventDefault="false"/>
                 </on>
                 <input type="radio" :autoBinding="false" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_type'}}" value="percent" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use') + ' ' + $t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_percent')}}" checked="{{rule.max_use_type === 'percent'}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
@@ -59,7 +61,7 @@
               <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
                 <on type="click">
                   <!-- 짝인 방식 — 정액. -->
-                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}" :hasChanges="true"/>
+                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.mileage.currency_rules="{{(_local.form?.mileage?.currency_rules ?? []).map((c, i) => i === rule._idx ? { ...c, max_use_type: 'fixed' } : c)}}" :hasChanges="true" :preventDefault="false"/>
                 </on>
                 <input type="radio" :autoBinding="false" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_type'}}" value="fixed" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use') + ' ' + $t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_fixed')}}" checked="{{rule.max_use_type === 'fixed'}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
@@ -71,6 +73,8 @@
                 <input type="number" name="{{'mileage.currency_rules.' + rule._idx + '.max_use_value'}}" aria-label="$t:common.row_cell|row={{rule.currency_code ?? ''}}|column={{$t('sirsoft-ecommerce.admin.mileage_settings.currency.max_use_fixed')}}" value="{{rule.max_use_value ?? 0}}" min="0" class="ecommerce-input ecommerce:w-24 ecommerce:text-center" disabled="{{_computed.isReadOnly || rule.max_use_type !== 'fixed'}}"/>
               </label>
             </div>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_percent']?.[0] ?? ''}}</span>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.max_use_value']?.[0] ?? ''}}</span>
           </td>
           <!-- 적립 절사 기준 (단위 + 방식). 미설정 행은 1점 버림으로 표시 — 종전 동작과 같다. -->
           <td class="ecommerce:align-top">
@@ -85,6 +89,8 @@
               </select>
             </div>
             <span class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-1">$t:sirsoft-ecommerce.admin.mileage_settings.currency.earn_rounding_hint</span>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_unit']?.[0] ?? ''}}</span>
+            <span data-if="{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']}}" class="ecommerce-form-error">{{_local.errors?.['mileage.currency_rules.' + rule._idx + '.earn_rounding_method']?.[0] ?? ''}}</span>
           </td>
           <td class="ecommerce:align-top ecommerce:text-center">
             <button data-if="{{rule._idx !== 0}}" type="button" class="ecommerce:text-red-500 ecommerce:hover:text-red-700 ecommerce:dark:text-red-400 ecommerce:dark:hover:text-red-300 ecommerce:disabled:opacity-30 ecommerce:disabled:cursor-not-allowed" disabled="{{_computed.isReadOnly}}" aria-label="$t:common.delete">
@@ -125,7 +131,7 @@
               <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
                 <on type="click">
                   <!-- 새로 추가하는 줄의 사용 한도 방식 — 비율(%). -->
-                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="percent"/>
+                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="percent" :preventDefault="false"/>
                 </on>
                 <input type="radio" :autoBinding="false" name="newMileageCurrency.max_use_type" value="percent" checked="{{(_local.form?.newMileageCurrency?.max_use_type ?? 'percent') === 'percent'}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">
@@ -140,7 +146,7 @@
               <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
                 <on type="click">
                   <!-- 짝인 방식 — 정액. -->
-                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="fixed"/>
+                  <set-state if="{{!_computed.isReadOnly}}" target="local" form.newMileageCurrency.max_use_type="fixed" :preventDefault="false"/>
                 </on>
                 <input type="radio" :autoBinding="false" name="newMileageCurrency.max_use_type" value="fixed" checked="{{(_local.form?.newMileageCurrency?.max_use_type ?? 'percent') === 'fixed'}}" disabled="{{_computed.isReadOnly}}">
                   <on type="change">

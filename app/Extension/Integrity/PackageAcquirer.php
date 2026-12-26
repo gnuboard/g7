@@ -5,6 +5,7 @@ namespace App\Extension\Integrity;
 use App\Exceptions\OutboundRedirectBlockedException;
 use App\Exceptions\PackageIntegrityException;
 use App\Extension\Helpers\GithubHelper;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use Illuminate\Support\Facades\File;
@@ -34,7 +35,9 @@ class PackageAcquirer
     /**
      * 로컬 ZIP(업로드·`--zip`·운영자가 둔 코어 ZIP)을 검증합니다.
      *
-     * 서명 파일은 `$options->signaturePath`, 없으면(그리고 `$autoSidecar`) ZIP 옆 `{zip}.sig.json` 을 쓴다.
+     * 서명 파일은 `$options->signaturePath`, 없으면(그리고 `$autoSidecar`) ZIP 옆 `<ZIP이름>.sig.json`, 그것도 없으면
+     * `<ZIP이름에서 .zip 을 뺀 이름>.sig.json`(릴리스 자산 이름, 7.2.1+)을 쓴다(`PackageSignatureFormat::sidecarCandidates()`).
+     * 결과에는 쓴 서명 파일 경로 또는 찾아본 후보 목록을 싣는다(7.2.3) — 명령줄이 「서명 파일: …」을 출력한다.
      *
      * @param  string  $zipPath  ZIP 경로
      * @param  PackageExpectation  $expectation  기대 패키지
@@ -48,16 +51,20 @@ class PackageAcquirer
     public function verifyLocalZip(string $zipPath, PackageExpectation $expectation, PackageIntegrityOptions $options, bool $autoSidecar = true): PackageVerification
     {
         $signaturePath = $options->signaturePath;
+        $searched = [];
         if (($signaturePath === null || $signaturePath === '') && $autoSidecar) {
             foreach (PackageSignatureFormat::sidecarCandidates($zipPath) as $candidate) {
                 if (is_file($candidate)) {
                     $signaturePath = $candidate;
                     break;
                 }
+                $searched[] = $candidate;
             }
         }
 
-        $verification = $this->verifier->verify($zipPath, $this->readSignatureFile($signaturePath), $expectation);
+        $used = $signaturePath !== null && $signaturePath !== '' ? $signaturePath : null;
+        $verification = $this->verifier->verify($zipPath, $this->readSignatureFile($signaturePath), $expectation)
+            ->withSignatureSource($used, $used === null ? $searched : []);
 
         return $this->policy->decide($verification, $options);
     }
@@ -80,7 +87,8 @@ class PackageAcquirer
     /**
      * GitHub 태그 릴리스에서 패키지를 받습니다.
      *
-     * 릴리스에 `{base}.zip` + `{base}.zip.sig.json` 짝이 있으면 그 자산을 받아 검증한다. 짝이 없으면 미서명 — 정책이
+     * 릴리스에 `{base}.zip` 과 서명 파일(`{base}.sig.json`, 없으면 옛 이름 `{base}.zip.sig.json`) 짝이 있으면 그 자산을
+     * 받아 검증한다. 짝이 없으면 미서명 — 정책이
      * 허락할 때만 태그 zipball 을 받는다. 릴리스·태그가 없으면 브랜치로 물러서지 않고 실패한다.
      *
      * @param  string  $owner  저장소 소유자
@@ -122,7 +130,7 @@ class PackageAcquirer
             : null;
         $pair = GithubHelper::findSignedAssetPair($release['assets'] ?? [], $preferredBase);
 
-        File::ensureDirectoryExists($destDir);
+        DiskSpaceGuard::ensureDirectory($destDir);
 
         if ($pair !== null) {
             if ((int) ($pair['signature']['size'] ?? 0) > PackageSignatureFormat::MAX_FILE_BYTES) {
@@ -196,7 +204,7 @@ class PackageAcquirer
             throw new \RuntimeException(__('extension_integrity.errors.signature_too_large'));
         }
 
-        File::ensureDirectoryExists($destDir);
+        DiskSpaceGuard::ensureDirectory($destDir);
         $path = $destDir.DIRECTORY_SEPARATOR.'package'.PackageSignatureFormat::FILE_SUFFIX;
         File::put($path, $body);
 

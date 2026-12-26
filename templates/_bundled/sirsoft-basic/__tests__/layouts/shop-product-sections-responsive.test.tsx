@@ -78,7 +78,7 @@ describe.each(RAILS)('상품 줄 조각 $file', ({ file, source, title }) => {
     expect(JSON.stringify(repeated[0].iteration)).toContain(`${source}.data`);
     const cards = collect(repeated[0], (n) => n.name === 'ProductCard');
     expect(cards).toHaveLength(1);
-    expect(cards[0].props.product).toBe('{{product}}');
+    expect(cards[0].props.product).toBe('{{raw:product}}');
     expect(cards[0].props.shopBase).toContain('_global.shopBase');
   });
 

@@ -87,8 +87,19 @@ class OrderStatusNotificationListener implements HookListenerInterface
             default => null,
         };
 
-        if ($hook !== null) {
-            HookManager::doAction($hook, $order);
+        if ($hook === null) {
+            return;
         }
+
+        // 구매확정 알림에 확정 주체를 싣는다 — 자동 확정이면 고객용 order_completed 를 건너뛰고
+        // order_auto_confirmed 가 대신 간다. 운영자용은 confirm_source 문구를 함께 받는다.
+        if ($hook === 'sirsoft-ecommerce.order.after_complete' && isset($context['confirm_source'])) {
+            $source = (string) $context['confirm_source'];
+            HookManager::doAction($hook, $order, ['auto' => $source === 'auto', 'confirm_source' => $source]);
+
+            return;
+        }
+
+        HookManager::doAction($hook, $order);
     }
 }

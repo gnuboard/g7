@@ -16,7 +16,7 @@
       </div>
       <div data-if="{{_global.ecommerceExportTarget?.abilities?.retry_needs_reason === true}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
         <span class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.export.modal.reason</span>
-        <textarea name="retryReason" rows="2" maxlength="500" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full" value="{{_global.ecommerceExportRetryReason ?? ''}}">
+        <textarea name="retryReason" rows="2" :maxLength="500" placeholder="$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder" class="ecommerce-input ecommerce:w-full" value="{{raw:_global.ecommerceExportRetryReason ?? ''}}">
           <on type="change">
             <!-- 다른 운영자의 개인정보 작업을 다시 요청할 때 적는 내 사유 — [확인]이 본문에 싣는다 -->
             <set-state target="global" ecommerceExportRetryReason="{{$event.target.value}}"/>
@@ -32,7 +32,7 @@
         </on>
         $t:sirsoft-ecommerce.admin.export.common.cancel
       </button>
-      <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ecommerceExportIsRetrying}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_global.ecommerceExportIsRetrying}}">
         <on type="click">
           <!-- 다시 요청 실행. 새 작업이 목록 맨 위에 대기로 나타나고, 목록 응답의 `has_active` 가 자동 갱신을 다시 건다. -->
           <sequence>

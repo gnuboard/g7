@@ -1,0 +1,168 @@
+{
+    "comment": "기획전 삭제 확인 창. 목록 행의 [삭제] 가 대상(`_global.exhibitionDeleteTarget` = {id, title})을 담고 연다.\n  지우면 그 기획전의 구역·탭·상품·쿠폰 연결과 이미지·본문 미디어까지 서버가 함께 지운다 — 되돌릴 수 없어 한 번 더 묻는다.\n  `exhibitionDeleting` 이 단추 잠금과 글자를 함께 쥐고 있어 성공·실패 양쪽에서 모두 푼다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Delete Confirm Modal"
+    },
+    "id": "exhibition_delete_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.delete_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary",
+                    "disabled": "{{_global.exhibitionDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "exhibition_delete_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "삭제 실행 — 성공하면 목록을 다시 받고 안내 뒤 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "exhibitionDeleting": true
+                                }
+                            },
+                            {
+                                "handler": "apiCall",
+                                "target": "/api/modules/sirsoft-ecommerce/admin/exhibitions/{{_global.exhibitionDeleteTarget?.id}}",
+                                "auth_required": true,
+                                "params": {
+                                    "method": "DELETE"
+                                },
+                                "onSuccess": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "success",
+                                            "message": "{{response?.message || '$t:sirsoft-ecommerce.admin.exhibition.messages.deleted'}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "closeModal"
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionSelectedIds": "{{(_global.exhibitionSelectedIds ?? []).filter(id => id !== _global.exhibitionDeleteTarget?.id)}}"
+                                        }
+                                    },
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionDeleteTarget": null
+                                        }
+                                    },
+                                    {
+                                        "handler": "refetchDataSource",
+                                        "params": {
+                                            "dataSourceId": "exhibitions"
+                                        }
+                                    }
+                                ],
+                                "onError": [
+                                    {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "exhibitionDeleting": false
+                                        }
+                                    },
+                                    {
+                                        "handler": "toast",
+                                        "params": {
+                                            "type": "error",
+                                            "message": "{{error.message}}"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-danger",
+                    "disabled": "{{_global.exhibitionDeleting}}"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{!_global.exhibitionDeleting}}",
+                        "text": "$t:common.delete"
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "if": "{{_global.exhibitionDeleting}}",
+                        "text": "$t:common.loading"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-3"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary ecommerce:text-base"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.delete_modal.message|title={{_global.exhibitionDeleteTarget?.title ?? ''}}"
+                },
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.delete_modal.warning"
+                }
+            ]
+        }
+    ]
+}

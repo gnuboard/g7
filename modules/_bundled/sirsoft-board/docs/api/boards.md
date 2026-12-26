@@ -16,6 +16,43 @@
 
 ---
 
+## 게시판 권한 분리·글 포함 복사 (1.3.3)
+
+- **권한 키**: 「게시글 조회」가 목록 보기(`sirsoft-board.{slug}.posts.list`)와 글 읽기(`…posts.read`)로 나뉘고,
+  답변글 작성(`…posts.write-reply`)·HTML 사용(`…posts.use-html`)이 더해졌다. 업그레이드는 기존 역할·범위를
+  `posts.list ← posts.read`, `posts.write-reply ← posts.write`, `posts.use-html ← posts.write` 로 옮긴다.
+- **목록 행 능력**: 관리자 목록(`GET admin/boards`)의 각 행 `abilities.can_copy_with_posts` — 글까지 복사할 수 있는지
+  (`boards.create` + 원본 `boards.read` 범위 + 원본 `admin.posts.read` 전체 범위).
+- **공개 게시판 응답**: `user_abilities.can_list`·`can_read`·`can_write_reply`·`can_use_html`.
+
+### POST /api/modules/sirsoft-board/admin/boards — `copy_mode`
+
+- 요청 필드 `copy_mode`: `settings`(기본, 설정만) | `with_posts`(설정과 글 데이터). 원본은 `copy_from_board_id` 로 준다.
+- 원본이 액터의 `boards.read` 범위 밖이면 **403** `auth.scope_denied`. `with_posts` 인데 글 복사 권한이 없으면
+  **403** `sirsoft-board::messages.boards.copy_with_posts_denied`.
+- `with_posts` 는 복사본을 비활성으로 만들고 큐 작업(`CopyBoardPostsJob`)이 원글 묶음 50개씩 옮긴다. 끝나면 요청한
+  활성 상태로 돌린다. 원본이 사라지거나 예외가 나면 복사본을 지우고 작업을 `failed` 로 남긴다.
+- 큐에 작업을 넣지 못하면 복사본을 지우고 작업을 `failed`(`queue_error`)로 남긴다.
+- **복사 중 잠금**: 복사로 채워지는 중인 게시판의 수정·삭제·사용 전환·복사와 글쓰기 양식 저장·썸네일 비우기는 **409** 다.
+  일괄 적용과 관리자·스텝 일괄 지정은 그 게시판을 직접 고르면 **409** 이고, 「전체」·「그룹」 대상이면 사유 `copying` 으로 건너뛴다.
+  그룹 저장(`board_ids` 로 넣기·빼기)과 그룹 삭제로 소속이 바뀌는 것도 **409** 다. 글 추가 항목 정의를 바꾸는 요청은 **404** 다.
+- 큐가 sync 라 복사가 이 요청 안에서 돌다가 실패하면 응답은 201 이 아니라 **500**
+  `sirsoft-board::messages.boards.copy_failed`(「{원본 이름}」 복사에 실패했습니다: {사유} …)이고 `errors.copy_failed` 에
+  사유 코드(`source_deleted`·`stalled`·`copy_error`·`queue_error`)를 싣는다. 복사본 게시판은 이미 지워졌다. 지우지 못했으면
+  문구가 `messages.boards.copy_failed_left_behind`(목록에서 직접 삭제하세요)로 바뀐다.
+- 복사 폼 자료(`GET admin/boards/form-data?copy_id=`)의 `copy_source.used_categories` 는 원본의 글이 실제로 쓰는 분류 이름이다.
+  새 게시판에서 뺀 분류의 글은 분류 없이 복사되므로 화면이 저장 전에 알린다.
+
+### GET /api/modules/sirsoft-board/admin/boards/{board}/copy-summary
+
+- 권한: `sirsoft-board.boards.create` (원본이 `boards.read` 범위 밖이면 403)
+- 응답 `data`: `posts`·`roots`·`comments`·`attachments`·`attachments_size`·`attachments_size_formatted`·
+  `queue_sync`(큐가 sync 면 true — 화면이 저장이 오래 걸릴 수 있으니 큐 작업자를 켜 두라는 안내를 띄운다)·`can_copy_with_posts`.
+
+### 복사 작업 목록·실패 띠 닫기
+
+- `GET admin/board-copy-jobs`·`POST admin/board-copy-jobs/{copyJob}/dismiss` 는 [board-copy-jobs.md](board-copy-jobs.md) 를 본다.
+
 ## 글 링크·첨부 설명·다운로드 수 (1.3.2)
 
 게시판 설정 「링크 사용」·「파일 설명 사용」·「다운로드 횟수 표시」가 켜진 게시판에서 다음 값이 오갑니다. 설정 의미는
@@ -36,10 +73,66 @@
   중복 방지 시간(기본 30분) 안에서 한 번만 셉니다. 봇·검색엔진용 화면 렌더 요청은 세지 않습니다.
 
 ### POST /api/modules/sirsoft-board/boards/{slug}/posts/{id}/links/{linkId}/click
+<!-- @generated:start:api.modules.sirsoft-board.boards.posts.links.click -->
+- **라우트명**: `api.modules.sirsoft-board.boards.posts.links.click`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostLinkController@click`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.read`
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | URL 친화 식별자 (slug) |
+| id | path | integer | 예 | — | 대상 리소스의 식별자 |
+| linkId | path | integer | 예 | — | 대상 link의 식별자 |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/boards/{slug}/posts/{id}/links/{linkId}/click HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| counted | boolean | `true` | 이번 요청이 클릭 수를 올렸는지 여부. 중복 방지 시간 안의 재클릭이거나 봇·검색엔진 렌더 요청이면 false |
+| click_count | integer | `15` | 처리 후 그 링크의 클릭 수 (counted=false 면 지금 수 그대로) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "링크 클릭을 기록했습니다.",
+    "data": {
+        "counted": true,
+        "click_count": 15
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우 |
+| 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명**
 
 글 링크 클릭을 셉니다. 이동은 화면의 `<a href>` 가 하고 이 요청은 세기만 합니다 — 서버 리다이렉트 주소는 없습니다.
 
-- 권한: 글 읽기(`sirsoft-board.{slug}.posts.read`, 비회원 가능). 비밀번호로 연 비회원 비밀글은 비밀글 열람 토큰 헤더를 함께 보냅니다.
+- 권한: 글 읽기(`sirsoft-board.{slug}.posts.read`, 비회원 가능 — 1.3.3 부터 목록 보기와 나뉜 「글 읽기」). 비밀번호로 연 비회원 비밀글은 비밀글 열람 토큰 헤더를 함께 보냅니다.
 - 제한: 분당 120회. 같은 사람·같은 링크는 중복 방지 시간(`spam_security.link_download_dedupe_minutes`, 기본 30분) 안에서 한 번만 셉니다.
 - 응답 `200`: `{ data: { counted: bool, click_count: int } }` — 중복이거나 봇·검색엔진 렌더 요청이면 `counted: false` 와 지금 수.
 - `404`: 게시판이 없거나 꺼졌거나 링크 사용이 꺼졌을 때, 링크가 그 글 소속이 아닐 때. `403`: 읽기 범위 밖이거나 본문을 볼 수 없는 글(잠긴 비밀글·블라인드·삭제 글).
@@ -64,6 +157,11 @@
   성공하면 셉니다. 봇 요청은 세지 않습니다. 관리자 글 상세는 읽기 범위 검사를 지난 뒤에 셉니다.
 - 목록 검색에서 비밀글은 제목으로만 걸립니다. 본문으로도 걸리는 것은 내가 쓴 비밀글, 그리고 게시판 전체 범위의 비밀글 열람 권한이나
   게시판 관리 권한이 있을 때입니다.
+- 블라인드 글도 제목으로만 걸립니다(1.3.3). 본문으로도 걸리는 것은 내가 쓴 글과 게시판 관리자(`manager`)뿐이고, 비밀글 열람 권한은
+  인정하지 않습니다. 마이페이지 「스크랩」·「내 반응」 검색도 같은 기준입니다.
+- 관리자 글 목록(`GET /admin/board/{slug}/posts`)과 관리자 스크랩·반응 목록의 본문 검색도 그 관리자가 글 상세에서 볼 수 있는
+  본문으로만 걸립니다(1.3.3). 비밀글은 전체 범위의 `admin.posts.read-secret` 또는 `admin.manage`, 블라인드·삭제된 글은
+  `admin.manage` 가 그 게시판에 있어야 하고, 없으면 제목으로만 걸립니다. 답글 본문으로 원글을 찾는 검색도 같습니다.
 
 ## 게시판 설정 소항목이 글 응답에 더한 키 (1.3.2)
 
@@ -176,7 +274,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.boards.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) — `sort_by` 가 허용 컬럼 목록 밖이거나, `sort_order` 가 `asc`/`desc` 가 아니거나, `per_page` 가 1~999 범위를 벗어난 경우 등 (`IndexBoardRequest` 검증) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) — `sort_by` 가 허용 컬럼 목록 밖이거나, `sort_order` 가 `asc`/`desc` 가 아니거나, `per_page` 가 1~999 범위를 벗어난 경우 등 (`IndexBoardRequest` 검증) |
 
 <!-- @generated:end -->
 
@@ -196,12 +294,14 @@ HTTP/1.1 200
 | name | body | array | 예 | — | 대상의 이름/명칭 |
 | slug | body | string | 예 | max 50 | URL 친화 식별자 (slug) |
 | description | body | array | 아니오 | — | 설명 |
+| content_tail | body | array | 아니오 | — | 게시판 하단 내용 (다국어 객체, 로캘별 500자 이하). 목록 맨 아래(쪽 번호 밑)에 표시되며 줄바꿈만 반영됩니다 |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
 | type | body | string | 예 | max 50 | 게시판 타입 슬러그 (basic, gallery, card 등 — 등록된 board_types 값 중 하나) |
 | add_to_menu | body | boolean | 아니오 | — | 저장 시 이 게시판을 관리자 메뉴에 자동 등록할지 여부 (DB 컬럼 아님 — 메뉴 등록 처리에만 사용) |
 | per_page | body | integer | 예 | min 5, max 100 | 페이지당 항목 수 |
 | per_page_mobile | body | integer | 예 | min 5, max 100 | 모바일 화면에서 페이지당 표시할 게시글 수 |
 | order_by | body | string | 예 | `created_at`, `view_count`, `title`, `author` | 정렬 기준 필드명 |
+| order_field_key | body | string | 아니오 | max 50 | `order_by=field` 일 때 정렬 기준이 되는 글 추가 항목 키 (`order_by=field` 면 필수, 그 게시판의 정렬 가능 항목 중 하나). 다른 정렬 기준이면 서버가 null 로 비웁니다 |
 | order_direction | body | string | 예 | `ASC`, `DESC` | 게시글 목록 정렬 방향 (ASC 오름차순 / DESC 내림차순) |
 | categories | body | array | 아니오 | max 50 | 게시글 분류(카테고리) 이름 목록 (최대 50개, 빈/공백 이름 불가) |
 | show_view_count | body | boolean | 예 | — | 게시글 목록/상세에 조회수를 노출할지 여부 |
@@ -225,16 +325,56 @@ HTTP/1.1 200
 | max_file_size | body | integer | 아니오 | min 1, max 200 | 첨부파일 1개당 최대 크기 (MB 단위) |
 | max_file_count | body | integer | 아니오 | min 1, max 20 | 게시글 1건당 첨부할 수 있는 최대 파일 개수 |
 | allowed_extensions | body | array | 조건부 | min 1 | 업로드 허용 확장자 목록 (예: jpg, png, pdf). `use_file_upload=true` 일 때만 필수이며 최소 1개가 있어야 한다. `use_file_upload=false` 이면 검증에서 제외되어 빈 배열·`null` 도 허용된다 |
+| show_download_count | body | boolean | 아니오 | — | 글 보기에 첨부 파일 다운로드 횟수를 표시할지 여부 |
+| use_file_description | body | boolean | 아니오 | — | 첨부 파일마다 설명을 입력할 수 있게 할지 여부 |
+| use_link | body | boolean | 아니오 | — | 글쓰기에 링크 입력 칸을 둘지 여부. 꺼도 `link_count` 값은 저장되어 다시 켤 때 그대로 쓰입니다 |
+| link_count | body | integer | 아니오 | min 1, max 5 | 글 하나에 넣을 수 있는 링크 수 (기본 2) |
 | board_manager_ids | body | array | 예 | min 1 | board manager 식별자 배열 |
 | board_step_ids | body | array | 아니오 | — | board step 식별자 배열 |
 | permissions | body | array | 아니오 | — | 게시판별 세부 권한 매트릭스 (권한 키별 mode/roles — 미지정 시 Service가 Manager/Step 역할을 주입) |
 | max_reply_depth | body | integer | 아니오 | min 1, max 10 | 답변글 최대 중첩 깊이 |
 | reply_delete_policy | body | string | 예 | `block`, `cascade` | 답글 달린 글의 삭제 정책 (block 답글이 살아 있으면 원글 삭제 차단 / cascade 원글 삭제 시 답글도 함께 소프트 삭제). 미전송 시 검증 전 기본값 `cascade` 로 채워지며, 허용값 밖이면 422 |
 | secret_reply_visibility | body | string | 아니오 | `thread_path`, `descendants_only`, `per_post` | 비밀 답변 열람 범위 (thread_path 원글을 볼 수 있는 사람은 하위 답변을, 답변 작성자는 자기 답변의 원글까지 / descendants_only 하위만 / per_post 답변마다 따로). 생략하면 환경설정 기본값(`basic_defaults.secret_reply_visibility`, 그것도 없으면 `thread_path`)을 씁니다 |
+| new_secret_visibility | body | string | 아니오 | — | 새글 모음에서 비밀글 표시 방식 (`title` 제목 보이기 — 자물쇠·제목만 보이고 본문 미리보기는 가림 / `hidden` 목록에서 제외 — 작성자 본인에게도 행을 뺌) |
+| use_rss | body | boolean | 아니오 | — | 게시판 RSS 피드 사용 여부. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다 |
+| rss_include_content | body | boolean | 아니오 | — | RSS 항목에 본문을 실을지 여부 (끄면 제목과 링크만) |
+| rss_item_count | body | integer | 아니오 | min 1, max 100 | 게시판 RSS 피드에 싣는 항목 수 (1~100, 기본 30) |
+| rss_content_length | body | integer | 아니오 | min 0, max 5000 | RSS 항목에 싣는 본문 길이(글자 수). 0 이면 전문 (기본 1000) |
 | max_comment_depth | body | integer | 아니오 | min 0, max 10 | 대댓글 최대 중첩 깊이 |
 | notify_admin_on_post | body | boolean | 예 | — | 게시글 등록 시 관리자에게 이메일 알림 발송 여부 |
 | notify_author | body | boolean | 예 | — | 댓글·대댓글·답변글·관리자 처리 발생 시 작성자에게 이메일 알림 발송 여부 |
 | blocked_keywords | body | array | 아니오 | — | 게시글/댓글 작성 시 차단할 금지어 목록 (각 항목 최대 100자, 쉼표 구분 문자열도 허용) |
+| content_media_policy | body | array | 아니오 | — | 본문 미디어(이미지·동영상·오디오) 정책. 비우거나 `use_custom` 이 꺼져 있으면 null 로 저장되어 그 게시판의 첨부 정책을 따릅니다 |
+| content_media_policy.use_custom | body | boolean | 아니오 | — | 「직접 정하기」 스위치. 꺼져 있으면 정책 값 전체가 null(첨부 정책을 따름)로 저장됩니다 |
+| content_media_policy.max_per_document | body | integer | 아니오 | min 1, max 200 | 글 한 편 본문에 넣을 수 있는 미디어 최대 개수 (첨부 개수와 따로 셈, 기본 30) |
+| content_media_policy.image | body | array | 아니오 | — | 이미지 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.image.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.image.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 이미지 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.image.extensions | body | array | 아니오 | — | 이미지 업로드 허용 확장자 목록 (코어가 정한 이미지 후보 확장자 안에서만 허용) |
+| content_media_policy.video | body | array | 아니오 | — | 동영상 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.video.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.video.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 동영상 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.video.extensions | body | array | 아니오 | — | 동영상 업로드 허용 확장자 목록 (코어가 정한 동영상 후보 확장자 안에서만 허용) |
+| content_media_policy.audio | body | array | 아니오 | — | 오디오 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.audio.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.audio.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 오디오 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.audio.extensions | body | array | 아니오 | — | 오디오 업로드 허용 확장자 목록 (코어가 정한 오디오 후보 확장자 안에서만 허용) |
+| display_name_setting | body | array | 아니오 | — | 작성자 표시 이름 설정 `{mode, kind}` — 이 게시판의 글·댓글에서 회원 작성자를 어떤 이름으로 보일지 정합니다 |
+| display_name_setting.mode | body | string | 아니오 | — | 표시 이름 방식 (`inherit` 사이트 기본값 따름 / `fixed` 특정 종류 고정 / `member` 회원이 고른 값) |
+| display_name_setting.kind | body | string | 아니오 | max 100 | 고정할 표시 이름 종류 키. `mode=fixed` 일 때 필수이며 등록된 표시 이름 종류여야 합니다 |
+| guest_author_fields | body | array | 아니오 | — | 비회원 작성자 항목별 사용·필수 맵 (`{항목 키: {post: {enabled, required}, comment: {enabled, required}}}`). 이름과 비밀번호는 항상 받습니다 |
+| comment_lock_modify_count | body | integer | 아니오 | min 0, max 1000 | 댓글이 이 수 이상 달린 글은 작성자가 수정할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다 |
+| comment_lock_delete_count | body | integer | 아니오 | min 0, max 1000 | 댓글이 이 수 이상 달린 글은 작성자가 삭제할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다 |
+| reply_order | body | string | 아니오 | — | 같은 원글에 달린 형제 답변글의 순서 (`oldest` 오래된 답변 먼저 — 기본 / `newest` 최근 답변이 원글 바로 아래) |
+| use_list_view | body | boolean | 아니오 | — | 글 보기 아래에 같은 게시판 목록을 한 쪽 건수만큼 표시할지 여부 |
+| use_signature | body | boolean | 아니오 | — | 회원 글 본문 아래에 작성자 서명을 표시할지 여부 (회원 항목에서 서명을 끈 사이트에서는 표시되지 않음) |
+| use_ip_view | body | boolean | 아니오 | — | 글쓴이 IP 를 일반 사용자에게도 가려서 표시할지 여부. 끄면 관리 권한자에게만 보입니다 |
+| ip_view_mask_octets | body | integer | 아니오 | min 1, max 3 | 일반 사용자에게 보일 IP 에서 뒤부터 가릴 자리 수 (1~3, 기본 2 — 예: `203.0.*.*`) |
+| ip_view_targets | body | array | 아니오 | — | IP 를 보여 줄 자리 목록 (`post` 글 / `reply` 답변글 / `comment` 댓글, 중복 불가). null 이면 셋 다 켠 것으로 봅니다 |
+| use_search | body | boolean | 아니오 | — | 사이트 통합검색 대상에 포함할지 여부 (기본 true). 끄면 통합검색 결과와 게시판 선택 목록에서 빠지며 게시판 안 검색은 그대로 동작합니다 |
+| show_relocation_history | body | boolean | 아니오 | — | 옮겨지거나 복사된 글의 글 보기에 이동·복사 기록(어디서·언제·누가)을 방문자에게도 표시할지 여부. 꺼도 게시판 관리 권한자에게는 보입니다 |
+| allow_post_template_choice | body | boolean | 아니오 | — | 회원 글쓰기에서 글 양식을 고를 수 있게 할지 여부. 꺼도 기본 양식은 적용되며 운영자는 항상 고를 수 있습니다 |
+| copy_from_board_id | body | integer | 아니오 | — | copy from board 식별자 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.board.store_validation_rules`).
 
@@ -300,7 +440,43 @@ Content-Type: application/json
     "notify_author": true,
     "blocked_keywords": [
         "예시값"
-    ]
+    ],
+    "allow_post_template_choice": true,
+    "comment_lock_delete_count": 1,
+    "comment_lock_modify_count": 1,
+    "content_media_policy": [
+        "예시 내용입니다."
+    ],
+    "content_tail": [
+        "예시 내용입니다."
+    ],
+    "copy_from_board_id": 1,
+    "display_name_setting": [
+        "예시 이름"
+    ],
+    "guest_author_fields": [
+        "예시값"
+    ],
+    "ip_view_mask_octets": 1,
+    "ip_view_targets": [
+        "예시값"
+    ],
+    "link_count": 1,
+    "new_secret_visibility": "예시값",
+    "order_field_key": "예시값",
+    "reply_order": "예시값",
+    "rss_content_length": 1,
+    "rss_include_content": true,
+    "rss_item_count": 1,
+    "show_download_count": true,
+    "show_relocation_history": true,
+    "use_file_description": true,
+    "use_ip_view": true,
+    "use_link": true,
+    "use_list_view": true,
+    "use_rss": true,
+    "use_search": true,
+    "use_signature": true
 }
 ```
 
@@ -646,9 +822,33 @@ _단건 응답: `data` 객체의 필드._
 | use_file_upload | boolean | `false` | 파일 업로드 사용 |
 | max_file_size | integer | `10` | 최대 파일 크기 (MB) |
 | max_file_count | integer | `5` | max file 개수 (집계) |
+| show_download_count | boolean | `false` | 글 보기에 첨부 파일 다운로드 횟수를 표시할지 여부 |
+| use_file_description | boolean | `false` | 첨부 파일마다 설명을 입력할 수 있게 할지 여부 |
+| use_link | boolean | `false` | 글쓰기에 링크 입력 칸을 둘지 여부 |
+| link_count | integer | `2` | link 개수 (집계) |
+| content_media_policy | null | `null` | 본문 미디어 정책. null 이면 첨부 정책을 따르고, 값이 있으면 `use_custom: true` 와 종류별(image·video·audio) 정책·`max_per_document` 를 싣습니다 |
 | notify_admin_on_post | boolean | `true` | 관리자 이메일 알림 (게시글 등록 시) |
 | notify_author | boolean | `true` | 작성자 이메일 알림 (댓글, 대댓글, 답변글, 관리자 처리 시) |
 | new_display_hours | integer | `24` | 신규 게시글 표시 기간 (시간 단위) |
+| new_secret_visibility | string | `{MASKED}` | 새글 모음에서 비밀글 표시 방식 (`title` 제목 보이기 / `hidden` 목록에서 제외) |
+| new_retention_days | integer | `90` | 새글 모음 보존 기간(일, 0 이면 영구). 게시판 컬럼이 아닌 모듈 전역 값으로, 생성 모드에서 환경설정 기본값(`basic_defaults`)이 함께 실립니다 |
+| use_rss | boolean | `false` | 게시판 RSS 피드 사용 여부 |
+| rss_include_content | boolean | `false` | RSS 항목에 본문을 실을지 여부 (false 면 제목과 링크만) |
+| rss_item_count | integer | `30` | rss item 개수 (집계) |
+| rss_content_length | integer | `1000` | RSS 항목에 싣는 본문 길이(글자 수). 0 이면 전문 |
+| rss_cache_ttl | integer | `600` | RSS 피드 응답 캐시 수명(초). 게시판 컬럼이 아닌 모듈 전역 값으로, 생성 모드에서 환경설정 기본값이 함께 실립니다 |
+| rss_feed_limit_total | integer | `50` | 전체 통합 RSS 피드 최대 항목 수. 게시판 컬럼이 아닌 모듈 전역 값으로, 생성 모드에서 환경설정 기본값이 함께 실립니다 |
+| comment_lock_modify_count | integer | `0` | comment lock modify 개수 (집계) |
+| comment_lock_delete_count | integer | `0` | comment lock delete 개수 (집계) |
+| reply_order | string | `oldest` | 형제 답변글 순서 (`oldest` 오래된 답변 먼저 / `newest` 최근 답변 먼저) |
+| use_list_view | boolean | `false` | 글 보기 아래에 같은 게시판 목록을 표시할지 여부 |
+| use_signature | boolean | `false` | 회원 글 본문 아래에 작성자 서명을 표시할지 여부 |
+| content_tail | object | `{"ko":""}` | 게시판 하단 내용 (폼 요청이라 다국어 객체 그대로). 목록 맨 아래에 표시됩니다 |
+| use_ip_view | boolean | `false` | 글쓴이 IP 를 일반 사용자에게도 가려서 표시할지 여부 (false 면 관리 권한자에게만) |
+| ip_view_mask_octets | integer | `2` | 일반 사용자에게 보일 IP 에서 뒤부터 가릴 자리 수 (예: 2 → `203.0.*.*`) |
+| use_search | boolean | `true` | 사이트 통합검색 대상에 포함할지 여부 |
+| show_relocation_history | boolean | `false` | 이동·복사 기록을 방문자에게도 표시할지 여부 (관리 권한자에게는 항상 보임) |
+| allow_post_template_choice | boolean | `false` | 회원 글쓰기에서 글 양식을 고를 수 있게 할지 여부 |
 | id | null | `null` | 기본 키 (내부 식별자) |
 | slug | null | `null` | 게시판 슬러그 (URL/테이블명) |
 | is_active | boolean | `true` | active 여부 |
@@ -665,9 +865,17 @@ _단건 응답: `data` 객체의 필드._
 | blocked_keywords | array | `[]` | 금지어 목록 (배열) |
 | allowed_extensions | array | `["jpg","jpeg","png","gif","webp","pdf","doc","docx","xls"…` | 허용 확장자 배열 |
 | active_reaction_types | array | `["like","dislike"]` | 이 게시판에서 켠 반응 유형 code 목록. 생성 모드에서는 환경설정 기본값(`basic_defaults.active_reaction_types`)이 채워짐 |
+| ip_view_targets | array | `["post","reply","comment"]` | IP 를 보여 줄 자리 목록 (`post`·`reply`·`comment`) |
 | permissions | object | `{"admin_posts_read":{"_key":"admin_posts_read","name":"ad…` | 연결된 권한 목록 (id/identifier/name — 역할 경유 권한 관계 파생) |
 | abilities | object | `{"can_create":true}` | 현재 사용자가 이 리소스에 수행 가능한 작업 불리언 맵 (can_update, can_delete 등 — 권한 맵 기반) |
 | board_types | array | `[{"id":1,"slug":"basic","name":{"ko":"기본형","en":"Basic Li…` | 선택 가능한 게시판 타입 목록 (타입 선택 UI 렌더링용 — id/slug/name 등) |
+| display_name_setting | object | `{"mode":"inherit","kind":null}` | 작성자 표시 이름 설정 `{mode, kind}` (mode: `inherit` 사이트 기본값 따름 / `fixed` 특정 종류 고정 / `member` 회원이 고른 값, kind 는 fixed 일 때만 값이 있음) |
+| display_name_options | object | `{"kinds":[{"value":"name","label":"이름","requires_nickname…` | 표시 이름 선택지 `{kinds: [{value, label, requires_nickname}], inherited: {mode, kind, kind_label}}` — 종류 셀렉트와 「지금 적용되는 값」 안내용 |
+| guest_author_fields | object | `{"email":{"post":{"enabled":false,"required":false},"comm…` | 비회원 작성자 항목별 사용·필수 맵 `{항목 키: {post: {enabled, required}, comment: {enabled, required}}}` (고정 항목 제외, 폼이 그대로 다시 보냄) |
+| guest_author_field_rows | array | `[{"key":"author_name","label":"작성자명","type":"text","fixed…` | 비회원 작성자 항목 표의 행 (고정 항목 이름·비밀번호와 잠금·출처 포함). 화면 표시용이며 저장되지 않습니다 |
+| post_field_set | null | `null` | 글 추가 항목 집합의 식별자. 생성·복사 모드는 null (게시판을 저장해야 집합이 생김) |
+| post_field_sort_options | array | `[]` | 기본 정렬로 고를 수 있는 글 추가 항목 `[{key, label}]` (복사 모드는 원본 게시판의 항목, 생성 모드는 빈 배열) |
+| post_field_copy_count | integer | `0` | post field copy 개수 (집계) |
 | _meta | object | `{"limits":{"per_page_min":5,"per_page_max":100,"min_title…` | 폼 입력 한계값 메타 (config('sirsoft-board.limits') — 페이지당 수·제목/본문/댓글 길이 등 min/max 범위) |
 
 **응답 예시**
@@ -955,7 +1163,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시판 생성/수정 폼을 렌더링하는 데 필요한 초기 데이터를 반환합니다. `auth:sanctum` + `sirsoft-board.boards.read` 권한이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `board_id` 가 있으면 기존 게시판 값(수정 모드), `copy_id` 가 있으면 복사 원본 값(복사 모드), 둘 다 없으면 모듈 기본 설정 기반 기본값(생성 모드)을 채웁니다. 생성 모드에서는 로그인한 관리자가 게시판 관리자 기본값으로 지정되며, 응답에는 선택 가능한 게시판 타입 목록(`board_types`)과 입력 한계값(`_meta.limits`)이 함께 포함됩니다. 새 게시판의 기본 ACL(복사 모드는 원본 ACL)로 게시판 권한을 모두 받지 못하는 위임 관리자도 새 게시판에는 본인 한 명을 관리자로 둘 수 있어, 생성 모드는 본인을 채우고 복사 모드는 원본의 관리자·스텝 명단 대신 본인 한 명을 관리자로 채우며 스텝을 비운다. 다른 담당자는 지정할 수 없으므로 `_meta.can_assign_board_members` 를 `false` 로 준다(화면은 두 명단 칸을 잠그고 이유를 안내). 슈퍼관리자와 기본 ACL 에 역할이 있는 관리자는 `true`, 수정 모드는 `null` 이다. 생성·복사 모드 응답에도 `abilities.can_create`(게시판 생성 권한 — 저장 POST 와 같은 판정)를 싣고, 모든 모드의 `_meta.can_manage_reaction_types`(게시판 환경설정 수정 권한)를 함께 싣습니다 — 화면이 폼을 읽기 전용으로 잠그거나 「사용 반응 유형」 [관리] 를 잠그는 근거입니다(7.1.0).
+**설명** 게시판 생성/수정 폼을 렌더링하는 데 필요한 초기 데이터를 반환합니다. `auth:sanctum` + `sirsoft-board.boards.read` 권한이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `board_id` 가 있으면 기존 게시판 값(수정 모드), `copy_id` 가 있으면 복사 원본 값(복사 모드), 둘 다 없으면 모듈 기본 설정 기반 기본값(생성 모드)을 채웁니다. 생성 모드에서는 로그인한 관리자가 게시판 관리자 기본값으로 지정되며, 응답에는 선택 가능한 게시판 타입 목록(`board_types`)과 입력 한계값(`_meta.limits`)이 함께 포함됩니다. 새 게시판의 기본 ACL(복사 모드는 원본 ACL)로 게시판 권한을 모두 받지 못하는 위임 관리자도 새 게시판에는 본인 한 명을 관리자로 둘 수 있어, 생성 모드는 본인을 채우고 복사 모드는 원본의 관리자·스텝 명단 대신 본인 한 명을 관리자로 채우며 스텝을 비운다. 다른 담당자는 지정할 수 없으므로 `_meta.can_assign_board_members` 를 `false` 로 준다(화면은 두 명단 칸을 잠그고 이유를 안내). 슈퍼관리자와 기본 ACL 에 역할이 있는 관리자는 `true`, 수정 모드는 `null` 이다. 생성·복사 모드 응답에도 `abilities.can_create`(게시판 생성 권한 — 저장 POST 와 같은 판정)를 싣고, 모든 모드의 `_meta.can_manage_reaction_types`(게시판 환경설정 수정 권한)를 함께 싣습니다 — 화면이 폼을 읽기 전용으로 잠그거나 「사용 반응 유형」 [관리] 를 잠그는 근거입니다(7.1.0). 수정 모드 응답의 `copy_in_progress`(1.3.3)는 그 게시판이 글 포함 복사의 복사본으로 채워지는 중이면 `true` 다 — 화면은 복사가 끝날 때까지 폼을 읽기 전용으로 잠그고, 저장(PUT)은 409 로 거부된다. 복사 모드는 쿼리 `copy_mode`(`settings` | `with_posts`, 1.3.3)를 함께 받아 응답 `copy_mode` 로 돌려주고(글까지 복사할 수 없거나 다른 값이면 `settings`), 원본 정보를 `copy_source`(`id`·`name`·`can_copy_with_posts`)로 싣는다 — 화면은 `can_copy_with_posts` 가 `false` 면 「설정과 글 데이터」를 잠근다.
 
 
 ### GET /api/modules/sirsoft-board/admin/boards/slug/{slug}
@@ -1212,10 +1420,23 @@ _단건 응답: `data` 객체의 필드._
 | display_order | integer | `0` | 사용자 메뉴·게시판 목록 표시 순서 (작을수록 앞, 0 은 미지정 — 생성 순으로 뒤따름) |
 | type | string | `basic` | 게시판 타입 (basic, gallery, card 등) |
 | description | string | `` | 게시판 설명 (다국어 JSON) |
+| content_tail | string | `` | 게시판 하단 내용 (다국어 JSON) |
 | per_page | integer | `20` | 페이지당 게시글 수 (PC) |
 | per_page_mobile | integer | `15` | 페이지당 게시글 수 (Mobile) |
 | order_by | string | `created_at` | 정렬 기준 (created_at, view_count, title, author) |
 | order_direction | string | `DESC` | 정렬 방향 (ASC, DESC) |
+| order_field_key | null | `null` | 기본 정렬에 쓰는 글 추가 항목 키 (order_by=field 일 때) |
+| use_list_view | boolean | `false` | 글 보기 아래 목록 표시 여부 (true: 표시, false: 숨김) |
+| reply_order | string | `oldest` | 답변글 정렬 (oldest: 등록순, newest: 최신순) |
+| comment_lock_modify_count | integer | `0` | comment lock modify 개수 (집계) |
+| comment_lock_delete_count | integer | `0` | comment lock delete 개수 (집계) |
+| use_signature | boolean | `false` | 글쓴이 서명 표시 여부 (true: 표시, false: 숨김) |
+| use_ip_view | boolean | `false` | 글쓴이 IP 표시 여부 (true: 표시, false: 숨김) |
+| ip_view_mask_octets | integer | `2` | IP 가릴 자리 수 (1~3) |
+| ip_view_targets | array | `["post","reply","comment"]` | IP 를 보일 자리 목록 JSON (post, reply, comment) |
+| use_search | boolean | `true` | 사이트 통합검색 포함 여부 (true: 포함, false: 제외) |
+| show_relocation_history | boolean | `false` | 이동·복사 기록을 방문자에게 표시할지 여부 (true: 표시, false: 관리 권한자에게만) |
+| allow_post_template_choice | boolean | `false` | 회원 글쓰기에서 양식 고르기 허용 여부 (true: 허용, false: 미허용) |
 | categories | array | `[]` | 분류 목록 (배열) |
 | show_view_count | boolean | `true` | 조회수 노출 |
 | secret_mode | string | `disabled` | 비밀글 설정 (disabled: 사용안함, enabled: 사용함, always: 고정) |
@@ -1224,6 +1445,12 @@ _단건 응답: `data` 객체의 필드._
 | max_reply_depth | integer | `5` | 답변글 최대 깊이 (1~10) |
 | reply_delete_policy | string | `cascade` | 답글 달린 글의 삭제 정책 (block: 답글이 살아 있으면 원글 삭제 차단, cascade: 원글 삭제 시 답글도 함께 소프트 삭제) |
 | secret_reply_visibility | string | `{MASKED}` | 비밀 답변 열람 범위 (thread_path: 경로 규칙, descendants_only: 하위만, per_post: 답변마다 따로) |
+| new_secret_visibility | string | `{MASKED}` | 새글 모음의 비밀글 표시 (title: 제목 보이기, hidden: 목록에서 제외) |
+| use_rss | boolean | `false` | RSS 피드 사용 여부 |
+| rss_include_content | boolean | `false` | RSS 피드에 본문까지 싣는지 (꺼지면 제목과 링크만) |
+| rss_item_count | integer | `30` | rss item 개수 (집계) |
+| rss_content_length | integer | `1000` | RSS 피드 본문 길이 상한(글자). 0 이면 제한 없음 |
+| rss_url | null | `null` | rss URL |
 | use_report | boolean | `true` | 게시글/댓글 신고 기능 사용 |
 | use_scrap | boolean | `true` | 게시글 스크랩(북마크) 기능 사용 (1: 사용, 0: 미사용) |
 | use_reaction | boolean | `true` | 반응(추천/비추천) 사용 여부 |
@@ -1243,6 +1470,12 @@ _단건 응답: `data` 객체의 필드._
 | max_file_size | integer | `10` | 최대 파일 크기 (MB) |
 | max_file_count | integer | `5` | max file 개수 (집계) |
 | allowed_extensions | array | `["jpg","jpeg","png","gif","pdf","zip"]` | 허용 확장자 배열 |
+| show_download_count | boolean | `false` | 첨부 다운로드 횟수 표시 여부 (true: 표시, false: 숨김) |
+| use_file_description | boolean | `false` | 첨부 파일 설명 사용 여부 (true: 사용, false: 미사용) |
+| use_link | boolean | `false` | 링크 사용 여부 (true: 사용, false: 미사용) |
+| link_count | integer | `2` | link 개수 (집계) |
+| content_media_policy | null | `null` | 본문 미디어 정책 (null: 게시판 첨부 정책을 따름) |
+| content_media_policy_fallback | null | `null` | 게시판 수정 폼 요청일 때 지금 첨부 설정으로 만든 대체 본문 미디어 정책(화면이 「따르는 값」으로 표시). 폼 요청이 아니면 null |
 | add_to_menu | null | `null` | 관리자 메뉴 등록 여부 (폼 요청에서만 채워지는 토글 초기값 — 조회 응답에서는 항상 null) |
 | new_display_hours | integer | `24` | 신규 게시글 표시 기간 (시간 단위) |
 | board_managers | array | `[]` | 게시판 관리자로 지정된 사용자 목록 (manager 역할 사용자의 uuid/name/email — 역할 기반 파생) |
@@ -1493,26 +1726,28 @@ HTTP/1.1 200
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | board | path | string | 예 | — | 대상 board의 식별자 |
-| name | body | array | 예 | — | 대상의 이름/명칭 |
+| name | body | array | 아니오 | — | 대상의 이름/명칭 |
 | description | body | array | 아니오 | — | 설명 |
+| content_tail | body | array | 아니오 | — | 게시판 하단 내용 (다국어 객체, 로캘별 500자 이하). 목록 맨 아래(쪽 번호 밑)에 표시되며 줄바꿈만 반영됩니다 |
 | is_active | body | boolean | 아니오 | — | 활성 여부 (true 활성 / false 비활성) |
-| type | body | string | 예 | max 50 | 게시판 타입 슬러그 (basic, gallery, card 등 — 등록된 board_types 값 중 하나) |
+| type | body | string | 아니오 | max 50 | 게시판 타입 슬러그 (basic, gallery, card 등 — 등록된 board_types 값 중 하나) |
 | add_to_menu | body | boolean | 아니오 | — | 저장 시 이 게시판을 관리자 메뉴에 자동 등록할지 여부 (DB 컬럼 아님 — 메뉴 등록 처리에만 사용) |
-| per_page | body | integer | 예 | min 5, max 100 | 페이지당 항목 수 |
-| per_page_mobile | body | integer | 예 | min 5, max 100 | 모바일 화면에서 페이지당 표시할 게시글 수 |
-| order_by | body | string | 예 | `created_at`, `view_count`, `title`, `author` | 정렬 기준 필드명 |
-| order_direction | body | string | 예 | `ASC`, `DESC` | 게시글 목록 정렬 방향 (ASC 오름차순 / DESC 내림차순) |
+| per_page | body | integer | 아니오 | min 5, max 100 | 페이지당 항목 수 |
+| per_page_mobile | body | integer | 아니오 | min 5, max 100 | 모바일 화면에서 페이지당 표시할 게시글 수 |
+| order_by | body | string | 아니오 | `created_at`, `view_count`, `title`, `author` | 정렬 기준 필드명 |
+| order_field_key | body | string | 아니오 | max 50 | `order_by=field` 일 때 정렬 기준이 되는 글 추가 항목 키 (`order_by=field` 면 필수, 그 게시판의 정렬 가능 항목 중 하나). 다른 정렬 기준이면 서버가 null 로 비웁니다 |
+| order_direction | body | string | 아니오 | `ASC`, `DESC` | 게시글 목록 정렬 방향 (ASC 오름차순 / DESC 내림차순) |
 | categories | body | array | 아니오 | max 50 | 게시글 분류(카테고리) 이름 목록 (최대 50개, 빈/공백 이름 불가) |
-| show_view_count | body | boolean | 예 | — | 게시글 목록/상세에 조회수를 노출할지 여부 |
-| secret_mode | body | string | 예 | `disabled`, `enabled`, `always` | 비밀글 설정 (disabled 사용 안 함 / enabled 작성자 선택 가능 / always 전 글 비밀글 강제) |
-| use_comment | body | boolean | 예 | — | 댓글 기능 사용 여부 |
-| use_reply | body | boolean | 예 | — | 게시글 답변(원글에 대한 답글) 기능 사용 여부 |
-| use_report | body | boolean | 예 | — | 게시글/댓글 신고 기능 사용 여부 |
-| use_scrap | body | boolean | 예 | — | 게시글 스크랩(북마크) 기능 사용 여부 (보낼 때는 값이 있어야 합니다) |
-| use_reaction | body | boolean | 예 | — | 게시글 반응(추천/비추천) 기능 사용 여부 |
-| use_comment_reaction | body | boolean | 예 | `true` | 댓글 반응 사용 여부. `use_reaction` 의 하위 토글이라 상위가 꺼져 있으면 함께 꺼집니다. |
+| show_view_count | body | boolean | 아니오 | — | 게시글 목록/상세에 조회수를 노출할지 여부 |
+| secret_mode | body | string | 아니오 | `disabled`, `enabled`, `always` | 비밀글 설정 (disabled 사용 안 함 / enabled 작성자 선택 가능 / always 전 글 비밀글 강제) |
+| use_comment | body | boolean | 아니오 | — | 댓글 기능 사용 여부 |
+| use_reply | body | boolean | 아니오 | — | 게시글 답변(원글에 대한 답글) 기능 사용 여부 |
+| use_report | body | boolean | 아니오 | — | 게시글/댓글 신고 기능 사용 여부 |
+| use_scrap | body | boolean | 아니오 | — | 게시글 스크랩(북마크) 기능 사용 여부 (보낼 때는 값이 있어야 합니다) |
+| use_reaction | body | boolean | 아니오 | — | 게시글 반응(추천/비추천) 기능 사용 여부 |
+| use_comment_reaction | body | boolean | 아니오 | `true` | 댓글 반응 사용 여부. `use_reaction` 의 하위 토글이라 상위가 꺼져 있으면 함께 꺼집니다. |
 | active_reaction_types | body | array | 아니오 | — | 이 게시판에서 켠 반응 유형 code 목록 (문자열 배열, 예: `["like","dislike"]`) |
-| comment_order | body | string | 예 | `ASC`, `DESC` | 댓글 정렬 순서 (ASC 오름차순 / DESC 내림차순) |
+| comment_order | body | string | 아니오 | `ASC`, `DESC` | 댓글 정렬 순서 (ASC 오름차순 / DESC 내림차순) |
 | new_display_hours | body | integer | 아니오 | min 0, max 720 | 신규(NEW) 표시를 유지할 기간 (시간 단위, 최대 720시간=30일). `0` 은 NEW 배지를 표시하지 않음 — 아카이브형 게시판이 쓰는 정상 값이며 시더가 실제로 넣는다 |
 | min_title_length | body | integer | 아니오 | min 0, max 200 | 게시글 제목 최소 글자 수 |
 | max_title_length | body | integer | 아니오 | min 1, max 1000 | 게시글 제목 최대 글자 수 |
@@ -1520,20 +1755,59 @@ HTTP/1.1 200
 | max_content_length | body | integer | 아니오 | min 1, max 100000 | 게시글 본문 최대 글자 수 |
 | min_comment_length | body | integer | 아니오 | min 0, max 1000 | 댓글 최소 글자 수 |
 | max_comment_length | body | integer | 아니오 | min 1, max 10000 | 댓글 최대 글자 수 |
-| use_file_upload | body | boolean | 예 | — | 파일 첨부 기능 사용 여부 (true일 때 allowed_extensions 최소 1개 필수) |
+| use_file_upload | body | boolean | 아니오 | — | 파일 첨부 기능 사용 여부 (true일 때 allowed_extensions 최소 1개 필수) |
 | max_file_size | body | integer | 아니오 | min 1, max 200 | 첨부파일 1개당 최대 크기 (MB 단위) |
 | max_file_count | body | integer | 아니오 | min 1, max 20 | 게시글 1건당 첨부할 수 있는 최대 파일 개수 |
 | allowed_extensions | body | array | 조건부 | min 1 | 업로드 허용 확장자 목록 (예: jpg, png, pdf). `use_file_upload=true` 일 때만 필수이며 최소 1개가 있어야 한다. `use_file_upload=false` 이면 검증에서 제외되어 빈 배열·`null` 도 허용된다. **`allowed_extensions` 만 보내고 `use_file_upload` 를 생략하면 저장된 게시판의 값을 기준으로 판정한다** — 첨부를 쓰지 않는 게시판은 빈 배열도 통과하고, 첨부를 쓰는 게시판은 그대로 차단된다 |
-| board_manager_ids | body | array | 예 | min 1 | board manager 식별자 배열 |
+| show_download_count | body | boolean | 아니오 | — | 글 보기에 첨부 파일 다운로드 횟수를 표시할지 여부 |
+| use_file_description | body | boolean | 아니오 | — | 첨부 파일마다 설명을 입력할 수 있게 할지 여부 |
+| use_link | body | boolean | 아니오 | — | 글쓰기에 링크 입력 칸을 둘지 여부. 꺼도 `link_count` 값은 저장되어 다시 켤 때 그대로 쓰입니다 |
+| link_count | body | integer | 아니오 | min 1, max 5 | 글 하나에 넣을 수 있는 링크 수 (기본 2) |
+| board_manager_ids | body | array | 아니오 | min 1 | board manager 식별자 배열 |
 | board_step_ids | body | array | 아니오 | — | board step 식별자 배열 |
-| permissions | body | array | 예 | — | 게시판별 세부 권한 매트릭스 (권한 키별 mode/roles — 각 권한을 all 또는 특정 역할에 부여) |
+| permissions | body | array | 아니오 | — | 게시판별 세부 권한 매트릭스 (권한 키별 mode/roles — 각 권한을 all 또는 특정 역할에 부여) |
 | max_reply_depth | body | integer | 아니오 | min 1, max 10 | 답변글 최대 중첩 깊이 |
 | reply_delete_policy | body | string | 아니오 | `block`, `cascade` | 답글 달린 글의 삭제 정책 (block 답글이 살아 있으면 원글 삭제 차단 / cascade 원글 삭제 시 답글도 함께 소프트 삭제). 미전송 시 기존값 유지, 허용값 밖이면 422 |
 | secret_reply_visibility | body | string | 아니오 | `thread_path`, `descendants_only`, `per_post` | 비밀 답변 열람 범위 (thread_path 원글을 볼 수 있는 사람은 하위 답변을, 답변 작성자는 자기 답변의 원글까지 / descendants_only 하위만 / per_post 답변마다 따로). 미전송 시 기존값 유지 |
+| new_secret_visibility | body | string | 아니오 | — | 새글 모음에서 비밀글 표시 방식 (`title` 제목 보이기 — 자물쇠·제목만 보이고 본문 미리보기는 가림 / `hidden` 목록에서 제외 — 작성자 본인에게도 행을 뺌) |
+| use_rss | body | boolean | 아니오 | — | 게시판 RSS 피드 사용 여부. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다 |
+| rss_include_content | body | boolean | 아니오 | — | RSS 항목에 본문을 실을지 여부 (끄면 제목과 링크만) |
+| rss_item_count | body | integer | 아니오 | min 1, max 100 | 게시판 RSS 피드에 싣는 항목 수 (1~100, 기본 30) |
+| rss_content_length | body | integer | 아니오 | min 0, max 5000 | RSS 항목에 싣는 본문 길이(글자 수). 0 이면 전문 (기본 1000) |
 | max_comment_depth | body | integer | 아니오 | min 0, max 10 | 대댓글 최대 중첩 깊이 |
-| notify_admin_on_post | body | boolean | 예 | — | 게시글 등록 시 관리자에게 이메일 알림 발송 여부 |
-| notify_author | body | boolean | 예 | — | 댓글·대댓글·답변글·관리자 처리 발생 시 작성자에게 이메일 알림 발송 여부 |
+| notify_admin_on_post | body | boolean | 아니오 | — | 게시글 등록 시 관리자에게 이메일 알림 발송 여부 |
+| notify_author | body | boolean | 아니오 | — | 댓글·대댓글·답변글·관리자 처리 발생 시 작성자에게 이메일 알림 발송 여부 |
 | blocked_keywords | body | array | 아니오 | — | 게시글/댓글 작성 시 차단할 금지어 목록 (각 항목 최대 100자, 쉼표 구분 문자열도 허용) |
+| content_media_policy | body | array | 아니오 | — | 본문 미디어(이미지·동영상·오디오) 정책. 비우거나 `use_custom` 이 꺼져 있으면 null 로 저장되어 그 게시판의 첨부 정책을 따릅니다 |
+| content_media_policy.use_custom | body | boolean | 아니오 | — | 「직접 정하기」 스위치. 꺼져 있으면 정책 값 전체가 null(첨부 정책을 따름)로 저장됩니다 |
+| content_media_policy.max_per_document | body | integer | 아니오 | min 1, max 200 | 글 한 편 본문에 넣을 수 있는 미디어 최대 개수 (첨부 개수와 따로 셈, 기본 30) |
+| content_media_policy.image | body | array | 아니오 | — | 이미지 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.image.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.image.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 이미지 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.image.extensions | body | array | 아니오 | — | 이미지 업로드 허용 확장자 목록 (코어가 정한 이미지 후보 확장자 안에서만 허용) |
+| content_media_policy.video | body | array | 아니오 | — | 동영상 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.video.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.video.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 동영상 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.video.extensions | body | array | 아니오 | — | 동영상 업로드 허용 확장자 목록 (코어가 정한 동영상 후보 확장자 안에서만 허용) |
+| content_media_policy.audio | body | array | 아니오 | — | 오디오 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}` |
+| content_media_policy.audio.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| content_media_policy.audio.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 오디오 파일 하나의 최대 크기 (MB, 1~2048) |
+| content_media_policy.audio.extensions | body | array | 아니오 | — | 오디오 업로드 허용 확장자 목록 (코어가 정한 오디오 후보 확장자 안에서만 허용) |
+| display_name_setting | body | array | 아니오 | — | 작성자 표시 이름 설정 `{mode, kind}` — 이 게시판의 글·댓글에서 회원 작성자를 어떤 이름으로 보일지 정합니다 |
+| display_name_setting.mode | body | string | 아니오 | — | 표시 이름 방식 (`inherit` 사이트 기본값 따름 / `fixed` 특정 종류 고정 / `member` 회원이 고른 값) |
+| display_name_setting.kind | body | string | 아니오 | max 100 | 고정할 표시 이름 종류 키. `mode=fixed` 일 때 필수이며 등록된 표시 이름 종류여야 합니다 |
+| guest_author_fields | body | array | 아니오 | — | 비회원 작성자 항목별 사용·필수 맵 (`{항목 키: {post: {enabled, required}, comment: {enabled, required}}}`). 이름과 비밀번호는 항상 받습니다 |
+| comment_lock_modify_count | body | integer | 아니오 | min 0, max 1000 | 댓글이 이 수 이상 달린 글은 작성자가 수정할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다 |
+| comment_lock_delete_count | body | integer | 아니오 | min 0, max 1000 | 댓글이 이 수 이상 달린 글은 작성자가 삭제할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다 |
+| reply_order | body | string | 아니오 | — | 같은 원글에 달린 형제 답변글의 순서 (`oldest` 오래된 답변 먼저 — 기본 / `newest` 최근 답변이 원글 바로 아래) |
+| use_list_view | body | boolean | 아니오 | — | 글 보기 아래에 같은 게시판 목록을 한 쪽 건수만큼 표시할지 여부 |
+| use_signature | body | boolean | 아니오 | — | 회원 글 본문 아래에 작성자 서명을 표시할지 여부 (회원 항목에서 서명을 끈 사이트에서는 표시되지 않음) |
+| use_ip_view | body | boolean | 아니오 | — | 글쓴이 IP 를 일반 사용자에게도 가려서 표시할지 여부. 끄면 관리 권한자에게만 보입니다 |
+| ip_view_mask_octets | body | integer | 아니오 | min 1, max 3 | 일반 사용자에게 보일 IP 에서 뒤부터 가릴 자리 수 (1~3, 기본 2 — 예: `203.0.*.*`) |
+| ip_view_targets | body | array | 아니오 | — | IP 를 보여 줄 자리 목록 (`post` 글 / `reply` 답변글 / `comment` 댓글, 중복 불가). null 이면 셋 다 켠 것으로 봅니다 |
+| use_search | body | boolean | 아니오 | — | 사이트 통합검색 대상에 포함할지 여부 (기본 true). 끄면 통합검색 결과와 게시판 선택 목록에서 빠지며 게시판 안 검색은 그대로 동작합니다 |
+| show_relocation_history | body | boolean | 아니오 | — | 옮겨지거나 복사된 글의 글 보기에 이동·복사 기록(어디서·언제·누가)을 방문자에게도 표시할지 여부. 꺼도 게시판 관리 권한자에게는 보입니다 |
+| allow_post_template_choice | body | boolean | 아니오 | — | 회원 글쓰기에서 글 양식을 고를 수 있게 할지 여부. 꺼도 기본 양식은 적용되며 운영자는 항상 고를 수 있습니다 |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.board.update_validation_rules`).
 
@@ -1598,7 +1872,42 @@ Content-Type: application/json
     "notify_author": true,
     "blocked_keywords": [
         "예시값"
-    ]
+    ],
+    "allow_post_template_choice": true,
+    "comment_lock_delete_count": 1,
+    "comment_lock_modify_count": 1,
+    "content_media_policy": [
+        "예시 내용입니다."
+    ],
+    "content_tail": [
+        "예시 내용입니다."
+    ],
+    "display_name_setting": [
+        "예시 이름"
+    ],
+    "guest_author_fields": [
+        "예시값"
+    ],
+    "ip_view_mask_octets": 1,
+    "ip_view_targets": [
+        "예시값"
+    ],
+    "link_count": 1,
+    "new_secret_visibility": "예시값",
+    "order_field_key": "예시값",
+    "reply_order": "예시값",
+    "rss_content_length": 1,
+    "rss_include_content": true,
+    "rss_item_count": 1,
+    "show_download_count": true,
+    "show_relocation_history": true,
+    "use_file_description": true,
+    "use_ip_view": true,
+    "use_link": true,
+    "use_list_view": true,
+    "use_rss": true,
+    "use_search": true,
+    "use_signature": true
 }
 ```
 
@@ -1737,7 +2046,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시판 설정을 수정합니다. `auth:sanctum` + `sirsoft-board.boards.update` 권한이 필요하며, `UpdateBoardRequest` 로 검증된 값으로 이름/설명/제한값/권한 매트릭스 등을 갱신합니다. 슬러그와 타입은 생성 시 고정되므로 이 요청으로는 변경 대상이 아니며, 성공 시 갱신된 게시판 리소스를 반환합니다.
+**설명** 게시판 설정을 수정합니다. `auth:sanctum` + `sirsoft-board.boards.update` 권한이 필요하며, `UpdateBoardRequest` 로 검증된 값으로 이름/설명/제한값/권한 매트릭스 등을 갱신합니다. 슬러그와 타입은 생성 시 고정되므로 이 요청으로는 변경 대상이 아니며, 성공 시 갱신된 게시판 리소스를 반환합니다. 글 포함 복사로 채워지는 중인 복사본 게시판(1.3.3)은 복사가 끝날 때까지 수정할 수 없어 409 `sirsoft-board::messages.boards.copy_in_progress`(「글 데이터를 복사하는 중인 게시판입니다. 복사가 끝날 때까지 수정할 수 없습니다.」)로 응답합니다 — 반쯤 복사된 게시판이 `is_active` 로 공개되지 않게 하는 잠금이며, 수정 화면은 폼 데이터의 `copy_in_progress: true` 로 읽기 전용이 됩니다.
 
 
 ### POST /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/purge
@@ -1753,12 +2062,45 @@ HTTP/1.1 200
 | slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
 | cursor | body | string | 아니오 | `{디스크 순번 0·1}:{base64url}`, 최대 2048자 | 직전 응답의 `next_cursor`. 처음이면 생략 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.board.thumbnail_purge_validation_rules`).
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/purge HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "cursor": "예시값"
+}
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
 | --- | --- | --- | --- |
 | deleted | integer | `12` | 이번 호출에서 지운 썸네일 파일 수(화면이 호출마다 더한다) |
 | next_cursor | string \| null | `null` | 다음 호출에 넘길 커서. null 이면 끝 |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "썸네일을 비웠습니다.",
+    "data": {
+        "deleted": 12,
+        "next_cursor": null
+    }
+}
+```
 
 **에러 응답**
 
@@ -1786,6 +2128,15 @@ HTTP/1.1 200
 | --- | --- | --- | --- | --- | --- |
 | slug | path | string | 예 | `[A-Za-z0-9_-]+` | 게시판 슬러그 |
 
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-board/admin/boards/{slug}/thumbnails/estimate HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
 **응답 필드** (`data` 내부)
 
 | 필드 | 타입 | 실측 예시값 | 용도/설명 |
@@ -1793,6 +2144,24 @@ HTTP/1.1 200
 | count | integer \| null | `12` | 지워질 썸네일 파일 수. 원격 저장소면 null |
 | bytes | integer \| null | `524288` | 지워질 용량(바이트). 원격 저장소면 null |
 | remote | boolean | `false` | 원격 저장소라 세지 않았으면 true |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "지울 썸네일 개수를 셌습니다.",
+    "data": {
+        "count": 12,
+        "bytes": 524288,
+        "remote": false
+    }
+}
+```
 
 **에러 응답**
 
@@ -2074,7 +2443,9 @@ _에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그
 
 <!-- @generated:end -->
 
-**설명** 사용자 화면용 활성 게시판 목록을 경량으로 조회합니다. 전체 게시판 목록 페이지에서 사용하며, `id`/`name`/`slug`/`description`/`posts_count` 만 반환합니다. 호출자가 열람할 수 있는(`sirsoft-board.{slug}.posts.read`) 게시판만 관리자가 정한 표시 순서(같은 순서는 만든 순서)로 돌려준다. 확장은 `sirsoft-board.board.filter_public_list_result` 로 결과를 바꿀 수 있다. `limit` 파라미터(0~10, 기본 0)를 주면 게시판별 최신글도 함께 담아주며(답변글·삭제·블라인드 제외), 활성화된 게시판만 노출됩니다.
+**1.3.3 게시판 그룹** 응답 `data.boards[]` 마다 `group`(`id`·`slug`·`name`, 그룹 없으면 `null`)이 붙고, 요청자가 볼 수 있는 그룹이 하나라도 있으면 `meta.groups`(그룹 순서대로 `id`·`slug`·`name`·`description`·`main_url`)가 붙습니다. 그룹이 없거나 볼 그룹이 없으면 `meta` 는 전과 같습니다. 접근 제한 그룹의 게시판은 명단과 목록 보기 권한을 모두 만족하는 사람에게만 나옵니다.
+
+**설명** 사용자 화면용 활성 게시판 목록을 경량으로 조회합니다. 전체 게시판 목록 페이지에서 사용하며, `id`/`name`/`slug`/`description`/`posts_count` 만 반환합니다. 호출자가 목록을 볼 수 있는(`sirsoft-board.{slug}.posts.list`, 1.3.3 전에는 `posts.read`) 게시판만 관리자가 정한 표시 순서(같은 순서는 만든 순서)로 돌려준다. 확장은 `sirsoft-board.board.filter_public_list_result` 로 결과를 바꿀 수 있다. `limit` 파라미터(0~10, 기본 0)를 주면 게시판별 최신글도 함께 담아주며(답변글·삭제·블라인드 제외), 활성화된 게시판만 노출됩니다.
 
 
 ### GET /api/modules/sirsoft-board/boards/board-menu
@@ -2130,7 +2501,7 @@ _에러 없음 (공개 조회 — 컨트롤러가 캐시된 조회 결과를 그
 
 <!-- @generated:end -->
 
-**설명** 헤더/네비게이션 메뉴에 노출할 게시판 목록을 최소 필드(`id`/`name`/`slug`)로 반환합니다. 활성 게시판을 관리자가 정한 표시 순서(같은 순서는 만든 순서·id)로 캐시에서 꺼낸 뒤, 호출자가 열람할 수 있는 게시판만 남깁니다(게시판 목록 `boards` 와 같은 기준 — 비회원에게 회원전용 게시판은 나오지 않습니다). 확장은 `sirsoft-board.board.filter_menu_list_result` 로 결과를 바꿀 수 있고, 리스너가 바꾼 값은 공용 캐시에 남지 않습니다.
+**설명** 헤더/네비게이션 메뉴에 노출할 게시판 목록을 최소 필드(`id`/`name`/`slug`)로 반환합니다. 활성 게시판을 관리자가 정한 표시 순서(같은 순서는 만든 순서·id)로 캐시에서 꺼낸 뒤, 호출자가 목록을 볼 수 있는 게시판만 남깁니다(게시판 목록 `boards` 와 같은 기준 — 비회원에게 회원전용 게시판은 나오지 않습니다). 확장은 `sirsoft-board.board.filter_menu_list_result` 로 결과를 바꿀 수 있고, 리스너가 바꾼 값은 공용 캐시에 남지 않습니다.
 
 
 ### GET /api/modules/sirsoft-board/boards/popular
@@ -2318,7 +2689,7 @@ Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생�
 | is_new | boolean | `true` | new 여부 |
 | thumbnail_url | string\|null | `/api/modules/sirsoft-board/boards/free/attachment/GphsdhFwYiCG/preview` | 대표 이미지 주소. 이미지 첨부가 본문 첫 이미지보다 앞서고, 이미지가 없으면 `null`. 비밀글은 항상 `null` |
 
-`group=true` 면 `data` 는 게시판별 묶음 배열입니다 — 항목마다 `board`(`slug`·`name`)와 `posts`(위 필드 구조)를 담고, 게시판 표시 순서대로 옵니다. **묶음 수는 요청한 게시판 수와 같지 않을 수 있습니다** — 호출자가 읽을 수 없는 게시판과 보일 글이 없는 게시판은 묶음 자체가 빠집니다(게시판 이름·slug 도 나가지 않습니다).
+`group=true` 면 `data` 는 게시판별 묶음 배열입니다 — 항목마다 `board`(`slug`·`name`)와 `posts`(위 필드 구조)를 담고, 게시판 표시 순서대로 옵니다. **묶음 수는 요청한 게시판 수와 같지 않을 수 있습니다** — 호출자가 목록을 볼 수 없는 게시판(`posts.list` 없음)과 보일 글이 없는 게시판은 묶음 자체가 빠집니다(게시판 이름·slug 도 나가지 않습니다).
 
 **응답 예시**
 
@@ -2382,7 +2753,7 @@ HTTP/1.1 200
 
 **설명** 여러 게시판을 통합한 최근 게시글 목록을 반환합니다. 홈 화면의 최신글 위젯과 레이아웃 편집기의 「최신글」 블록이 사용하며, `limit`(기본 5, 최대 50)으로 개수를, `boards` 로 대상 게시판을, `group` 으로 응답 모양을 정합니다. 각 항목에는 게시판 슬러그/이름과 상대 시간(`created_at_formatted`), 신규 여부(`is_new`), 대표 이미지(`thumbnail_url`)가 함께 담깁니다.
 
-결과는 캐시에서 제공되지만 **열람 권한은 캐시 밖에서 적용합니다** — 캐시에는 호출자와 무관한 안전집합만 담고, 꺼낸 뒤 게시판별 읽기 권한과 범위를 봅니다. 그래서 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글만 담깁니다(1.2.1+). 그 필터로 결과가 요청 개수보다 적어지지 않도록 요청 개수보다 많이 조회해 두고, 필터를 적용한 뒤 개수를 맞춥니다. 권한 없는 게시판의 글만 최근에 몰려 있으면 요청 개수보다 적게 돌아올 수 있습니다.
+결과는 캐시에서 제공되지만 **열람 권한은 캐시 밖에서 적용합니다** — 캐시에는 호출자와 무관한 안전집합만 담고, 꺼낸 뒤 게시판별 목록 보기 권한(`posts.list`)과 범위를 봅니다. 그래서 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글만 담깁니다(1.2.1+). 그 필터로 결과가 요청 개수보다 적어지지 않도록 요청 개수보다 많이 조회해 두고, 필터를 적용한 뒤 개수를 맞춥니다. 권한 없는 게시판의 글만 최근에 몰려 있으면 요청 개수보다 적게 돌아올 수 있습니다.
 
 대표 이미지 주소도 캐시에 담지 않고 응답 시점에 조립합니다 — 보호 글의 미리보기 주소는 한시 서명 주소이므로 공용 캐시에 담으면 만료되고 비열람자에게도 노출됩니다.
 
@@ -2744,7 +3115,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.attachment.download -->
 - **라우트명**: `api.modules.sirsoft-board.boards.attachment.download`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\AttachmentController@download`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.attachments.download`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.read` + `permission:sirsoft-board.{slug}.attachments.download`
 
 **요청 파라미터**
 
@@ -2790,13 +3161,13 @@ Content-Disposition: attachment; filename="example.pdf"
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.attachments.download`)이 없거나 삭제글 첨부 등 접근이 차단된 경우 (`auth.scope_denied`) |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`·`sirsoft-board.{slug}.attachments.download`)이 없거나 삭제글 첨부 등 접근이 차단된 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 게시판 슬러그 또는 해시에 해당하는 첨부가 없는 경우 (`파일을 찾을 수 없습니다.` / `게시판을 찾을 수 없습니다.`) |
 | 500 | Internal Server Error | 파일 스트리밍 중 예외 (`파일 다운로드에 실패했습니다.`) |
 
 <!-- @generated:end -->
 
-**설명** 해시로 지정한 첨부파일을 다운로드로 제공합니다(`Content-Disposition: attachment`). `auth:sanctum` + `sirsoft-board.{slug}.attachments.download` 권한이 필요하며, 이미지 포함 모든 파일을 다운로드 방식으로 스트리밍합니다. 이미지의 인라인 미리보기는 별도의 preview 엔드포인트를 사용하고, 삭제글 첨부 등 접근 차단 시 403을 반환합니다.
+**설명** 해시로 지정한 첨부파일을 다운로드로 제공합니다(`Content-Disposition: attachment`). `sirsoft-board.{slug}.posts.read` 와 `sirsoft-board.{slug}.attachments.download` 권한이 모두 필요하며, 이미지 포함 모든 파일을 다운로드 방식으로 스트리밍합니다. 이미지의 인라인 미리보기는 별도의 preview 엔드포인트를 사용하고, 삭제글 첨부 등 접근 차단 시 403을 반환합니다.
 
 **캐시**: 글 상태와 무관하게 항상 `Cache-Control: private` 로 냅니다(공유 캐시 저장 금지 — 운영 환경 `private, max-age={TTL}`, 그 외 `private, no-cache`). 다운로드 권한은 요청자마다 갈리므로(비회원을 권한에서 뺄 수 있다) 앞단 CDN 이나 프록시가 사본을 저장하면 권한 없는 방문자가 그 사본을 받고 다운로드 기록도 남지 않습니다. 검증자(`ETag`, `Last-Modified`)와 304 재검증은 그대로입니다. 미리보기 엔드포인트의 캐시 판정(비밀글, 삭제글, 블라인드 글만 `private`)은 바뀌지 않습니다. 판정은 서비스(`AttachmentService::getDownloadInfo()` 가 돌려주는 `private`)가 소유하고 컨트롤러는 그 값을 그대로 씁니다(값이 없으면 `private`).
 
@@ -2893,7 +3264,7 @@ Cache-Control: public, max-age=86400
 | file | body | file | 예 | 게시판 허용 확장자 · 최대 용량 | 업로드 파일. **파일 이름의 확장자와 내용으로 추론한 형식이 모두** 게시판 허용 확장자에 들어야 한다(md·log·csv·tsv 처럼 원래 일반 텍스트인 형식은 허용 목록에 있으면 통과). 이름이 허용 밖이면 「허용되지 않은 파일 형식입니다」, 내용이 맞지 않으면(예: SVG 내용의 `x.png`) 「파일 내용이 허용된 형식과 일치하지 않습니다」, 0바이트면 「빈 파일(0바이트)은 올릴 수 없습니다」로 422 |
 | post_id | body | integer | 아니오 | min 1 | post 식별자 |
 | collection | body | string | 아니오 | max 100, `content_media` 제외 | 첨부 컬렉션 그룹명 (첨부를 용도별로 묶는 키, 미지정 시 default). 예약 컬렉션 `content_media`(본문 미디어)는 422 — 전용 업로드로만 올린다 |
-| temp_key | body | string | 아니오 | UUID 또는 `temp_<숫자>_<36진수 소문자>`(7.0.x 화면 꼴) | 게시글 저장 전 임시 업로드를 묶는 키 (`post_id` 와 함께 생략하면 서버가 UUID 를 발급. post_id가 없을 때 첨부를 임시로 그룹핑, 저장 시 게시글에 연결) |
+| temp_key | body | string | 아니오 | UUID 또는 `temp_<숫자>_<36진수 소문자>`(7.0.x 화면 꼴) · max 64 | 게시글 저장 전 임시 업로드를 묶는 키 (`post_id` 와 함께 생략하면 서버가 UUID 를 발급. post_id가 없을 때 첨부를 임시로 그룹핑, 저장 시 게시글에 연결) |
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.attachment.upload_validation_rules`).
 
@@ -3103,7 +3474,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 첨부파일을 삭제합니다. `auth:sanctum` + `sirsoft-board.{slug}.attachments.upload` 권한이 필요하며, 서비스의 `canDelete` 로 현재 사용자가 해당 첨부의 소유자(작성자)인지 확인한 뒤 삭제합니다. 권한이 없으면 403을 반환합니다. 아직 글에 붙지 않은 임시 첨부(저장이 실패한 글쓰기 화면에 남은 첨부)도 그 게시판에서 올린 것이면 대상이며, 임시 첨부는 올린 사람만 다룰 수 있습니다(남의 임시 첨부는 403).
+**설명** 첨부파일을 삭제합니다. `auth:sanctum` + `sirsoft-board.{slug}.attachments.upload` 권한이 필요하며, 서비스의 `canDelete` 로 현재 사용자가 해당 첨부의 소유자(작성자)인지 확인한 뒤 삭제합니다. 권한이 없으면 403을 반환합니다. 아직 글에 붙지 않은 임시 첨부(저장이 실패한 글쓰기 화면에 남은 첨부)도 그 게시판에서 올린 것이면 대상이며, 임시 첨부는 올린 사람만 다룰 수 있습니다(남의 임시 첨부는 403). 글 추가 항목의 파일은 비회원 글쓴이도 비밀번호 확인 토큰(`X-Board-Post-Verify-Token` 헤더)으로 지울 수 있습니다.
 
 
 ### POST /api/modules/sirsoft-board/boards/{slug}/comments/{commentId}/react
@@ -3173,7 +3544,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read|sirsoft-board.{slug}.comments.read`)이 없는 경우 (둘 다 있어야 합니다) |
 | 403 | Forbidden | 댓글 또는 부모 글이 조회 권한 범위(「본인만」 또는 「소유역할」) 밖인 경우 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없거나 (`게시판을 찾을 수 없습니다: {slug}`), 댓글이 그 게시판 소속이 아니거나 없거나 (`댓글을 찾을 수 없습니다.`), 부모 글이 없는 경우 (`게시글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 반응 또는 댓글 반응이 꺼진 게시판 (`이 게시판은 반응 기능이 비활성화되어 있습니다.`), 삭제되었거나 블라인드된 댓글 (`삭제되었거나 숨김 처리된 대상에는 반응할 수 없습니다.`), 본인 댓글 (`본인 댓글에는 반응할 수 없습니다.`), 열람할 수 없는 비밀글의 댓글이나 비밀 댓글 (`열람 권한이 없는 비밀글에는 반응할 수 없습니다.`). `errors.code` 는 `reaction_not_allowed` |
 | 500 | Internal Server Error | 처리 실패 (`반응 처리에 실패했습니다.`) |
 
@@ -3323,7 +3694,7 @@ HTTP/1.1 201
 
 <!-- @generated:end -->
 
-**설명** 특정 댓글을 신고합니다. 신고는 회원 전용이라 컨트롤러가 `AuthBaseController` 를 상속해 로그인 사용자만 호출할 수 있으며, 게시판의 신고 기능이 꺼져 있으면 403을 반환합니다. 본인 댓글 신고, 블라인드/삭제된 대상 신고는 차단되고, 이미 신고한 대상이면 409(중복)로 응답합니다. 신고 사유 유형(`reason_type`)과 상세(`reason_detail`)를 받아 신고를 접수하며 사용자 활동 로그를 남깁니다. 7.1.0 부터 그 게시판의 글·댓글 읽기 권한(`posts.read` + `comments.read`)이 모두 있어야 합니다(없으면 403).
+**설명** 특정 댓글을 신고합니다. 신고는 회원 전용이라 컨트롤러가 `AuthBaseController` 를 상속해 로그인 사용자만 호출할 수 있으며, 게시판의 신고 기능이 꺼져 있으면 403을 반환합니다. 본인 댓글 신고, 블라인드/삭제된 대상 신고, 내용을 볼 수 없는 댓글(남의 비밀 댓글, 볼 수 없는 글에 달린 댓글) 신고(1.3.3)는 403으로 차단되고, 이미 신고한 대상이면 409(중복)로 응답합니다. 신고 사유 유형(`reason_type`)과 상세(`reason_detail`)를 받아 신고를 접수하며 사용자 활동 로그를 남깁니다. 7.1.0 부터 그 게시판의 글·댓글 읽기 권한(`posts.read` + `comments.read`)이 모두 있어야 합니다(없으면 403).
 
 **응답 본문** 댓글 신고 생성 응답에도 대상 댓글 본문(`content` · `content_preview`)이 실리지 않습니다(`null`). 본문 미리보기는 관리자 신고 목록·상세에서만 제공합니다.
 
@@ -3390,7 +3761,7 @@ HTTP/1.1 200
 | 401 | Unauthorized | 비밀번호가 일치하지 않는 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write`)이 없는 경우 |
 | 404 | Not Found | 댓글이 없는 경우 (`댓글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 같은 IP 에서 비밀번호 확인 요청이 분당 10회를 넘은 경우 — 비밀글·스레드·글 수정용·댓글 비밀번호 확인을 합산한다 (`Retry-After` 헤더에 남은 초) |
 | 500 | Internal Server Error | 검증 처리 중 예외 |
 
@@ -3403,7 +3774,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.content-media.upload -->
 - **라우트명**: `api.modules.sirsoft-board.boards.content-media.upload`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController@upload`
-- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1`
+- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1,sirsoft-board.content-media`
 
 **요청 파라미터**
 
@@ -3413,6 +3784,31 @@ HTTP/1.1 200
 | file | body | file | 예 | 게시판 본문 미디어 정책의 종류·확장자·파일당 크기 | 본문에 넣을 이미지·동영상·오디오. 형식은 파일 내용으로 판정한다(이름만 바꾼 파일은 거부) |
 | temp_key | body | string | 예 | UUID | 글쓰기 화면의 임시 키. 글 저장 때 같은 키를 보내야 본문이 참조한 미디어가 글에 이어진다 |
 | post_id | body | integer | 아니오 | min 1 | 기존 글 편집 중이면 그 글 번호 — 그 글을 고칠 수 있는지 본다(아니면 403, 다른 게시판 글이면 404) |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/boards/{slug}/content-media HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+Content-Type: multipart/form-data; boundary=----G7ExampleBoundary
+
+------G7ExampleBoundary
+Content-Disposition: form-data; name="file"; filename="example.pdf"
+Content-Type: application/octet-stream
+
+(바이너리 파일 내용)
+------G7ExampleBoundary
+Content-Disposition: form-data; name="temp_key"
+
+예시값
+------G7ExampleBoundary
+Content-Disposition: form-data; name="post_id"
+
+1
+------G7ExampleBoundary--
+```
 
 **응답 필드** (`data` 내부)
 
@@ -3428,6 +3824,26 @@ HTTP/1.1 200
 - 비회원 응답에는 소유 쿠키 `g7_board_guest_upload`(경로 `/api/modules/sirsoft-board`, httpOnly)가 붙는다 — 첨부 업로드와 같은 쿠키다.
 - 「파일 첨부 사용」(`use_file_upload`)은 보지 않는다. 정책은 게시판 `content_media_policy`, 비어 있으면 그 게시판 첨부 정책(동영상·오디오는 코어 「본문 콘텐츠」 스위치를 따름).
 - 코어 공용 훅 `core.content_media.before_upload` → `filter_upload_file` → `after_upload` 가 발화한다(1.2.3, 코어 7.1.5). 필터가 돌려준 파일이 정책 밖이면 `422`. 게시판 첨부 훅(`sirsoft-board.attachment.*`)은 발화하지 않는다.
+
+**응답 예시**
+
+```http
+HTTP/1.1 201
+```
+
+```json
+{
+    "success": true,
+    "message": "본문 미디어를 올렸습니다.",
+    "data": {
+        "id": 812,
+        "hash": "Xk2pQ9rT0aLm",
+        "kind": "image",
+        "url": "/api/modules/sirsoft-board/boards/free/content-media/Xk2pQ9rT0aLm?expires=1798000000&signature=0123abcd"
+    }
+}
+```
+
 <!-- @generated:end -->
 
 ---
@@ -3436,13 +3852,22 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.content-media.target -->
 - **라우트명**: `api.modules.sirsoft-board.boards.content-media.target`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\ContentMediaController@target`
-- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1`
+- **인증/권한**: `optional.sanctum` + `permission:user,sirsoft-board.{slug}.attachments.upload` (비회원 포함) · `throttle:60,1,sirsoft-board.content-media`
 
 **요청 파라미터**
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | slug | path | string | 예 | — | 게시판 slug |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-board/boards/{slug}/content-media/target HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}   (optional.sanctum: 비회원은 헤더 생략 가능)
+```
 
 **응답 필드** (`data` 내부 — 받는 종류가 없으면 `data: null`)
 
@@ -3455,11 +3880,59 @@ HTTP/1.1 200
 | data.headers | object | `{}` | 함께 보낼 헤더(허용 목록만) |
 | data.response | object | `{"urlPath":"data.url","idPath":"data.id","kindPath":"data.kind"}` | 업로드 응답에서 값을 읽을 경로 |
 | data.mediaUrlPattern | string | `"/api/modules/sirsoft-board/boards/free/content-media/(?<hash>[A-Za-z0-9]{12})"` | 본문 미디어 서빙 주소 정규식(편집기 개수 판정) |
-| data.policy | object | `{"image":{"enabled":true,…},"max_per_document":30}` | 종류별 허용·파일당 크기·형식과 글 한 편 최대 개수 |
+| data.policy | object | `{"image":{"enabled":true,"maxSizeMb":10,…},"maxPerDocument":30}` | 종류별(image·video·audio) 허용 여부·파일당 최대 크기(`maxSizeMb`, 서버 업로드 한도로 깎음)·확장자·MIME 형식과 글 한 편 최대 개수(`maxPerDocument`) |
 
 - 상태: `200` · `401` 비회원에게 업로드 권한 없음 · `403` 회원에게 업로드 권한 없음 · `404` 게시판 없음
 - 값은 그 게시판 본문 미디어 정책이고, 코어는 동영상·오디오 업로드 허용 스위치로만 관여한다. 형식은 코어 `docs/extension/content-media.md` 「표준 계약 엔드포인트」.
 - 글쓰기 폼 메타(`GET boards/{slug}/posts/form-meta`)의 `data.content_media` 는 같은 값을 계속 싣는다(호환, 폐기 예정).
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "본문 미디어 업로드 조건을 조회했습니다.",
+    "data": {
+        "version": 1,
+        "endpoint": "/api/modules/sirsoft-board/boards/free/content-media",
+        "fileField": "file",
+        "fields": {},
+        "headers": {},
+        "response": {
+            "urlPath": "data.url",
+            "idPath": "data.id",
+            "kindPath": "data.kind"
+        },
+        "mediaUrlPattern": "/api/modules/sirsoft-board/boards/free/content-media/(?<hash>[A-Za-z0-9]{12})",
+        "policy": {
+            "image": {
+                "enabled": true,
+                "maxSizeMb": 10,
+                "extensions": ["jpg", "jpeg", "png", "gif", "webp"],
+                "mimeTypes": ["image/jpeg", "image/png", "image/gif", "image/webp"]
+            },
+            "video": {
+                "enabled": false,
+                "maxSizeMb": 100,
+                "extensions": ["mp4", "webm"],
+                "mimeTypes": ["video/mp4", "video/webm"]
+            },
+            "audio": {
+                "enabled": false,
+                "maxSizeMb": 20,
+                "extensions": ["mp3", "m4a"],
+                "mimeTypes": ["audio/mpeg", "audio/mp4", "audio/x-m4a"]
+            },
+            "maxPerDocument": 30
+        }
+    }
+}
+```
+
 <!-- @generated:end -->
 
 **설명** 사용자 글쓰기 편집기의 본문 미디어 업로드 계약을 내는 표준 계약 엔드포인트입니다(1.2.3). 판정은 본문 미디어 업로드와 같은 `attachments.upload` 권한(비회원 포함)이고 「파일 첨부 사용」은 보지 않습니다. 글쓰기 화면은 이 응답을 데이터소스 `content_media_target` 으로 받아 편집기 `mediaUpload` 에 넘기며, 실패(권한 없음 포함)는 조용히 넘겨 업로드 없이 편집기를 세웁니다.
@@ -3508,7 +3981,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.index -->
 - **라우트명**: `api.modules.sirsoft-board.boards.posts.index`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostController@index`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.read`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.list`
 
 **요청 파라미터**
 
@@ -3666,20 +4139,20 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.list`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
-**설명** 게시판의 게시글 목록을 조회합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며(공개 게시판은 게스트에게도 read 권한이 부여될 수 있음), 검색/카테고리/정렬 등 필터와 페이지네이션을 지원합니다. 성능을 위해 simplePaginate 로 조회하되 일반 게시글 총 건수는 캐시에서 별도로 채우며, manager 권한 보유자가 `del=1` 을 주면 삭제된 게시글까지 포함합니다.
+**설명** 게시판의 게시글 목록을 조회합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.list` 권한이 필요하며(공개 게시판은 게스트에게도 이 권한이 부여될 수 있음), 검색/카테고리/정렬 등 필터와 페이지네이션을 지원합니다. 성능을 위해 simplePaginate 로 조회하되 일반 게시글 총 건수는 캐시에서 별도로 채우며, manager 권한 보유자가 `del=1` 을 주면 삭제된 게시글까지 포함합니다.
 
 
 ### POST /api/modules/sirsoft-board/boards/{slug}/posts
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.store -->
 - **라우트명**: `api.modules.sirsoft-board.boards.posts.store`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostController@store`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.write`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + 새 글은 `permission:sirsoft-board.{slug}.posts.write`, 답변글(`parent_id`)은 `permission:sirsoft-board.{slug}.posts.write-reply` 또는 회원인 원글 작성자
 
 **요청 파라미터**
 
@@ -3839,21 +4312,21 @@ HTTP/1.1 201
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우, 게시판이 파일 업로드를 허용하지 않는데 파일을 첨부한 경우(`이 게시판은 파일 업로드가 허용되지 않습니다.`), 첨부 업로드 권한이 없는 경우, 비밀글 기능이 꺼진 게시판에 `is_secret=true` 로 요청한 경우, 공지 지정 권한 없이 `is_notice=true` 로 요청한 경우(`게시글을 공지로 지정할 권한이 없습니다.`) |
+| 403 | Forbidden | 요구 권한(새 글 `sirsoft-board.{slug}.posts.write`, 답변글 `sirsoft-board.{slug}.posts.write-reply`)이 없는 경우, 게시판이 파일 업로드를 허용하지 않는데 파일을 첨부한 경우(`이 게시판은 파일 업로드가 허용되지 않습니다.`), 첨부 업로드 권한이 없는 경우, 비밀글 기능이 꺼진 게시판에 `is_secret=true` 로 요청한 경우, 공지 지정 권한 없이 `is_notice=true` 로 요청한 경우(`게시글을 공지로 지정할 권한이 없습니다.`) |
 | 404 | Not Found | 게시판 슬러그에 해당하는 활성 게시판이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 제목/본문 길이, 금지어, 작성 쿨다운 등) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 제목/본문 길이, 금지어, 작성 쿨다운 등) |
 | 500 | Internal Server Error | 게시글 저장 중 예외 (`게시글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
 
-**설명** 게시글을 작성합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.write` 권한이 필요하며, `StorePostRequest` 로 검증된 제목/본문/카테고리 등을 받아 현재 로그인 사용자를 작성자로 저장합니다. 파일이 첨부되면 게시판의 업로드 허용 여부와 첨부 업로드 권한을 함께 확인하고, 게시판 `secret_mode` 에 따라 비밀글 설정을 강제(always)하거나 거부(disabled)합니다. 공지 지정(`is_notice=true`)은 게시판 관리 권한 또는 공지 등록 권한(`posts.write-notice`) 보유자만 할 수 있으며 — 화면의 공지 옵션 은닉은 UI 일 뿐이라 서버가 판정한다 — 회원이 보낸 `author_name` 은 저장하지 않습니다. 스팸 방지 쿨다운이 설정되어 있으면 작성 성공 후 쿨다운을 기록합니다.
+**설명** 게시글을 작성합니다. 새 글은 `sirsoft-board.{slug}.posts.write`, 답변글(`parent_id` 있음)은 `sirsoft-board.{slug}.posts.write-reply` 권한(회원인 원글 작성자는 없어도 됨)이 필요하며, `StorePostRequest` 로 검증된 제목/본문/카테고리 등을 받아 현재 로그인 사용자를 작성자로 저장합니다. 파일이 첨부되면 게시판의 업로드 허용 여부와 첨부 업로드 권한을 함께 확인하고, 게시판 `secret_mode` 에 따라 비밀글 설정을 강제(always)하거나 거부(disabled)합니다. 공지 지정(`is_notice=true`)은 게시판 관리 권한 또는 공지 등록 권한(`posts.write-notice`) 보유자만 할 수 있으며 — 화면의 공지 옵션 은닉은 UI 일 뿐이라 서버가 판정한다 — 회원이 보낸 `author_name` 은 저장하지 않습니다. 스팸 방지 쿨다운이 설정되어 있으면 작성 성공 후 쿨다운을 기록합니다.
 
 
 ### GET /api/modules/sirsoft-board/boards/{slug}/posts/form-data
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.form-data -->
 - **라우트명**: `api.modules.sirsoft-board.boards.posts.form-data`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostController@getFormData`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.write`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + 새 글은 `permission:sirsoft-board.{slug}.posts.write`, 답변글(`parent_id`)은 `permission:sirsoft-board.{slug}.posts.write-reply` 또는 회원인 원글 작성자
 
 **요청 파라미터**
 
@@ -3910,13 +4383,13 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(새 글 `sirsoft-board.{slug}.posts.write`, 답변글 `sirsoft-board.{slug}.posts.write-reply`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 | 429 | Too Many Requests | 글 번호(`post_id`)와 비밀번호(`password`)를 함께 실어 보낸 요청이 같은 IP 에서 분당 10회를 넘은 경우 — 비밀번호 확인 요청과 합산한다. 비밀번호가 없는 요청은 세지 않는다 (`Retry-After` 헤더에 남은 초, 1.2.4) |
 
 <!-- @generated:end -->
 
-**설명** 게시글 작성/수정 폼의 초기 입력값을 반환합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.write` 권한이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `post_id` 가 있으면 기존 글 값(수정 모드), `parent_id` 가 있으면 원글 제목을 기반으로 한 답변글 초기값(답변 모드), 둘 다 없으면 빈 기본값(생성 모드)입니다. 수정/답변 모드에서는 본인·관리자 여부와 비회원 글의 비밀번호/토큰 검증을 확인하며, 답변 대상이 블라인드/삭제 상태면 진입을 차단합니다.
+**설명** 게시글 작성/수정 폼의 초기 입력값을 반환합니다. 새 글은 `sirsoft-board.{slug}.posts.write`, 답변글(`parent_id` 있음)은 `sirsoft-board.{slug}.posts.write-reply` 권한(회원인 원글 작성자는 없어도 됨)이 필요하며, 쿼리 파라미터로 모드가 분기됩니다: `post_id` 가 있으면 기존 글 값(수정 모드), `parent_id` 가 있으면 원글 제목을 기반으로 한 답변글 초기값(답변 모드), 둘 다 없으면 빈 기본값(생성 모드)입니다. 수정/답변 모드에서는 본인·관리자 여부와 비회원 글의 비밀번호/토큰 검증을 확인하며, 답변 대상이 블라인드/삭제 상태면 진입을 차단합니다.
 
 비회원 글의 본인 확인 값(`verification_token`)은 요청 헤더 `X-Board-Post-Verify-Token` 으로 보냅니다 — 자격증명을 쿼리 문자열에 실으면 웹서버 접근 기록과 `Referer` 에 그대로 남기 때문입니다. 호환을 위해 본문/쿼리의 `verification_token` 도 계속 받으며, 헤더가 있으면 헤더를 먼저 사용합니다. 이 값은 조회 단계에서 소비되지 않고 확인만 하며, 저장·삭제 요청에서 한 번 사용되면 폐기됩니다.
 
@@ -3930,7 +4403,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.form-meta -->
 - **라우트명**: `api.modules.sirsoft-board.boards.posts.form-meta`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostController@getFormMeta`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.write`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + 새 글은 `permission:sirsoft-board.{slug}.posts.write`, 답변글(`parent_id`)은 `permission:sirsoft-board.{slug}.posts.write-reply` 또는 회원인 원글 작성자
 
 **요청 파라미터**
 
@@ -4043,19 +4516,267 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(새 글 `sirsoft-board.{slug}.posts.write`, 답변글 `sirsoft-board.{slug}.posts.write-reply`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-
 
 > **본문 미디어 업로드 계약 `data.content_media`** (1.2.3) — 이 게시판 `attachments.upload` 권한이 있고 정책이 받는 종류가 있으면 편집기 확장점 `html_editor` 의 `mediaUpload` 로 넘길 계약 객체(`version`·`endpoint`·`fileField`·`fields`·`headers`·`response`·`mediaUrlPattern`·`policy`), 없으면 `null`. 화면은 `fields.temp_key` 에 글쓰기 임시 키를 더해 넘긴다. 형식은 코어 `docs/extension/content-media.md`. 표준 계약 엔드포인트 `GET boards/{slug}/content-media/target` 과 같은 값이며, 옛 화면 호환으로 계속 싣는다(폐기 예정 — 새 화면은 표준 엔드포인트를 쓴다).
 
 <!-- @generated:end -->
 
-**설명** 게시글 작성/수정 폼 렌더링에 필요한 게시판 메타 정보를 반환합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.write` 권한이 필요하며, 게시판 설정과 사용자 권한(`user_abilities`)을 담습니다. `user_abilities.can_write_notice` 는 공지 등록 권한(`sirsoft-board.{slug}.posts.write-notice`) 보유 여부로, 화면은 `can_manage` 또는 이 값이 참일 때 공지 옵션을 보여 준다(서버의 공지 지정 판정과 같은 기준 — 게시판이 권한 행을 갖지 않으면 키가 빠진다). 비회원은 서버가 공지 지정에 로그인을 요구하므로 guest 역할에 공지 등록 권한이 있어도 `can_write_notice` 가 false 로 내려갑니다. `board.max_file_size` 는 게시판 값이 비어 있으면(기본값 따름) 게시판 환경설정 기본값, 그것도 없으면 10(MB)으로 채워 첨부 업로드 검증의 용량 상한과 같은 값을 내려 줍니다. `post_id` 가 있으면 수정 모드로 작성자/작성일/첨부 목록을 포함하되 회원 글은 본인 또는 관리자만, 비회원 글은 비밀번호/검증 토큰 확인을 요구합니다. `parent_id` 가 있으면 답변 모드로 원글 정보를 포함하며, 답변 기능이 꺼져 있거나 원글이 블라인드/삭제 상태면 차단합니다.
+**설명** 게시글 작성/수정 폼 렌더링에 필요한 게시판 메타 정보를 반환합니다. 새 글은 `sirsoft-board.{slug}.posts.write`, 답변글(`parent_id` 있음)은 `sirsoft-board.{slug}.posts.write-reply` 권한(회원인 원글 작성자는 없어도 됨)이 필요하며, 게시판 설정과 사용자 권한(`user_abilities`)을 담습니다. `user_abilities.can_write_notice` 는 공지 등록 권한(`sirsoft-board.{slug}.posts.write-notice`) 보유 여부로, 화면은 `can_manage` 또는 이 값이 참일 때 공지 옵션을 보여 준다(서버의 공지 지정 판정과 같은 기준 — 게시판이 권한 행을 갖지 않으면 키가 빠진다). 비회원은 서버가 공지 지정에 로그인을 요구하므로 guest 역할에 공지 등록 권한이 있어도 `can_write_notice` 가 false 로 내려갑니다. `board.max_file_size` 는 게시판 값이 비어 있으면(기본값 따름) 게시판 환경설정 기본값, 그것도 없으면 10(MB)으로 채워 첨부 업로드 검증의 용량 상한과 같은 값을 내려 줍니다. `post_id` 가 있으면 수정 모드로 작성자/작성일/첨부 목록을 포함하되 회원 글은 본인 또는 관리자만, 비회원 글은 비밀번호/검증 토큰 확인을 요구합니다. `parent_id` 가 있으면 답변 모드로 원글 정보를 포함하며, 답변 기능이 꺼져 있거나 원글이 블라인드/삭제 상태면 차단합니다. 요청자가 이 게시판의 목록에서 원글을 볼 수 없으면(목록 보기 권한이 없거나 범위 밖) `parent_post` 의 `title`·`author`·`category`·`created_at`·`created_at_formatted` 가 `null` 이고 `title_hidden: true` 가 실립니다 — 관리자와 자기 글 묶음은 그대로 봅니다.
 
 비회원 글의 본인 확인 값(`verification_token`)은 요청 헤더 `X-Board-Post-Verify-Token` 으로 보냅니다 — 자격증명을 쿼리 문자열에 실으면 웹서버 접근 기록과 `Referer` 에 그대로 남기 때문입니다. 호환을 위해 본문/쿼리의 `verification_token` 도 계속 받으며, 헤더가 있으면 헤더를 먼저 사용합니다. 이 값은 조회 단계에서 소비되지 않고 확인만 하며, 저장·삭제 요청에서 한 번 사용되면 폐기됩니다.
 
 **비밀글 원문** 답글 모드(`parent_id`)는 원글이 비밀글이고 요청자가 그 원문을 열 수 없으면 존재를 숨긴 404 를 돌려줍니다(제출 단계 검증과 같은 판정). `parent_post.content` 와 수정 모드의 원글 정보도 같은 비밀 게이트를 거쳐, 권한이 없으면 `null` 입니다. 수정 모드의 `attachments` 도 같은 판정이라, 비회원 비밀글을 비밀번호(수정 확인 토큰) 없이 열면 빈 배열입니다 — 토큰을 실어 다시 부르면 작성자는 첨부 목록을 받습니다.
+
+### POST /api/modules/sirsoft-board/boards/{slug}/posts/relocate
+<!-- @generated:start:api.modules.sirsoft-board.boards.posts.relocate -->
+- **라우트명**: `api.modules.sirsoft-board.boards.posts.relocate`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostRelocationController@store`
+- **인증/권한**: `auth:sanctum` (권한은 서비스에서 판정 — `sirsoft-board.{slug}.manager` 또는 `sirsoft-board.{slug}.admin.manage`)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+| action | body | string | 예 | `move`, `copy` | 처리 종류 |
+| ids | body | array | 예 | min 1, max 100 | 고른 글 번호 목록 |
+| ids.* | body | integer | 예 | distinct | 글 번호. 없는 번호는 422 가 아니라 `skipped` 의 `not_found` 로 돌아옵니다 |
+| targets | body | array | 예 | 이동 1개, 복사 1~5개 | 대상 게시판 목록 |
+| targets.*.board_id | body | integer | 예 | distinct | 대상 게시판 번호. 원 게시판은 고를 수 없습니다 |
+| targets.*.missing_category | body | string | 아니오 | max 50 | 대상 게시판에 없는 분류 대신 쓸 분류. 대상 게시판에 있는 분류여야 합니다. 비우면 「분류 없음」 |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/boards/{slug}/posts/relocate HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "action": "move",
+    "ids": [12, 19],
+    "targets": [{ "board_id": 4, "missing_category": null }]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| targets | array | — | 대상 게시판마다 한 덩어리 |
+| targets[].board | object | `{"id":4,"slug":"notice","name":"공지사항"}` | 대상 게시판 |
+| targets[].affected_count | integer | `1` | 처리한 원글 수(답변글은 세지 않습니다) |
+| targets[].affected_ids | array | `[12]` | 이동은 옮긴 원글 번호, 복사는 새로 생긴 복사본 원글 번호 |
+| targets[].bundled_ids | array | `[]` | 원글과 함께 골라서 묶음으로 처리된 답변글 번호. 건너뛴 것이 아닙니다 |
+| targets[].skipped | array | `[{"id":19,"reason":"reply_only",…}]` | 건너뛴 글. `id`·`reason`·`reason_label`(요청 언어)·`title`(찾지 못했으면 `null`) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "1개의 게시글을 옮겼습니다. (건너뜀 1개)",
+    "data": {
+        "targets": [
+            {
+                "board": { "id": 4, "slug": "notice", "name": "공지사항" },
+                "affected_count": 1,
+                "affected_ids": [12],
+                "bundled_ids": [],
+                "skipped": [
+                    {
+                        "id": 19,
+                        "reason": "reply_only",
+                        "reason_label": "답변글만 따로 옮기거나 복사할 수 없음 (원글을 함께 고르세요)",
+                        "title": "문의 답변"
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판이나 대상 게시판 중 하나라도 관리 권한이 없는 경우, 없는 대상 게시판인 경우(둘을 구분해 알리지 않습니다). 아무 글도 처리하지 않습니다 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘은 경우, 대상 수가 처리 종류의 상한을 넘은 경우, 원 게시판을 대상으로 고른 경우, `missing_category` 가 대상 게시판에 없는 분류인 경우 |
+| 428 | Identity Verification Required | 본인인증 정책(`sirsoft-board.post.relocate`)이 켜져 있고 미충족인 경우. 아무 글도 처리하지 않습니다 |
+
+<!-- @generated:end -->
+
+**설명** 고른 글을 대상 게시판으로 옮기거나 복사합니다. 사용자 화면의 글 목록에서 게시판 관리 권한자가 쓰는 이동·복사 창의 API 입니다. 관리자 API 와 요청·응답이 같고 권한 판정만 다릅니다 — 관리 권한이 없으면 로그인했어도 403 입니다. 원글 하나와 답변글 전부가 한 묶음이고 묶음마다 트랜잭션 하나입니다 — 한 묶음이 실패하면 그 묶음의 행과 파일만 되돌리고 `error` 로 건너뜁니다. 건너뛰는 사유는 `not_found`·`reply_only`·`secret_not_allowed`·`deleted`(복사만)·`blocked`(다른 확장이 막음)·`error` 입니다. 이동과 복사가 무엇을 가져가는지는 모듈 README 의 「게시물 이동·복사」 표, 훅은 [확장점 문서](../extension-points.md#게시물-이동복사-133)에 있습니다.
+
+### POST /api/modules/sirsoft-board/boards/{slug}/posts/relocate-preflight
+<!-- @generated:start:api.modules.sirsoft-board.boards.posts.relocate-preflight -->
+- **라우트명**: `api.modules.sirsoft-board.boards.posts.relocate-preflight`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostRelocationController@preflight`
+- **인증/권한**: `auth:sanctum` (권한은 서비스에서 판정 — `sirsoft-board.{slug}.manager` 또는 `sirsoft-board.{slug}.admin.manage`)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+| action | body | string | 예 | `move`, `copy` | 처리 종류 |
+| ids | body | array | 예 | min 1, max 100 | 고른 글 번호 목록 |
+| ids.* | body | integer | 예 | distinct | 글 번호 |
+| target_board_ids | body | array | 예 | 이동 1개, 복사 1~5개 | 대상 게시판 번호 목록 |
+| target_board_ids.* | body | integer | 예 | distinct | 대상 게시판 번호. 원 게시판은 고를 수 없습니다 |
+
+**요청 예시**
+
+```http
+POST /api/modules/sirsoft-board/boards/{slug}/posts/relocate-preflight HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+Content-Type: application/json
+
+{
+    "action": "move",
+    "ids": [12, 15],
+    "target_board_ids": [4]
+}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| targets | array | — | 대상 게시판마다 한 덩어리 |
+| targets[].board | object | `{"id":4,"slug":"notice","name":"공지사항"}` | 대상 게시판 |
+| targets[].processable_count | integer | `2` | 처리될 원글 수 |
+| targets[].bundle | object | `{"replies":2,"comments":1,"attachments":4}` | 함께 처리될 답변글·댓글·첨부(본문 이미지 포함) 수 |
+| targets[].skipped | array | `[]` | 건너뛸 글과 사유. 모양은 실행 응답과 같습니다 |
+| targets[].warnings | array | `[{"code":"attachment_count_exceeded",…}]` | 대상 게시판 설정과 맞지 않는 점. `code`·`label`·`count`(해당 글 수). 알리기만 하고 그대로 처리합니다 |
+| targets[].missing_categories | array | `["질문"]` | 고른 글이 쓰지만 대상 게시판에 없는 분류 |
+| targets[].target_categories | array | `["잡담"]` | 대상 게시판의 분류(대신 쓸 분류를 고르는 칸) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "이동·복사 결과를 미리 점검했습니다.",
+    "data": {
+        "targets": [
+            {
+                "board": { "id": 4, "slug": "notice", "name": "공지사항" },
+                "processable_count": 2,
+                "bundle": { "replies": 2, "comments": 1, "attachments": 4 },
+                "skipped": [],
+                "warnings": [
+                    {
+                        "code": "attachment_count_exceeded",
+                        "label": "첨부 개수 제한(1개)을 넘는 글 — 그대로 처리됩니다",
+                        "count": 1
+                    }
+                ],
+                "missing_categories": ["질문"],
+                "target_categories": ["잡담"]
+            }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판이나 대상 게시판 중 하나라도 관리 권한이 없는 경우, 없는 대상 게시판인 경우(둘을 구분해 알리지 않습니다). 아무 글도 처리하지 않습니다 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+| 422 | Unprocessable Entity | `ids`·`target_board_ids` 의 규칙을 어긴 경우 |
+
+<!-- @generated:end -->
+
+**설명** 이동·복사를 실행하기 전에 결과를 미리 봅니다. 아무것도 바꾸지 않습니다. 사용자 화면의 글 목록에서 게시판 관리 권한자가 쓰는 이동·복사 창의 API 입니다. 관리자 API 와 요청·응답이 같고 권한 판정만 다릅니다 — 관리 권한이 없으면 로그인했어도 403 입니다. 실행 사이에 글이나 게시판이 바뀔 수 있으므로 실행 API 가 같은 판정을 다시 합니다.
+
+### GET /api/modules/sirsoft-board/boards/{slug}/posts/relocate-targets
+<!-- @generated:start:api.modules.sirsoft-board.boards.posts.relocate-targets -->
+- **라우트명**: `api.modules.sirsoft-board.boards.posts.relocate-targets`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\PostRelocationController@targets`
+- **인증/권한**: `auth:sanctum` (권한은 서비스에서 판정 — `sirsoft-board.{slug}.manager` 또는 `sirsoft-board.{slug}.admin.manage`)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| slug | path | string | 예 | — | 원 게시판 식별자 (slug) |
+
+**요청 예시**
+
+```http
+GET /api/modules/sirsoft-board/boards/{slug}/posts/relocate-targets HTTP/1.1
+Host: api.example.com
+Accept: application/json
+Authorization: Bearer {YOUR_TOKEN}
+```
+
+**응답 필드** (`data` 내부)
+
+_단건 응답: `data` 객체의 필드._
+
+| 필드 | 타입 | 실측 예시값 | 용도/설명 |
+| --- | --- | --- | --- |
+| boards | array | — | 고를 수 있는 대상 게시판. 요청자가 관리 권한을 가진 게시판만 있고 원 게시판은 없습니다 |
+| boards[].id | integer | `4` | 게시판 번호 |
+| boards[].slug | string | `"notice"` | 게시판 식별자 |
+| boards[].name | string | `"공지사항"` | 게시판 이름(요청 언어) |
+| boards[].categories | array | `["잡담"]` | 분류 이름 목록 |
+| boards[].secret_mode | string | `"enabled"` | 비밀글 사용 방식(`disabled`·`enabled`·`always`) |
+
+**응답 예시**
+
+```http
+HTTP/1.1 200
+```
+
+```json
+{
+    "success": true,
+    "message": "대상 게시판 목록을 조회했습니다.",
+    "data": {
+        "boards": [
+            { "id": 4, "slug": "notice", "name": "공지사항", "categories": ["잡담"], "secret_mode": "disabled" }
+        ]
+    }
+}
+```
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
+| 403 | Forbidden | 원 게시판의 관리 권한이 없거나 권한의 범위 밖 게시판인 경우 |
+| 404 | Not Found | 슬러그에 해당하는 게시판이 없는 경우 |
+
+<!-- @generated:end -->
+
+**설명** 글을 옮기거나 복사할 수 있는 대상 게시판 목록을 조회합니다. 사용자 화면의 글 목록에서 게시판 관리 권한자가 쓰는 이동·복사 창의 API 입니다. 관리자 API 와 요청·응답이 같고 권한 판정만 다릅니다 — 관리 권한이 없으면 로그인했어도 403 입니다.
 
 ### DELETE /api/modules/sirsoft-board/boards/{slug}/posts/{id}
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.destroy -->
@@ -4109,7 +4830,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write\|sirsoft-board.{slug}.manager`)이 없거나, 작성자 본인·게시판 관리자·비회원 글 검증(토큰/비밀번호) 중 어느 조건도 만족하지 않는 경우 (`게시글 삭제 권한이 없습니다.`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터(`password`/`verification_token`/`force_delete`)가 형식 검증을 위반한 경우 (`error.errors` 에 필드별 메시지) / 게시판의 답글 삭제 정책(`reply_delete_policy`)이 `block` 이고 살아 있는 답글이 있는 경우 (`답글이 달린 글은 삭제할 수 없습니다. 답글을 먼저 삭제해 주세요.` — `sirsoft-board::validation.post.delete.has_replies`) |
+| 422 | Unprocessable Entity | 요청 파라미터(`password`/`verification_token`/`force_delete`)가 형식 검증을 위반한 경우 (`errors` 에 필드별 메시지) / 게시판의 답글 삭제 정책(`reply_delete_policy`)이 `block` 이고 살아 있는 답글이 있는 경우 (`답글이 달린 글은 삭제할 수 없습니다. 답글을 먼저 삭제해 주세요.` — `sirsoft-board::validation.post.delete.has_replies`) |
 | 429 | Too Many Requests | 비밀번호(`password`)를 실어 보낸 요청이 같은 IP 에서 분당 10회를 넘은 경우 — 비밀번호 확인 요청과 합산한다. 비밀번호가 없는 요청은 세지 않는다 (`auth.too_many_attempts`, `Retry-After` 헤더에 남은 초, 1.2.4+) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`게시글 삭제에 실패했습니다.`) |
 
@@ -4366,6 +5087,8 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
+**옮겨진 글(1.3.3)** 다른 게시판으로 옮겨진 글의 옛 주소면 404 응답에 `errors.redirect_to`(새 화면 주소, `/` 로 시작)가 실립니다. 여러 번 옮긴 글은 지금 있는 게시판을 가리킵니다. 새 게시판을 읽을 수 없는 요청자에게는 싣지 않아 없는 글과 같은 응답입니다. 글 응답의 `relocation_history`(`[{action, from_board_name, from_board_slug, actor_name, created_at, created_at_formatted}]`)는 게시판이 「이동·복사 기록 표시」를 켰거나 요청자가 게시판 관리 권한자일 때만 값이 있습니다.
+
 **설명** 게시글 상세를 조회합니다. `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며, 댓글/첨부/답글을 함께 로드하고 조회수를 (중복 방지 캐시로) 1회 증가시킵니다 — 로그인 회원은 회원 번호, 비로그인은 IP 로 한 번만 세고, SEO 렌더러가 서버 자신에게 보내는 내부 호출(앱 키로 서명한 `X-G7-Seo-Render` 헤더)은 세지 않습니다(글 작성 직후 조회수 0). 삭제된 게시글은 manager 권한이 있어야 열람 가능하고, 비밀글의 본문 노출 여부와 신고 이력 표시는 로그인 사용자 기준으로 결정됩니다(비로그인은 신고 불가로 모두 false). manager 가 `del_cmt=1` 을 주면 삭제된 댓글도 포함합니다. 댓글 열람 권한(`comments.read`)이 없으면 `comments` 는 빈 배열로 내려가며 댓글 원문을 싣지 않습니다(`comment_page` 페이지 단위 조회 포함, 7.1.0). 관리자 진입 링크용 `abilities.can_access_admin` 은 그 게시판 관리 권한과 관리자 게시판 화면 진입 권한(`sirsoft-board.boards.read`)을 모두 가질 때만 true 입니다.
 
 비밀글 본문은 작성자·비밀번호 확인(열람 토큰에 그 글의 grant)·비밀글 조회 권한(역할 범위 적용 — 「본인만」·「소유역할」이면 그 범위의 회원 글만, 비회원 글은 닫힘)·게시판 관리자에게 열리고, 답변형 게시판에서는 게시판 설정 `secret_reply_visibility` 에 따라 스레드 경로로도 열립니다 — `thread_path`(기본)는 열 수 있는 글의 하위 전체와 자기 글의 조상 경로, `descendants_only` 는 하위만, `per_post` 는 경로 없이 글마다 따로입니다. 응답의 `replies[]`·`parent` 도 같은 판정으로 본문을 채우거나 null 로 가립니다(1.2.1+).
@@ -4390,10 +5113,6 @@ HTTP/1.1 200
 | status | body | string | 아니오 | `published` | 게시 상태. 사용자 경로는 `published` 만 허용 |
 | password | body | string | 아니오 | min 4 | 비회원 게시글 수정 시 소유권 확인용 비밀번호. 형식(문자열, 4자 이상)만 여기서 검증하며 배열 주입 등 형식 위반은 422. 소유권 판정은 컨트롤러(`canModifyPost`)가 수행 |
 | verification_token | body | string | 아니오 | max 255 | 비회원 게시글 수정 시 소유권 확인용 검증 토큰 (비밀번호 검증 후 발급). 문자열 형식 위반 시 422 |
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.user_post.update_validation_rules`).
-
-> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.user_post.update_validation_rules`).
 
 > 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`sirsoft-board.user_post.update_validation_rules`).
 
@@ -4646,7 +5365,7 @@ HTTP/1.1 200
 
 <!-- @generated:end -->
 
-**설명** 게시글 상세 화면의 이전/다음 글 정보를 조회합니다(상세 API에서 분리한 비동기 로딩용). `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며, 게시판 정렬 설정과 현재 글의 카테고리를 기준으로 인접 글을 계산합니다. 공지글·답글·존재하지 않는 글이거나 내부 조회 실패 시에도 500 대신 `{prev: null, next: null}` 로 안전하게 응답하며, manager 가 `del=1` 을 주면 삭제된 글까지 후보에 포함합니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
+**설명** 게시글 상세 화면의 이전/다음 글 정보를 조회합니다(상세 API에서 분리한 비동기 로딩용). `auth:sanctum` + `sirsoft-board.{slug}.posts.read` 권한이 필요하며, 게시판 정렬 설정과 현재 글의 카테고리를 기준으로 인접 글을 계산합니다. 목록 보기(`sirsoft-board.{slug}.posts.list`)가 없거나(1.3.3) 공지글·답글·존재하지 않는 글이거나 내부 조회 실패 시에도 403·500 대신 `{prev: null, next: null}` 로 안전하게 응답하며, manager 가 `del=1` 을 주면 삭제된 글까지 후보에 포함합니다. 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
 
 
 ### POST /api/modules/sirsoft-board/boards/{slug}/posts/{id}/verify-password
@@ -4802,7 +5521,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 회원 글이거나 비밀번호가 없는 글 (`password_verify_not_allowed`·`no_password_set`) |
 | 403 | Forbidden | 비밀번호가 일치하지 않는 경우 (`비밀번호가 일치하지 않습니다.`), 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우, 게시글 조회 권한 범위 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 글 비밀번호·원글 비밀번호 확인을 합쳐 IP 당 분당 10회를 넘은 경우 (`auth.too_many_attempts`, 1.2.1+) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -4881,7 +5600,7 @@ HTTP/1.1 200
 | 400 | Bad Request | 원글(루트)이거나 공개 답변이거나, 비회원·비밀번호가 있는 살아 있는 조상이 없거나, 게시판 설정이 답변마다 따로(`per_post`)인 경우 (`sirsoft-board::messages.posts.thread_password_not_applicable`) |
 | 403 | Forbidden | 비밀번호가 어느 후보 조상과도 일치하지 않는 경우 (`sirsoft-board::messages.posts.password_incorrect`, 토큰 미발급), 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없거나 게시글 조회 권한 범위 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 (삭제된 글은 manager 만) |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 글 비밀번호·원글 비밀번호 확인을 합쳐 IP 당 분당 10회를 넘은 경우 (`auth.too_many_attempts`) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -4955,7 +5674,7 @@ HTTP/1.1 200
 | 401 | Unauthorized | 비밀번호가 일치하지 않는 경우 (Service 의 verifyPassword 가 반환한 에러 키/코드) |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.write`)이 없는 경우 |
 | 404 | Not Found | 활성 게시판 또는 게시글이 없는 경우 |
-| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `password` 누락 등 검증 실패 (`errors` 에 필드별 메시지) |
 | 429 | Too Many Requests | 같은 IP 에서 비밀번호 확인 요청이 분당 10회를 넘은 경우 — 비밀글·스레드·글 수정용·댓글 비밀번호 확인을 합산한다 (`Retry-After` 헤더에 남은 초) |
 | 500 | Internal Server Error | 검증 처리 중 예외 (`비밀번호 검증에 실패했습니다.`) |
 
@@ -4968,7 +5687,7 @@ HTTP/1.1 200
 <!-- @generated:start:api.modules.sirsoft-board.boards.posts.comments.index -->
 - **라우트명**: `api.modules.sirsoft-board.boards.posts.comments.index`
 - **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\CommentController@index`
-- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.comments.read`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근) + `permission:sirsoft-board.{slug}.posts.read` + `permission:sirsoft-board.{slug}.comments.read`
 
 **요청 파라미터**
 
@@ -5066,12 +5785,12 @@ HTTP/1.1 200
 
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
-| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.read`)이 없는 경우 |
+| 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`·`sirsoft-board.{slug}.comments.read`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
 
 <!-- @generated:end -->
 
-**설명** 게시글의 댓글 목록을 조회합니다. `auth:sanctum` + `sirsoft-board.{slug}.comments.read` 권한이 필요하며, 게시판의 댓글 기능이 꺼져 있으면 403을 반환합니다. 조회 범위는 사용자 문맥(`sirsoft-board.{slug}.comments.read` 의 범위 식별자)으로 판정해 글 상세에 실리는 댓글과 같습니다 — 「본인 댓글만」 범위의 회원에게 남의 댓글이 나가지 않습니다. 없는 게시판(`slug`)이면 권한 검사보다 먼저 404 를 반환합니다. 대댓글 계층(`depth`, `replies_count`)을 포함하며, 각 항목에 현재 사용자의 작성자 여부·소유 여부·신고 이력 등이 메타로 담깁니다.
+**설명** 게시글의 댓글 목록을 조회합니다. `sirsoft-board.{slug}.posts.read` 와 `sirsoft-board.{slug}.comments.read` 권한이 모두 필요하며, 게시판의 댓글 기능이 꺼져 있으면 403을 반환합니다. 조회 범위는 사용자 문맥(`sirsoft-board.{slug}.comments.read` 의 범위 식별자)으로 판정해 글 상세에 실리는 댓글과 같습니다 — 「본인 댓글만」 범위의 회원에게 남의 댓글이 나가지 않습니다. 없는 게시판(`slug`)이면 권한 검사보다 먼저 404 를 반환합니다. 대댓글 계층(`depth`, `replies_count`)을 포함하며, 각 항목에 현재 사용자의 작성자 여부·소유 여부·신고 이력 등이 메타로 담깁니다.
 
 **비밀 댓글** `is_secret=true` 인 댓글의 `content` 는 댓글 작성자 · 대댓글이면 부모 댓글 작성자 · 원글을 열 수 있는 사람(원글 작성자 · 비밀번호를 맞혀 `X-Board-Secret-View-Token` 을 받은 사람 · 비밀글 읽기 권한자 · 게시판 관리자)에게만 실립니다. 그 밖에는 `content=null` 이고 `is_secret` 은 그대로 내려가 화면이 "비밀 댓글입니다" 를 표시합니다. 게시글 상세 응답의 `comments` 도 같은 규칙입니다.
 
@@ -5182,7 +5901,7 @@ HTTP/1.1 201
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write`)이 없거나, 게시판의 댓글 기능이 꺼진 경우 (`이 게시판은 댓글 기능이 비활성화되어 있습니다.`) |
 | 404 | Not Found | 게시판 슬러그에 해당하는 게시판이 없는 경우 (`게시판을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지 — 댓글 길이, 금지어, 작성 쿨다운, `published` 가 아닌 `status` 등) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지 — 댓글 길이, 금지어, 작성 쿨다운, `published` 가 아닌 `status` 등) |
 | 500 | Internal Server Error | 댓글 저장 중 예외 (`댓글 등록에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -5241,7 +5960,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.comments.write\|sirsoft-board.{slug}.manager`)이 없거나, 게시판의 댓글 기능이 꺼진 경우, 또는 작성자 본인·게시판 관리자·비회원 댓글 비밀번호 확인 중 어느 조건도 만족하지 않는 경우 (`댓글 삭제 권한이 없습니다.`) |
 | 404 | Not Found | 게시판 또는 댓글이 없는 경우 (`댓글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `password` 가 형식 검증(문자열, 4~20자)을 위반한 경우 (`error.errors.password` — 배열 주입 차단), `status` 가 `published` 가 아닌 경우 (`error.errors.status`) |
+| 422 | Unprocessable Entity | `password` 가 형식 검증(문자열, 4~20자)을 위반한 경우 (`errors.password` — 배열 주입 차단), `status` 가 `published` 가 아닌 경우 (`errors.status`) |
 | 429 | Too Many Requests | 비밀번호(`password`)를 실어 보낸 요청이 같은 IP 에서 분당 10회를 넘은 경우 — 비밀번호 확인 요청과 합산한다. 비밀번호가 없는 요청은 세지 않는다 (`auth.too_many_attempts`, `Retry-After` 헤더에 남은 초, 1.2.4+) |
 | 500 | Internal Server Error | 삭제 처리 중 예외 (`댓글 삭제에 실패했습니다.`) |
 
@@ -5439,7 +6158,7 @@ HTTP/1.1 200
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우 |
 | 403 | Forbidden | 게시글 조회 권한 범위(「본인만」 또는 「소유역할」) 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없거나 (`게시판을 찾을 수 없습니다: {slug}`), 게시글이 그 게시판 소속이 아니거나 없는 경우 (`게시글을 찾을 수 없습니다.`) |
-| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `reaction_type_id` 가 없거나 정수가 아니거나 게시판이 켜지 않은 유형인 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 반응 기능이 꺼진 게시판 (`이 게시판은 반응 기능이 비활성화되어 있습니다.`), 본인 글 (`본인 글에는 반응할 수 없습니다.`), 열람할 수 없는 비밀글 (`열람 권한이 없는 비밀글에는 반응할 수 없습니다.`). `errors.code` 는 `reaction_not_allowed` |
 | 500 | Internal Server Error | 처리 실패 (`반응 처리에 실패했습니다.`) |
 
@@ -5658,12 +6377,44 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.{slug}.posts.read`)이 없는 경우 |
 | 403 | Forbidden | 게시판의 스크랩 기능(`use_scrap`)이 꺼진 경우 (`이 게시판은 스크랩 기능이 비활성화되어 있습니다.`) |
+| 403 | Forbidden | 본문을 볼 수 없는 글(잠긴 비밀글·남의 블라인드 글)을 새로 등록하는 경우 (`본문을 볼 수 없는 글은 스크랩할 수 없습니다.`, 1.3.3+) |
 | 403 | Forbidden | 게시글 조회 권한 범위(「본인만」 또는 「소유역할」) 밖 글 (`auth.scope_denied`) |
 | 404 | Not Found | 슬러그에 해당하는 게시판이 없거나, 게시글이 그 게시판 소속이 아니거나 없는 경우 (`게시글을 찾을 수 없습니다.`) |
 | 500 | Internal Server Error | 처리 실패 (`스크랩 처리에 실패했습니다.`) |
 
 <!-- @generated:end -->
 
-**설명** 게시글 상세의 스크랩 버튼이 쓰는 토글입니다(찜 기능과 같은 토글 방식). 이미 스크랩한 글이면 해제하고 아니면 등록하며, `added` 로 결과를 구분해 상세 버튼의 「스크랩」과 「스크랩됨」 상태를 바꿉니다. 스크랩 레코드 변경과 `board_posts.scrap_count` 의 원자적 증감을 한 트랜잭션으로 묶고, 화면은 응답의 `scrap_count` 로 수치를 다시 조회하지 않고 바로 고칩니다. 요청 본문은 없습니다. 회원 전용(`auth:sanctum`)이고 7.1.0 부터 그 게시판의 글 읽기 권한(`sirsoft-board.{slug}.posts.read`)이 필요합니다. 게시판의 `use_scrap` 이 꺼져 있으면 403, `postId` 가 그 게시판 소속이 아니면 404 입니다(다른 게시판 글을 스크랩하는 교차 접근 차단). 본인 글도 스크랩할 수 있습니다(개인 북마크). 처리 전후로 `sirsoft-board.scrap.before_toggle`, `sirsoft-board.scrap.after_toggle` 훅이 발화합니다. 마이페이지 목록과 해제는 [scraps.md](scraps.md), 회원용 스크랩 안내는 [scrap.md](scrap.md) 에 있습니다.
+**설명** 게시글 상세의 스크랩 버튼이 쓰는 토글입니다(찜 기능과 같은 토글 방식). 이미 스크랩한 글이면 해제하고 아니면 등록하며, `added` 로 결과를 구분해 상세 버튼의 「스크랩」과 「스크랩됨」 상태를 바꿉니다. 스크랩 레코드 변경과 `board_posts.scrap_count` 의 원자적 증감을 한 트랜잭션으로 묶고, 화면은 응답의 `scrap_count` 로 수치를 다시 조회하지 않고 바로 고칩니다. 요청 본문은 없습니다. 회원 전용(`auth:sanctum`)이고 7.1.0 부터 그 게시판의 글 읽기 권한(`sirsoft-board.{slug}.posts.read`)이 필요합니다. 게시판의 `use_scrap` 이 꺼져 있으면 403, `postId` 가 그 게시판 소속이 아니면 404 입니다(다른 게시판 글을 스크랩하는 교차 접근 차단). 본인 글도 스크랩할 수 있습니다(개인 북마크). 1.3.3 부터 본문을 볼 수 없는 글은 등록할 수 없고(403), 그 전에 담아 둔 글의 해제는 그대로 됩니다 — 비밀번호로 연 비밀글은 열람 토큰(`X-Board-Secret-View-Token`)을 함께 보내야 등록됩니다. 처리 전후로 `sirsoft-board.scrap.before_toggle`, `sirsoft-board.scrap.after_toggle` 훅이 발화합니다. 마이페이지 목록과 해제는 [scraps.md](scraps.md), 회원용 스크랩 안내는 [scrap.md](scrap.md) 에 있습니다.
 
 
+### GET /api/modules/sirsoft-board/boards/groups/{groupSlug}
+<!-- @generated:start:api.modules.sirsoft-board.boards.groups.show -->
+- **라우트명**: `api.modules.sirsoft-board.boards.groups.show`
+- **컨트롤러**: `Modules\Sirsoft\Board\Http\Controllers\User\BoardGroupController@show`
+- **인증/권한**: `optional.sanctum` (선택적 인증: 회원/비회원 모두 접근)
+
+**요청 파라미터**
+
+| 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| groupSlug | path | string | 예 | — | 그룹 주소 |
+
+**응답 필드** (`data` 내부)
+
+| 필드 | 타입 | 용도/설명 |
+| --- | --- | --- |
+| id / slug / name / description | — | 그룹 정보 (현재 로케일) |
+| main_url | string | 그룹 메인 주소 `/boards/group/{slug}` |
+| boards | array | 그 그룹에서 요청자가 목록을 볼 수 있는 게시판 (`id`·`slug`·`name`·`description`·`recent_included`), 게시판 순서대로. `recent_included` 가 false 면 최근 글 묶음 상한(`limits.group_main_boards_max`)을 넘어 최근 글 응답에 들지 않는다 |
+
+**에러 응답**
+
+| 상태코드 | 의미 | 발생 조건 |
+| --- | --- | --- |
+| 401 | Unauthenticated | 접근 제한 그룹에 비회원이 들어온 경우 |
+| 403 | Forbidden | 접근 제한 그룹의 명단 밖 회원 |
+| 404 | Not Found | 없는 그룹, 또는 「사용 안 함」 그룹(관리자 제외) |
+
+<!-- @generated:end -->
+
+**설명** 1.3.3 에서 더한 그룹 메인 화면(`/boards/group/{slug}`)의 자료입니다. 각 게시판의 최근 글은 `GET /boards/posts/recent?board_group={slug}` 로 한 번에 받습니다(그 요청에 `boards` 를 함께 주면 422). 그룹 메인이 한 번에 묶는 게시판 수는 `config/board.php` 의 `limits.group_main_boards_max`(기본 30)까지입니다.

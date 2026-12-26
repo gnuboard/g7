@@ -6,6 +6,7 @@ use App\Enums\PermissionType;
 use App\Enums\UserStatus;
 use App\Fields\FieldRegistry;
 use App\Helpers\InlineMediaPolicy;
+use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiResource;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -16,13 +17,17 @@ use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Enums\ReportReasonType;
 use Modules\Sirsoft\Board\Enums\TriggerType;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Models\Post;
+use Modules\Sirsoft\Board\Models\PostRelocation;
 use Modules\Sirsoft\Board\Repositories\Contracts\PostScrapRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\PostContentMediaService;
+use Modules\Sirsoft\Board\Services\PostRelocationService;
 use Modules\Sirsoft\Board\Support\BoardIpView;
 use Modules\Sirsoft\Board\Support\BoardPermissionCacheKeys;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\PostThumbnailUrl;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -77,6 +82,9 @@ class PostResource extends BaseApiResource
             // 상세 전용: 블라인드/복원 등 처리 이력 (admin.manage 권한 보유자만, 민감 필드 제외)
             'action_logs' => $this->getActionLogsForResponse($slug),
 
+            // 상세 전용: 이동·복사 기록 — 게시판이 표시를 켰거나 요청자가 게시판 관리 권한자일 때만 (최신순)
+            'relocation_history' => $this->getRelocationHistoryForResponse($request, $slug),
+
             // 상세 전용: 관계 데이터 (조건부 로딩)
             'board' => $this->relationLoaded('board') ? $this->getBoardInfo() : null,
             'navigation' => $this->navigation ?? null,
@@ -93,6 +101,8 @@ class PostResource extends BaseApiResource
             'attachments' => $this->getAttachmentsForResponse($request, $slug),
             // 링크 — 게시판 링크 사용이 꺼졌거나 본문을 볼 수 없으면(삭제·블라인드·잠긴 비밀글) 빈 배열(본문과 같은 게이트)
             'links' => $this->getLinksForResponse($request, $slug),
+            // 글 추가 항목 값(행사일, 지역 등) — 본문을 볼 수 없으면 빈 배열(본문과 같은 게이트). 답변글 모음의 값도 여기서 함께 읽어 둔다
+            'extra_fields' => $this->getExtraFieldsForResponse($request, $slug),
             'replies' => $this->relationLoaded('replies') ? static::collection($this->repliesWithBoard()) : null,
 
             // 상세 전용: 본문이 가려진 답변을 스레드 조상(비회원 글) 비밀번호로 열 수 있는지 (1비트만 노출)
@@ -135,7 +145,7 @@ class PostResource extends BaseApiResource
         $request = $request ?? request();
         $slug = $this->getSlug($request);
 
-        return [
+        $row = [
             ...$this->getCommonFields($request, $slug),
 
             // 목록 전용: 게시판 슬러그
@@ -151,7 +161,79 @@ class PostResource extends BaseApiResource
             // 블라인드·비밀글은 목록/검색 미리보기에 원문이 새지 않도록
             // 권한과 무관하게 빈 문자열 반환 (본문 자체는 상세에서 권한자에게만 노출)
             'content_preview' => $this->getMaskedContentPreviewForList(150),
+
+            // 목록 전용: 목록에 보이도록 정한 글 추가 항목 값 (PostCollection 이 쪽 단위로 미리 읽어 둔다)
+            'extra_fields' => $this->getExtraFieldsForList($request, $slug),
         ];
+
+        return $this->maskBodyFieldsForListOnly($row, $request);
+    }
+
+    /**
+     * 사용자 목록 행에서 글 읽기 권한이 없는 글의 본문 계열 값(미리보기·썸네일·추가 항목)을 비웁니다 (1.3.3, D3·S8).
+     *
+     * 목록은 목록 보기 권한(`posts.list`)으로 열린다. 행의 제목·작성자·날짜는 목록 판정이고, 글을 열어야 보이는 값은
+     * 글 읽기 판정({@see BoardReadGate::canReadBodyOf} — 읽기 권한·읽기 범위·비밀글·블라인드 본문 게이트)이다. 관리자 화면은
+     * 관리 권한으로 열리므로 그대로 둔다.
+     *
+     * @param  array<string, mixed>  $row  목록 행
+     * @param  Request  $request  HTTP 요청
+     * @return array<string, mixed> 가린 목록 행
+     */
+    private function maskBodyFieldsForListOnly(array $row, Request $request): array
+    {
+        if ($this->isAdminRequest($request)) {
+            return $row;
+        }
+
+        $post = $this->resolvePostModel();
+        // 목록 조회가 게시판 관계를 미리 걸어 둔다(없으면 한 번 읽는다 — 가림을 건너뛰지 않는다)
+        $board = $post?->board;
+
+        if ($post === null || $board === null || BoardReadGate::canReadBodyOf($board, $post)) {
+            return $row;
+        }
+
+        $row['content_preview'] = '';
+        $row['thumbnail'] = null;
+        $row['extra_fields'] = [];
+
+        return $row;
+    }
+
+    /**
+     * 이동·복사 기록을 응답 모양으로 만듭니다 (최신순).
+     *
+     * 화면이 여는 글 하나에만 싣는다 — 함께 실리는 답변글까지 읽으면 답변 수만큼 조회가 늘어난다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{action: string, from_board_name: string, from_board_slug: string, actor_name: string, created_at: mixed, created_at_formatted: mixed}> 기록 목록 (보일 수 없으면 빈 배열)
+     */
+    private function getRelocationHistoryForResponse(Request $request, ?string $slug): array
+    {
+        if (! $slug || (int) $request->route('id') !== (int) $this->id) {
+            return [];
+        }
+
+        $board = $this->relationLoaded('board') ? $this->board : null;
+        if (! ($board?->show_relocation_history ?? false) && ! $this->hasBoardManagePermission($slug)) {
+            return [];
+        }
+
+        $dateFormat = g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard');
+
+        return app(PostRelocationService::class)->historyOf((int) $this->id)
+            ->map(fn (PostRelocation $row) => [
+                'action' => $row->action->value,
+                'from_board_name' => $row->localizedFromBoardName(),
+                'from_board_slug' => $row->from_board_slug,
+                'actor_name' => $row->actor_name,
+                'created_at' => $this->formatCreatedAt($row->created_at),
+                'created_at_formatted' => $this->formatCreatedAtFormat($row->created_at, $dateFormat),
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -202,6 +284,12 @@ class PostResource extends BaseApiResource
                     : [])
                 : [],
 
+            // 글 추가 항목의 저장값 (항목 키 => 원값) — 본문과 같은 판정. 블라인드·삭제 글은 본문을 볼 수 있는 사람에게만 싣는다
+            'post_field_values' => $canReceiveContent && $this->canReadHiddenPost($request, $slug) ? (object) $this->postFieldFormValues() : new \stdClass,
+
+            // 비회원 작성자 항목의 저장값 — 비밀번호로 본인임을 확인한 비회원에게만. 작성자 개인정보라 본문 공개 여부와 무관하다
+            'guest_field_values' => $this->guestFieldFormValues($slug),
+
             // 원글 정보 (답변글 수정 시)
             'parent' => $this->relationLoaded('parent') ? $this->getParentInfoForForm() : null,
         ];
@@ -233,6 +321,27 @@ class PostResource extends BaseApiResource
 
         return $this->checkBoardPermission($slug, 'admin.manage')
             || $this->checkBoardPermission($slug, 'manager', PermissionType::User);
+    }
+
+    /**
+     * 블라인드·삭제 글이면 이 요청자가 내용을 볼 수 있는지 판정합니다 (그 밖의 글은 늘 참).
+     *
+     * 폼 본문 판정(canReceiveFormContent)은 비밀글만 본다. 사용자 화면은 블라인드·삭제 글의 폼을 열지 않지만, 관리자 화면은
+     * 글쓰기 권한만으로 열리므로 글 추가 항목의 값은 상세와 같은 게이트를 한 번 더 지난다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return bool 볼 수 있으면 true
+     */
+    private function canReadHiddenPost(Request $request, ?string $slug): bool
+    {
+        if ($this->deleted_at === null && $this->status !== PostStatus::Blinded) {
+            return true;
+        }
+
+        $post = $this->resolvePostModel();
+
+        return $post !== null && app(PostContentGate::class)->canReadBody($post, $request, $slug);
     }
 
     // =========================================================================
@@ -392,7 +501,7 @@ class PostResource extends BaseApiResource
      * 2. 회원 항목 `signature` 가 사용 중 — 운영자가 회원 항목에서 서명을 끈 사이트에서는
      *    게시판 설정이 켜져 있어도 보이지 않는다(회원 항목 설정이 상위다)
      * 3. 회원 글(`user_id` 있음) — 비회원 글에는 서명이 없다
-     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드면 본문과 함께 서명도 가린다
+     * 4. 본문을 볼 수 있는 상태 — 비밀글 미검증·삭제·블라인드거나 글 읽기 권한·범위 밖이면 본문과 함께 서명도 가린다
      *
      * 답변글 모음에는 붙지 않는다 — 이 메서드는 답변글에서도 조건을 보지만, 화면이
      * 답변글 모음에 서명 블록을 그리지 않는다(제품 결정).
@@ -433,6 +542,12 @@ class PostResource extends BaseApiResource
         $slug = $board->slug;
 
         if ($post === null || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return null;
+        }
+
+        // 목록 보기만 있거나 읽기 범위 밖인 글이면 서명도 글 내용이라 싣지 않는다 — 자기 글 묶음과 관리자 화면은 본문을 여는 쪽을 따른다
+        if (! $this->isAdminRequest($request) && ! BoardReadGate::canOpen($board, $post)
+            && ! (BoardReadGate::canRead($board) && $this->isOwnThread($post))) {
             return null;
         }
 
@@ -560,6 +675,9 @@ class PostResource extends BaseApiResource
             'max_reply_depth' => $this->board->max_reply_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_reply_depth', 5),
             'max_comment_depth' => $this->board->max_comment_depth ?? g7_module_settings('sirsoft-board', 'basic_defaults.max_comment_depth', 10),
             'report_types' => ReportReasonType::toArray(),
+            // 글 추가 항목 — 글쓰기 칸의 계약, 목록에 보일 항목, 검색 대상 항목 (게시판 응답의 다른 모양과 같은 키)
+            'post_fields' => app(PostFields::class)->formSchema($this->board),
+            ...app(PostFields::class)->boardSummary($this->board),
             // 비회원 댓글 입력칸이 그릴 항목(이름, 비밀번호의 필수 여부와 게시판이 켠 항목). 로그인한 회원에게는 쓰이지 않아 싣지 않는다.
             'guest_fields' => Auth::check() ? null : app(GuestAuthorFields::class)->formPayload($this->board),
         ];
@@ -603,7 +721,106 @@ class PostResource extends BaseApiResource
 
         $parentResource = new static($this->parent);
 
-        return $parentResource->toFormArray();
+        return $parentResource->toReplyParentFormArray(request());
+    }
+
+    /**
+     * 답변 폼에 싣는 원글을 폼 배열로 반환합니다 — 사용자 화면은 글 읽기 권한·범위로 본문을 가립니다.
+     *
+     * 답변 진입은 쓰기·답변 권한(또는 원글 작성자 예외)만 보므로, 「답변글 작성」만 있고 「글 읽기」가 없는
+     * 회원도 이 폼을 연다. 상세와 같게 본문·첨부·링크·추가 항목 값은 읽을 수 있는 사람에게만 싣는다.
+     * 제목·작성자·분류·날짜는 목록에서 그 글을 볼 수 있는 사람에게만 싣고, 가렸으면 `title_hidden` 을 함께 싣는다.
+     * 관리자 화면은 관리자 키로 판정한다(S10).
+     *
+     * @param  Request  $request  요청
+     * @return array<string, mixed> 원글 폼 배열
+     */
+    public function toReplyParentFormArray(Request $request): array
+    {
+        $form = $this->toFormArray($request);
+
+        if ($this->isAdminRequest($request)) {
+            return $form;
+        }
+
+        $form['title_hidden'] = ! $this->canSeeReplyParentTitle($this->resource);
+        if ($form['title_hidden']) {
+            foreach (['title', 'author', 'category', 'created_at', 'created_at_formatted'] as $key) {
+                $form[$key] = null;
+            }
+        }
+
+        // 자기 글 묶음 안의 글은 「본인 글만」 범위에서도 싣는다 — 원글 상세의 답변 목록이 같은 본문을 보인다(D130 유지 결정)
+        $board = $this->resource->board;
+        if ($board !== null
+            && (BoardReadGate::canOpen($board, $this->resource)
+                || (BoardReadGate::canRead($board) && $this->isOwnThread($this->resource)))) {
+            return $form;
+        }
+
+        $form['content'] = null;
+        $form['attachments'] = $form['attachments'] === null ? null : [];
+        $form['links'] = [];
+        $form['post_field_values'] = new \stdClass;
+
+        return $form;
+    }
+
+    /**
+     * 사용자 수정 폼에 싣는 글을 폼 배열로 반환합니다 — 남의 글이면 글 읽기 권한·범위로 본문을 가립니다.
+     *
+     * 수정 폼 진입은 글쓰기 권한만 보고, 비회원 글은 소유 확인 없이(비밀번호 전에도) 열린다. 그래서 「글쓰기」만 있고
+     * 「글 읽기」가 없는 사람이 남의 비회원 글 원문을 받지 않게, 상세와 같이 읽을 수 있는 사람에게만 본문·첨부·링크·
+     * 추가 항목 값을 싣는다. 본인 회원 글, 비밀번호를 맞힌 비회원 작성자, 게시판 관리자(manager)는 고칠
+     * 사람이라 그대로 받는다(게시판 관리 admin.manage 보유자도 — 빈 본문 저장으로 원문이 지워지지 않게). 관리자 화면은 관리자 키로 판정한다(S10).
+     *
+     * @param  Request  $request  요청
+     * @return array<string, mixed> 수정 폼 배열
+     */
+    public function toEditFormArray(Request $request): array
+    {
+        $form = $this->toFormArray($request);
+
+        if ($this->isAdminRequest($request) || $this->canReceiveEditFormBody()) {
+            return $form;
+        }
+
+        $form['content'] = null;
+        $form['attachments'] = $form['attachments'] === null ? null : [];
+        $form['links'] = [];
+        $form['post_field_values'] = new \stdClass;
+
+        return $form;
+    }
+
+    /**
+     * 사용자 수정 폼이 본문을 받아도 되는 사람인지 판정합니다.
+     *
+     * @return bool 본인 회원 글·비밀번호 확인을 마친 비회원 작성자·글 읽기(범위 포함)·게시판 관리(admin.manage·manager)면 true
+     */
+    private function canReceiveEditFormBody(): bool
+    {
+        $post = $this->resource;
+        $userId = Auth::id();
+
+        if ($post->user_id !== null && $userId !== null && (int) $post->user_id === (int) $userId) {
+            return true;
+        }
+
+        if ($post->getAttributes()['password_verified'] ?? false) {
+            return true;
+        }
+
+        $board = $post->board;
+        if ($board === null) {
+            return false;
+        }
+
+        $slug = (string) $board->slug;
+
+        return BoardReadGate::canOpen($board, $post)
+            || $this->checkBoardPermission($slug, 'admin.manage')
+            || $this->checkBoardPermission($slug, 'manager', PermissionType::User);
     }
 
     /**
@@ -985,6 +1202,140 @@ class PostResource extends BaseApiResource
     }
 
     /**
+     * 글 추가 항목 값을 본문과 같은 게이트를 거쳐 반환합니다 (상세).
+     *
+     * 답변글 모음과 원글도 같은 응답에 값을 싣는다. 글마다 따로 읽지 않게 관계로 실린 글의 값을 여기서 한 번에 읽어 둔다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{key: string, label: string, type: string, value: mixed, display_value: string|null}> 값이 있는 항목 (볼 수 없으면 빈 배열)
+     */
+    private function getExtraFieldsForResponse(Request $request, ?string $slug): array
+    {
+        $post = $this->resolvePostModel();
+        if ($post === null) {
+            return [];
+        }
+
+        if (! self::hasPreloadedExtraFields($post)) {
+            $related = [$post];
+            if ($post->relationLoaded('replies') && is_iterable($post->replies)) {
+                array_push($related, ...$post->replies);
+            }
+            if ($post->relationLoaded('parent') && $post->parent instanceof Post) {
+                $related[] = $post->parent;
+            }
+            self::preloadExtraFields($related, (int) $post->board_id);
+        }
+
+        return app(PostContentGate::class)->canReadBody($post, $request, $slug)
+            ? app(PostFields::class)->presentFiles($post->getAttributes()['extra_fields_preloaded'], $this->signedFieldPreviewSlug($post, $slug ?? $this->getSlug($request)))
+            : [];
+    }
+
+    /**
+     * 목록에 보일 글 추가 항목 값을 반환합니다.
+     *
+     * 비밀글, 블라인드, 삭제 글은 본문을 볼 수 있는 사람에게만 값이 보인다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string|null  $slug  게시판 슬러그
+     * @return array<int, array{key: string, label: string, display_value: string|null}> 목록 표시 항목의 값
+     */
+    private function getExtraFieldsForList(Request $request, ?string $slug): array
+    {
+        $post = $this->resolvePostModel();
+        $rows = $post !== null && self::hasPreloadedExtraFields($post) ? $post->getAttributes()['extra_fields_preloaded'] : [];
+
+        // 값이 없으면 비밀글 열람 판정까지 가지 않는다
+        if ($rows === [] || ! app(PostContentGate::class)->canReadBody($post, $request, $slug)) {
+            return [];
+        }
+
+        return array_map(fn (array $row) => ['key' => $row['key'], 'label' => $row['label'], 'display_value' => $row['display_value']], $rows);
+    }
+
+    /**
+     * 글 여럿의 글 추가 항목 값을 한 번에 읽어 글마다 실어 둡니다 (값 조회 쿼리 한 번).
+     *
+     * @param  iterable<int, mixed>  $posts  한 게시판의 글 목록
+     * @param  int  $boardId  게시판 ID
+     * @param  bool  $listOnly  목록 표시 항목만 읽을지 여부
+     * @return void 반환값 없음
+     */
+    public static function preloadExtraFields(iterable $posts, int $boardId, bool $listOnly = false): void
+    {
+        $posts = collect($posts)
+            ->map(fn ($post) => $post instanceof JsonResource ? $post->resource : $post)
+            ->filter(fn ($post) => $post instanceof Post)
+            ->values();
+        $values = app(PostFields::class)->valuesFor($posts, $boardId, $listOnly);
+
+        foreach ($posts as $post) {
+            $post->extra_fields_preloaded = $values[$post->getKey()] ?? [];
+        }
+    }
+
+    /**
+     * 글 추가 항목 값을 이미 읽어 두었는지 반환합니다.
+     *
+     * @param  Post  $post  글
+     * @return bool 읽어 두었으면 true
+     */
+    private static function hasPreloadedExtraFields(Post $post): bool
+    {
+        return is_array($post->getAttributes()['extra_fields_preloaded'] ?? null);
+    }
+
+    /**
+     * 수정 폼이 채울 글 추가 항목의 저장값을 반환합니다.
+     *
+     * @return array<string, mixed> 항목 키 => 원값
+     */
+    private function postFieldFormValues(): array
+    {
+        $post = $this->resolvePostModel();
+
+        return $post === null ? [] : app(PostFields::class)->formValues($post, $this->signedFieldPreviewSlug($post, $post->board?->slug));
+    }
+
+    /**
+     * 항목 이미지의 미리보기 주소에 서명이 필요한 글이면 게시판 슬러그를 반환합니다 (첨부와 같은 기준).
+     *
+     * @param  Post  $post  글
+     * @param  string|null  $slug  게시판 슬러그
+     * @return string|null 서명할 게시판 슬러그 (공개 글이면 null)
+     */
+    private function signedFieldPreviewSlug(Post $post, ?string $slug): ?string
+    {
+        return $post->deleted_at || $post->is_secret || $post->status === PostStatus::Blinded ? $slug : null;
+    }
+
+    /**
+     * 수정 폼이 채울 비회원 작성자 항목의 저장값을 반환합니다.
+     *
+     * 비밀번호(또는 확인 토큰)로 본인임을 확인한 요청에만 싣는다. 게시판 관리 권한자는 남의 작성자 정보를 고치지 않으므로
+     * 싣지 않는다(수정 요청도 관리 권한자의 값은 받지 않는다).
+     *
+     * @param  string|null  $slug  게시판 슬러그
+     * @return object|null 항목 키 => 원값 (고칠 수 없는 사람이면 null)
+     */
+    private function guestFieldFormValues(?string $slug): ?object
+    {
+        $post = $this->resolvePostModel();
+        if ($post === null
+            || $post->user_id !== null
+            || ! ($post->getAttributes()['password_verified'] ?? false)
+            || ! $slug
+            || $this->hasBoardManagePermission($slug)
+            || $post->board === null) {
+            return null;
+        }
+
+        return (object) app(GuestAuthorFields::class)->formValues($post, $post->board, GuestAuthorFields::SURFACE_POST);
+    }
+
+    /**
      * 링크 목록을 권한에 따라 반환합니다.
      *
      * 게시판 링크 사용이 꺼졌거나(저장된 링크는 지우지 않고 보이지만 않는다, S14), 본문을 볼 수 없으면(삭제·블라인드·
@@ -1060,13 +1411,45 @@ class PostResource extends BaseApiResource
         $cache = $request->attributes->get(BoardPermissionCacheKeys::ABILITIES, []);
 
         if (isset($cache[$cacheKey])) {
-            return $cache[$cacheKey];
+            return $this->withPostScopedAbilities($cache[$cacheKey], $slug, $isAdminRequest);
         }
 
         $abilities = $this->buildAbilities($slug, $isAdminRequest);
 
         $cache[$cacheKey] = $abilities;
         $request->attributes->set(BoardPermissionCacheKeys::ABILITIES, $cache);
+
+        return $this->withPostScopedAbilities($abilities, $slug, $isAdminRequest);
+    }
+
+    /**
+     * 게시판 단위 권한 맵에 이 글에만 해당하는 값을 얹습니다.
+     *
+     * 답변 권한(can_write_reply)은 회원인 원글 작성자 예외(D4·S11)가 글 묶음마다 달라 캐시된 게시판 값에 덮는다.
+     * can_modify 는 자기 글의 [수정]·[삭제] 를 열 권한이다 — 글쓰기 권한이거나, 답변글이면 답변 권한(서버의 수정·삭제 판정과 같다).
+     * can_open 은 이 글의 상세를 글 읽기 권한과 범위로 열 수 있는지다 — 원글 상세의 답변 목록이 열 수 없는 답변을 가려낸다.
+     *
+     * @param  array<string, bool>  $abilities  게시판 단위 권한 맵
+     * @param  string  $slug  게시판 슬러그
+     * @param  bool  $isAdminRequest  관리자 화면 요청 여부
+     * @return array<string, bool> 이 글의 권한 맵
+     */
+    private function withPostScopedAbilities(array $abilities, string $slug, bool $isAdminRequest): array
+    {
+        if ($isAdminRequest) {
+            return $abilities;
+        }
+
+        $post = $this->resolvePostModel();
+
+        if (empty($abilities['can_write_reply']) && $post !== null && Auth::check()) {
+            $abilities['can_write_reply'] = $this->canWriteReplyTo($slug, $post);
+        }
+
+        $abilities['can_modify'] = ! empty($abilities['can_write'])
+            || ($post?->parent_id !== null && ! empty($abilities['can_write_reply']));
+        $abilities['can_open'] = ! empty($abilities['can_read'])
+            && ($post === null || ! Auth::check() || PermissionHelper::checkScopeAccess($post, "sirsoft-board.{$slug}.posts.read"));
 
         return $abilities;
     }
@@ -1092,8 +1475,10 @@ class PostResource extends BaseApiResource
                 'can_manage' => "sirsoft-board.{$slug}.admin.manage",
             ]
             : [
+                'can_list' => "sirsoft-board.{$slug}.posts.list",
                 'can_read' => "sirsoft-board.{$slug}.posts.read",
                 'can_write' => "sirsoft-board.{$slug}.posts.write",
+                'can_write_reply' => "sirsoft-board.{$slug}.posts.write-reply",
                 'can_read_secret' => "sirsoft-board.{$slug}.posts.read-secret",
                 'can_read_comments' => "sirsoft-board.{$slug}.comments.read",
                 'can_write_comments' => "sirsoft-board.{$slug}.comments.write",
@@ -1107,6 +1492,15 @@ class PostResource extends BaseApiResource
                 $key => $this->checkPermissionByIdentifier($identifier),
             ])
             ->toArray();
+
+        // 관리자 화면은 목록·읽기가 같은 관리자 권한이고, 답변은 관리자 글쓰기 권한이다(S10)
+        if ($isAdminRequest) {
+            $abilities['can_list'] = $abilities['can_read'];
+            $abilities['can_write_reply'] = $abilities['can_write'];
+        }
+
+        // 편집기 선택 게이트 — 저장 요청의 422 판정(canUseHtml)과 같은 값(D5·S10)
+        $abilities['can_use_html'] = $this->canUseHtml($slug, $isAdminRequest);
 
         // 유저 상세 화면에서만: 관리자 게시판 화면 진입 게이트(Admin 타입 admin.manage).
         // Admin 요청에서는 can_manage 가 이미 admin.manage 이므로 중복 노출 불필요.

@@ -29,6 +29,7 @@ effects:
   - launcher_claims_link_verification_with_secret  # 링크 방식은 비밀값으로 결과를 물어 토큰을 받으면 이어 간다(인증번호 방식은 묻지 않음)
   - verify_link_landing_route_exists            # /identity/verify 가 비로그인 착지 화면에 연결된다
   - verify_link_landing_verifies_with_query_token  # 질의값 토큰으로 확인하고 성공·실패를 나눠 알린다
+  - verify_link_landing_hides_message_without_failure_code  # 실패 사유가 없는 응답(없는 인증 건)의 문구는 싣지 않는다
   - launcher_clears_challenge_namespace_after_close
   - checkout_declares_identity_target            # 주문서 결제 요청은 인증 대상 이메일·연락처를 선언하고 빈 문자열로 끝맺는다
   - checkout_identity_target_follows_orderer_fields  # 그 대상은 주문자 칸에 보이는 값(ordererDefaults)을 따르고, 지운 칸을 계정 값으로 되채우지 않는다  # 결과 뒤 창이 닫히면 인증번호·건 번호 이름 공간을 비운다(열린 동안·다른 띄움이 새로 쓴 상태는 건드리지 않음)

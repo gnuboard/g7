@@ -32,6 +32,8 @@ class SeoServiceProvider extends ServiceProvider
         $this->app->singleton(SeoInvalidationRegistry::class);
         $this->app->singleton(BotDetector::class);
         $this->app->singleton(ExpressionEvaluator::class);
+        // 식 계산 오류 진단 수집기 — 요청·작업 단위(큐 워커에서 앞 작업의 기록이 남지 않게, 7.2.3)
+        $this->app->scoped(ExpressionDiagnostics::class);
         $this->app->singleton(ComponentHtmlMapper::class);
         $this->app->singleton(DataSourceResolver::class);
         $this->app->singleton(TemplateRouteResolver::class);

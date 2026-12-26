@@ -1,0 +1,93 @@
+{
+    "comment": "기획전 폼 — 「탭 사용」 끄기 확인 창. 탭이 있는 채 스위치를 끄면 바로 끄지 않고 이 창을 연다. [확인] 하면 탭을 지우고\n  모든 구역을 공통으로 옮긴다 — 공통 구역이 먼저, 그 뒤 탭 순서대로 각 탭의 구역이 붙는다. 창은 폼을 직접 고치지 못해\n  사건(`sirsoft-ecommerce:exhibition-tabs-off`)만 보내고 구역 조각이 받아 합친다. [취소] 하면 스위치는 켜진 채 남는다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Exhibition Tabs Off Confirm Modal"
+    },
+    "id": "exhibition_tabs_off_confirm_modal",
+    "type": "composite",
+    "name": "Modal",
+    "props": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.tabs_off_modal.title",
+        "size": "md",
+        "footer": [
+            {
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "type": "click",
+                        "handler": "closeModal"
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-secondary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.cancel"
+                    }
+                ]
+            },
+            {
+                "id": "exhibition_tabs_off_confirm_button",
+                "type": "basic",
+                "name": "Button",
+                "actions": [
+                    {
+                        "comment": "확인 — 사건을 보내 구역 조각이 탭을 지우고 구역을 공통으로 합치게 한 뒤 닫는다",
+                        "type": "click",
+                        "handler": "sequence",
+                        "actions": [
+                            {
+                                "handler": "emitEvent",
+                                "params": {
+                                    "event": "sirsoft-ecommerce:exhibition-tabs-off",
+                                    "data": {
+                                        "confirmed": true
+                                    }
+                                }
+                            },
+                            {
+                                "handler": "closeModal"
+                            }
+                        ]
+                    }
+                ],
+                "props": {
+                    "type": "button",
+                    "className": "ecommerce-btn ecommerce-btn-primary"
+                },
+                "children": [
+                    {
+                        "type": "basic",
+                        "name": "Span",
+                        "text": "$t:common.confirm"
+                    }
+                ]
+            }
+        ]
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "ecommerce:flex ecommerce:flex-col ecommerce:gap-2"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "P",
+                    "props": {
+                        "className": "ecommerce-text-primary"
+                    },
+                    "text": "$t:sirsoft-ecommerce.admin.exhibition.tabs_off_modal.message"
+                }
+            ]
+        }
+    ]
+}

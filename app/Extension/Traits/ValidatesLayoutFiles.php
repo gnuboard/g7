@@ -5,7 +5,10 @@ namespace App\Extension\Traits;
 use App\Exceptions\LayoutIncludeException;
 use App\Extension\ExtensionManager;
 use App\Extension\Layout\BackupLayoutReader;
+use App\Extension\Layout\BundledLayoutSourceAutoSwitch;
+use App\Extension\Layout\LayoutCompileScope;
 use App\Support\Filesystem\PathGuard;
+use App\Support\LayoutCompileBudget;
 use App\Support\LayoutDataSourceIds;
 use App\Support\LayoutMarkup\CompileError;
 use App\Support\LayoutMarkup\EmptyMap;
@@ -30,13 +33,6 @@ trait ValidatesLayoutFiles
      * Partial 순환 참조 추적용 스택
      */
     private array $partialStack = [];
-
-    /**
-     * 조각 소스 컴파일 결과 캐시 (실행 단위 · 키는 경로+mtime+size).
-     *
-     * @var array<string, array<string, mixed>>
-     */
-    private static array $partialCompileCache = [];
 
     /**
      * 조각 출처 표식을 남길 layouts 루트 — 설정돼 있을 때만 {@see resolvePartial()} 가 표식을 붙인다.
@@ -126,10 +122,23 @@ trait ValidatesLayoutFiles
         // 조각 경로({@see assertPartialWithinLayouts()} 산출)와 같은 모양(실제 경로·구분자 `/`)이어야 출처 키가 루트를 뗀 상대 키가 된다.
         $this->partialOriginRoot = PathGuard::resolve($this->getLayoutsBaseDirectory(rtrim($layoutsPath, '/\\').DIRECTORY_SEPARATOR.'_'));
 
+        // 컴파일 기억은 작업 범위 안에서만 유지한다 — 작업 잠금이 범위를 열었으면 그 안에 합류하고, 아니면 이 검증 한 번이 범위다.
+        LayoutCompileScope::enter();
+
         try {
-            return $this->validateLayoutFilesAnnotated($layoutsPath, $identifier, $sourceType, $recursive);
+            // 레이아웃 등록 진입점 한 곳 — CLI·관리자 화면·웹 인스톨러가 모두 여기를 지난다. 컴파일을 시작하기 **전에**
+            // 설치 소스를 정하고(번들 자동 전환) 메모리 한도를 확보한다. 못 올렸고 여유도 모자라면 치명 종료 대신 명확한 오류다.
+            $decision = BundledLayoutSourceAutoSwitch::settle($layoutsPath);
+
+            LayoutCompileScope::once('budget', $layoutsPath, static fn () => LayoutCompileBudget::ensure($layoutsPath, $decision['source'], $identifier));
+
+            return BundledLayoutSourceAutoSwitch::apply(
+                $decision,
+                fn (): array => $this->validateLayoutFilesAnnotated($layoutsPath, $identifier, $sourceType, $recursive)
+            );
         } finally {
             $this->partialOriginRoot = $previousRoot;
+            LayoutCompileScope::leave();
         }
     }
 
@@ -177,7 +186,7 @@ trait ValidatesLayoutFiles
             if ($source['markup']) {
                 // `.g7.html` 소스 파일을 설치 시점에 메모리로 컴파일 (강검증 포함).
                 try {
-                    $layoutData = $this->compileMarkupLayoutFile($layoutFile);
+                    $layoutData = $this->compileMarkupLayoutFileOnce($layoutFile);
                 } catch (CompileError $e) {
                     $errors[] = $this->formatLayoutValidationError($sourceType, 'markup_error', [
                         'file' => $relativePath,
@@ -678,13 +687,33 @@ trait ValidatesLayoutFiles
         // 템플릿과 무관하게 컴파일한다 — JSON 설치가 어떤 템플릿도 보지 않았던 것과 같다. 태그 이름과
         // `data-type` 만으로 산출이 정해지므로 활성 템플릿이 무엇이든(없어도) 같은 결과가 등록된다.
         // 업데이트 백업처럼 경로로 소유 확장을 알 수 없는 읽기는 강제 지정 식별자를 쓴다({@see $compileContextOverride}).
-        $result = (new LayoutMarkupCompiler)->compile(
+        // 등록은 산출 JSON 만 쓰고 lint 경고는 버리므로 lint 를 돌리지 않는다(강검증은 그대로 — 산출도 같다).
+        return (new LayoutMarkupCompiler)->compileWithoutLint(
             File::get($markupFile),
             $markupFile,
             (new MarkupCompileContextResolver)->installContextFor($markupFile, $this->compileContextOverride['extension'] ?? null),
         );
+    }
 
-        return $result->json;
+    /**
+     * `.g7.html` 파일을 작업 범위 안에서 한 번만 컴파일합니다 ({@see LayoutCompileScope}).
+     *
+     * 레이아웃 목록 스캔과 `<include>` 해석, 템플릿 설치의 검증·등록·오버라이드 등록이 같은 파일을 다시 컴파일하지 않는다.
+     * 백업 읽기처럼 컴파일 문맥을 강제 지정한 읽기는 같은 파일이라도 산출이 다를 수 있어 기억을 쓰지 않는다.
+     *
+     * @param  string  $markupFile  `.g7.html` 절대 경로
+     * @return array<string, mixed> 컴파일된 JSON 레이아웃
+     *
+     * @throws CompileError 컴파일·강검증 실패 시
+     * @throws \RuntimeException 대상 템플릿 컴포넌트 매니페스트를 찾지 못하면
+     */
+    private function compileMarkupLayoutFileOnce(string $markupFile): array
+    {
+        if (($this->compileContextOverride['extension'] ?? null) !== null) {
+            return $this->compileMarkupLayoutFile($markupFile);
+        }
+
+        return LayoutCompileScope::remember($markupFile, fn (): array => $this->compileMarkupLayoutFile($markupFile));
     }
 
     /**
@@ -1051,14 +1080,10 @@ trait ValidatesLayoutFiles
      */
     private function compilePartialMarkupFile(string $absolutePath, string $partialPath): array
     {
-        $cacheKey = $absolutePath.'|'.(@filemtime($absolutePath) ?: 0).'|'.(@filesize($absolutePath) ?: 0);
-
-        if (isset(self::$partialCompileCache[$cacheKey])) {
-            return self::$partialCompileCache[$cacheKey];
-        }
-
+        // 재사용은 작업 범위 기억({@see LayoutCompileScope})이 맡는다 — 레이아웃 목록 스캔이 같은 조각을 이미 컴파일했으면
+        // 그 결과를 쓴다(종전 정적 캐시는 키 모양이 달라 서로를 못 알아봤고, 상한 없이 프로세스 내내 남았다).
         try {
-            $compiled = $this->compileMarkupLayoutFile($absolutePath);
+            $compiled = $this->compileMarkupLayoutFileOnce($absolutePath);
         } catch (CompileError $e) {
             throw new LayoutIncludeException(
                 __('exceptions.layout.invalid_include_markup', [
@@ -1079,7 +1104,7 @@ trait ValidatesLayoutFiles
             );
         }
 
-        return self::$partialCompileCache[$cacheKey] = $compiled;
+        return $compiled;
     }
 
     /**

@@ -33,6 +33,11 @@ class MyReportsApiTest extends BoardTestCase
         parent::setUp();
 
         $this->reporter = $this->createUser();
+
+        // 1.3.3(D7) 부터 「내 신고」는 지금 읽을 수 없는 게시판의 행을 싣지 않는다 — 신고자는 이 게시판을 읽을 수 있어야
+        // 이 목록의 다른 규칙(본인 행·상태·검색·비밀 댓글 본문)을 볼 수 있다. 읽기 판정 자체는 MyListsReadGateTest 가 고정한다.
+        // 댓글 신고의 발췌는 댓글 목록과 같이 글 읽기 AND 댓글 보기다(1.3.3 — 「내 반응」과 같은 판정, MyReportExcerptGateTest 가 고정)
+        $this->grantUserRolePermissions(['posts.read', 'comments.read']);
     }
 
     /**
@@ -107,6 +112,37 @@ class MyReportsApiTest extends BoardTestCase
     }
 
     /**
+     * 신고한 글·댓글(댓글은 부모 글 포함)이 지워졌으면 삭제된 대상으로 알린다 — 화면이 갈 수 없는 링크를 막는다.
+     *
+     * @scenario case=list_own_logs_only
+     *
+     * @effects my_reports_mark_deleted_targets
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_marks_reports_whose_target_was_deleted(): void
+    {
+        $alive = $this->createTestPost();
+        $deletedPost = $this->createTestPost();
+        $deletedComment = $this->createTestComment($alive);
+        $aliveComment = $this->createTestComment($alive);
+        $orphanComment = $this->createTestComment($deletedPost);
+        $logs = [];
+        foreach ([[$alive, 'post', false], [$deletedPost, 'post', true], [99999999, 'post', true], [$aliveComment, 'comment', false], [$deletedComment, 'comment', true], [$orphanComment, 'comment', true]] as [$id, $type, $expected]) {
+            $logs[$this->seedReport($id, $type)[1]->id] = $expected;
+        }
+        DB::table('board_posts')->where('id', $deletedPost)->update(['deleted_at' => now()]);
+        DB::table('board_comments')->where('id', $deletedComment)->update(['deleted_at' => now()]);
+
+        $rows = $this->actingAs($this->reporter, 'sanctum')->getJson(self::ENDPOINT)->assertOk()->json('data.data');
+
+        $actual = array_column($rows, 'target_deleted', 'id');
+        ksort($actual);
+        ksort($logs);
+        $this->assertSame($logs, $actual);
+    }
+
+    /**
      * 처리자 정보·다른 신고자·신고자 메타는 응답에 없다.
      *
      * @scenario case=list_excludes_processor_and_other_reporters
@@ -166,6 +202,39 @@ class MyReportsApiTest extends BoardTestCase
         $act('?search=스팸&search_field=author')->assertOk()->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.title', '스팸 광고글')
             ->assertJsonPath('data.query.search_field', 'title_content');
+    }
+
+    /**
+     * 신고한 댓글이 지금 볼 수 없는 비밀 댓글이면 발췌와 본문 검색에 나오지 않고, 행과 제목·다른 신고는 그대로다.
+     *
+     * @scenario case=unreadable_secret_comment_body_hidden
+     *
+     * @effects unreadable_secret_comment_excerpt_hidden_in_my_reports, unreadable_secret_comment_body_not_matched_in_my_reports, readable_report_body_still_matched
+     *
+     * @return void 반환값 없음
+     */
+    public function test_index_hides_body_of_unreadable_secret_comment(): void
+    {
+        $author = $this->createUser();
+        $theirs = ['user_id' => $author->id, 'author_name' => null, 'content' => '숨은낱말 댓글'];
+        $openPost = $this->createTestPost(['user_id' => $author->id]);
+        $myPost = $this->createTestPost(['user_id' => $this->reporter->id]);
+        $body = ['title' => '신고한 글', 'content' => '숨은낱말 댓글'];
+
+        [, $secret] = $this->seedReport($this->createTestComment($openPost, ['is_secret' => true] + $theirs), 'comment', snapshot: $body);
+        [, $open] = $this->seedReport($this->createTestComment($openPost, $theirs), 'comment', snapshot: $body);
+        [, $onMine] = $this->seedReport($this->createTestComment($myPost, ['is_secret' => true] + $theirs), 'comment', snapshot: $body);
+        [, $post] = $this->seedReport($openPost, snapshot: $body);
+
+        $rows = fn (string $qs = ''): array => $this->actingAs($this->reporter, 'sanctum')->getJson(self::ENDPOINT.$qs)->assertOk()->json('data.data');
+        $ids = fn (array $rows): array => collect($rows)->pluck('id')->sort()->values()->all();
+        $readable = [$open->id, $onMine->id, $post->id];
+
+        $this->assertSame([$secret->id, ...$readable], $ids($rows()), '행은 그대로 남는다');
+        $this->assertSame($readable, $ids(array_filter($rows(), fn ($row) => $row['excerpt'] !== null)));
+        $this->assertSame($readable, $ids($rows('?search=숨은낱말&search_field=content')));
+        $this->assertSame($readable, $ids($rows('?search=숨은낱말&search_field=title_content')));
+        $this->assertSame([$secret->id, ...$readable], $ids($rows('?search=신고한&search_field=title')));
     }
 
     /**

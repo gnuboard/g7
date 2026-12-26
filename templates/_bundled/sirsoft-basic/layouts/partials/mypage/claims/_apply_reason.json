@@ -103,7 +103,7 @@
                                 "aria-label": "$t:claim.apply.reason_label",
                                 "className": "{{_local.claimValidationErrors?.reason_code ? 'w-full px-3 py-2 text-sm border-2 border-red-500 dark:border-red-500 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white' : 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white'}}",
                                 "value": "{{_local.claimReason ?? ''}}",
-                                "options": "{{[{ value: '', label: '$t:claim.apply.reason_placeholder' }].concat((((_local.claimableSnapshot ?? claimable?.data)?.reasons ?? {})[_local.claimType] ?? []).map(reason => ({ value: String(reason?.code ?? ''), label: reason?.localized_name })))}}"
+                                "options": "{{raw:[{ value: '', label: $t('claim.apply.reason_placeholder') }].concat((((_local.claimableSnapshot ?? claimable?.data)?.reasons ?? {})[_local.claimType] ?? []).map(reason => ({ value: String(reason?.code ?? ''), label: reason?.localized_name })))}}"
                             }
                         },
                         {
@@ -177,7 +177,7 @@
                                 "className": "w-full px-3 py-2 min-h-20 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
                                 "placeholder": "$t:claim.apply.reason_detail_placeholder",
                                 "maxLength": 1000,
-                                "value": "{{_local.claimReasonDetail ?? ''}}"
+                                "value": "{{raw:_local.claimReasonDetail ?? ''}}"
                             }
                         },
                         {
@@ -346,7 +346,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{claimImage.original_name ?? ''}}",
+                                                        "alt": "{{raw:claimImage.original_name ?? ''}}",
                                                         "className": "w-10 h-10 rounded object-cover bg-gray-100 dark:bg-gray-700"
                                                     }
                                                 },
@@ -356,7 +356,7 @@
                                                     "props": {
                                                         "className": "text-sm text-gray-700 dark:text-gray-300 truncate"
                                                     },
-                                                    "text": "{{claimImage.original_name ?? ''}}"
+                                                    "text": "{{raw:claimImage.original_name ?? ''}}"
                                                 }
                                             ]
                                         },

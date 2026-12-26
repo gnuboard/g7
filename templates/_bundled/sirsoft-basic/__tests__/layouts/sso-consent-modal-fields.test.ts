@@ -48,6 +48,12 @@ function readyState(overrides: Record<string, unknown> = {}): Record<string, unk
   };
 }
 
+
+/** 성공 콜백의 첫 동작 — 항목을 받은 뒤 약관 링크 가용 여부 묻기가 둘째 동작으로 붙어 콜백이 배열이 될 수 있다 */
+function firstAction(callback: unknown): Node {
+  return (Array.isArray(callback) ? callback[0] : callback) as Node;
+}
+
 describe('SSO 동의 창 판본 — 대체 대상과 버전 제약', () => {
   /**
    * @scenario part=envelope
@@ -107,7 +113,7 @@ describe('SSO 동의 창 판본 — 회원 항목 받기', () => {
    * @effects idp_defaults_seed_text_fields_only
    */
   it('회사 계정이 준 초기값 가운데 글 칸만 폼 값으로 옮긴다 — 읽기 전용 칸의 값도 이렇게 보인다', () => {
-    const params = (fieldsCall.onSuccess as Node).params;
+    const params = firstAction(fieldsCall.onSuccess).params;
     expect(params.merge).toBe('shallow');
     const fields = sampleFields({
       name: { default: '김직원' },
@@ -320,7 +326,7 @@ describe('SSO 동의 창 판본 — 동의 완료 요청', () => {
     expect(refetch.target).toBe(FIELDS_URL);
     expect(evaluateBoth(refetch.if, { error })).toBe(true);
     expect(evaluateBoth(refetch.if, { error: { message: 'x' } })).toBe(false);
-    expect(Object.keys((refetch.onSuccess as Node).params).sort()).toEqual(['merge', 'ssoFields', 'ssoFieldsVersion', 'target']);
+    expect(Object.keys(firstAction(refetch.onSuccess).params).sort()).toEqual(['merge', 'ssoFields', 'ssoFieldsVersion', 'target']);
   });
 });
 

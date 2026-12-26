@@ -11,7 +11,7 @@
     <div class="flex flex-col gap-3 mb-4">
       <responsive on="640-" class="flex flex-row gap-3 mb-4"/>
       <!-- 게시판 필터 -->
-      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myReportsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
+      <select aria-label="$t:mypage.board_activities.reactions.table.board" value="{{_global.myReportsBoard ?? ''}}" class="w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white" options="{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}">
         <on type="change">
           <sequence>
             <set-state target="global" myReportsBoard="{{$event.target.value}}" :myReportsPage="1"/>
@@ -63,7 +63,7 @@
         </on>
       </select>
       <!-- 검색 영역 -->
-      <div class="flex-1 flex gap-2">
+      <div class="flex-1 min-w-0 flex gap-2">
         <!-- 검색 대상 — 형제 탭(내 글·내 댓글·내 반응)과 같은 자리·같은 모양. 'reason' 은 신고할 때 적은 사유 설명을 찾는다 -->
         <select data-testid="my-reports-search-field" data-ref="my_reports_search_field_select" aria-label="$t:common.search_field" value="{{_global.myReportsSearchField ?? 'title_content'}}" class="px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
           <options>
@@ -76,7 +76,7 @@
             <set-state target="global" myReportsSearchField="{{$event.target.value}}"/>
           </on>
         </select>
-        <input type="text" placeholder="$t:mypage.board_activities.search_placeholder" value="{{_global.myReportsSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400">
+        <input type="text" placeholder="$t:mypage.board_activities.search_placeholder" value="{{raw:_global.myReportsSearch ?? ''}}" class="flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400">
           <on type="change">
             <!-- 검색어 — 담아만 둔다 -->
             <set-state target="global" myReportsSearch="{{$event.target.value}}"/>
@@ -118,7 +118,7 @@
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 flex-wrap mb-1">
               <!-- 게시판 -->
-              <span class="inline-block truncate max-w-32 px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded">{{report.board_name ?? ''}}</span>
+              <span class="inline-block truncate max-w-32 px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded">{{raw:report.board_name || $t('mypage.board_activities.reactions.board_deleted')}}</span>
               <!-- 대상 구분 -->
               <span class="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded {{report.target_type === 'comment' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300' : 'bg-blue-100 text-blue-900 dark:bg-blue-900/40 dark:text-blue-300'}}">{{report.target_type_label ?? ''}}</span>
               <!-- 처리 상태 — 네 가지 색으로 갈린다 -->
@@ -136,10 +136,10 @@
             <span data-if="{{report.target_deleted || !report.board_slug || !report.post_id}}" class="block text-sm text-gray-700 dark:text-gray-300 line-clamp-2">{{raw:report.title ?? report.excerpt ?? ''}}</span>
             <!-- 내가 고른 사유와 덧붙인 설명 -->
             <div class="mt-2 flex items-start gap-2 text-xs text-gray-700 dark:text-gray-300">
-              <icon name="flag" size="sm" class="mt-0.5 flex-shrink-0"/>
+              <icon name="flag" class="text-[10px] flex-shrink-0 mt-[3px]"/>
               <div class="min-w-0">
                 <span class="font-medium">{{report.reason_type_label ?? ''}}</span>
-                <span data-if="{{!!report.reason_detail}}" class="block line-clamp-2">{{report.reason_detail}}</span>
+                <span data-if="{{!!report.reason_detail}}" class="block line-clamp-2">{{raw:report.reason_detail}}</span>
               </div>
             </div>
           </div>

@@ -1,0 +1,33 @@
+<!-- 주문 상세의 「추가 결제」 칸 — 이 주문에 연결된 개인결제(운영자가 추가로 청구한 금액)를 보인다. 회원 주문 상세와 비회원 주문 상세가 같은 조각을 쓴다(클레임 칸과 같은 방식).
+     데이터는 주문 상세 응답의 `personal_payments[]` 다 — 주문 「결제 정보」 칸의 금액에는 합치지 않는다(D4). 연결 건이 없으면 칸을 그리지 않는다.
+     회원·비회원 판단은 셸이 세운 `_local.isGuest` 로만 한다 — 비회원에게는 마이페이지 개인결제 탭이 없어 그 링크를 세우지 않는다. -->
+<partial description="주문 상세 - 추가 결제 (연결 개인결제)">
+  <div data-ref="order_personal_payments_panel" data-if="{{(order?.data?.personal_payments ?? []).length &gt; 0}}" class="bg-white dark:bg-gray-800 rounded-lg p-6">
+    <responsive on="portable" class="bg-white dark:bg-gray-800 rounded-lg p-4"/>
+    <!-- 섹션 제목 — 「추가 결제 · n건」 -->
+    <div class="flex items-center gap-2 mb-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+      <responsive on="portable" class="flex items-center gap-2 mb-3 pb-3 border-b border-gray-200 dark:border-gray-700"/>
+      <icon name="receipt" class="text-xl text-gray-700 dark:text-gray-300"/>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+        <responsive on="portable" class="text-base font-semibold text-gray-900 dark:text-white"/>
+        {{$t('mypage.personal_payments.order_card.title', { count: (order?.data?.personal_payments ?? []).length })}}
+      </h3>
+    </div>
+    <div class="space-y-3">
+      <div data-each="pp, ppIdx in {{order?.data?.personal_payments ?? []}}">
+        <include src="partials/mypage/personal_payments/_row.g7.html"/>
+      </div>
+    </div>
+    <!-- 개인결제 탭으로 — 회원만(비회원은 마이페이지가 없다) -->
+    <div data-ref="order_personal_payments_tab_link" data-if="{{!_local.isGuest}}" class="flex justify-end mt-4">
+      <a href="/mypage/personal-payments" class="inline-flex items-center gap-1 text-sm text-gray-700 dark:text-gray-300 hover:underline cursor-pointer">
+        <on type="click">
+          <!-- audit:allow layout-list-context-navigate-merge-query 마이페이지 개인결제 탭으로 — 주문 상세를 떠나는 이동이라 이 화면의 쿼리를 물려주지 않는다 -->
+          <navigate path="/mypage/personal-payments"/>
+        </on>
+        <span>$t:mypage.personal_payments.order_card.tab_link</span>
+        <icon name="chevron-right" class="text-xs"/>
+      </a>
+    </div>
+  </div>
+</partial>

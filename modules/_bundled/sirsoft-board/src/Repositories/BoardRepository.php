@@ -264,11 +264,17 @@ class BoardRepository implements BoardRepositoryInterface
             ->when($boardIds !== null, fn ($q) => $q->whereIn('id', $boardIds))
             ->orderBy('display_order')
             ->orderBy('id')
-            ->get(['id', 'slug', 'name', 'use_reaction', 'active_reaction_types']);
+            ->get(['id', 'slug', 'name', 'use_reaction', 'active_reaction_types', 'new_secret_visibility']);
 
         if ($boards->isEmpty()) {
             return [];
         }
+
+        // 새글 모음에서 비밀글을 빼는 게시판은 홈 최근글에서도 뺀다 — 두 화면 모두 여러 게시판을 모아 보이는 공개 목록이다
+        $hideSecretIds = $boards
+            ->filter(fn (Board $board) => $board->new_secret_visibility?->hidesRow() ?? false)
+            ->map(fn (Board $board) => (int) $board->id)
+            ->all();
 
         // 권한 필터로 줄어들 몫을 메우는 뽑기 수 — 상한을 두어 묶음 요청이 쿼리 비용을 키우지 않게 한다
         $fetchLimit = min($limit * self::RECENT_PERMISSION_FILL_FACTOR, self::RECENT_PERMISSION_FILL_CAP);
@@ -277,13 +283,13 @@ class BoardRepository implements BoardRepositoryInterface
             return $boards->map(fn ($board) => [
                 'board' => ['slug' => $board->slug, 'name' => $board->getLocalizedName()],
                 'posts' => $this->mapRecentPosts(
-                    $this->fetchRecentPostModels([(int) $board->id], $fetchLimit, $fetchLimit, $extensions)
+                    $this->fetchRecentPostModels([(int) $board->id], $fetchLimit, $fetchLimit, $extensions, $hideSecretIds)
                 ),
             ])->values()->all();
         }
 
         return $this->mapRecentPosts(
-            $this->fetchRecentPostModels($boards->pluck('id')->map(fn ($id) => (int) $id)->all(), $fetchLimit, $fetchLimit, $extensions)
+            $this->fetchRecentPostModels($boards->pluck('id')->map(fn ($id) => (int) $id)->all(), $fetchLimit, $fetchLimit, $extensions, $hideSecretIds)
         );
     }
 
@@ -297,9 +303,10 @@ class BoardRepository implements BoardRepositoryInterface
      * @param  int  $perBoardLimit  게시판별 하위 쿼리에서 뽑을 개수
      * @param  int  $totalLimit  합친 뒤 남길 개수
      * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건
+     * @param  array<int, int>  $hideSecretIds  비밀글을 빼는 게시판 ID
      * @return \Illuminate\Support\Collection<int, Post> 게시글 모델 컬렉션 (최신순)
      */
-    private function fetchRecentPostModels(array $boardIds, int $perBoardLimit, int $totalLimit, ?PostQueryExtensions $extensions)
+    private function fetchRecentPostModels(array $boardIds, int $perBoardLimit, int $totalLimit, ?PostQueryExtensions $extensions, array $hideSecretIds = [])
     {
         // 반응 합계는 이 캐시 컬럼에서 나온다 — 빼면 위젯에서만 반응이 항상 0/누락된다.
         // status·content_thumbnail_url 은 썸네일 판정에 쓴다.
@@ -312,7 +319,8 @@ class BoardRepository implements BoardRepositoryInterface
                 ->whereNull('deleted_at')
                 ->whereNull('parent_id')
                 ->where('status', 'published')
-                // 비밀글도 제목은 공개한다(본문만 보호) — 2026-02-04 확정 정책. 목록/검색/홈과 동일.
+                // 비밀글도 제목은 공개한다(본문만 보호) — 2026-02-04 확정 정책. 게시판 설정이 「목록에서 제외」면 뺀다.
+                ->when(in_array((int) $boardId, $hideSecretIds, true), fn ($q) => $q->where('is_secret', false))
                 // 확장 조건은 합치기(unionAll) 전 게시판별 하위 쿼리에 건다 — 걸러진 뒤의 최신 N건을 고른다.
                 ->tap(fn ($q) => $extensions?->apply('recent', $q))
                 ->orderBy('created_at', 'desc')
@@ -384,71 +392,6 @@ class BoardRepository implements BoardRepositoryInterface
     }
 
     /**
-     * 특정 게시판의 최근 게시물을 조회합니다.
-     *
-     * board_posts 단일 테이블에서 board_id 기반으로 조회합니다.
-     *
-     * @param  string  $slug  게시판 슬러그
-     * @param  int  $limit  조회 개수
-     * @param  PostQueryExtensions|null  $extensions  목록 쿼리 확장 조건 (구분값 board_recent)
-     * @return array<int, array<string, mixed>>
-     */
-    public function getBoardRecentPosts(string $slug, int $limit, ?PostQueryExtensions $extensions = null): array
-    {
-        $board = Board::where('slug', $slug)->first();
-
-        if (! $board) {
-            return [];
-        }
-
-        $posts = Post::query()
-            ->select([
-                'id',
-                'user_id',
-                'title',
-                'author_name',
-                'created_at',
-                'view_count',
-                'category',
-                'is_notice',
-                'is_secret',
-                'comments_count',
-                'reaction_counts',
-            ])
-            ->where('board_id', $board->id)
-            ->whereNull('deleted_at')
-            ->whereNull('parent_id')
-            ->where('status', 'published')
-            // 짝 메서드(getBoardRecentPostsById)와 **같은** 읽기 스코프(본인만·소유역할)를 건다.
-            // 종전에는 이 판본에만 스코프가 빠져 있어, 다음 코드가 slug 판본을 집으면 범위가 조용히
-            // 사라졌다(전수조사 ⑤).
-            ->when($board->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.read"))
-            ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
-            ->orderBy('created_at', 'desc')
-            ->limit($limit)
-            ->get();
-
-        $newHours = g7_module_settings('sirsoft-board', 'basic_defaults.new_display_hours', 24);
-
-        return $posts->map(fn ($post) => [
-            'id' => $post->id,
-            'title' => $post->title,
-            // 회원 글의 작성자 이름은 서비스가 `_author` 로 표시 이름을 계산해 채운다(비회원 글은 입력한 이름)
-            'author_name' => $post->user_id === null ? $post->author_name : null,
-            '_author' => $this->authorMarker($post, (int) $board->id),
-            'created_at' => $this->formatCreatedAt($post->created_at),
-            'created_at_formatted' => $this->formatCreatedAtFormat($post->created_at, g7_module_settings('sirsoft-board', 'display.date_display_format', 'standard')),
-            'view_count' => $post->view_count,
-            'comment_count' => $post->comments_count ?? 0,
-            'category' => $post->category,
-            ...$this->reactionTotalFor($post, $board),
-            'is_notice' => $post->is_notice,
-            'is_secret' => (bool) $post->is_secret,
-            'is_new' => $post->created_at && $post->created_at->diffInHours(now()) < $newHours,
-        ])->toArray();
-    }
-
-    /**
      * 게시판 ID로 최근 게시물을 조회합니다 (slug 재조회 없음).
      *
      * @param  int  $boardId  게시판 ID
@@ -479,8 +422,8 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNull('deleted_at')
             ->whereNull('parent_id')
             ->where('status', 'published')
-            // 게시판 디렉터리의 내장 최근글도 목록과 같은 읽기 스코프(본인만·소유역할)를 건다
-            ->when($board?->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.read"))
+            // 게시판 디렉터리의 내장 최근글도 목록과 같은 범위(본인만·소유역할)를 건다 — 제목만 싣는 행이라 목록 보기(posts.list, 1.3.3)
+            ->when($board?->slug, fn ($q, $slug) => PermissionHelper::applyPermissionScope($q, "sirsoft-board.{$slug}.posts.list"))
             ->tap(fn ($q) => $extensions?->apply('board_recent', $q))
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -1038,6 +981,7 @@ class BoardRepository implements BoardRepositoryInterface
             ->whereNotNull('display_name_setting')
             ->get(['id', 'slug', 'name', 'display_name_setting']);
     }
+
     /**
      * {@inheritDoc}
      */

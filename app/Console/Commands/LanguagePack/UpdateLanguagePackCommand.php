@@ -81,7 +81,8 @@ class UpdateLanguagePackCommand extends Command
             $effectiveForce = $force || $source === 'bundled';
             // 패키지 서명 검증 — 미서명이면 대화형은 묻고, 답할 수 없는 실행은 --allow-unsigned 없이는 실패(7.2.0)
             $updated = $this->runWithIntegrityConsent(
-                fn (PackageIntegrityOptions $integrity) => $this->service->performUpdate($pack, $effectiveForce, $integrity, $source),
+                // 다시 실행할 때마다 DB 에서 새로 읽은 모델을 쓴다 — 첫 시도의 낡은 사본이 「업데이트 중」으로 남아 가드에 걸리지 않게 (F10, 7.2.3)
+                fn (PackageIntegrityOptions $integrity) => $this->service->performUpdate($pack->refresh(), $effectiveForce, $integrity, $source),
                 new PackageIntegrityOptions((bool) $this->option('allow-unsigned'))
             );
 

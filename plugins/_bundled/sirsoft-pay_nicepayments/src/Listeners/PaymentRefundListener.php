@@ -11,11 +11,14 @@ use Modules\Sirsoft\Ecommerce\Contracts\Currency\PriceFormatter;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentLookup;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Plugins\Sirsoft\PayNicepayments\Concerns\DecidesPartialCancel;
 use Plugins\Sirsoft\PayNicepayments\Exceptions\NicePayRejectedException;
 use Plugins\Sirsoft\PayNicepayments\Services\NicePaymentsApiService;
 
 class PaymentRefundListener implements HookListenerInterface
 {
+    use DecidesPartialCancel;
+
     private const PG_PROVIDER_ID = 'nicepayments';
 
     private const MONEY_EPSILON = 0.0001;
@@ -68,21 +71,15 @@ class PaymentRefundListener implements HookListenerInterface
             return $supported;
         }
 
-        // 판정 값은 계약의 결제 행 DTO 로 읽는다(훅 인자 Model 은 속성 읽기만)
-        if (app(PaymentLookup::class)->describePayment($payment)->isVirtualAccount || (bool) $payment->is_escrow) {
-            return false;
-        }
-
         $method = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : (string) $payment->payment_method;
-        if ($method === 'phone' && $payment->paid_at !== null) {
-            // 휴대폰 결제 환불의 「같은 달」은 PG·통신사 정산 월 규칙이라 한국 시간으로 판정한다(D4).
-            // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-            return $payment->paid_at->copy()->timezone('Asia/Seoul')->format('Y-m')
-                // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-                === now()->copy()->timezone('Asia/Seoul')->format('Y-m');
-        }
 
-        return true;
+        // 판정 값은 계약의 결제 행 DTO 로 읽는다(훅 인자 Model 은 속성 읽기만). 판정 본문은 개인결제와 공유한다.
+        return $this->partialCancelAllowed(
+            $method,
+            $payment->paid_at,
+            app(PaymentLookup::class)->describePayment($payment)->isVirtualAccount,
+            (bool) $payment->is_escrow,
+        );
     }
 
     /**

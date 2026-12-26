@@ -8,6 +8,7 @@ require_once __DIR__.'/../../ModuleTestCase.php';
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Tests\BoardTestCase;
 
 /**
@@ -15,8 +16,8 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
  *
  * 신고 생성 응답이 대상 본문(content_preview)을 되돌려 주면, 신고 게이트에 우회로가 생기는 순간
  * 그 응답이 비밀 원문 열람 경로가 된다. 사용자 신고 응답에서는 본문을 빼고, 관리자 모더레이션
- * 화면(신고 목록 미리보기)에서만 싣는다. 마이페이지 「내 신고」 발췌는 신고자가 이미 본 내용을
- * 신고 시점에 저장한 것이라 유지한다(설계 결정).
+ * 화면(신고 목록 미리보기)에서만 싣는다. 마이페이지 「내 신고」 발췌는 신고자가 이미 본 내용이라 유지하되,
+ * 그 글이 나중에 비밀글이 되어 지금 볼 수 없으면 가리고 본문 검색에도 걸리지 않게 한다.
  *
  * 시나리오 축·효과는 매니페스트 tests/scenarios/board-secret-content-bypass-paths.yaml 참조.
  */
@@ -148,6 +149,60 @@ class ReportResponseContentTest extends BoardTestCase
 
         $mine = $this->actingAs($this->reporter, 'sanctum')->getJson('/api/modules/sirsoft-board/me/reports');
         $mine->assertOk();
+
+        $this->assertSame('REPORTED-BODY', $mine->json('data.data.0.excerpt'));
+    }
+
+    /**
+     * 신고한 뒤 비밀글이 된 글은 발췌를 싣지 않고 본문 검색에도 걸리지 않는다. 글 신고와 그 글의 댓글 신고가 같다.
+     *
+     * @scenario viewer=reporter
+     *
+     * @effects my_reports_excerpt_hidden_when_post_turned_secret
+     *
+     * @return void 반환값 없음
+     */
+    public function test_my_reports_excerpt_is_hidden_after_post_turned_secret(): void
+    {
+        $postId = $this->createTestPost(['content' => 'REPORTED-BODY', 'user_id' => $this->author->id]);
+        $commentId = $this->createTestComment($postId, ['content' => 'REPORTED-COMMENT', 'user_id' => $this->author->id]);
+        $this->actingAs($this->reporter, 'sanctum')
+            ->postJson($this->reportUrl($postId), ['reason_type' => 'spam', 'reason_detail' => '광고'])
+            ->assertCreated();
+        $this->travel(2)->minutes();
+        $this->actingAs($this->reporter, 'sanctum')
+            ->postJson("/api/modules/sirsoft-board/boards/{$this->board->slug}/comments/{$commentId}/reports", ['reason_type' => 'spam', 'reason_detail' => '광고'])
+            ->assertCreated();
+        $list = fn (string $query = '') => $this->actingAs($this->reporter, 'sanctum')
+            ->getJson('/api/modules/sirsoft-board/me/reports'.$query)->assertOk();
+        $this->assertCount(2, $list('?search=REPORTED&search_field=content')->json('data.data'));
+
+        Post::query()->whereKey($postId)->update(['is_secret' => true]);
+
+        $this->assertSame([null, null], array_column($list()->json('data.data'), 'excerpt'));
+        $this->assertCount(0, $list('?search=REPORTED&search_field=content')->json('data.data'));
+    }
+
+    /**
+     * 비밀글을 볼 수 있는 신고자(비밀글 읽기 권한)는 비밀글이 된 뒤에도 발췌와 본문 검색이 그대로다.
+     *
+     * @scenario viewer=read_secret
+     *
+     * @effects my_reports_excerpt_kept_for_secret_reader
+     *
+     * @return void 반환값 없음
+     */
+    public function test_my_reports_excerpt_is_kept_for_secret_reader(): void
+    {
+        $postId = $this->createTestPost(['content' => 'REPORTED-BODY', 'user_id' => $this->author->id]);
+        $this->actingAs($this->reporter, 'sanctum')
+            ->postJson($this->reportUrl($postId), ['reason_type' => 'spam', 'reason_detail' => '광고'])
+            ->assertCreated();
+        Post::query()->whereKey($postId)->update(['is_secret' => true]);
+        $this->grantUserRolePermissions(['posts.read-secret']);
+
+        $mine = $this->actingAs($this->reporter->fresh(), 'sanctum')
+            ->getJson('/api/modules/sirsoft-board/me/reports?search=REPORTED&search_field=content')->assertOk();
 
         $this->assertSame('REPORTED-BODY', $mine->json('data.data.0.excerpt'));
     }

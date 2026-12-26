@@ -1,4 +1,4 @@
-// e2e:allow _localInit 은퇴 슬롯 미적용(engine-v1.88.0) — 전환 경합 경로라 Chrome MCP 실제 키 재실측과 DynamicRenderer.localInitStaleScreenReapply 시험으로 잠근다.
+// e2e:allow 자동바인딩 지연 쓰기 바탕(engine-v1.102.1)은 DynamicRenderer.autoBindingDebounceInterleave 시험과 개발 서버 S1~S8·지연 폼 8화면 재실측으로 잠근다 · _localInit 은퇴 슬롯 미적용(engine-v1.88.0) — 전환 경합 경로라 Chrome MCP 실제 키 재실측과 DynamicRenderer.localInitStaleScreenReapply 시험으로 잠근다.
 /**
  * NOTE: @since versions (engine-v1.x.x) refer to internal template engine
  * development iterations, not G7 platform release versions.
@@ -34,6 +34,7 @@ import { evaluateComputedDefinitions, isInheritableDefinitions } from './helpers
 import { inheritsThroughIterationScope, markIterationContext } from './helpers/ComputedIterationScope';
 import { splitExtensionClassPrefix, applyResponsiveClassMerge } from './helpers/StyleHelpers';
 import { makeLayoutListenerResult } from './helpers/componentEventResult';
+import { paramSourceOptions } from './helpers/translationParamSources';
 import { toExpressionData } from './helpers/expressionData';
 import { getEngineFlags } from './EngineFlags';
 import {
@@ -230,6 +231,8 @@ function isSameComputed(inherited: Record<string, any>, computed: Record<string,
  * 핸들러로 전달되는 값에서 `$t:board.form.content_placeholder` 같은 평문 i18n
  * 키를 풀어준다. 일반 props 의 `resolveTranslationsDeep` 와 동일 의미.
  *
+ * @param definition 해석 전 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
+ *
  * @since engine-v1.50.0
  */
 function resolveTranslationsInValue(
@@ -237,11 +240,12 @@ function resolveTranslationsInValue(
   translationEngine: TranslationEngine,
   translationContext: TranslationContext,
   dataContext: Record<string, any>,
+  definition: unknown,
 ): any {
   if (typeof value === 'string') {
     if (/\$t:[a-zA-Z_][a-zA-Z0-9_.\-]*/.test(value)) {
       try {
-        return translationEngine.resolveTranslations(value, translationContext, dataContext);
+        return translationEngine.resolveTranslations(value, translationContext, dataContext, paramSourceOptions(value, definition));
       } catch {
         return value;
       }
@@ -249,12 +253,12 @@ function resolveTranslationsInValue(
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => resolveTranslationsInValue(item, translationEngine, translationContext, dataContext));
+    return value.map((item) => resolveTranslationsInValue(item, translationEngine, translationContext, dataContext, definition));
   }
   if (value && typeof value === 'object') {
     const result: Record<string, any> = {};
     for (const [k, v] of Object.entries(value)) {
-      result[k] = resolveTranslationsInValue(v, translationEngine, translationContext, dataContext);
+      result[k] = resolveTranslationsInValue(v, translationEngine, translationContext, dataContext, definition);
     }
     return result;
   }
@@ -269,6 +273,7 @@ import { SortableContainer, SortableItemWrapper, useSortableContext, type Sortab
 import { useParentContext } from './ParentContextProvider';
 import { deepMergeState, mergeChildRenderLocal, mergeForcedRenderLocal } from './helpers/StateMerge';
 import { isUrlOnlyPathAlias } from './helpers/urlOnlyPathChange';
+import { isUserEnteredValue } from './helpers/userEnteredValue';
 
 // deepMergeState 는 helpers/StateMerge 로 옮겼다 (engine-v1.81.2) — ActionDispatcher(withFlushedLocal)가 렌더러와 같은 병합을 쓰려면
 // 순환 import 없이 가져와야 한다(이 파일이 ActionDispatcher 를 값으로 import 한다). 공개 이름·동작은 그대로다.
@@ -2078,6 +2083,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
     // prop으로 전달된 것이 있으면 우선 사용 (useMemo 타이밍 문제 해결)
     const contextFormContext = useFormContext();
     const parentFormContext = parentFormContextProp ?? contextFormContext;
+    /**
+     * 자동바인딩 쓰기 바탕 — 마지막으로 그린 렌더의 폼 상태 (engine-v1.102.1, 사례 59)
+     *
+     * 지연 칸(data-debounce)의 예약 쓰기는 예약 때 만든 클로저라 그 렌더의 parentFormContext.state 를 잡는다. 실행은 입력 뒤 300ms 이므로
+     * 그 사이 다른 칸이 쓴 값(그 쓰기가 부른 다시 그리기로 이 렌더러도 다시 그려짐)을 읽으려면 실행 시점의 최신 렌더 값을 봐야 한다.
+     * latestLocalStateRef 와 같은 방식(렌더 중 대입)이다.
+     */
+    const parentFormStateRef = useRef<Record<string, any> | undefined>(undefined);
+    parentFormStateRef.current = parentFormContext?.state;
 
     // 반응형 상태 구독
     const { width: responsiveWidth } = useResponsive();
@@ -2533,7 +2547,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           isInsideIteration ? { skipCache: true } : undefined
         );
         result.extensionPointProps = isEditMode && translationEngine
-          ? resolveTranslationsInValue(resolved, translationEngine, translationContext, result)
+          ? resolveTranslationsInValue(resolved, translationEngine, translationContext, result, componentDef.extensionPointProps)
           : resolved;
       }
 
@@ -2940,11 +2954,14 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
      * $t:defer: prefix가 있는 번역 문자열은 건너뛰고 원본을 유지합니다.
      * 이 문자열은 renderItemChildren에서 올바른 iteration 컨텍스트와 함께 처리됩니다.
      *
+     * `definition` 은 값의 해석 전 원문이다 — 번역 인자 식은 여기 적힌 것만 계산하고, 데이터에서 온 식은 글자 그대로 둔다
+     * (engine-v1.103.0).
+     *
      * @example
      * - "$t:common.hello" → 즉시 번역
      * - "$t:defer:admin.modules.vendor|vendor={{row.vendor}}" → 번역 건너뜀 (renderItemChildren에서 처리)
      */
-    const resolveTranslationsDeep = useCallback((value: any): any => {
+    const resolveTranslationsDeep = useCallback((value: any, definition: unknown): any => {
       if (typeof value === 'string') {
         // raw 마커: 번역 면제 — 마커 제거 후 원본 반환
         // @since engine-v1.27.0
@@ -2971,7 +2988,8 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
             translated = translationEngine.resolveTranslations(
               protectedValue,
               translationContext,
-              extendedDataContext
+              extendedDataContext,
+              paramSourceOptions(protectedValue, definition)
             );
           }
           // 플레이스홀더를 원본으로 복원 (번역하지 않은 경우의 `$t:` 인자 값 보호 표식도 걷는다 — engine-v1.80.1)
@@ -3004,14 +3022,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           return translationEngine.resolveTranslations(
             value,
             translationContext,
-            extendedDataContext
+            extendedDataContext,
+            paramSourceOptions(value, definition)
           );
         }
         return value;
       }
 
       if (Array.isArray(value)) {
-        return value.map((item) => resolveTranslationsDeep(item));
+        return value.map((item) => resolveTranslationsDeep(item, definition));
       }
 
       if (value && typeof value === 'object') {
@@ -3029,7 +3048,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
         const result: Record<string, any> = {};
         for (const [k, v] of Object.entries(value)) {
-          result[k] = resolveTranslationsDeep(v);
+          result[k] = resolveTranslationsDeep(v, definition);
         }
         return result;
       }
@@ -3219,7 +3238,11 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
       // 2. 다국어 번역 (재귀적 처리)
       for (const [key, value] of Object.entries(props)) {
-        props[key] = resolveTranslationsDeep(value);
+        const definition = effectiveComponentDef.props?.[key];
+        // 입력칸의 값은 사용자가 쓴 글자다 — 번역하지 않고 내부 표식만 걷는다 (engine-v1.103.2)
+        props[key] = isUserEnteredValue(effectiveComponentDef.name, key, definition)
+          ? stripRawDeep(value)
+          : resolveTranslationsDeep(value, definition);
       }
 
       // 2.5. style prop이 문자열인 경우 React style 객체로 변환
@@ -3648,7 +3671,7 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
           }
 
           // 2단계: 다국어 번역 처리 (기존 헬퍼 재사용)
-          resolvedText = resolveTranslationsDeep(resolvedText);
+          resolvedText = resolveTranslationsDeep(resolvedText, text);
 
           return resolvedText ?? '';
         }
@@ -4649,7 +4672,15 @@ const DynamicRenderer: React.FC<DynamicRendererProps> = memo(
 
         // 중요: prev (localDynamicState) 대신 parentFormContext.state (extendedDataContext._local)를 기반으로 사용
         // 그래야 init_actions로 설정된 API 데이터가 손실되지 않음
-        const baseState = parentFormContext.state || {};
+        //
+        // engine-v1.102.1 (사례 59 — `c7c6cd4791`(2026-02-05) 부터의 결함): 바탕은 **실행 시점에 커밋된 최신 렌더**의
+        // parentFormContext.state 다(parentFormStateRef). 종전에는 이 함수를 만든 렌더(지연 칸이면 예약 때)의 스냅샷을 잡아, 디바운스
+        // 창(300ms) 안에 바뀐 다른 칸(스위치·다른 지연 칸·선택상자)을 예약 때 값으로 되돌렸다 — A 는 깊은 병합으로, B 는 아래 setLocal 이
+        // `pendingState || baseLocal` 로 그 사본을 채택해. 그 칸의 쓰기는 A·B 에 쓰고 render:true 로 승격돼 다시 그려지므로, 창이 끝날
+        // 때의 최신 렌더 스냅샷은 그 값을 담고 있다. 바탕의 계열(A 우선 = dataContext._local → A → forced)·pending·저장소 A 경로는
+        // 종전과 같다 — B 바탕으로 바꾸면 handleLocalSetState 의 effectivePrev 가 A 전용 값을 B 초기값으로 덮는다(사례 22·39·40),
+        // A 경로 바탕을 B 로 바꾼 것은 2026-04-22 로그인 email 손실로 철회된 수정이다.
+        const baseState = parentFormStateRef.current || parentFormContext.state || {};
         const update = setNestedValue(baseState, fullPath, newValue);
 
         // trackChanges가 true이면 hasChanges도 설정

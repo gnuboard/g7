@@ -5,11 +5,21 @@ namespace Modules\Sirsoft\Ecommerce\Services;
 use App\Extension\HookManager;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
+use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
+use Modules\Sirsoft\Ecommerce\DTO\ItemCalculation;
 use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
+use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Resources\CheckoutItemResource;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountConditionEvaluator;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\GuestPurchasePolicy;
 
 /**
  * 체크아웃 데이터 서비스
@@ -25,18 +35,44 @@ class CheckoutDataService
      * @param  UserCouponService  $userCouponService  회원 쿠폰 서비스
      * @param  UserMileageService  $userMileageService  회원 마일리지 서비스
      * @param  EcommerceSettingsService  $settings  쇼핑몰 설정 서비스
-     * @param  CurrencyConversionService  $currencyConversion  통화 환산 서비스
      * @param  CheckoutPaymentMethodFilter  $paymentMethodFilter  결제 통화별 결제수단 필터
      * @param  PaymentMethodResolver  $paymentMethodResolver  결제수단 카탈로그 해석기
+     * @param  OrderCalculationService  $orderCalculationService  주문 금액 계산 서비스
      */
     public function __construct(
         protected UserCouponService $userCouponService,
         protected UserMileageService $userMileageService,
         protected EcommerceSettingsService $settings,
-        protected CurrencyConversionService $currencyConversion,
         protected CheckoutPaymentMethodFilter $paymentMethodFilter,
         protected PaymentMethodResolver $paymentMethodResolver,
+        protected OrderCalculationService $orderCalculationService,
     ) {}
+
+    /**
+     * 임시 주문에 저장된 자동 적용 쿠폰 끄기 목록을 이름과 함께 만듭니다.
+     *
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @return array<int, array{coupon_id: int, name: string, target_type: string|null}> 끈 쿠폰 목록(없는 쿠폰은 뺀다)
+     */
+    protected function buildAutoCouponOptOuts(TempOrder $tempOrder): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])))));
+        if ($ids === []) {
+            return [];
+        }
+
+        $coupons = app(CouponRepositoryInterface::class)->findByIdsKeyed($ids);
+        $rows = [];
+        foreach ($ids as $id) {
+            $coupon = $coupons->get($id);
+            if ($coupon === null) {
+                continue;
+            }
+            $rows[] = ['coupon_id' => $id, 'name' => (string) ($coupon->getLocalizedName() ?? ''), 'target_type' => $coupon->target_type?->value];
+        }
+
+        return $rows;
+    }
 
     /**
      * 결제 통화에서 고를 수 있는 결제수단 id 목록을 만듭니다.
@@ -74,6 +110,8 @@ class CheckoutDataService
         $calculationArray = $calculation instanceof OrderCalculationResult
             ? $calculation->toArray()
             : $calculation;
+        // 같은 옵션이 여러 줄이면 계산 결과의 줄마다 옵션 합계가 실려 있다 — 화면·쿠폰 조건·할인 합계는 줄 몫으로 본다
+        $calculationArray['items'] = $this->splitLineAmounts($calculationArray['items'] ?? []);
 
         // 회원인 경우 쿠폰/마일리지 조회
         $availableCoupons = [];
@@ -98,6 +136,21 @@ class CheckoutDataService
             $selectedItemCoupons
         );
 
+        // 담은 뒤 전화 문의로 바뀐 상품이 있으면 합계에서도 그 가격을 알 수 없게 한다 (이 주문서로는 살 수 없다).
+        // 쓸 수 있는 쿠폰 목록도 비운다 — 목록은 최소 주문금액으로 거른 결과라, 어느 쿠폰이 남는지로 숨긴 가격대를 짐작할 수 있다.
+        if (collect($enrichedItems)->contains('is_phone_inquiry', true)) {
+            $calculationArray = $this->withoutPhoneInquiryAmounts($calculationArray, $enrichedItems, $tempOrder, $userId);
+            $availableCoupons = [];
+            $productCoupons = [];
+            $enrichedItems = CheckoutItemResource::collectionFromArray($tempOrder->items ?? [], $calculationArray['items'], $productCoupons, $selectedItemCoupons);
+            if ($mileageInfo !== null) {
+                $mileageInfo['max_usable'] = 0;
+                $mileageInfo['usage_policy'] = $this->userMileageService->getUsagePolicy(0);
+            }
+        }
+
+        $enrichedItems = $this->withTimeSaleRemaining($enrichedItems, $calculationArray['items'] ?? []);
+
         $response = [
             'temp_order_id' => $tempOrder->id,
             'items' => $enrichedItems,
@@ -115,21 +168,33 @@ class CheckoutDataService
             'has_unshippable_items' => collect($enrichedItems)
                 ->contains(fn ($i) => ($i['is_shippable_to_selected_country'] ?? true) === false),
             'selected_shipping_country' => ResolveShippingCountry::getCountry(),
-            // 무료배송 기준액 결제통화 환산 (B7 — 다통화 정합)
-            'free_shipping' => $this->buildFreeShippingInfo($calculationArray),
             // 결제 통화에서 고를 수 있는 결제수단 id — 템플릿이 결제수단 버튼을 이 목록으로 거른다.
             // 주문 생성 검증(CreateOrderRequest)과 같은 판정이다.
             'allowed_payment_methods' => $this->buildAllowedPaymentMethods($calculationArray),
+            // 이 수단으로 내면 구매 적립이 없다 — 화면이 고른 결제수단에 맞춰 「적립 예정」을 0 으로 보인다.
+            // 결제수단을 바꾸면 화면이 다시 계산을 요청하지만, 주문서를 막 연 때의 적립 예정액은 수단을 모르는 값이다.
+            'no_earn_payment_methods' => array_values((array) $this->settings->getSetting('mileage.no_earn_payment_methods', [])),
+            // 비회원 주문의 개인정보 수집·이용 동의 (동의를 받지 않으면 null)
+            'guest_privacy_consent' => $this->buildGuestPrivacyConsent($userId),
+            // 결제수단 조건 할인 (V8) — 고른 결제수단 때문에 붙은 판매가 할인·자동 적용 쿠폰 합계. 결제수단 카드 아래 「무통장입금 결제 시 500원 추가 할인」
+            'payment_method_discount' => $this->buildPaymentMethodDiscount($calculationArray, $tempOrder),
         ];
+
+        // 고객이 끈 자동 적용 쿠폰 — 끈 쿠폰은 계산 결과에서 빠지므로, 새로고침 뒤에도 「사용 안 함」 줄로 다시 켤 수 있게 이름을 함께 싣는다
+        $response['auto_coupon_opt_outs'] = $this->buildAutoCouponOptOuts($tempOrder);
+        $response['auto_coupon_opt_out_ids'] = array_column($response['auto_coupon_opt_outs'], 'coupon_id');
+
+        // 가장 많이 깎이는 쿠폰을 미리 골라 두었고 구매자가 바꾸지 않았는가
+        $response['coupons_preselected'] = ($tempOrder->calculation_input['coupons_preselected'] ?? false) === true;
 
         // 구매불가 상품이 있는 경우에만 포함
         if (! empty($unavailableItems)) {
             $response['unavailable_items'] = $unavailableItems;
             $response['has_stock_issue'] = collect($unavailableItems)->contains('reason', 'stock');
-            $response['has_status_issue'] = collect($unavailableItems)->contains('reason', 'status');
+            $response['has_status_issue'] = collect($unavailableItems)->contains(fn ($item) => in_array($item['reason'] ?? '', ['status', 'phone_inquiry'], true));
         }
 
-        // 주문서 항목 설정: 주문자 이메일, 상세 주소, 배송 메모의 사용과 필수, 구획별 추가 항목 계약.
+        // 주문서 항목 설정: 주문자 이메일, 상세 주소, 배송 메모, 희망배송일의 사용과 필수, 구획별 추가 항목 계약.
         // 조회와 다시 계산 응답이 같은 값을 싣는다(화면이 주문서 데이터를 응답으로 통째로 바꾼다).
         $actor = $userId !== null ? Auth::user() : null;
         $response['order_fields'] = app(OrderContactFields::class)->formPayload($actor instanceof User ? $actor : null);
@@ -146,34 +211,110 @@ class CheckoutDataService
     }
 
     /**
-     * 무료배송 기준액 정보를 구성합니다. (B7 — 결제통화 환산)
+     * 계산 결과에서 전화 문의 상품의 가격을 알 수 있는 금액을 null 로 바꿉니다.
      *
-     * free_shipping_threshold 는 base 통화 정수이므로, 다통화 환경에서 결제통화 환산값을 함께
-     * 노출해 체크아웃 안내("X원 더 담으면 무료배송")가 결제통화로 표시되도록 한다.
+     * 그 상품의 줄 금액과 함께 합계·프로모션 금액도 뺀다 — 합계에서 다른 줄을 빼면 가격이 나온다.
+     * 나머지 줄은 전화 문의 상품 없이 다시 계산한 값으로 바꾼다 — 주문 쿠폰·마일리지·배송비는 줄 금액 비율로 나뉘어 다른 줄의 몫에서도 가격이 나온다.
      *
-     * @param  array  $calculationArray  계산 결과 배열 (현재 소계 기준 잔여액 산출용)
-     * @return array{enabled: bool, threshold_base: int, threshold_multi_currency: array, remaining_base: int, remaining_multi_currency: array}
+     * @param  array<string, mixed>  $calculation  계산 결과 배열
+     * @param  array<int, array<string, mixed>>  $enrichedItems  주문서 줄 목록
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @param  int|null  $userId  사용자 ID (비회원인 경우 null)
+     * @return array<string, mixed> 금액을 뺀 계산 결과
      */
-    protected function buildFreeShippingInfo(array $calculationArray): array
+    private function withoutPhoneInquiryAmounts(array $calculation, array $enrichedItems, TempOrder $tempOrder, ?int $userId): array
     {
-        $shipping = $this->settings->getSettings('shipping');
-        $enabled = (bool) ($shipping['free_shipping_enabled'] ?? false);
-        $threshold = (int) ($shipping['free_shipping_threshold'] ?? 0);
+        $productIds = array_column(array_filter($enrichedItems, fn (array $item): bool => $item['is_phone_inquiry']), 'product_id');
+        $blank = function (array $values) use (&$blank): array {
+            return array_map(fn (mixed $value): ?array => is_array($value) ? $blank($value) : null, $values);
+        };
+        $identity = array_flip(['product_id', 'product_option_id', 'product_name', 'option_name', 'quantity']);
 
-        $subtotal = (int) ($calculationArray['summary']['subtotal'] ?? 0);
-        $remaining = max(0, $threshold - $subtotal);
-
-        return [
-            'enabled' => $enabled,
-            'threshold_base' => $threshold,
-            'threshold_multi_currency' => $threshold > 0
-                ? $this->currencyConversion->convertToMultiCurrency($threshold)
-                : [],
-            'remaining_base' => $remaining,
-            'remaining_multi_currency' => $remaining > 0
-                ? $this->currencyConversion->convertToMultiCurrency($remaining)
-                : [],
+        $hidden = array_filter($calculation['items'] ?? [], fn (array $item): bool => in_array($item['product_id'] ?? null, $productIds));
+        $calculation['items'] = [
+            ...array_map(fn (array $item): array => array_intersect_key($item, $identity) + $blank($item), array_values($hidden)),
+            ...$this->splitLineAmounts($this->calculateLinesExcept($productIds, $tempOrder, $userId)),
         ];
+        foreach (['summary', 'promotions'] as $section) {
+            if (is_array($calculation[$section] ?? null)) {
+                $calculation[$section] = $blank($calculation[$section]);
+            }
+        }
+        // 쿠폰 오류는 사유만 남긴다 — 최소 주문금액 미달 오류가 지금 합계를 싣는다
+        foreach ($calculation['validation_errors'] ?? [] as $index => $error) {
+            $calculation['validation_errors'][$index]['context'] = [];
+        }
+
+        return $calculation;
+    }
+
+    /**
+     * 같은 상품옵션이 여러 줄인 계산 결과를 줄 몫으로 나눕니다 — 줄이 하나인 옵션은 그대로 둔다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  계산 결과 줄 (옵션 합계)
+     * @return array<int, array<string, mixed>> 같은 순서의 줄 몫
+     */
+    private function splitLineAmounts(array $items): array
+    {
+        $items = array_values($items);
+        $lineCounts = array_count_values(array_map('strval', array_column($items, 'product_option_id')));
+        if ($lineCounts === [] || max($lineCounts) === 1) {
+            return $items;
+        }
+
+        $lines = LineAmountAllocator::forResult(
+            new OrderCalculationResult(items: array_map(ItemCalculation::fromArray(...), $items)),
+            BaseMoney::forBaseCurrency(),
+            $this->userMileageService->earnRounding(),
+        );
+        foreach ($lines as $index => $line) {
+            if ($lineCounts[(string) $line->productOptionId] > 1) {
+                $line->multiCurrency = $this->orderCalculationService->buildItemMultiCurrency($line);
+                $items[$index] = $line->toArray() + $items[$index];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * 지정한 상품을 뺀 나머지 줄만 상품 쿠폰까지 적용해 계산합니다 (주문 쿠폰·마일리지는 적용하지 않는다).
+     *
+     * @param  array<int, int>  $productIds  뺄 상품 ID 목록
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @param  int|null  $userId  사용자 ID (비회원인 경우 null)
+     * @return array<int, array<string, mixed>> 줄별 계산 결과 (남는 줄이 없으면 빈 배열)
+     */
+    private function calculateLinesExcept(array $productIds, TempOrder $tempOrder, ?int $userId): array
+    {
+        $items = array_values(array_filter($tempOrder->items ?? [], fn (array $item): bool => ! in_array($item['product_id'] ?? null, $productIds)));
+        if ($items === []) {
+            return [];
+        }
+
+        $address = $tempOrder->getShippingAddress();
+
+        return $this->orderCalculationService->calculate(new CalculationInput(
+            items: array_map(fn (array $item): CalculationItem => CalculationItem::fromArray($item), $items),
+            itemCoupons: array_intersect_key($tempOrder->getPromotions()['item_coupons'] ?? [], array_flip(array_column($items, 'product_option_id'))),
+            shippingAddress: $address !== null ? ShippingAddress::fromArray($address) : null,
+            userId: $userId,
+            paymentMethod: $tempOrder->calculation_input['payment_method'] ?? null,
+            device: DiscountContext::requestDevice(),
+        ))->toArray()['items'] ?? [];
+    }
+
+    /**
+     * 비회원 주문의 개인정보 수집·이용 동의 칸에 쓸 값을 만듭니다.
+     *
+     * @param  int|null  $userId  사용자 ID (비회원인 경우 null)
+     * @return array{required: bool, text: string}|null 동의 문구 (회원이거나 운영자가 문구를 적지 않았으면 null)
+     */
+    protected function buildGuestPrivacyConsent(?int $userId): ?array
+    {
+        $text = $userId === null ? GuestPurchasePolicy::privacyConsentText() : null;
+
+        return $text === null ? null : ['required' => true, 'text' => $text];
     }
 
     /**
@@ -248,5 +389,77 @@ class CheckoutDataService
         }
 
         return $itemSubtotals;
+    }
+
+    /**
+     * 주문서 상품 줄에 한정 수량 타임세일의 남은 수량을 붙입니다 — 「남은 수량 N」 = 세일 수량 − 원장 활성 사용량 (4-F S14).
+     * 이 줄에 그 타임세일 할인이 실제로 들어갔을 때만 `time_sale_remaining` 에 수를 싣고, 아니면 null 이다.
+     *
+     * @param  array<int, array<string, mixed>>  $items  상품 줄
+     * @param  array<int, array<string, mixed>>  $calculationItems  계산 결과 줄 (줄별 `sale_discounts`)
+     * @return array<int, array<string, mixed>> 남은 수량을 붙인 상품 줄
+     */
+    private function withTimeSaleRemaining(array $items, array $calculationItems): array
+    {
+        $saleLines = [];
+        foreach ($calculationItems as $calc) {
+            $saleLines[(int) ($calc['product_option_id'] ?? 0)] = (array) ($calc['sale_discounts'] ?? []);
+        }
+        $quota = app(TimeSaleService::class)->quotaStatusFor(array_map(fn ($item) => (int) ($item['product_id'] ?? 0), $items));
+
+        foreach ($items as $index => $item) {
+            $status = $quota[(int) ($item['product_id'] ?? 0)] ?? null;
+            $applied = $status !== null && collect($saleLines[(int) ($item['product_option_id'] ?? 0)] ?? [])
+                ->contains(fn ($line) => ($line['kind'] ?? null) === 'timesale' && (int) ($line['rule_id'] ?? 0) === $status['time_sale_id']);
+            $items[$index]['time_sale_remaining'] = $applied ? $status['remaining'] : null;
+        }
+
+        return $items;
+    }
+
+    /**
+     * 고른 결제수단 때문에 붙은 할인 합계를 만듭니다 (V8 — 결제수단 카드 아래 안내 줄).
+     *
+     * 줄별 적용 할인(`sale_discounts`) 가운데 규칙 원본(`metadata.sale_discount_rules`)의 조건에 결제수단이 걸린 것과,
+     * 적용된 자동 적용 쿠폰(`promotions.*.coupons`, auto_applied) 가운데 공통 조건에 결제수단이 걸린 것을 더한다 —
+     * `metadata.payment_method_affects_price` 와 같은 모집단(판매가 할인 규칙 + 자동 적용 쿠폰, 4-H-4).
+     * 결제수단을 아직 고르지 않았거나 그런 할인이 없으면 null.
+     *
+     * @param  array<string, mixed>  $calculationArray  계산 결과
+     * @param  TempOrder  $tempOrder  임시 주문
+     * @return array{payment_method: string, amount: int, amount_formatted: string}|null 결제수단 조건 할인
+     */
+    private function buildPaymentMethodDiscount(array $calculationArray, TempOrder $tempOrder): ?array
+    {
+        $method = $tempOrder->calculation_input['payment_method'] ?? null;
+        // 규칙 원본은 목록으로 실린다 — 종류:ID 로 다시 묶는다
+        $rules = [];
+        foreach ((array) ($calculationArray['metadata']['sale_discount_rules'] ?? []) as $rule) {
+            $rules[($rule['kind'] ?? '').':'.($rule['rule_id'] ?? '')] = $rule;
+        }
+        if (! is_string($method) || $method === '') {
+            return null;
+        }
+
+        $evaluator = app(DiscountConditionEvaluator::class);
+        $amount = 0;
+        foreach ((array) ($calculationArray['items'] ?? []) as $item) {
+            foreach ((array) ($item['sale_discounts'] ?? []) as $line) {
+                $rule = $rules[($line['kind'] ?? '').':'.($line['rule_id'] ?? '')] ?? null;
+                if ($rule !== null && $evaluator->dependsOnPaymentMethod((array) ($rule['conditions'] ?? []))) {
+                    $amount += $line['amount'] ?? 0;
+                }
+            }
+        }
+        // 결제수단 조건이 걸린 자동 적용 쿠폰 (상품 쿠폰은 줄마다 한 항목이라 그대로 더하면 쿠폰 합계다)
+        foreach (['product_promotions', 'order_promotions'] as $slot) {
+            foreach ((array) ($calculationArray['promotions'][$slot]['coupons'] ?? []) as $coupon) {
+                if (($coupon['auto_applied'] ?? false) === true && $evaluator->dependsOnPaymentMethod(is_array($coupon['conditions'] ?? null) ? $coupon['conditions'] : null)) {
+                    $amount += $coupon['total_discount'] ?? 0;
+                }
+            }
+        }
+
+        return $amount > 0 ? ['payment_method' => $method, 'amount' => BaseMoney::tidy($amount), 'amount_formatted' => ecommerce_format_price(BaseMoney::tidy($amount))] : null;
     }
 }

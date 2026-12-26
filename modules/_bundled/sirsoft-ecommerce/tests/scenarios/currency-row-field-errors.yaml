@@ -1,0 +1,15 @@
+feature: 통화별 줄(마일리지 규칙·환율)의 칸별 거절 사유
+
+description: |
+  쇼핑몰 설정의 통화별 표와 카드에서 서버가 거절한 칸 아래에 사유가 나온다.
+  사유 줄이 일부 칸에만 있어 나머지는 화면 맨 위 상자에만 나왔다.
+
+axes:
+  surface: [currency_row]
+  viewport: [both]
+
+effects:
+  - rejected_field_shows_reason_under_input
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/adminCurrencyRowFieldErrors.test.tsx

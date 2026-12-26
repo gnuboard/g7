@@ -11,13 +11,15 @@ description: |
   수정 이력: 이커머스 전수 실측 S5-D16 (2026-10-07). 시험 하나가 시나리오 하나다 — 각 case 는 아래 주석의 시험 이름과 짝이다.
 
 axes:
-  case: [c01, c02, c03]
+  case: [c01, c02, c03, c04]
   # c01: 환경설정 화면의 탭 항목을 읽었다
   # c02: 「%s」 탭을 여는 상태가 있다
   # c03: 상태 이름 번역 키가 관리자 편집기 문구(ko·en)에 있다
+  # c04: 마일리지 탭이 읽는 설정 표본에 기본값의 키가 모두 있다
 
 effects:
   - settings_tab_states_exist
+  - settings_sample_covers_mileage_defaults
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/editorSettingsTabStates.test.ts

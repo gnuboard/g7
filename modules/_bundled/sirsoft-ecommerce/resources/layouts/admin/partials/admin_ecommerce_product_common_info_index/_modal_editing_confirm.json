@@ -64,7 +64,8 @@
                                     "form": null,
                                     "errors": null,
                                     "isSaving": false,
-                                    "showPreview": false
+                                    "showPreview": false,
+                                    "contentMediaTempKey": "{{$uuid()}}"
                                 }
                             },
                             {

@@ -50,7 +50,7 @@
           <tr class="border-b border-gray-100 dark:border-gray-700/50">
             <td class="px-4 py-3 text-muted whitespace-nowrap">{{log.created_at | datetime}}</td>
             <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{log.action_label ?? log.action}}</td>
-            <td class="px-4 py-3 text-gray-700 dark:text-gray-300 break-words">{{log.description ?? ''}}</td>
+            <td class="px-4 py-3 text-gray-700 dark:text-gray-300 break-words">{{raw:log.description ?? ''}}</td>
           </tr>
         </tbody>
       </table>
@@ -63,7 +63,7 @@
           <span class="text-sm font-medium text-gray-900 dark:text-white">{{log.action_label ?? log.action}}</span>
           <span class="text-xs text-muted whitespace-nowrap">{{log.created_at | datetime}}</span>
         </div>
-        <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{log.description ?? ''}}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{raw:log.description ?? ''}}</p>
       </div>
     </div>
     <!-- 빈 상태 -->
@@ -72,7 +72,7 @@
       <p class="text-muted">$t:mypage.activity.empty</p>
     </div>
     <!-- 페이지네이션 -->
-    <pagination pageHref="/mypage/activity?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myActivity?.data?.pagination?.last_page ?? 0) > 1) || (myActivity?.data?.pagination?.has_more_pages === true) || ((myActivity?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myActivity?.data?.pagination?.current_page}}" totalPages="{{myActivity?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myActivity?.data?.pagination?.has_more_pages ?? false}}" class="mt-4">
+    <pagination pageHref="/mypage/activity?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-if="{{((myActivity?.data?.pagination?.last_page ?? 0) > 1) || (myActivity?.data?.pagination?.has_more_pages === true) || ((myActivity?.data?.pagination?.current_page ?? 1) > 1)}}" currentPage="{{myActivity?.data?.pagination?.current_page}}" totalPages="{{myActivity?.data?.pagination?.last_page ?? null}}" hasMorePages="{{myActivity?.data?.pagination?.has_more_pages ?? false}}" class="mt-4 justify-center">
       <on event="onPageChange">
         <navigate path="/mypage/activity" :mergeQuery="true">
           <query page="{{$args[0]}}"/>

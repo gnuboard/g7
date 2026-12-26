@@ -8,9 +8,9 @@
     <!-- 오른쪽: 초기화 버튼 + 품절 제외 + 정렬 -->
     <div class="flex flex-wrap items-center gap-2">
       <!-- 전체 초기화 버튼 (필터 적용 시에만 표시) -->
-      <button type="button" data-if="{{!!query.category || !!query.keyword || query.exclude_sold_out === '1'}}" class="h-9 px-3 text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
+      <button type="button" data-if="{{!!query.category || !!query.keyword || query.exclude_sold_out === '1' || !!query.label}}" class="h-9 px-3 text-sm text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors">
         <on type="click">
-          <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다 -->
+          <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·라벨·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다 -->
           <navigate path="{{route.path}}">
             <query/>
           </navigate>
@@ -29,14 +29,17 @@
         </checkbox>
         <span>$t:shop.exclude_sold_out</span>
       </label>
-      <!-- 정렬 Select -->
-      <select name="sort" aria-label="$t:common.sort_order" value="{{query.sort ?? 'latest'}}" class="h-9 w-32">
+      <!-- 정렬 Select — 맨 앞 「기본순」(default)은 주소에 정렬이 없을 때의 값이다. 운영자가 그 분류에 상품 순서를 정했으면 그 순서가 먼저,
+           나머지는 최신순으로 잇는다(순서를 정하지 않은 분류·전체 목록은 최신순과 같다 — 서버가 정한다) -->
+      <select name="sort" aria-label="$t:common.sort_order" value="{{query.sort ?? 'default'}}" class="h-9 w-32">
         <options>
+          <option value="default">$t:shop.sort.default</option>
           <option value="latest">$t:shop.sort.latest</option>
           <option value="sales">$t:shop.sort.sales</option>
           <option value="reviews">$t:shop.sort.reviews</option>
           <option value="price_asc">$t:shop.sort.price_asc</option>
           <option value="price_desc">$t:shop.sort.price_desc</option>
+          <option value="views">$t:shop.sort.views</option>
         </options>
         <on type="change">
           <!-- 정렬을 바꾸면 순서가 통째로 달라지므로 보던 쪽수를 유지하지 않고 1쪽으로 돌아간다 -->

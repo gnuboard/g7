@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Execution\CommandRunnerResolver;
+
 /**
  * PHP/Composer 바이너리 경로 감지 및 검증 헬퍼.
  *
@@ -62,13 +64,202 @@ class PhpBinaryResolver
     private const MIN_PHP_VERSION = '8.2.0';
 
     /**
-     * Laravel 설정에서 PHP 바이너리 경로를 반환합니다.
+     * 웹 요청에서 자동 탐지한 CLI 경로 (한 프로세스 안에서 한 번만 잰다).
+     *
+     * @var string|null
+     */
+    private static ?string $detectedWebBinary = null;
+
+    /**
+     * 시험 전용 — 실행 SAPI 가 콘솔인지 강제한다(null 이면 실제 `PHP_SAPI`). 시험 프로세스는 늘 CLI 라
+     * 웹 요청이 고르는 안내 실행 파일을 재려고 둔다.
+     *
+     * @internal
+     *
+     * @var bool|null
+     */
+    public static ?bool $consoleOverrideForTests = null;
+
+    /**
+     * 자식 프로세스에 쓸 PHP 실행 파일 경로를 반환합니다.
+     *
+     * 설정(`process.php_binary` = `.env` `PHP_BINARY`)이 전체 경로면 그것을 쓴다. 비었거나 기본값 `php` 면 「자동」이다:
+     *  - 콘솔: 지금 실행 중인 PHP(`PHP_BINARY` 상수). 부모를 `/usr/local/php84/bin/php artisan …` 로 띄웠는데 자식이
+     *    PATH 의 옛 `php` 로 뜨는 공유호스팅 결함을 막는다(7.2.3).
+     *  - 웹: 자동 탐지한 CLI 경로(`ExecutionEnvironment::detect()` 의 `php_binary`), 못 찾으면 `php`.
      *
      * @return string PHP 바이너리 경로
      */
     public static function resolve(): string
     {
-        return config('process.php_binary', 'php') ?: 'php';
+        $configured = trim((string) (config('process.php_binary') ?? ''));
+        if ($configured !== '' && $configured !== 'php') {
+            return $configured;
+        }
+
+        if (PHP_SAPI === 'cli' && defined('PHP_BINARY') && PHP_BINARY !== '') {
+            return PHP_BINARY;
+        }
+
+        return self::detectedWebBinary();
+    }
+
+    /**
+     * 운영자에게 안내할 `php artisan …` 명령을 이 서버의 실제 PHP 경로로 만듭니다.
+     *
+     * 실행 파일 선택 순서:
+     *  1. 콘솔(`PHP_SAPI === 'cli'`)이면 지금 돌고 있는 `PHP_BINARY`.
+     *  2. 웹이면 자동 탐지한 CLI 경로(`CommandRunnerResolver::detectionReport()['php_binary']`), 없으면 설정값, 그것도
+     *     없으면 `php`.
+     *
+     * 경로에 공백 등 셸 특수 문자가 있으면 따옴표로 감싼다(`buildComposerCommand()` 와 같은 이스케이프). 결과가 `php`
+     * 그대로인 웹 안내에는 `artisanCommandNote()` 의 꼬리표를 따로 붙인다 — 명령 문자열 자체는 그대로 복사해 쓸 수 있어야 한다.
+     *
+     * @param  string  $arguments  `artisan` 뒤에 붙일 인자 (예: `core:update --allow-unsigned`)
+     * @return string 완성 명령 (예: `/usr/local/php84/bin/php artisan core:update`)
+     */
+    public static function artisanCommand(string $arguments): string
+    {
+        $arguments = trim($arguments);
+
+        return self::shellToken(self::guidanceBinary()).' artisan'.($arguments !== '' ? ' '.$arguments : '');
+    }
+
+    /**
+     * 안내 명령의 실행 파일이 `php` 그대로인 웹 안내에 붙일 꼬리표를 돌려줍니다.
+     *
+     * @return string|null 꼬리표 (콘솔이거나 실제 경로를 알면 null)
+     */
+    public static function artisanCommandNote(): ?string
+    {
+        if (self::runningOnConsole() || self::guidanceBinary() !== 'php') {
+            return null;
+        }
+
+        return (string) __('common.php_binary_note');
+    }
+
+    /**
+     * 안내 명령에 쓸 실행 파일을 고릅니다 (`artisanCommand()` 참고).
+     *
+     * @return string PHP 실행 파일
+     */
+    public static function guidanceBinary(): string
+    {
+        if (self::runningOnConsole() && defined('PHP_BINARY') && PHP_BINARY !== '') {
+            return PHP_BINARY;
+        }
+
+        $detected = self::detectedWebBinary();
+        if ($detected !== '' && $detected !== 'php') {
+            return $detected;
+        }
+
+        $configured = trim((string) (config('process.php_binary') ?? ''));
+
+        return $configured !== '' ? $configured : 'php';
+    }
+
+    /**
+     * 콘솔 실행인지 판정합니다 (`$consoleOverrideForTests` 가 있으면 그 값).
+     *
+     * @return bool 콘솔이면 true
+     */
+    private static function runningOnConsole(): bool
+    {
+        return self::$consoleOverrideForTests ?? PHP_SAPI === 'cli';
+    }
+
+    /**
+     * 웹 요청에서 CLI 경로를 자동 탐지합니다 (프로세스당 한 번).
+     *
+     * @return string 탐지한 경로 (못 찾으면 `php`)
+     */
+    private static function detectedWebBinary(): string
+    {
+        if (self::$detectedWebBinary !== null) {
+            return self::$detectedWebBinary;
+        }
+
+        try {
+            $report = app(CommandRunnerResolver::class)->detectionReport();
+            $binary = trim((string) ($report['php_binary'] ?? ''));
+        } catch (\Throwable) {
+            $binary = '';
+        }
+
+        return self::$detectedWebBinary = $binary !== '' ? $binary : 'php';
+    }
+
+    /**
+     * `.env` `PHP_BINARY` 로 운영자가 직접 지정한 실행 파일을 돌려줍니다.
+     *
+     * 비었거나 기본값 `php` 면 「자동」이라 지정한 것이 없다고 본다(null).
+     *
+     * @return string|null 지정한 실행 파일 (없으면 null)
+     */
+    public static function configuredBinary(): ?string
+    {
+        $configured = trim((string) (config('process.php_binary') ?? ''));
+
+        return $configured !== '' && $configured !== 'php' ? $configured : null;
+    }
+
+    /**
+     * 지금 실행 중인 PHP 와 `.env` `PHP_BINARY`·자식 프로세스 실행 파일을 한데 모아 돌려줍니다 (7.2.3).
+     *
+     * `core:update` 시작 줄과 `core:doctor` 의 PHP 항목이 같은 사실을 쓴다. 지정 실행 파일의 판은 `--version` 으로 잰다 —
+     * `exec` 가 막혀 있으면 판을 모른다(null)고 적고 불일치로 보지 않는다.
+     *
+     * @return array{binary: string, version: string, sapi: string, configured: string|null, configured_version: string|null, child_binary: string, mismatch: bool}
+     */
+    public static function runtimeReport(): array
+    {
+        $configured = self::configuredBinary();
+        $configuredVersion = null;
+
+        if ($configured !== null && ExecutionEnvironment::hasFunction('exec')) {
+            try {
+                $probe = self::validate($configured);
+                $configuredVersion = is_string($probe['version'] ?? null) ? $probe['version'] : null;
+            } catch (\Throwable) {
+                $configuredVersion = null;
+            }
+        }
+
+        $line = static fn (string $version): string => implode('.', array_slice(explode('.', $version), 0, 2));
+
+        return [
+            'binary' => defined('PHP_BINARY') && PHP_BINARY !== '' ? PHP_BINARY : 'php',
+            'version' => PHP_VERSION,
+            'sapi' => PHP_SAPI,
+            'configured' => $configured,
+            'configured_version' => $configuredVersion,
+            'child_binary' => self::resolve(),
+            // 패치 차이는 보지 않는다(differingWebSapiVersion 과 같은 기준) — 계열이 갈릴 때만 경고
+            'mismatch' => $configuredVersion !== null && $line($configuredVersion) !== $line(PHP_VERSION),
+        ];
+    }
+
+    /**
+     * 자동 탐지 기억을 비웁니다 (시험용).
+     *
+     * @return void 반환값 없음
+     */
+    public static function flushDetected(): void
+    {
+        self::$detectedWebBinary = null;
+    }
+
+    /**
+     * 셸에 그대로 붙일 수 있는 실행 파일 토큰을 만듭니다.
+     *
+     * @param  string  $binary  실행 파일 경로
+     * @return string 안전한 문자만 있으면 그대로, 아니면 따옴표로 감싼 값
+     */
+    public static function shellToken(string $binary): string
+    {
+        return preg_match('#^[A-Za-z0-9_./:\\\\-]+$#', $binary) === 1 ? $binary : escapeshellarg($binary);
     }
 
     /**

@@ -8,13 +8,16 @@ use App\Enums\ExtensionOwnerType;
 use App\Enums\PermissionType;
 use App\Exceptions\PermissionEscalationException;
 use App\Extension\HookManager;
+use App\Helpers\PermissionHelper;
 use App\Models\Permission;
 use App\Models\User;
+use App\Support\LocalizedValue;
 use App\Support\PermissionEscalationGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardPermissionRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
@@ -35,6 +38,9 @@ class BoardPermissionService
      * @var string
      */
     private const MODULE_IDENTIFIER = 'sirsoft-board';
+
+    /** 권한 문구 묶음에서 게시판 묶음(부모 권한) 문구의 키 — `:name` 자리에 게시판 이름이 들어간다 */
+    private const BOARD_TEXT_KEY = 'board';
 
     /**
      * 권한 저장소
@@ -105,18 +111,15 @@ class BoardPermissionService
                 'parent_id' => null,
             ]);
 
+        // 이름·설명은 활성 언어팩의 번역까지 담는다(역할 관리 화면이 관리자 언어로 보인다)
+        $texts = $this->permissionTexts();
+
         // 2. 게시판 카테고리 권한 생성 (부모)
         $categoryPermission = $this->permissionRepository->updateOrCreate(
             ['identifier' => self::MODULE_IDENTIFIER.".{$board->slug}"],
             [
-                'name' => [
-                    'ko' => ($board->name['ko'] ?? $board->name['en'] ?? '').' 게시판',
-                    'en' => ($board->name['en'] ?? $board->name['ko'] ?? '').' board',
-                ],
-                'description' => [
-                    'ko' => ($board->name['ko'] ?? $board->name['en'] ?? '').' 게시판 권한',
-                    'en' => ($board->name['en'] ?? $board->name['ko'] ?? '').' board permissions',
-                ],
+                'name' => $this->fillBoardName($texts[self::BOARD_TEXT_KEY]['name'], $board),
+                'description' => $this->fillBoardName($texts[self::BOARD_TEXT_KEY]['description'], $board),
                 'extension_type' => ExtensionOwnerType::Module,
                 'extension_identifier' => self::MODULE_IDENTIFIER,
                 'type' => PermissionType::Admin,
@@ -153,8 +156,8 @@ class BoardPermissionService
 
             // 권한 생성 또는 업데이트
             $attributes = [
-                'name' => $definition['name'],
-                'description' => $definition['description'],
+                'name' => $texts[$key]['name'],
+                'description' => $texts[$key]['description'],
                 'extension_type' => ExtensionOwnerType::Module,
                 'extension_identifier' => self::MODULE_IDENTIFIER,
                 'type' => $permissionType,
@@ -187,6 +190,87 @@ class BoardPermissionService
                 $permission->wasRecentlyCreated
             );
         }
+
+        // 그룹에 든 게시판이면 그룹 관리자 역할을 이 게시판의 권한 전부에 붙인다 — 권한 정의에 키가 늘어난 뒤
+        // (S4 등) 저장·업그레이드가 새 키를 만들면 그 키에도 붙는다. 이미 붙은 키는 건드리지 않는다(멱등)
+        if ($board->board_group_id !== null && $board->group !== null) {
+            app(BoardGroupRoleService::class)->attachBoard($board, $board->group);
+        }
+    }
+
+    /**
+     * 게시판 권한의 이름·설명을 활성 언어팩 번역까지 담아 반환합니다.
+     *
+     * 게시판마다 생기는 권한은 식별자에 게시판 주소가 들어가 언어팩의 권한 시드(`permissions.json`, 고정 식별자)로는
+     * 번역할 수 없다. 권한 키로 찾는 시드(`board_permissions.json`)를 따로 둔다.
+     *
+     * @return array<string, array{key: string, name: array<string, string>, description: array<string, string>}> 권한 키 => 문구
+     */
+    private function permissionTexts(): array
+    {
+        $entries = [[
+            'key' => self::BOARD_TEXT_KEY,
+            'name' => ['ko' => ':name 게시판', 'en' => ':name board'],
+            'description' => ['ko' => ':name 게시판 권한', 'en' => ':name board permissions'],
+        ]];
+
+        foreach ((array) config('sirsoft-board.board_permission_definitions', []) as $key => $definition) {
+            $entries[] = ['key' => $key, 'name' => $definition['name'], 'description' => $definition['description']];
+        }
+
+        return array_column(HookManager::applyFilters('seed.sirsoft-board.board_permissions.translations', $entries), null, 'key');
+    }
+
+    /**
+     * 문구의 `:name` 자리에 그 언어의 게시판 이름을 넣습니다.
+     *
+     * @param  array<string, string>  $texts  언어별 문구
+     * @param  Board  $board  게시판
+     * @return array<string, string> 언어별 문구
+     */
+    private function fillBoardName(array $texts, Board $board): array
+    {
+        foreach ($texts as $locale => $text) {
+            $texts[$locale] = str_replace(':name', (string) (LocalizedValue::pick($board->name, $locale) ?? ''), $text);
+        }
+
+        return $texts;
+    }
+
+    /**
+     * 이미 있는 게시판 권한의 이름·설명을 지금 켜진 언어팩 기준으로 다시 씁니다.
+     *
+     * 언어팩을 켜거나 끌 때 시더(`BoardPermissionNameSeeder`)가 부른다. 역할 연결과 범위는 건드리지 않는다.
+     *
+     * @return int 고친 권한 수
+     */
+    public function refreshPermissionTexts(): int
+    {
+        $texts = $this->permissionTexts();
+        $boards = $this->boardRepository->all();
+        $updated = 0;
+
+        foreach ($texts as $key => $text) {
+            if ($key === self::BOARD_TEXT_KEY) {
+                foreach ($boards as $board) {
+                    $updated += $this->boardPermissionRepository->updateTexts(
+                        [self::MODULE_IDENTIFIER.".{$board->slug}"],
+                        $this->fillBoardName($text['name'], $board),
+                        $this->fillBoardName($text['description'], $board),
+                    );
+                }
+
+                continue;
+            }
+
+            $updated += $this->boardPermissionRepository->updateTexts(
+                $boards->map(fn (Board $board) => self::MODULE_IDENTIFIER.".{$board->slug}.{$key}")->all(),
+                $text['name'],
+                $text['description'],
+            );
+        }
+
+        return $updated;
     }
 
     /**
@@ -237,6 +321,12 @@ class BoardPermissionService
         $toAdd = array_diff($targetRoles, $currentIdentifiers);
         $toRemove = array_diff($currentIdentifiers, $targetRoles);
 
+        // 그룹 관리자 역할(`sirsoft-board.groups.{slug}.admin`)은 개별 수정·일괄 적용 모두에서 보호한다 — 게시판 폼은
+        // 이 역할을 보내지 않으므로(보호 역할로 표시만 한다) 보호하지 않으면 저장할 때마다 그룹 관리자 위임이 지워진다.
+        // 이 역할의 연결은 BoardGroupRoleService(그룹 소속 변경·그룹 삭제)만 바꾼다(계획 C-2)
+        $toAdd = array_values(array_filter($toAdd, fn ($identifier) => BoardGroup::slugFromRoleIdentifier((string) $identifier) === null));
+        $toRemove = array_values(array_filter($toRemove, fn ($identifier) => BoardGroup::slugFromRoleIdentifier((string) $identifier) === null));
+
         // 일괄적용 시에만 manager/step 보호 — 개별 게시판 수정 시에는 그대로 반영
         if ($isBulkApply) {
             $protectedRoles = [
@@ -281,10 +371,10 @@ class BoardPermissionService
             $this->attachRoles($permission, $toAdd, $board, $key);
         }
 
-        // 글 읽기 권한의 역할이 바뀌면 비회원이 이 게시판을 읽을 수 있는지가 달라질 수 있다 — 사이트맵의 글 주소 색인이
-        // 따라가야 한다. 코어 역할 관리는 `core.role.after_sync_permissions` 로 알리지만 이 경로(게시판 수정 화면·일괄 적용)는
-        // 역할-권한 행을 직접 맞추므로 따로 알린다. 저장이 확정된 뒤에 알린다(묶인 트랜잭션이 되돌려지면 알리지 않는다).
-        if ($key === 'posts.read') {
+        // 목록 보기·글 읽기 권한의 역할이 바뀌면 비회원이 이 게시판 목록(게시판 주소)·글(글 주소)을 볼 수 있는지가 달라질 수
+        // 있다 — 사이트맵 색인이 따라가야 한다(S6). 코어 역할 관리는 `core.role.after_sync_permissions` 로 알리지만 이 경로(게시판
+        // 수정 화면·일괄 적용)는 역할-권한 행을 직접 맞추므로 따로 알린다. 저장이 확정된 뒤에 알린다(묶인 트랜잭션이 되돌려지면 알리지 않는다).
+        if ($key === 'posts.read' || $key === 'posts.list') {
             DB::afterCommit(static function () use ($board): void {
                 HookManager::doAction('sirsoft-board.permissions.read_roles_changed', $board);
             });
@@ -317,6 +407,43 @@ class BoardPermissionService
         app(PermissionEscalationGuard::class)->assertGrantWithinActorCeiling([
             ['id' => $permission->id, 'scope_type' => null],
         ]);
+    }
+
+    /**
+     * 원본 게시판의 역할 권한 범위(본인 글만·소유역할)를 복사본에 옮깁니다 (1.3.3 D11).
+     *
+     * 게시판 폼은 역할 이름만 싣고 범위는 싣지 않는다. 옮기지 않으면 원본에서 「본인 글만」이던 역할이 복사본에서는 전체로
+     * 풀려, 글 포함 복사 뒤 남의 글이 열린다. 폼에서 뺀 역할은 붙이지 않고, 이미 붙은 연결의 범위만 좁힌다.
+     * 게시판 관리자·스텝 역할은 게시판마다 따로라 역할 번호가 다르다 — 원본의 것을 복사본의 같은 자리 역할로 바꿔 옮긴다.
+     *
+     * @param  Board  $source  원본 게시판
+     * @param  Board  $target  복사본 게시판
+     * @return void 반환값 없음
+     */
+    public function copyRoleScopes(Board $source, Board $target): void
+    {
+        $boardRoleIds = [];
+        foreach (['manager', 'step'] as $suffix) {
+            $sourceRole = $this->roleRepository->findByIdentifier(self::MODULE_IDENTIFIER.".{$source->slug}.{$suffix}");
+            $targetRole = $this->roleRepository->findByIdentifier(self::MODULE_IDENTIFIER.".{$target->slug}.{$suffix}");
+            if ($sourceRole !== null && $targetRole !== null) {
+                $boardRoleIds[(int) $sourceRole->id] = (int) $targetRole->id;
+            }
+        }
+
+        foreach (array_keys((array) config('sirsoft-board.board_permission_definitions', [])) as $key) {
+            $from = $this->permissionRepository->findByIdentifier(self::MODULE_IDENTIFIER.".{$source->slug}.{$key}");
+            $to = $this->permissionRepository->findByIdentifier(self::MODULE_IDENTIFIER.".{$target->slug}.{$key}");
+            if ($from === null || $to === null) {
+                continue;
+            }
+
+            foreach ($from->roles()->withPivot('scope_type')->wherePivotNotNull('scope_type')->get() as $role) {
+                $to->roles()->updateExistingPivot($boardRoleIds[(int) $role->id] ?? $role->id, ['scope_type' => $role->pivot->scope_type]);
+            }
+        }
+
+        PermissionHelper::clearPermissionScopeCache();
     }
 
     /**

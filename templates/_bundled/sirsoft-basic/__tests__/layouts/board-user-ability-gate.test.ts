@@ -114,9 +114,13 @@ describe('공개 페이지 관리자 링크', () => {
     const create = collect(pageShow, (n) => n.id === 'page_create_button')[0];
     expect(evaluate(create.if, { _local: {} })).toBe(false);
     expect(evaluate(create.if, { _local: { pageCanCreate: true } })).toBe(true);
-    const handler = collect(pageShow, (n) => n.handler === 'setState' && n.params?.pageCanCreate)[0];
-    expect(evaluate(handler.params.pageCanCreate, { error: { errors: { abilities: { can_create: true } } } })).toBe(true);
-    expect(evaluate(handler.params.pageCanCreate, { error: {} })).toBe(false);
+    // 404 는 만들 수 있는 사람에게만 [페이지 만들기] 안내를, 나머지(검색봇 포함)에게는 오류 화면을 연다 — 봇이 404 를 받는 선언
+    const branch = collect(pageShow, (n) => n.handler === 'conditions' && JSON.stringify(n).includes('pageCanCreate'))[0];
+    expect(evaluate(branch.conditions[0].if, { error: { errors: { abilities: { can_create: true } } } })).toBe(true);
+    expect(evaluate(branch.conditions[0].if, { error: {} })).toBe(false);
+    expect(branch.conditions[0].then.params.pageCanCreate).toBe(true);
+    expect(branch.conditions[1].if).toBeUndefined();
+    expect(branch.conditions[1].then.handler).toBe('showErrorPage');
   });
 });
 

@@ -6,6 +6,7 @@
     "description": "静的ページを管理します。",
     "add_page": "ページを追加",
     "search": "検索",
+    "reset": "初期化",
     "search_placeholder": "タイトルまたはスラッグで検索...",
     "search_fields": {
       "all": "すべて",

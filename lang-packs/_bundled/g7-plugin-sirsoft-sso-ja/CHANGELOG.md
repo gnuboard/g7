@@ -4,6 +4,17 @@
 형식은 [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/)를 따르며,
 [Semantic Versioning](https://semver.org/lang/ko/)을 준수합니다.
 
+## [1.0.2] - 2026-12-26
+
+### Added
+
+- 관리자 목록 화면의 총 건수·쪽당 개수·회원 이름 메뉴 등 새 문구의 일본어 번역을 추가했습니다.
+- 관리자가 연결된 IdP 의 잠금 안내(`admin.settings.idp.identity_locked.*`) 일본어 번역을 추가하고, 2단계 인증 방식 설명과 역할 규칙 잠금 안내를 바뀐 원문에 맞췄습니다.
+
+### Changed
+
+- SSO 1.0.3 의 모의 SAML 안내(`saml.mock.gate_off`)가 `:command` 자리로 이 서버의 실제 PHP 실행 경로를 보이도록 바꿨습니다.
+
 ## [1.0.1] - 2026-12-11
 
 ### Added

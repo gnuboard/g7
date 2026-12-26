@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Enums\ExchangeModeEnum;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
+use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefundOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
 use Modules\Sirsoft\Ecommerce\Services\ClaimItemSplitter;
@@ -39,6 +40,25 @@ class ClaimItemResource extends BaseApiResource
      * 교환 진행 방식 (부모 신청서가 주입 — 선교환이면 전이표·회수 진행 판정이 다르다)
      */
     protected ?ExchangeModeEnum $exchangeMode = null;
+
+    /**
+     * 환불 신청서 상품 줄의 실제 환불 몫(Q8) — 부모(`ClaimResource`)가 신청서 실제 환불을 줄 몫 비율로 나눠 넣는다.
+     * null 이면 저장값(그 줄의 결제 몫)을 그대로 낸다.
+     */
+    protected ?float $allocatedRefundAmount = null;
+
+    /**
+     * 이 상품 줄의 실제 환불 몫을 주입합니다 (Q8 — 상품 줄 「환불 예정」 합계 = 요약 환불).
+     *
+     * @param  float  $amount  실제 환불을 줄 몫 비율로 나눈 이 줄의 몫
+     * @return static 체이닝용 자신
+     */
+    public function withAllocatedRefundAmount(float $amount): static
+    {
+        $this->allocatedRefundAmount = $amount;
+
+        return $this;
+    }
 
     /**
      * 부모 교환의 진행 방식을 주입합니다. (행마다 신청서를 다시 읽지 않는다)
@@ -83,6 +103,7 @@ class ClaimItemResource extends BaseApiResource
         $status = $this->option_status;
         $quantity = (int) ($this->exchange_quantity ?? $this->return_quantity ?? $this->cancel_quantity ?? $this->quantity ?? 0);
         $unitPrice = (float) ($this->unit_price ?? 0);
+        $mcUnitPrice = $this->multiCurrencyUnitPrice($orderOption, $unitPrice);
 
         $row = [
             'id' => $this->id,
@@ -98,7 +119,7 @@ class ClaimItemResource extends BaseApiResource
             // 교환 신청서 수정 화면에서 `28,000원` 줄에 교환 차액(-3,000)의 `$-3.00` 이 붙었다
             // (2026-09-15 실측). 아래 `mc_subtotal_amount` 가 같은 이유로 추가됐고 단가 자리만
             // 남아 있었다. 소계와 달리 수량을 곱하지 않는다.
-            'mc_unit_price' => $this->formatStoredMultiCurrency($orderOption?->mc_unit_price),
+            'mc_unit_price' => $this->formatStoredMultiCurrency($mcUnitPrice),
             'subtotal_amount' => $this->roundToOrderCurrency($unitPrice * $quantity, $currency),
             'subtotal_amount_formatted' => $this->formatOrderCurrency($unitPrice * $quantity, $currency),
             // 소계의 보조 통화. 클레임 수량은 주문 수량과 다를 수 있으므로(부분 반품) 주문옵션의
@@ -107,7 +128,7 @@ class ClaimItemResource extends BaseApiResource
             // 그리면 동일상품 교환이 `28,000원 / $0.00` 이 되고, 차액 필드가 없는 반품·취소·환불은
             // 그 줄이 통째로 빈다(2026-09-01 실측). 둘 다 서식은 정상이라 흔적이 남지 않는다.
             'mc_subtotal_amount' => $this->formatStoredMultiCurrency(
-                $this->multiplyMultiCurrency($orderOption?->mc_unit_price, $quantity)
+                $this->multiplyMultiCurrency($mcUnitPrice, $quantity)
             ),
             'product_name' => $this->localize($orderOption?->product_name, $locale),
             'product_option_name' => $this->localize($orderOption?->product_option_name, $locale),
@@ -151,8 +172,10 @@ class ClaimItemResource extends BaseApiResource
         // 별칭 존재 판정은 `array_key_exists` 단독이어야 한다 — 값이 NULL 인 행에서 `!== null` 을
         // 앞에 두면 키가 통째로 사라져 "그 컬럼을 싣지 않는 유형" 과 구분되지 않는다(아래 블록이 표준형).
         if (array_key_exists('refund_amount', $this->resource->getAttributes())) {
-            $row['refund_amount'] = $this->roundToOrderCurrency((float) $this->refund_amount, $currency);
-            $row['refund_amount_formatted'] = $this->formatOrderCurrency((float) $this->refund_amount, $currency);
+            // 화면의 「환불 예정」 은 실제 환불 몫이다(Q8) — 저장값은 그 줄의 결제 몫이라 쿠폰 회수가 빠지지 않는다.
+            $lineRefund = $this->allocatedRefundAmount ?? (float) $this->refund_amount;
+            $row['refund_amount'] = $this->roundToOrderCurrency($lineRefund, $currency);
+            $row['refund_amount_formatted'] = $this->formatOrderCurrency($lineRefund, $currency);
         }
 
         if (array_key_exists('new_product_option_id', $this->resource->getAttributes())) {
@@ -201,6 +224,43 @@ class ClaimItemResource extends BaseApiResource
         }
 
         return $row;
+    }
+
+    /**
+     * 신청 상품 1개 금액의 통화별 값을 구합니다.
+     *
+     * 취소·반품·환불 행의 단가는 추가옵션을 포함하고, 교환 행과 이 규칙 전에 접수한 행은 포함하지 않는다. 차액을 돌려준
+     * 교환품은 주문 상품에 저장된 단가와도 다르다. 기준 통화와 보조 통화가 같은 금액을 말하도록, 저장된 단가가 추가옵션을
+     * 포함하면 동결된 추가옵션 금액을 더하고, 그 밖에 주문 단가와 다르면 같은 비율로 맞춘다.
+     *
+     * @param  OrderOption|null  $orderOption  주문상품
+     * @param  float  $unitPrice  신청 행에 저장된 단가
+     * @return array<string, mixed>|null 통화별 1개 금액
+     */
+    private function multiCurrencyUnitPrice(?OrderOption $orderOption, float $unitPrice): ?array
+    {
+        $prices = $orderOption?->mc_unit_price;
+        $orderUnitPrice = (float) ($orderOption?->unit_price ?? 0);
+        if (! is_array($prices) || abs($unitPrice - $orderUnitPrice) < 0.005) {
+            return $prices;
+        }
+
+        $additional = (float) ($orderOption->additional_options_total ?? 0);
+        $includesAdditional = abs($unitPrice - $orderUnitPrice - $additional) < 0.005;
+        if (! $includesAdditional && $orderUnitPrice <= 0) {
+            return $prices;
+        }
+
+        $extra = $orderOption->mc_additional_options_total ?? [];
+        foreach ($prices as $code => $amount) {
+            if (is_numeric($amount)) {
+                $prices[$code] = round($includesAdditional
+                    ? (float) $amount + (float) ($extra[$code] ?? 0)
+                    : (float) $amount * $unitPrice / $orderUnitPrice, 2);
+            }
+        }
+
+        return $prices;
     }
 
     /**

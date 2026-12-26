@@ -5,6 +5,8 @@ namespace Plugins\Sirsoft\Totp\Http\Controllers;
 use App\Exceptions\Auth\PasswordReconfirmThrottledException;
 use App\Helpers\ResponseHelper;
 use App\Http\Controllers\Api\Base\AuthBaseController;
+use App\Models\User;
+use App\Services\AuthService;
 use App\Services\PasswordReconfirmationService;
 use App\Services\PluginSettingsService;
 use Illuminate\Http\JsonResponse;
@@ -66,7 +68,24 @@ class TotpEnrollmentController extends AuthBaseController
             'pending' => $credential !== null && ! $credential->isConfirmed(),
             'confirmed_at' => $credential?->confirmed_at?->toIso8601String(),
             'backup_codes_remaining' => count($credential?->backup_codes ?? []),
+            // 사이트 보안 설정이 이 회원의 로그인에 2단계 인증을 거는가(Q14) — 꺼져 있으면 등록해도 비밀번호만으로
+            // 로그인되므로 카드가 「로그인할 때 코드를 확인합니다」 대신 「사이트에서 켜야 적용됩니다」 를 말한다.
+            // 판정은 로그인과 같은 코어 함수다. 그 함수가 없는 코어에서는 null(판정 불가 — 카드는 종전 문구).
+            'applies_at_login' => $this->appliesAtLogin($user),
         ]);
+    }
+
+    /**
+     * 사이트 보안 설정이 이 회원의 로그인에 2단계 인증을 거는지 코어 판정으로 답합니다.
+     *
+     * @param  User  $user  등록 상태를 묻는 회원
+     * @return bool|null 거는지 여부 (코어에 판정 함수가 없으면 null)
+     */
+    private function appliesAtLogin(User $user): ?bool
+    {
+        $auth = app(AuthService::class);
+
+        return method_exists($auth, 'twoFactorAppliesTo') ? $auth->twoFactorAppliesTo($user) : null;
     }
 
     /**

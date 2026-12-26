@@ -6,10 +6,13 @@ namespace Plugins\Sirsoft\PayNhnkcp\Services;
 
 use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpRequestNotSentException;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpApiException;
 use Plugins\Sirsoft\PayNhnkcp\Exceptions\NhnKcpRejectedException;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpApiMode;
+use Plugins\Sirsoft\PayNhnkcp\Support\KcpPayType;
 
 class NhnKcpApiService
 {
@@ -28,10 +31,6 @@ class NhnKcpApiService
     private const JS_URL_TEST = 'https://testpay.kcp.co.kr/plugin/payplus_web.jsp';
 
     private const JS_URL_LIVE = 'https://pay.kcp.co.kr/plugin/payplus_web.jsp';
-
-    private const API_URL_TEST = 'https://stgapi.kcp.co.kr';
-
-    private const API_URL_LIVE = 'https://api.kcp.co.kr';
 
     private const LIVE_SITE_CD_PREFIX = 'SR';
 
@@ -64,21 +63,45 @@ class NhnKcpApiService
 
     private string $escrowSiteCd;
 
+    /** 기존 방식 테스트 모드의 PAYCO 전용 site_cd(S6729) — 그 밖의 모드는 빈 문자열(일반 site_cd 와 같다) */
+    private string $easyPaySiteCd = '';
+
     private string $siteKey;
 
     private string $binDir;
+
+    /** KCP 서버 통신 방식 (KcpApiMode) — 선택한 방식 하나만 쓴다 */
+    private string $apiMode;
 
     /**
      * 플러그인 설정을 읽어 현재 모드의 KCP 인증 정보와 CLI 바이너리 경로를 준비한다.
      *
      * @param  PluginSettingsService  $pluginSettingsService  플러그인 설정 서비스
+     * @param  RestKcpTransport|null  $restTransport  REST 통신 (null 이면 REST 모드에서 처음 쓸 때 컨테이너에서 받는다)
      */
     public function __construct(
         private readonly PluginSettingsService $pluginSettingsService,
+        private ?RestKcpTransport $restTransport = null,
     ) {
         $settings = $this->pluginSettingsService->get(self::PLUGIN_IDENTIFIER) ?? [];
         $this->applyCredentials($settings, (bool) ($settings['is_test_mode'] ?? true));
+        $this->apiMode = KcpApiMode::fromSettings($settings);
+        // PAYCO 결제창은 기존 방식 테스트 모드에서 전용 site_cd(S6729)로 열린다(KcpSoapService·결제창 설정과 같은 규칙).
+        // REST 는 S6729 를 받지 않아 일반 site_cd 를 쓰고, 라이브는 일반 site_cd 와 같다.
+        $this->easyPaySiteCd = $this->isTest && $this->apiMode === KcpApiMode::LEGACY
+            ? trim((string) ($settings['easy_pay_test_site_cd'] ?? 'S6729'))
+            : '';
         $this->binDir = dirname(__DIR__, 2).'/bin';
+    }
+
+    /**
+     * 현재 KCP 서버 통신 방식을 반환한다.
+     *
+     * @return string KcpApiMode::LEGACY 또는 KcpApiMode::REST
+     */
+    public function getApiMode(): string
+    {
+        return $this->apiMode;
     }
 
     /**
@@ -88,6 +111,34 @@ class NhnKcpApiService
      */
     public function getSiteCd(): string
     {
+        return $this->siteCd;
+    }
+
+    /**
+     * 결제창이 인증한 site_cd 로 승인에 쓸 site_cd 를 고른다.
+     *
+     * 에스크로 결제창은 에스크로 site_cd(테스트 T0007)로 열린다. 그 인증값을 일반 site_cd 로 승인하면 KCP 가
+     * 「[8014] 에스크로 거래 불가 가맹점」으로 거절한다. 기존 방식 테스트 모드의 PAYCO 결제창도 전용 site_cd(S6729)로
+     * 열리므로 승인도 그 값이어야 한다. 결제창 site_cd 는 브라우저가 보낸 값이므로 설정이 정한 에스크로·PAYCO
+     * site_cd 와 같을 때만 따르고, 그 밖에는 일반 site_cd 를 쓴다 — 요청 값으로 다른 상점 코드를 고를 수 없다.
+     *
+     * @param  string  $windowSiteCd  결제창 콜백의 site_cd (없으면 빈 문자열)
+     * @return string 승인에 쓸 site_cd
+     */
+    public function resolveApprovalSiteCd(string $windowSiteCd): string
+    {
+        $windowSiteCd = trim($windowSiteCd);
+
+        if ($windowSiteCd === '') {
+            return $this->siteCd;
+        }
+
+        foreach ([$this->escrowSiteCd, $this->easyPaySiteCd] as $allowedSiteCd) {
+            if ($allowedSiteCd !== '' && hash_equals($allowedSiteCd, $windowSiteCd)) {
+                return $allowedSiteCd;
+            }
+        }
+
         return $this->siteCd;
     }
 
@@ -127,56 +178,10 @@ class NhnKcpApiService
     }
 
     /**
-     * KCP 거래 조회 (HTTP API 방식)
+     * KCP 결제 승인
      *
-     * 결제 승인/취소 hot path 는 KCP CLI 를 사용하지만, 거래 상태 조회처럼
-     * 부수효과가 없는 요청은 HTTP API 로 제공한다.
-     *
-     * @param  string  $tno  KCP 거래번호
-     * @param  string  $ordrIdxx  주문번호
-     * @return array KCP 거래 조회 응답
-     */
-    public function getTransaction(string $tno, string $ordrIdxx): array
-    {
-        $this->assertSafeCliValue($tno, 'tno');
-        $this->assertSafeCliValue($ordrIdxx, 'ordr_idxx');
-
-        // audit:allow datetime-display-user-timezone reason: PG 통신값 — 시간대 사양 확인 후속(D7)
-        $timestamp = now()->format('YmdHis');
-        $signature = hash_hmac(
-            'sha256',
-            implode('|', [$this->siteCd, $tno, $ordrIdxx, $timestamp]),
-            $this->siteKey
-        );
-
-        $url = $this->apiBaseUrl().'/v1/payment/trade/'.rawurlencode($tno);
-
-        $response = Http::withBasicAuth($this->siteCd, $this->siteKey)
-            ->withHeaders([
-                'X-Kcp-Site-Code' => $this->siteCd,
-                'X-Kcp-Timestamp' => $timestamp,
-                'X-Kcp-Signature' => $signature,
-            ])
-            ->asJson()
-            ->post($url, [
-                'tno' => $tno,
-                'ordr_idxx' => $ordrIdxx,
-            ]);
-
-        if ($response->failed()) {
-            throw new NhnKcpApiException('KCP transaction query HTTP '.$response->status());
-        }
-
-        $json = $response->json();
-
-        return is_array($json) ? $json : [];
-    }
-
-    /**
-     * KCP 결제 승인 (CLI 방식)
-     *
-     * Standard Pay 결제창 완료 후 받은 enc_data / enc_info 로 KCP CLI 를 통해
-     * 서버 승인 요청. 응답 res_cd = '0000' 이면 성공.
+     * Standard Pay 결제창 완료 후 받은 enc_data / enc_info 로 서버 승인을 요청한다. 통신 방식은
+     * 설정(`api_mode`)을 따른다 — 기존 방식은 KCP CLI, REST 는 승인 API. 응답 res_cd = '0000' 이면 성공.
      *
      * 승인 요청에는 서버가 산정한 청구액을 주문 데이터 `ordr_mony` 로 싣는다. KCP 는 결제창에서
      * 인증된 금액과 이 값이 다르면 승인을 거절한다(KCP 공식 연동 예제의 결제금액 유효성 검증).
@@ -187,15 +192,42 @@ class NhnKcpApiService
      * @param  string  $ordrIdxx  주문번호
      * @param  string  $custIp  고객 IP
      * @param  int  $ordrMony  서버가 산정한 청구액 (KRW 원 단위, 1 이상)
+     * @param  string  $tranCd  결제창이 돌려준 요청 코드 (REST 필수, 기존 방식은 쓰지 않음)
+     * @param  string  $paymentMethodId  주문·클레임에 저장된 결제수단 식별자 (REST 의 pay_type 근거, 기존 방식은 쓰지 않음)
+     * @param  string  $windowSiteCd  결제창 콜백의 site_cd — 에스크로 결제창이면 에스크로 site_cd 로 승인한다 ({@see resolveApprovalSiteCd()})
      * @return array 파싱된 KCP 응답 (res_cd, res_msg, tno, amount, app_no, card_no, quota 등)
      *
-     * @throws NhnKcpApiException 청구액이 1 미만이거나 CLI 인수가 안전하지 않을 때 (CLI 미호출)
+     * @throws NhnKcpApiException 청구액이 1 미만이거나 요청 값이 안전하지 않을 때 (KCP 미호출)
+     * @throws KcpResultUnknownException REST 요청 뒤 결과를 알 수 없을 때
      */
-    public function approvePayment(string $encData, string $encInfo, string $ordrIdxx, string $custIp, int $ordrMony): array
-    {
-        // 청구액을 모르는 승인은 KCP 서버 측 금액 대조가 빠진 승인이므로 CLI 를 부르기 전에 거절한다.
+    public function approvePayment(
+        string $encData,
+        string $encInfo,
+        string $ordrIdxx,
+        string $custIp,
+        int $ordrMony,
+        string $tranCd = '',
+        string $paymentMethodId = '',
+        string $windowSiteCd = '',
+    ): array {
+        // 청구액을 모르는 승인은 KCP 서버 측 금액 대조가 빠진 승인이므로 KCP 를 부르기 전에 거절한다.
         if ($ordrMony <= 0) {
             throw new NhnKcpApiException('KCP approval requires a positive order amount (ordr_mony).');
+        }
+
+        $approvalSiteCd = $this->resolveApprovalSiteCd($windowSiteCd);
+
+        if ($this->apiMode === KcpApiMode::REST) {
+            return $this->rest()->approve(
+                isTestMode: $this->isTest,
+                siteCd: $approvalSiteCd,
+                ordrNo: $ordrIdxx,
+                ordrMony: $ordrMony,
+                payType: KcpPayType::fromPaymentMethodId($paymentMethodId),
+                tranCd: $tranCd,
+                encData: $encData,
+                encInfo: $encInfo,
+            );
         }
 
         return $this->executeCli(
@@ -204,12 +236,13 @@ class NhnKcpApiService
             encData: $encData,
             encInfo: $encInfo,
             custIp: $custIp,
+            siteCdOverride: $approvalSiteCd,
             ordrData: $this->buildKcpFieldData(['ordr_mony' => (string) $ordrMony]),
         );
     }
 
     /**
-     * KCP 결제 취소 (CLI 방식)
+     * KCP 결제 취소 — 기존 방식은 CLI(RN07·STSC), REST 는 서명한 취소 API(STPC·STSC)
      *
      * @param  string  $tno  KCP 원거래 거래번호
      * @param  string  $ordrIdxx  주문번호
@@ -264,22 +297,32 @@ class NhnKcpApiService
             }
         }
 
-        $modxData = $this->buildKcpFieldData($fields);
+        $isRest = $this->apiMode === KcpApiMode::REST;
+
+        if ($isRest) {
+            $fields = $this->toRestCancelFields($fields, $isPartial);
+        } else {
+            $modxData = $this->buildKcpFieldData($fields);
+        }
 
         // 훅: 결제 취소 전 (본인인증 등 확장 지점)
         HookManager::doAction('sirsoft-pay_nhnkcp.payment.before_cancel', $tno, $ordrIdxx, $cancelAmt, $cancelMsg);
 
-        $result = $this->executeCli(
-            txCd: self::TX_CANCEL,
-            ordrIdxx: $ordrIdxx,
-            encData: '',
-            encInfo: '',
-            custIp: '127.0.0.1',
-            modxData: $modxData,
-        );
+        $result = $isRest
+            ? $this->rest()->modify($this->isTest, $this->siteCd, $fields)
+            : $this->executeCli(
+                txCd: self::TX_CANCEL,
+                ordrIdxx: $ordrIdxx,
+                encData: '',
+                encInfo: '',
+                custIp: '127.0.0.1',
+                modxData: $modxData,
+            );
 
         if (($result['res_cd'] ?? '') !== '0000') {
-            Log::error('KCP CLI cancel failed', [
+            // 두 통신 방식이 같이 쓰는 분기 — 로그만 보고도 어느 방식의 실패인지 가린다
+            Log::error('KCP cancel failed', [
+                'api_mode' => $this->apiMode,
                 'res_cd' => $result['res_cd'] ?? '',
                 'res_msg' => $result['res_msg'] ?? '',
                 'tno' => $tno,
@@ -294,7 +337,7 @@ class NhnKcpApiService
     }
 
     /**
-     * KCP 에스크로 배송 등록 (CLI 방식, mod_type=STE1)
+     * KCP 에스크로 배송 등록 (mod_type=STE1) — 기존 방식은 CLI, REST 는 서명한 상태변경 API
      *
      * 에스크로 결제 후 상품을 발송할 때 KCP에 운송장번호를 등록합니다.
      * 에스크로 테스트 결제는 별도 설정값이 있으면 그 site_cd를, 없으면 일반 테스트 site_cd를 사용합니다.
@@ -314,25 +357,28 @@ class NhnKcpApiService
         string $deliNumb,
         string $deliCorp,
     ): array {
-        $modxData = $this->buildKcpFieldData([
+        $fields = [
             'tno' => $tno,
             'mod_type' => 'STE1',
             'deli_numb' => $deliNumb,
             'deli_corp' => $deliCorp,
-        ]);
+        ];
 
-        $result = $this->executeCli(
-            txCd: self::TX_CANCEL,
-            ordrIdxx: $ordrIdxx,
-            encData: '',
-            encInfo: '',
-            custIp: '127.0.0.1',
-            modxData: $modxData,
-            siteCdOverride: $this->escrowSiteCd,
-        );
+        $result = $this->apiMode === KcpApiMode::REST
+            ? $this->rest()->modify($this->isTest, $this->escrowSiteCd, $fields)
+            : $this->executeCli(
+                txCd: self::TX_CANCEL,
+                ordrIdxx: $ordrIdxx,
+                encData: '',
+                encInfo: '',
+                custIp: '127.0.0.1',
+                modxData: $this->buildKcpFieldData($fields),
+                siteCdOverride: $this->escrowSiteCd,
+            );
 
         if (($result['res_cd'] ?? '') !== '0000') {
-            Log::error('KCP CLI escrow delivery register failed', [
+            Log::error('KCP escrow delivery register failed', [
+                'api_mode' => $this->apiMode,
                 'res_cd' => $result['res_cd'] ?? '',
                 'res_msg' => $result['res_msg'] ?? '',
                 'tno' => $tno,
@@ -341,6 +387,110 @@ class NhnKcpApiService
         }
 
         return $result;
+    }
+
+    /**
+     * KCP 에스크로 거래를 취소한다 — 배송 시작 전은 즉시취소(STE2), 배송 시작 뒤는 정산보류(STE3) 뒤 취소(STE4).
+     *
+     * KCP 「에스크로 상태변경」: 에스크로 거래는 일반 취소(STSC)가 아니라 상태변경으로 취소한다. 배송 중인 거래는 정산보류와
+     * 함께 취소한다. 다시 시도할 때 이미 정산보류된 거래는 STE3 를 거절할 수 있어, STE3 거절은 기록만 하고 STE4 결과로 판정한다.
+     * 에스크로는 부분취소 금액 필드가 없어 전액 취소만 한다(부분취소는 `supportsPartialCancel` 이 막는다).
+     *
+     * @param  string  $tno  KCP 에스크로 거래번호
+     * @param  string  $ordrIdxx  주문번호(또는 결제번호)
+     * @param  string  $cancelMsg  취소 사유
+     * @param  bool  $deliveryStarted  배송 시작(STE1)을 등록했는지
+     * @return array 파싱된 KCP 응답 (마지막 상태변경)
+     *
+     * @throws NhnKcpRejectedException KCP 가 거절 결과(res_cd != 0000)를 돌려줬을 때 — 메시지는 res_msg
+     * @throws NhnKcpApiException CLI 를 실행하지 못했을 때
+     */
+    public function cancelEscrow(string $tno, string $ordrIdxx, string $cancelMsg, bool $deliveryStarted): array
+    {
+        HookManager::doAction('sirsoft-pay_nhnkcp.payment.before_cancel', $tno, $ordrIdxx, 0, $cancelMsg);
+
+        if ($deliveryStarted) {
+            $hold = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => 'STE3']);
+            if (($hold['res_cd'] ?? '') !== '0000') {
+                Log::warning('KCP escrow settlement hold rejected — trying cancel', [
+                    'api_mode' => $this->apiMode,
+                    'res_cd' => $hold['res_cd'] ?? '',
+                    'res_msg' => $hold['res_msg'] ?? '',
+                    'tno' => $tno,
+                ]);
+            }
+        }
+
+        $modType = $deliveryStarted ? 'STE4' : 'STE2';
+        $result = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => $modType, 'mod_desc' => $cancelMsg]);
+
+        if (($result['res_cd'] ?? '') !== '0000') {
+            Log::error('KCP escrow cancel failed', [
+                'api_mode' => $this->apiMode,
+                'mod_type' => $modType,
+                'res_cd' => $result['res_cd'] ?? '',
+                'res_msg' => $result['res_msg'] ?? '',
+                'tno' => $tno,
+            ]);
+            throw new NhnKcpRejectedException(($result['res_msg'] ?? '') !== '' ? $result['res_msg'] : __('sirsoft-pay_nhnkcp::messages.errors.cancel_rejected'));
+        }
+
+        HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_cancel', $tno, $result);
+
+        return $result;
+    }
+
+    /**
+     * 입금 전 에스크로 가상계좌를 닫는다 — 에스크로 발급계좌해지(STE5).
+     *
+     * KCP 「에스크로 상태변경」: 발급된 가상계좌를 사용 중지할 때 STE5 를 쓴다(입금이 끝난 계좌는 바꿀 수 없다). 에스크로 거래에
+     * 일반 전체취소(STSC)를 보내면 KCP 가 「에스크로 취소 불가(유효하지 않은 취소 요청)」로 거절한다(2026-12-19 실측).
+     * 거래의 상점 코드(복원한 승인 상점)로 보낸다.
+     *
+     * @param  string  $tno  KCP 에스크로 거래번호
+     * @param  string  $ordrIdxx  주문번호
+     * @param  string  $reason  해지 사유
+     * @return array 파싱된 KCP 응답
+     *
+     * @throws NhnKcpRejectedException KCP 가 거절 결과(res_cd != 0000)를 돌려줬을 때 — 메시지는 res_msg
+     * @throws NhnKcpApiException CLI 를 실행하지 못했을 때
+     */
+    public function closeEscrowAccount(string $tno, string $ordrIdxx, string $reason): array
+    {
+        $result = $this->modifyEscrow($ordrIdxx, ['tno' => $tno, 'mod_type' => 'STE5', 'mod_desc' => $reason]);
+
+        if (($result['res_cd'] ?? '') !== '0000') {
+            Log::error('KCP escrow account close failed', [
+                'api_mode' => $this->apiMode,
+                'res_cd' => $result['res_cd'] ?? '',
+                'res_msg' => $result['res_msg'] ?? '',
+                'tno' => $tno,
+            ]);
+            throw new NhnKcpRejectedException(($result['res_msg'] ?? '') !== '' ? $result['res_msg'] : __('sirsoft-pay_nhnkcp::messages.errors.cancel_rejected'));
+        }
+
+        return $result;
+    }
+
+    /**
+     * 에스크로 상태변경 한 건을 지금 연동 방식으로 보낸다. 거래의 상점 코드(복원한 승인 상점)로 보낸다.
+     *
+     * @param  string  $ordrIdxx  주문번호
+     * @param  array<string, string>  $fields  상태변경 필드 (tno·mod_type 필수)
+     * @return array 파싱된 KCP 응답
+     */
+    private function modifyEscrow(string $ordrIdxx, array $fields): array
+    {
+        return $this->apiMode === KcpApiMode::REST
+            ? $this->rest()->modify($this->isTest, $this->siteCd, $fields)
+            : $this->executeCli(
+                txCd: self::TX_CANCEL,
+                ordrIdxx: $ordrIdxx,
+                encData: '',
+                encInfo: '',
+                custIp: '127.0.0.1',
+                modxData: $this->buildKcpFieldData($fields),
+            );
     }
 
     /**
@@ -701,13 +851,43 @@ class NhnKcpApiService
     }
 
     /**
-     * 현재 모드(테스트·운영)에 맞는 KCP REST API 기본 주소를 돌려준다.
+     * 기존 방식 취소 필드를 REST 취소 전문으로 바꾼다.
      *
-     * @return string API 기본 주소
+     * 부분취소 코드는 RN07 → STPC 로 바뀌고 `rem_mny`·`mod_mny` 가 필수다. 입금된 가상계좌 환불은
+     * REST 에서 별도 유형(STHD·STPD)이고 이 플러그인은 그 환불을 결제사로 보내지 않으므로(계좌 환불로 처리),
+     * 환불계좌 필드가 섞여 오면 보내지 않고 거절한다.
+     *
+     * @param  array<string, string>  $fields  기존 방식 취소 필드
+     * @param  bool  $isPartial  부분취소 여부
+     * @return array<string, string> REST 취소 필드
+     *
+     * @throws NhnKcpApiException 환불계좌가 섞였거나 부분취소 금액이 없을 때 (KCP 미호출)
      */
-    private function apiBaseUrl(): string
+    private function toRestCancelFields(array $fields, bool $isPartial): array
     {
-        return $this->isTest ? self::API_URL_TEST : self::API_URL_LIVE;
+        if (isset($fields['bank_code']) || isset($fields['account']) || isset($fields['depositor'])) {
+            throw new NhnKcpApiException(__('sirsoft-pay_nhnkcp::messages.refund.vbank_requires_bank_transfer'));
+        }
+
+        if ($isPartial) {
+            if (! isset($fields['rem_mny'], $fields['mod_mny'])) {
+                throw new KcpRequestNotSentException(__('sirsoft-pay_nhnkcp::messages.errors.rest.partial_amount_invalid'));
+            }
+
+            $fields['mod_type'] = 'STPC';
+        }
+
+        return $fields;
+    }
+
+    /**
+     * REST 통신 객체 — REST 모드에서 처음 쓸 때 컨테이너에서 받는다.
+     *
+     * @return RestKcpTransport REST 통신
+     */
+    private function rest(): RestKcpTransport
+    {
+        return $this->restTransport ??= app(RestKcpTransport::class);
     }
 
     /**

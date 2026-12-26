@@ -12,12 +12,22 @@
             "response_pg_data": "Payment data (response)"
         },
         "data_source": {
+            "memberGrades": "Member Grades",
+            "orderStatement": "Transaction Statement",
+            "timeSales": "Time Sales",
+            "timeSale": "Time Sale",
+            "timeSaleAbilities": "Time Sale Abilities",
+            "discountConditionCategories": "Discount Condition Categories",
+            "discountConditionBrands": "Discount Condition Brands",
+            "discountConditionLabels": "Discount Condition Labels",
+            "discountConditionSettings": "Discount Condition Payment Methods and Countries",
             "active_carriers": "Active Carriers",
             "activity_logs": "Activity Logs",
             "availableChannels": "Available Channels",
             "brands": "Brands",
             "carriers": "Carriers",
             "checkoutFieldDefs": "Checkout field definitions",
+            "categoryFieldDefs": "Category extra field definitions",
             "categories": "Categories",
             "commonInfos": "Common Infos",
             "common_infos": "Common Infos",
@@ -66,12 +76,34 @@
             "claim_settings": "Shipping policy claim settings",
             "claims": "Claims",
             "orderClaims": "Order Claim History",
+            "orderPersonalPayments": "Linked Personal Payments",
             "claimRequestContext": "Claim request context",
             "exports": "Export list",
             "ecommerceExportCatalog": "Export options (catalog)",
             "exportDownloads": "Export download history",
             "ecommerceExportEstimateSource": "Export estimate",
-            "identityCheckpoints": "Identity checkpoints"
+            "identityCheckpoints": "Identity checkpoints",
+            "exhibitions": "Exhibitions",
+            "exhibition": "Exhibition",
+            "exhibition_abilities": "Exhibition abilities",
+            "exhibitionCategories": "Exhibition categories",
+            "product_labels_admin": "Product label management list",
+            "productPickerProducts": "Product finder results",
+            "productPickerCategories": "Product finder categories",
+            "productPickerBrands": "Product finder brands",
+            "label_products": "Label products"
+        },
+        "palette": {
+            "group": "Shop",
+            "label_products": {
+                "label": "Label products"
+            }
+        },
+        "props": {
+            "label_products": {
+                "label": "Label",
+                "products": "Products"
+            }
         }
     },
     "common": {
@@ -110,12 +142,6 @@
         },
         "product_review": {
             "$partial": "partial/en/admin/product_review.json"
-        },
-        "payment_failure_history": {
-            "$partial": "partial/en/admin/payment_failure_history.json"
-        },
-        "excel_download": {
-            "$partial": "partial/en/admin/excel_download.json"
         },
         "export": {
             "$partial": "partial/en/admin/export.json"
@@ -162,12 +188,6 @@
         "product_notice_template": {
             "$partial": "partial/en/admin/product_notice_template.json"
         },
-        "deposit": {
-            "$partial": "partial/en/admin/deposit.json"
-        },
-        "sample": {
-            "$partial": "partial/en/admin/sample.json"
-        },
         "common_info": {
             "$partial": "partial/en/admin/common_info.json"
         },
@@ -204,7 +224,8 @@
             },
             "actions": {
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -267,7 +288,8 @@
             },
             "actions": {
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -406,7 +428,8 @@
             "actions": {
                 "reply": "Reply",
                 "delete": "Delete",
-                "view_member": "Member details"
+                "view_member": "Member details",
+                "search_member": "Search by this member"
             },
             "bulk": {
                 "selected_count": "{{count}} selected",
@@ -462,6 +485,27 @@
         },
         "claim": {
             "$partial": "partial/en/admin/claim.json"
+        },
+        "exhibition": {
+            "$partial": "partial/en/admin/exhibition.json"
+        },
+        "product_picker": {
+            "$partial": "partial/en/admin/product_picker.json"
+        },
+        "product_label": {
+            "$partial": "partial/en/admin/product_label.json"
+        },
+        "member_grade": {
+            "$partial": "partial/en/admin/member_grade.json"
+        },
+        "time_sale": {
+            "$partial": "partial/en/admin/time_sale.json"
+        },
+        "order_statement": {
+            "$partial": "partial/en/admin/order_statement.json"
+        },
+        "discount_conditions": {
+            "$partial": "partial/en/admin/discount_conditions.json"
         }
     },
     "user": {
@@ -518,5 +562,12 @@
             "purpose_help": "Income deduction is used for year-end tax settlement; proof of expenditure is used for business input VAT deduction.",
             "immutable_help": "The purpose cannot be changed after the receipt is issued."
         }
+    },
+    "label_products": {
+        "more": "More",
+        "empty": "There are no products to show",
+        "prev": "Previous products",
+        "next": "Next products",
+        "placeholder": "Set the label URL name in the data source"
     }
 }

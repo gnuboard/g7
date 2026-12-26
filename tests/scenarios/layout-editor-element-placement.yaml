@@ -45,6 +45,9 @@ effects:
   - palette_default_node_button_omits_variant_size_uses_className_only
   - palette_default_node_composite_keeps_sample_props_without_design_className
   - palette_card_shows_missing_default_node_badge
+  - palette_fallback_categories_when_spec_has_no_groups   # 스펙에 그룹이 없으면 전체·basic·composite 분류와 건수
+  - palette_shows_spec_missing_notice                     # 편집기 명세가 없으면 안내
+  - palette_search_matches_name_description_and_label     # 이름·설명·다국어 표시 이름으로 찾기
   - context_plus_button_block_shows_top_bottom_only
   - context_plus_button_flex_row_single_shows_left_right_only_with_top_bottom_disabled
   - context_plus_button_flex_wrap_shows_four_directions

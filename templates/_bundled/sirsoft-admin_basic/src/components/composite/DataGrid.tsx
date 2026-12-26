@@ -1497,7 +1497,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
           {expandable && isRowExpandable(row) && (
             <Button
               onClick={() => handleExpandToggle(rowId)}
-              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors mr-2"
+              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors mr-2 -mt-[3px]"
               aria-label={expanded ? t('common.collapse') : t('common.expand')}
             >
               <Icon
@@ -1782,7 +1782,8 @@ export const DataGrid: React.FC<DataGridProps> = ({
               {/* 정렬 머리(WAI-ARIA 정렬 표 패턴, 7.1.1) — 정렬 가능한 칸은 안에 단추를 두어 Tab 으로 닿고 Enter·Space 로 정렬하며,
                   칸의 aria-sort 가 지금 정렬(오름·내림·없음)을 알린다. 정렬 콜백은 종전처럼 칸의 클릭에 있고 단추는 자기 동작 없이 클릭을
                   칸으로 올려 보낸다 — 칸 여백을 눌러도 정렬되는 마우스 동작을 지키고, 단추를 눌러도 정렬이 한 번만 일어난다.
-                  단추는 inline 이라 글자 흐름·화살표 자리가 종전과 같다. */}
+                  단추는 inline 이라 글자 흐름·화살표 자리가 종전과 같다.
+                  break-keep — 좁은 칸에서 한글 머리가 한 글자씩 꺾이지 않게 낱말 사이에서만 줄을 바꾼다. */}
               {displayColumns.map((column) => {
                 const sortableColumn = headerSortEnabled && column.sortable !== false;
                 const arrow = sortField === column.field && (
@@ -1794,7 +1795,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                 return (
                   <Th
                     key={column.field}
-                    className={`px-6 py-3 text-left text-xs font-medium text-gray-600 dark:text-gray-300 uppercase tracking-wider ${
+                    className={`px-6 py-3 break-keep text-left text-xs font-medium text-gray-600 dark:text-gray-300 uppercase tracking-wider ${
                       sortableColumn
                         ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600'
                         : ''
@@ -1820,7 +1821,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
 
               {/* 액션 컬럼 */}
               {rowActions && rowActions.length > 0 && (
-                <Th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-24">
+                <Th className="px-6 py-3 break-keep text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider w-24">
                   {resolvedActionsColumnHeader}
                 </Th>
               )}
@@ -1846,7 +1847,7 @@ export const DataGrid: React.FC<DataGridProps> = ({
                       {/* 확장 버튼 */}
                       {expandable && (
                         <Td
-                          className="px-2 py-4 text-center"
+                          className="px-2 py-3 text-center align-top"
                           onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         >
                           {isRowExpandable(row) ? (

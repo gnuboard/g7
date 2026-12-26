@@ -69,6 +69,16 @@ class UpdateFieldDefinitionRequest extends FieldDefinitionRequest
         $validator->after(function (Validator $validator) {
             $definition = $this->targetDefinition();
 
+            // 일부만 보낸 수정도 저장된 값과 합친 결과로 본다(서비스가 저장할 모습과 같게).
+            if ($definition?->isCustom() && ($this->has('constraints') || $this->has('options'))) {
+                $this->addConstraintConflicts(
+                    $validator,
+                    $this->fieldType($definition->type),
+                    array_merge($definition->constraints ?? [], (array) $this->input('constraints', [])),
+                    (array) $this->input('options', $definition->options ?? []),
+                );
+            }
+
             if (! MobilePolicyService::isMobileDefinition($definition)
                 || ! $this->has('constraints.unique')
                 || ! $this->boolean('constraints.unique')

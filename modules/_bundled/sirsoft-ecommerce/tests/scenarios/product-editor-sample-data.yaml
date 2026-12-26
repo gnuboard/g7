@@ -1,0 +1,16 @@
+feature: 레이아웃 편집기의 상품 도메인 샘플 데이터
+
+description: |
+  편집기 캔버스는 실제 응답 대신 `editor-spec.json` 의 샘플을 그린다. 샘플이 실제 응답과 모양이 다르면 캔버스가 무너진다.
+  상태(품절·출시예정·전화 문의 등)를 고르면 샘플이 통째로 바뀌므로 상태별 샘플도 기본 샘플과 같은 모양을 지킨다.
+
+axes:
+  sample: [admin_source, state_override]
+
+effects:
+  - admin_samples_match_resource_shape
+  - state_override_keeps_base_shape
+  - phone_inquiry_sample_shows_phone_instead_of_price
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/productDomainSampleData.test.ts

@@ -32,7 +32,7 @@
       </div>
       <div data-ref="info_panel" class="verification-kginicis-alert-info">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="circle-info" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="circle-info" class="verificationkginicis:text-base verificationkginicis:text-blue-600 verificationkginicis:dark:text-blue-400 verificationkginicis:flex-shrink-0"/>
           <div class="verificationkginicis:space-y-1 verificationkginicis:text-xs verification-kginicis-tone-info">
             <p>$t:sirsoft-verification_kginicis.settings.info.activation</p>
             <p>$t:sirsoft-verification_kginicis.settings.info.logs</p>
@@ -41,7 +41,7 @@
       </div>
       <div data-ref="validation_error" data-if="{{_local.errors}}" class="verificationkginicis:mt-6 verification-kginicis-alert-danger">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:text-red-600 verificationkginicis:dark:text-red-400 verificationkginicis:flex-shrink-0"/>
           <div>
             <h3 class="verification-kginicis-text-error-strong">$t:admin.plugins.settings.validation_error</h3>
             <ul data-if="{{typeof _local.errors === 'object' &amp;&amp; Object.keys(_local.errors).length > 0}}" data-each="message in Object.entries(_local.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="verificationkginicis:mt-2 verificationkginicis:list-disc verificationkginicis:list-inside verificationkginicis:space-y-1">
@@ -50,7 +50,8 @@
           </div>
         </div>
       </div>
-      <div data-ref="test_mode_card" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+      <div data-ref="test_mode_card" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div class="verificationkginicis:p-6">
           <div class="verification-kginicis-flex-between">
             <div>
@@ -63,14 +64,14 @@
       </div>
       <div data-ref="live_mode_warning" data-if="{{_local.form &amp;&amp; !_local.form.is_test_mode}}" class="verificationkginicis:mt-6 verificationkginicis:bg-amber-50 verificationkginicis:dark:bg-amber-900/20 verificationkginicis:border verificationkginicis:border-amber-200 verificationkginicis:dark:border-amber-700 verificationkginicis:rounded-lg verificationkginicis:p-4">
         <div class="verificationkginicis:flex verificationkginicis:gap-3">
-          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:leading-none verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0 verificationkginicis:mt-0.5"/>
+          <icon name="triangle-exclamation" class="verificationkginicis:text-xl verificationkginicis:text-amber-600 verificationkginicis:dark:text-amber-400 verificationkginicis:flex-shrink-0"/>
           <div>
             <h3 class="verificationkginicis:text-sm verificationkginicis:font-semibold verification-kginicis-tone-warning">$t:sirsoft-verification_kginicis.settings.live_mode_warning_title</h3>
             <p class="verificationkginicis:mt-1 verificationkginicis:text-xs verification-kginicis-tone-warning">$t:sirsoft-verification_kginicis.settings.live_mode_warning_body</p>
           </div>
         </div>
       </div>
-      <div data-ref="live_keys_section" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <div data-ref="live_keys_section" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div class="verification-kginicis-panel-header-row">
           <h3 class="verification-kginicis-section-heading-md">$t:sirsoft-verification_kginicis.settings.section_live_keys</h3>
         </div>
@@ -105,7 +106,7 @@
           </div>
         </div>
       </div>
-      <div data-ref="duplicate_section" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
+      <div data-ref="duplicate_section" inert="{{_local.isSaving === true}}" class="verificationkginicis:mt-6 verificationkginicis:bg-white verificationkginicis:dark:bg-gray-800 verificationkginicis:rounded-lg verificationkginicis:shadow-sm verificationkginicis:border verificationkginicis:border-gray-200 verificationkginicis:dark:border-gray-700">
         <div data-ref="section_duplicate_header" class="verification-kginicis-panel-header-row">
           <h3 class="verification-kginicis-section-heading-md">$t:sirsoft-verification_kginicis.settings.section.duplicate_field</h3>
         </div>
@@ -120,16 +121,16 @@
             <div class="verificationkginicis:space-y-3">
               <responsive on="desktop" class-merge="verificationkginicis:col-span-4"/>
               <div class="verification-kginicis-flex-center verificationkginicis:justify-end verificationkginicis:gap-6">
-                <label class="verification-kginicis-inline-clickable verification-kginicis-text-body">
+                <label class="verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body">
                   <on type="click">
-                    <!-- 중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(라디오는 클릭을 통과시킨다) -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <!-- 중복 판정 기준을 DI 로 — 라벨을 눌러도 선택되도록 라디오가 아니라 라벨에 액션을 건다(기본 동작은 막지 않는다 — 막으면 동그라미 클릭·키보드의 라디오 체크가 되돌아간다) -->
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="di"/>
                       </field>
                     </set-state>
                   </on>
-                  <input type="radio" :autoBinding="false" name="duplicate_field" value="di" checked="{{(_local.form?.duplicate_field ?? 'di') === 'di'}}" class="verification-kginicis-radio" disabled="{{_computed.isPluginReadOnly}}">
+                  <input type="radio" :autoBinding="false" name="duplicate_field" value="di" checked="{{(_local.form?.duplicate_field ?? 'di') === 'di'}}" class="verification-kginicis-radio verificationkginicis:mt-0.5" disabled="{{_computed.isPluginReadOnly}}">
                     <on type="change">
                       <!-- 키보드 방향키 조작은 click 이 아니라 change 로 온다 — 감싼 Label 의 click 과 같은 값을 저장한다 -->
                       <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
@@ -141,16 +142,16 @@
                   </input>
                   <span>$t:sirsoft-verification_kginicis.settings.duplicate_field.di</span>
                 </label>
-                <label class="verification-kginicis-inline-clickable verification-kginicis-text-body">
+                <label class="verification-kginicis-inline-clickable verificationkginicis:items-start verification-kginicis-text-body">
                   <on type="click">
                     <!-- 중복 판정 기준을 CI 로 — 위와 같은 이유로 라벨에 액션을 건다 -->
-                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
+                    <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true" :preventDefault="false">
                       <field name="form">
                         <field name="duplicate_field" value="ci"/>
                       </field>
                     </set-state>
                   </on>
-                  <input type="radio" :autoBinding="false" name="duplicate_field" value="ci" checked="{{_local.form?.duplicate_field === 'ci'}}" class="verification-kginicis-radio" disabled="{{_computed.isPluginReadOnly}}">
+                  <input type="radio" :autoBinding="false" name="duplicate_field" value="ci" checked="{{_local.form?.duplicate_field === 'ci'}}" class="verification-kginicis-radio verificationkginicis:mt-0.5" disabled="{{_computed.isPluginReadOnly}}">
                     <on type="change">
                       <!-- 키보드 방향키 조작은 click 이 아니라 change 로 온다 — 감싼 Label 의 click 과 같은 값을 저장한다 -->
                       <set-state if="{{!_computed.isPluginReadOnly}}" target="local" :hasChanges="true">
@@ -195,9 +196,11 @@
               <set-state target="local" :isSaving="true" :errors="null"/>
               <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
                 <success>
-                  <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                  <set-state target="local" :hasChanges="false"/>
                   <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                   <refetch-data-source dataSourceId="settings"/>
+                  <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                  <set-state target="local" :isSaving="false"/>
                 </success>
                 <fail>
                   <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

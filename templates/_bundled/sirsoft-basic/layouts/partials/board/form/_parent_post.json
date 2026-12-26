@@ -63,8 +63,20 @@
             },
             "children": [
                 {
+                    "comment": "목록에서 원글을 볼 수 없는 회원에게는 서버가 제목·작성자·날짜를 주지 않는다(title_hidden)",
+                    "id": "parent_title_hidden",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{form_meta?.data?.parent_post?.title_hidden === true}}",
+                    "props": {
+                        "className": "text-sm text-muted"
+                    },
+                    "text": "$t:board.form.parent_hidden"
+                },
+                {
                     "type": "basic",
                     "name": "H4",
+                    "if": "{{form_meta?.data?.parent_post?.title_hidden !== true}}",
                     "props": {
                         "className": "text-base font-semibold text-gray-900 dark:text-white"
                     },
@@ -73,6 +85,7 @@
                 {
                     "type": "basic",
                     "name": "A",
+                    "if": "{{form_meta?.data?.parent_post?.title_hidden !== true}}",
                     "props": {
                         "href": "/board/{{route.slug}}/{{form_meta?.data?.parent_post?.id}}",
                         "title": "$t:board.form.view_original",
@@ -94,6 +107,7 @@
         {
             "type": "basic",
             "name": "Div",
+            "if": "{{form_meta?.data?.parent_post?.title_hidden !== true}}",
             "props": {
                 "className": "flex items-center gap-2 text-xs text-muted mb-3"
             },
@@ -101,7 +115,7 @@
                 {
                     "type": "basic",
                     "name": "Span",
-                    "text": "{{form_meta?.data?.parent_post?.author?.name ?? '$t:board.unknown_author'}}"
+                    "text": "{{raw:form_meta?.data?.parent_post?.author?.name ?? $t('board.unknown_author')}}"
                 },
                 {
                     "type": "basic",
@@ -129,7 +143,7 @@
                     "name": "html_content",
                     "props": {
                         "ugcLinks": true,
-                        "content": "{{form_meta?.data?.parent_post?.content ?? ''}}",
+                        "content": "{{raw:form_meta?.data?.parent_post?.content ?? ''}}",
                         "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                         "className": "{{_local.parentPostExpanded ? '' : 'line-clamp-3'}} text-sm text-gray-600 dark:text-gray-300 mb-2"
                     },
@@ -139,7 +153,7 @@
                             "name": "HtmlContent",
                             "props": {
                                 "ugcLinks": true,
-                                "content": "{{form_meta?.data?.parent_post?.content ?? ''}}",
+                                "content": "{{raw:form_meta?.data?.parent_post?.content ?? ''}}",
                                 "isHtml": "{{(form_meta?.data?.parent_post?.content_mode ?? 'text') === 'html'}}",
                                 "className": "{{_local.parentPostExpanded ? '' : 'line-clamp-3'}} text-sm text-gray-600 dark:text-gray-300 mb-2"
                             }

@@ -18,6 +18,7 @@ import { assertTrustedSdkUrl, KNOWN_SDK_HOSTS,
     buildKcpVbankExpireFields,
     finishCancelledPayment,
     isSupportedKcpCurrency,
+    normalizePersonalPaymentData,
     requestPaymentHandler,
     resolveKcpPcPayMethod,
     watchKcpPaymentFrameClosure,
@@ -469,6 +470,105 @@ describe('클레임 추가결제', () => {
 
         expect(hrefSet).toEqual([]);
         expect(apiPost.mock.calls.map((c) => String(c[0])).some((u) => u.includes('/payment/close-report'))).toBe(true);
+    });
+});
+
+/**
+ * 개인결제
+ *
+ * 개인결제의 `pg_payment_data` 는 `payment_context='personal_payment'` 와 결제 링크 화면 주소 `return_url` 을 싣는다.
+ * 결제창을 닫으면 주문 전용 닫힘 보고 없이 그 주소로 돌아가고, 결제창을 열기 전 실패는 결제 링크 화면 핸들러가 받도록
+ * 문구를 담아 던진다(주문서 오류 모달 없음). 주문 전용 재시도 준비(`/payment/retry`)도 부르지 않는다.
+ */
+describe('개인결제', () => {
+    const PP_RETURN = 'https://shop.example.test/pay/token-abc?pp_result=cancelled';
+    const PP_PAYMENT = { ...PG_PAYMENT, order_number: 'PP20261220000001', payment_context: 'personal_payment', return_url: PP_RETURN };
+    let apiPost: ReturnType<typeof vi.fn>;
+    let modalOpen: ReturnType<typeof vi.fn>;
+    let originalLocation: Location;
+    let hrefSet: string[];
+
+    beforeEach(() => {
+        apiPost = vi.fn().mockResolvedValue({ success: true });
+        modalOpen = vi.fn();
+        originalLocation = window.location;
+        hrefSet = [];
+        Object.defineProperty(window, 'location', {
+            value: {
+                origin: 'https://shop.example.test',
+                pathname: '/pay/token-abc',
+                search: '',
+                get href() { return 'https://shop.example.test/pay/token-abc'; },
+                set href(v: string) { hrefSet.push(v); },
+            },
+            configurable: true,
+            writable: true,
+        });
+        (window as unknown as Record<string, unknown>).G7Core = {
+            api: {
+                get: vi.fn().mockResolvedValue({ data: {
+                    client_id: 'T0000',
+                    // 신뢰하지 않는 SDK 주소 — 결제창 단계에서 흐름을 끊는다(결제창 열기 전 실패).
+                    sdk_url: 'https://evil.example/kcp.js',
+                    callback_urls: {
+                        callback: 'https://shop.example.test/plugins/sirsoft-pay_nhnkcp/payment/callback',
+                        close_report: 'https://shop.example.test/api/plugins/sirsoft-pay_nhnkcp/payment/close-report',
+                    },
+                } }),
+                post: apiPost,
+            },
+            state: { setLocal: vi.fn() },
+            modal: { open: modalOpen },
+            toast: { error: vi.fn() },
+        };
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        Object.defineProperty(window, 'location', { value: originalLocation, configurable: true, writable: true });
+        delete (window as unknown as Record<string, unknown>).G7Core;
+        vi.restoreAllMocks();
+    });
+
+    // @scenario area=personal_payment_window
+    // @effects personal_payment_return_url_normalized
+    it('payment_context=personal_payment 의 return_url 을 결제창 복귀 주소로 옮기고, 그 밖의 결제는 건드리지 않는다', () => {
+        const pp: Record<string, unknown> = { ...PP_PAYMENT };
+        normalizePersonalPaymentData(pp as never);
+        expect(pp.claim_cancel_return_url).toBe(PP_RETURN);
+
+        const order: Record<string, unknown> = { ...PG_PAYMENT, return_url: PP_RETURN };
+        normalizePersonalPaymentData(order as never);
+        expect(order.claim_cancel_return_url).toBeUndefined();
+
+        const empty: Record<string, unknown> = { ...PP_PAYMENT, return_url: '' };
+        normalizePersonalPaymentData(empty as never);
+        expect(empty.claim_cancel_return_url).toBeUndefined();
+    });
+
+    // @scenario area=personal_payment_window
+    // @effects personal_payment_window_cancel_returns_to_link
+    it('개인결제 결제창 취소는 주문 닫힘 보고 없이 return_url 로 이동한다', async () => {
+        const pp: Record<string, unknown> = { ...PP_PAYMENT };
+        normalizePersonalPaymentData(pp as never);
+
+        await finishCancelledPayment(pp as never, {
+            closeReportUrl: 'https://shop.example.test/api/plugins/sirsoft-pay_nhnkcp/payment/close-report',
+            oid: PP_PAYMENT.order_number,
+            price: PP_PAYMENT.amount,
+        }, 'card', 'kcp-payment-frame-closed');
+
+        expect(hrefSet).toEqual([PP_RETURN]);
+        expect(apiPost).not.toHaveBeenCalled();
+    });
+
+    // @scenario area=personal_payment_window
+    // @effects personal_payment_failure_is_thrown_to_link_page
+    it('결제창을 열기 전 실패는 주문서 모달 없이 던지고, 주문 전용 재시도 준비를 부르지 않는다', async () => {
+        await expect(requestPaymentHandler({ params: { pgPaymentData: { ...PP_PAYMENT } } })).rejects.toThrow();
+
+        expect(modalOpen).not.toHaveBeenCalled();
+        expect(apiPost.mock.calls.map((c) => String(c[0])).some((u) => u.includes('/payment/retry'))).toBe(false);
     });
 });
 

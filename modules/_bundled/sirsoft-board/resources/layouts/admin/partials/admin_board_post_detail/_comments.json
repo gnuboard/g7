@@ -257,6 +257,7 @@
                                                                         }
                                                                     ],
                                                                     "props": {
+                                                                        "lockRepeatClick": true,
                                                                         "type": "button",
                                                                         "className": "board-btn board-btn-primary board-btn-sm",
                                                                         "disabled": "{{post?.data?.abilities?.can_write_comments !== true || _local.replySubmitting === true}}"
@@ -466,6 +467,7 @@
                                                         }
                                                     ],
                                                     "props": {
+                                                        "lockRepeatClick": true,
                                                         "type": "button",
                                                         "className": "board:px-4 board:py-2 board:text-sm board:bg-gray-800 board:dark:bg-gray-700 board:text-white board:rounded-lg board:hover:bg-gray-900 board:dark:hover:bg-gray-600 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed",
                                                         "disabled": "{{post?.data?.abilities?.can_write_comments !== true || _local.commentSubmitting === true}}"

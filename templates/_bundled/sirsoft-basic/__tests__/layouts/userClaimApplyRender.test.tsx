@@ -19,8 +19,8 @@
  *  ⑤ 미리보기 거절(P13)은 화면에 남고 금액은 지워진다
  *  ⑥ (S12) 반품 요약 3줄 · 취소·환불 분기 라벨 · 환불계좌 · 분기 혼재 잠금 · 철회 모달
  *
- * @scenario exchange_mode=change, preview_result=ok
- * @effects claim_apply_total_charge_shows_secondary_currency,
+ * 다루는 조합(요약): exchange_mode=change, preview_result=ok
+ * 다루는 효과(요약): claim_apply_total_charge_shows_secondary_currency,
  *   claim_apply_summary_amount_rows_all_show_secondary_currency,
  *   claim_apply_total_charge_row_hidden_for_refund,
  *   claim_apply_item_validation_error_maps_to_its_row,
@@ -449,7 +449,7 @@ describe('클레임 신청서 — 금액·오류 자리 렌더', () => {
   /**
    * @scenario exchange_mode=change, preview_result=rejected
    *
-   * @effects claim_apply_error_channel_splits_by_fixability
+   * @effects claim_apply_error_channel_splits_by_fixability, claim_apply_field_errors_render_beside_their_input
    */
   it('첨부 거절 사유가 첨부 칸 아래에 나온다', async () => {
     const { utils, container } = await renderPartial('_apply_reason.json', {
@@ -1117,8 +1117,9 @@ describe('클레임 신청서 — 금액·오류 자리 렌더', () => {
     const text = container.textContent ?? '';
     const rows = Array.from(container.querySelectorAll('[data-row]')).map((el) => el.getAttribute('data-row'));
 
-    // 14 금액행 + 쿠폰행. 교환 치환행은 취소에서 서지 않는다.
-    expect(rows).toHaveLength(15);
+    // 14 금액행 + 쿠폰행. 교환 치환행은 취소에서 서지 않는다. 할인코드 할인 줄은 전·후 모두 0 이면 서지 않는다(Q7) — 이 상태는 0 → 0.
+    expect(rows).toHaveLength(14);
+    expect(rows).not.toContain('total_code_discount_amount');
     expect(rows).not.toContain('substituted');
     expect(text).toContain('주문금액 비교');
     // 열 라벨은 유형 분기 식(`$t(...)`) — 시험 도구가 실제 앱처럼 $locale·$templateId 를 실으면서(7.1.3) 번역된 라벨이 난다.
@@ -1230,7 +1231,7 @@ describe('클레임 신청서 — 금액·오류 자리 렌더', () => {
     expect(block?.textContent).toContain('0원 아래로 내려가');
     expect(inline.container.querySelector('[data-testid="claim-comparison-refund-summary"]')).toBeNull();
     // 표는 그대로 남는다 — 왜 막혔는지 후열이 말한다.
-    expect(inline.container.querySelectorAll('[data-row]').length).toBe(15);
+    expect(inline.container.querySelectorAll('[data-row]').length).toBe(14);
     inline.utils.cleanup();
 
     const summary = await renderPartial(

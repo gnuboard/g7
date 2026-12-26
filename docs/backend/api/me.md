@@ -122,6 +122,7 @@ _단건 응답: `data` 객체의 필드._
 | display_name_kind | string\|null | `nickname` | 회원이 고른 표시 이름 종류. 고르지 않았으면 null (회원 기본 종류로 보인다) |
 | can_choose_display_name | boolean | `true` | 표시 이름 종류를 직접 고를 수 있는지 (권한 `core.profile.display_name.choose` 가 있고 운영자가 허용한 종류가 둘 이상) |
 | profile_public | boolean | `true` | 회원이 고른 프로필 공개 여부(7.2.2). false 면 다른 사람에게 공개 프로필과 작성 글 모아보기가 가려진다. 관리자 회원 상세에서는 읽기 전용이다 |
+| language_label | string | `한국어` | 언어 코드의 현지화 라벨 (user.language.{code} 번역) |
 | profile_public_next_changeable_at | string\|null | `null` | 공개 여부를 다시 바꿀 수 있는 시각(ISO 8601). 재변경 기간(환경설정 > 회원 > 프로필 공개) 안이면 그 시각, 지금 바꿀 수 있으면 null |
 | can_upload_avatar | boolean | `true` | 프로필 이미지를 올릴 수 있는지 (역할 권한 `core.profile.avatar.upload`, 7.2.2). false 여도 지우기는 된다 |
 | email | string | `admin@example.com` | 이메일 주소 |
@@ -139,6 +140,8 @@ _단건 응답: `data` 객체의 필드._
 | zipcode | null | `null` | 우편번호 |
 | address | null | `null` | 기본 주소 |
 | address_detail | null | `null` | 상세 주소 |
+| locked_fields | array | `[]` | 외부 인증 확장이 관리해 화면에서 바꿀 수 없는 칸 이름 (7.2.0 — 필터 `core.user.locked_fields`, 허용 이름 `name`·`nickname`·`mobile`·`phone`·`language`·`email`). 관리자 화면 응답은 `admin` 표면, 사용자 화면 응답은 `profile` 표면으로 판정한다. 잠긴 칸이 없으면 빈 배열 |
+| locked_reasons | object | `{}` | 잠긴 칸마다의 잠금 사유 맵 (`칸 이름: 사유` — 예: 회사 계정 연동 `sso`, 본인인증 `identity`, 사유를 주지 않았으면 `locked`). 화면이 사유별 안내 문구를 고른다. 잠긴 칸이 없으면 빈 값 |
 | signature | null | `null` | 서명 |
 | bio | null | `null` | 자기소개 |
 | is_super | boolean | `true` | super 여부 |
@@ -151,6 +154,7 @@ _단건 응답: `data` 객체의 필드._
 | has_password | boolean | `true` | 비밀번호가 있는지 — false 면 외부 인증(소셜 로그인 등)으로만 가입해 비밀번호 로그인을 할 수 없는 회원 (비밀번호 값 자체는 내보내지 않음) |
 | email_deliverable | boolean | `true` | 이메일로 메일(인증번호 등)을 받을 수 있는지 — false 면 대체 이메일(`…@social.invalid`) 회원이라 본인 재확인 화면이 메일 대신 다른 수단을 보인다 (주소 자체는 이 값에 싣지 않음) |
 | can_set_password | boolean | `true` | 이 회원이 비밀번호를 만들거나 바꿀 수 있는지 — 비밀번호 인증 정책(필터 `core.auth.password_auth_decision` 의 `set_password`, 예: 회사 계정 로그인 강제)이 막으면 false. 저장(`PUT /api/me/password`)의 403 `auth.password_auth_disabled` 와 같은 판정 (7.2.0) |
+| custom_fields | object | `{}` | 운영자 추가 항목의 값 맵 (`항목 키: 값`, 요청 키 `custom_fields.{키}` 와 같은 모양). 본인 응답이라 관리자만 열람 항목은 싣지 않는다. 추가 항목이 없으면 빈 객체 `{}` |
 | password_set_blocked_message | string\|null | `null` | `can_set_password` 가 false 일 때 보일 안내 문구 — 저장 403 의 문구와 같다. 만들 수 있으면 null (7.2.0) |
 | reauth_provider | string\|null | `null` | 비밀번호가 없고 메일을 받을 수 없는 회원의 민감 작업 재확인에 코어가 실제로 고를 본인인증 수단 ID(예: 회사 계정 다시 로그인). 비밀번호가 있거나 메일을 받는 회원, 쓸 수 있는 수단이 없는 회원은 null (7.2.0) |
 | password_changed_at | string\|null | `2026-07-01 10:20:00` | 비밀번호 마지막 변경 일시 (사용자 시간대, 기능 도입 전 회원은 null) |
@@ -183,9 +187,15 @@ _단건 응답: `data` 객체의 필드._
 | channels | array | `[{"key":"email_subscription","label":"광고성 이메일 수신","enable…` | 관리자 정의 전체 마케팅 채널 목록 (원소 key/label/enabled/terms_slug, 마케팅 플러그인 주입) |
 | consent_histories | array | `[]` | 동의 변경 이력 (원소 channel_key/action/source/created_at, 마케팅 플러그인 주입) |
 | ecommerce_mileage | object | `{"enabled":false}` | 마일리지 정보 (enabled: 기능 활성 여부, 잔액, 이커머스 모듈 주입) |
+| ecommerce_member_grade | object | `{"id":1,"name":"일반","color":"#6B7280"}` | 이커머스 현재 회원 등급 (`id`, `name`, `color` 배지 색). 등급이 없으면 null, 등급 배정 열람 권한이 없으면 키가 없다 (sirsoft-ecommerce 모듈 주입) |
+| ecommerce_default_address | null | `null` | 기본 배송지 한 줄 요약 (sirsoft-ecommerce 모듈 주입, 사용자 화면 응답에만). 기본 배송지가 없으면 null — 화면은 「아직 등록하지 않음」으로 그린다 |
 | ecommerce_preferred_currency | string | `KRW` | 선호 결제 통화 (이커머스 모듈 주입, 미설정 시 null) |
+| ecommerce_currency_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-currency.manage` 권한(관리자가 다른 회원의 결제 통화를 바꾸는 권한)이 있는지 — 관리자 화면은 false 면 결제 통화 칸을 잠근다. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
 | ecommerce_preferred_shipping_country | null | `null` | 선호 배송 국가 코드 (이커머스 모듈 주입, 미설정 시 null) |
 | ecommerce_preferred_shipping_country_name | null | `null` | 선호 배송 국가 이름 (코드 파생, 이커머스 모듈 주입, 미설정 시 null) |
+| ecommerce_shipping_country_can_manage | boolean | `true` | 요청자에게 `sirsoft-ecommerce.user-shipping-country.manage` 권한(관리자가 다른 회원의 배송 국가를 바꾸는 권한)이 있는지. 본인 값 변경에는 필요 없다 (sirsoft-ecommerce 모듈 주입) |
+| social_providers | array | `[]` | 연결된 소셜 로그인 제공자 목록 (`key`, `label`, `brand`). 연결이 없으면 빈 배열 (sirsoft-social_login 플러그인 주입) |
+| sso | object | `{"accounts":[],"attributes":[],"mapped_roles":[]}` | SSO 연결 정보 — 연결된 IdP 계정(`accounts`), IdP 추가 속성(`attributes`), 매핑으로 붙은 역할 식별자(`mapped_roles`). 요청자에게 회원 연결 열람 권한(`sirsoft-sso.accounts.view`)이 없으면 키가 없다 (sirsoft-sso 플러그인 주입) |
 
 **응답 예시**
 
@@ -298,14 +308,14 @@ HTTP/1.1 200
 | name | body | string | 항목 설정에 따름 (기본값 예) | max 255 | 이름. 회원 항목이라 운영자가 환경설정 > 회원에서 사용과 필수를 정한다. 기본 설정은 사용, 필수다 |
 | nickname | body | string | 항목 설정에 따름 (기본값 아니오) | max 50 | 닉네임. 닉네임 정책(중복 금지, 금지어, 변경 주기)에 걸리면 422 |
 | custom_fields.{키} | body | 항목 유형에 따름 | 항목 설정에 따름 | 항목 설정에 따름 | 운영자가 추가한 회원 항목의 값. 범위가 「본인 수정」인 항목만 받는다. 파일, 이미지 항목은 이 본문이 아니라 `POST /api/me/fields/{key}/file` 로 올린다. 폼 경로와 오류 키는 `GET /api/me/fields` 의 `fields[].name` 이다 |
-| display_name_kind | body | string\|null | 아니오 | 운영자가 허용한 종류 | 표시 이름 종류 선택. 보내지 않으면 지금 값 유지, null 이면 고른 종류를 지운다(회원 기본 종류로 보인다). 고를 권한이 없거나 허용하지 않은 종류면 422 |
+| display_name_kind | body | string\|null | 아니오 | 운영자가 허용한 종류 · max 120 | 표시 이름 종류 선택. 보내지 않으면 지금 값 유지, null 이면 고른 종류를 지운다(회원 기본 종류로 보인다). 고를 권한이 없거나 허용하지 않은 종류면 422 |
 | profile_public | body | boolean | 아니오 | true, false | 프로필 공개 여부(7.2.2). 보내지 않거나 지금과 같은 값이면 아무것도 바꾸지 않는다(재변경 기간도 새로 시작하지 않는다). 재변경 기간 안에 다른 값을 보내면 422 `errors.profile_public` |
 | email | body | email | 예 | max 255 | 이메일 주소. 항목이 아닌 고정 칸이라 늘 필수다 |
 | password | body | string | 아니오 | 보안 설정의 작성 규칙 | 새 비밀번호 — 보안 설정의 작성 규칙(길이·특수문자·조합·추측 방지)을 따른다. 바꾸면 현재 기기만 남기고 다른 기기는 로그아웃된다 |
 | current_password | body | string | password 를 보낼 때 | — | 현재 비밀번호 (변경 전 확인용). password 를 함께 보내면 전용 경로(`PUT /api/me/password`)와 같은 본인인증 정책(`core.profile.password_change`)과 재사용 금지가 걸린다 — 정책 위반이면 `428`. 비밀번호가 없는 회원(외부 인증 전용)이 보내면 그 값은 버린다(보내지 않은 것과 같다, 7.2.0) |
 | language | body | string | 아니오 | — | 언어 코드 |
-| country | body | string | 아니오 | — | 국가 코드 (ISO 3166-1 alpha-2) |
-| timezone | body | string | 아니오 | — | 타임존 식별자 |
+| country | body | string | 아니오 | min 2, max 2 | 국가 코드 (ISO 3166-1 alpha-2) |
+| timezone | body | string | 아니오 | max 64 | 타임존 식별자 |
 | homepage | body | string | 아니오 | max 255 | 홈페이지 URL |
 | mobile | body | string | 아니오 | max 20 | 휴대전화 번호 |
 | phone | body | string | 아니오 | max 20 | 전화번호 |
@@ -316,6 +326,7 @@ HTTP/1.1 200
 | bio | body | string | 아니오 | max 5000 | 자기소개 |
 | notify_post_complete | body | boolean | 아니오 | — | 게시글 작성 완료 알림 수신 설정 (게시판 모듈 추가) |
 | notify_post_reply | body | boolean | 아니오 | — | 내 게시글에 대한 답글 알림 수신 설정 (게시판 모듈 추가) |
+| ecommerce_preferred_currency | body | string | 아니오 | — | 결제 통화 코드 — 본인의 영속 결제 통화 (sirsoft-ecommerce 가 선언한 회원 항목). 선택지는 상점에서 고를 수 있는 통화이고 그 밖의 값은 422. 보내지 않으면 저장된 값이 그대로 남는다 |
 | notify_comment | body | boolean | 아니오 | — | 내 게시글에 대한 댓글 알림 수신 설정 (게시판 모듈 추가) |
 | notify_reply_comment | body | boolean | 아니오 | — | 내 댓글에 대한 대댓글 알림 수신 설정 (게시판 모듈 추가) |
 | email_subscription | body | boolean | 아니오 | — | 광고성 이메일 수신 동의 (마케팅 플러그인 추가, 채널) |
@@ -360,7 +371,8 @@ Content-Type: application/json
     "email_subscription": true,
     "marketing_consent": true,
     "third_party_consent": true,
-    "info_disclosure": true
+    "info_disclosure": true,
+    "ecommerce_preferred_currency": "예시값"
 }
 ```
 
@@ -452,7 +464,7 @@ _단건 응답: `data` 객체의 필드 (`UserResource::toArray()` 산물 — GE
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지. 오류 키는 항목의 폼 경로다). 잠긴 칸에 현재 값과 다른 값을 보낸 경우도 422 다: 본인인증으로 채워져 잠긴 항목(`fields.validation.locked_identity`), 외부가 관리하는 칸(`user.field_locked`), 변경 주기가 지나지 않은 닉네임. 표시 이름 종류를 고를 권한이 없거나 허용하지 않은 종류를 보낸 경우는 `errors.display_name_kind`, 적용될 종류가 닉네임이 필요한데 닉네임이 비면 `errors.nickname`. 프로필 공개 여부를 재변경 기간 안에 바꾸려 하면 `errors.profile_public`(「공개 설정은 :date 이후에 바꿀 수 있습니다.」, 날짜는 회원 시간대 `Y-m-d H:i`) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지. 오류 키는 항목의 폼 경로다). 잠긴 칸에 현재 값과 다른 값을 보낸 경우도 422 다: 본인인증으로 채워져 잠긴 항목(`fields.validation.locked_identity`), 외부가 관리하는 칸(`user.field_locked`), 변경 주기가 지나지 않은 닉네임. 표시 이름 종류를 고를 권한이 없거나 허용하지 않은 종류를 보낸 경우는 `errors.display_name_kind`, 적용될 종류가 닉네임이 필요한데 닉네임이 비면 `errors.nickname`. 프로필 공개 여부를 재변경 기간 안에 바꾸려 하면 `errors.profile_public`(「공개 설정은 :date 이후에 바꿀 수 있습니다.」, 날짜는 회원 시간대 `Y-m-d H:i`) |
 | 428 | Precondition Required | `password` 를 보냈는데 비밀번호 변경 본인인증 정책(`core.profile.password_change`)이 요구하는 인증을 마치지 않은 경우 — 인증 뒤 `verification_token` 으로 다시 요청한다. 이메일·전화(`phone`)·휴대폰(`mobile`)을 **저장된 값과 다르게** 보냈는데 연락처 변경 본인인증 정책(`core.profile.contact_change`, 기본 켜짐)의 인증을 마치지 않은 경우도 같다 — 같은 값·앞뒤 공백·빈 칸(=null)은 변경이 아니고, 관리자는 대상이 아니다 |
 
 <!-- @generated:end -->

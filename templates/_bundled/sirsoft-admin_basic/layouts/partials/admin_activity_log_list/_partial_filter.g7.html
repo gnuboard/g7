@@ -20,7 +20,7 @@
         </select>
         <div class="relative flex-1">
           <icon name="fa-solid fa-search" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-sm pointer-events-none"/>
-          <input name="search" type="text" placeholder="$t:admin.activity_log.filter.search_placeholder" class="input pl-10" value="{{_local.filter.search || ''}}">
+          <input name="search" type="text" placeholder="$t:admin.activity_log.filter.search_placeholder" class="input pl-10" value="{{raw:_local.filter.search || ''}}">
             <on type="change">
               <!-- 타이핑은 담아만 둔다. 실제 조회는 Enter 또는 아래 검색 버튼이 한다. -->
               <set-state target="local" filter.search="{{$event.target.value}}"/>
@@ -34,10 +34,10 @@
     </div>
     <div data-ref="filter_grid" class="filter-grid">
       <div data-ref="log_type_filter" class="flex flex-col gap-2">
-        <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+        <responsive on="768-" class="flex flex-row gap-2 items-start"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.activity_log.filter.log_type_label</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="inline-clickable">
+        <div class="filter-options">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{!_local.filter.logTypes || _local.filter.logTypes.length === 0}}">
               <on type="change">
                 <!-- 「전체」는 별도 값이 아니라 **고른 것이 하나도 없는 상태**다 — 목록을 비우면 아래 셋의 체크도 함께 풀린다(체크 표시가 길이 0 을 보고 있다). -->
@@ -46,7 +46,7 @@
             </input>
             <span class="text-label">$t:admin.activity_log.filter.log_type_all</span>
           </label>
-          <label class="inline-clickable">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.logTypes || []).includes('admin')}}">
               <on type="change">
                 <!-- 관리자 API 경로로 들어온 요청이 남긴 기록. 「누가 했는가」가 아니라 **어느 경로로
@@ -57,7 +57,7 @@
             </input>
             <span class="text-label">$t:admin.activity_log.filter.log_type_admin</span>
           </label>
-          <label class="inline-clickable">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.logTypes || []).includes('user')}}">
               <on type="change">
                 <!-- 관리자 경로가 아닌 나머지 HTTP 요청이 남긴 기록 — 앞단 화면에서 일어난 일이 여기 모인다. -->
@@ -66,7 +66,7 @@
             </input>
             <span class="text-label">$t:admin.activity_log.filter.log_type_user</span>
           </label>
-          <label class="inline-clickable">
+          <label class="filter-option">
             <input type="checkbox" class="checkbox" checked="{{(_local.filter.logTypes || []).includes('system')}}">
               <on type="change">
                 <!-- 요청 없이 돌아간 일 — 명령줄과 스케줄러가 남긴 기록이라 행위자 칸이 비어 있는 것이 정상이다. -->
@@ -81,7 +81,7 @@
         <responsive on="768-" class="flex flex-row gap-2 items-center"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.activity_log.filter.actor_label</span>
         <div class="flex-center gap-2">
-          <searchable-dropdown data-type="composite" aria-label="$t:admin.activity_log.filter.actor_label" options="{{_local.actorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:admin.activity_log.filter.actor_select" searchPlaceholder="$t:admin.activity_log.filter.actor_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:admin.activity_log.filter.actor_search_initial" class="w-64">
+          <searchable-dropdown data-type="composite" aria-label="$t:admin.activity_log.filter.actor_label" options="{{raw:_local.actorSearchResults ?? []}}" value="{{_local.filter.createdBy || ''}}" triggerLabel="$t:admin.activity_log.filter.actor_select" searchPlaceholder="$t:admin.activity_log.filter.actor_search_placeholder" noResultsText="$t:common.no_results" initialText="$t:admin.activity_log.filter.actor_search_initial" class="w-64">
             <on event="onSearch">
               <!-- 행위자는 목록이 아니라 **검색해서 고른다** — 회원 수가 많아 전건을 미리 받아 둘 수 없다.
                 타이핑이 멎기를 잠깐 기다렸다 찾고, 받은 회원을 드롭다운이 읽는 모양(값·이름·부가설명)으로
@@ -192,10 +192,10 @@
         </div>
       </div>
       <div data-ref="deletion_snapshot_filter" class="flex flex-col gap-2">
-        <responsive on="768-" class="flex flex-row gap-2 items-center"/>
+        <responsive on="768-" class="flex flex-row gap-2 items-start"/>
         <span class="filter-field-label w-32"><responsive on="768-" class-merge="mb-0 shrink-0 flex items-center"/>$t:admin.activity_log.filter.deletion_snapshot_label</span>
-        <div class="flex-center flex-wrap gap-2">
-          <label class="inline-clickable" title="$t:admin.activity_log.filter.deletion_snapshot_hint">
+        <div class="filter-options">
+          <label class="filter-option" title="$t:admin.activity_log.filter.deletion_snapshot_hint">
             <input type="checkbox" class="checkbox" checked="{{_local.filter.deletionSnapshot === true}}">
               <on type="change">
                 <!-- 영구 삭제·선언 정리·커스텀 번역 삭제 직전에 남긴 기록(펼치면 본문·버전이 보이는 행)만 고른다. 판정은 서버 한 곳
@@ -205,7 +205,7 @@
             </input>
             <span class="text-label">$t:admin.activity_log.filter.deletion_snapshot_only</span>
           </label>
-          <span class="form-hint">$t:admin.activity_log.filter.deletion_snapshot_hint</span>
+          <span class="filter-hint">$t:admin.activity_log.filter.deletion_snapshot_hint</span>
         </div>
       </div>
     </div>

@@ -21,9 +21,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_name
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.orderer_name ?? ''}}
+          {{raw:order.data.orderer_name ?? ''}}
         </span>
       </div>
       <!-- 연락처 -->
@@ -32,9 +32,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_phone
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.orderer_phone ?? ''}}
+          {{raw:order.data.orderer_phone ?? ''}}
         </span>
       </div>
       <!-- 이메일 (있는 경우만 표시) -->
@@ -43,9 +43,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.orderer_email
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.orderer_email ?? ''}}
+          {{raw:order.data.orderer_email ?? ''}}
         </span>
       </div>
       <!-- 주문자 추가 정보 — 운영자가 주문서에 더한 항목 가운데 주문자 구획에서 받은 값(값이 있는 것만 서버가 준다). 없으면 그리지 않는다 -->
@@ -57,7 +57,7 @@
           </span>
           <span class="min-w-0 text-gray-900 dark:text-white break-words">
             <responsive on="portable" class-merge="text-sm"/>
-            {{extraField.display_value}}
+            {{raw:extraField.display_value}}
           </span>
         </div>
       </div>

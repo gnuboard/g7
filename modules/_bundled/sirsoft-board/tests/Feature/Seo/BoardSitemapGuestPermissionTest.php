@@ -5,6 +5,7 @@ namespace Modules\Sirsoft\Board\Tests\Feature\Seo;
 // ModuleTestCase를 수동으로 require (autoload 전에 로드 필요)
 require_once __DIR__.'/../../ModuleTestCase.php';
 
+use App\Http\Middleware\PermissionMiddleware;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,8 @@ class BoardSitemapGuestPermissionTest extends ModuleTestCase
         $this->publicPostId = $this->insertPost($this->publicBoard->id, '[사이트맵] 공개 글');
         $this->memberOnlyPostId = $this->insertPost($this->memberOnlyBoard->id, '[사이트맵] 회원 전용 글');
 
-        \App\Http\Middleware\PermissionMiddleware::clearGuestRoleCache();
+        PermissionMiddleware::clearGuestRoleCache();
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기(posts.list)를 업그레이드 규칙으로 맞춘다(서비스를 바로 부르는 시험)
     }
 
     /**
@@ -87,6 +89,7 @@ class BoardSitemapGuestPermissionTest extends ModuleTestCase
             $role = Role::where('identifier', $identifier)->firstOrFail();
             $role->permissions()->syncWithoutDetaching([$permission->id]);
         }
+        $this->mirrorSplitBoardPermissions(); // 1.3.3 — 목록 보기를 업그레이드 규칙으로 맞춘다
     }
 
     /**

@@ -36,7 +36,7 @@ function findAll(node: unknown, pred: (n: Json) => boolean, acc: Json[] = []): J
 
 /** `{{ … }}` 한 덩어리 바인딩을 값으로 평가한다. */
 function evalBinding(binding: string, context: Json): unknown {
-  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{|\}\}$/g, ''), context);
+  return dataBindingEngine.evaluateExpression(binding.trim().replace(/^\{\{(?:raw:)?|\}\}$/g, ''), context);
 }
 
 interface Screen {
@@ -212,16 +212,21 @@ function assertSecondaryLine(key: keyof typeof SCREENS): void {
   expect(text).toContain(screen.valuePath);
 
   if (screen.inGrid) {
-    // 표 칸 안: 값을 그대로 그리고 번역 인자에 행 값을 싣지 않는다. 무엇인지는 title 로 알린다
-    expect(text).toBe(`{{${screen.valuePath}}}`);
+    // 표 칸 안: 이름은 한 줄만 보이고, 실명은 낭독기용 줄(sr-only)과 이름 툴팁으로만 알린다.
+    // 칸 안에서는 `$t:키|인자={{row.값}}` 이 행 값을 받지 못하므로 식 안의 번역 호출을 쓴다
     expect(text).not.toContain('$t:');
-    expect(node.props?.title).toBe('$t:admin.common.real_name.label');
-    expect(evalBinding(text, screen.context('홍길동'))).toBe('홍길동');
+    expect(text).toMatch(/\$t\('admin\.common\.real_name\.(with_label|label)'/);
+    expect(node.props?.className).toBe('sr-only');
+    const titled = findAll(screen.layout, (n) => typeof n.props?.title === 'string' && n.props.title.includes(screen.valuePath));
+    expect(titled.length, '실명을 알리는 이름 툴팁').toBeGreaterThan(0);
+
+    return;
   } else if (text.startsWith('$t:')) {
     // 문장 안의 이름(실행자, 저장한 사람, 요청자)은 「실명: 홍길동」 꼴의 줄을 따로 둔다
     expect(text).toBe(`$t:admin.common.real_name.with_label|name={{${screen.valuePath}}}`);
   } else {
-    expect(text).toBe(`{{${screen.valuePath}}}`);
+    // 회원이 쓴 실명은 번역하지 않고 글자 그대로 그린다
+    expect(text).toBe(`{{raw:${screen.valuePath}}}`);
     expect(node.props?.title).toBe('$t:admin.common.real_name.label');
     expect(evalBinding(text, screen.context('홍길동'))).toBe('홍길동');
   }

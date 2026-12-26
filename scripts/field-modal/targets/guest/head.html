@@ -1,0 +1,8 @@
+<!-- 비회원 작성자 항목의 추가·수정 겸용 창. 게시판 수정 화면 「비회원 작성자 항목」 표의 「항목 추가」와 운영자가 만든 행의 [수정]이 연다.
+  이 파일은 회원 항목 창에서 만든다(`scripts/field-modal/sync-field-modals.mjs --write`). 공통 부분은 원본에서, 이 창만의 부분은 `scripts/field-modal/targets/guest/` 에서 고친다.
+  상태는 전역 한 객체(`_global.member_field_form_modal`)에 모은다. 여는 쪽이 매번 통째로 만들어 넣고 닫을 때 통째로 비운다.
+
+  항목은 집합 전체(모든 게시판)에 생기므로 꺼진 채로 만든다. 이 게시판에서 쓰려면 표의 스위치를 켜고 게시판을 저장한다. 그래서 사용과 필수 칸이 이 창에는 없다.
+  창은 표를 직접 고치지 않는다 — 저장되면 이벤트(`sirsoft-board:guest-author-field-saved`)로 알리고, 표가 있는 화면이 자기 상태에 행을 더하거나 고친다. -->
+<partial description="비회원 작성자 항목 추가·수정 창" editor_label="$t:sirsoft-board.admin.form.guest_author_fields.add.title">
+  <modal data-type="composite" data-ref="guest_author_field_form_modal" title="{{_global.member_field_form_modal?.readOnly === true ? '$t:sirsoft-board.admin.form.guest_author_fields.add.title_edit' : (_global.member_field_form_modal?.isNew === true ? '$t:sirsoft-board.admin.form.guest_author_fields.add.title' : '$t:sirsoft-board.admin.form.guest_author_fields.add.title_edit')}}" size="lg" :closeOnOverlayClick="false" :closeOnEscape="false" :showCloseButton="false">

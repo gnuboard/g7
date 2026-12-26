@@ -32,6 +32,8 @@ class MileageTransaction extends Model
         'order_option_id',
         'order_cancel_id',
         'claim_payment_id',
+        'personal_payment_id',
+        'personal_payment_refund_id',
         'order_refund_id',
         'source_transaction_id',
         'granted_by',
@@ -39,6 +41,7 @@ class MileageTransaction extends Model
         'memo',
         'expires_at',
         'expired_at',
+        'expiry_notified_at',
         'metadata',
     ];
 
@@ -52,12 +55,15 @@ class MileageTransaction extends Model
         return [
             'type' => MileageTransactionTypeEnum::class,
             'claim_payment_id' => 'integer',
+            'personal_payment_id' => 'integer',
+            'personal_payment_refund_id' => 'integer',
             'order_refund_id' => 'integer',
             'amount' => 'decimal:2',
             'remaining_amount' => 'decimal:2',
             'balance_after' => 'decimal:2',
             'expires_at' => 'datetime',
             'expired_at' => 'datetime',
+            'expiry_notified_at' => 'datetime',
             'metadata' => 'array',
         ];
     }
@@ -92,6 +98,18 @@ class MileageTransaction extends Model
     public function claimPayment(): BelongsTo
     {
         return $this->belongsTo(ClaimPayment::class, 'claim_payment_id');
+    }
+
+    /**
+     * 개인결제 관계
+     *
+     * 개인결제 적립·사용·복원·회수의 멱등 기준이다(적립은 건당 1회, 회수·복원은 환불 행당 1회).
+     *
+     * @return BelongsTo 개인결제 관계
+     */
+    public function personalPayment(): BelongsTo
+    {
+        return $this->belongsTo(PersonalPayment::class, 'personal_payment_id');
     }
 
     /**
@@ -153,6 +171,22 @@ class MileageTransaction extends Model
             ->whereNull('expired_at')
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', $before);
+    }
+
+    /**
+     * 소멸 예정 알림을 아직 보내지 않은 적립건 스코프 (만료일이 구간 안, 잔여금액 > 0, 미소멸)
+     *
+     * @param  Builder  $query  쿼리 빌더
+     * @param  Carbon  $from  만료일 하한 (포함)
+     * @param  Carbon  $to  만료일 상한 (포함)
+     * @return Builder 적용된 쿼리 빌더
+     */
+    public function scopeUnnotifiedExpiringBetween(Builder $query, $from, $to): Builder
+    {
+        return $query->where('remaining_amount', '>', 0)
+            ->whereNull('expired_at')
+            ->whereNull('expiry_notified_at')
+            ->whereBetween('expires_at', [$from, $to]);
     }
 
     /**

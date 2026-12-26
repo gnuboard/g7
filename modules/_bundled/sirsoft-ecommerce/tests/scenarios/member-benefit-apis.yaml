@@ -23,9 +23,11 @@ axes:
 effects:
   - coupon_zone_lists_downloadable_only
   - coupon_zone_member_shape_matches
+  - coupon_zone_counts_unreceived_across_pages
   - coupon_zone_throttled
   - coupon_zone_validates_paging
   - coupon_box_card_block
+  - coupon_box_separates_upcoming_coupons
   - coupon_box_status_filter
   - coupon_box_name_limit
   - coupon_box_block_user_only

@@ -1,6 +1,6 @@
 {
     "_meta": {
-        "version": "1.5.0",
+        "version": "1.6.0",
         "description": "이커머스 모듈 환경설정",
         "categories": [
             "basic_info",
@@ -15,6 +15,7 @@
             "notifications",
             "mileage",
             "promotion",
+            "member_grade",
             "privacy_retention"
         ]
     },
@@ -139,6 +140,16 @@
             "cash_receipt_provider": "",
             "cash_receipt_self_issue": false,
             "shipping_fee_tax_policy": "proportional",
+            "personal_payment": {
+                "payment_methods": [
+                    "card",
+                    "bank",
+                    "vbank",
+                    "dbank",
+                    "phone"
+                ],
+                "default_expire_days": 7
+            },
             "payment_methods": [
                 {
                     "id": "card",
@@ -427,6 +438,11 @@
             "auto_cancel_days": 3,
             "pending_order_expire_minutes": 1440,
             "cart_expiry_days": 30,
+            "guest_cart_enabled": true,
+            "guest_checkout_enabled": true,
+            "guest_privacy_consent": {},
+            "desired_delivery_min_days": 3,
+            "desired_delivery_window_days": 30,
             "stock_restore_on_cancel": true,
             "cancellable_statuses": [
                 "pending_order",
@@ -436,7 +452,10 @@
             "confirmable_statuses": [
                 "shipping",
                 "delivered"
-            ]
+            ],
+            "auto_confirm_enabled": false,
+            "auto_confirm_days": 7,
+            "auto_confirm_notice_days": 2
         },
         "shipping": {
             "default_country": "KR",
@@ -522,9 +541,7 @@
                     "is_active": false
                 }
             ],
-            "international_shipping_enabled": false,
-            "free_shipping_threshold": 50000,
-            "free_shipping_enabled": true
+            "international_shipping_enabled": false
         },
         "seo": {
             "meta_category_title": "{category_name}",
@@ -535,20 +552,29 @@
             "meta_product_description": "",
             "meta_shop_index_title": "{commerce_name}",
             "meta_shop_index_description": "",
+            "meta_exhibition_title": "{exhibition_title}",
+            "meta_exhibition_description": "{exhibition_subtitle}",
+            "meta_label_title": "{label_name}",
+            "meta_label_description": "",
             "seo_category": true,
             "seo_search_result": true,
             "seo_product_detail": true,
-            "seo_shop_index": true
+            "seo_shop_index": true,
+            "seo_exhibition": true,
+            "seo_label": true
         },
         "review_settings": {
             "write_deadline_days": 90,
             "max_images": 5,
             "max_image_size_mb": 10,
-            "author_name_masking": "middle"
+            "author_name_masking": "middle",
+            "require_approval": false
         },
         "product_display": {
             "related_order": "random",
             "related_cache_hours": 24,
+            "related_fill_mode": "manual_then_auto",
+            "show_view_count": false,
             "content_media": null
         },
         "inquiry": {
@@ -593,13 +619,39 @@
             "signup_earn_enabled": false,
             "signup_earn_amount": 0,
             "no_earn_when_points_used": false,
+            "no_earn_payment_methods": [],
             "min_product_total_for_use_enabled": false,
             "min_product_total_for_use": 0
         },
         "promotion": {
             "birthday_field_key": null,
             "coupon_expiry_notification_enabled": true,
-            "coupon_expiry_notification_days_before": 7
+            "coupon_expiry_notification_days_before": 7,
+            "sale_discount_stack_policy": "stack",
+            "preselect_best_coupons": true
+        },
+        "member_grade": {
+            "amount_basis": "discounted",
+            "min_order_amount_for_count": 0,
+            "period": {
+                "type": "lifetime",
+                "rolling_value": 12,
+                "rolling_unit": "month",
+                "calendar_unit": "year"
+            },
+            "timing": "promote_immediately",
+            "schedule": {
+                "cycle": "monthly",
+                "weekday": 1,
+                "day": 1,
+                "month": 1
+            },
+            "demotion_mode": "direct",
+            "min_hold_months": 0,
+            "demotion_requires_approval": false,
+            "demotion_notice_days": 7,
+            "earn_bonus_on_option_value": true,
+            "show_grade_price": true
         },
         "privacy_retention": {
             "enabled": false,
@@ -676,7 +728,8 @@
         "review_settings": [
             "write_deadline_days",
             "max_images",
-            "max_image_size_mb"
+            "max_image_size_mb",
+            "require_approval"
         ]
     },
     "frontend_schema": {
@@ -768,8 +821,16 @@
             }
         },
         "order_settings": {
-            "expose": false,
-            "_comment": "프론트엔드에서 미참조 — 서버 사이드 전용"
+            "expose": true,
+            "_comment": "비회원 스위치 두 개만 노출 (비회원이 담기·주문을 누르기 전에 로그인 안내로 가르는 근거). fields 를 지우면 입금 계좌를 포함한 주문설정 전체가 모든 화면에 실린다",
+            "fields": {
+                "guest_cart_enabled": {
+                    "expose": true
+                },
+                "guest_checkout_enabled": {
+                    "expose": true
+                }
+            }
         },
         "shipping": {
             "expose": true,
@@ -783,12 +844,6 @@
                 },
                 "default_country": {
                     "expose": true
-                },
-                "free_shipping_threshold": {
-                    "expose": false
-                },
-                "free_shipping_enabled": {
-                    "expose": false
                 }
             }
         },
@@ -809,6 +864,9 @@
                     "expose": false
                 },
                 "author_name_masking": {
+                    "expose": false
+                },
+                "require_approval": {
                     "expose": false
                 }
             }
@@ -852,6 +910,51 @@
                 },
                 "coupon_expiry_notification_days_before": {
                     "expose": false
+                },
+                "sale_discount_stack_policy": {
+                    "expose": false
+                },
+                "preselect_best_coupons": {
+                    "expose": false
+                }
+            }
+        },
+        "member_grade": {
+            "expose": true,
+            "_comment": "「내 등급가」 표시 여부만 공개한다 — 사용자 상품 카드·상세가 등급가 줄을 그릴지 판정. 산정 정책은 서버 전용",
+            "fields": {
+                "amount_basis": {
+                    "expose": false
+                },
+                "min_order_amount_for_count": {
+                    "expose": false
+                },
+                "period": {
+                    "expose": false
+                },
+                "timing": {
+                    "expose": false
+                },
+                "schedule": {
+                    "expose": false
+                },
+                "demotion_mode": {
+                    "expose": false
+                },
+                "min_hold_months": {
+                    "expose": false
+                },
+                "demotion_requires_approval": {
+                    "expose": false
+                },
+                "demotion_notice_days": {
+                    "expose": false
+                },
+                "earn_bonus_on_option_value": {
+                    "expose": false
+                },
+                "show_grade_price": {
+                    "expose": true
                 }
             }
         },

@@ -1,0 +1,39 @@
+feature: 개인결제와 이어지는 관리자 화면 — 설정 카드·원 주문 상세·대시보드
+
+description: |
+  쇼핑몰 설정 「주문설정」 탭의 「개인결제」 카드(D11)는 개인결제에 쓸 결제수단과 기본 유효 기간을 정한다.
+  원 주문 관리자 상세는 [개인결제 만들기]와 「추가 결제」 구역, 주문 취소 창의 「따로 환불하세요」 안내 줄을 갖는다(S14·S15·S23).
+  대시보드 매출 그래프는 개인결제 계열과 오늘 개인결제 배지를 보인다(D6).
+
+  조용히 깨지는 지점:
+    - [모두 해제]가 꺼진 수단의 저장값까지 지우면 주문 결제수단을 다시 켰을 때 개인결제에서 되살아나지 않는다.
+    - 체크 하나만 바꿀 때 기본 유효 기간이 빠지면 저장 검증(required_with)이 422 를 낸다.
+    - 연결 목록 403 을 전파하면 개인결제 권한이 없는 주문 담당자의 주문 화면 전체가 오류 페이지가 된다.
+
+axes:
+  surface:
+    - settings_card   # 쇼핑몰 설정 개인결제 카드
+    - order_detail    # 원 주문 관리자 상세
+    - cancel_modal    # 주문 취소 창
+    - dashboard       # 대시보드 확장 조각
+
+effects:
+  - settings_card_sits_below_payment_methods       # 결제수단 카드 바로 아래 조각
+  - settings_card_lists_customer_selectable_methods # 후보 = 고객 선택 가능 수단, 주문 결제수단 순서
+  - settings_card_orphans_removable                # 연결 끊김 줄 + [빼기]
+  - settings_card_item_error_renders_with_engine   # 수단별 저장 오류는 실제 바인딩 엔진이 평가해 보인다(정규식 리터럴 금지)
+  - settings_card_select_all_none                  # 모두 선택·해제는 켜진 후보만
+  - settings_card_inactive_rows_locked             # 꺼진 수단 잠금 + 배지
+  - settings_card_errors_and_expire_days           # 기본 유효 기간 1~90 + 422 오류 자리
+  - settings_card_method_rows_scroll_like_payment_methods # 후보 목록은 결제수단 카드와 같은 높이 상한(500px·휴대 70vh) 안에서 스크롤, 버튼·유효 기간은 밖
+  - settings_focus_scrolls_to_card                 # ?focus=personal_payment 스크롤
+  - order_detail_linked_source_tolerates_403       # 연결 목록 403·실패 끊기
+  - order_detail_create_button_gated               # [개인결제 만들기] 권한 게이트 + ?order=
+  - order_detail_linked_card_hidden_when_empty     # 「추가 결제」 구역 숨김·줄 이동
+  - cancel_modal_warns_paid_linked_payments        # 결제 완료 연결 건 안내 줄
+  - dashboard_personal_payment_series              # 개인결제 계열·범례·합계
+  - dashboard_today_personal_payment_conditional   # 오늘 배지 조건부
+  - order_detail_linked_badge_normalizes_neutral
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-personal-payment-connected-screens.test.ts

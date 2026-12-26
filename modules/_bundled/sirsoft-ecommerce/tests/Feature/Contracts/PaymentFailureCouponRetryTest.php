@@ -17,7 +17,10 @@ use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
+use Modules\Sirsoft\Ecommerce\Models\DiscountUsage;
 use Modules\Sirsoft\Ecommerce\Models\Order;
+use Modules\Sirsoft\Ecommerce\Models\TimeSale;
+use Modules\Sirsoft\Ecommerce\Models\TimeSaleProduct;
 use Modules\Sirsoft\Ecommerce\Services\OrderProcessingService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
@@ -191,5 +194,112 @@ class PaymentFailureCouponRetryTest extends ModuleTestCase
 
         $this->assertTrue($result->restored);
         $this->assertSame(CouponIssueRecordStatus::USED, $issue->fresh()->status);
+    }
+
+    /**
+     * 결제 실패(결제창 닫힘)가 주문 때 잡은 판매가 할인 원장(한정 수량)을 풀고, 재결제 복구가 한도 안에서 다시 잡는다.
+     * 결제 실패 주문은 이미 취소라 결제대기 자동취소가 집지 않으므로 여기서 풀지 않으면 한정 수량이 영구히 쓴 것으로 남는다.
+     *
+     * @scenario case=fail_releases_sale_ledger
+     *
+     * @effects failed_payment_releases_sale_ledger_and_retry_retakes_it
+     *
+     * @return void 반환값 없음
+     */
+    public function test_failure_releases_sale_ledger_and_retry_retakes_it(): void
+    {
+        $issue = $this->makeIssue();
+        $order = OrderFactory::new()->create([
+            'order_status' => OrderStatusEnum::PENDING_ORDER,
+            'paid_at' => null,
+            'promotions_applied_snapshot' => ['coupon_issue_ids' => [$issue->id]],
+        ]);
+        $row = OrderOptionFactory::new()->forOrder($order)->create(['option_status' => OrderStatusEnum::PENDING_ORDER, 'cancelled_quantity' => 0, 'quantity' => 1]);
+        OrderPaymentFactory::new()->forOrder($order)->create([
+            'pg_provider' => 'nhnkcp', 'payment_status' => PaymentStatusEnum::READY, 'paid_at' => null,
+            'cancelled_at' => null, 'cancelled_amount' => 0, 'mc_cancelled_amount' => null,
+        ]);
+        $issue->update(['status' => CouponIssueRecordStatus::USED, 'used_at' => now(), 'order_id' => $order->id]);
+        $sale = TimeSale::create([
+            'name' => ['ko' => '타임세일', 'en' => 'Time sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addDay(),
+            'is_visible' => true, 'quota_mode' => 'limited',
+        ]);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $row->product_id, 'sale_price' => 5000, 'quota' => 1]);
+        DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $row->product_id,
+            'user_id' => $order->user_id, 'guest_key' => $order->user_id === null ? 'g' : null, 'order_id' => $order->id,
+            'order_option_id' => $row->id, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+        ]);
+
+        $service = app(OrderProcessingService::class);
+        $order = $service->failPayment($order->fresh(['payment']), 'USER_CANCEL', '결제창 닫힘');
+        $order = $service->recordPaymentCancellation($order->fresh(['payment']), 'USER_CANCEL', '닫힘 사유');
+
+        $this->assertSame('released', DiscountUsage::where('order_id', $order->id)->value('status'), '결제 실패는 원장을 푼다');
+
+        $result = app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+
+        $this->assertTrue($result->restored);
+        $this->assertSame('active', DiscountUsage::where('order_id', $order->id)->value('status'), '재결제 복구는 한도가 남으면 원장을 다시 잡는다');
+        $this->assertSame(1, (int) DiscountUsage::where('rule_id', $sale->id)->where('status', 'active')->sum('quantity'), '한정 수량을 넘지 않는다');
+    }
+
+    /**
+     * 결제 실패가 한정 수량을 푼 사이 다른 주문이 그 수량을 가져가 한도가 모자라면 재결제 복구를 막는다(6차
+     * 부채 「재결제 복구 때 한도 부족」을 결함으로 올림). 할인가로 다시 결제되지 않고, 고객에게는 일반가 재주문 안내가 간다.
+     * 주문은 취소 그대로, 원장은 풀린 그대로, 다른 주문의 원장은 손대지 않는다.
+     *
+     * @scenario case=retry_blocked_when_sale_limit_exhausted
+     *
+     * @effects retry_blocked_when_sale_limit_exhausted
+     *
+     * @return void 반환값 없음
+     */
+    public function test_retry_blocked_when_sale_limit_exhausted(): void
+    {
+        $order = OrderFactory::new()->create([
+            'order_status' => OrderStatusEnum::PENDING_ORDER,
+            'paid_at' => null,
+        ]);
+        $row = OrderOptionFactory::new()->forOrder($order)->create(['option_status' => OrderStatusEnum::PENDING_ORDER, 'cancelled_quantity' => 0, 'quantity' => 1]);
+        OrderPaymentFactory::new()->forOrder($order)->create([
+            'pg_provider' => 'nhnkcp', 'payment_status' => PaymentStatusEnum::READY, 'paid_at' => null,
+            'cancelled_at' => null, 'cancelled_amount' => 0, 'mc_cancelled_amount' => null,
+        ]);
+        $sale = TimeSale::create([
+            'name' => ['ko' => '타임세일', 'en' => 'Time sale'], 'starts_at' => now()->subHour(), 'ends_at' => now()->addDay(),
+            'is_visible' => true, 'quota_mode' => 'limited',
+        ]);
+        TimeSaleProduct::create(['time_sale_id' => $sale->id, 'product_id' => $row->product_id, 'sale_price' => 5000, 'quota' => 1]);
+        DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $row->product_id,
+            'user_id' => $order->user_id, 'guest_key' => $order->user_id === null ? 'g' : null, 'order_id' => $order->id,
+            'order_option_id' => $row->id, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+        ]);
+
+        $service = app(OrderProcessingService::class);
+        $order = $service->failPayment($order->fresh(['payment']), 'USER_CANCEL', '결제창 닫힘');
+        $order = $service->recordPaymentCancellation($order->fresh(['payment']), 'USER_CANCEL', '닫힘 사유');
+
+        // 풀린 사이 다른 주문이 남은 한정 수량 1개를 가져갔다
+        $other = OrderFactory::new()->create();
+        DiscountUsage::create([
+            'kind' => 'timesale_quota', 'rule_type' => 'timesale', 'rule_id' => $sale->id, 'product_id' => $row->product_id,
+            'user_id' => null, 'guest_key' => 'other', 'order_id' => $other->id,
+            'order_option_id' => null, 'quantity' => 1, 'amount' => 0, 'status' => 'active',
+        ]);
+
+        try {
+            app(PaymentLifecycle::class)->restoreForRetry($order->order_number, 'nhnkcp', new RetryRestoreRequest('nhnkcp', null, true, true));
+            $this->fail('한정 수량이 소진됐는데 재결제 복구가 통과했다');
+        } catch (InvalidPaymentTransition $e) {
+            $this->assertSame(InvalidPaymentTransition::DISCOUNT_LIMIT_EXHAUSTED, $e->reason);
+            $this->assertNotNull($e->customerMessage(), '고객에게 보일 안내 문구가 있다');
+            $this->assertStringNotContainsString('customer_messages', (string) $e->customerMessage(), '번역된 안내 문구');
+        }
+
+        $this->assertSame(OrderStatusEnum::CANCELLED, $order->fresh()->order_status, '주문은 취소 그대로');
+        $this->assertSame('released', DiscountUsage::where('order_id', $order->id)->value('status'), '원장은 풀린 그대로');
+        $this->assertSame(1, (int) DiscountUsage::where('rule_id', $sale->id)->where('status', 'active')->sum('quantity'), '한정 수량을 넘지 않는다');
     }
 }

@@ -136,6 +136,9 @@
   "guest_password_post_delete_message": "非会員の投稿を削除するにはパスワードを入力してください。",
   "guest_password_comment_edit_message": "非会員のコメントを編集するにはパスワードを入力してください。",
   "guest_password_comment_delete_message": "非会員のコメントを削除するにはパスワードを入力してください。",
+  "post_fields": {
+    "group_label": "投稿の追加項目"
+  },
   "guest_fields": {
     "group_label": "非会員投稿者の追加情報"
   },
@@ -201,6 +204,7 @@
     "category": "カテゴリ",
     "select_category": "カテゴリを選択",
     "reply_to": "返信対象",
+    "parent_hidden": "元の投稿を閲覧する権限がありません",
     "view_original": "原文を表示",
     "show_full_content": "全文を表示",
     "hide_content": "折りたたむ",
@@ -217,7 +221,8 @@
       "replace_title": "テンプレートの差し替え",
       "replace_message": "入力した内容が消えます。よろしいですか？",
       "replace_confirm": "差し替える"
-    }
+    },
+    "html_downgraded": "HTMLを使用する権限がないため、テキストモードで編集します。保存すると書式が失われます。"
   },
   "popular": {
     "title": "人気投稿",
@@ -324,5 +329,49 @@
   },
   "sibling_list": {
     "heading": "この掲示板の投稿"
+  },
+  "relocate": {
+    "move": "移動",
+    "copy": "コピー",
+    "move_title": "投稿の移動",
+    "copy_title": "投稿のコピー",
+    "move_intro": "選択した投稿{{count}}件を別の掲示板に移動します。返信・コメント・添付ファイルも一緒に移動します。",
+    "copy_intro": "選択した投稿{{count}}件を別の掲示板にコピーします。返信・コメント・添付ファイルも一緒にコピーされます。",
+    "target_label": "対象掲示板",
+    "targets_label": "対象掲示板(最大5個)",
+    "target_placeholder": "掲示板を選択してください",
+    "loading": "掲示板の一覧を読み込んでいます。",
+    "checking": "結果を事前に確認しています。",
+    "retry": "再試行",
+    "no_boards": "管理権限のある他の掲示板がありません。",
+    "move_summary": "移動される投稿 {{count}}件",
+    "copy_summary": "コピーされる投稿 {{count}}件",
+    "bundle": "一緒に処理: 返信 {{replies}} · コメント {{comments}} · 添付と本文画像 {{attachments}}",
+    "skipped": "スキップされる投稿 {{count}}件",
+    "warnings": "お知らせ",
+    "warning_row": "{{label}} ({{count}}件)",
+    "missing_category": "対象掲示板にないカテゴリ: {{names}}",
+    "missing_category_label": "ないカテゴリの処理方法",
+    "no_category": "カテゴリなし",
+    "copy_notice": "コピーのリアクション・スクラップ・閲覧数は0から始まります。",
+    "history_move": "{{board}}から移動 · {{date}} · {{name}}",
+    "history_copy": "{{board}}からコピー · {{date}} · {{name}}",
+    "select_all": "すべて選択",
+    "selected_count": "{{count}}件選択",
+    "select_post": "{{title}}を選択",
+    "processing": "処理中...",
+    "result_title": "スキップされた投稿"
+  },
+  "group": {
+    "breadcrumb": "パンくずリスト",
+    "home": "ホーム",
+    "empty": "このグループで閲覧できる掲示板はありません。",
+    "no_posts": "まだ投稿がありません。",
+    "recent_not_included": "この掲示板の最新投稿はここに表示されていません。「もっと見る」から確認してください。",
+    "etc": "その他",
+    "main_link": "グループメイン"
+  },
+  "access_denied": {
+    "list_only": "この掲示板は一覧のみ閲覧できます。"
   }
 }

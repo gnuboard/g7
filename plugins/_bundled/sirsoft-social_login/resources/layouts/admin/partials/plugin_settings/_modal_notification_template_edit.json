@@ -290,8 +290,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "size": "sm",
-                                        "className": "sl:flex-shrink-0 sl:mt-0.5"
+                                        "className": "sl:text-xs sl:flex-shrink-0 sl:mt-1"
                                     }
                                 },
                                 {
@@ -374,8 +373,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "size": "sm",
-                                                "className": "sl:text-red-600 sl:dark:text-red-400 sl:flex-shrink-0 sl:mt-0.5"
+                                                "className": "sl:text-xs sl:text-red-600 sl:dark:text-red-400 sl:flex-shrink-0 sl:mt-1"
                                             }
                                         },
                                         {
@@ -838,7 +836,7 @@
                                                                                 {
                                                                                     "type": "basic",
                                                                                     "name": "Span",
-                                                                                    "text": "{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
+                                                                                    "text": "{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}"
                                                                                 },
                                                                                 {
                                                                                     "type": "basic",
@@ -924,7 +922,7 @@
                                                                         "aria-label": "$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}",
                                                                         "multiple": true,
                                                                         "value": "{{rcpt.value ?? []}}",
-                                                                        "options": "{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.sl_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
+                                                                        "options": "{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.sl_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}",
                                                                         "searchPlaceholder": "$t:admin.settings.notification_definitions.recipients.users_placeholder",
                                                                         "noResultsText": "$t:admin.settings.notification_definitions.recipients.users_no_options",
                                                                         "initialText": "$t:admin.settings.notification_definitions.recipients.users_placeholder",
@@ -1335,7 +1333,7 @@
                                                     "type": "basic",
                                                     "name": "Span",
                                                     "props": {
-                                                        "className": "sl:font-mono"
+                                                        "className": "sl:font-mono sl:wrap-anywhere"
                                                     },
                                                     "text": "{{v.key}}"
                                                 },
@@ -1444,7 +1442,7 @@
                                                             "type": "basic",
                                                             "name": "Span",
                                                             "props": {
-                                                                "className": "sl:font-mono"
+                                                                "className": "sl:font-mono sl:wrap-anywhere"
                                                             },
                                                             "text": "{{mv.key}}"
                                                         },

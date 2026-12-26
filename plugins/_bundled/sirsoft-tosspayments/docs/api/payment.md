@@ -140,7 +140,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 403 | Forbidden | 주문 소유자 확인 실패 — 비로그인 요청이 회원 주문을 보고함 · 다른 회원이 보고함 · 비회원 조회 토큰이 없거나 만료·위조·다른 주문의 것임 (`errors.message.0` = `Order ownership verification failed.`). 주문자 이메일·전화번호를 맞춰 보내도 통과하지 않는다 |
 | 404 | Not Found | `orderId` 에 해당하는 주문이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지), 주문 통화가 청구 불가, 금액이 주문 청구액과 불일치 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지), 주문 통화가 청구 불가, 금액이 주문 청구액과 불일치 |
 | 429 | Too Many Requests | 동일 IP·`orderId` 조합에서 분당 20회를 초과해 요청한 경우 |
 
 <!-- @generated:end -->
@@ -152,6 +152,8 @@ HTTP/1.1 200
 프론트엔드는 결제창을 열기 직전에 구매자 정보를 브라우저 세션에 남겨 두었다가, 결제가 거절되어 실패 화면으로 돌아왔을 때 그 정보로 이 엔드포인트를 호출합니다. 결제창은 전체 페이지 이동으로 열리고 돌아오므로 화면의 컨텍스트는 그 사이 소실되기 때문입니다.
 
 `code` 유무로 기록이 갈립니다 — 값이 있으면 결제 거절(`failure_stage=payment_failed`), 없으면 결제창 닫힘(`failure_stage=window_closed`)으로 남아 운영자가 원인을 구분할 수 있습니다.
+
+`orderId` 가 개인결제 번호(`PP` 채번)이면 주문을 조회하지 않고 이커머스 공개 계약(`PersonalPaymentLookup::markPersonalPaymentWindowClosed`)으로 넘깁니다 — 결제 대기 상태인 개인결제의 진행 중인 토스페이먼츠 시도만 취소로 닫고(`code` 가 있으면 그 값, 없으면 기본 실패 코드를 시도의 오류 코드로 남긴다) 그 시도에 걸어 둔 보류 마일리지를 돌려줍니다. 개인결제 자체는 결제 대기로 남아 같은 링크에서 다시 결제합니다. 응답 `data.status` 는 닫은 시도가 있으면 `recorded`, 없으면 `ignored` 입니다. 요청 횟수 제한은 먼저 적용되지만 주문 소유자 확인·금액 대조·주문 잠금은 거치지 않습니다.
 
 주문 조회, 비회원 조회 토큰 확인, 청구액 계산, 실패 기록은 모두 이커머스 공개 결제 계약(`PaymentGatewayBridge`)으로 합니다 — 주문은 `findOrderByNumber`, 비회원 토큰은 `verifyGuestOrderToken`, 금액 대조는 `resolveChargeAmount`, 기록은 `PaymentLifecycle::markPaymentWindowClosed` 입니다. 요청과 응답 모양은 계약 전환 전과 같습니다.
 

@@ -13,22 +13,29 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Modules\Sirsoft\Ecommerce\Benchmark\OrderCreationBenchmark;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ClaimReasonSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\InquiryBoardLinkSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ManagerNotificationPermissionSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\MemberGradeSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\ProductCommonInfoSeeder;
+use Modules\Sirsoft\Ecommerce\Database\Seeders\ProductNoticeTemplateSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\SequenceSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ShippingCarrierSeeder;
 use Modules\Sirsoft\Ecommerce\Database\Seeders\ShippingTypeSeeder;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ExportStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
+use Modules\Sirsoft\Ecommerce\Fields\CategoryFields;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
 use Modules\Sirsoft\Ecommerce\Fields\UserPreferenceFieldHandler;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\DetectDevice;
+use Modules\Sirsoft\Ecommerce\Http\Middleware\EnsureGuestPurchaseAllowed;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\ResolveShippingCountry;
 use Modules\Sirsoft\Ecommerce\Http\Middleware\VerifyGuestOrderToken;
 use Modules\Sirsoft\Ecommerce\Listeners\ActivityLogDescriptionResolver;
 use Modules\Sirsoft\Ecommerce\Listeners\AssignDefaultCurrencyOnRegisterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\AssignDefaultShippingCountryOnRegisterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\CategoryActivityLogListener;
+use Modules\Sirsoft\Ecommerce\Listeners\CategoryManagerScopeListener;
 use Modules\Sirsoft\Ecommerce\Listeners\CategoryTreeCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\Ckeditor5ReferenceSourcesListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ClaimActivityLogListener;
@@ -43,7 +50,9 @@ use Modules\Sirsoft\Ecommerce\Listeners\EcommerceAdminActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceNotificationDataListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceScopeLedgerListener;
 use Modules\Sirsoft\Ecommerce\Listeners\EcommerceUserActivityLogListener;
+use Modules\Sirsoft\Ecommerce\Listeners\EnsureInquiryBoardOnModuleActivateListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExemptRequiredFieldsRoutesListener;
+use Modules\Sirsoft\Ecommerce\Listeners\ExhibitionActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportActivityLogDescriptionResolver;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ExportNotificationDataListener;
@@ -52,10 +61,14 @@ use Modules\Sirsoft\Ecommerce\Listeners\GrantSignupCouponListener;
 use Modules\Sirsoft\Ecommerce\Listeners\GrantSignupMileageListener;
 use Modules\Sirsoft\Ecommerce\Listeners\InjectAppConfigDeviceListener;
 use Modules\Sirsoft\Ecommerce\Listeners\IssueCashReceiptOnDepositListener;
+use Modules\Sirsoft\Ecommerce\Listeners\MemberGradeImmediatePromotionListener;
+use Modules\Sirsoft\Ecommerce\Listeners\MemberGradePromotionRewardListener;
 use Modules\Sirsoft\Ecommerce\Listeners\MergeCartOnLoginListener;
 use Modules\Sirsoft\Ecommerce\Listeners\MileageTransactionListener;
+use Modules\Sirsoft\Ecommerce\Listeners\NotifySellersOnNewOrderListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\OrderStatusNotificationListener;
+use Modules\Sirsoft\Ecommerce\Listeners\PersonalPaymentActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\PrivacyRetentionListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ProductActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ProductInquiryBoardListener;
@@ -63,9 +76,11 @@ use Modules\Sirsoft\Ecommerce\Listeners\ProvideNecessaryStorageKeysListener;
 use Modules\Sirsoft\Ecommerce\Listeners\PurgeCashReceiptIdentifierListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SearchProductsListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoCategoryCacheListener;
+use Modules\Sirsoft\Ecommerce\Listeners\SeoExhibitionCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoMemberDisplayNameCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoProductDetailRegenerateListener;
+use Modules\Sirsoft\Ecommerce\Listeners\SeoProductLabelCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\SeoSettingsCacheListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ShippingPolicyActivityLogListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ShippingPolicyCacheListener;
@@ -76,7 +91,10 @@ use Modules\Sirsoft\Ecommerce\Listeners\SystemActorContextListener;
 use Modules\Sirsoft\Ecommerce\Listeners\ThumbnailSourcesListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserCurrencyInfoListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserEcommerceDataInfoListener;
+use Modules\Sirsoft\Ecommerce\Listeners\UserGradeInfoListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserListAddressFilterListener;
+use Modules\Sirsoft\Ecommerce\Listeners\UserListGradeColumnListener;
+use Modules\Sirsoft\Ecommerce\Listeners\UserListGradeFilterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserListMileageFilterListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserMileageCleanupListener;
 use Modules\Sirsoft\Ecommerce\Listeners\UserMileageInfoListener;
@@ -114,6 +132,58 @@ class Module extends AbstractModule
                 'return' => 'array'],
             ...$this->exportHooks(),
             ...$this->memberBenefitHooks(),
+            ...$this->personalPaymentHooks(),
+        ];
+    }
+
+    /**
+     * 개인결제 공개 훅 계약 — 도메인 액션·검증 필터, 그리고 결제 플러그인이 구현하는 PG 필터.
+     *
+     * PG 필터(`personal_payment.approve`·`void_approval`·`refund`·`close_vbank`·`supports_partial_cancel`·
+     * `supports_vbank_refund`·`cash_receipt_issue`·`cash_receipt_cancel`)는 클레임 추가결제(`claim_payment.*`)와 같은 모양이다.
+     *
+     * @return array 개인결제 훅 정의
+     */
+    private function personalPaymentHooks(): array
+    {
+        $pp = 'Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPayment - 개인결제';
+        $tx = 'Modules\\Sirsoft\\Ecommerce\\Models\\PersonalPaymentTransaction - 결제 시도';
+        $action = fn (string $name, string $ko, string $en, array $params) => ['name' => 'sirsoft-ecommerce.personal_payment.'.$name, 'type' => 'action', 'description' => ['ko' => $ko, 'en' => $en], 'parameters' => $params];
+        $filter = fn (string $name, string $ko, string $en, array $params, string $return) => ['name' => 'sirsoft-ecommerce.personal_payment.'.$name, 'type' => 'filter', 'description' => ['ko' => $ko, 'en' => $en], 'parameters' => $params, 'return' => $return];
+
+        return [
+            $action('before_create', '개인결제 만들기 전', 'Before creating a personal payment', ['data' => 'array - 검증된 입력']),
+            $action('after_create', '개인결제 만든 뒤', 'After creating a personal payment', ['payment' => $pp]),
+            $action('before_update', '개인결제 고치기 전', 'Before updating a personal payment', ['payment' => $pp, 'data' => 'array - 검증된 입력']),
+            $action('after_update', '개인결제 고친 뒤 (바뀐 칸 전→후)', 'After updating a personal payment (changed fields)', ['payment' => $pp, 'changes' => 'array - [{field, old, new}]']),
+            $action('after_update_memo', '관리 메모를 고친 뒤', 'After updating the admin memo', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_regenerate_link', '결제 링크를 다시 만든 뒤', 'After regenerating the payment link', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_send', '결제 링크를 보낸 뒤 (채널별 결과)', 'After sending the payment link (per channel)', ['payment' => $pp, 'results' => 'array', 'isUpdated' => 'bool', 'adminId' => 'int|null']),
+            $action('after_cancel', '결제 전 취소 뒤', 'After cancelling before payment', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_delete', '삭제 뒤', 'After deleting', ['payment' => $pp, 'adminId' => 'int|null']),
+            $action('after_bulk', '일괄 처리 뒤', 'After a bulk action', ['action' => 'string', 'processed' => 'int', 'skipped' => 'array', 'adminId' => 'int|null']),
+            $action('after_payment_start', '고객이 결제를 시작한 뒤', 'After the customer started paying', ['payment' => $pp, 'transaction' => $tx]),
+            $action('after_deposit_awaiting', '가상계좌 발급·무통장 선택 뒤 (입금 대기)', 'After a virtual account was issued or bank transfer chosen', ['payment' => $pp, 'transaction' => $tx]),
+            $action('before_payment_complete', '결제 완료 직전 (잠금 안, 예외를 던지면 완료를 되돌림)', 'Right before completing a payment (inside the lock; throwing rolls the completion back)', ['payment' => $pp, 'transaction' => $tx, 'result' => 'array - 승인 결과 (transaction_id·approval_number·card_name 등)']),
+            $action('after_payment_complete', '결제 완료 뒤', 'After payment completed', ['payment' => $pp, 'transaction' => $tx, 'extra' => 'array - deposit_after_close·mileage_earned·mileage_earn_skipped_reason']),
+            $action('after_confirm_deposit', '무통장 입금 확인 뒤', 'After confirming a bank deposit', ['payment' => $pp, 'transaction' => $tx, 'adminId' => 'int|null']),
+            $action('after_deposit_after_close', '기한·취소 뒤 입금이 들어왔을 때', 'When a deposit arrives after closing', ['payment' => $pp, 'info' => 'array - provider·amount·transaction_id·depositor_name']),
+            $action('after_void_approval', '승인 취소(이중 승인·금액 불일치) 뒤', 'After voiding an approval', ['payment' => $pp, 'transaction' => $tx, 'success' => 'bool', 'transactionId' => 'string|null']),
+            $action('after_refund', '환불 완료 뒤', 'After a refund completed', ['payment' => $pp, 'refund' => 'PersonalPaymentRefund', 'extra' => 'array - mileage_restored·mileage_reclaimed·mileage_reclaim_shortfall']),
+            $action('after_refund_failed', 'PG 환불 실패 뒤', 'After a PG refund failed', ['payment' => $pp, 'refund' => 'PersonalPaymentRefund']),
+            $action('after_cash_receipt', '현금영수증 발급·취소 뒤', 'After issuing or cancelling a cash receipt', ['payment' => $pp, 'receipt' => 'PersonalPaymentCashReceipt', 'kind' => 'string - issue|cancel', 'success' => 'bool']),
+            $action('after_expire', '기한 만료 처리 뒤 (상태가 바뀐 순간 1회)', 'After expiring (once, at the transition)', ['payment' => $pp]),
+            $filter('store_validation_rules', '만들기 검증 규칙', 'Create validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('update_validation_rules', '수정 검증 규칙', 'Update validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('list_validation_rules', '목록 검증 규칙', 'List validation rules', ['rules' => 'array', 'request' => 'FormRequest'], 'array'),
+            $filter('approve', 'PG 승인 (결제 플러그인 구현)', 'PG approval (implemented by payment plugins)', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'callback' => 'array - PG 콜백'], 'array - handled·success·status(paid|waiting_deposit)·transaction_id·paid_amount(최소 단위)·vbank·receipt_url·error_code'),
+            $filter('void_approval', '승인 뒤 거절한 결제의 PG 취소 (결제 플러그인 구현)', 'Void an approval rejected after the fact', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'callback' => 'array', 'approveResult' => 'array'], 'array - handled·success·error_code'),
+            $filter('refund', 'PG 환불 (결제 플러그인 구현)', 'PG refund (implemented by payment plugins)', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx, 'amount' => 'float - PG 몫', 'reason' => 'string|null', 'idempotencyKey' => 'string - 환불 번호', 'refund' => 'PersonalPaymentRefund'], 'array - handled·success·transaction_id·error_code·error_message'),
+            $filter('close_vbank', '가상계좌 닫기 (결제 플러그인 구현)', 'Close a virtual account', ['result' => 'array', 'payment' => $pp, 'transaction' => $tx], 'array - handled·success·error_code'),
+            $filter('supports_partial_cancel', '부분 취소 가능 여부', 'Whether partial cancel is supported', ['supported' => 'bool', 'transaction' => $tx, 'payment' => $pp], 'bool'),
+            $filter('supports_vbank_refund', '가상계좌 PG 환불 지원 여부', 'Whether virtual account PG refund is supported', ['supported' => 'bool', 'payment' => $pp, 'transaction' => $tx], 'bool'),
+            $filter('cash_receipt_issue', '현금영수증 발급 (공급자 플러그인 구현)', 'Issue a cash receipt (provider plugins)', ['result' => 'array', 'payment' => $pp, 'providerId' => 'string', 'payload' => 'array - 주문용과 같은 키(order_number 자리에 PP 번호)'], 'array'),
+            $filter('cash_receipt_cancel', '현금영수증 취소 (공급자 플러그인 구현)', 'Cancel a cash receipt (provider plugins)', ['result' => 'array', 'payment' => $pp, 'providerId' => 'string', 'receiptKey' => 'string'], 'array'),
         ];
     }
 
@@ -399,6 +469,45 @@ class Module extends AbstractModule
                                 'en' => 'Delete orders and run the privacy retention "delete" mode manually',
                             ],
                             'roles' => ['admin'],
+                        ],
+                    ],
+                ],
+                // 개인결제 관리 권한 (D7) — 주문 권한과 같은 역할 범위로 기본 부여한다(삭제는 admin 만).
+                // 개인결제는 주문과 분리된 결제 건이라 주문 스코프를 물려받지 않는다(받는 사람이 비회원일 수 있다).
+                [
+                    'identifier' => 'personal-payments',
+                    'name' => [
+                        'ko' => '개인결제',
+                        'en' => 'Personal Payments',
+                    ],
+                    'description' => [
+                        'ko' => '운영자가 만든 개인결제(결제 링크)의 조회·작성·삭제·환불 권한',
+                        'en' => 'Read, create, delete and refund personal payments (payment links)',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '개인결제 조회', 'en' => 'Read Personal Payments'],
+                            'description' => ['ko' => '개인결제 목록·상세·활동 로그 조회', 'en' => 'Read the personal payment list, details and activity log'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '개인결제 등록·수정', 'en' => 'Create/Update Personal Payments'],
+                            'description' => ['ko' => '개인결제 만들기·수정·취소·링크 보내기·입금 확인·현금영수증', 'en' => 'Create, edit, cancel, send links, confirm deposits and issue cash receipts'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => ['ko' => '개인결제 삭제', 'en' => 'Delete Personal Payments'],
+                            'description' => ['ko' => '결제 기록이 없는 개인결제 삭제', 'en' => 'Delete personal payments that have no payment record'],
+                            'roles' => ['admin'],
+                        ],
+                        [
+                            'action' => 'refund',
+                            'name' => ['ko' => '개인결제 환불', 'en' => 'Refund Personal Payments'],
+                            'description' => ['ko' => '결제 완료된 개인결제의 부분·전액 환불', 'en' => 'Partially or fully refund paid personal payments'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
                         ],
                     ],
                 ],
@@ -839,6 +948,58 @@ class Module extends AbstractModule
                             ],
                             'roles' => ['admin', 'sirsoft-ecommerce.manager'],
                         ],
+                        [
+                            'action' => 'auto-apply',
+                            'name' => ['ko' => '자동 적용 쿠폰 설정', 'en' => 'Auto-apply Coupons'],
+                            'description' => ['ko' => '조건이 맞으면 주문서에 자동 적용되는 쿠폰 설정', 'en' => 'Configure coupons applied automatically at checkout'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                    ],
+                ],
+                // 기획전 관리 권한
+                [
+                    'identifier' => 'exhibitions',
+                    'resource_route_key' => 'exhibition',
+                    'owner_key' => 'created_by',
+                    'name' => [
+                        'ko' => '기획전 관리',
+                        'en' => 'Exhibition Management',
+                    ],
+                    'description' => [
+                        'ko' => '기획전 관리 권한',
+                        'en' => 'Exhibition management permissions',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '기획전 조회', 'en' => 'Read Exhibitions'],
+                            'description' => ['ko' => '기획전 목록 및 상세 조회', 'en' => 'Read exhibition list and details'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'create',
+                            'name' => ['ko' => '기획전 등록', 'en' => 'Create Exhibition'],
+                            'description' => ['ko' => '새 기획전 등록', 'en' => 'Create new exhibition'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '기획전 수정', 'en' => 'Update Exhibition'],
+                            'description' => ['ko' => '기획전 정보·구역·분류 수정', 'en' => 'Update exhibition details, sections and categories'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => ['ko' => '기획전 삭제', 'en' => 'Delete Exhibition'],
+                            'description' => ['ko' => '기획전 삭제', 'en' => 'Delete exhibition'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'discount',
+                            'name' => ['ko' => '기획전 할인 설정', 'en' => 'Exhibition Discount'],
+                            'description' => ['ko' => '기획전 할인율·구역별 할인 설정', 'en' => 'Set exhibition and section discounts'],
+                            'roles' => ['admin', 'sirsoft-ecommerce.manager'],
+                        ],
                     ],
                 ],
                 // 배송정책 관리 권한
@@ -1171,6 +1332,59 @@ class Module extends AbstractModule
                     ],
                 ],
 
+                // 사용자 개인결제 권한 — 마이페이지 「개인결제」 탭 목록 (결제 링크 자체는 토큰이 권한이라 이 권한과 무관)
+                [
+                    'identifier' => 'user-personal-payments',
+                    'name' => [
+                        'ko' => '사용자 개인결제',
+                        'en' => 'User Personal Payments',
+                    ],
+                    'description' => [
+                        'ko' => '마이페이지에서 내 개인결제 목록 보기',
+                        'en' => 'View my personal payments in My Page',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'type' => 'user',
+                            'name' => ['ko' => '내 개인결제 조회', 'en' => 'Read My Personal Payments'],
+                            'description' => ['ko' => '마이페이지 개인결제 탭 목록 조회', 'en' => 'Read the personal payments tab in My Page'],
+                            'roles' => ['*'],
+                        ],
+                    ],
+                ],
+
+                // 내 회원등급
+                [
+                    'identifier' => 'user-member-grade',
+                    'name' => ['ko' => '내 회원등급', 'en' => 'My Member Grade'],
+                    'description' => ['ko' => '마이페이지 내 등급 조회', 'en' => 'View my grade in my page'],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'type' => 'user',
+                            'name' => ['ko' => '내 등급 조회', 'en' => 'View My Grade'],
+                            'description' => ['ko' => '내 등급·혜택·이력 조회', 'en' => 'View my grade, benefits and history'],
+                            'roles' => ['*'],
+                        ],
+                    ],
+                ],
+                // 타임세일 알림 신청
+                [
+                    'identifier' => 'user-time-sale-subscriptions',
+                    'name' => ['ko' => '타임세일 알림 신청', 'en' => 'Time Sale Notifications'],
+                    'description' => ['ko' => '타임세일 시작 알림 신청 권한', 'en' => 'Time sale start notification subscription'],
+                    'permissions' => [
+                        [
+                            'action' => 'manage',
+                            'type' => 'user',
+                            'name' => ['ko' => '알림 신청·취소', 'en' => 'Manage Subscriptions'],
+                            'description' => ['ko' => '타임세일 시작 알림 신청·취소', 'en' => 'Subscribe to or cancel time sale start notifications'],
+                            'roles' => ['*'],
+                        ],
+                    ],
+                ],
+
                 // 사용자 주문 권한
                 [
                     'identifier' => 'user-orders',
@@ -1483,6 +1697,79 @@ class Module extends AbstractModule
                     ],
                 ],
 
+                // 회원등급 관리
+                [
+                    'identifier' => 'member-grades',
+                    'name' => ['ko' => '회원등급 관리', 'en' => 'Member Grade Management'],
+                    'description' => ['ko' => '등급·혜택·정책 관리 권한', 'en' => 'Grade, benefit and policy permissions'],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '회원등급 조회', 'en' => 'Read Member Grades'],
+                            'description' => ['ko' => '등급 목록·정책 조회', 'en' => 'Read grade list and policy'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '회원등급 수정', 'en' => 'Update Member Grades'],
+                            'description' => ['ko' => '등급 추가·수정·삭제·정책 저장·지금 산정', 'en' => 'Create, update, delete grades, save policy and evaluate now'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                    ],
+                ],
+                // 회원등급 배정
+                [
+                    'identifier' => 'member-grade-assignments',
+                    'name' => ['ko' => '회원등급 배정', 'en' => 'Member Grade Assignment'],
+                    'description' => ['ko' => '회원별 등급 조회·수동 지정·승인 권한', 'en' => 'Per-member grade read, manual assignment and approval'],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '회원등급 배정 조회', 'en' => 'Read Grade Assignments'],
+                            'description' => ['ko' => '등급별 회원·변경 대기·회원 등급 이력 조회', 'en' => 'Read members by grade, pending changes and history'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '회원등급 배정 변경', 'en' => 'Update Grade Assignments'],
+                            'description' => ['ko' => '수동 지정·고정·변경 대기 승인/반려', 'en' => 'Manual assignment, lock and approve/reject pending changes'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                    ],
+                ],
+                // 타임세일 관리
+                [
+                    'identifier' => 'time-sales',
+                    'name' => ['ko' => '타임세일 관리', 'en' => 'Time Sale Management'],
+                    'description' => ['ko' => '타임세일 관리 권한', 'en' => 'Time sale management permissions'],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => ['ko' => '타임세일 조회', 'en' => 'Read Time Sales'],
+                            'description' => ['ko' => '타임세일 목록·상세 조회', 'en' => 'Read time sale list and details'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'create',
+                            'name' => ['ko' => '타임세일 등록', 'en' => 'Create Time Sale'],
+                            'description' => ['ko' => '새 타임세일 등록', 'en' => 'Create new time sale'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => ['ko' => '타임세일 수정', 'en' => 'Update Time Sale'],
+                            'description' => ['ko' => '타임세일 정보·상품·노출 수정', 'en' => 'Update time sale details, products and visibility'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => ['ko' => '타임세일 삭제', 'en' => 'Delete Time Sale'],
+                            'description' => ['ko' => '타임세일 삭제', 'en' => 'Delete time sale'],
+                            'roles' => ['admin', 'manager', 'sirsoft-ecommerce.manager'],
+                        ],
+                    ],
+                ],
+
                 // 내보내기 권한 — 목록 화면의 내보내기 요청과 내보내기 관리 화면.
                 // 데이터 범위는 그 유형의 조회 권한(주문=orders.read …)이 정하고, 이 카테고리는 작업(파일)에 대한 권한이다.
                 // 작업 범위는 코어 표준 권한 범위다 — 주인은 요청자(requested_by)이고, 역할 관리에서 권한마다 본인만/소유 역할/전체를
@@ -1657,6 +1944,12 @@ class Module extends AbstractModule
             ClaimReasonSeeder::class,
             // 기본 역할 「이커머스 관리자」가 이 모듈이 보내는 사이트 알림을 볼 수 있게 코어 알림 조회·읽음 처리 권한을 붙인다
             ManagerNotificationPermissionSeeder::class,
+            // 상품정보제공고시 기본 품목군 35개, 기본 공통정보 1개, 상품 문의 게시판 연결
+            ProductNoticeTemplateSeeder::class,
+            ProductCommonInfoSeeder::class,
+            InquiryBoardLinkSeeder::class,
+            // 기본 회원등급 「일반」(가입 등급) — 등급 표가 비어 있을 때만
+            MemberGradeSeeder::class,
         ];
     }
 
@@ -1764,6 +2057,7 @@ class Module extends AbstractModule
             $this->orderCompletedDefinition(),
             $this->orderCancelledDefinition(),
             $this->newOrderAdminDefinition(),
+            $this->newOrderSellerDefinition(),
             $this->orderConfirmedAdminDefinition(),
             $this->orderCompletedAdminDefinition(),
             $this->depositAfterCancelAdminDefinition(),
@@ -1778,10 +2072,14 @@ class Module extends AbstractModule
             $this->mileageExpiredDefinition(),
             $this->orderPartiallyCancelledDefinition(),
             $this->reviewRepliedDefinition(),
+            $this->reviewApprovedDefinition(),
+            $this->reviewRejectedDefinition(),
             $this->orderCustomEmailDefinition(),
             $this->checkoutVerificationIdentityDefinition(),
+            // 자동 구매확정·회원등급·타임세일
+            ...$this->saleAndGradeNotificationDefinitions(),
             ...$this->exportNotificationDefinitions(),
-        ], $this->claimNotificationDefinitions(), $this->couponIssuedNotificationDefinitions());
+        ], $this->claimNotificationDefinitions(), $this->couponIssuedNotificationDefinitions(), $this->personalPaymentNotificationDefinitions());
     }
 
     /**
@@ -1880,6 +2178,254 @@ class Module extends AbstractModule
                     'click_url' => '{exports_path}',
                 ]],
             ],
+        ];
+    }
+
+    /**
+     * 개인결제 알림 정의 7종
+     *
+     * 고객 5종(요청·입금 대기·결제 완료·환불·기한 만료)과 운영진 2종(결제 완료·기한 만료). 요청 알림은 훅 없이 관리자
+     * 발송 창만 보낸다. 운영진 만료 알림은 건수가 많을 수 있어 템플릿을 꺼 둔 채로 들어온다(운영자가 알림 관리에서 켠다).
+     * 결제 링크(`{payment_link}`)는 요청·입금 대기 알림에만 싣는다. 고객 알림의 문자·알림톡 템플릿은 문자 플러그인이 붙인다.
+     *
+     * @return array<int, array<string, mixed>> 알림 정의
+     */
+    private function personalPaymentNotificationDefinitions(): array
+    {
+        $common = [
+            ['key' => 'name', 'description' => '수신자 이름'],
+            ['key' => 'app_name', 'description' => '사이트 이름'],
+            ['key' => 'site_name', 'description' => '상점 이름'],
+            ['key' => 'payment_number', 'description' => '개인결제 번호'],
+            ['key' => 'title', 'description' => '결제 내용'],
+            ['key' => 'amount', 'description' => '결제 금액'],
+            ['key' => 'expires_at', 'description' => '결제 기한'],
+            ['key' => 'recipient_name', 'description' => '받는 사람 이름'],
+        ];
+
+        $customer = function (string $type, array $hooks, array $name, array $description, array $heading, array $lead, array $rows, ?array $button, array $summary, array $extraVars, string $clickUrl) use ($common): array {
+            $definition = [
+                'type' => $type,
+                'hook_prefix' => 'sirsoft-ecommerce',
+                'audience' => 'customer',
+                'name' => $name,
+                'description' => $description,
+                'channels' => ['mail', 'database'],
+                'hooks' => $hooks,
+                'variables' => array_merge($common, $extraVars),
+                'templates' => [
+                    [
+                        'channel' => 'mail',
+                        'recipients' => [['type' => 'trigger_user']],
+                        'subject' => [
+                            'ko' => '[{site_name}] '.$heading['ko'].' ({payment_number})',
+                            'en' => '[{site_name}] '.$heading['en'].' ({payment_number})',
+                        ],
+                        'body' => [
+                            'ko' => $this->claimNotificationMailBody('ko', $heading['ko'], $lead['ko'], $rows, $button['ko'] ?? '', $button['url'] ?? ''),
+                            'en' => $this->claimNotificationMailBody('en', $heading['en'], $lead['en'], $rows, $button['en'] ?? '', $button['url'] ?? ''),
+                        ],
+                    ],
+                    [
+                        'channel' => 'database',
+                        'recipients' => [['type' => 'trigger_user']],
+                        'subject' => $heading,
+                        'body' => $summary,
+                        'click_url' => $clickUrl,
+                    ],
+                ],
+            ];
+
+            if ($button === null) {
+                // 버튼이 없는 알림(완료·환불·만료)은 메일에서 버튼 줄을 뺀다 — 결제 화면으로 다시 이끌 이유가 없다.
+                foreach (['ko', 'en'] as $locale) {
+                    $definition['templates'][0]['body'][$locale] = preg_replace('/<div style="text-align:center;margin:25px 0">.*?<\/div>/s', '', $definition['templates'][0]['body'][$locale]) ?? $definition['templates'][0]['body'][$locale];
+                }
+            }
+
+            return $definition;
+        };
+
+        $staff = function (string $type, array|string $hook, array $name, array $description, array $heading, array $lead, array $summary, bool $active) use ($common): array {
+            $rows = [
+                ['ko' => '번호', 'en' => 'No.', 'var' => 'payment_number'],
+                ['ko' => '받는 사람', 'en' => 'Recipient', 'var' => 'recipient_name'],
+                ['ko' => '내용', 'en' => 'Title', 'var' => 'title'],
+                ['ko' => '금액', 'en' => 'Amount', 'var' => 'amount'],
+            ];
+            $templates = [
+                [
+                    'channel' => 'mail',
+                    'recipients' => $this->staffNotificationRecipients(),
+                    'subject' => [
+                        'ko' => '[{app_name}] '.$heading['ko'].' ({payment_number})',
+                        'en' => '[{app_name}] '.$heading['en'].' ({payment_number})',
+                    ],
+                    'body' => [
+                        'ko' => $this->claimNotificationMailBody('ko', $heading['ko'], $lead['ko'], $rows, '개인결제 상세 보기', '{admin_link}'),
+                        'en' => $this->claimNotificationMailBody('en', $heading['en'], $lead['en'], $rows, 'View Personal Payment', '{admin_link}'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'recipients' => $this->staffNotificationRecipients(),
+                    'subject' => $heading,
+                    'body' => $summary,
+                    'click_url' => '{admin_link}',
+                ],
+            ];
+
+            if (! $active) {
+                foreach ($templates as $i => $template) {
+                    $templates[$i]['is_active'] = false;
+                }
+            }
+
+            return [
+                'type' => $type,
+                'hook_prefix' => 'sirsoft-ecommerce',
+                'audience' => 'staff',
+                'name' => $name,
+                'description' => $description,
+                'channels' => ['mail', 'database'],
+                'hooks' => (array) $hook,
+                'variables' => array_merge($common, [
+                    ['key' => 'payment_method', 'description' => '결제수단'],
+                    ['key' => 'paid_at', 'description' => '결제 시각'],
+                    ['key' => 'deposit_after_close', 'description' => '기한·취소 뒤 입금이면 Y'],
+                    ['key' => 'admin_link', 'description' => '관리자 개인결제 상세 주소'],
+                ]),
+                'templates' => $templates,
+            ];
+        };
+
+        $baseRows = [
+            ['ko' => '번호', 'en' => 'No.', 'var' => 'payment_number'],
+            ['ko' => '내용', 'en' => 'Title', 'var' => 'title'],
+            ['ko' => '금액', 'en' => 'Amount', 'var' => 'amount'],
+        ];
+
+        return [
+            $customer(
+                'personal_payment_requested',
+                [],
+                ['ko' => '개인결제 요청', 'en' => 'Payment Request'],
+                ['ko' => '관리자가 개인결제 화면에서 [보내기]로 결제 링크를 보낼 때 (메일·문자·알림톡)', 'en' => 'Sent when an administrator sends a payment link from the personal payment screen (mail, SMS, KakaoTalk)'],
+                ['ko' => '결제를 요청드립니다', 'en' => 'Payment request'],
+                ['ko' => '{updated_notice}{name}님, 아래 내용으로 결제를 요청드립니다. 결제 기한 안에 링크에서 결제해 주세요.', 'en' => '{updated_notice}Dear {name}, we are requesting the payment below. Please pay from the link before the due date.'],
+                array_merge($baseRows, [['ko' => '결제 기한', 'en' => 'Due', 'var' => 'expires_at']]),
+                ['ko' => '결제하기', 'en' => 'Pay now', 'url' => '{payment_link}'],
+                ['ko' => '{updated_notice}{title} {amount} 결제를 요청드립니다. 기한 {expires_at}.', 'en' => '{updated_notice}Payment requested: {title} {amount}. Due {expires_at}.'],
+                [
+                    ['key' => 'is_updated', 'description' => '수정 뒤 다시 보낼 때 Y'],
+                    ['key' => 'updated_notice', 'description' => '수정 뒤 다시 보낼 때의 머리줄 「요청 내용이 바뀌었습니다.」 (처음 보낼 때는 빈 값)'],
+                    ['key' => 'payment_link', 'description' => '결제 링크'],
+                ],
+                '{payment_link}',
+            ),
+            $customer(
+                'personal_payment_awaiting_deposit',
+                ['sirsoft-ecommerce.personal_payment.after_deposit_awaiting'],
+                ['ko' => '개인결제 입금 안내', 'en' => 'Personal Payment Deposit Guide'],
+                ['ko' => '가상계좌 발급·무통장 선택 시 입금 계좌·기한을 고객에게 안내', 'en' => 'Sent to the customer with the account and due date when a virtual account is issued or bank transfer is chosen'],
+                ['ko' => '입금 안내', 'en' => 'Deposit guide'],
+                ['ko' => '{name}님, 아래 계좌로 기한 안에 입금해 주세요.', 'en' => 'Dear {name}, please deposit to the account below before the due date.'],
+                array_merge($baseRows, [
+                    ['ko' => '입금 금액', 'en' => 'Deposit', 'var' => 'deposit_amount'],
+                    ['ko' => '은행', 'en' => 'Bank', 'var' => 'vbank_name'],
+                    ['ko' => '계좌번호', 'en' => 'Account', 'var' => 'vbank_number'],
+                    ['ko' => '예금주', 'en' => 'Holder', 'var' => 'vbank_holder'],
+                    ['ko' => '입금 기한', 'en' => 'Due', 'var' => 'vbank_due_at'],
+                ]),
+                ['ko' => '입금 안내 보기', 'en' => 'View deposit guide', 'url' => '{payment_link}'],
+                ['ko' => '{title} {deposit_amount}을(를) {vbank_name} {vbank_number}로 {vbank_due_at}까지 입금해 주세요.', 'en' => 'Please deposit {deposit_amount} for {title} to {vbank_name} {vbank_number} by {vbank_due_at}.'],
+                [
+                    ['key' => 'deposit_amount', 'description' => '입금 금액'],
+                    ['key' => 'vbank_name', 'description' => '입금 은행'],
+                    ['key' => 'vbank_number', 'description' => '계좌번호'],
+                    ['key' => 'vbank_holder', 'description' => '예금주'],
+                    ['key' => 'vbank_due_at', 'description' => '입금 기한'],
+                    ['key' => 'payment_link', 'description' => '결제 링크'],
+                ],
+                '{payment_link}',
+            ),
+            $customer(
+                'personal_payment_paid',
+                ['sirsoft-ecommerce.personal_payment.after_payment_complete'],
+                ['ko' => '개인결제 결제 완료', 'en' => 'Personal Payment Completed'],
+                ['ko' => '개인결제 결제가 끝나면 고객에게 발송', 'en' => 'Sent to the customer when a personal payment is completed'],
+                ['ko' => '결제가 완료되었습니다', 'en' => 'Payment completed'],
+                ['ko' => '{name}님, 결제가 완료되었습니다. 감사합니다.', 'en' => 'Dear {name}, your payment has been completed. Thank you.'],
+                array_merge($baseRows, [
+                    ['ko' => '결제수단', 'en' => 'Method', 'var' => 'payment_method'],
+                    ['ko' => '결제 시각', 'en' => 'Paid at', 'var' => 'paid_at'],
+                ]),
+                null,
+                ['ko' => '{title} {amount} 결제가 완료되었습니다.', 'en' => 'Your payment for {title} ({amount}) has been completed.'],
+                [
+                    ['key' => 'payment_method', 'description' => '결제수단'],
+                    ['key' => 'paid_at', 'description' => '결제 시각'],
+                    ['key' => 'mileage_earned', 'description' => '적립 마일리지'],
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $staff(
+                'personal_payment_paid_admin',
+                ['sirsoft-ecommerce.personal_payment.after_payment_complete', 'sirsoft-ecommerce.personal_payment.after_deposit_after_close'],
+                ['ko' => '개인결제 결제 완료 관리자 알림', 'en' => 'Personal Payment Completed (Staff)'],
+                ['ko' => '개인결제 결제가 끝나면 운영진에게 발송 (기한·취소 뒤 입금이면 「기한 후 입금」 표시)', 'en' => 'Sent to staff when a personal payment is completed (marked when the deposit arrived after closing)'],
+                ['ko' => '개인결제가 결제되었습니다', 'en' => 'A personal payment was paid'],
+                ['ko' => '{name}님, 개인결제가 결제되었습니다. 기한 후 입금: {deposit_after_close}', 'en' => 'Dear {name}, a personal payment was paid. Deposit after closing: {deposit_after_close}'],
+                ['ko' => '{recipient_name}님의 개인결제({payment_number}) {amount} 결제가 완료되었습니다.', 'en' => 'Personal payment {payment_number} from {recipient_name} ({amount}) was paid.'],
+                true,
+            ),
+            $customer(
+                'personal_payment_refunded',
+                ['sirsoft-ecommerce.personal_payment.after_refund'],
+                ['ko' => '개인결제 환불', 'en' => 'Personal Payment Refunded'],
+                ['ko' => '개인결제를 환불하면 고객에게 발송', 'en' => 'Sent to the customer when a personal payment is refunded'],
+                ['ko' => '환불되었습니다', 'en' => 'Refunded'],
+                ['ko' => '{name}님, 결제하신 개인결제가 환불되었습니다.', 'en' => 'Dear {name}, your personal payment has been refunded.'],
+                array_merge($baseRows, [
+                    ['ko' => '환불 금액', 'en' => 'Refund', 'var' => 'refund_amount'],
+                    ['ko' => '환불 누적', 'en' => 'Refunded total', 'var' => 'refunded_total'],
+                ]),
+                null,
+                ['ko' => '{title} {refund_amount}이(가) 환불되었습니다.', 'en' => '{refund_amount} of {title} has been refunded.'],
+                [
+                    ['key' => 'refund_amount', 'description' => '이번 환불 금액'],
+                    ['key' => 'refunded_total', 'description' => '환불 누적'],
+                    ['key' => 'mileage_reclaimed', 'description' => '회수한 적립 마일리지'],
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $customer(
+                'personal_payment_expired',
+                ['sirsoft-ecommerce.personal_payment.after_expire'],
+                ['ko' => '개인결제 기한 만료', 'en' => 'Personal Payment Expired'],
+                ['ko' => '결제 기한이 지나 만료 처리되면 고객에게 발송 (운영자 취소 건에는 보내지 않음)', 'en' => 'Sent to the customer when the payment due date passes (not for requests the administrator cancelled)'],
+                ['ko' => '결제 기한이 지났습니다', 'en' => 'Payment due date passed'],
+                ['ko' => '{name}님, 결제 기한이 지났습니다. 다시 결제하려면 쇼핑몰에 문의해 주세요.', 'en' => 'Dear {name}, the payment due date has passed. Please contact the shop if you still want to pay.'],
+                $baseRows,
+                null,
+                ['ko' => '{title} {amount} 결제 기한이 지났습니다. 다시 결제하려면 쇼핑몰에 문의해 주세요.', 'en' => 'The due date for {title} ({amount}) has passed. Please contact the shop to pay again.'],
+                [
+                    ['key' => 'mypage_link', 'description' => '마이페이지 개인결제 탭 주소'],
+                ],
+                '{mypage_link}',
+            ),
+            $staff(
+                'personal_payment_expired_admin',
+                'sirsoft-ecommerce.personal_payment.after_expire',
+                ['ko' => '개인결제 기한 만료 관리자 알림', 'en' => 'Personal Payment Expired (Staff)'],
+                ['ko' => '결제 기한이 지나 만료된 개인결제를 운영진에게 알림 (기본 꺼짐 — 알림 관리에서 켠다)', 'en' => 'Tells staff about expired personal payments (off by default — turn on in notification settings)'],
+                ['ko' => '개인결제 기한이 지났습니다', 'en' => 'A personal payment expired'],
+                ['ko' => '{name}님, 결제되지 않은 개인결제가 기한이 지나 만료되었습니다.', 'en' => 'Dear {name}, an unpaid personal payment has expired.'],
+                ['ko' => '{recipient_name}님의 개인결제({payment_number}) {amount}가 기한이 지나 만료되었습니다.', 'en' => 'Personal payment {payment_number} for {recipient_name} ({amount}) has expired.'],
+                false,
+            ),
         ];
     }
 
@@ -2128,6 +2674,8 @@ class Module extends AbstractModule
                 ['key' => 'app_name', 'description' => '사이트 이름'],
                 ['key' => 'order_number', 'description' => '주문번호'],
                 ['key' => 'deposit_amount', 'description' => '입금 필요 금액 (마일리지/예치금 차감 후)'],
+                ['key' => 'sale_discount_amount', 'description' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)'],
+                ['key' => 'sale_discount_note', 'description' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)'],
                 ['key' => 'bank_name', 'description' => '입금 은행'],
                 ['key' => 'account_number', 'description' => '입금 계좌번호'],
                 ['key' => 'account_holder', 'description' => '예금주'],
@@ -2150,7 +2698,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">{name}님, 주문해 주셔서 감사합니다. 아래 계좌로 입금해 주시면 주문이 처리됩니다.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>주문번호:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>입금 금액:</strong> {deposit_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>입금 금액:</strong> {deposit_amount}{sale_discount_note}</p>'
                             .'<p style="margin:5px 0"><strong>입금 은행:</strong> {bank_name}</p>'
                             .'<p style="margin:5px 0"><strong>계좌번호:</strong> {account_number}</p>'
                             .'<p style="margin:5px 0"><strong>예금주:</strong> {account_holder}</p>'
@@ -2167,7 +2715,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">Dear {name}, thank you for your order. Please transfer to the account below to complete your order.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>Order Number:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>Amount to Deposit:</strong> {deposit_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>Amount to Deposit:</strong> {deposit_amount}{sale_discount_note}</p>'
                             .'<p style="margin:5px 0"><strong>Bank:</strong> {bank_name}</p>'
                             .'<p style="margin:5px 0"><strong>Account Number:</strong> {account_number}</p>'
                             .'<p style="margin:5px 0"><strong>Account Holder:</strong> {account_holder}</p>'
@@ -2192,6 +2740,189 @@ class Module extends AbstractModule
                     'click_url' => '{order_url}',
                 ],
             ],
+        ];
+    }
+
+    /**
+     * 자동 구매확정·회원등급·타임세일 알림 정의 6종.
+     *
+     * @return array<int, array<string, mixed>> 알림 정의
+     */
+    private function saleAndGradeNotificationDefinitions(): array
+    {
+        $common = [
+            ['key' => 'name', 'description' => '수신자 이름'],
+            ['key' => 'app_name', 'description' => '사이트 이름'],
+            ['key' => 'site_url', 'description' => '사이트 URL'],
+        ];
+        $orderVars = array_merge($common, [
+            ['key' => 'order_number', 'description' => '주문번호'],
+            ['key' => 'items_summary', 'description' => '상품 요약 (최대 3개 + 외 N건)'],
+            ['key' => 'confirm_date', 'description' => '자동 구매확정 예정일'],
+            ['key' => 'days_left', 'description' => '남은 일수'],
+            ['key' => 'order_url', 'description' => '주문 상세 URL'],
+            ['key' => 'claim_url', 'description' => '교환·반품 신청 URL (주문 상세)'],
+            ['key' => 'order_path', 'description' => '주문 상세 경로 (사이트 주소 없이)'],
+        ]);
+        $gradeVars = array_merge($common, [
+            ['key' => 'grade_name', 'description' => '등급 이름'],
+            ['key' => 'benefit_text', 'description' => '등급 혜택 안내문'],
+            ['key' => 'grade_url', 'description' => '내 등급 URL'],
+            ['key' => 'grade_path', 'description' => '내 등급 경로 (사이트 주소 없이)'],
+        ]);
+        $customer = fn (string $type, array $name, array $description, string $hook, array $variables, bool $mailActive, array $mailSubject, array $mailBody, array $siteSubject, array $siteBody, string $clickUrl) => [
+            'type' => $type,
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => $name,
+            'description' => $description,
+            'channels' => ['mail', 'database'],
+            'hooks' => [$hook],
+            'variables' => $variables,
+            'templates' => [
+                ['channel' => 'mail', 'is_active' => $mailActive, 'recipients' => [['type' => 'trigger_user']], 'subject' => $mailSubject, 'body' => $mailBody],
+                ['channel' => 'database', 'is_active' => true, 'recipients' => [['type' => 'trigger_user']], 'subject' => $siteSubject, 'body' => $siteBody, 'click_url' => $clickUrl],
+            ],
+        ];
+
+        return [
+            $customer(
+                'order_auto_confirm_notice',
+                ['ko' => '자동 구매확정 예정', 'en' => 'Auto Purchase Confirmation Notice'],
+                ['ko' => '배송완료 뒤 정해진 날이 지나 곧 자동 구매확정될 주문의 주문자에게 발송', 'en' => 'Sent to customers whose delivered orders will soon be confirmed automatically'],
+                'sirsoft-ecommerce.order.auto_confirm_notice',
+                $orderVars,
+                true,
+                ['ko' => '[{app_name}] {confirm_date}에 구매확정될 예정이에요', 'en' => '[{app_name}] Your order will be confirmed on {confirm_date}'],
+                [
+                    'ko' => $this->simpleMailBody('자동 구매확정 예정 안내', '{name}님, 주문 {order_number}이(가) {confirm_date}에 자동으로 구매확정될 예정이에요. 교환·반품이 필요하면 그 전에 신청해 주세요.', [
+                        '상품' => '{items_summary}',
+                        '구매확정 예정일' => '{confirm_date}',
+                    ], '주문 보기', '{order_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Auto Confirmation Notice', 'Dear {name}, order {order_number} will be confirmed automatically on {confirm_date}. Please request an exchange or return before then if needed.', [
+                        'Items' => '{items_summary}',
+                        'Confirmation date' => '{confirm_date}',
+                    ], 'View Order', '{order_url}', 'This email was sent from {app_name}.'),
+                ],
+                ['ko' => '구매확정 예정 안내', 'en' => 'Auto confirmation notice'],
+                ['ko' => '주문 {order_number}이(가) {confirm_date}에 구매확정될 예정이에요.', 'en' => 'Order {order_number} will be confirmed on {confirm_date}.'],
+                '{order_path}',
+            ),
+            $customer(
+                'order_auto_confirmed',
+                ['ko' => '자동 구매확정 완료', 'en' => 'Purchase Confirmed Automatically'],
+                ['ko' => '자동 구매확정된 주문의 주문자에게 발송 (적립 예정 적립금·리뷰 쓰기 안내)', 'en' => 'Sent when an order is confirmed automatically'],
+                'sirsoft-ecommerce.order.after_auto_confirm',
+                array_merge($orderVars, [
+                    ['key' => 'earn_points', 'description' => '적립 예정 적립금'],
+                    ['key' => 'earn_when', 'description' => '적립 시점 (바로·N일 뒤)'],
+                    ['key' => 'review_url', 'description' => '리뷰 쓰기 URL'],
+                ]),
+                true,
+                ['ko' => '[{app_name}] 주문 {order_number}이(가) 구매확정되었어요', 'en' => '[{app_name}] Order {order_number} has been confirmed'],
+                [
+                    'ko' => $this->simpleMailBody('구매확정 안내', '{name}님, 주문 {order_number}이(가) 자동으로 구매확정되었어요.', [
+                        '상품' => '{items_summary}',
+                        '적립 예정' => '{earn_points} ({earn_when})',
+                    ], '리뷰 쓰기', '{review_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Purchase Confirmed', 'Dear {name}, order {order_number} has been confirmed automatically.', [
+                        'Items' => '{items_summary}',
+                        'Points' => '{earn_points} ({earn_when})',
+                    ], 'Write a Review', '{review_url}', 'This email was sent from {app_name}.'),
+                ],
+                ['ko' => '구매확정되었어요', 'en' => 'Purchase confirmed'],
+                ['ko' => '주문 {order_number}이(가) 자동으로 구매확정되었어요.', 'en' => 'Order {order_number} was confirmed automatically.'],
+                '{order_path}',
+            ),
+            $customer(
+                'member_grade_promoted',
+                ['ko' => '회원등급 승급', 'en' => 'Member Grade Promoted'],
+                ['ko' => '회원등급이 오른 회원에게 발송', 'en' => 'Sent when a member is promoted to a higher grade'],
+                'sirsoft-ecommerce.member_grade.after_change',
+                $gradeVars,
+                false,
+                ['ko' => '[{app_name}] {grade_name} 등급이 되었어요', 'en' => '[{app_name}] You are now {grade_name}'],
+                [
+                    'ko' => $this->simpleMailBody('등급 승급 안내', '{name}님, {grade_name} 등급이 되었어요.', ['혜택' => '{benefit_text}'], '내 등급 보기', '{grade_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Grade Promotion', 'Dear {name}, you are now {grade_name}.', ['Benefits' => '{benefit_text}'], 'View My Grade', '{grade_url}', 'This email was sent from {app_name}.'),
+                ],
+                ['ko' => '{grade_name} 등급이 되었어요', 'en' => 'You are now {grade_name}'],
+                ['ko' => '{name}님, {grade_name} 등급이 되었어요. {benefit_text}', 'en' => '{name}, you are now {grade_name}. {benefit_text}'],
+                '{grade_path}',
+            ),
+            $customer(
+                'member_grade_demoted',
+                ['ko' => '회원등급 변경(강등)', 'en' => 'Member Grade Lowered'],
+                ['ko' => '정기 산정으로 회원등급이 내려간 회원에게 발송', 'en' => 'Sent when a member grade is lowered by periodic evaluation'],
+                'sirsoft-ecommerce.member_grade.after_change',
+                $gradeVars,
+                false,
+                ['ko' => '[{app_name}] 등급이 {grade_name}(으)로 바뀌었어요', 'en' => '[{app_name}] Your grade changed to {grade_name}'],
+                [
+                    'ko' => $this->simpleMailBody('등급 변경 안내', '{name}님, 정기 산정 결과 등급이 {grade_name}(으)로 바뀌었어요.', ['혜택' => '{benefit_text}'], '내 등급 보기', '{grade_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Grade Changed', 'Dear {name}, your grade has changed to {grade_name} after the periodic evaluation.', ['Benefits' => '{benefit_text}'], 'View My Grade', '{grade_url}', 'This email was sent from {app_name}.'),
+                ],
+                ['ko' => '등급이 {grade_name}(으)로 바뀌었어요', 'en' => 'Your grade changed to {grade_name}'],
+                ['ko' => '정기 산정 결과 등급이 {grade_name}(으)로 바뀌었어요.', 'en' => 'Your grade changed to {grade_name} after the periodic evaluation.'],
+                '{grade_path}',
+            ),
+            $customer(
+                'member_grade_demotion_notice',
+                ['ko' => '회원등급 변경 예고', 'en' => 'Member Grade Change Notice'],
+                ['ko' => '다음 정기 산정에서 등급이 내려갈 수 있는 회원에게 발송 (휴면 제외)', 'en' => 'Sent to members whose grade may be lowered at the next evaluation'],
+                'sirsoft-ecommerce.member_grade.demotion_notice',
+                array_merge($gradeVars, [
+                    ['key' => 'evaluation_date', 'description' => '다음 산정일'],
+                    ['key' => 'expected_grade_name', 'description' => '바뀔 예정 등급'],
+                    ['key' => 'remaining_amount', 'description' => '유지에 모자란 금액'],
+                    ['key' => 'remaining_count', 'description' => '유지에 모자란 주문 수'],
+                ]),
+                false,
+                ['ko' => '[{app_name}] {evaluation_date} 산정에서 등급이 바뀔 수 있어요', 'en' => '[{app_name}] Your grade may change on {evaluation_date}'],
+                [
+                    'ko' => $this->simpleMailBody('등급 변경 예고', '{name}님, {evaluation_date} 산정에서 등급이 {expected_grade_name}(으)로 바뀔 수 있어요.', [
+                        '지금 등급' => '{grade_name}',
+                        '유지에 모자란 금액' => '{remaining_amount}',
+                    ], '내 등급 보기', '{grade_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Grade Change Notice', 'Dear {name}, your grade may change to {expected_grade_name} on {evaluation_date}.', [
+                        'Current grade' => '{grade_name}',
+                        'Amount needed to keep' => '{remaining_amount}',
+                    ], 'View My Grade', '{grade_url}', 'This email was sent from {app_name}.'),
+                ],
+                ['ko' => '등급 변경 예고', 'en' => 'Grade change notice'],
+                ['ko' => '{evaluation_date} 산정에서 등급이 {expected_grade_name}(으)로 바뀔 수 있어요. 유지에 {remaining_amount}이(가) 더 필요해요.', 'en' => 'Your grade may change to {expected_grade_name} on {evaluation_date}. {remaining_amount} more keeps your grade.'],
+                '{grade_path}',
+            ),
+            $customer(
+                'time_sale_started',
+                ['ko' => '타임세일 시작', 'en' => 'Time Sale Started'],
+                ['ko' => '시작 알림을 신청한 회원에게 타임세일이 시작되면 발송', 'en' => 'Sent to members who asked to be notified when a time sale starts'],
+                'sirsoft-ecommerce.time_sale.notify_started',
+                array_merge($common, [
+                    ['key' => 'time_sale_name', 'description' => '타임세일 이름'],
+                    ['key' => 'starts_at', 'description' => '시작 시각'],
+                    ['key' => 'ends_at', 'description' => '종료 시각'],
+                    ['key' => 'time_sale_url', 'description' => '타임세일 URL'],
+                    ['key' => 'time_sale_path', 'description' => '타임세일 경로 (사이트 주소 없이)'],
+                    ['key' => 'products_summary', 'description' => '대표 상품 3개'],
+                    ['key' => 'unsubscribe_url', 'description' => '알림 신청 취소 URL (로그인 뒤 그 세일에서 취소)'],
+                ]),
+                true,
+                ['ko' => '[{app_name}] {time_sale_name} 타임세일이 시작됐어요', 'en' => '[{app_name}] {time_sale_name} has started'],
+                [
+                    'ko' => $this->simpleMailBody('타임세일 시작', '{name}님, 알림을 신청하신 {time_sale_name} 타임세일이 시작됐어요.', [
+                        '기간' => '{starts_at} ~ {ends_at}',
+                        '대표 상품' => '{products_summary}',
+                    ], '지금 보기', '{time_sale_url}', '알림을 그만 받으려면 {unsubscribe_url} 에서 [알림 신청 취소]를 눌러 주세요. 본 메일은 {app_name}에서 발송되었습니다.'),
+                    'en' => $this->simpleMailBody('Time Sale Started', 'Dear {name}, the {time_sale_name} time sale you asked about has started.', [
+                        'Period' => '{starts_at} ~ {ends_at}',
+                        'Featured' => '{products_summary}',
+                    ], 'Shop Now', '{time_sale_url}', 'To stop these notices, open {unsubscribe_url} and press [Cancel notification]. This email was sent from {app_name}.'),
+                ],
+                ['ko' => '{time_sale_name} 타임세일 시작', 'en' => '{time_sale_name} started'],
+                ['ko' => '{time_sale_name} 타임세일이 시작됐어요. {ends_at}까지.', 'en' => '{time_sale_name} has started. Ends {ends_at}.'],
+                '{time_sale_path}',
+            ),
         ];
     }
 
@@ -2442,7 +3173,7 @@ class Module extends AbstractModule
             'description' => ['ko' => '유효기간이 지나 마일리지가 소멸된 회원에게 발송 (적립 묶음마다)', 'en' => 'Sent when mileage expires because its validity period has passed (per earned lot)'],
             'channels' => ['mail', 'database'],
             'hooks' => ['sirsoft-ecommerce.mileage.after_expire'],
-            'variables' => $this->mileageNotificationVariables([]),
+            'variables' => $this->mileageNotificationVariables([], '소멸 마일리지'),
             'templates' => [
                 [
                     'channel' => 'mail',
@@ -2482,14 +3213,15 @@ class Module extends AbstractModule
      * 마일리지 알림 공통 변수에 추가 변수를 더해 반환합니다.
      *
      * @param  array<int, array{key: string, description: string}>  $extra  추가 변수
+     * @param  string  $amountLabel  금액 변수의 설명 (언어 파일의 ko 설명과 같아야 한다)
      * @return array<int, array{key: string, description: string}> 변수 목록
      */
-    private function mileageNotificationVariables(array $extra): array
+    private function mileageNotificationVariables(array $extra, string $amountLabel = '마일리지'): array
     {
         return [
             ['key' => 'name', 'description' => '수신자 이름'],
             ['key' => 'app_name', 'description' => '사이트 이름'],
-            ['key' => 'amount', 'description' => '마일리지'],
+            ['key' => 'amount', 'description' => $amountLabel],
             ['key' => 'currency', 'description' => '통화 코드'],
             ['key' => 'balance', 'description' => '현재 사용 가능 잔액'],
             ...$extra,
@@ -2624,6 +3356,111 @@ class Module extends AbstractModule
     }
 
     /**
+     * 리뷰 승인 알림 정의.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function reviewApprovedDefinition(): array
+    {
+        return [
+            'type' => 'review_approved',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '리뷰 승인', 'en' => 'Review Approved'],
+            'description' => ['ko' => '작성한 리뷰를 관리자가 승인해 노출되면 작성자에게 발송', 'en' => 'Sent to the reviewer when an admin approves their review'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.review.after_status_change'],
+            'variables' => [
+                ['key' => 'name', 'description' => '수신자 이름'],
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'product_name', 'description' => '상품명'],
+                ['key' => 'reviews_url', 'description' => '내 리뷰 URL'],
+                ['key' => 'reviews_path', 'description' => '내 리뷰 경로 (사이트 주소 없이)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 작성하신 리뷰가 승인되었습니다',
+                        'en' => '[{app_name}] Your review has been approved',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('리뷰 승인', '{name}님, 작성하신 리뷰가 승인되어 상품 페이지에 노출되었습니다.', ['상품' => '{product_name}'], '내 리뷰 보기', '{reviews_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Review Approved', 'Dear {name}, your review has been approved and is now visible on the product page.', ['Product' => '{product_name}'], 'View My Reviews', '{reviews_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => ['ko' => '리뷰 승인', 'en' => 'Review Approved'],
+                    'body' => [
+                        'ko' => '{product_name} 리뷰가 승인되어 노출되었습니다.',
+                        'en' => 'Your review of {product_name} has been approved.',
+                    ],
+                    'click_url' => '{reviews_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 리뷰 반려 알림 정의.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function reviewRejectedDefinition(): array
+    {
+        return [
+            'type' => 'review_rejected',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'customer',
+            'name' => ['ko' => '리뷰 반려', 'en' => 'Review Rejected'],
+            'description' => ['ko' => '작성한 리뷰를 관리자가 반려하면 작성자에게 발송', 'en' => 'Sent to the reviewer when an admin rejects their review'],
+            'channels' => ['mail', 'database'],
+            'hooks' => ['sirsoft-ecommerce.review.after_status_change'],
+            'variables' => [
+                ['key' => 'name', 'description' => '수신자 이름'],
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'product_name', 'description' => '상품명'],
+                ['key' => 'reject_reason', 'description' => '반려 사유 (적지 않았으면 빈 값)'],
+                ['key' => 'reviews_url', 'description' => '내 리뷰 URL'],
+                ['key' => 'reviews_path', 'description' => '내 리뷰 경로 (사이트 주소 없이)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'is_active' => false,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 작성하신 리뷰가 반려되었습니다',
+                        'en' => '[{app_name}] Your review was rejected',
+                    ],
+                    'body' => [
+                        'ko' => $this->simpleMailBody('리뷰 반려', '{name}님, 작성하신 리뷰가 반려되어 노출되지 않습니다. 작성 기간 안이면 내 리뷰에서 삭제한 뒤 다시 작성할 수 있습니다.', ['상품' => '{product_name}', '사유' => '{reject_reason}'], '내 리뷰 보기', '{reviews_url}', '본 메일은 {app_name}에서 발송되었습니다.'),
+                        'en' => $this->simpleMailBody('Review Rejected', 'Dear {name}, your review was rejected and will not be shown. If you are still within the review period, you can delete it in My Reviews and write again.', ['Product' => '{product_name}', 'Reason' => '{reject_reason}'], 'View My Reviews', '{reviews_url}', 'This email was sent from {app_name}.'),
+                    ],
+                ],
+                [
+                    'channel' => 'database',
+                    'is_active' => true,
+                    'recipients' => [['type' => 'related_user', 'relation' => 'author']],
+                    'subject' => ['ko' => '리뷰 반려', 'en' => 'Review Rejected'],
+                    'body' => [
+                        'ko' => '{product_name} 리뷰가 반려되었습니다. {reject_reason}',
+                        'en' => 'Your review of {product_name} was rejected. {reject_reason}',
+                    ],
+                    'click_url' => '{reviews_path}',
+                ],
+            ],
+        ];
+    }
+
+    /**
      * 항목 몇 줄과 버튼 하나로 된 알림 메일 본문을 만듭니다. (새 알림 공용)
      *
      * @param  string  $heading  제목
@@ -2743,11 +3580,14 @@ class Module extends AbstractModule
                 ['key' => 'app_name', 'description' => '사이트 이름'],
                 ['key' => 'order_number', 'description' => '주문번호'],
                 ['key' => 'total_amount', 'description' => '결제 금액'],
+                ['key' => 'sale_discount_amount', 'description' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)'],
+                ['key' => 'sale_discount_note', 'description' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)'],
                 ['key' => 'order_url', 'description' => '주문 상세 URL'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
                 ['key' => 'shipping_recipient_name', 'description' => '수취인 이름'],
                 ['key' => 'shipping_country_name', 'description' => '배송국가명'],
                 ['key' => 'shipping_address', 'description' => '배송지 주소'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
             ],
             'templates' => [
                 [
@@ -2763,7 +3603,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">{name}님, 결제가 완료되었습니다. 주문해 주셔서 감사합니다.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>주문번호:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}{sale_discount_note}</p>'
                             .'<p style="margin:5px 0"><strong>받는분:</strong> {shipping_recipient_name}</p>'
                             .'<p style="margin:5px 0"><strong>배송국가:</strong> {shipping_country_name}</p>'
                             .'<p style="margin:5px 0"><strong>배송지:</strong> {shipping_address}</p>'
@@ -2778,7 +3618,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">Dear {name}, your payment has been completed. Thank you for your order.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>Order Number:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}{sale_discount_note}</p>'
                             .'<p style="margin:5px 0"><strong>Recipient:</strong> {shipping_recipient_name}</p>'
                             .'<p style="margin:5px 0"><strong>Shipping Country:</strong> {shipping_country_name}</p>'
                             .'<p style="margin:5px 0"><strong>Shipping Address:</strong> {shipping_address}</p>'
@@ -2965,6 +3805,8 @@ class Module extends AbstractModule
                 ['key' => 'app_name', 'description' => '사이트 이름'],
                 ['key' => 'order_number', 'description' => '주문번호'],
                 ['key' => 'total_amount', 'description' => '결제 금액'],
+                ['key' => 'sale_discount_amount', 'description' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)'],
+                ['key' => 'sale_discount_note', 'description' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)'],
                 ['key' => 'order_url', 'description' => '주문 상세 URL'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
             ],
@@ -2982,7 +3824,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">{name}님, 구매가 확정되었습니다. 이용해 주셔서 감사합니다.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>주문번호:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}{sale_discount_note}</p>'
                             .'</div>'
                             .'<p style="color:#555;line-height:1.6">주문 내역은 아래 버튼을 클릭하여 확인하실 수 있습니다.</p>'
                             .$this->notificationButton('주문 내역 보기', '{order_url}')
@@ -2994,7 +3836,7 @@ class Module extends AbstractModule
                             .'<p style="color:#555;line-height:1.6">Dear {name}, your purchase has been completed. Thank you for shopping with us.</p>'
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>Order Number:</strong> {order_number}</p>'
-                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}{sale_discount_note}</p>'
                             .'</div>'
                             .'<p style="color:#555;line-height:1.6">Click the button below to view your order history.</p>'
                             .$this->notificationButton('View Order', '{order_url}')
@@ -3157,19 +3999,26 @@ class Module extends AbstractModule
         return $this->orderStaffNotificationDefinition(
             type: 'order_completed_admin',
             hook: 'sirsoft-ecommerce.order.after_complete',
-            name: ['ko' => '구매확정 관리자 알림', 'en' => 'Order Confirmed by Customer (Staff)'],
+            name: ['ko' => '구매확정 관리자 알림', 'en' => 'Order Purchase Confirmed (Staff)'],
+            // 고객·자동·관리자 확정 모두 이 알림이 간다 — 확정 주체는 변수 confirm_source
             description: [
-                'ko' => '고객이 구매확정하면 운영자에게 발송',
-                'en' => 'Sent to staff when a customer confirms the purchase',
+                'ko' => '주문이 구매확정되면 운영자에게 발송 (확정 주체: 고객·자동·관리자)',
+                'en' => 'Sent to staff when an order is purchase-confirmed (by the customer, automatically, or by an administrator)',
             ],
-            heading: ['ko' => '고객이 구매를 확정했습니다', 'en' => 'A customer confirmed their purchase'],
+            heading: ['ko' => '주문이 구매확정되었습니다', 'en' => 'An order has been purchase-confirmed'],
             lead: [
-                'ko' => '{name}님, 고객이 구매를 확정했습니다.',
-                'en' => 'Dear {name}, a customer has confirmed their purchase.',
+                'ko' => '{name}님, 주문이 구매확정되었습니다.',
+                'en' => 'Dear {name}, an order has been purchase-confirmed.',
             ],
             summary: [
-                'ko' => '{customer_name}님이 주문({order_number})을 구매확정했습니다.',
-                'en' => '{customer_name} confirmed order {order_number}.',
+                'ko' => '{customer_name}님의 주문({order_number})이 구매확정되었습니다. (확정: {confirm_source})',
+                'en' => 'Order {order_number} by {customer_name} has been confirmed. (By: {confirm_source})',
+            ],
+            extraVariables: [
+                ['key' => 'confirm_source', 'description' => '확정 주체 (고객·자동·관리자)'],
+            ],
+            extraRows: [
+                ['ko' => '확정 주체', 'en' => 'Confirmed by', 'var' => 'confirm_source'],
             ],
         );
     }
@@ -3187,6 +4036,8 @@ class Module extends AbstractModule
      * @param  array{ko: string, en: string}  $heading  메일 제목·본문 머리
      * @param  array{ko: string, en: string}  $lead  메일 본문 도입부
      * @param  array{ko: string, en: string}  $summary  알림센터 본문
+     * @param  array<int, array{key: string, description: string}>  $extraVariables  이 정의만 더 쓰는 변수
+     * @param  array<int, array{ko: string, en: string, var: string}>  $extraRows  메일 본문 표에 더할 줄
      * @return array<string, mixed> 알림 정의
      */
     private function orderStaffNotificationDefinition(
@@ -3197,12 +4048,14 @@ class Module extends AbstractModule
         array $heading,
         array $lead,
         array $summary,
+        array $extraVariables = [],
+        array $extraRows = [],
     ): array {
-        $rows = [
+        $rows = array_merge([
             ['ko' => '주문번호', 'en' => 'Order No.', 'var' => 'order_number'],
             ['ko' => '주문자', 'en' => 'Customer', 'var' => 'customer_name'],
-            ['ko' => '결제금액', 'en' => 'Total Amount', 'var' => 'total_amount'],
-        ];
+            ['ko' => '결제금액', 'en' => 'Total Amount', 'var' => 'total_amount', 'suffix_var' => 'sale_discount_note'],
+        ], $extraRows);
 
         return [
             'type' => $type,
@@ -3212,15 +4065,17 @@ class Module extends AbstractModule
             'description' => $description,
             'channels' => ['mail', 'database'],
             'hooks' => [$hook],
-            'variables' => [
+            'variables' => array_merge([
                 ['key' => 'name', 'description' => '수신자(운영자) 이름'],
                 ['key' => 'app_name', 'description' => '사이트 이름'],
                 ['key' => 'order_number', 'description' => '주문번호'],
                 ['key' => 'customer_name', 'description' => '주문자 이름'],
                 ['key' => 'total_amount', 'description' => '결제 금액'],
+                ['key' => 'sale_discount_amount', 'description' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)'],
+                ['key' => 'sale_discount_note', 'description' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)'],
                 ['key' => 'order_url', 'description' => '주문 화면 URL (운영자에게는 관리자 주소로 치환)'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
-            ],
+            ], $extraVariables),
             'templates' => [
                 [
                     'channel' => 'mail',
@@ -3270,8 +4125,11 @@ class Module extends AbstractModule
                 ['key' => 'order_number', 'description' => '주문번호'],
                 ['key' => 'customer_name', 'description' => '주문자 이름'],
                 ['key' => 'total_amount', 'description' => '결제 금액'],
+                ['key' => 'sale_discount_amount', 'description' => '판매가 할인 금액 (타임세일·기획전·회원등급 할인 합계, 없으면 빈 값)'],
+                ['key' => 'sale_discount_note', 'description' => '판매가 할인 안내 — 결제 금액 바로 뒤에 붙이는 문구 (할인이 없으면 빈 값)'],
                 ['key' => 'order_url', 'description' => '주문 관리 URL'],
                 ['key' => 'site_url', 'description' => '사이트 URL'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
             ],
             'templates' => [
                 [
@@ -3288,7 +4146,7 @@ class Module extends AbstractModule
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>주문번호:</strong> {order_number}</p>'
                             .'<p style="margin:5px 0"><strong>주문자:</strong> {customer_name}</p>'
-                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>결제금액:</strong> {total_amount}{sale_discount_note}</p>'
                             .'</div>'
                             .'<p style="color:#555;line-height:1.6">관리자 페이지에서 주문 상세를 확인해 주세요.</p>'
                             .$this->notificationButton('주문 관리 바로가기', '{order_url}')
@@ -3301,7 +4159,7 @@ class Module extends AbstractModule
                             .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'
                             .'<p style="margin:5px 0"><strong>Order Number:</strong> {order_number}</p>'
                             .'<p style="margin:5px 0"><strong>Customer:</strong> {customer_name}</p>'
-                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}</p>'
+                            .'<p style="margin:5px 0"><strong>Total Amount:</strong> {total_amount}{sale_discount_note}</p>'
                             .'</div>'
                             .'<p style="color:#555;line-height:1.6">Please review the order details in the admin panel.</p>'
                             .$this->notificationButton('Go to Order Management', '{order_url}')
@@ -3319,6 +4177,104 @@ class Module extends AbstractModule
                 ],
             ],
         ];
+    }
+
+    /**
+     * 신규 주문 판매자 알림 정의.
+     *
+     * 판매자는 회원이 아니라 상품(비면 대표 분류)에 적힌 이메일 주소다. 관계 `seller` 하나로만 받는 사람을 정하고, 주문 전체
+     * 금액과 관리자 화면 주소는 변수로도 주지 않는다.
+     *
+     * @return array<string, mixed> 알림 정의
+     */
+    private function newOrderSellerDefinition(): array
+    {
+        return [
+            'type' => 'new_order_seller',
+            'hook_prefix' => 'sirsoft-ecommerce',
+            'audience' => 'staff',
+            'name' => ['ko' => '신규 주문 판매자 알림', 'en' => 'New Order Seller Notification'],
+            'description' => [
+                'ko' => '판매자 이메일이 적힌 상품(또는 상품분류)이 주문되면 그 판매자에게 자기 상품만 담아 발송',
+                'en' => 'Sent to the seller email set on a product (or its category) when ordered, with only that seller\'s items',
+            ],
+            'channels' => ['mail'],
+            // 판매자는 이메일 주소뿐이라 문자·알림톡으로 받을 수 없다 — 문자 채널 플러그인이 템플릿을 붙이지 않게 한다
+            'mail_only' => true,
+            // 글자 그대로 적는다(= SellerOrderNotifier::HOOK) — 업데이트 미리보기는 새 판 module.php 를 옛 판 클래스 위에서 읽어,
+            // 이 판에 새로 생긴 클래스의 상수를 참조하면 「지워질 항목」 판정 전체를 건너뛴다
+            'hooks' => ['sirsoft-ecommerce.order.after_seller_notify'],
+            'relations' => ['seller'],
+            'variables' => [
+                ['key' => 'app_name', 'description' => '사이트 이름'],
+                ['key' => 'order_number', 'description' => '주문번호'],
+                ['key' => 'ordered_at', 'description' => '주문일시'],
+                ['key' => 'items_summary', 'description' => '이 판매자의 주문 상품 목록(줄바꿈 구분)'],
+                ['key' => 'items_total_amount', 'description' => '이 판매자 상품의 합계 금액'],
+                ['key' => 'orderer_name', 'description' => '주문자 이름'],
+                ['key' => 'orderer_phone', 'description' => '주문자 연락처'],
+                ['key' => 'recipient_name', 'description' => '수취인 이름'],
+                ['key' => 'recipient_phone', 'description' => '수취인 연락처'],
+                ['key' => 'shipping_address', 'description' => '배송지 주소'],
+                ['key' => 'shipping_memo', 'description' => '배송 메모'],
+                ['key' => 'desired_delivery_date', 'description' => '희망배송일 (고르지 않았으면 빈 값)'],
+                ['key' => 'site_url', 'description' => '사이트 URL'],
+            ],
+            'templates' => [
+                [
+                    'channel' => 'mail',
+                    'recipients' => [['type' => 'related_user', 'relation' => 'seller']],
+                    'subject' => [
+                        'ko' => '[{app_name}] 주문이 접수되었습니다 (주문번호: {order_number})',
+                        'en' => '[{app_name}] New order for your items (Order #{order_number})',
+                    ],
+                    'body' => [
+                        'ko' => $this->newOrderSellerMailBody('ko'),
+                        'en' => $this->newOrderSellerMailBody('en'),
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * 판매자 주문 알림의 기본 메일 본문을 만듭니다.
+     *
+     * 판매자는 관리자 화면에 들어올 수 없으므로 단추가 없고, 배송에 필요한 값을 본문에 모두 적는다.
+     *
+     * @param  string  $locale  본문 언어 (ko·en)
+     * @return string HTML 본문
+     */
+    private function newOrderSellerMailBody(string $locale): string
+    {
+        $isKo = $locale === 'ko';
+        $rows = [
+            ['ko' => '주문번호', 'en' => 'Order Number', 'var' => 'order_number'],
+            ['ko' => '주문일시', 'en' => 'Ordered At', 'var' => 'ordered_at'],
+            ['ko' => '상품', 'en' => 'Items', 'var' => 'items_summary'],
+            ['ko' => '상품 합계', 'en' => 'Items Total', 'var' => 'items_total_amount'],
+            ['ko' => '주문자', 'en' => 'Customer', 'var' => 'orderer_name'],
+            ['ko' => '주문자 연락처', 'en' => 'Customer Phone', 'var' => 'orderer_phone'],
+            ['ko' => '받는 분', 'en' => 'Recipient', 'var' => 'recipient_name'],
+            ['ko' => '받는 분 연락처', 'en' => 'Recipient Phone', 'var' => 'recipient_phone'],
+            ['ko' => '배송지', 'en' => 'Shipping Address', 'var' => 'shipping_address'],
+            ['ko' => '배송 메모', 'en' => 'Shipping Memo', 'var' => 'shipping_memo'],
+            ['ko' => '희망배송일', 'en' => 'Preferred Delivery Date', 'var' => 'desired_delivery_date'],
+        ];
+
+        $rowsHtml = '';
+        foreach ($rows as $row) {
+            // 상품 목록은 상품마다 한 줄이다 — pre-line 이 없으면 줄바꿈이 공백으로 접힌다
+            $rowsHtml .= '<p style="margin:5px 0;white-space:pre-line"><strong>'.$row[$locale].':</strong> {'.$row['var'].'}</p>';
+        }
+
+        return '<div style="font-family:'.($isKo ? '\'Malgun Gothic\',sans-serif' : 'Arial,sans-serif').';max-width:600px;margin:0 auto;padding:20px">'
+            .'<h2 style="color:#333;border-bottom:2px solid #4F46E5;padding-bottom:10px">'.($isKo ? '신규 주문 접수' : 'New Order Received').'</h2>'
+            .'<p style="color:#555;line-height:1.6">'.($isKo ? '판매하시는 상품의 주문이 접수되었습니다. 아래 내용으로 배송을 준비해 주세요.' : 'Your items have been ordered. Please prepare the shipment below.').'</p>'
+            .'<div style="background:#f8f9fa;padding:15px;border-radius:8px;margin:15px 0">'.$rowsHtml.'</div>'
+            .'<hr style="border:none;border-top:1px solid #eee;margin:20px 0">'
+            .'<p style="color:#999;font-size:12px">'.($isKo ? '본 메일은 {app_name}에서 발송되었습니다. 배송 목적 외에는 고객 정보를 쓰지 마세요.' : 'This email was sent from {app_name}. Use the customer information for shipping only.').'</p>'
+            .'</div>';
     }
 
     /**
@@ -4408,7 +5364,7 @@ class Module extends AbstractModule
      * @param  string  $locale  로케일 (ko|en — 본문 글꼴과 발신 안내 문구가 갈린다)
      * @param  string  $heading  제목
      * @param  string  $lead  머리말
-     * @param  array<int, array{ko: string, en: string, var: string}>  $rows  정보 상자 행
+     * @param  array<int, array{ko: string, en: string, var: string, suffix_var?: string}>  $rows  정보 상자 행 (suffix_var 는 값 바로 뒤에 붙일 변수)
      * @param  string  $buttonText  CTA 버튼 문구
      * @return string 메일 본문 HTML
      */
@@ -4428,7 +5384,8 @@ class Module extends AbstractModule
             $label = $isKo ? $row['ko'] : $row['en'];
             // 값이 여러 줄일 수 있다(`item_lines` 는 상품마다 한 줄) — `pre-line` 이 없으면
             // 줄바꿈이 공백으로 접혀 "A × 2 B × 1" 한 줄로 붙는다.
-            $rowsHtml .= '<p style="margin:5px 0;white-space:pre-line"><strong>'.$label.':</strong> {'.$row['var'].'}</p>';
+            $rowsHtml .= '<p style="margin:5px 0;white-space:pre-line"><strong>'.$label.':</strong> {'.$row['var'].'}'
+                .(isset($row['suffix_var']) ? '{'.$row['suffix_var'].'}' : '').'</p>';
         }
 
         return '<div style="font-family:'.$fontFamily.';max-width:600px;margin:0 auto;padding:20px">'
@@ -4474,7 +5431,7 @@ class Module extends AbstractModule
      * - 관리자 회원 추가에서는 받지 않는다(`ui.surfaces` 에 `admin_create` 없음). 추가 직후의 값은
      *   기본값 지정 리스너(`AssignDefault*OnRegisterListener`)가 정한다.
      *
-     * 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)에는 주문서의 기본 항목 8개를 선언한다({@see self::orderContactFields()}).
+     * 주문서 항목 집합(`sirsoft-ecommerce.order_contact`)에는 주문서의 기본 항목 9개를 선언한다({@see self::orderContactFields()}).
      *
      * @return array<int, array<string, mixed>> 항목 선언 목록
      */
@@ -4547,6 +5504,20 @@ class Module extends AbstractModule
                 'manage_permission' => 'sirsoft-ecommerce.settings.update',
                 'bundle_key' => OrderContactFields::BUNDLE,
             ],
+            // 분류 추가 항목 — 상점 전체에 한 벌(그누보드5 분류 여분필드 대응). 운영자는 환경설정 > 상품 진열 탭에서 항목을 만들고,
+            // 값은 분류 등록·수정의 `extra_fields.{항목 키}` 로 받아 공용 값 테이블(소유자 종류 `ecommerce_category`)에 저장한다.
+            [
+                'key' => CategoryFields::SET,
+                'label' => 'sirsoft-ecommerce::fields.category.set_label',
+                'owner_types' => [CategoryFields::OWNER_TYPE],
+                'surfaces' => [CategoryFields::SURFACE],
+                'allowed_types' => CategoryFields::ALLOWED_TYPES,
+                'accepts_contributions' => true,
+                'allows_custom' => true,
+                'read_permission' => 'sirsoft-ecommerce.settings.read',
+                'manage_permission' => 'sirsoft-ecommerce.settings.update',
+                'bundle_key' => CategoryFields::BUNDLE,
+            ],
         ];
     }
 
@@ -4595,7 +5566,7 @@ class Module extends AbstractModule
     }
 
     /**
-     * 주문서 항목 집합에 선언하는 기본 항목 8개를 반환합니다.
+     * 주문서 항목 집합에 선언하는 기본 항목 9개를 반환합니다.
      *
      * | 항목 | 구획 | 기본 | 잠금 |
      * | --- | --- | --- | --- |
@@ -4604,8 +5575,9 @@ class Module extends AbstractModule
      * | 수령인 이름, 수령인 연락처, 배송 주소 | 배송지 | 사용, 필수 | 사용과 필수 |
      * | 상세 주소 | 배송지 | 사용, 필수 | 없음 |
      * | 배송 메모 | 배송지 | 사용, 선택 | 없음 |
+     * | 희망배송일 | 배송지 | 꺼짐 (켜면 선택, 필수로 바꿀 수 있다) | 없음 |
      *
-     * 모두 주문 주소의 컬럼에 저장하는 항목이라 `column` 으로 선언한다(항목 엔진은 이 값을 값 테이블에 쓰지 않고, 저장은 주문 생성 코드가 한다).
+     * 모두 주문 주소(희망배송일은 주문)의 컬럼에 저장하는 항목이라 `column` 으로 선언한다(항목 엔진은 이 값을 값 테이블에 쓰지 않고, 저장은 주문 생성 코드가 한다).
      * 잠긴 항목의 검증 규칙은 주문 요청의 고정 규칙이고, 표에는 잠긴 행으로 보이기만 한다. `locks` 의 값은 사유 문구의 번역 키다.
      *
      * @return array<int, array<string, mixed>> 항목 선언 목록
@@ -4615,7 +5587,7 @@ class Module extends AbstractModule
         $lockReason = 'sirsoft-ecommerce::fields.order_contact.locked';
         $locked = ['enabled' => $lockReason, 'required' => $lockReason];
 
-        // [키, 유형, 컬럼, 구획, 필수, 잠금, 제한]
+        // [키, 유형, 컬럼, 구획, 필수, 잠금, 제한, 처음 사용 여부(생략하면 사용)]
         $rows = [
             ['orderer_name', 'text', 'orderer_name', OrderContactFields::GROUP_ORDERER, true, $locked, ['max_length' => 50]],
             ['orderer_phone', 'phone', 'orderer_phone', OrderContactFields::GROUP_ORDERER, true, $locked, null],
@@ -4625,10 +5597,13 @@ class Module extends AbstractModule
             ['address', 'address', 'zipcode,address', OrderContactFields::GROUP_SHIPPING, true, $locked, null],
             ['address_detail', 'text', 'address_detail', OrderContactFields::GROUP_SHIPPING, true, null, ['max_length' => 255]],
             ['shipping_memo', 'textarea', 'delivery_memo', OrderContactFields::GROUP_SHIPPING, false, null, ['max_length' => 500]],
+            // 운영자가 항목 표에서 켜야 쓴다. 고를 수 있는 날짜 범위는 주문설정(N일 이후·M일 동안)이 정한다
+            ['desired_delivery_date', 'date', 'desired_delivery_date', OrderContactFields::GROUP_SHIPPING, false, null, null, false],
         ];
 
         $fields = [];
-        foreach ($rows as $index => [$key, $type, $column, $group, $required, $locks, $constraints]) {
+        foreach ($rows as $index => $row) {
+            [$key, $type, $column, $group, $required, $locks, $constraints] = $row;
             $fields[] = [
                 'field_set' => OrderContactFields::SET,
                 'key' => $key,
@@ -4638,7 +5613,7 @@ class Module extends AbstractModule
                 'name' => $this->fieldTexts("order_contact.{$key}.name"),
                 'description' => $this->fieldTexts("order_contact.{$key}.description") ?: null,
                 'constraints' => $constraints,
-                'enabled' => true,
+                'enabled' => $row[7] ?? true,
                 'required' => $required,
                 'locks' => $locks,
                 'ui' => ['group' => $group],
@@ -4677,6 +5652,10 @@ class Module extends AbstractModule
             GrantSignupCouponListener::class,
             FirstPurchaseCouponListener::class,
             CouponIssueNotificationListener::class,
+            // 새 주문의 상품·분류에 적힌 판매자 이메일로 알린다
+            NotifySellersOnNewOrderListener::class,
+            // 게시판·이커머스가 켜질 때 상품 문의 게시판을 연결한다
+            EnsureInquiryBoardOnModuleActivateListener::class,
             StripBusinessInfoWhenHiddenListener::class,
             SyncProductFromOptionListener::class,
             SyncOptionGroupsListener::class,
@@ -4686,6 +5665,7 @@ class Module extends AbstractModule
             ShippingPolicyActivityLogListener::class,
             CategoryActivityLogListener::class,
             ClaimActivityLogListener::class,
+            PersonalPaymentActivityLogListener::class,
             EcommerceAdminActivityLogListener::class,
             EcommerceUserActivityLogListener::class,
             ActivityLogDescriptionResolver::class,
@@ -4703,6 +5683,10 @@ class Module extends AbstractModule
             // 상세 재렌더는 큐 — 무효화(SeoProductCacheListener, sync)가 먼저 돌고 커밋 뒤에 다시 그린다
             SeoProductDetailRegenerateListener::class,
             SeoCategoryCacheListener::class,
+            // 기획전 — 목록·상세 봇 캐시 무효화, 활동 로그
+            SeoExhibitionCacheListener::class,
+            SeoProductLabelCacheListener::class,
+            ExhibitionActivityLogListener::class,
             CategoryTreeCacheListener::class,
             SeoSettingsCacheListener::class,
             // 회원의 표시 이름이 바뀌면 후기와 문의 작성자가 구워진 상품 상세 SEO 캐시를 비운다
@@ -4732,10 +5716,18 @@ class Module extends AbstractModule
             PrivacyRetentionListener::class,
             // 코어 회원관리 목록의 확장 필터 예제 2종 — 마일리지 잔액·배송지
             UserListMileageFilterListener::class,
+            // 회원등급 — 즉시 승급·승급 축하 지급, 회원 목록 열·필터, 회원 상세 등급 요약
+            MemberGradeImmediatePromotionListener::class,
+            MemberGradePromotionRewardListener::class,
+            UserListGradeColumnListener::class,
+            UserListGradeFilterListener::class,
+            UserGradeInfoListener::class,
             UserListAddressFilterListener::class,
             ProvideNecessaryStorageKeysListener::class,
             // 스코프 강제 지점 원장 (core.permission.scope_enforcement_ledger 필터)
             EcommerceScopeLedgerListener::class,
+            // 분류 담당 회원 — 「본인만」 범위의 상품·주문을 담당 분류로 넓힌다
+            CategoryManagerScopeListener::class,
             // 이미지 썸네일 — 서빙 경로 패턴·원본 제공자 (core.thumbnail.filter_* 필터)
             ThumbnailSourcesListener::class,
         ];
@@ -4770,6 +5762,94 @@ class Module extends AbstractModule
                 'frequency' => 'daily',
                 'expression' => '0 0 * * *',
                 'enabled_condition' => $setting('order_settings.auto_cancel_expired'),
+            ],
+            [
+                'name' => 'auto-confirm-purchases',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '자동 구매확정', 'en' => 'Auto purchase confirmation'],
+                'description' => ['ko' => '배송완료 후 설정 기간이 지난 상품을 구매확정합니다(주문 설정에서 켠 경우만).', 'en' => 'Confirms purchases whose delivery passed the configured period (only when enabled in order settings).'],
+                'command' => 'sirsoft-ecommerce:auto-confirm-purchases',
+                'frequency' => 'hourly',
+                'expression' => '0 * * * *',
+                // 기본 꺼짐 설정 — 값이 없으면 실행하지 않는다
+                'enabled_condition' => [
+                    ['source' => 'module_setting', 'key' => 'order_settings.auto_confirm_enabled', 'operator' => 'truthy', 'default' => false],
+                ],
+            ],
+            [
+                'name' => 'notify-auto-confirm',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '자동 구매확정 예고', 'en' => 'Auto confirmation notice'],
+                'description' => ['ko' => '곧 자동 구매확정될 주문을 고객에게 미리 알립니다.', 'en' => 'Notifies customers of orders about to be auto-confirmed.'],
+                'command' => 'sirsoft-ecommerce:notify-auto-confirm',
+                'frequency' => 'daily',
+                'expression' => '0 9 * * *',
+                'enabled_condition' => [
+                    ['source' => 'module_setting', 'key' => 'order_settings.auto_confirm_enabled', 'operator' => 'truthy', 'default' => false],
+                ],
+            ],
+            [
+                'name' => 'expire-grade-locks',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '회원등급 고정 만료', 'en' => 'Expire member grade locks'],
+                'description' => ['ko' => '고정 기한이 지난 회원등급 고정을 풉니다.', 'en' => 'Releases member grade locks past their end date.'],
+                'command' => 'sirsoft-ecommerce:expire-grade-locks',
+                'frequency' => 'daily',
+                'expression' => '0 3 * * *',
+            ],
+            [
+                'name' => 'process-sale-transitions',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '판매가 할인 시작·종료 처리', 'en' => 'Process sale transitions'],
+                // 가격은 시각으로 바로 맞고, 캐시 무효화·시작 알림만 이 작업이 맡는다(S35)
+                'description' => ['ko' => '시작·종료한 타임세일·기획전 할인의 캐시를 비우고 시작 알림을 보냅니다.', 'en' => 'Clears caches and sends start notices for started or ended sales.'],
+                'command' => 'sirsoft-ecommerce:process-sale-transitions',
+                'frequency' => 'custom',
+                'expression' => '*/5 * * * *',
+            ],
+            [
+                'name' => 'grant-grade-benefits',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '회원등급 정기 혜택 지급', 'en' => 'Grant member grade benefits'],
+                // 정기 산정(03:30)보다 먼저 돈다 — 산정일과 주기일이 겹치면 그날 새벽 산정 전 등급 기준으로 준다
+                'description' => ['ko' => '오늘이 주기일인 등급 정기 쿠폰·적립금을 지급합니다.', 'en' => 'Grants periodic grade coupons and mileage due today.'],
+                'command' => 'sirsoft-ecommerce:grant-grade-benefits',
+                'frequency' => 'daily',
+                'expression' => '20 0 * * *',
+            ],
+            [
+                'name' => 'evaluate-member-grades',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '회원등급 정기 산정', 'en' => 'Evaluate member grades'],
+                // 매일 돌고 산정일인지는 명령이 설정을 읽어 판정한다(S34)
+                'description' => ['ko' => '등급 정책의 산정일에 회원등급을 다시 매깁니다.', 'en' => 'Re-evaluates member grades on the policy evaluation day.'],
+                'command' => 'sirsoft-ecommerce:evaluate-member-grades',
+                'frequency' => 'daily',
+                'expression' => '30 3 * * *',
+            ],
+            [
+                'name' => 'notify-grade-demotion',
+                'type' => 'artisan',
+                // 이전 회차가 끝나지 않았으면 다음 회차를 건너뛴다 (새 형식 기본은 0=끔)
+                'without_overlapping' => true,
+                'label' => ['ko' => '등급 강등 예고', 'en' => 'Grade demotion notice'],
+                'description' => ['ko' => '다음 산정에서 등급이 내려갈 회원에게 미리 알립니다.', 'en' => 'Notifies members who may be demoted at the next evaluation.'],
+                'command' => 'sirsoft-ecommerce:notify-grade-demotion',
+                'frequency' => 'daily',
+                'expression' => '0 10 * * *',
+                'enabled_condition' => $setting('member_grade.demotion_notice_days'),
             ],
             [
                 'name' => 'prune-expired-carts',
@@ -4901,6 +5981,17 @@ class Module extends AbstractModule
                 'command' => 'sirsoft-ecommerce:cancel-orphan-claim-payments',
                 'frequency' => 'daily',
                 'expression' => '0 0 * * *',
+            ],
+            [
+                'name' => 'expire-personal-payments',
+                'type' => 'artisan',
+                'label' => ['ko' => '개인결제 기한 만료', 'en' => 'Expire personal payments'],
+                // 결제 기한 판정은 결제 API 가 시각으로 직접 한다 — 이 작업은 상태 전이·가상계좌 닫기·만료 알림을 맞춘다
+                'description' => ['ko' => '결제 기한이 지난 개인결제를 만료 처리하고 만료 알림을 보냅니다.', 'en' => 'Marks personal payments past their due date as expired and sends expiry notifications.'],
+                'command' => 'sirsoft-ecommerce:expire-personal-payments',
+                'expression' => '*/10 * * * *',
+                'without_overlapping' => 30,
+                'history_mode' => 'failures_only',
             ],
             [
                 'name' => 'notify-overdue-collections',
@@ -5071,6 +6162,7 @@ class Module extends AbstractModule
      *   web 그룹 전체에 건다(기존 web 그룹 append 와 동등). URI 패턴 '/' 는 루트 주소만 맞는다. InjectAppConfigDeviceListener 가
      *   appConfig.isIos 로 주입(체크아웃 애플페이 iOS 게이팅).
      * - ResolveShippingCountry: 상품/장바구니/체크아웃/주문생성 라우트에만 부착 (배송국가 해석).
+     * - EnsureGuestPurchaseAllowed: 비회원 담기·주문 라우트에 부착 (운영자가 비회원 장바구니·구매를 껐을 때 403).
      * - VerifyGuestOrderToken: 비회원 주문 후속 액션 라우트에 부착 (취소·환불예상·배송지수정·구매확정
      *   개별 지정 + 현금영수증 하위 전체 glob). `guest.orders.verify` 는 조회 토큰을 **발급**하는
      *   엔드포인트라 호출 시점에 토큰이 없다 — 부착하면 최초 인증 요청이 404 로 막혀 비회원 조회가
@@ -5101,12 +6193,19 @@ class Module extends AbstractModule
                 ],
             ],
             [
+                // 인증 결과가 필요하다 — 기본 실행 시점(after_core)은 선택 인증 뒤, 라우트의 권한 미들웨어 앞이다
+                'class' => EnsureGuestPurchaseAllowed::class,
+                'groups' => ['api'],
+                'targets' => [...EnsureGuestPurchaseAllowed::CART_ROUTES, ...EnsureGuestPurchaseAllowed::CHECKOUT_ROUTES],
+            ],
+            [
                 'class' => VerifyGuestOrderToken::class,
                 'groups' => ['api'],
                 'targets' => [
                     'api.modules.sirsoft-ecommerce.guest.orders.cancel',
                     'api.modules.sirsoft-ecommerce.guest.orders.estimate-refund',
                     'api.modules.sirsoft-ecommerce.guest.orders.update-shipping-address',
+                    'api.modules.sirsoft-ecommerce.guest.orders.update-extra-fields',
                     'api.modules.sirsoft-ecommerce.guest.orders.confirm-option',
                     // 현금영수증 하위 전체(show/issue/향후 추가분). glob 은 이 서브트리의 기본값을
                     // '보호' 로 만들어 실패 방향을 안전한 쪽으로 뒤집는다. `cash-receipt` 가 리터럴
@@ -5173,6 +6272,26 @@ class Module extends AbstractModule
                 ],
             ],
             'shop_index' => [],
+            // 기획전 상세
+            'exhibition' => [
+                'exhibition_title' => [
+                    'description' => '기획전 제목',
+                    'source' => 'data',
+                    'required' => true,
+                ],
+                'exhibition_subtitle' => [
+                    'description' => '기획전 부제',
+                    'source' => 'data',
+                ],
+            ],
+            // 라벨별 상품 목록
+            'label' => [
+                'label_name' => [
+                    'description' => '라벨 이름',
+                    'source' => 'data',
+                    'required' => true,
+                ],
+            ],
         ];
     }
 
@@ -5194,7 +6313,8 @@ class Module extends AbstractModule
             $product = data_get($context, 'product.data', []);
             // 다국어 JSON array (MariaDB 환경 등) 자동 변환
             $name = $this->resolveLocalizedValue($product['name'] ?? '');
-            $price = $product['selling_price'] ?? null;
+            // 판매가 할인 뒤 값(비회원 견적) — 화면에 보이는 가격과 맞춘다
+            $price = $product['sale_price'] ?? $product['selling_price'] ?? null;
 
             $extra = [];
             if ($price !== null && $price !== '') {
@@ -5234,6 +6354,22 @@ class Module extends AbstractModule
                 'image_alt' => $name,
                 'extra' => $extra,
             ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+        }
+
+        if ($pageType === 'exhibition') {
+            $exhibition = data_get($context, 'exhibition.data', []);
+            $imageRaw = $this->resolveLocalizedValue($exhibition['banner_pc_url'] ?? ($exhibition['thumbnail_url'] ?? ''));
+
+            return array_filter([
+                'type' => 'website',
+                'image' => AssetUrl::siteAbsolute($imageRaw),
+                'image_alt' => $this->resolveLocalizedValue($exhibition['title'] ?? ''),
+            ], fn ($v) => $v !== null && $v !== '');
+        }
+
+        // 라벨에는 대표 이미지가 없다 — 이미지는 코어 기본값으로 넘긴다
+        if ($pageType === 'label') {
+            return ['type' => 'website'];
         }
 
         if ($pageType === 'category') {
@@ -5280,7 +6416,9 @@ class Module extends AbstractModule
             'name' => $this->resolveLocalizedValue($product['name'] ?? ''),
         ];
 
-        $description = $this->resolveLocalizedValue($product['short_description'] ?? $product['description'] ?? '');
+        // 기본설명은 비워 두면 빈 배열이나 빈 언어 값으로 온다 — 글자로 푼 뒤에 비었는지 본다
+        $description = $this->resolveLocalizedValue($product['short_description'] ?? '')
+            ?: $this->resolveLocalizedValue($product['description'] ?? '');
         if ($description !== '') {
             $schema['description'] = $description;
         }
@@ -5296,7 +6434,22 @@ class Module extends AbstractModule
             $schema['sku'] = $this->resolveLocalizedValue($product['sku']);
         }
 
-        $price = $product['selling_price'] ?? null;
+        // 제조사·모델명·원산지 — 운영자가 상품에 적은 구조화된 값(비어 있으면 넣지 않는다)
+        $manufacturer = trim((string) ($product['manufacturer'] ?? ''));
+        if ($manufacturer !== '') {
+            $schema['manufacturer'] = ['@type' => 'Organization', 'name' => $manufacturer];
+        }
+        $modelName = trim((string) ($product['model_name'] ?? ''));
+        if ($modelName !== '') {
+            $schema['model'] = $modelName;
+        }
+        $origin = trim((string) ($product['origin'] ?? ''));
+        if ($origin !== '') {
+            $schema['countryOfOrigin'] = ['@type' => 'Country', 'name' => $origin];
+        }
+
+        // 판매가 할인 뒤 값(비회원 견적) — 화면에 보이는 가격과 맞춘다
+        $price = $product['sale_price'] ?? $product['selling_price'] ?? null;
         if ($price !== null && $price !== '') {
             // 재고 가능 여부 = 판매 상태(sales_status). ProductResource 가 'in_stock' 키를 만들지
             // 않으므로(실제 키: sales_status enum value + stock_quantity) 종전 in_stock 참조는 항상
@@ -5312,7 +6465,8 @@ class Module extends AbstractModule
         }
 
         $rating = data_get($context, 'reviews.data.rating_stats.avg');
-        $reviewCount = data_get($context, 'reviews.data.reviews.total');
+        // 후기 목록 응답은 건수를 meta 에 싣는다
+        $reviewCount = data_get($context, 'reviews.data.reviews.meta.total') ?? data_get($context, 'reviews.data.reviews.total');
         if ($rating !== null && $rating !== '' && $reviewCount !== null && (int) $reviewCount > 0) {
             $schema['aggregateRating'] = [
                 '@type' => 'AggregateRating',
@@ -5354,6 +6508,13 @@ class Module extends AbstractModule
             ];
         }
 
+        if ($pageType === 'exhibition') {
+            return [
+                'image' => ['expr' => '{{exhibition.data.banner_pc_url}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.exhibition_banner'],
+                'image_alt' => ['expr' => '{{exhibition.data.title}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.exhibition_title'],
+            ];
+        }
+
         return [];
     }
 
@@ -5379,7 +6540,7 @@ class Module extends AbstractModule
             'description' => ['expr' => '{{$localized(product.data.meta_description) ?? $localized(product.data.short_description)}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.product_description'],
             'image' => ['expr' => '{{product.data.thumbnail_url}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.product_image'],
             'sku' => ['expr' => '{{product.data.sku}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.product_sku'],
-            'offers.price' => ['expr' => '{{product.data.selling_price}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.product_price'],
+            'offers.price' => ['expr' => '{{product.data.sale_price ?? product.data.selling_price}}', 'label' => 'sirsoft-ecommerce::seo.auto_value.product_price'],
         ];
     }
 
@@ -5477,6 +6638,18 @@ class Module extends AbstractModule
                         'permission' => 'sirsoft-ecommerce.orders.read',
                     ],
                     [
+                        // 개인결제 관리 (주문 관리 바로 다음)
+                        'name' => [
+                            'ko' => '개인결제 관리',
+                            'en' => 'Personal Payments',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-personal-payments',
+                        'url' => '/admin/ecommerce/personal-payment',
+                        'icon' => 'fas fa-file-invoice-dollar',
+                        'order' => 8,
+                        'permission' => 'sirsoft-ecommerce.personal-payments.read',
+                    ],
+                    [
                         // 클레임 관리 화면 (D16/D20 계열 — 주문 관리 직후 배치)
                         'name' => [
                             'ko' => '취소/반품/교환 관리',
@@ -5485,7 +6658,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-claims',
                         'url' => '/admin/ecommerce/claims',
                         'icon' => 'fas fa-right-left',
-                        'order' => 8,
+                        'order' => 9,
                         'permission' => 'sirsoft-ecommerce.claims.read',
                     ],
                     [
@@ -5496,7 +6669,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-promotion-coupons',
                         'url' => '/admin/ecommerce/promotion-coupons',
                         'icon' => 'fas fa-ticket-alt',
-                        'order' => 9,
+                        'order' => 10,
                         'permission' => 'sirsoft-ecommerce.promotion-coupon.read',
                     ],
                     [
@@ -5507,7 +6680,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-shipping-policies',
                         'url' => '/admin/ecommerce/shipping-policies',
                         'icon' => 'fas fa-truck',
-                        'order' => 10,
+                        'order' => 11,
                         'permission' => 'sirsoft-ecommerce.shipping-policies.read',
                     ],
                     [
@@ -5518,7 +6691,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-reviews',
                         'url' => '/admin/ecommerce/reviews',
                         'icon' => 'fas fa-star',
-                        'order' => 11,
+                        'order' => 12,
                         'permission' => 'sirsoft-ecommerce.reviews.read',
                     ],
                     [
@@ -5529,7 +6702,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-mileage-transactions',
                         'url' => '/admin/ecommerce/mileage-transactions',
                         'icon' => 'fas fa-coins',
-                        'order' => 12,
+                        'order' => 13,
                         'permission' => 'sirsoft-ecommerce.mileage.read',
                     ],
                     [
@@ -5540,7 +6713,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-wishlists',
                         'url' => '/admin/ecommerce/wishlists',
                         'icon' => 'fas fa-heart',
-                        'order' => 13,
+                        'order' => 14,
                         'permission' => 'sirsoft-ecommerce.wishlists.read',
                     ],
                     [
@@ -5551,7 +6724,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-carts',
                         'url' => '/admin/ecommerce/carts',
                         'icon' => 'fas fa-cart-shopping',
-                        'order' => 14,
+                        'order' => 15,
                         'permission' => 'sirsoft-ecommerce.carts.read',
                     ],
                     [
@@ -5562,7 +6735,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-user-addresses',
                         'url' => '/admin/ecommerce/user-addresses',
                         'icon' => 'fas fa-map-pin',
-                        'order' => 15,
+                        'order' => 16,
                         'permission' => 'sirsoft-ecommerce.user-addresses.read',
                     ],
                     [
@@ -5573,7 +6746,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-ecommerce-inquiries',
                         'url' => '/admin/ecommerce/inquiries',
                         'icon' => 'fas fa-comments',
-                        'order' => 16,
+                        'order' => 17,
                         'permission' => 'sirsoft-ecommerce.inquiries.read',
                     ],
                     [
@@ -5585,8 +6758,50 @@ class Module extends AbstractModule
                         'url' => '/admin/ecommerce/exports',
                         'icon' => 'fas fa-file-export',
                         // 기존 하위 메뉴(1~16) 뒤 — 앞 메뉴들의 순서를 바꾸지 않는다
-                        'order' => 17,
+                        'order' => 18,
                         'permission' => 'sirsoft-ecommerce.exports.read',
+                    ],
+                    [
+                        // 기획전 관리 — 기존 하위 메뉴(1~17) 뒤
+                        'name' => [
+                            'ko' => '기획전 관리',
+                            'en' => 'Exhibitions',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-exhibitions',
+                        'url' => '/admin/ecommerce/exhibitions',
+                        'icon' => 'fas fa-bullhorn',
+                        'order' => 19,
+                        'permission' => 'sirsoft-ecommerce.exhibitions.read',
+                    ],
+                    [
+                        // 상품 라벨 관리 — 기존 하위 메뉴(1~18) 뒤
+                        'name' => [
+                            'ko' => '상품 라벨 관리',
+                            'en' => 'Product Labels',
+                        ],
+                        'slug' => 'sirsoft-ecommerce-product-labels',
+                        'url' => '/admin/ecommerce/product-labels',
+                        'icon' => 'fas fa-tags',
+                        'order' => 20,
+                        'permission' => 'sirsoft-ecommerce.product-labels.read',
+                    ],
+                    [
+                        // 회원등급
+                        'name' => ['ko' => '회원등급', 'en' => 'Member Grades'],
+                        'slug' => 'sirsoft-ecommerce-member-grades',
+                        'url' => '/admin/ecommerce/member-grades',
+                        'icon' => 'fas fa-medal',
+                        'order' => 20,
+                        'permission' => 'sirsoft-ecommerce.member-grades.read',
+                    ],
+                    [
+                        // 타임세일
+                        'name' => ['ko' => '타임세일', 'en' => 'Time Sales'],
+                        'slug' => 'sirsoft-ecommerce-time-sales',
+                        'url' => '/admin/ecommerce/time-sales',
+                        'icon' => 'fas fa-stopwatch',
+                        'order' => 21,
+                        'permission' => 'sirsoft-ecommerce.time-sales.read',
                     ],
                 ],
             ],

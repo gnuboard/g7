@@ -133,6 +133,7 @@ return [
         'status' => '상태',
         'via' => '연결 방식',
         'q' => '검색어',
+        'user_uuid' => '회원',
         'page' => '쪽',
         'per_page' => '쪽당 개수',
         'subject' => 'IdP 고유 식별자',

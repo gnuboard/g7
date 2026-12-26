@@ -160,6 +160,9 @@ class PostLinkClickTest extends BoardTestCase
      */
     public function test_bot_click_is_not_counted(): void
     {
+        // 봇 판별은 사이트 설정이다 — 설치본이 꺼 두어도 이 시험은 켠 상태를 잰다
+        config(['g7_settings.core.seo.bot_detection_enabled' => true]);
+
         [$postId, $linkId] = $this->postWithLink();
 
         $this->clickLink($postId, $linkId, '66.249.66.1', ['User-Agent' => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'])

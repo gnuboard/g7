@@ -110,6 +110,12 @@
             "fallback": {
                 "data": []
             },
+            "errorHandling": {
+                "comment": "권한 없는 역할(대시보드만 읽는 운영자 등)은 이 구역을 그리지 않는다 — 403 은 오류 알림 없이 넘긴다",
+                "403": {
+                    "handler": "suppress"
+                }
+            },
             "comment": "최근 활동 로그. 활동 로그 화면과 달리 필터·페이지 없이 서버가 정한 최근분만 받는다."
         },
         {
@@ -126,6 +132,12 @@
                     "data": []
                 }
             },
+            "errorHandling": {
+                "comment": "권한 없는 역할(대시보드만 읽는 운영자 등)은 이 구역을 그리지 않는다 — 403 은 오류 알림 없이 넘긴다",
+                "403": {
+                    "handler": "suppress"
+                }
+            },
             "comment": "설치된 모듈. 모듈 목록 화면과 **같은 API** 를 쓴다(요약 전용 API 를 따로 두지 않는다).\n       이 API 는 페이지를 나누지 않고 설치분 전량을 주므로(`per_page` 를 보내도 무시된다) 6건 자르기는\n       아래 갤러리의 반복식이 하고, 넘친 개수도 받은 전량에서 센다. 전체는 모듈 관리 화면으로 넘긴다."
         },
         {
@@ -140,6 +152,12 @@
             "fallback": {
                 "data": {
                     "data": []
+                }
+            },
+            "errorHandling": {
+                "comment": "권한 없는 역할(대시보드만 읽는 운영자 등)은 이 구역을 그리지 않는다 — 403 은 오류 알림 없이 넘긴다",
+                "403": {
+                    "handler": "suppress"
                 }
             },
             "comment": "설치된 플러그인 — 위 모듈과 같은 API 형태라 자르기도 같다."
@@ -165,6 +183,12 @@
                         "per_page": 6,
                         "total": 0
                     }
+                }
+            },
+            "errorHandling": {
+                "comment": "권한 없는 역할(대시보드만 읽는 운영자 등)은 이 구역을 그리지 않는다 — 403 은 오류 알림 없이 넘긴다",
+                "403": {
+                    "handler": "suppress"
                 }
             },
             "comment": "템플릿 요약 6건. 이 API 는 페이지를 나누므로 6건만 받고, 넘친 개수는 `pagination.total` 로 센다."
@@ -199,6 +223,12 @@
             "loading_strategy": "progressive",
             "fallback": {
                 "data": []
+            },
+            "errorHandling": {
+                "comment": "권한 없는 역할(대시보드만 읽는 운영자 등)은 이 구역을 그리지 않는다 — 403 은 오류 알림 없이 넘긴다",
+                "403": {
+                    "handler": "suppress"
+                }
             },
             "comment": "최근 알림 요약. 헤더 알림 센터(`notifications`)와는 별개 소스다 — 이쪽은 읽음 여부로 거르지\n       않고 최근분을 그대로 보여 준다."
         },
@@ -776,7 +806,7 @@
                         }
                     },
                     {
-                        "comment": "개요 구역 — 바로가기. 탭을 모르는 예전 확장이 붙이던 지점(admin_dashboard_commerce · admin_dashboard_community)도\n           여기 그대로 둔다 — 업데이트하지 않은 확장도 전처럼 보인다. 번들 확장은 이 지점 대신 자기 구역을 붙인다.",
+                        "comment": "개요 구역 — 바로가기. 탭을 모르는 예전 확장이 붙이던 지점(admin_dashboard_commerce · admin_dashboard_community)도\n           여기 그대로 둔다 — 업데이트하지 않은 확장도 전처럼 보인다. 번들 확장은 이 지점 대신 자기 구역을 붙인다.\n           바로가기는 도착 화면의 읽기 권한(그 레이아웃의 permissions 와 같은 값)이 있을 때만 보인다(Q10) — 없으면 누를 때 403 이다.",
                         "id": "dashboard_section_overview",
                         "type": "basic",
                         "name": "Div",
@@ -844,6 +874,9 @@
                                                 },
                                                 "text": "$t:admin.dashboard.quick_menu.users"
                                             }
+                                        ],
+                                        "permissions": [
+                                            "core.users.read"
                                         ]
                                     },
                                     {
@@ -885,6 +918,9 @@
                                                 },
                                                 "text": "$t:admin.dashboard.quick_menu.settings"
                                             }
+                                        ],
+                                        "permissions": [
+                                            "core.settings.read"
                                         ]
                                     },
                                     {
@@ -926,6 +962,9 @@
                                                 },
                                                 "text": "$t:admin.dashboard.quick_menu.modules"
                                             }
+                                        ],
+                                        "permissions": [
+                                            "core.modules.read"
                                         ]
                                     },
                                     {
@@ -1513,7 +1552,7 @@
                                                                         "props": {
                                                                             "className": "block text-sm font-medium text-slate-900 dark:text-white truncate"
                                                                         },
-                                                                        "text": "{{member?.name ?? ''}}"
+                                                                        "text": "{{raw:member?.name ?? ''}}"
                                                                     },
                                                                     {
                                                                         "id": "recent_user_meta_{{i}}",
@@ -1522,7 +1561,7 @@
                                                                         "props": {
                                                                             "className": "block text-xs text-slate-600 dark:text-slate-400 truncate"
                                                                         },
-                                                                        "text": "{{(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}"
+                                                                        "text": "{{raw:(member?.email ? member.email + ' · ' : '') + (member?.created_at ?? '')}}"
                                                                     }
                                                                 ]
                                                             }
@@ -1716,7 +1755,7 @@
                                                                 "props": {
                                                                     "className": "text-heading truncate"
                                                                 },
-                                                                "text": "{{notification?.subject ?? ''}}"
+                                                                "text": "{{raw:notification?.subject ?? ''}}"
                                                             },
                                                             {
                                                                 "id": "recent_notification_recipient_{{$idx}}",
@@ -1725,7 +1764,7 @@
                                                                 "props": {
                                                                     "className": "text-label-subtle truncate"
                                                                 },
-                                                                "text": "{{notification?.recipient ?? ''}}"
+                                                                "text": "{{raw:notification?.recipient ?? ''}}"
                                                             }
                                                         ]
                                                     },
@@ -1857,7 +1896,7 @@
                                                                 "props": {
                                                                     "className": "text-heading break-words"
                                                                 },
-                                                                "text": "{{activity.title}}"
+                                                                "text": "{{raw:activity.title}}"
                                                             },
                                                             {
                                                                 "id": "activity_desc_{{$idx}}",
@@ -1866,7 +1905,7 @@
                                                                 "props": {
                                                                     "className": "text-label-subtle break-words"
                                                                 },
-                                                                "text": "{{activity.description}}"
+                                                                "text": "{{raw:activity.description}}"
                                                             }
                                                         ]
                                                     },

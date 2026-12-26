@@ -21,6 +21,7 @@ return [
     'channel_disabled_by_extension' => '拡張環境設定でそのチャネルが無効化されているため、送信をスキップしました。',
     'channel_guest_not_allowed' => 'そのチャネルは非会員送信を許可していないため、送信をスキップしました。',
     'recipient_email_undeliverable' => 'メールを受信できない宛先(代替メールアドレス)のため、メール送信をスキップしました。',
+    'channel_guest_email_empty' => '非会員受信者のメールアドレスがないため、メール送信をスキップしました。SMS・アリムトークは携帯電話番号に送信します。',
     'channel_unavailable' => 'そのチャネルを提供する拡張が無効または削除されているため、送信をスキップしました。',
     'template_updated' => '通知テンプレートが編集されました。',
     'template_update_failed' => '通知テンプレートの編集に失敗しました。',
@@ -89,6 +90,7 @@ return [
     'skipped' => [
         'no_recipient_resolved' => '受信者ルールで受取人が見つからなかったため、発送しませんでした。適用ルール: :rule_names (ルールコード: :rules)',
         'guest_email_empty' => '非会員受信者のメールアドレスがないため、発送しませんでした。(受信者ルール: :rules)',
+        'guest_contact_empty' => '非会員受信者のメールアドレスと携帯電話番号がどちらもないため、発送しませんでした。(受信者ルール: :rules)',
         'withdrawn_recipient' => '退会した会員のため、外部チャネル(メール・SMS・アラームトーク)へは発送しませんでした。退会時に連絡先が匿名化され、届く宛先がありません。',
         'member_account_missing' => '通知対象の会員アカウントが削除されているため、発送しませんでした。ほかの記録に残る連絡先へ代わりに送ることはしません。(受信者ルール: :rules)',
     ],

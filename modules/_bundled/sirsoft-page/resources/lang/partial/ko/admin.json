@@ -6,6 +6,7 @@
     "description": "정적 페이지를 관리합니다.",
     "add_page": "페이지 추가",
     "search": "검색",
+    "reset": "초기화",
     "search_placeholder": "제목 또는 슬러그로 검색...",
     "search_fields": {
       "all": "전체",

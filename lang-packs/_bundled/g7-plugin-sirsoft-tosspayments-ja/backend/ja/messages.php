@@ -9,6 +9,7 @@ return [
         'missing_refund_account' => '仮想口座決済をキャンセルするには、返金を受け取る口座情報（銀行、口座番号、預金者名）が必要です。',
     ],
     'settings_validation' => [
+        'live_client_key_required' => '本番モードでは本番のクライアントキーを入力してください。',
         'vbank_valid_hours_range' => '仮想口座の入金期限は :min～:max時間(最大90日)の間である必要があります。',
         'use_escrow_invalid' => 'エスクロー使用設定値が正しくありません。',
     ],

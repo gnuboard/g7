@@ -187,6 +187,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_global.ecommerceExportCatalog || _global.ecommerceExportIsRequesting || _global.ecommerceExportIsEstimating === true || _global.ecommerceExportEstimate === 0 || _global.ecommerceExportEstimateFailed === true}}"
@@ -244,7 +245,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "className": "ecommerce:text-xl ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"
+                                "className": "ecommerce:text-base ecommerce:text-amber-600 ecommerce:dark:text-amber-400 ecommerce:flex-shrink-0 ecommerce:self-start"
                             }
                         },
                         {
@@ -303,7 +304,7 @@
                     "name": "Div",
                     "if": "{{Object.entries(_global.ecommerceExportErrors || []).some(e => !['fields', 'screen_columns', 'reason'].includes(e[0]) && !e[0].startsWith('period') && (e[1] ?? []).length > 0)}}",
                     "props": {
-                        "className": "ecommerce-alert-danger"
+                        "className": "ecommerce-alert-danger ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -1767,13 +1768,13 @@
                                     "props": {
                                         "name": "exportReason",
                                         "rows": "2",
-                                        "maxlength": "500",
+                                        "maxLength": 500,
                                         "required": true,
                                         "aria-label": "$t:sirsoft-ecommerce.admin.export.modal.reason",
                                         "aria-invalid": "{{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'true' : 'false'}}",
                                         "placeholder": "$t:sirsoft-ecommerce.admin.export.modal.reason_placeholder",
                                         "className": "ecommerce-input ecommerce:w-full {{((_global.ecommerceExportErrors || []).reason ?? []).length > 0 ? 'ecommerce-input-error' : ''}}",
-                                        "value": "{{_global.ecommerceExportForm?.reason ?? ''}}"
+                                        "value": "{{raw:_global.ecommerceExportForm?.reason ?? ''}}"
                                     }
                                 },
                                 {

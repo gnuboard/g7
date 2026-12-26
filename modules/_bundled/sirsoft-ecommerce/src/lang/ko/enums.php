@@ -12,6 +12,9 @@ return [
         'signup' => '가입',
         'first_purchase' => '첫구매',
         'birthday' => '생일',
+        'grade_periodic' => '등급 정기 지급',
+        'grade_promotion' => '승급 축하',
+        'auto_apply' => '자동 적용',
     ],
     'coupon_first_purchase_trigger' => [
         'payment_complete' => '결제완료',
@@ -32,6 +35,11 @@ return [
         'earn_cancel' => '적립 회수',
         'refund_credit' => '환불 지급',
         'signup_earn' => '가입 적립',
+        'personal_payment_earn' => '개인결제 적립',
+        'personal_payment_use' => '개인결제 사용',
+        'personal_payment_use_restore' => '개인결제 사용 복원',
+        'personal_payment_earn_cancel' => '개인결제 적립 회수',
+        'grade_earn' => '등급 혜택 적립',
     ],
 
     // 마일리지 적립 시점 (MileageEarnTriggerEnum 값과 일치)
@@ -65,6 +73,7 @@ return [
         'orders' => '주문 목록',
         'customers' => '고객 목록',
         'claims' => '취소/반품/교환 목록',
+        'personal_payments' => '개인결제 목록',
     ],
     'date_type' => [
         'created_at' => '등록일',
@@ -77,6 +86,36 @@ return [
     ],
 
     // 주문상태 (OrderStatusEnum 값과 일치)
+    'grade_change_reason' => [
+        'promoted' => '승급',
+        'demoted' => '강등',
+        'manual' => '관리자 지정',
+        'approved' => '승인',
+        'approval_rejected' => '반려',
+        'grade_deleted' => '등급 삭제로 이동',
+        'lock_expired' => '고정 만료',
+        'initial' => '도입 산정',
+    ],
+    'confirm_source' => [
+        'user' => '회원',
+        'guest' => '비회원',
+        'admin' => '관리자',
+        'auto' => '자동 구매확정',
+    ],
+    'discount_usage_kind' => [
+        'member_month_cap' => '회원별 월 한도',
+        'timesale_quota' => '타임세일 한정 수량',
+        'timesale_per_user' => '타임세일 1인 한도',
+    ],
+    'grade_restriction_mode' => [
+        'visible_locked' => '보이되 구매 불가',
+        'hidden' => '숨기기',
+    ],
+    'time_sale_status' => [
+        'upcoming' => '예정',
+        'ongoing' => '진행 중',
+        'ended' => '종료',
+    ],
     'order_status' => [
         'pending_order' => '주문대기',
         'pending_payment' => '결제대기',
@@ -190,7 +229,7 @@ return [
     // 쿠폰 할인유형 (CouponDiscountType Enum 값과 일치)
     'coupon_discount_type' => [
         'fixed' => '정액할인',
-        'rate' => '정률할인',
+        'rate' => '정율할인',
     ],
 
     // 쿠폰 발급상태 (CouponIssueStatus Enum 값과 일치)
@@ -203,7 +242,8 @@ return [
     'coupon_issue_method' => [
         'direct' => '직접발급',
         'download' => '다운로드',
-        'auto' => '자동발급',
+        'auto' => '자동 발급',
+        'auto_apply' => '자동 적용',
     ],
 
     // 쿠폰 발급조건 (CouponIssueCondition Enum 값과 일치)
@@ -212,6 +252,8 @@ return [
         'signup' => '회원가입',
         'first_purchase' => '첫구매',
         'birthday' => '생일',
+        'grade_periodic' => '등급 정기 지급',
+        'grade_promotion' => '승급 축하',
     ],
 
     // 쿠폰 적용 범위 (CouponTargetScope Enum 값과 일치)
@@ -448,6 +490,8 @@ return [
     'review_status' => [
         'visible' => '전시중',
         'hidden' => '숨김',
+        'pending' => '승인 대기',
+        'rejected' => '반려',
     ],
 
     // 리뷰 답변 여부
@@ -500,8 +544,60 @@ return [
         'expired' => '만료',
     ],
     'export_type' => [
+        'member_grades' => '회원 등급 현황',
         'orders' => '주문내역',
         'products' => '상품내역',
         'mileage' => '마일리지 내역',
+        'personal_payments' => '개인결제 내역',
+    ],
+    'related_fill_mode' => [
+        'manual_then_auto' => '직접 고른 것 먼저 + 남은 칸 자동',
+        'manual_only' => '직접 고른 것만',
+    ],
+    'exhibition_status' => [
+        'scheduled' => '예정',
+        'ongoing' => '진행 중',
+        'ended' => '종료',
+    ],
+    'exhibition_after_end' => [
+        'show_ended' => '「종료」 표시로 남김',
+        'hide' => '숨김',
+    ],
+    'exhibition_section_type' => [
+        'content' => '본문',
+        'image' => '이미지',
+        'products' => '상품 묶음',
+        'coupons' => '쿠폰',
+    ],
+    'personal_payment_status' => [
+        'pending' => '결제 대기',
+        'waiting_deposit' => '입금 대기',
+        'paid' => '결제 완료',
+        'partial_refunded' => '부분 환불',
+        'refunded' => '환불 완료',
+        'expired' => '기한 만료',
+        'cancelled' => '취소',
+    ],
+    'personal_payment_transaction_status' => [
+        'in_progress' => '결제 진행 중',
+        'waiting_deposit' => '입금 대기',
+        'paid' => '결제 완료',
+        'failed' => '실패',
+        'cancelled' => '취소',
+        'expired' => '기한 만료',
+    ],
+    'personal_payment_refund_status' => [
+        'pending' => '처리 중',
+        'completed' => '완료',
+        'failed' => '실패',
+    ],
+    'personal_payment_refund_method' => [
+        'pg' => 'PG 결제 취소',
+        'manual_transfer' => '계좌 송금',
+        'mileage' => '마일리지 복원',
+    ],
+    'personal_payment_tax_type' => [
+        'taxable' => '과세',
+        'tax_free' => '면세',
     ],
 ];

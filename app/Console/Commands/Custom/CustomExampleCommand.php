@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Custom;
 
 use App\Console\Commands\Traits\LocalizesDescription;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -65,7 +66,7 @@ class CustomExampleCommand extends Command
         foreach ($files as $target) {
             $this->line('  '.$target);
         }
-        $this->line(__('settings.custom_reserved.example.next_steps'));
+        $this->line(__('settings.custom_reserved.example.next_steps', ['command' => PhpBinaryResolver::artisanCommand('route:cache')]));
 
         return self::SUCCESS;
     }

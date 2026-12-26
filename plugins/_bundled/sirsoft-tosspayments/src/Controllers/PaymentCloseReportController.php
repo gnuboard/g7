@@ -58,6 +58,13 @@ class PaymentCloseReportController
         }
         RateLimiter::hit($rateLimitKey, 60);
 
+        // 개인결제(PP 채번) — 그 시도만 닫는다(보류 마일리지 복원). 결제 상태는 바꾸지 않아 결제 대기로 남는다.
+        if ($this->bridge->isPersonalPaymentNumber($orderId)) {
+            $closed = $this->bridge->markPersonalPaymentWindowClosed($orderId, self::TOSS_PROVIDER, trim((string) ($validated['code'] ?? '')) ?: self::FAILURE_CODE);
+
+            return ResponseHelper::success('common.success', ['status' => $closed ? 'recorded' : 'ignored']);
+        }
+
         $order = $this->bridge->findOrderByNumber($orderId, self::TOSS_PROVIDER);
         if (! $order) {
             return ResponseHelper::error('common.failed', 404, [

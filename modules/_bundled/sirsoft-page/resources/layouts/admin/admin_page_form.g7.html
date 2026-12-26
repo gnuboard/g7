@@ -497,7 +497,7 @@
           </on>
           <span>$t:common.cancel</span>
         </a>
-        <button data-ref="footer_save_button" data-if="{{!_computed.isReadOnly}}" type="button" disabled="{{_local.saving}}" class="page-btn page-btn-primary page-flex-center page:gap-1.5">
+        <button :lockRepeatClick="true" data-ref="footer_save_button" data-if="{{!_computed.isReadOnly}}" type="button" disabled="{{_local.saving}}" class="page-btn page-btn-primary page-flex-center page:gap-1.5">
           <on type="click">
             <!-- 저장 — 슬러그 중복확인을 통과했는지 먼저 보고, 통과하지 못했으면 서버에 보내지 않고 그 필드에 오류를 세운다 -->
             <conditions>

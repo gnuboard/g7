@@ -1700,7 +1700,7 @@
                                         "autoBinding": false,
                                         "aria-label": "$t:sirsoft-page.admin.placement.add_modal.search_label",
                                         "placeholder": "$t:sirsoft-page.admin.placement.add_modal.search_placeholder",
-                                        "value": "{{_global.pagePlacementAdd?.keyword ?? ''}}",
+                                        "value": "{{raw:_global.pagePlacementAdd?.keyword ?? ''}}",
                                         "className": "page-input page:flex-1 page:min-w-[120px]"
                                     }
                                 },

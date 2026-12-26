@@ -22,6 +22,7 @@ use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\CommentService;
 use Modules\Sirsoft\Board\Services\PostService;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
@@ -64,7 +65,8 @@ class CommentController extends PublicBaseController
         try {
             $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
 
-            if (! $board) {
+            // 「사용 안 함」으로 끈 게시판은 글 상세처럼 없는 게시판이다
+            if (! $board || ! $board->is_active) {
                 return $this->error('sirsoft-board::messages.boards.not_found', 404);
             }
 
@@ -80,7 +82,13 @@ class CommentController extends PublicBaseController
             // 그 게시판이 없으면 null 을 돌려주므로, 통과시키면 비밀 게이트가 있어야 할 자리에서
             // 무게이트로 댓글 목록이 나간다.
             if (! $post) {
-                return $this->error('sirsoft-board::messages.posts.not_found', 404);
+                return $this->error('sirsoft-board::messages.post.not_found', 404);
+            }
+
+            // 글 읽기 범위 — 읽기 범위가 본인 글만·소유역할이면 열 수 없는 글의 댓글도 받지 못한다
+            // (상세·첨부와 같은 범위 판정, 1.3.3 B-3 「댓글 = 글 읽기」)
+            if (! BoardReadGate::canOpen($board, $post)) {
+                return $this->error('auth.scope_denied', 403);
             }
 
             if ($post->is_secret && ! PostResource::canViewSecretForPost($post)) {
@@ -240,7 +248,12 @@ class CommentController extends PublicBaseController
             }
 
             if (! $canUpdate) {
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.comment.update_forbidden');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $comment->user_id && $comment->password,
+                    'sirsoft-board::messages.comment.invalid_password',
+                    'sirsoft-board::messages.comment.update_forbidden'
+                ));
             }
 
             // 검증된 필드만 반영 (미검증 입력의 대량 할당 차단).
@@ -306,7 +319,12 @@ class CommentController extends PublicBaseController
             }
 
             if (! $canDelete) {
-                return $this->ownershipDenied($request, 'sirsoft-board::messages.comment.delete_forbidden');
+                return $this->ownershipDenied($request, $this->ownershipDeniedKey(
+                    $request,
+                    ! $comment->user_id && $comment->password,
+                    'sirsoft-board::messages.comment.invalid_password',
+                    'sirsoft-board::messages.comment.delete_forbidden'
+                ));
             }
 
             $this->commentService->deleteComment($slug, $commentId, 'user', $postId);
@@ -332,6 +350,10 @@ class CommentController extends PublicBaseController
     public function verifyPassword(VerifyCommentPasswordRequest $request, string $slug, int $commentId): JsonResponse
     {
         try {
+            if (! $this->boardService->getBoardBySlug($slug, checkScope: false)?->is_active) {
+                return $this->error('sirsoft-board::messages.boards.not_found', 404);
+            }
+
             $comment = $this->commentService->getComment($slug, $commentId);
 
             if (! $comment) {
@@ -362,6 +384,8 @@ class CommentController extends PublicBaseController
                     'comment_id' => $commentId,
                     'verification_token' => $tokenResult['token'],
                     'expires_at' => $tokenResult['expires_at'],
+                    // 수정 칸을 채울 비회원 작성자 항목의 저장값 — 방금 비밀번호를 맞힌 작성자에게만 싣는다
+                    'guest_field_values' => $this->commentService->guestFieldValuesForEdit($slug, $comment),
                 ]
             );
         } catch (ModelNotFoundException) {

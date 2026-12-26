@@ -4,6 +4,8 @@ namespace Modules\Sirsoft\Ecommerce\Http\Requests\Admin;
 
 use App\Rules\LocaleRequiredTranslatable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Modules\Sirsoft\Ecommerce\Models\ProductLabel;
 
 /**
  * 상품 라벨 생성 요청
@@ -14,6 +16,8 @@ class ProductLabelStoreRequest extends FormRequest
      * 사용자가 이 요청을 수행할 권한이 있는지 확인
      *
      * 권한 체크는 라우트의 permission 미들웨어에서 수행됩니다.
+     *
+     * @return bool 항상 true (권한은 미들웨어가 판정)
      */
     public function authorize(): bool
     {
@@ -30,6 +34,7 @@ class ProductLabelStoreRequest extends FormRequest
         return [
             'name' => ['required', 'array', new LocaleRequiredTranslatable(maxLength: 50)],
             'color' => 'required|string|max:20|regex:/^#[0-9A-Fa-f]{6}$/',
+            'slug' => ['nullable', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique(ProductLabel::class, 'slug')],
             'is_active' => 'nullable|boolean',
             'sort_order' => 'nullable|integer|min:0',
         ];
@@ -46,6 +51,7 @@ class ProductLabelStoreRequest extends FormRequest
             'name' => __('sirsoft-ecommerce::validation.attributes.label_name'),
             'name.*' => __('sirsoft-ecommerce::validation.attributes.label_name'),
             'color' => __('sirsoft-ecommerce::validation.attributes.label_color'),
+            'slug' => __('sirsoft-ecommerce::validation.attributes.label_slug'),
             'is_active' => __('sirsoft-ecommerce::validation.attributes.is_active'),
             'sort_order' => __('sirsoft-ecommerce::validation.attributes.sort_order'),
         ];
@@ -62,6 +68,8 @@ class ProductLabelStoreRequest extends FormRequest
             'name.required' => __('sirsoft-ecommerce::validation.label.name_required'),
             'color.required' => __('sirsoft-ecommerce::validation.label.color_required'),
             'color.regex' => __('sirsoft-ecommerce::validation.label.color_invalid'),
+            'slug.regex' => __('sirsoft-ecommerce::validation.label.slug_format'),
+            'slug.unique' => __('sirsoft-ecommerce::validation.label.slug_taken'),
         ];
     }
 }

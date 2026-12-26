@@ -52,7 +52,7 @@
                         "aria-label": "$t:mypage.board_activities.reactions.table.board",
                         "value": "{{_global.myReportsBoard ?? ''}}",
                         "className": "w-full min-w-[120px] px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white",
-                        "options": "{{[{ value: '', label: '$t:mypage.board_activities.filter.all_boards' }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
+                        "options": "{{raw:[{ value: '', label: $t('mypage.board_activities.filter.all_boards') }].concat((boards?.data ?? []).map(board => ({ value: String(board?.slug ?? ''), label: board?.name })))}}"
                     }
                 },
                 {
@@ -204,7 +204,7 @@
                     "type": "basic",
                     "name": "Div",
                     "props": {
-                        "className": "flex-1 flex gap-2"
+                        "className": "flex-1 min-w-0 flex gap-2"
                     },
                     "children": [
                         {
@@ -287,7 +287,7 @@
                             "props": {
                                 "type": "text",
                                 "placeholder": "$t:mypage.board_activities.search_placeholder",
-                                "value": "{{_global.myReportsSearch ?? ''}}",
+                                "value": "{{raw:_global.myReportsSearch ?? ''}}",
                                 "className": "flex-1 min-w-0 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400"
                             }
                         },
@@ -413,7 +413,7 @@
                                                     "props": {
                                                         "className": "inline-block truncate max-w-32 px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded"
                                                     },
-                                                    "text": "{{report.board_name ?? ''}}"
+                                                    "text": "{{raw:report.board_name || $t('mypage.board_activities.reactions.board_deleted')}}"
                                                 },
                                                 {
                                                     "comment": "대상 구분",
@@ -485,8 +485,7 @@
                                                     "name": "Icon",
                                                     "props": {
                                                         "name": "flag",
-                                                        "size": "sm",
-                                                        "className": "mt-0.5 flex-shrink-0"
+                                                        "className": "text-[10px] flex-shrink-0 mt-[3px]"
                                                     }
                                                 },
                                                 {
@@ -511,7 +510,7 @@
                                                             "props": {
                                                                 "className": "block line-clamp-2"
                                                             },
-                                                            "text": "{{report.reason_detail}}"
+                                                            "text": "{{raw:report.reason_detail}}"
                                                         }
                                                     ]
                                                 }

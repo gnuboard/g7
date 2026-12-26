@@ -54,6 +54,8 @@ class NegativeControlEffectMarkingTest extends ModuleTestCase
         'claim_bulk_rejection_stores_reason_on_every_claim' => '목록 일괄 반려 처리가 성공하고 사유가 고른 신청서 전부에 들어가는지 본다',
         'order_collection_returns_can_create_false_for_blocked_user' => '주문 권한이 없는 회원도 목록 조회는 성공하고 can_create 만 false 다',
         'mileage_preview_not_blocked_by_limit' => '부정형 — 한도가 바뀌어도 체크아웃 조회가 막히지 않고 200 이어야 한다',
+        'my_reviews_show_status_and_reject_reason' => '후기 반려 처리가 끝난 뒤 작성자의 내 리뷰 조회가 성공하고 상태와 사유가 실리는지 본다',
+        'reject_reason_kept_only_while_rejected' => '관리자의 후기 반려·승인 처리가 성공하고 반려 사유가 반려인 동안만 남는지 본다',
         'builtin_and_locked_fields_not_listed' => '잠긴(고정) 필드 종류가 목록에서 빠지는지 — 조회 성공 응답의 내용 계약이다',
     ];
 
@@ -81,7 +83,7 @@ class NegativeControlEffectMarkingTest extends ModuleTestCase
     /**
      * `@effects` 를 단 테스트 메서드를 (파일, 메서드명, effects, 본문) 으로 모읍니다.
      *
-     * @return array<int, array{file: string, method: string, effects: array<int, string>, body: string}>
+     * @return array<int, array{file: string, method: string, effects: array<int, string>, body: string}> 표지를 단 메서드 목록
      */
     private function markedMethods(): array
     {
@@ -127,6 +129,15 @@ class NegativeControlEffectMarkingTest extends ModuleTestCase
         return $found;
     }
 
+    /**
+     * 검사할 표지를 실제로 모았는지 확인한다.
+     *
+     * @scenario check=population
+     *
+     * @effects effect_marking_population_is_found
+     *
+     * @return void 반환값 없음
+     */
     #[Test]
     public function the_population_is_not_empty(): void
     {
@@ -138,6 +149,15 @@ class NegativeControlEffectMarkingTest extends ModuleTestCase
         );
     }
 
+    /**
+     * 거절을 이름에 담은 효과를 성공만 단언하는 시험이 달지 않는다.
+     *
+     * @scenario check=marking
+     *
+     * @effects refusal_effects_marked_only_by_refusal_assertions
+     *
+     * @return void 반환값 없음
+     */
     #[Test]
     public function a_rejection_effect_is_never_marked_by_a_success_only_case(): void
     {
@@ -185,6 +205,10 @@ class NegativeControlEffectMarkingTest extends ModuleTestCase
      *
      * effect 가 개명·삭제된 뒤에도 예외가 남으면, 같은 이름으로 새로 생긴 진짜 거절 effect 가
      * 검사 없이 빠져나간다. 예외는 지금 선언돼 있고 지금 어휘에 걸리는 이름만 둔다.
+     *
+     * @scenario check=exception_list
+     *
+     * @effects marking_exceptions_are_still_declared
      *
      * @return void 반환값 없음
      */

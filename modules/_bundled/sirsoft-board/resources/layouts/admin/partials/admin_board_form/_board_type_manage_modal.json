@@ -77,7 +77,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "fa-solid fa-circle-info",
-                                "className": "board:mt-0.5 board:shrink-0"
+                                "className": "board:mt-1 board:self-start board:shrink-0"
                             }
                         },
                         {
@@ -95,6 +95,13 @@
                     "id": "bt_list_section",
                     "type": "basic",
                     "name": "Div",
+                    "responsive": {
+                        "mobile": {
+                            "props": {
+                                "className": "board:max-h-64 board:overflow-y-auto"
+                            }
+                        }
+                    },
                     "props": {
                         "className": "board:max-h-64 board:overflow-y-auto board:border board:border-gray-200 board:dark:border-gray-700 board:rounded-lg"
                     },
@@ -103,6 +110,11 @@
                             "id": "bt_table",
                             "type": "basic",
                             "name": "Table",
+                            "responsive": {
+                                "mobile": {
+                                    "classMerge": "board-table-cards"
+                                }
+                            },
                             "props": {
                                 "className": "board-divider-list board:min-w-full"
                             },
@@ -200,6 +212,7 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.slug",
                                                         "className": "board:px-3 board:py-2 board:text-sm board:text-gray-900 board:dark:text-gray-100 board:font-mono"
                                                     },
                                                     "text": "{{btItem.slug}}"
@@ -209,15 +222,17 @@
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.name",
                                                         "className": "board:px-3 board:py-2 board:text-sm board:text-gray-900 board:dark:text-gray-100"
                                                     },
-                                                    "text": "{{$localized(btItem.name) || btItem.slug}}"
+                                                    "text": "{{raw:$localized(btItem.name) || btItem.slug}}"
                                                 },
                                                 {
                                                     "id": "bt_td_actions_{{btIdx}}",
                                                     "type": "basic",
                                                     "name": "Td",
                                                     "props": {
+                                                        "data-label": "$t:sirsoft-board.admin.board_types.actions",
                                                         "className": "board:px-3 board:py-2 board:text-center"
                                                     },
                                                     "children": [
@@ -562,7 +577,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_global.btFormName ?? {ko: '', en: ''} }}",
+                                                "value": "{{raw:_global.btFormName ?? {ko: '', en: ''} }}",
                                                 "layout": "tabs",
                                                 "name": "bt_form_name",
                                                 "placeholder": "$t:sirsoft-board.admin.board_types.name_placeholder",
@@ -686,6 +701,7 @@
                                         }
                                     ],
                                     "props": {
+                                        "lockRepeatClick": true,
                                         "type": "button",
                                         "className": "board-flex-center board-btn board-btn-primary",
                                         "disabled": "{{$parent._computed.canManageBoardTypes !== true || _global.btSaving || !_global.btFormSlug || !_global.btFormName?.[_global.appConfig?.siteLocale ?? $locale ?? 'ko']}}"

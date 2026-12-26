@@ -1,5 +1,5 @@
 {
-    "comment": "회원 탈퇴 확인 창 — 되돌릴 수 없는 동작이라 «알고 있다» 체크를 받아야 버튼이 열린다. 상태는 창 고유 전역 이름 공간\n     `_global.profileWithdrawModal`(confirm·isWithdrawing)에 있고 여는 쪽이 매번 비운다(7.1.1).\n     성공하면 세션까지 끊어야 하므로 토스트 뒤에 로그아웃이 이어진다.",
+    "comment": "회원 탈퇴 확인 창 — 되돌릴 수 없는 동작이라 «알고 있다» 체크를 받아야 버튼이 열린다. 상태는 창 고유 전역 이름 공간\n     `_global.profileWithdrawModal`(confirm·isWithdrawing)에 있고 여는 쪽이 매번 비운다(7.1.1).\n     성공하면 세션까지 끊어야 하므로 로그아웃이 이어진다. 로그아웃은 전체 이동이라 여기서 띄운 토스트는 보이지 않는다 —\n     홈(`/?withdrawn=1`)으로 보내고 완료 안내는 홈이 띄운다.",
     "meta": {
         "is_partial": true,
         "description": "회원탈퇴 확인 모달",
@@ -33,7 +33,7 @@
                 "name": "Button",
                 "actions": [
                     {
-                        "comment": "탈퇴 실행 — 먼저 버튼을 잠그고, 성공하면 알린 뒤 로그아웃까지 이어 간다",
+                        "comment": "탈퇴 실행 — 먼저 버튼을 잠그고, 성공하면 로그아웃까지 이어 간다. 서버가 이미 토큰을 폐기해 로그아웃 요청은 401 이지만\n               토큰·상태 정리와 이동은 그대로 한다. 로그인 화면(`?redirect=/mypage/profile`) 대신 홈으로 가서 완료 안내를 본다.",
                         "type": "click",
                         "handler": "sequence",
                         "actions": [
@@ -63,14 +63,11 @@
                                         "handler": "closeModal"
                                     },
                                     {
-                                        "handler": "toast",
+                                        "handler": "logout",
                                         "params": {
-                                            "type": "success",
-                                            "message": "$t:mypage.withdraw.success"
+                                            "redirectPath": "/?withdrawn=1",
+                                            "serverLoggedOut": true
                                         }
-                                    },
-                                    {
-                                        "handler": "logout"
                                     }
                                 ],
                                 "onError": [

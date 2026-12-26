@@ -23,12 +23,12 @@
             "vars": {
                 "site_name": "$core_settings:general.site_name",
                 "board_name": "{{post.data.board.name ?? ''}}",
-                "post_title": "{{post.data.title ?? ''}}"
+                "post_title": "{{raw:post.data.title ?? ''}}"
             },
             "og": {
                 "type": "article",
-                "title": "{{_seo.post.title ?? post.data.title ?? ''}}",
-                "description": "{{_seo.post.description ?? post.data.content ?? ''}}"
+                "title": "{{raw:_seo.post.title ?? post.data.title ?? ''}}",
+                "description": "{{raw:_seo.post.description ?? post.data.content ?? ''}}"
             }
         }
     },
@@ -51,7 +51,8 @@
                     "handler": "conditions",
                     "conditions": [
                         {
-                            "if": "{{response.data.data.board?.use_list_view === true}}",
+                            "comment": "글 보기 아래 목록은 목록 보기 권한(can_list)이 있을 때만 부른다 — 글 읽기만 있는 회원은 목록 API 가 403 이다",
+                            "if": "{{response.data.data.board?.use_list_view === true && response.data.data.abilities?.can_list !== false}}",
                             "then": {
                                 "handler": "refetchDataSource",
                                 "params": {
@@ -60,6 +61,13 @@
                             }
                         }
                     ]
+                },
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "boardDenied": null
+                    }
                 }
             ],
             "errorHandling": {
@@ -79,16 +87,61 @@
                     ]
                 },
                 "403": {
-                    "handler": "showErrorPage",
+                    "comment": "서버 문구(「글을 읽을 권한이 없습니다」)와 목록만 볼 수 있는 회원의 둘째 줄을 게시판 거부 조각에 싣는다 — 공통 오류 화면은 문구를 받지 않는다",
+                    "handler": "setState",
                     "params": {
-                        "target": "content"
+                        "target": "local",
+                        "boardDenied": "{{({message: error?.message ?? null, list_only: error?.errors?.list_only === true})}}"
                     }
                 },
                 "404": {
-                    "handler": "showErrorPage",
-                    "params": {
-                        "target": "content"
-                    }
+                    "comment": "다른 게시판으로 옮겨진 글이면 서버가 새 주소를 알려 준다 — 이력을 바꿔 치우며 넘어간다(뒤로 가기가 옛 주소에 갇히지 않게). 검색봇은 서버가 301 로 답한다",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{!!error?.errors?.redirect_to}}",
+                            "then": {
+                                "handler": "redirect",
+                                "params": {
+                                    "url": "{{error.errors.redirect_to}}",
+                                    "replace": true
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리)",
+                    "handler": "conditions",
+                    "conditions": [
+                        {
+                            "if": "{{error.refetch}}",
+                            "then": {
+                                "handler": "toast",
+                                "params": {
+                                    "type": "error",
+                                    "message": "$t:core.errors.refresh_failed"
+                                }
+                            }
+                        },
+                        {
+                            "then": {
+                                "handler": "showErrorPage",
+                                "params": {
+                                    "errorCode": "{{error.status}}",
+                                    "target": "content"
+                                }
+                            }
+                        }
+                    ]
                 }
             },
             "comment": "글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다."
@@ -104,6 +157,16 @@
             "refetchOnMount": true,
             "params": {
                 "del": "{{query.del ?? ''}}"
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "이전글·다음글을 받지 못해도(글 읽기 거부 등) 화면은 그대로 둔다 — 단추만 빠진다. 공통 오류 처리(토스트·오류 화면)로 번지지 않게 조용히 받는다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "navigationFailed": true
+                    }
+                }
             },
             "comment": "이전글·다음글 — 본문과 따로 받는다. 목록에서 삭제글을 보고 있었다면(del) 그 조건이 이어져야 앞뒤 순서가 목록과 어긋나지 않는다."
         },
@@ -125,6 +188,16 @@
                 "del": "{{query.del ?? ''}}",
                 "per_page": "{{post?.data?.board?.per_page ?? ''}}"
             },
+            "errorHandling": {
+                "default": {
+                    "comment": "글 보기 아래 목록을 받지 못해도(목록 보기 거부 등) 본문 화면은 그대로 둔다 — 아래 목록만 빠진다. 공통 오류 처리(토스트·오류 화면)로 번지지 않게 조용히 받는다",
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "siblingPostsFailed": true
+                    }
+                }
+            },
             "comment": "글 보기 아래 목록 — 게시판 설정 「글 보기 아래에 목록 보이기」를 켠 게시판에서만 받는다.\n    목록 화면이 쓰는 목록 API 를 그대로 다시 부르므로 새 쿼리가 없고, 질의 인자도 목록 화면과 같게\n    URL 에서 받아 「목록에서 들어왔을 때의 쪽·검색어·분류」를 이어받는다. 한 쪽 건수는 글 응답에\n    실린 게시판 설정값을 쓴다(상세 묶음에 per_page 를 함께 싣는 이유)."
         }
     ],
@@ -140,6 +213,16 @@
         "commentRootMap": "{{(post?.data?.comments ?? []).reduce((map, c) => ({...map, [c.id]: c.depth === 0 ? c.id : (map[c.parent_id] ?? c.parent_id)}), {})}}"
     },
     "permissions": [],
+    "init_actions": [
+        {
+            "comment": "같은 레이아웃의 다른 글로 화면 안 이동하면 엔진이 `_local` 을 남긴다 — 앞 글의 거부 문구가 받는 동안 보이지 않게 들어올 때마다 비운다",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "boardDenied": null
+            }
+        }
+    ],
     "slots": {
         "content": [
             {
@@ -150,7 +233,25 @@
                 },
                 "children": [
                     {
-                        "partial": "partials/board/show/_type_renderer.json"
+                        "comment": "글 읽기 거부(403) — 본문 대신 게시판 거부 조각을 그린다",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!_local.boardDenied}}",
+                        "children": [
+                            {
+                                "partial": "partials/board/_access_denied.json"
+                            }
+                        ]
+                    },
+                    {
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!_local.boardDenied}}",
+                        "children": [
+                            {
+                                "partial": "partials/board/show/_type_renderer.json"
+                            }
+                        ]
                     }
                 ]
             }

@@ -237,9 +237,9 @@ class HookIntegrationTest extends ModuleTestCase
             $hookCalled = true;
             $this->assertInstanceOf(Board::class, $board);
 
-            // 권한이 실제로 생성되었는지 확인 (board_permission_definitions 키 수 = 18개 — 링크 입력 posts.write-link 포함)
+            // 권한이 실제로 생성되었는지 확인 (board_permission_definitions 키 수 = 21개 — 링크 입력 posts.write-link, 1.3.3 의 목록 보기·답변글 작성·HTML 사용 포함)
             $permissions = Permission::where('identifier', 'like', "sirsoft-board.{$board->slug}.%")->get();
-            $this->assertCount(18, $permissions);
+            $this->assertCount(21, $permissions);
         });
 
         $board = $this->boardService->createBoard([
@@ -458,6 +458,8 @@ class HookIntegrationTest extends ModuleTestCase
      */
     public function test_before_copy_hook_is_called(): void
     {
+        // 복사는 원본을 볼 수 있는 관리자만 한다
+        $this->actingAs($this->createAdminUser(['sirsoft-board.boards.read']));
         $board = $this->createTestBoard('test-board-14');
 
         $hookCalled = false;
@@ -484,6 +486,8 @@ class HookIntegrationTest extends ModuleTestCase
      */
     public function test_filter_copy_data_hook_modifies_data(): void
     {
+        // 복사는 원본을 볼 수 있는 관리자만 한다
+        $this->actingAs($this->createAdminUser(['sirsoft-board.boards.read']));
         $board = $this->createTestBoard('test-board-15');
 
         // 필터 훅: 복사 데이터에 메타 정보 추가

@@ -261,7 +261,7 @@
                                                         "if": "{{(response.data?.failures ?? []).length === 0 || response.data?.updated_count > 0}}",
                                                         "params": {
                                                             "type": "success",
-                                                            "message": "{{response.data?.updated_count > 0 ? '$t:admin.templates.check_updates_success|count=' + response.data.updated_count : '$t:admin.templates.check_updates_no_updates'}}"
+                                                            "message": "{{response.data?.updated_count > 0 ? $t('admin.templates.check_updates_success', { count: response.data.updated_count }) : '$t:admin.templates.check_updates_no_updates'}}"
                                                         }
                                                     },
                                                     {
@@ -567,7 +567,7 @@
                                                                 ],
                                                                 "props": {
                                                                     "type": "button",
-                                                                    "className": "text-warning-soft hover:underline",
+                                                                    "className": "inline-flex items-center h-5 text-warning-soft hover:underline",
                                                                     "aria-label": "$t:extensions.banner.dismiss"
                                                                 },
                                                                 "children": [
@@ -738,6 +738,16 @@
                                                             "className": "block mt-1 px-2 py-1 rounded font-mono text-xs break-all select-all bg-white text-gray-800 dark:bg-gray-900 dark:text-gray-200"
                                                         },
                                                         "text": "{{unplaced_bundled_notice?.data?.commands?.templates ?? ''}}"
+                                                    },
+                                                    {
+                                                        "id": "unplaced_bundled_notice_php_note",
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "if": "{{!!unplaced_bundled_notice?.data?.php_note}}",
+                                                        "props": {
+                                                            "className": "text-xs text-info-soft mt-1"
+                                                        },
+                                                        "text": "{{unplaced_bundled_notice?.data?.php_note ?? ''}}"
                                                     }
                                                 ]
                                             }
@@ -774,7 +784,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "className": "shrink-0 text-info-soft hover:underline",
+                                            "className": "inline-flex items-center h-5 shrink-0 text-info-soft hover:underline",
                                             "aria-label": "$t:extensions.unplaced_bundled.dismiss"
                                         },
                                         "children": [

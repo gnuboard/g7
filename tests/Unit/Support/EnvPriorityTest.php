@@ -379,4 +379,48 @@ class EnvPriorityTest extends TestCase
             }
         }
     }
+
+    /**
+     * 런타임 판정용 오버레이 — 잠긴 키는 저장값 대신 유효값(런타임 config)으로 바뀌고, 잠기지 않은 키는 그대로다.
+     *
+     * 저장 JSON 을 직접 읽어 발송 가부·사용 여부를 판정하는 곳(알림 채널 준비 상태 등)이
+     * `.env` 로 넘어간 키의 사문화된 저장값을 보지 않게 하는 단일 경로다. 민감 키도 판정에는 값이 필요하므로 싣는다.
+     *
+     * @scenario switch=on, key_state=locked_plain, surface=get_effective_value
+     *
+     * @effects runtime_overlay_uses_effective_value_for_locked_keys
+     *
+     * @return void 반환값 없음
+     */
+    public function test_overlay_effective_replaces_only_locked_keys(): void
+    {
+        $this->enableWith(['MAIL_MAILER', 'MAIL_PASSWORD']);
+        Config::set('mail.default', 'log');
+        Config::set('mail.mailers.smtp.password', 'env-secret');
+
+        $overlaid = EnvPriority::overlayEffective('mail', ['mailer' => 'smtp', 'host' => '', 'from_address' => 'a@example.com']);
+
+        $this->assertSame('log', $overlaid['mailer']);
+        $this->assertSame('', $overlaid['host'], '잠기지 않은 키는 저장값 그대로');
+        $this->assertSame('a@example.com', $overlaid['from_address']);
+        $this->assertSame('env-secret', $overlaid['password'], '저장 배열에 없던 잠긴 키도 유효값으로 채운다');
+    }
+
+    /**
+     * 스위치가 꺼져 있으면 오버레이는 입력을 그대로 돌려준다 (현행 동작 보존).
+     *
+     * @scenario switch=off, key_state=unlocked, surface=get_effective_value
+     *
+     * @effects runtime_overlay_noop_when_switch_off
+     *
+     * @return void 반환값 없음
+     */
+    public function test_overlay_effective_is_noop_when_switch_off(): void
+    {
+        Config::set('env-priority.enabled', false);
+        Config::set('env-priority.explicit', ['MAIL_MAILER' => true]);
+        Config::set('mail.default', 'log');
+
+        $this->assertSame(['mailer' => 'smtp'], EnvPriority::overlayEffective('mail', ['mailer' => 'smtp']));
+    }
 }

@@ -1,0 +1,15 @@
+feature: 쇼핑 화면의 로그인 단추 — 로그인 뒤 보던 화면으로 돌아가기
+
+description: |
+  쿠폰 받기의 「로그인 필요」 창과 개인결제 마일리지 안내의 로그인 단추는 지금 주소를 redirect 로 싣는다.
+  레이아웃 식에서 쓸 수 있는 이름은 route.path 이고 location.pathname 은 빈 값이 된다.
+
+axes:
+  screen: [coupon_modal, personal_payment, all_layouts]
+
+effects:
+  - login_link_carries_current_path
+  - no_layout_reads_window_location
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-login-return-path.test.ts

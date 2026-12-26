@@ -23,6 +23,12 @@
         <api-call target="/api/auth/register/fields?pending_source=sirsoft-sso&amp;pending_token={{query.sso_pending}}" method="GET" auth_mode="optional">
           <success>
             <set-state target="global" merge="shallow" ssoFields="{{response.data?.fields ?? []}}" ssoFieldsVersion="{{response.data?.fields_version ?? null}}" ssoFieldForm="{{Object.fromEntries((response.data?.fields ?? []).filter(function(f) { return !f.deferred &amp;&amp; f.default !== null &amp;&amp; f.default !== undefined &amp;&amp; f.name.indexOf('.') === -1 &amp;&amp; ['choice', 'multi_choice', 'boolean'].indexOf(f.type) === -1 &amp;&amp; !f.constraints?.widget; }).map(function(f) { return [f.name, f.default]; }))}}" ssoFieldsState="{{response.data?.fields_version ? 'ready' : 'failed'}}"/>
+            <!-- 약관 「보기」 링크의 페이지 가용 여부 — 창은 전역 상태에 둔다(공용 조각은 화면 문맥 linkAvailability). false 인 주소의 링크는 그리지 않는다(푸터와 같은 규칙). -->
+            <api-call if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).length &gt; 0}}" target="/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).join(','))}}" method="GET" auth_mode="optional">
+              <success>
+                <set-state target="global" memberFieldLinkAvailability="{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"/>
+              </success>
+            </api-call>
           </success>
           <fail>
             <set-state target="global" ssoFieldsState="failed"/>
@@ -68,9 +74,9 @@
           <p class="sso:text-sm sso:text-gray-600 sso:dark:text-gray-400">$t:sirsoft-sso.consent.intro</p>
           <div class="sso:grid sso:grid-cols-3 sso:gap-x-4 sso:gap-y-1 sso:text-sm">
             <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:font-medium sso:text-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.consent.name</span>
-            <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{_global.ssoPending?.name}}</span>
+            <span data-if="{{!!_global.ssoPending?.name &amp;&amp; _global.ssoFieldsState !== 'ready'}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{raw:_global.ssoPending?.name}}</span>
             <span data-if="{{!!_global.ssoPending?.email}}" class="sso:font-medium sso:text-gray-700 sso:dark:text-gray-300">$t:sirsoft-sso.consent.email</span>
-            <span data-if="{{!!_global.ssoPending?.email}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{_global.ssoPending?.email}}</span>
+            <span data-if="{{!!_global.ssoPending?.email}}" class="sso:col-span-2 sso:min-w-0 sso:break-all sso:text-gray-900 sso:dark:text-white">{{raw:_global.ssoPending?.email}}</span>
           </div>
           <!-- 회원 항목을 받는 동안의 안내 줄 -->
           <p data-if="{{_global.ssoFieldsState === 'loading'}}" data-ref="sso_consent_fields_loading" class="text-sm text-muted">$t:common.loading</p>
@@ -121,7 +127,7 @@
                        약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
                   <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="sso_mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">
                     <span>{{field.required ? $t('member.fields.agreement_required') : $t('member.fields.agreement_optional')}}</span>
-                    <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}" data-ref="sso_mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
+                    <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) &amp;&amp; _global.memberFieldLinkAvailability?.[field.ui?.link?.url] !== false}}" data-ref="sso_mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
                   </p>
                   <!-- 잠긴 항목의 사유 안내 — 사유마다 문구가 다르고 한 번에 하나만 보인다. 회사 계정이 잠근 칸의 문구와 모양은 예전 내 정보 수정 화면 그대로다. -->
                   <p data-if="{{!!field.readonly &amp;&amp; field.locked_reason === 'sso'}}" data-ref="sso_mf_locked_sso_{{field.key}}" class="mt-1 text-xs text-muted">$t:mypage.profile.locked_by_company</p>
@@ -204,7 +210,7 @@
                        약관 문서 링크는 그 문서를 서빙하는 모듈이 켜져 있을 때만 그린다(새 창). 하위 동의(ui.parent)는 들여 쓴다. -->
                   <p data-if="{{(field.ui?.group ?? '') === 'agreements'}}" data-ref="sso_mf_agreement_meta_{{field.key}}" class="ml-6 text-xs text-muted">
                     <span>{{field.required ? $t('member.fields.agreement_required') : $t('member.fields.agreement_optional')}}</span>
-                    <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true))}}" data-ref="sso_mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
+                    <a data-if="{{!!field.ui?.link?.url &amp;&amp; (!field.ui?.link?.requires_module || (_global.activeModules?.includes(field.ui?.link?.requires_module) ?? true)) &amp;&amp; _global.memberFieldLinkAvailability?.[field.ui?.link?.url] !== false}}" data-ref="sso_mf_agreement_link_{{field.key}}" href="{{field.ui?.link?.url}}" target="_blank" rel="noopener noreferrer" aria-label="{{field.ui?.link?.title ?? field.label}}" class="ml-2 text-blue-600 dark:text-blue-400 hover:underline">{{field.ui?.link?.label ?? ''}}</a>
                   </p>
                   <!-- 잠긴 항목의 사유 안내 — 사유마다 문구가 다르고 한 번에 하나만 보인다. 회사 계정이 잠근 칸의 문구와 모양은 예전 내 정보 수정 화면 그대로다. -->
                   <p data-if="{{!!field.readonly &amp;&amp; field.locked_reason === 'sso'}}" data-ref="sso_mf_locked_sso_{{field.key}}" class="mt-1 text-xs text-muted">$t:mypage.profile.locked_by_company</p>
@@ -256,6 +262,12 @@
                     <api-call if="{{(error.response?.error_code ?? error.error_code) === 'fields_changed'}}" target="/api/auth/register/fields?pending_source=sirsoft-sso&amp;pending_token={{query.sso_pending}}" method="GET" auth_mode="optional">
                       <success>
                         <set-state target="global" merge="shallow" ssoFields="{{response.data?.fields ?? []}}" ssoFieldsVersion="{{response.data?.fields_version ?? null}}"/>
+                        <!-- 약관 「보기」 링크의 페이지 가용 여부 — 창은 전역 상태에 둔다(공용 조각은 화면 문맥 linkAvailability). false 인 주소의 링크는 그리지 않는다(푸터와 같은 규칙). -->
+                        <api-call if="{{(_global.activeModules?.includes('sirsoft-page') ?? true) &amp;&amp; (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).length &gt; 0}}" target="/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' &amp;&amp; u.indexOf('/page/') === 0 &amp;&amp; all.indexOf(u) === i; }).join(','))}}" method="GET" auth_mode="optional">
+                          <success>
+                            <set-state target="global" memberFieldLinkAvailability="{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"/>
+                          </success>
+                        </api-call>
                       </success>
                     </api-call>
                   </fail>

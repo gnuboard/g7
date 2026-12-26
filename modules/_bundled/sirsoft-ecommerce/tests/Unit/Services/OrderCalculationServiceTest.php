@@ -10,10 +10,13 @@ use Modules\Sirsoft\Ecommerce\Database\Factories\ProductFactory;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ProductOptionFactory;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationInput;
 use Modules\Sirsoft\Ecommerce\DTO\CalculationItem;
+use Modules\Sirsoft\Ecommerce\DTO\OrderCalculationResult;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Enums\ChargePolicyEnum;
 use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueMethod;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueStatus;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetScope;
 use Modules\Sirsoft\Ecommerce\Enums\CouponTargetType;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
@@ -21,6 +24,7 @@ use Modules\Sirsoft\Ecommerce\Models\Category;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Models\CouponIssue;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicy;
 use Modules\Sirsoft\Ecommerce\Models\ShippingPolicyCountrySetting;
 use Modules\Sirsoft\Ecommerce\Services\OrderCalculationService;
@@ -1299,6 +1303,48 @@ class OrderCalculationServiceTest extends ModuleTestCase
 
         // Then: ceil(2/0.5) × 1,000 = 4 × 1,000 = 4,000원
         $this->assertEquals(4000, $result->summary->totalShipping);
+    }
+
+    /**
+     * 테스트 20-b: 무게·부피 단위당 배송비 — 나눗셈 이진 잔차로 한 단위 더 붙지 않는다
+     *
+     * 2.1kg ÷ 0.3kg 은 부동소수로 7.000000000000001 이라 그대로 올림하면 8단위가 된다. 1.1L ÷ 0.1L 도 11.000000000000002 → 12.
+     * 도서산간 곱(multiply)도 같은 단위 수를 쓴다.
+     *
+     * @scenario charge_policy=per_weight, policy_grouping=single_policy
+     *
+     * @effects per_unit_policy_units_ignore_binary_residue
+     *
+     * @return void 반환값 없음
+     */
+    public function test_per_weight_and_volume_units_ignore_binary_residue(): void
+    {
+        $weight = $this->createShippingPolicy(
+            chargePolicy: ChargePolicyEnum::PER_WEIGHT,
+            baseFee: 1000,
+            ranges: ['unit_value' => 0.3],
+            extraFeeEnabled: true,
+            extraFeeSettings: [['zipcode' => '63000-63644', 'fee' => 3000]],
+            extraFeeMultiply: true
+        );
+        [$product, $option] = $this->createProductWithDimensions(20000, $weight, weight: 2100, volume: 0);
+        $result = $this->service->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1)],
+            shippingAddress: new ShippingAddress(zipcode: '63200')
+        ));
+        $this->assertEquals(7000, $result->items[0]->appliedShippingPolicy->shippingAmount, '2.1kg ÷ 0.3kg = 7단위');
+        $this->assertEquals(21000, $result->items[0]->appliedShippingPolicy->extraShippingAmount, '도서산간도 7단위');
+
+        $volume = $this->createShippingPolicy(
+            chargePolicy: ChargePolicyEnum::PER_VOLUME,
+            baseFee: 500,
+            ranges: ['unit_value' => 0.1]
+        );
+        [$product2, $option2] = $this->createProductWithDimensions(20000, $volume, weight: 0, volume: 1100);
+        $result2 = $this->service->calculate(new CalculationInput(
+            items: [new CalculationItem(productId: $product2->id, productOptionId: $option2->id, quantity: 1)]
+        ));
+        $this->assertEquals(5500, $result2->summary->totalShipping, '1.1L ÷ 0.1L = 11단위');
     }
 
     /**
@@ -5932,7 +5978,9 @@ class OrderCalculationServiceTest extends ModuleTestCase
         $input = new CalculationInput(
             items: [
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1),
-            ]
+            ],
+            // 비회원은 적립 대상이 아니다
+            userId: User::factory()->create()->id
         );
 
         // When
@@ -6928,16 +6976,16 @@ class OrderCalculationServiceTest extends ModuleTestCase
     }
 
     /**
-     * 테스트 100: 다중 쿠폰 할인 합계 (상품 금액 초과 시 계산 방식)
+     * 테스트 100: 다중 쿠폰 할인 합계 (상품 금액 초과 시 남은 금액까지만)
      *
      * 시나리오: 상품 5,000원에 두 개의 큰 쿠폰 적용
      *
-     * 참고: 현재 구현에서는 각 쿠폰의 할인액을 개별 계산하여 합산함
-     * 최종 결제 금액에서 음수 방지 처리됨 (finalAmount는 0 이상)
+     * 참고: 할인액은 원가 기준으로 계산하되, 앞선 쿠폰을 뺀 그 옵션의 남은 금액을 넘지 않는다 —
+     * 넘으면 그 줄이 음수가 되어 다른 상품 값까지 깎는다
      *
      * @scenario coupon_slot=product, discount_type=fixed, quantity_shape=single
      *
-     * @effects multiple_product_coupons_each_computed_on_original_subtotal, final_amount_never_negative
+     * @effects multiple_product_coupons_capped_at_line_remaining, final_amount_never_negative
      *
      * @return void 반환값 없음
      */
@@ -6978,11 +7026,11 @@ class OrderCalculationServiceTest extends ModuleTestCase
 
         // Then: 각 쿠폰은 개별 계산 (원가 기준)
         // 쿠폰A: min(3,000, 5,000) = 3,000원
-        // 쿠폰B: min(3,000, 잔액 2,000) = 3,000원 (순차 적용 아님)
-        // 쿠폰 합계: 6,000원 (상품 금액 초과 가능)
-        $this->assertEquals(6000, $result->items[0]->productCouponDiscountAmount);
-        $this->assertEquals(6000, $result->summary->productCouponDiscount);
-        // 최종 금액은 음수 방지로 0원 처리
+        // 쿠폰B: min(3,000, 남은 금액 2,000) = 2,000원
+        // 쿠폰 합계: 5,000원 (상품 금액을 넘지 않는다)
+        $this->assertEquals(5000, $result->items[0]->productCouponDiscountAmount);
+        $this->assertEquals(5000, $result->summary->productCouponDiscount);
+        // 전액 할인이라 최종 금액은 0원
         $this->assertEquals(0, $result->summary->finalAmount);
     }
 
@@ -9715,10 +9763,499 @@ class OrderCalculationServiceTest extends ModuleTestCase
             items: [
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 2),
                 new CalculationItem(productId: $product->id, productOptionId: $option->id, quantity: 1),
-            ]
+            ],
+            userId: User::factory()->create()->id
         ));
 
         $this->assertEquals(300, $result->items[0]->pointsEarning);
         $this->assertEquals(300, $result->summary->pointsEarning);
+    }
+
+    // ========================================
+    // 상품별 쿠폰 자리(itemCoupons)의 종류·적용 상품·중복 검사
+    // ========================================
+
+    /**
+     * 상품별 쿠폰 계산을 실행합니다.
+     *
+     * @param  array<int, array{0: mixed, 1: mixed}>  $lines  [상품, 옵션] 목록
+     * @param  array<int, int[]>  $itemCoupons  상품옵션별 쿠폰 발급 ID
+     * @param  int[]  $couponIssueIds  주문 자리 쿠폰 발급 ID
+     * @return OrderCalculationResult 계산 결과
+     */
+    private function calculateWithItemCoupons(array $lines, array $itemCoupons, array $couponIssueIds = []): OrderCalculationResult
+    {
+        return $this->service->calculate(new CalculationInput(
+            items: array_map(fn (array $line) => new CalculationItem(
+                productId: $line[0]->id,
+                productOptionId: $line[1]->id,
+                quantity: 1
+            ), $lines),
+            couponIssueIds: $couponIssueIds,
+            itemCoupons: $itemCoupons,
+        ));
+    }
+
+    /**
+     * 회원당 한도가 없는 상품 쿠폰을 발급합니다 — 한도가 있으면 중복 검사보다 한도 검사가 먼저 걸려 결함이 가려진다.
+     *
+     * @param  CouponTargetScope  $scope  적용 범위
+     * @param  CouponDiscountType  $type  할인 타입
+     * @param  float  $value  할인 값
+     * @param  int[]  $targetIds  대상 상품·분류 ID
+     * @return CouponIssue 발급된 쿠폰
+     */
+    private function unlimitedProductCoupon(CouponTargetScope $scope, CouponDiscountType $type, float $value, array $targetIds = []): CouponIssue
+    {
+        $issue = $this->createProductCouponWithIssue($scope, $type, $value, null, $targetIds);
+        $issue->coupon->update(['per_user_limit' => 0]);
+
+        return $issue;
+    }
+
+    /**
+     * 계산 결과의 검증 오류 코드를 뽑습니다.
+     *
+     * @param  OrderCalculationResult  $result  계산 결과
+     * @return string[] 오류 코드
+     */
+    private function errorCodes(OrderCalculationResult $result): array
+    {
+        return array_map(fn ($error) => $error->code, $result->validationErrors);
+    }
+
+    /**
+     * 배송비·주문금액 쿠폰은 상품 자리에서 할인되지 않고 거절된다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects item_slot_rejects_non_product_coupon
+     *
+     * @return void 반환값 없음
+     */
+    public function test_item_slot_rejects_shipping_and_order_coupons(): void
+    {
+        $line = $this->createProductWithOption(500000);
+        $issues = [
+            'shipping' => $this->createShippingCouponWithIssue(CouponDiscountType::RATE, 100),
+            'order' => $this->createOrderCouponWithIssue(CouponDiscountType::RATE, 50),
+        ];
+
+        foreach ($issues as $kind => $issue) {
+            $result = $this->calculateWithItemCoupons([$line], [$line[1]->id => [$issue->id]]);
+
+            $this->assertSame(['invalid_target'], $this->errorCodes($result), $kind);
+            $this->assertEquals(0, $result->summary->productCouponDiscount, $kind);
+            $this->assertEquals(500000, $result->summary->finalAmount, $kind);
+            $this->assertTrue($result->hasValidationErrors(), $kind);
+        }
+    }
+
+    /**
+     * 특정 상품 전용 쿠폰은 다른 상품에서 거절되고 대상 상품에서는 그대로 할인된다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects item_slot_checks_target_products
+     *
+     * @return void 반환값 없음
+     */
+    public function test_item_slot_checks_target_products(): void
+    {
+        $high = $this->createProductWithOption(500000);
+        $low = $this->createProductWithOption(10000);
+        $issue = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::RATE, 90, [$low[0]->id]);
+
+        $rejected = $this->calculateWithItemCoupons([$high], [$high[1]->id => [$issue->id]]);
+        $this->assertSame(['invalid_target'], $this->errorCodes($rejected));
+        $this->assertEquals(500000, $rejected->summary->finalAmount);
+
+        $applied = $this->calculateWithItemCoupons([$low], [$low[1]->id => [$issue->id]]);
+        $this->assertSame([], $this->errorCodes($applied));
+        $this->assertEquals(9000, $applied->summary->productCouponDiscount);
+        $this->assertEquals(1000, $applied->summary->finalAmount);
+
+        // 두 상품이 함께 있어도 판정은 쿠폰을 고른 줄의 상품으로 한다
+        $mixed = $this->calculateWithItemCoupons([$high, $low], [$high[1]->id => [$issue->id]]);
+        $this->assertSame(['invalid_target'], $this->errorCodes($mixed));
+        $this->assertEquals(510000, $mixed->summary->finalAmount);
+    }
+
+    /**
+     * 분류 전용 쿠폰과 제외 상품이 있는 쿠폰도 상품 자리에서 같은 범위로 판정된다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects item_slot_checks_target_categories_and_excluded_products
+     *
+     * @return void 반환값 없음
+     */
+    public function test_item_slot_checks_categories_and_excluded_products(): void
+    {
+        $inside = $this->createProductWithOption(50000);
+        $outside = $this->createProductWithOption(50000);
+        $category = $this->createCategory();
+        $inside[0]->categories()->attach($category->id);
+
+        $byCategory = $this->unlimitedProductCoupon(CouponTargetScope::CATEGORIES, CouponDiscountType::FIXED, 3000, [$category->id]);
+        $this->assertEquals(47000, $this->calculateWithItemCoupons([$inside], [$inside[1]->id => [$byCategory->id]])->summary->finalAmount);
+        $this->assertSame(['invalid_target'], $this->errorCodes($this->calculateWithItemCoupons([$outside], [$outside[1]->id => [$byCategory->id]])));
+
+        $withExclude = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::FIXED, 3000, [$inside[0]->id]);
+        $withExclude->coupon->products()->attach([$outside[0]->id => ['type' => 'exclude']]);
+        $this->assertSame([], $this->errorCodes($this->calculateWithItemCoupons([$inside], [$inside[1]->id => [$withExclude->id]])));
+        $this->assertSame(['invalid_target'], $this->errorCodes($this->calculateWithItemCoupons([$outside], [$outside[1]->id => [$withExclude->id]])));
+    }
+
+    /**
+     * 발급 쿠폰 한 장은 여러 자리에 넣어도 첫 자리에서만 할인된다.
+     *
+     * 다른 상품, 같은 상품 두 칸, 전용 쿠폰의 대상 상품 두 칸, 상품 자리와 주문 자리의 교차를 함께 본다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects one_issued_coupon_applies_once_per_order
+     *
+     * @return void 반환값 없음
+     */
+    public function test_one_issued_coupon_applies_once_per_order(): void
+    {
+        $high = $this->createProductWithOption(500000);
+        $low = $this->createProductWithOption(10000);
+        $all = $this->unlimitedProductCoupon(CouponTargetScope::ALL, CouponDiscountType::RATE, 10);
+        $lowOnly = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::RATE, 90, [$low[0]->id]);
+
+        $cases = [
+            '두 상품' => [$this->calculateWithItemCoupons([$high, $low], [$high[1]->id => [$all->id], $low[1]->id => [$all->id]]), 50000],
+            '한 상품 두 칸' => [$this->calculateWithItemCoupons([$high], [$high[1]->id => [$all->id, $all->id]]), 50000],
+            '전용 쿠폰 대상 상품 두 칸' => [$this->calculateWithItemCoupons([$low], [$low[1]->id => [$lowOnly->id, $lowOnly->id]]), 9000],
+            '상품 자리와 주문 자리' => [$this->calculateWithItemCoupons([$high], [$high[1]->id => [$all->id]], [$all->id]), 50000],
+        ];
+
+        foreach ($cases as $name => [$result, $discount]) {
+            $this->assertSame(['duplicate_issue'], $this->errorCodes($result), $name);
+            $this->assertEquals($discount, $result->summary->productCouponDiscount, $name);
+            $this->assertCount(1, $result->promotions->productPromotions->coupons, $name);
+        }
+    }
+
+    /**
+     * 같은 쿠폰을 두 장 받았으면 장수만큼 쓴다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects each_issued_coupon_can_be_used_on_its_own_line
+     *
+     * @return void 반환값 없음
+     */
+    public function test_two_issues_of_same_coupon_apply_to_two_lines(): void
+    {
+        $high = $this->createProductWithOption(500000);
+        $low = $this->createProductWithOption(10000);
+        $first = $this->unlimitedProductCoupon(CouponTargetScope::ALL, CouponDiscountType::RATE, 10);
+        $second = CouponIssue::create([
+            'coupon_id' => $first->coupon_id,
+            'user_id' => $first->user_id,
+            'status' => CouponIssueRecordStatus::AVAILABLE,
+            'issued_at' => now(),
+            'expired_at' => now()->addDay(),
+        ]);
+
+        $result = $this->calculateWithItemCoupons([$high, $low], [$high[1]->id => [$first->id], $low[1]->id => [$second->id]]);
+
+        $this->assertSame([], $this->errorCodes($result));
+        $this->assertEquals(51000, $result->summary->productCouponDiscount);
+    }
+
+    /**
+     * 거절된 쿠폰은 「쓴 쿠폰」으로 세지 않아, 뒤이은 올바른 자리에서 그대로 적용된다.
+     *
+     * @scenario coupon_slot=item, execution_mode=live
+     *
+     * @effects rejected_coupon_is_not_counted_as_used
+     *
+     * @return void 반환값 없음
+     */
+    public function test_rejected_coupon_is_not_counted_as_used(): void
+    {
+        $high = $this->createProductWithOption(500000);
+        $low = $this->createProductWithOption(10000);
+        $lowOnly = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::RATE, 90, [$low[0]->id]);
+
+        $result = $this->calculateWithItemCoupons([$high, $low], [$high[1]->id => [$lowOnly->id], $low[1]->id => [$lowOnly->id]]);
+
+        $this->assertSame(['invalid_target'], $this->errorCodes($result));
+        $this->assertEquals(9000, $result->summary->productCouponDiscount);
+    }
+
+    /**
+     * 주문·배송비 자리의 판정은 그대로다 — 대상 없는 전용 쿠폰은 거절, 종류가 다른 쿠폰은 무시.
+     *
+     * @scenario coupon_slot=order, execution_mode=live
+     *
+     * @effects sibling_coupon_slots_keep_their_rules
+     *
+     * @return void 반환값 없음
+     */
+    public function test_sibling_coupon_slots_keep_their_rules(): void
+    {
+        $high = $this->createProductWithOption(500000);
+        $low = $this->createProductWithOption(10000);
+        $lowOnly = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::RATE, 90, [$low[0]->id]);
+        $shipping = $this->createShippingCouponWithIssue(CouponDiscountType::RATE, 100);
+
+        $this->assertSame(['invalid_target'], $this->errorCodes($this->calculateWithItemCoupons([$high], [], [$lowOnly->id])));
+
+        $ignored = $this->calculateWithItemCoupons([$high], [], [$shipping->id]);
+        $this->assertSame([], $this->errorCodes($ignored));
+        $this->assertEquals(500000, $ignored->summary->finalAmount);
+    }
+
+    /**
+     * 이미 확정된 주문의 재계산(스냅샷)은 새 검사를 적용하지 않고 주문 당시 금액을 재현한다.
+     *
+     * @scenario coupon_slot=item, execution_mode=snapshot
+     *
+     * @effects snapshot_recalculation_keeps_historical_item_coupon_amount
+     *
+     * @return void 반환값 없음
+     */
+    public function test_snapshot_keeps_historical_item_coupon_amount(): void
+    {
+        [$product, $option] = $this->createProductWithOption(10000);
+        $lowOnly = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::RATE, 90, [$product->id]);
+        $shipping = $this->createShippingCouponWithIssue(CouponDiscountType::RATE, 50);
+        $rule = fn (string $type, int $value) => ['discount_type' => 'rate', 'discount_value' => $value, 'min_order_amount' => 0, 'target_type' => $type, 'target_scope' => 'all'];
+
+        $calculate = fn (array $issueIds) => $this->service->calculate(new CalculationInput(
+            items: [new CalculationItem(
+                productId: $product->id,
+                productOptionId: $option->id,
+                quantity: 1,
+                productSnapshot: ['id' => $product->id, 'name' => '테스트 상품', 'selling_price' => 10000, 'tax_status' => 'taxable'],
+                optionSnapshot: ['id' => $option->id, 'selling_price' => 10000, 'price_adjustment' => 0],
+            )],
+            itemCoupons: [$option->id => $issueIds],
+            metadata: ['snapshot_mode' => true, 'coupon_snapshots' => [
+                $lowOnly->id => $rule('product_amount', 90),
+                $shipping->id => $rule('shipping_fee', 50),
+            ]],
+        ));
+
+        $twice = $calculate([$lowOnly->id, $lowOnly->id]);
+        $this->assertSame([], $this->errorCodes($twice));
+        $this->assertEquals(9900, $twice->summary->productCouponDiscount);
+
+        $wrongKind = $calculate([$shipping->id]);
+        $this->assertSame([], $this->errorCodes($wrongKind));
+        $this->assertEquals(5000, $wrongKind->summary->productCouponDiscount);
+    }
+
+    // ========================================
+    // 같은 상품옵션 여러 줄의 상품 쿠폰
+    // ========================================
+
+    /**
+     * 같은 상품옵션을 여러 줄로 계산합니다.
+     *
+     * @param  array{0: mixed, 1: mixed}  $line  [상품, 옵션]
+     * @param  int[]  $quantities  줄별 수량
+     * @param  int[]  $issueIds  주문 자리 쿠폰 발급 ID
+     * @return OrderCalculationResult 계산 결과
+     */
+    private function calculateLines(array $line, array $quantities, array $issueIds): OrderCalculationResult
+    {
+        return $this->service->calculate(new CalculationInput(
+            items: array_map(fn (int $quantity) => new CalculationItem(productId: $line[0]->id, productOptionId: $line[1]->id, quantity: $quantity), $quantities),
+            couponIssueIds: $issueIds,
+        ));
+    }
+
+    /**
+     * 상품 쿠폰은 같은 옵션을 몇 줄로 담아도 한 줄로 담은 것과 똑같이 깎인다 — 정액·정률·최대 할인액이 걸린 정률.
+     *
+     * @scenario case=product_coupon_applied_once_per_option
+     *
+     * @effects product_coupon_applied_once_per_option
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_coupon_is_applied_once_per_option_regardless_of_line_count(): void
+    {
+        $line = $this->createProductWithOption(price: 10000);
+        $coupons = [
+            '정액' => [$this->createProductCouponWithIssue(CouponTargetScope::ALL, CouponDiscountType::FIXED, 1000), 10000],
+            '정률' => [$this->createProductCouponWithIssue(CouponTargetScope::ALL, CouponDiscountType::RATE, 10), 10000],
+            '정률·최대 3,000' => [$this->createProductCouponWithIssue(CouponTargetScope::ALL, CouponDiscountType::RATE, 10, 3000), 3000],
+        ];
+
+        foreach ($coupons as $name => [$issue, $expected]) {
+            foreach ([[10], [5, 5], [2, 2, 2, 2, 2]] as $quantities) {
+                $result = $this->calculateLines($line, $quantities, [$issue->id]);
+                $this->assertEquals($expected, $result->summary->productCouponDiscount, $name.' '.count($quantities).'줄');
+                $this->assertCount(1, $result->promotions->getAllCoupons()[0]->appliedItems, $name);
+            }
+        }
+    }
+
+    /**
+     * 쿠폰을 겹쳐 써도 할인은 상품 값을 넘지 않아 다른 상품 값까지 깎지 않는다.
+     *
+     * @scenario case=product_coupon_capped_at_remaining
+     *
+     * @effects product_coupon_capped_at_remaining
+     *
+     * @return void 반환값 없음
+     */
+    public function test_stacked_product_coupons_do_not_exceed_line_amount(): void
+    {
+        [$cheap, $cheapOption] = $this->createProductWithOption(price: 5000);
+        [$other, $otherOption] = $this->createProductWithOption(price: 30000);
+        $issues = [];
+        foreach ([4000, 4000] as $value) {
+            $issue = $this->unlimitedProductCoupon(CouponTargetScope::PRODUCTS, CouponDiscountType::FIXED, $value, [$cheap->id]);
+            $issues[] = $issue->id;
+        }
+
+        $result = $this->service->calculate(new CalculationInput(
+            items: [
+                new CalculationItem(productId: $cheap->id, productOptionId: $cheapOption->id, quantity: 1),
+                new CalculationItem(productId: $other->id, productOptionId: $otherOption->id, quantity: 1),
+            ],
+            couponIssueIds: $issues,
+        ));
+
+        $this->assertEquals(5000, $result->summary->productCouponDiscount);
+        $this->assertEquals(0, $result->items[0]->finalAmount);
+        $this->assertEquals(30000, $result->items[1]->finalAmount);
+        $this->assertEquals(30000, $result->summary->finalAmount - $result->summary->totalShipping);
+    }
+
+    /**
+     * 자동 적용 상품 쿠폰도 추가옵션만 다른 두 줄에 한 번만 붙고, 금액이 비슷한 고객 쿠폰보다 부풀려 비교되지 않는다.
+     *
+     * @scenario case=auto_coupon_applied_once_per_option
+     *
+     * @effects auto_coupon_applied_once_per_option
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_coupon_is_applied_once_on_two_lines_of_same_option(): void
+    {
+        $line = $this->createProductWithOption(price: 10000);
+        $coupon = $this->createProductCouponWithIssue(CouponTargetScope::ALL, CouponDiscountType::RATE, 10)->coupon;
+        $coupon->update(['issue_method' => CouponIssueMethod::AUTO_APPLY, 'issue_status' => CouponIssueStatus::ISSUING, 'issue_from' => now()->subDay(), 'issue_to' => now()->addDay(), 'per_user_limit' => 0]);
+
+        $one = $this->calculateLines($line, [2], []);
+        $two = $this->calculateLines($line, [1, 1], []);
+
+        $this->assertEquals(2000, $one->summary->autoCouponDiscount);
+        $this->assertEquals(2000, $two->summary->autoCouponDiscount);
+    }
+
+    /**
+     * 추가옵션이 다른 두 줄을 계산합니다 — 한 줄에만 추가금 5,000원짜리 추가옵션을 고른다.
+     *
+     * @param  array{0: mixed, 1: mixed}  $line  [상품, 옵션]
+     * @param  int[]  $issueIds  주문 자리 쿠폰 발급 ID
+     * @param  array<int, int[]>  $itemCoupons  상품옵션 ID → 상품별 쿠폰 발급 ID
+     * @return OrderCalculationResult 계산 결과
+     */
+    private function calculateLinesWithDifferentAdditionalOptions(array $line, array $issueIds, array $itemCoupons = []): OrderCalculationResult
+    {
+        $group = ProductAdditionalOption::create(['product_id' => $line[0]->id, 'name' => ['ko' => '포장', 'en' => 'Wrap'], 'is_required' => false, 'sort_order' => 0]);
+        $value = $group->values()->create(['name' => ['ko' => '선물', 'en' => 'Gift'], 'price_adjustment' => 5000, 'is_default' => false, 'is_active' => true, 'sort_order' => 0]);
+
+        return $this->service->calculate(new CalculationInput(
+            items: [
+                new CalculationItem(productId: $line[0]->id, productOptionId: $line[1]->id, quantity: 1),
+                new CalculationItem(productId: $line[0]->id, productOptionId: $line[1]->id, quantity: 1, additionalOptionSelections: [['additional_option_id' => $group->id, 'value_id' => $value->id]]),
+            ],
+            couponIssueIds: $issueIds,
+            itemCoupons: $itemCoupons,
+        ));
+    }
+
+    /**
+     * 추가옵션만 다른 두 줄에도 상품 쿠폰은 한 번만 걸린다 — 정액은 개당, 정률은 추가금까지 더한 25,000원 기준.
+     *
+     * @scenario case=product_coupon_applied_once_per_option
+     *
+     * @effects product_coupon_applied_once_per_option
+     *
+     * @return void 반환값 없음
+     */
+    public function test_product_coupon_is_applied_once_on_lines_with_different_additional_options(): void
+    {
+        $line = $this->createProductWithOption(price: 10000);
+        foreach ([[CouponDiscountType::FIXED, 1000, null, 2000], [CouponDiscountType::RATE, 10, null, 2500], [CouponDiscountType::RATE, 10, 2200, 2200]] as [$type, $value, $max, $expected]) {
+            $issue = $this->createProductCouponWithIssue(CouponTargetScope::ALL, $type, $value, $max);
+            $result = $this->calculateLinesWithDifferentAdditionalOptions($line, [$issue->id]);
+
+            $this->assertEquals(25000, $result->summary->subtotal);
+            $this->assertEquals($expected, $result->summary->productCouponDiscount, $type->value);
+        }
+    }
+
+    /**
+     * 자동 적용 쿠폰도 추가옵션이 다른 두 줄에 한 번만 걸린다.
+     *
+     * @scenario case=auto_coupon_applied_once_per_option
+     *
+     * @effects auto_coupon_applied_once_per_option
+     *
+     * @return void 반환값 없음
+     */
+    public function test_auto_coupon_is_applied_once_on_lines_with_different_additional_options(): void
+    {
+        $this->autoCoupon(CouponDiscountType::RATE, 10);
+
+        $result = $this->calculateLinesWithDifferentAdditionalOptions($this->createProductWithOption(price: 10000), []);
+
+        $this->assertEquals(2500, $result->summary->autoCouponDiscount);
+    }
+
+    /**
+     * 자동 쿠폰끼리, 자동 쿠폰과 고객 쿠폰을 견줄 때의 예상 할인도 두 줄이라고 부풀려지지 않는다.
+     *
+     * @scenario case=auto_coupon_applied_once_per_option
+     *
+     * @effects coupon_comparison_counts_each_option_once
+     *
+     * @return void 반환값 없음
+     */
+    public function test_coupon_comparison_amount_counts_each_option_once(): void
+    {
+        $line = $this->createProductWithOption(price: 10000);
+        $rate = $this->autoCoupon(CouponDiscountType::RATE, 10, ['is_combinable' => false]);
+        $fixed = $this->autoCoupon(CouponDiscountType::FIXED, 1500, ['is_combinable' => false]);
+
+        // 정률 2,000원 < 정액 3,000원 — 기준액을 줄마다 더하면 정률이 4,000원으로 보여 뒤집힌다
+        $this->assertEquals(3000, $this->calculateLines($line, [1, 1], [])->summary->autoCouponDiscount);
+        $this->assertEquals(3000, $this->calculateLines($line, [2], [])->summary->autoCouponDiscount);
+        $rate->delete();
+
+        // 고객이 이 상품에 지정한 개당 1,700원 쿠폰(두 줄 3,400원)이 자동 쿠폰(3,000원)보다 유리해 남는다
+        $issue = $this->createProductCouponWithIssue(CouponTargetScope::ALL, CouponDiscountType::FIXED, 1700);
+        $issue->coupon->update(['is_combinable' => false]);
+        $result = $this->calculateLinesWithDifferentAdditionalOptions($line, [], [$line[1]->id => [$issue->id]]);
+        $this->assertEquals(0, $result->summary->autoCouponDiscount);
+        $this->assertEquals(3400, $result->summary->productCouponDiscount);
+    }
+
+    /**
+     * 자동 적용 상품 쿠폰을 만듭니다.
+     *
+     * @param  CouponDiscountType  $type  할인 방식
+     * @param  int  $value  값
+     * @param  array<string, mixed>  $overrides  덮어쓸 속성
+     * @return Coupon 쿠폰
+     */
+    private function autoCoupon(CouponDiscountType $type, int $value, array $overrides = []): Coupon
+    {
+        $coupon = $this->createProductCouponWithIssue(CouponTargetScope::ALL, $type, $value)->coupon;
+        $coupon->update($overrides + ['issue_method' => CouponIssueMethod::AUTO_APPLY, 'issue_status' => CouponIssueStatus::ISSUING, 'issue_from' => now()->subDay(), 'issue_to' => now()->addDay(), 'per_user_limit' => 0]);
+
+        return $coupon;
     }
 }

@@ -6,7 +6,7 @@
   <modal data-type="composite" data-ref="delete_confirm_modal" title="$t:sirsoft-ecommerce.admin.product_notice_template.modals.delete.title" size="medium">
     <div>
       <div>
-        <p class="ecommerce-text-primary ecommerce:text-base">{{$localized(_global.modal_data?.templateName)}}{{$t('sirsoft-ecommerce.admin.product_notice_template.modals.delete.message_suffix')}}</p>
+        <p class="ecommerce-text-primary ecommerce:text-base">{{raw:$localized(_global.modal_data?.templateName)}}{{$t('sirsoft-ecommerce.admin.product_notice_template.modals.delete.message_suffix')}}</p>
         <p class="ecommerce:text-sm ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:font-medium">$t:sirsoft-ecommerce.admin.product_notice_template.modals.delete.warning</p>
       </div>
     </div>

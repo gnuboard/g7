@@ -151,7 +151,7 @@ class BoardFeedHeadLinkListener implements HookListenerInterface
         $slug = $matches[1];
 
         // 비회원이 읽을 수 있고 RSS 를 켠 게시판만 — 피드 라우트의 판정과 같은 집합이다
-        $board = $this->boardService->guestReadableActiveBoards()->firstWhere('slug', $slug);
+        $board = $this->boardService->guestListableActiveBoards()->firstWhere('slug', $slug);
 
         if (! $board instanceof Board || ! $board->use_rss) {
             return null;

@@ -9,18 +9,24 @@ use Illuminate\Validation\Rule;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesAttachmentCount;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesHtmlPermission;
+use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesPostLinks;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ValidatesTempKey;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Rules\BlockedKeywordsRule;
+use Modules\Sirsoft\Board\Traits\ChecksBoardPermission;
 
 /**
  * 게시글 수정 요청 폼 검증
  */
 class UpdatePostRequest extends FormRequest
 {
+    use ChecksBoardPermission;
     use ProvidesFallbackRuleMessages;
     use ValidatesAttachmentCount;
+    use ValidatesHtmlPermission;
+    use ValidatesPostFields;
     use ValidatesPostLinks;
     use ValidatesTempKey;
 
@@ -93,6 +99,9 @@ class UpdatePostRequest extends FormRequest
         $postId = $this->route('id');
         $rules += $this->postLinkRules($board, is_numeric($postId) ? (int) $postId : null);
 
+        // 게시판이 정한 글 추가 항목 (요청 키 `post_fields.{항목 키}`)
+        $rules += $this->postFieldRules($board, updating: true);
+
         // 훅: 모듈/플러그인이 validation rules를 동적으로 추가할 수 있도록 필터 제공
         return HookManager::applyFilters('sirsoft-board.post.update_validation_rules', $rules, $this);
     }
@@ -104,7 +113,7 @@ class UpdatePostRequest extends FormRequest
      */
     public function messages(): array
     {
-        return $this->postLinkMessages() + [
+        return $this->postFieldTexts('messages') + $this->postLinkMessages() + [
             'title.required' => __('sirsoft-board::validation.post.title.required'),
             'title.min' => __('sirsoft-board::validation.post.title.min'),
             'title.max' => __('sirsoft-board::validation.post.title.max'),
@@ -123,7 +132,7 @@ class UpdatePostRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return $this->postLinkAttributes() + [
+        return $this->postFieldTexts('attributes') + $this->postLinkAttributes() + [
             'title' => __('sirsoft-board::validation.attributes.post.title'),
             'content' => __('sirsoft-board::validation.attributes.post.content'),
             'content_mode' => __('sirsoft-board::validation.attributes.post.content_mode'),
@@ -148,6 +157,7 @@ class UpdatePostRequest extends FormRequest
             $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
             $postId = $this->route('id');
             $this->validateAttachmentTotal($validator, $board, is_numeric($postId) ? (int) $postId : null);
+            $this->validateHtmlPermission($validator, (string) $this->route('slug'), true, is_numeric($postId) ? (int) $postId : null);
         });
     }
 }

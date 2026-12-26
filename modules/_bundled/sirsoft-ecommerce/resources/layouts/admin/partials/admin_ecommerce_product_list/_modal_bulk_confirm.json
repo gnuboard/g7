@@ -115,6 +115,12 @@
                                     "name": "Li",
                                     "if": "{{_global.bulkStockCondition}}",
                                     "text": "$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.stock_change"
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Li",
+                                    "if": "{{!!_global.bulkLabelCondition}}",
+                                    "text": "$t:sirsoft-ecommerce.admin.product.modal.bulk_confirm.label_change|value={{_global.bulkLabelCondition}}"
                                 }
                             ]
                         }
@@ -154,7 +160,7 @@
                                         {
                                             "type": "basic",
                                             "name": "Span",
-                                            "text": "{{product.name}}"
+                                            "text": "{{raw:product.name}}"
                                         },
                                         {
                                             "type": "basic",

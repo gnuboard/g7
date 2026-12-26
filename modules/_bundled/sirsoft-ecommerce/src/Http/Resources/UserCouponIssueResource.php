@@ -8,18 +8,19 @@ use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Models\Coupon;
 use Modules\Sirsoft\Ecommerce\Services\CurrencyConversionService;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
+use Modules\Sirsoft\Ecommerce\Support\CouponScopeSummary;
 
 /**
  * 마이페이지 쿠폰함 발급 건 리소스
  *
  * 관리자 발급 내역 리소스에 회원 화면 카드가 그리는 쿠폰 정보(`coupon` 블록)와 남은 일수를 더한다. 쿠폰이 삭제됐으면
- * `coupon` 은 null 이다. 적용 대상 상품·분류 이름은 3개까지만 싣고 나머지는 개수로 낸다(「외 N」).
+ * `coupon` 은 null 이다. 적용 대상 상품·분류 이름은 3개까지만 싣고 나머지는 개수로 낸다(「외 N」). 적용 상품은
+ * 숨김·판매중지 상품을 이름과 개수에서 뺀다.
  */
 class UserCouponIssueResource extends CouponIssueResource
 {
-    /** 적용 대상 이름을 몇 개까지 실을지 */
-    private const TARGET_NAME_LIMIT = 3;
-
     /**
      * 리소스를 배열로 변환합니다.
      *
@@ -29,9 +30,14 @@ class UserCouponIssueResource extends CouponIssueResource
     public function toArray($request): array
     {
         $base = parent::toArray($request);
+        $upcoming = $this->resource->isUpcoming();
 
         return [
             ...$base,
+            // 사용 시작일이 오지 않은 쿠폰은 「사용 예정」이다 — 주문서에서 아직 고를 수 없다
+            'is_upcoming' => $upcoming,
+            'is_usable' => $base['is_usable'] && ! $upcoming,
+            'starts_at' => $upcoming ? $this->formatDateTimeStringForUser($this->resource->coupon?->valid_from) : null,
             'expires_in_days' => $this->expiresInDays(),
             'coupon' => $this->couponBlock(),
         ];
@@ -44,13 +50,14 @@ class UserCouponIssueResource extends CouponIssueResource
      */
     private function expiresInDays(): ?int
     {
-        if ($this->expired_at === null) {
+        $expiresAt = $this->effectiveExpiresAt();
+        if ($expiresAt === null) {
             return null;
         }
 
         $timezone = TimezoneHelper::getSiteTimezone();
         $today = CarbonImmutable::now($timezone)->startOfDay();
-        $expiresDay = CarbonImmutable::parse($this->expired_at)->setTimezone($timezone)->startOfDay();
+        $expiresDay = CarbonImmutable::parse($expiresAt)->setTimezone($timezone)->startOfDay();
 
         return (int) $today->diffInDays($expiresDay, false);
     }
@@ -68,8 +75,6 @@ class UserCouponIssueResource extends CouponIssueResource
         }
 
         $converter = app(CurrencyConversionService::class);
-        $products = $coupon->relationLoaded('includedProducts') ? $coupon->includedProducts : collect();
-        $categories = $coupon->relationLoaded('includedCategories') ? $coupon->includedCategories : collect();
 
         return [
             'id' => $coupon->id,
@@ -90,13 +95,13 @@ class UserCouponIssueResource extends CouponIssueResource
             'min_order_amount' => $coupon->min_order_amount,
             'min_order_amount_formatted' => ecommerce_format_price($coupon->min_order_amount ?? 0),
             'multi_currency_min_order_amount' => ($coupon->min_order_amount ?? 0) > 0
-                ? $converter->convertToMultiCurrency((int) $coupon->min_order_amount)
+                ? $converter->convertToMultiCurrency(BaseMoney::tidy($coupon->min_order_amount))
                 : null,
             'is_combinable' => (bool) $coupon->is_combinable,
-            'included_product_names' => $products->take(self::TARGET_NAME_LIMIT)->map(fn ($p) => $p->getLocalizedName())->values()->all(),
-            'included_product_count' => $products->count(),
-            'included_category_names' => $categories->take(self::TARGET_NAME_LIMIT)->map(fn ($c) => $c->getLocalizedName())->values()->all(),
-            'included_category_count' => $categories->count(),
+            ...CouponScopeSummary::of($coupon),
+            // 등급 전용 쿠폰이면 그 등급 이름 (누구나 쓰는 쿠폰은 빈 목록)
+            'target_grade_names' => app(MemberGradeService::class)->namesOf($coupon->target_grade_ids),
+            'target_grade_badges' => app(MemberGradeService::class)->badgesOf($coupon->target_grade_ids),
             'valid_period_formatted' => $coupon->valid_period_formatted,
         ];
     }

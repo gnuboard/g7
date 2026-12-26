@@ -110,4 +110,12 @@ class TextType extends AbstractFieldType
 
         return @preg_match($pattern, '') !== false;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function constraintConflicts(array $constraints, array $options = []): array
+    {
+        return $this->reversedPair($constraints, 'min_length', 'max_length');
+    }
 }

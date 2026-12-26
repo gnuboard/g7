@@ -28,7 +28,7 @@
                     "props": {
                         "className": "font-medium text-gray-900 dark:text-white break-words"
                     },
-                    "text": "{{_global.quickOptionModal?.product?.name_localized ?? _global.quickOptionModal?.detail?.name_localized ?? ''}}"
+                    "text": "{{raw:_global.quickOptionModal?.product?.name_localized ?? _global.quickOptionModal?.detail?.name_localized ?? ''}}"
                 },
                 {
                     "type": "basic",
@@ -36,7 +36,7 @@
                     "props": {
                         "className": "mt-1 text-sm text-gray-600 dark:text-gray-400"
                     },
-                    "text": "{{_global.quickOptionModal?.detail?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.selling_price_formatted ?? ''}}"
+                    "text": "{{(_global.quickOptionModal?.detail?.is_phone_inquiry !== true && typeof _global.quickOptionModal?.detail?.sale_price === 'number' && _global.quickOptionModal?.detail.sale_price < Number(_global.quickOptionModal?.detail?.base_price ?? _global.quickOptionModal?.detail?.selling_price ?? 0)) ? (_global.quickOptionModal?.detail?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.sale_price_formatted ?? '') : (_global.quickOptionModal?.detail?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _global.quickOptionModal?.detail?.selling_price_formatted ?? '')}}"
                 }
             ]
         },
@@ -54,8 +54,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "triangle-exclamation",
-                        "size": "sm",
-                        "className": "text-red-500 dark:text-red-400 mt-0.5 shrink-0"
+                        "className": "text-sm text-red-500 dark:text-red-400 shrink-0 mt-[3px]"
                     }
                 },
                 {
@@ -111,7 +110,7 @@
                                     "props": {
                                         "className": "block text-sm text-gray-700 dark:text-gray-300 mb-1 break-words"
                                     },
-                                    "text": "{{group.name_localized}}"
+                                    "text": "{{raw:group.name_localized}}"
                                 },
                                 {
                                     "type": "basic",
@@ -152,13 +151,13 @@
                                     ],
                                     "props": {
                                         "name": "quick_option_{{groupIndex}}",
-                                        "aria-label": "{{group.name_localized}}",
+                                        "aria-label": "{{raw:group.name_localized}}",
                                         "data-testid": "quick-option-group-{{groupIndex}}",
                                         "className": "w-full",
                                         "value": "{{_global.quickOptionModal?.currentSelection?.[group.name_localized] ?? ''}}",
-                                        "placeholder": "{{groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + '$t:shop.product.select_option_suffix' : '$t:shop.product.select_upper_option_first'}}",
+                                        "placeholder": "{{raw:groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first')}}",
                                         "disabled": "{{groupIndex > 0 && !_global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized]}}",
-                                        "options": "{{[{ value: '', label: groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...(group.values_localized ?? []).map(v => { const combos = (_global.quickOptionModal?.detail?.options ?? []).filter(o => o.option_values_localized?.[group.name_localized] === v && (_global.quickOptionModal?.detail?.option_groups ?? []).slice(0, groupIndex).every(ug => !_global.quickOptionModal?.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _global.quickOptionModal?.currentSelection?.[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; })] ?? []}}"
+                                        "options": "{{raw:[{ value: '', label: groupIndex === 0 || _global.quickOptionModal?.currentSelection?.[_global.quickOptionModal?.detail?.option_groups[groupIndex - 1]?.name_localized] ? group.name_localized + $t('shop.product.select_option_suffix') : $t('shop.product.select_upper_option_first') }, ...(group.values_localized ?? []).map(v => { const combos = (_global.quickOptionModal?.detail?.options ?? []).filter(o => o.option_values_localized?.[group.name_localized] === v && (_global.quickOptionModal?.detail?.option_groups ?? []).slice(0, groupIndex).every(ug => !_global.quickOptionModal?.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _global.quickOptionModal?.currentSelection?.[ug.name_localized])); const soldOut = combos.length > 0 && combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) <= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; })] ?? []}}"
                                     }
                                 }
                             ]
@@ -331,7 +330,7 @@
                                                         {
                                                             "type": "basic",
                                                             "name": "Span",
-                                                            "text": "{{addGroup.name}}"
+                                                            "text": "{{raw:addGroup.name}}"
                                                         },
                                                         {
                                                             "type": "basic",
@@ -366,7 +365,7 @@
                                                     ],
                                                     "props": {
                                                         "name": "quick_add_option_{{itemIndex}}_{{addGroup.id}}",
-                                                        "aria-label": "{{addGroup.name}}",
+                                                        "aria-label": "{{raw:addGroup.name}}",
                                                         "data-testid": "quick-add-option-{{itemIndex}}-{{addGroup.id}}",
                                                         "className": "w-full",
                                                         "value": "{{item.additionalOptionSelections?.[addGroup.id] ?? ''}}",
@@ -428,7 +427,7 @@
                                                                 "type": "text",
                                                                 "name": "quick_add_option_text_{{itemIndex}}_{{addGroup.id}}",
                                                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500",
-                                                                "value": "{{item.additionalOptionCustomTexts?.[addGroup.id] ?? ''}}",
+                                                                "value": "{{raw:item.additionalOptionCustomTexts?.[addGroup.id] ?? ''}}",
                                                                 "placeholder": "$t:shop.additional_option_custom_text_placeholder",
                                                                 "maxLength": 255
                                                             }
@@ -530,6 +529,17 @@
             },
             "children": [
                 {
+                    "comment": "판매가 할인 상품 — 합계는 할인 전 금액이다(상품 상세 구매 카드와 같은 안내)",
+                    "type": "basic",
+                    "name": "P",
+                    "if": "{{(_global.quickOptionModal?.detail?.is_phone_inquiry !== true && typeof _global.quickOptionModal?.detail?.sale_price === 'number' && _global.quickOptionModal?.detail.sale_price < Number(_global.quickOptionModal?.detail?.base_price ?? _global.quickOptionModal?.detail?.selling_price ?? 0))}}",
+                    "props": {
+                        "data-testid": "quick-option-sale-note",
+                        "className": "mb-2 text-xs text-red-700 dark:text-red-300"
+                    },
+                    "text": "$t:shop.sale.total_before_sale_note"
+                },
+                {
                     "type": "basic",
                     "name": "Div",
                     "props": {
@@ -608,6 +618,16 @@
                                                 "params": {
                                                     "type": "warning",
                                                     "message": "$t:shop.shippability.not_shippable"
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "if": "{{_global.quickOptionModal?.detail?.is_phone_inquiry === true}}",
+                                            "then": {
+                                                "handler": "toast",
+                                                "params": {
+                                                    "type": "warning",
+                                                    "message": "$t:shop.phone_inquiry.not_addable"
                                                 }
                                             }
                                         },
@@ -730,8 +750,22 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "비회원 장바구니를 방금 끈 상점이 거부한 요청 — 이 창을 닫고 로그인 안내 창을 연다",
+                                                                "handler": "sequence",
+                                                                "if": "{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "closeModal"
+                                                                    },
+                                                                    {
+                                                                        "handler": "openModal",
+                                                                        "target": "guest_purchase_login_modal"
+                                                                    }
+                                                                ]
+                                                            },
+                                                            {
                                                                 "handler": "toast",
-                                                                "if": "{{error.error_code !== 'required_fields_pending'}}",
+                                                                "if": "{{error.error_code !== 'required_fields_pending' && !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}",
                                                                 "params": {
                                                                     "type": "error",
                                                                     "message": "{{error.errors?.message ?? error.message}}"

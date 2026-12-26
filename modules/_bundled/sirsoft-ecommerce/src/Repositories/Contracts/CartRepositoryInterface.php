@@ -38,6 +38,14 @@ interface CartRepositoryInterface
     public function update(Cart $cart, array $data): Cart;
 
     /**
+     * 장바구니 줄의 담을 때 단가(판매가 할인 뒤)를 한 번에 기록합니다.
+     *
+     * @param  array<int, int>  $pricesByCartId  장바구니 ID => 단가
+     * @return void 반환값 없음
+     */
+    public function updateQuotedUnitPrices(array $pricesByCartId): void;
+
+    /**
      * 장바구니 아이템 삭제
      *
      * @param  Cart  $cart  장바구니 모델

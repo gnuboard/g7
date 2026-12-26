@@ -49,8 +49,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "circle-info",
-                                        "className": "board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0",
-                                        "size": "sm"
+                                        "className": "board:text-blue-500 board:dark:text-blue-400 board:flex-shrink-0 board:self-start board:text-xs board:mt-0.5"
                                     }
                                 },
                                 {
@@ -178,14 +177,6 @@
                                                                         "className": "board-text-body board:font-medium"
                                                                     },
                                                                     "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}"
-                                                                },
-                                                                {
-                                                                    "type": "basic",
-                                                                    "name": "Span",
-                                                                    "props": {
-                                                                        "className": "board-text-hint"
-                                                                    },
-                                                                    "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}_desc"
                                                                 }
                                                             ]
                                                         }
@@ -223,6 +214,15 @@
                                                                 "defaultVariant": "purple",
                                                                 "disabled": "{{_computed.isReadOnly}}"
                                                             }
+                                                        },
+                                                        {
+                                                            "comment": "권한 설명은 입력칸 아래에 둔다(회원 항목 설정·게시판 권한 탭과 같은 자리)",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-hint board:mt-1"
+                                                            },
+                                                            "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}_desc"
                                                         }
                                                     ]
                                                 }
@@ -347,14 +347,6 @@
                                                                         "className": "board-text-body board:font-medium"
                                                                     },
                                                                     "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}"
-                                                                },
-                                                                {
-                                                                    "type": "basic",
-                                                                    "name": "Span",
-                                                                    "props": {
-                                                                        "className": "board-text-hint"
-                                                                    },
-                                                                    "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}_desc"
                                                                 }
                                                             ]
                                                         }
@@ -392,6 +384,15 @@
                                                                 "defaultVariant": "blue",
                                                                 "disabled": "{{_computed.isReadOnly}}"
                                                             }
+                                                        },
+                                                        {
+                                                            "comment": "권한 설명은 입력칸 아래에 둔다(회원 항목 설정·게시판 권한 탭과 같은 자리)",
+                                                            "type": "basic",
+                                                            "name": "P",
+                                                            "props": {
+                                                                "className": "board-text-hint board:mt-1"
+                                                            },
+                                                            "text": "$t:sirsoft-board.board.permissions.{{perm?.[0]}}_desc"
                                                         }
                                                     ]
                                                 }

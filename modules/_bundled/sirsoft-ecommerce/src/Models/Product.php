@@ -22,6 +22,7 @@ use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductTaxStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ReviewStatus;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\LocalizedText;
 
 /**
@@ -47,8 +48,16 @@ class Product extends Model implements FulltextSearchable
         'brand_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.brand_id', 'type' => 'number'],
         'shipping_policy_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.shipping_policy_id', 'type' => 'number'],
         'common_info_id' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.common_info_id', 'type' => 'number'],
+        'use_default_common_info' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.use_default_common_info', 'type' => 'boolean'],
         'min_purchase_qty' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.min_purchase_qty', 'type' => 'number'],
         'max_purchase_qty' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.max_purchase_qty', 'type' => 'number'],
+        'is_phone_inquiry' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.is_phone_inquiry', 'type' => 'boolean'],
+        'seller_email' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.seller_email', 'type' => 'text'],
+        'admin_memo' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.product_admin_memo', 'type' => 'text'],
+        'short_description' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.short_description', 'type' => 'text'],
+        'manufacturer' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.manufacturer', 'type' => 'text'],
+        'origin' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.origin', 'type' => 'text'],
+        'model_name' => ['label_key' => 'sirsoft-ecommerce::activity_log.fields.model_name', 'type' => 'text'],
     ];
 
     /**
@@ -85,6 +94,7 @@ class Product extends Model implements FulltextSearchable
 
     protected $fillable = [
         'name',
+        'short_description',
         'product_code',
         'sales_product_code',
         'sku',
@@ -96,10 +106,14 @@ class Product extends Model implements FulltextSearchable
         'safe_stock_quantity',
         'sales_status',
         'display_status',
+        'is_phone_inquiry',
         'tax_status',
         'tax_rate',
         'shipping_policy_id',
         'common_info_id',
+        'use_default_common_info',
+        'seller_email',
+        'admin_memo',
         'description',
         'description_mode',
         'content_thumbnail_url',
@@ -116,17 +130,26 @@ class Product extends Model implements FulltextSearchable
         'allowed_roles',
         'barcode',
         'hs_code',
+        'manufacturer',
+        'origin',
+        'model_name',
+        'exclude_grade_discount',
+        'min_grade_id',
+        'grade_restriction_mode',
         'created_by',
         'updated_by',
     ];
 
     protected $casts = [
         'name' => AsUnicodeJson::class,
+        'short_description' => AsUnicodeJson::class,
+        'is_phone_inquiry' => 'boolean',
         'description' => AsUnicodeJson::class,
         'meta_title' => AsUnicodeJson::class,
         'meta_description' => AsUnicodeJson::class,
         'meta_keywords' => 'array',
         'seo_sync_title' => 'boolean',
+        'use_default_common_info' => 'boolean',
         'seo_sync_description' => 'boolean',
         'option_groups' => 'array',
         'allowed_roles' => 'array',
@@ -141,6 +164,8 @@ class Product extends Model implements FulltextSearchable
         'sales_status' => ProductSalesStatus::class,
         'display_status' => ProductDisplayStatus::class,
         'tax_status' => ProductTaxStatus::class,
+        'exclude_grade_discount' => 'boolean',
+        'min_grade_id' => 'integer',
     ];
 
     /**
@@ -209,10 +234,13 @@ class Product extends Model implements FulltextSearchable
     /**
      * 전시 중인 상품만 남깁니다 (display_status = visible).
      *
-     * 「숨김」은 운영자가 상품을 사용자 표면에서 내린 상태다. 품절·판매중지(sales_status)와
-     * 달리 **목록에 남아 있으면 안 되는** 축이라, 카드 오버레이로 덮는 것이 아니라 결과
-     * 집합에서 빼야 한다. 공개 목록들이 이 조건을 각자 리터럴로 적고 있어 한 곳만 빠뜨리면
-     * 그 경로로 숨긴 상품이 그대로 새어나간다 — 판정을 모델 스코프 한 곳에 둔다.
+     * 「숨김」은 운영자가 상품을 사용자 표면에서 내린 상태다. **목록에 남아 있으면 안 되는**
+     * 축이라 결과 집합에서 빼야 한다. 공개 목록들이 이 조건을 각자 리터럴로 적고 있어 한 곳만
+     * 빠뜨리면 그 경로로 숨긴 상품이 그대로 새어나간다 — 판정을 모델 스코프 한 곳에 둔다.
+     *
+     * 사용자 상품 **목록**(분류·전체·인기·신상품·최근 본·관련·검색·기획전)은 판매중지까지 빼는
+     * {@see self::scopeListable()} 을 쓴다. 이 스코프는 상세·찜·사이트맵처럼 판매중지 상품도
+     * 열려 있어야 하는 경로가 쓴다.
      *
      * @param  Builder  $query  대상 쿼리
      * @return Builder 전시 상품으로 좁혀진 쿼리
@@ -221,6 +249,46 @@ class Product extends Model implements FulltextSearchable
     {
         // 조인이 붙은 쿼리에서도 모호하지 않게 상품 테이블 소속을 밝힌다
         return $query->where($this->qualifyColumn('display_status'), ProductDisplayStatus::VISIBLE->value);
+    }
+
+    /**
+     * 사용자 상품 목록에 실릴 상품만 남깁니다 (전시 중이고 판매중지가 아님).
+     *
+     * 판매중지는 구매만 막는 상태가 아니라 사용자 목록 전부에서 빠지는 상태다(1.4.3). 품절·출시예정은
+     * 목록에 남는다. 상세 주소 직접 진입은 {@see self::scopeVisible()} 기준이라 그대로 열린다.
+     * 목록 경로가 이 조건을 각자 적으면 한 곳만 어긋나도 판매중지 상품이 새므로 판정을 이 한 곳에 둔다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @return Builder 목록 대상 상품으로 좁혀진 쿼리
+     */
+    public function scopeListable(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('display_status'), ProductDisplayStatus::VISIBLE->value)
+            ->where($this->qualifyColumn('sales_status'), '!=', ProductSalesStatus::SUSPENDED->value)
+            ->visibleToViewer();
+    }
+
+    /**
+     * 「숨기기」로 둔 등급 전용 상품을 등급이 모자란 보는 사람에게서 뺍니다.
+     *
+     * 최소 등급이 없거나 「보이되 구매 불가」면 그대로 둔다. 「숨기기」면 보는 사람(로그인 회원)의 등급 순위가 최소 등급
+     * 순위 이상일 때만 남는다. 비회원·검색봇은 숨김 상품을 보지 못한다. 상세 주소 직접 진입은 이 스코프를 쓰지 않는다.
+     *
+     * @param  Builder  $query  대상 쿼리
+     * @param  int|null  $viewerId  보는 회원 ID (기본: 로그인 회원, 0 = 비회원으로 고정)
+     * @return Builder 좁혀진 쿼리
+     */
+    public function scopeVisibleToViewer(Builder $query, ?int $viewerId = null): Builder
+    {
+        $viewerId ??= Auth::id() !== null ? (int) Auth::id() : null;
+        // 0 이하(사이트맵·검색봇)는 비회원으로 본다 — 가입 등급을 물려받지 않는다
+        $allowedGradeIds = $viewerId !== null && $viewerId > 0 ? app(MemberGradeService::class)->gradeIdsAtOrBelow($viewerId) : [];
+        $minGrade = $this->qualifyColumn('min_grade_id');
+        $mode = $this->qualifyColumn('grade_restriction_mode');
+
+        return $query->where(fn (Builder $q) => $q->whereNull($minGrade)
+            ->orWhere($mode, '!=', 'hidden')
+            ->when($allowedGradeIds !== [], fn (Builder $w) => $w->orWhereIn($minGrade, $allowedGradeIds)));
     }
 
     /**
@@ -358,6 +426,16 @@ class Product extends Model implements FulltextSearchable
     }
 
     /**
+     * 구매 가능 최소 등급 관계 (등급 전용 상품)
+     *
+     * @return BelongsTo 등급
+     */
+    public function minGrade(): BelongsTo
+    {
+        return $this->belongsTo(MemberGrade::class, 'min_grade_id');
+    }
+
+    /**
      * 브랜드 관계
      *
      * @return BelongsTo 브랜드 모델과의 관계
@@ -375,6 +453,23 @@ class Product extends Model implements FulltextSearchable
     public function commonInfo(): BelongsTo
     {
         return $this->belongsTo(ProductCommonInfo::class, 'common_info_id');
+    }
+
+    /**
+     * 고객에게 보일 공통정보를 반환합니다.
+     *
+     * 「기본값 따라가기」를 켠 상품은 저장된 번호가 아니라 지금의 기본 공통정보를 보인다 — 기본값을 바꾸면 상품도 따라간다.
+     * 기본 공통정보가 없으면 없다(null).
+     *
+     * @return ProductCommonInfo|null 보일 공통정보
+     */
+    public function effectiveCommonInfo(): ?ProductCommonInfo
+    {
+        if (! $this->use_default_common_info) {
+            return $this->commonInfo;
+        }
+
+        return ProductCommonInfo::query()->default()->orderBy('id')->first();
     }
 
     /**
@@ -399,6 +494,16 @@ class Product extends Model implements FulltextSearchable
     }
 
     /**
+     * 관리자가 직접 고른 관련상품 줄 관계
+     *
+     * @return HasMany 관련상품 지정 줄과의 관계
+     */
+    public function manualRelations(): HasMany
+    {
+        return $this->hasMany(ProductRelation::class, 'product_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
      * 라벨 할당 관계
      *
      * @return HasMany 라벨 할당 모델과의 관계
@@ -416,6 +521,30 @@ class Product extends Model implements FulltextSearchable
     public function activeLabelAssignments(): HasMany
     {
         return $this->labelAssignments()->currentlyActive();
+    }
+
+    /**
+     * 사용자 화면에 보일 라벨 뱃지를 돌려줍니다 (목록·상세·통합검색·찜이 함께 쓰는 단일 판정).
+     *
+     * 오늘 유효한 연결 중 사용 중인 라벨만, 라벨 순서대로 싣는다. 같은 라벨이 여러 줄로 붙어 있어도 한 번만 나온다.
+     * `activeLabelAssignments.label` 을 미리 실은 뒤 부른다.
+     *
+     * @return array<int, array{slug: string|null, name: string, color: string|null}> 뱃지 목록
+     */
+    public function publicLabels(): array
+    {
+        return $this->activeLabelAssignments
+            ->map(fn (ProductLabelAssignment $assignment) => $assignment->label)
+            ->filter(fn (?ProductLabel $label) => $label !== null && $label->is_active)
+            ->unique('id')
+            ->sortBy([['sort_order', 'asc'], ['id', 'asc']])
+            ->map(fn (ProductLabel $label) => [
+                'slug' => $label->slug,
+                'name' => $label->getLocalizedName(),
+                'color' => $label->color,
+            ])
+            ->values()
+            ->all();
     }
 
     /**
@@ -651,14 +780,47 @@ class Product extends Model implements FulltextSearchable
      * 상품이 현재 구매 가능한 상태인지 반환합니다.
      *
      * 담기/합계/체크아웃의 판매상태 판정을 한 곳으로 통일하는 단일 기준(SSoT).
-     * 판매중(on_sale) + 전시중(visible) 두 조건을 모두 만족해야 구매 가능합니다.
+     * 판매중(on_sale) + 전시중(visible) + 전화 문의 상품이 아님 — 세 조건을 모두 만족해야 구매 가능합니다.
      *
-     * @return bool 판매중(on_sale) + 전시중(visible) 이면 true
+     * @return bool 판매중(on_sale) + 전시중(visible) 이고 전화 문의 상품이 아니면 true
      */
     public function isPurchasable(): bool
     {
         return $this->sales_status === ProductSalesStatus::ON_SALE
-            && $this->display_status === ProductDisplayStatus::VISIBLE;
+            && $this->display_status === ProductDisplayStatus::VISIBLE
+            && ! $this->is_phone_inquiry;
+    }
+
+    /**
+     * 살 수 없는 이유를 구매 불가 안내(`unavailable_items[].reason`)의 값으로 돌려줍니다.
+     *
+     * 판매·전시 상태가 먼저다 — 판매중지된 전화 문의 상품에 「전화로 문의하라」고 안내하지 않는다.
+     *
+     * @return string|null `status`(판매·전시 상태), `phone_inquiry`(전화 문의 상품), 살 수 있으면 null
+     */
+    public function purchaseBlockReason(): ?string
+    {
+        if ($this->isPurchasable()) {
+            return null;
+        }
+
+        return $this->sales_status === ProductSalesStatus::ON_SALE && $this->display_status === ProductDisplayStatus::VISIBLE
+            ? 'phone_inquiry'
+            : 'status';
+    }
+
+    /**
+     * 이 상품이 사용자 상품 목록에 실리는 상태인지 반환합니다.
+     *
+     * 이미 읽어 온 상품 묶음(쿠폰 적용 상품 등)을 화면에 이름으로 낼 때 쓴다. 판정은 쿼리 스코프
+     * {@see self::scopeListable()} 과 같다 — 전시 중이고 판매중지가 아니다.
+     *
+     * @return bool 전시 중이고 판매중지가 아니면 true
+     */
+    public function isListable(): bool
+    {
+        return $this->display_status === ProductDisplayStatus::VISIBLE
+            && $this->sales_status !== ProductSalesStatus::SUSPENDED;
     }
 
     /**

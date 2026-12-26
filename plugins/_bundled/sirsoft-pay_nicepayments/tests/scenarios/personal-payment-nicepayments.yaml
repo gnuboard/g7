@@ -1,0 +1,62 @@
+feature: personal_payment_nicepayments
+
+description: |
+  개인결제(PP 채번) nicepayments 연동 — 개인결제 필터 구독, 다른 PG 시도 통과, 불완전·실패 콜백은 PG 호출 전 거절,
+  부분 취소 판정은 주문 판정과 같은 본문(가상계좌는 전액만, 휴대폰은 결제한 달에만). 콜백·결제창 닫힘·가상계좌 통보 분기는
+  브리지(PersonalPaymentLookup)로 모듈에 넘기고, 가상계좌 입금 통보는 주문 경로와 같이 PG 거래 조회로 확인된 것만 넘긴다.
+  환불은 PG 몫 기준 전액(PartialCancelCode 0)·부분(1), 승인은 서명 금액·응답 금액 대조와 망취소·void_approval 보상.
+
+axes:
+  # 한 축의 값마다 한 표면·한 갈래다(표면끼리 곱하지 않는다).
+  case:
+    - partial_cancel_card
+    - partial_cancel_phone
+    - partial_cancel_vbank
+    - auth_success
+    - auth_failure
+    - close_report
+    - notify_deposit_confirmed
+    - notify_deposit_unconfirmed
+    - notify_other
+    - refund_full
+    - refund_partial
+    - refund_rejected
+    - approve_matched
+    - approve_callback_amount_mismatch
+    - approve_response_amount_mismatch
+    - approve_void
+    - pp_window_close_return
+    - pp_window_failure_return
+    - pp_entry_failure_throws
+    - pp_context_required
+
+effects:
+  - pp_listeners_subscribe_filters
+  - pp_approval_rejects_before_pg_call
+  - pp_partial_cancel_rule
+  - pp_partial_cancel_matches_order_rule
+  - pp_nice_auth_success_delegates_to_personal_payment_callback
+  - pp_nice_auth_failure_marks_window_closed
+  - pp_nice_close_report_marks_window_closed
+  - pp_nice_vbank_notify_records_deposit
+  - pp_nice_vbank_notify_requires_pg_confirmation
+  - pp_nice_vbank_notify_ignores_non_deposit
+  - pp_nice_refund_full_cancel
+  - pp_nice_refund_partial_cancel
+  - pp_nice_refund_rejection_is_reported
+  - pp_nice_approve_success
+  - pp_nice_approve_rejects_amount_mismatch_before_pg
+  - pp_nice_approve_net_cancels_response_mismatch
+  - pp_nice_void_approval_cancels
+  - pp_nice_window_close_returns_to_the_link
+  - pp_nice_window_failure_returns_to_the_link
+  - pp_nice_entry_failure_is_handed_to_the_link_screen
+  - pp_nice_return_url_needs_personal_context
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nicepayments/tests/Unit/Listeners/PersonalPaymentListenersTest.php
+  - plugins/_bundled/sirsoft-pay_nicepayments/tests/Feature/PersonalPayment/PersonalPaymentCallbackTest.php
+  - plugins/_bundled/sirsoft-pay_nicepayments/tests/Feature/PersonalPayment/PersonalPaymentVbankWebhookTest.php
+  - plugins/_bundled/sirsoft-pay_nicepayments/tests/Feature/PersonalPayment/PersonalPaymentRefundListenerTest.php
+  - plugins/_bundled/sirsoft-pay_nicepayments/tests/Feature/PersonalPayment/PersonalPaymentApproveListenerTest.php
+  - plugins/_bundled/sirsoft-pay_nicepayments/resources/js/__tests__/handlers/requestPayment.test.ts

@@ -785,7 +785,7 @@ php vendor/bin/phpunit --filter=TestName modules/_bundled/{identifier}/tests
 
 # 프론트엔드 테스트
 cd modules/_bundled/{identifier}
-powershell -Command "npm run test:run"
+powershell -Command "npm run test:run"   # Windows. Linux·macOS 는 npm run test:run
 ```
 
 > 상세: [testing-guide.md](../testing-guide.md) "_bundled 확장 직접 테스트" 참조

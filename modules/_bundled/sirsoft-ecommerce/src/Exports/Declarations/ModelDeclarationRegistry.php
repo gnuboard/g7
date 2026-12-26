@@ -26,6 +26,8 @@ class ModelDeclarationRegistry
         ProductDeclaration::class,
         ProductOptionDeclaration::class,
         MileageTransactionDeclaration::class,
+        PersonalPaymentDeclaration::class,
+        MemberGradeDeclaration::class,
     ];
 
     /**

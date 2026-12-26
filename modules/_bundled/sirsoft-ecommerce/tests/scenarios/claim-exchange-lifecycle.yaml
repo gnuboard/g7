@@ -67,6 +67,7 @@ effects:
   - exchange_new_option_without_stock_is_rejected
   - exchange_same_option_is_rejected_when_inactive    # 동일옵션 경로도 판매중지 옵션을 거절한다
   - exchange_new_option_must_be_purchasable_now       # 지금 살 수 없는 상품(품절·판매중지·출시예정·미노출·등급제한)은 교환 대상이 못 된다
+  - exchange_rejected_with_phone_inquiry_message     # 전화 문의로 바뀐 상품은 동일옵션·옵션변경 모두 「판매자에게 문의」 안내로 거절
   # 배송비 · 청구 방식
   - exchange_round_trip_fee_and_total_charge_are_frozen
   - exchange_seller_fault_charges_only_the_difference

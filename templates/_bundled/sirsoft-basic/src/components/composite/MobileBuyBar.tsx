@@ -14,6 +14,7 @@
 
 import React, { useEffect } from 'react';
 import { Div } from '../basic/Div';
+import { A } from '../basic/A';
 import { Button } from '../basic/Button';
 import { Span } from '../basic/Span';
 import { Icon } from '../basic/Icon';
@@ -43,6 +44,10 @@ export interface MobileBuyBarProps {
   busy?: boolean;
   /** 판매 중이 아닐 때의 상태 글자 (상품 바) — 주면 장바구니·바로구매 대신 이 글자를 보인다 */
   soldOutLabel?: string;
+  /** 전화 문의 상품 (상품 바) — 장바구니·바로구매 대신 「전화 걸기」를 보인다 */
+  phoneInquiry?: boolean;
+  /** 전화 걸기로 걸 번호 (상품 바) — 비면 전화 걸기도 그리지 않는다 */
+  phoneNumber?: string;
   /** 찜 단추를 눌렀을 때 */
   onWish?: () => void;
   /** 장바구니 단추를 눌렀을 때 */
@@ -100,6 +105,8 @@ export const MobileBuyBar: React.FC<MobileBuyBarProps> = ({
   primaryDisabled = false,
   busy = false,
   soldOutLabel,
+  phoneInquiry = false,
+  phoneNumber,
   onWish,
   onCart,
   onBuy,
@@ -158,7 +165,14 @@ export const MobileBuyBar: React.FC<MobileBuyBarProps> = ({
             </Span>
           )}
 
-          {isProduct && !notOnSale && (
+          {isProduct && !notOnSale && phoneInquiry && phoneNumber && (
+            <A data-buy-bar-action="call" href={`tel:${phoneNumber}`} className={PRIMARY_BUTTON}>
+              <Icon name="phone" />
+              <Span className="truncate">{t('shop.phone_inquiry.call')}</Span>
+            </A>
+          )}
+
+          {isProduct && !notOnSale && !phoneInquiry && (
             <>
               <Button type="button" data-buy-bar-action="cart" disabled={busy || cartDisabled} onClick={() => onCart?.()} className={SECONDARY_BUTTON}>
                 <Icon name="shopping-cart" />

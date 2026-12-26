@@ -63,9 +63,9 @@ class TempOrder extends Model
     /**
      * 최종 결제금액 반환
      *
-     * @return int 최종 결제금액
+     * @return int|float 최종 결제금액
      */
-    public function getFinalAmount(): int
+    public function getFinalAmount(): int|float
     {
         return $this->calculation_result['summary']['final_amount'] ?? 0;
     }

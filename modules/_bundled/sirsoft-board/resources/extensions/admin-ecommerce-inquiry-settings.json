@@ -85,6 +85,115 @@
                             ]
                         },
                         {
+                            "comment": "연결된 문의 게시판이 없을 때만 — 이커머스가 게시판 모듈에 상품 문의 게시판을 요청하고 그 결과를 설정에 저장한다.\n           성공하면 게시판 목록을 다시 받고 새 게시판이 골라진 채로 둔다. 이 요청은 저장 단추를 거치지 않으므로 「변경 있음」 표시를 세우지 않는다",
+                            "id": "inquiry_board_create",
+                            "type": "basic",
+                            "name": "Div",
+                            "if": "{{settings !== undefined && !(_local.form?.inquiry?.board_slug) && !(settings?.data?.inquiry?.board_slug) && !_computed.isReadOnly}}",
+                            "props": {
+                                "className": "board:flex board:flex-wrap board:items-center board:gap-2"
+                            },
+                            "children": [
+                                {
+                                    "id": "inquiry_board_create_button",
+                                    "type": "basic",
+                                    "name": "Button",
+                                    "actions": [
+                                        {
+                                            "comment": "[문의 게시판 만들기] — 처리하는 동안 단추를 잠그고, 성공하면 새 게시판을 고른 채 목록을 다시 읽는다",
+                                            "type": "click",
+                                            "handler": "sequence",
+                                            "actions": [
+                                                {
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "local",
+                                                        "isCreatingInquiryBoard": true
+                                                    }
+                                                },
+                                                {
+                                                    "handler": "apiCall",
+                                                    "target": "/api/modules/sirsoft-ecommerce/admin/inquiry/ensure-board",
+                                                    "auth_required": true,
+                                                    "params": {
+                                                        "method": "POST"
+                                                    },
+                                                    "onSuccess": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "isCreatingInquiryBoard": false,
+                                                                "form.inquiry.board_slug": "{{response.data.board_slug}}"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "refetchDataSource",
+                                                            "params": {
+                                                                "dataSourceId": "board_list_for_inquiry"
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "success",
+                                                                "message": "{{response.message}}"
+                                                            }
+                                                        }
+                                                    ],
+                                                    "onError": [
+                                                        {
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "isCreatingInquiryBoard": false
+                                                            }
+                                                        },
+                                                        {
+                                                            "handler": "toast",
+                                                            "params": {
+                                                                "type": "error",
+                                                                "message": "{{error.message}}"
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "props": {
+                                        "lockRepeatClick": true,
+                                        "type": "button",
+                                        "className": "board:inline-flex board:items-center board:gap-1.5 board:px-3 board:py-1.5 board:text-xs board:font-medium board:text-blue-600 board:dark:text-blue-400 board:bg-white board:dark:bg-gray-900 board:border board:border-blue-500 board:dark:border-blue-400 board:rounded board:hover:bg-blue-50 board:dark:hover:bg-blue-900/20 board:transition-colors board:disabled:opacity-50 board:disabled:cursor-not-allowed",
+                                        "disabled": "{{_local.isCreatingInquiryBoard === true}}"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "plus",
+                                                "className": "board:text-xs"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:sirsoft-board.admin.ecommerce_settings.inquiry.create_board"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "props": {
+                                        "className": "board:text-xs board-text-muted"
+                                    },
+                                    "text": "$t:sirsoft-board.admin.ecommerce_settings.inquiry.create_board_hint"
+                                }
+                            ]
+                        },
+                        {
                             "id": "inquiry_board_list_unavailable",
                             "type": "basic",
                             "name": "P",

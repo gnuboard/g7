@@ -31,7 +31,7 @@ description: |
 #   하위 데이터 종류별로 삭제/보존 효과가 갈리므로 child_type 을 핵심 축으로 둔다.
 #   존재 여부(있음/없음)는 effects 와 개별 테스트 메서드로 커버한다.
 axes:
-  child_type: [post, comment, attachment, report, board_role]
+  child_type: [post, comment, attachment, report, board_role, reaction]
 
 effects:
   # DB 영구 삭제 (force)
@@ -48,6 +48,9 @@ effects:
   - force_delete_hook_notifies_all_post_ids_with_post_type
   # 게시판별 관리자·스텝 역할 — 메뉴 연결·메뉴 권한을 외래키 연쇄 없이 명시 삭제
   - board_roles_menu_links_explicitly_deleted
+  # 글·댓글의 반응은 함께 지우고, 다른 게시판으로 옮겨 간 글의 이동 기록은 남긴다
+  - board_deletion_removes_reactions
+  - board_deletion_keeps_history_of_moved_posts
 
 test_files:
   # 77 — 백엔드 삭제 정책 (DB force + 물리파일 + 신고 보존)

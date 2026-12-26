@@ -1,0 +1,58 @@
+{
+    "title": "거래명세서",
+    "heading": "거래명세서",
+    "order_number": "주문번호",
+    "ordered_at": "주문일",
+    "issued_at": "발행일",
+    "currency_unit": "금액 단위: {{currency}}",
+    "partial_cancel_notice": "{{dates}} 부분취소 반영 — 남은 주문 기준입니다",
+    "supplier": "공급자",
+    "receiver": "공급받는 자",
+    "company_name": "상호",
+    "ceo_name": "대표자",
+    "business_number": "사업자등록번호",
+    "address": "주소",
+    "phone": "연락처",
+    "name": "이름",
+    "lines_title": "거래 내역",
+    "columns": {
+        "product_name": "상품명",
+        "option_name": "옵션",
+        "quantity": "수량",
+        "unit_price": "단가",
+        "sale_discount": "판매가 할인",
+        "coupon_discount": "쿠폰 할인",
+        "amount": "금액",
+        "tax_type": "과세 구분"
+    },
+    "tax_type": {
+        "taxable": "과세",
+        "tax_free": "면세",
+        "zero_rated": "영세",
+        "mixed": "복합"
+    },
+    "empty_lines": "남은 거래 내역이 없습니다.",
+    "totals_title": "합계",
+    "totals": {
+        "taxable_supply": "공급가액(과세)",
+        "vat": "부가세",
+        "tax_free": "면세 금액",
+        "zero_rated": "영세 금액",
+        "shipping": "배송비",
+        "points_used": "적립금 사용",
+        "paid": "결제 금액"
+    },
+    "discounts_title": "할인 내역",
+    "discounts": {
+        "timesale": "타임세일",
+        "exhibition": "기획전 할인",
+        "grade": "등급 상시할인",
+        "product_coupon": "상품 쿠폰",
+        "order_coupon": "주문 쿠폰",
+        "grade_shipping": "등급 배송비 혜택"
+    },
+    "footer_notice": "이 문서는 거래 사실 확인용이며 세금계산서·현금영수증이 아닙니다.",
+    "print": "인쇄",
+    "print_hint": "브라우저의 인쇄 기능(Ctrl+P, Mac은 Cmd+P)으로 인쇄하세요.",
+    "load_failed": "거래명세서를 불러오지 못했습니다."
+}

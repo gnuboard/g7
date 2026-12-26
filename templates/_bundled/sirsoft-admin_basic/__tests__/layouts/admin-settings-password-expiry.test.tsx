@@ -142,12 +142,18 @@ describe('비밀번호 만료 직권 실행 확인 창', () => {
    * @effects run_modal_shows_total_and_this_run
    */
   it('전체 대상과 이번 실행 수를 함께 보이고, 남은 인원은 차이가 있을 때만 보인다', () => {
+    // 전체·상한은 창을 열 때 받은 확인 창 응답(preview)의 값을 먼저 쓴다 — 이번 실행 수(count)와 같은 시점의 수다.
+    // 페이지를 열 때 받은 배지 값(total·batchSize)은 응답이 오기 전 자리 채움일 뿐이다
+    const T = '(_global.passwordExpiryRun?.preview?.total ?? _global.passwordExpiryRun?.total ?? 0)';
+    const B = '(_global.passwordExpiryRun?.preview?.batch_size ?? _global.passwordExpiryRun?.batchSize ?? 0)';
     const count = find(modalNodes, 'password_expiry_run_count');
-    expect(JSON.stringify(count)).toContain('total={{_global.passwordExpiryRun?.total ?? 0}}');
+    expect(JSON.stringify(count)).toContain(`total={{${T}}}`);
     expect(JSON.stringify(count)).toContain('count={{_global.passwordExpiryRun?.preview?.count ?? 0}}');
-    expect(find(modalNodes, 'password_expiry_run_remaining')?.if).toContain('(_global.passwordExpiryRun?.total ?? 0) > (_global.passwordExpiryRun?.preview?.count ?? 0)');
+    expect(find(modalNodes, 'password_expiry_run_remaining')?.if).toContain(`${T} > (_global.passwordExpiryRun?.preview?.count ?? 0)`);
+    expect(JSON.stringify(find(modalNodes, 'password_expiry_run_remaining'))).toContain(`count={{${T} - (_global.passwordExpiryRun?.preview?.count ?? 0)}}`);
     // 상한 행은 상한이 이번 실행을 실제로 자를 때만(디자인 캔버스 RunModal)
-    expect(find(modalNodes, 'password_expiry_run_batch')?.if).toContain('(_global.passwordExpiryRun?.total ?? 0) > (_global.passwordExpiryRun?.batchSize ?? 0)');
+    expect(find(modalNodes, 'password_expiry_run_batch')?.if).toContain(`${T} > ${B}`);
+    expect(JSON.stringify(find(modalNodes, 'password_expiry_run_batch'))).toContain(`count={{${B}}}`);
     // 큐 안내·마지막 실행 줄은 만료 전용 문구(「N명 처리」) — 개인정보 탭 공용 문구(「N건」)를 쓰지 않는다
     expect(JSON.stringify(runModal)).toContain('admin.settings.security.password_expiry.run.queue_hint');
     expect(JSON.stringify(runModal)).not.toContain('admin.settings.privacy.manual_run.queue_hint');

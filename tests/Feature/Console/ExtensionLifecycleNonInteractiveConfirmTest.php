@@ -21,6 +21,7 @@ use App\Models\Module;
 use App\Models\Plugin;
 use App\Models\Template;
 use App\Services\LanguagePackService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -619,7 +620,11 @@ class ExtensionLifecycleNonInteractiveConfirmTest extends TestCase
     {
         [$prefix, $placeholder] = $this->langPrefix($command);
 
-        return __("{$prefix}.confirm_unavailable_hint", [$placeholder => self::IDENTIFIER]);
+        // 안내의 예시 명령은 이 서버의 실제 PHP 경로로 만든다(7.2.3)
+        return __("{$prefix}.confirm_unavailable_hint", [
+            $placeholder => self::IDENTIFIER,
+            'command' => PhpBinaryResolver::artisanCommand($command.' '.self::IDENTIFIER.' --yes'),
+        ]);
     }
 
     /**

@@ -163,7 +163,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                       {notification.iconName && (
                         <Icon
                           name={notification.iconName}
-                          className="w-5 h-5 text-gray-600 dark:text-gray-400 mt-0.5"
+                          className="w-5 h-5 text-gray-600 dark:text-gray-400"
                         />
                       )}
                       <Div className="flex-1">

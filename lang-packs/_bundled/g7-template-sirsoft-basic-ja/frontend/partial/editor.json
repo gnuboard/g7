@@ -761,6 +761,18 @@
     },
     "ps_empty_text": {
       "label": "0件のときの文言"
+    },
+    "lb_view": {
+      "label": "形態",
+      "grid": "グリッド",
+      "rail": "横一列",
+      "list": "リスト"
+    },
+    "lb_show_title": {
+      "label": "タイトル表示"
+    },
+    "lb_show_more": {
+      "label": "もっと見る表示"
     }
   },
   "component": {
@@ -830,7 +842,12 @@
       "posts": "投稿一覧",
       "groups": "掲示板ごとのまとまり"
     },
-    "popular_searches": "人気検索語"
+    "popular_searches": "人気検索語",
+    "label_products": {
+      "label": "ラベル商品の陳列",
+      "label_info": "ラベル情報",
+      "products": "商品一覧"
+    }
   },
   "action": {
     "go_to_page": {
@@ -1046,9 +1063,9 @@
     "param_field_b": "2番目の値パス"
   },
   "state": {
-    "page_placements_home_with_items": "項目あり",
-    "page_placements_home_empty_items": "掲載項目0件",
-    "page_placements_home_empty_content": "本文が空",
+    "page_placements_home_with_items": "ページ項目あり",
+    "page_placements_home_empty_items": "ページ項目0件",
+    "page_placements_home_empty_content": "ページ本文が空",
     "login_default": "デフォルト",
     "login_failed": "ログイン失敗",
     "search_with_results": "検索結果あり",
@@ -1111,6 +1128,8 @@
     "search_tab_pages": "ページタブ",
     "cart_ordering": "注文処理中",
     "checkout_summary_details": "金額詳細展開",
+    "checkout_guest_optional_fields": "お届け希望日・非会員の同意",
+    "phone_inquiry": "電話お問い合わせ商品",
     "cart_summary_details": "税金詳細展開",
     "checkout_normal": "決済正常",
     "checkout_payment_error": "決済エラー",
@@ -1132,6 +1151,8 @@
     "gdpr_cookie_banner_visible": "クッキーバナー表示",
     "identity_challenge_inicis": "本人認証モーダル (イニシス)",
     "modal_filled": "ウィンドウの内容を表示",
+    "relocate_move": "投稿の移動",
+    "relocate_copy": "投稿のコピー",
     "replies_expanded": "返信を展開",
     "validation_failed": "検証失敗",
     "screen_filled": "画面の状態を表示",
@@ -1315,6 +1336,20 @@
     "boardNewList": "新着まとめ一覧",
     "pageAvailability": "文書リンクの公開状態",
     "popular_searches": "人気検索語",
-    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）"
+    "siblingPosts": "この掲示板の投稿（投稿表示の下の一覧）",
+    "exhibition": "特集詳細",
+    "exhibitionCategories": "特集カテゴリ一覧",
+    "exhibitions": "特集一覧",
+    "label": "ラベル",
+    "shop_labels": "ラベルチップ一覧",
+    "boardGroup": "掲示板グループ",
+    "groupLatest": "グループ掲示板の最新投稿",
+    "personalPayment": "個別決済の決済画面",
+    "personalPayments": "個別決済一覧",
+    "ongoingTimeSales": "開催中のタイムセール",
+    "upcomingTimeSales": "開催予定のタイムセール",
+    "memberGrade": "マイ会員ランク",
+    "memberGradeHistory": "会員ランク履歴",
+    "statement": "取引明細書"
   }
 }

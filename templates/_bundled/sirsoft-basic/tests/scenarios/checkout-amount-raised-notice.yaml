@@ -1,0 +1,17 @@
+feature: checkout_amount_raised_notice
+
+description: |
+  주문서를 연 뒤 세일이 끝나는 등으로 상품 금액(할인 반영)이 올랐으면, 주문서를 다시 계산하는 모든 자리(결제수단·쿠폰·마일리지·배송지)에서
+  바뀐 결제 금액을 알린다. 고객이 고른 쿠폰·배송지 때문에 총액만 바뀐 때는 알리지 않는다.
+
+coverage_strategy: full
+
+axes:
+  action: [payment_method]
+
+effects:
+  - raised_product_amount_is_announced_on_every_refresh   # 다시 계산하는 14자리 모두 갱신 전 값과 견줘 알린다
+  - customer_choice_does_not_announce                     # 쿠폰 해제·세일 시작처럼 상품 금액이 오르지 않으면 조용하다
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-amount-raised-notice.test.ts

@@ -84,7 +84,21 @@ class RecentPostsRequest extends FormRequest
             'boards' => ['nullable', 'array', 'max:'.self::MAX_BOARDS],
             'boards.*' => ['string', 'max:255', 'distinct'],
             'group' => ['nullable', 'boolean'],
+            // 그룹 메인(1.3.3, S11) — 그룹 slug 를 주면 서버가 그 그룹에서 읽을 수 있는 게시판으로 푼다. boards 와 함께 오면 422
+            'board_group' => ['nullable', 'string', 'max:50', 'prohibits:boards'],
         ];
+    }
+
+    /**
+     * 그룹 메인 최근글의 그룹 slug 를 반환합니다.
+     *
+     * @return string|null 그룹 slug (지정하지 않았으면 null)
+     */
+    public function boardGroup(): ?string
+    {
+        $slug = $this->validated('board_group');
+
+        return is_string($slug) && $slug !== '' ? $slug : null;
     }
 
     /**
@@ -109,6 +123,7 @@ class RecentPostsRequest extends FormRequest
             'boards' => (string) ($common['boards'] ?? 'boards'),
             'boards.*' => (string) ($common['boards'] ?? 'boards'),
             'group' => (string) ($common['group'] ?? 'group'),
+            'board_group' => (string) ($common['board_group'] ?? 'board_group'),
         ];
     }
 

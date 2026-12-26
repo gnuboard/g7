@@ -4,8 +4,11 @@ namespace Modules\Sirsoft\Ecommerce\Tests\Feature\Http\Controllers\Admin;
 
 use Modules\Sirsoft\Ecommerce\Enums\SequenceType;
 use Modules\Sirsoft\Ecommerce\Models\Product;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOption;
+use Modules\Sirsoft\Ecommerce\Models\ProductAdditionalOptionValue;
 use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\Sequence;
+use Modules\Sirsoft\Ecommerce\Services\ProductService;
 use Modules\Sirsoft\Ecommerce\Tests\ModuleTestCase;
 
 /**
@@ -493,5 +496,85 @@ class ProductControllerCopyTest extends ModuleTestCase
         $this->assertSame('taxable', $response->json('data.tax_status'));
         $this->assertEquals(10, $response->json('data.tax_rate'));
         $this->assertSame('on_sale', $response->json('data.sales_status'));
+    }
+
+    /**
+     * 카테고리·옵션을 복사하지 않으면 컨트롤러도 표시용 카테고리·옵션 다중통화 가격을 덧붙이지 않는다
+     *
+     * 수정 전 컨트롤러는 정의되지 않은 `$copyOptions` 를 읽어(`?? true`) 두 조건이 늘 참이었다. 서비스가 배열을 비워
+     * 지금은 드러나지 않지만, 서비스가 값을 남기면 끈 항목이 그대로 붙는다 — 서비스가 값을 남긴 상황을 세워 컨트롤러 조건만 잰다.
+     *
+     * @scenario case=c18
+     *
+     * @effects product_copy_data_filtered_by_options
+     *
+     * @return void 반환값 없음
+     */
+    public function test_show_for_copy_controller_honors_disabled_categories_and_options(): void
+    {
+        $user = $this->createAdminUser(['sirsoft-ecommerce.products.read']);
+        $product = Product::factory()->create();
+        $option = ProductOption::factory()->create(['product_id' => $product->id]);
+
+        $this->partialMock(ProductService::class, function ($mock) use ($option) {
+            $mock->shouldReceive('getDetailForCopy')
+                ->once()
+                ->withArgs(fn (int $id, array $options) => ($options['categories'] ?? null) === false && ($options['options'] ?? null) === false)
+                ->andReturn([
+                    'product_code' => 'COPY-F2',
+                    'images' => [],
+                    'category_ids' => [1],
+                    'options' => [['option_code' => $option->option_code]],
+                ]);
+        });
+
+        $response = $this->actingAs($user)
+            ->getJson("/api/modules/sirsoft-ecommerce/admin/products/{$product->id}/copy?copy_categories=0&copy_options=0");
+
+        $response->assertOk();
+        $this->assertArrayNotHasKey('categories', $response->json('data'), '카테고리를 복사하지 않으면 표시용 categories 를 붙이지 않는다');
+        $this->assertArrayNotHasKey('multi_currency_selling_price', $response->json('data.options.0'), '옵션을 복사하지 않으면 다중통화 가격을 붙이지 않는다');
+    }
+
+    /**
+     * SEO 를 함께 복사하면 검색 키워드가 폼이 읽는 이름(meta_keywords)으로 실리고, 빼면 비운다.
+     *
+     * @scenario case=c20
+     *
+     * @effects copy_seo_carries_keywords_for_the_form
+     *
+     * @return void 반환값 없음
+     */
+    public function test_show_for_copy_carries_keywords_with_seo(): void
+    {
+        $user = $this->createAdminUser(['sirsoft-ecommerce.products.read', 'sirsoft-ecommerce.products.create']);
+        $product = Product::factory()->create(['meta_keywords' => ['가을', '니트']]);
+        $url = '/api/modules/sirsoft-ecommerce/admin/products/'.$product->id.'/copy';
+
+        $this->actingAs($user)->getJson($url.'?copy_seo=1')->assertOk()->assertJsonPath('data.meta_keywords', ['가을', '니트']);
+        $this->actingAs($user)->getJson($url.'?copy_seo=0')->assertOk()->assertJsonPath('data.meta_keywords', []);
+    }
+
+    /**
+     * 추가옵션 선택지의 「직접입력」 설정이 복사 화면에 그대로 실린다 — 빠지면 복사한 상품이 글을 받지 못한다.
+     *
+     * @scenario case=c19
+     *
+     * @effects copy_keeps_custom_text_setting
+     *
+     * @return void 반환값 없음
+     */
+    public function test_show_for_copy_keeps_custom_text_setting(): void
+    {
+        $user = $this->createAdminUser(['sirsoft-ecommerce.products.read', 'sirsoft-ecommerce.products.create']);
+        $product = Product::factory()->create();
+        $group = ProductAdditionalOption::create(['product_id' => $product->id, 'name' => ['ko' => '새김', 'en' => 'Engraving'], 'is_required' => false, 'sort_order' => 0]);
+        foreach ([true, false] as $i => $allowed) {
+            ProductAdditionalOptionValue::create(['additional_option_id' => $group->id, 'name' => ['ko' => "값{$i}", 'en' => "V{$i}"], 'price_adjustment' => 0, 'is_default' => false, 'is_active' => true, 'allow_custom_text' => $allowed, 'sort_order' => $i]);
+        }
+
+        $response = $this->actingAs($user)->getJson('/api/modules/sirsoft-ecommerce/admin/products/'.$product->id.'/copy')->assertOk();
+
+        $this->assertSame([true, false], array_column($response->json('data.additional_options.0.values'), 'allow_custom_text'));
     }
 }

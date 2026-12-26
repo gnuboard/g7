@@ -129,7 +129,7 @@ describe('최근 검색어 검색창 연결 — 구조', () => {
    * @effects search_page_shows_query_and_navigates, url_query_value_not_recorded
    */
   it('검색 화면은 주소 q 를 value 로 보이고 onSearch 로만 이동한다(옛 _local.q 사본 제거)', () => {
-    expect(pageBox.props.value).toBe("{{query?.q ?? ''}}");
+    expect(pageBox.props.value).toBe("{{raw:query?.q ?? ''}}");
     expect(pageBox.props.showButton).toBe(true);
     expect(pageBox.actions).toHaveLength(1);
     expect(pageBox.actions[0]).toMatchObject({ event: 'onSearch', handler: 'navigate', params: { path: '/search', query: { q: '{{$args[0]}}' } } });

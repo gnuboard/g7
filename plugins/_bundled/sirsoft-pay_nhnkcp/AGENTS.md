@@ -100,8 +100,8 @@ OS 판별 후 `executeCliWindows()`/`executeCliLinux()` 로 분기 → CLI 인�
 | 확장점 | 수 | 상세 |
 |---|---|---|
 | 발행 훅 | 8개 | [발행 훅](docs/extension-points.md#발행-훅) |
-| 구독 훅 | 17개 | [구독 훅](docs/extension-points.md#구독-훅) |
-| 훅 리스너 | 13개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
+| 구독 훅 | 24개 | [구독 훅](docs/extension-points.md#구독-훅) |
+| 훅 리스너 | 17개 | [훅 리스너](docs/extension-points.md#훅-리스너) |
 | 레이아웃 확장 | 5개 | [레이아웃 확장](docs/extension-points.md#레이아웃-확장) |
 | 미들웨어 | 1개 | [미들웨어](docs/extension-points.md#미들웨어) |
 | 브로드캐스트 채널 | 0개 | [브로드캐스트 채널](docs/extension-points.md#브로드캐스트-채널) |
@@ -136,6 +136,8 @@ OS 판별 후 `executeCliWindows()`/`executeCliLinux()` 로 분기 → CLI 인�
 - [ ] 새 결제수단·통화를 추가하면 그 결제수단의 콜백 URL을 관리자 설정 안내(README "콜백 및 통보 URL")에도 반영
 - [ ] 레이아웃·컴포넌트·`data_source` 를 건드렸다면 [`docs/editor-spec.md`](docs/editor-spec.md) 의 동반 의무 표를 따라 `editor-spec.json` 을 함께 갱신 — 샘플이 없는 `data_source` 는 편집기 캔버스에서만 빈 화면이 되고 실제 화면은 정상이라 오류도 경고도 남지 않는다. 반영은 `php artisan plugin:update sirsoft-pay_nhnkcp --force`
 - [ ] NHN KCP 가 SDK 호스트를 바꾸면 `plugin.json` 의 `trusted_script_hosts`(+`trusted_script_hosts_reason`)와 `resources/js/handlers/requestPayment.ts` 의 `KNOWN_SDK_HOSTS` 를 **함께** 갱신 — 두 목록이 어긋나면 테스트가 실패하며, 코드 상수에 없는 호스트는 주입 직전 확인에서 거부되어 결제가 진행되지 않는다(fail-closed). 변경 후 `php artisan ext:docgen --scope=plugin:sirsoft-pay_nhnkcp` 재실행
+- [ ] 클레임 추가결제(CP 채번) 분기가 있는 자리(콜백·결제창 닫힘 보고·가상계좌 통보·웹훅·승인/환불 리스너)를 고치거나 새로 만들면 개인결제(PP 채번) 분기도 함께 둔다 — 주문 밖 결제 건은 두 종류이고 한쪽만 고치면 다른 쪽 결제가 주문 조회로 빠져 404·미반영이 된다. 판별은 브리지 `isClaimPaymentNumber`·`isPersonalPaymentNumber`
+- [ ] 사람이 입력했거나 바깥에서 받은 값(입금자명·PG 응답 값 등)을 화면에 그리는 바인딩은 `{{raw:…}}` 로 적는다 — 붙이지 않으면 값에 든 `$t:` 문구가 번역되어 원문과 다르게 보인다. 한 글자열에 이어 쓰지 말고 한 식으로 합친다 ([데이터 바인딩과 다국어](../../../docs/frontend/data-binding-i18n.md))
 
 ## 6. 금지 패턴
 
@@ -145,6 +147,8 @@ OS 판별 후 `executeCliWindows()`/`executeCliLinux()` 로 분기 → CLI 인�
 | 이커머스 내부 클래스(Model 정적 조회·`new`·Service·Repository·`getTable()`·테이블 이름·`ecommerce_format_price`)로 주문·결제를 읽고 쓴다, 훅이 넘긴 Model 로 조회·쓰기를 한다 | 이커머스 공개 결제 계약 `Contracts\Payment\PaymentGatewayBridge`(하위 `PaymentLookup`·`OrderAccess`·`ClaimPaymentLookup`·`PaymentLifecycle`)와 `Contracts\Currency\PriceFormatter` 를 주입받아 쓴다. 훅 인자 Model(`readonly_models`)은 타입힌트·속성 읽기만 하고, 판정 값은 `describePayment()`·`pgTaxSplit()` 로 읽는다 | 공개되지 않은 이커머스 구현은 예고 없이 바뀐다. 잠금·트랜잭션·PG 식별자 범위(이 PG 행이거나 결제 전 행만)도 계약이 맡는다 — 정적 검사 `extension-internal-symbol-reference` 가 막는다 |
 | 입금된 가상계좌 환불에 환불계좌(`bank_code`·`account`·`depositor`)를 실어 `STSC`/`RN07` 로 보낸다 | 결제사를 부르지 않고 `VBANK_REQUIRES_BANK_TRANSFER` 로 돌려 운영자가 계좌 환불로 바꾸게 한다(부분취소 지원 판정도 false) | 그 필드명은 KCP 공개 사양 어디와도 맞지 않고 전체취소는 입금된 가상계좌를 환불하지 않는다 — 원인 없는 실패가 되거나 돈이 돌아가지 않는다 |
 | 복합과세(TG03)로 승인한 결제를 과세 분리 없이 부분취소 | `tax_flag=TG03` + `mod_tax_mny`·`mod_vat_mny`·`mod_free_mny`(합 = `mod_mny`)를 함께 보낸다 | 승인 때 나눈 과세·비과세 금액과 취소 금액이 어긋나 결제사가 거절하거나 세금 내역이 틀어진다 |
+| 부분취소의 TG03 여부를 주문 합계나 「첫 환불 기록」의 세금 값으로 다시 판정 | 승인 때 남긴 `payment_meta.kcp_mixed_tax` 를 따른다(없는 옛 승인분만 세금 값을 담은 가장 이른 환불 기록으로) | 주문 합계는 취소로 바뀌고, 교환 차액 환불 기록은 세금 값을 싣지 않는다 — 그것을 읽으면 TG03 승인 건이 과세 분리 없이 나간다 |
+| REST 결과 불명(`KcpResultUnknownException`)을 흔적 없이 일반 실패로 끝내거나, 환불 기록을 이커머스 트랜잭션 안에서 바로 씀 | 환불은 `error_code=PG_RESULT_UNKNOWN` + 열린 트랜잭션이 모두 끝난 뒤 `payment_meta.kcp_refund_result_unknown`(`writeAfterTransactions`), 승인은 주문을 그대로 두고 `payment_meta.kcp_approval_result_unknown_at`(다음 승인에도 넘김) + critical 로그, 둘 다 관리자 주문 상세 KCP 안내. 환불 안내는 거래 사실(언제·얼마)만 — 처리 버튼·조치 문구는 이커머스 클레임 상세의 결과 불명 표식이 정본이다(2026-12-19 결정 B1-1) | 결과 불명은 돈이 나갔는지 모르는 상태다 — 흔적이 없으면 장부 불일치·이중 청구를 찾을 수 없고, 트랜잭션 안에서 쓴 기록은 이커머스 롤백에 함께 지워진다 |
 | KCP CLI 인자(`site_cd`/`tx_cd`/`enc_data` 등)를 검증 없이 문자열 결합해 `exec()` 에 전달 | `assertSafeCliValue()` 로 위험 문자·제어문자 사전 거부 후 `escapeshellarg()` 로 quoting | 검증을 생략하면 서버가 받은 KCP 응답 값이 그대로 셸 명령 인자가 되어 명령 삽입(command injection)으로 이어질 수 있다 |
 | CLI 실행 권한 오류(9502)를 그대로 사용자에게 노출하고 자가 복구를 생략 | `ensureCliExecutable()` 로 결제 hot path 진입 시 0755 자가 복구 시도 | `plugin:update` 가 파일 권한을 0664 로 되돌리는 것은 배포 절차의 부작용이지 운영자 실수가 아니다 — 매 결제 실패로 드러나게 두면 안 된다 |
 | 동일 `transaction_id` 콜백을 매번 재처리 | `PreventsReplayCallback::wasAlreadyPaid()` 로 이미 `paid` 상태면 멱등 응답 | KCP 서버의 재전송·사용자의 새로고침으로 같은 콜백이 두 번 오면 결제완료 알림·마일리지가 중복 적립될 수 있다 |
@@ -170,10 +174,10 @@ OS 판별 후 `executeCliWindows()`/`executeCliLinux()` 로 분기 → CLI 인�
 <!-- @generated:test-commands START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 종류 | 개수 | 위치 |
 |---|---|---|
-| PHPUnit | 59개 | `plugins/_bundled/sirsoft-pay_nhnkcp/tests` |
-| Vitest | 35개 | `vitest.config.ts` |
+| PHPUnit | 76개 | `plugins/_bundled/sirsoft-pay_nhnkcp/tests` |
+| Vitest | 40개 | `vitest.config.ts` |
 | Playwright | 0개 | — |
-| 시나리오 매니페스트 | 59개 | `tests/scenarios` |
+| 시나리오 매니페스트 | 75개 | `tests/scenarios` |
 
 기저 TestCase: `tests/PluginTestCase.php` — 확장 테스트는 이 클래스를 상속합니다 (`Tests\TestCase` 직접 상속 금지).
 

@@ -109,7 +109,7 @@ describe('sirsoft-admin_basic 로그인 레이아웃 - 세션 만료 토스트 i
     expect(toastComponent).toBeDefined();
     expect(toastComponent.name).toBe('Toast');
     expect(toastComponent.type).toBe('composite');
-    expect(toastComponent.props?.toasts).toBe('{{_global.toasts}}');
+    expect(toastComponent.props?.toasts).toBe('{{raw:_global.toasts}}');
   });
 
   /**

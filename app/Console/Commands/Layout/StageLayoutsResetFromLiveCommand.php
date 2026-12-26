@@ -6,6 +6,7 @@ use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\Traits\ClearsTemplateCaches;
 use App\Services\Layout\StageLayoutTableService;
+use App\Support\PhpBinaryResolver;
 use App\Support\RuntimeRole;
 use Illuminate\Console\Command;
 
@@ -53,7 +54,7 @@ class StageLayoutsResetFromLiveCommand extends Command
         }
 
         if (! $service->available()) {
-            $this->error(__('common.console.stage_layouts.tables_missing'));
+            $this->error(__('common.console.stage_layouts.tables_missing', ['command' => PhpBinaryResolver::artisanCommand('migrate')]));
 
             return self::FAILURE;
         }
@@ -66,7 +67,7 @@ class StageLayoutsResetFromLiveCommand extends Command
         if (! $this->canAnswerConfirmation()) {
             return $this->refuseUnanswerableConfirmation(
                 __('common.console.stage_layouts.confirm_unavailable'),
-                __('common.console.stage_layouts.confirm_hint'),
+                __('common.console.stage_layouts.confirm_hint', ['command' => PhpBinaryResolver::artisanCommand('stage-layouts:reset-from-live --yes')]),
             );
         }
         if (! $this->unifiedConfirm(__('common.console.stage_layouts.confirm_question'), false)) {

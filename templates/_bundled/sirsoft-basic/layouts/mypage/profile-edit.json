@@ -55,6 +55,25 @@
             "auth_required": true,
             "loading_strategy": "progressive",
             "refetchOnMount": true,
+            "onSuccess": [
+                {
+                    "comment": "약관 「보기」 링크의 페이지 가용 여부 — 사이트 안 페이지(/page/…) 주소만, 페이지 모듈이 켜져 있을 때 한 번 묻는다.\n           false 인 주소의 링크는 조각이 그리지 않는다(푸터 링크와 같은 규칙 — 응답 전·실패면 그대로 둔다).",
+                    "handler": "apiCall",
+                    "target": "/api/modules/sirsoft-page/placements/availability?paths={{encodeURIComponent((response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).join(','))}}",
+                    "if": "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && (response.data?.data?.fields ?? response.data?.fields ?? []).map(function(f) { return f.ui?.link?.url; }).filter(function(u, i, all) { return typeof u === 'string' && u.indexOf('/page/') === 0 && all.indexOf(u) === i; }).length > 0}}",
+                    "auth_mode": "optional",
+                    "params": {
+                        "method": "GET"
+                    },
+                    "onSuccess": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "local",
+                            "memberFieldLinkAvailability": "{{Object.assign({}, response.data?.data?.items ?? response.data?.items)}}"
+                        }
+                    }
+                }
+            ],
             "errorHandling": {
                 "default": {
                     "comment": "처음 받기 실패는 본문 오류 화면, 다시 받기 실패는 받아 둔 항목을 그대로 두고 알린다.",
@@ -89,7 +108,7 @@
         "profileFieldGroups": "{{['basic', 'contact', 'location', 'profile', 'extra'].map(function(g) { return { key: g, fields: (profileFields?.data?.fields ?? []).filter(function(f) { return g === 'extra' ? (!f.ui?.group && f.owner === 'custom') : f.ui?.group === g; }) }; }).filter(function(g) { return g.fields.length > 0; })}}",
         "profileExtensionGroups": "{{(profileFields?.data?.fields ?? []).filter(function(f) { return f.owner_type === 'module' || f.owner_type === 'plugin'; }).map(function(f) { return f.owner; }).filter(function(owner, index, owners) { return owners.indexOf(owner) === index; }).map(function(owner) { return { key: 'ext_' + owner, title: ((profileFields?.data?.fields ?? []).filter(function(f) { return f.owner === owner; })[0]?.source_label ?? owner), fields: (profileFields?.data?.fields ?? []).filter(function(f) { return f.owner === owner; }), includeAgreements: true }; })}}",
         "displayNameSelected": "{{(function(dn, chosen) { return (dn?.options ?? []).find(function(o) { return o.value === chosen; }) ?? (dn?.options ?? []).find(function(o) { return o.value === dn?.default_kind; }) ?? null; })(profileFields?.data?.display_name, _local.profileEditForm?.display_name_kind)}}",
-        "memberFieldCtx": "{{({ formKey: 'profileEditForm', errors: _local.profileErrors ?? {}, disabled: !!_local.isSavingProfile, values: _local.profileEditForm ?? {}, availability: _local.memberFieldAvailability ?? {} })}}",
+        "memberFieldCtx": "{{({ formKey: 'profileEditForm', errors: _local.profileErrors ?? {}, disabled: !!_local.isSavingProfile, values: _local.profileEditForm ?? {}, availability: _local.memberFieldAvailability ?? {}, linkAvailability: _local.memberFieldLinkAvailability ?? {} })}}",
         "profileOrphanErrors": "{{Object.entries(_local.profileErrors ?? {}).filter(function(entry) { return entry[0] !== 'display_name_kind' && entry[0] !== 'profile_public' && !(profileFields?.data?.fields ?? []).some(function(f) { return (['basic', 'contact', 'location', 'profile'].indexOf(f.ui?.group) !== -1 || (!f.ui?.group && f.owner === 'custom') || f.owner_type === 'module' || f.owner_type === 'plugin') && (entry[0] === f.name || entry[0].indexOf(f.name + '.') === 0 || Object.values(f.parts ?? {}).indexOf(entry[0]) !== -1); }); }).flatMap(function(entry) { return Array.isArray(entry[1]) ? entry[1] : [entry[1]]; })}}"
     },
     "permissions": [],

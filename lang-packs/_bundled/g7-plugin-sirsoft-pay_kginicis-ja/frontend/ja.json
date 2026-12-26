@@ -266,7 +266,7 @@
     "live_iniapi_iv": "ライブINIAPI IV",
     "live_iniapi_iv_hint": "キャンセル/照会API暗号化初期化ベクトルです。",
     "live_mobile_hash_key": "ライブモバイル偽造変造ハッシュキー",
-    "live_mobile_hash_key_hint": "モバイル決済窓のP_CHKFAKE生成に使用されます。",
+    "live_mobile_hash_key_hint": "INIpay PRO決済窓とモバイル決済窓のP_CHKFAKE生成に使用されます。モバイル決済とINIpay PRO決済窓の両方に必要です。",
     "section_easy_pay": "簡便決済",
     "section_easy_pay_hint": "KGイニシス簡便決済サービスを設定します。",
     "easy_pay_allow_with_other_pg": "他のPGと使用可能です",
@@ -282,6 +282,8 @@
     "section_general_options": "一般決済オプション",
     "use_credit_point": "KGイニシスクレジットカードポイント決済",
     "use_credit_point_hint": "クレジットカードポイント決済についてイニシスと契約を結んだ店舗にのみ適用されるオプションです。有効化時はPC決済ではクレジットカードポイント使用有無ポップアップが表示され、モバイルではクレジットカードポイント使用が可能です。",
+    "use_inipay_pro": "INIpay PRO決済窓を使用",
+    "use_inipay_pro_hint": "有効にすると国内決済(PC・モバイル)をKGイニシスのINIpay PRO決済窓で開きます。ライブのモバイル改ざん防止ハッシュキーが必要で(テストモードは既定のキーを使用)、ない場合は有効にしても従来の決済窓を使用します。1,000ウォン未満の決済と、クレジットカードポイントを有効にした店舗のPC一般クレジットカードも従来の決済窓を使用します。無効にするとPC標準決済窓とモバイル決済窓で決済します。決済済み注文の取消・返金・入金通知はこの設定に関係なく処理されます。",
     "section_japan": "日本決済(CBT)",
     "section_japan_hint": "KGイニシスCBT(Cross Border Trade)による日本円(JPY)決済設定です。",
     "japan_enabled": "日本決済有効化",
@@ -352,7 +354,17 @@
   "payment": {
     "error": {
       "sdk_url_untrusted": "決済モジュールのアドレスが正しくないため、決済を進めることができません。管理者にお問い合わせください。",
-      "request_failed": "決済を開始できませんでした。しばらくしてからもう一度お試しください。"
+      "request_failed": "決済を開始できませんでした。しばらくしてからもう一度お試しください。",
+      "sdk_unavailable": "決済モジュールを読み込めませんでした。しばらく後にもう一度お試しください。",
+      "method_missing": "決済方法の情報を確認できません。もう一度ご注文手続きを行ってください。",
+      "config_unavailable": "決済設定を読み込めませんでした。しばらく後にもう一度お試しください。",
+      "japan_method_requires_jpy": "日本の決済方法は円建て注文でのみ使用できます。",
+      "unsupported_currency": "ウォン建てまたは円建ての注文のみ決済できます。",
+      "japan_not_configured": "日本の決済設定が完了していません。管理者にお問い合わせください。",
+      "jpy_method_restricted": "円建て注文は日本の決済方法でのみ決済できます。",
+      "standard_not_configured": "決済設定が完了していません。管理者にお問い合わせください。",
+      "mobile_not_configured": "モバイル決済設定が完了していません。管理者にお問い合わせください。",
+      "popup_blocked": "決済ポップアップを開くことができませんでした。ブラウザでこのサイトのポップアップを許可した後、もう一度決済してください。"
     }
   },
   "plugin_read_only": "このプラグイン設定を変更する権限がないため、読み取り専用で表示されます。"

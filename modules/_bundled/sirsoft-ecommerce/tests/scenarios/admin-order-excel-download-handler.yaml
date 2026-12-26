@@ -1,4 +1,4 @@
-feature: 관리자 주문 목록 — 엑셀 내려받기 창의 파일 저장 핸들러를 모듈이 소유
+feature: 모듈 소유 파일 저장 핸들러 sirsoft-ecommerce.downloadFile
 
 description: |
   주문 목록의 엑셀 내려받기 창은 `apiCall`(responseType: blob) 성공 사슬에서 접두어 없는 `downloadFile` 을
@@ -10,8 +10,8 @@ description: |
   지정 파일명으로 저장하고, 실패하면 예외를 던진다. 레이아웃은 성공 시 진행 표시 해제·성공 안내·창 닫기,
   실패 시 진행 표시 해제·「엑셀 파일을 내려받지 못했습니다」 안내를 띄운다.
 
-  범위 밖(별도 결정 필요): 창이 부르는 `POST /api/modules/sirsoft-ecommerce/admin/orders/export-excel` 라우트는
-  아직 모듈에 없다 — 지금은 요청이 실패해 실패 안내가 뜬다. 라우트가 생기면 레이아웃 수정 없이 저장된다.
+  주문 목록 엑셀 내려받기 창과 숨긴 여는 단추는 없는 API(`admin/orders/export-excel`)를 부르는 휴면 결함이라
+  지웠다(기능은 「내보내기」 화면이 대신한다). 지금 이 핸들러를 부르는 레이아웃은 없고, 핸들러 단위 계약만 남는다.
 
 # axis 의미:
 #   내려받기 결과 — 성공(파일 저장) / 실패(요청 거부·ApiClient 없음 → 오류 안내) / 주소 없음(요청하지 않음).
@@ -19,19 +19,14 @@ axes:
   outcome: [success, failure, missing_url]
 
 effects:
-  - excel_modal_calls_module_owned_download_handler         # 창이 sirsoft-ecommerce.downloadFile 을 부르고 그 핸들러가 모듈 맵에 있다
   - handler_posts_body_with_token_and_saves_blob_as_filename
   - handler_skips_request_without_url
   - handler_throws_on_failure
-  - success_clears_progress_and_closes_modal
-  - failure_clears_progress_and_shows_error_toast
-  - excel_modal_count_hint_passes_translation_params       # 범위 안내 문구가 건수를 |count= 로 넘긴다 (`:` 구분자로 원문 노출)
 
 test_files:
   - modules/_bundled/sirsoft-ecommerce/resources/js/handlers/__tests__/downloadFile.test.ts
-  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-order-excel-download-handler.test.ts
 
 validation:
   browser_check: Chrome MCP
   note: |
-    실브라우저에서는 라우트 부재로 실패 안내가 뜨는 것까지 확인한다(요청 헤더에 Authorization 이 실리는지 포함).
+    핸들러 단위 시험만 남는다 — 이 핸들러를 부르는 화면이 생기면 그 화면 실측에서 요청 헤더(Authorization)를 함께 확인한다.

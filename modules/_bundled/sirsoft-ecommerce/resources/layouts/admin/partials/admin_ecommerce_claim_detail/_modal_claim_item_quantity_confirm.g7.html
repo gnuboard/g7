@@ -8,7 +8,7 @@
       <div data-ref="ciq_002_rows" class="ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:rounded-lg ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
         <!-- 행 반복은 `iteration` 선언이다 — `forEach` 는 엔진이 읽지 않는 키라 행이 한 번만 그려지고 반복 변수가 미해석으로 남는다(수량 입력이 비활성·빈 값으로 선다). -->
         <div data-each="qtyRow, qtyIdx in {{_global.claimItemQuantityContext?.rows ?? []}}" class="ecommerce-flex-between ecommerce:gap-3 ecommerce:p-3 ecommerce:flex-wrap">
-          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate">{{qtyRow.label}}</span>
+          <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-0 ecommerce:truncate">{{raw:qtyRow.label}}</span>
           <div class="ecommerce-flex-center ecommerce:gap-2 ecommerce:whitespace-nowrap">
             <!-- 나눌 수 없는 행(끝난 행·수량 1)은 입력을 잠근다 — 발송된 교환 행도 후속 주문옵션이 함께 쪼개지므로 나눌 수 있다(R10) — 서버만 막으면 운영자는 입력해 놓고 [확인] 에서야 422 를 본다. 판정은 서버가 `is_splittable` 로 실어 준다. -->
             <input type="number" min="1" max="{{qtyRow.quantity}}" aria-label="$t:common.row_cell|row={{qtyRow.label ?? ''}}|column={{$t('sirsoft-ecommerce.admin.claim.detail.items.columns.quantity')}}" class="ecommerce:w-20 ecommerce:px-2 ecommerce:py-1 ecommerce:text-sm ecommerce:text-right ecommerce:rounded" disabled="{{qtyRow.splittable !== true}}" value="{{_global.claimItemQuantityContext?.quantities?.[qtyRow.id] ?? qtyRow.quantity}}">
@@ -40,7 +40,7 @@
         $t:common.cancel
       </button>
       <!-- 실행은 일괄 바와 **같은 핸들러**다 — 두 발신처가 각자 요청을 만들면 본문 계약이 갈리고, 한쪽만 고쳐졌을 때 그 경로로만 422 가 난다(형제 결함 R10 이 그것이다). -->
-      <button data-ref="ciq_005_confirm" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_local.isUpdatingClaimItems === true}}">
+      <button :lockRepeatClick="true" data-ref="ciq_005_confirm" type="button" class="ecommerce-btn ecommerce-btn-primary" disabled="{{_local.isUpdatingClaimItems === true}}">
         <on type="click">
           <action handler="sirsoft-ecommerce.executeClaimItemBulkStatus" pathSegment="{{_global.claimItemQuantityContext?.pathSegment ?? ''}}" claimType="{{_global.claimItemQuantityContext?.claimType ?? ''}}" claimId="{{_global.claimItemQuantityContext?.claimId ?? null}}" claimNumber="{{_global.claimItemQuantityContext?.claimNumber ?? ''}}" requesterName="{{_global.claimItemQuantityContext?.requesterName ?? ''}}" itemIds="{{_global.claimItemQuantityContext?.itemIds ?? []}}" itemQuantities="{{_global.claimItemQuantityContext?.quantities ?? {} }}" status="{{_global.claimItemQuantityContext?.status ?? ''}}" trackingOnly="{{_global.claimItemQuantityContext?.trackingOnly === true}}" direction="{{_global.claimItemQuantityContext?.direction ?? ''}}" rejectReason="{{_global.claimItemQuantityContext?.rejectReason ?? ''}}" carrierId="{{_global.claimItemQuantityContext?.carrierId ?? ''}}" trackingNumber="{{_global.claimItemQuantityContext?.trackingNumber ?? ''}}" rows="{{_global.claimItemQuantityContext?.detailRows ?? []}}" completeDefaults="{{_global.claimItemQuantityContext?.completeDefaults ?? {} }}">
             <fail>

@@ -28,7 +28,7 @@ import { BindingChipTextInput } from './BindingChipTextInput';
 import { SegmentedValueEditor } from './SegmentedValueEditor';
 import { ConditionalValueEditor } from './ConditionalValueEditor';
 import { bindingChipLabel, toValueChipTokens, hasValueChipContent } from '../../spec/inlineBindingUtils';
-import { parseBindingExpression } from '../../spec/bindingCandidates';
+import { keepRawBinding, parseBindingExpression } from '../../spec/bindingCandidates';
 import {
   classifyValueShape,
   hasDecomposableExpressionSegment,
@@ -279,7 +279,8 @@ export function DataChipValueInput({
         {!readOnly && renderRevertHeader(`${testidPrefix}-tree`)}
         <ConditionalValueEditor
           node={parsed.node}
-          onChange={(next: ValueNode) => onChange(serializeValueNode(next, false))}
+          onChange={(next: ValueNode) => onChange(serializeValueNode(next, false, parsed.raw))}
+          raw={parsed.raw}
           t={t}
           candidates={candidates}
           testidPrefix={`${testidPrefix}-tree`}
@@ -533,14 +534,14 @@ function DataChipBindingField({
               if (currentLocaleFn) {
                 // SEO 추출 함수 래핑 보존 — `$localized(<src>.<path>)`(옵셔널 체이닝/폴백 없음).
                 const arg = [c.sourceId, ...(c.path ? c.path.split('.').filter(Boolean) : [])].join('.');
-                onChange(`{{${currentLocaleFn}(${arg})}}`);
+                onChange(keepRawBinding(value, `{{${currentLocaleFn}(${arg})}}`));
                 setPicking(false);
                 return;
               }
               // 폴백 없는 순수 바인딩(`{{src?.path}}`) — 리프 컨텍스트라 안전 폴백 불필요(중첩 0).
               const segs = c.path ? c.path.split('.').filter(Boolean) : [];
               const chain = [c.sourceId, ...segs].join('?.');
-              onChange(`{{${chain}}}`);
+              onChange(keepRawBinding(value, `{{${chain}}}`));
               setPicking(false);
             }}
             testIdSuffix={`${testidPrefix}-pick`}

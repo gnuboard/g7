@@ -17,15 +17,20 @@ description: |
     `AttachmentService` 가 각자 들고 있어 한 곳을 고치면 나머지가 어긋났다. 판정의 집을
     `Support\PostContentGate` 한 곳으로 모은다 — **규칙 자체는 바꾸지 않는** 행위 보존 리팩터링이라,
     그 축의 시험은 추출 전에 초록인지 확인하고 추출 뒤 같은 시험이 그대로 초록인지 본다.
-  - ⑤ 게시판 최근글 쌍둥이 메서드(`board_recent_posts`) 중 slug 판본에만 읽기 스코프가 빠져 있었다.
+  - ⑤ 게시판 최근글 쌍둥이 메서드(`board_recent_posts`) 중 slug 판본에만 읽기 스코프가 빠져 있었다. 부르는 곳이 없던
+    slug 판본은 1.3.3 에서 지웠고, 남은 ID 판본의 범위를 잰다.
   - ⑥ `posts_count`·`comments_count` 가 블라인드·삭제 대기·답글을 다 세어 「공개 글 수」가 아니었다.
     보이는 숫자가 바뀌므로 CHANGELOG `### Changed` 에 적는다.
+
+  - ⑦ 게시판 그룹(1.3.3)의 접근 제한: 위 경로들이 게시판별 읽기 판정을 `BoardReadGate` 로 모은 뒤,
+    제한 그룹의 명단 판정(D1)도 같은 게이트에서 걸린다. 여러 게시판을 모으는 경로마다 명단 밖 사람에게 제한 게시판이
+    0건인지, 명단 회원에게는 보이는지를 `board-group-access.yaml` 과 같은 시험으로 쌍으로 잰다.
 
   `access` 축은 「막혀야 하는 것이 막히는가」와 「열려야 하는 것이 열리는가」를 **쌍으로** 잰다 —
   거부만 재면 그 경로가 통째로 닫혀도 초록이 되므로 권한 축이 성립하지 않는다.
 
 axes:
-  surface: [admin_dashboard_recent, sitemap, my_comments, post_body, attachment_serving, board_recent_posts, board_counts]
+  surface: [admin_dashboard_recent, sitemap, my_comments, post_body, attachment_serving, board_recent_posts, board_counts, board_group_restriction]
   access: [allowed, denied]
 
 exclusions:
@@ -39,8 +44,9 @@ effects:
   - my_comments_content_follows_blinded_gate
   - my_comments_parent_title_follows_blinded_gate
   - blinded_and_deleted_gate_has_single_source
-  - board_recent_posts_slug_and_id_variants_match
+  - board_recent_posts_follow_self_scope
   - board_counts_count_published_root_posts_only
+  - group_restricted_boards_follow_cross_board_gate
 
 test_files:
   - modules/_bundled/sirsoft-board/tests/Feature/Dashboard/DashboardRecentPostsPermissionTest.php
@@ -49,3 +55,4 @@ test_files:
   - modules/_bundled/sirsoft-board/tests/Unit/Support/BlindedContentGateTest.php
   - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardRecentPostsScopeParityTest.php
   - modules/_bundled/sirsoft-board/tests/Feature/Board/BoardCountsPublishedOnlyTest.php
+  - modules/_bundled/sirsoft-board/tests/Feature/BoardGroup/BoardGroupExposureTest.php

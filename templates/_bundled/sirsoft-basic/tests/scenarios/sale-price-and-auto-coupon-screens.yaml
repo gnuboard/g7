@@ -1,0 +1,246 @@
+feature: 판매가 할인·타임세일·자동 적용 쿠폰 사용자 화면
+
+description: |
+  주문서 자동 적용 쿠폰 묶음·재계산, 상품 카드 판매가 할인·등급 잠금, 세일 남은 시간, 인쇄·주소 조각 스크롤 핸들러를 잰다.
+
+axes:
+  case:
+    - detail_price_layout_01
+    - detail_price_layout_02
+    - detail_price_layout_03
+    - detail_price_layout_04
+    - detail_price_layout_05
+    - detail_price_layout_06
+    - detail_price_layout_07
+    - detail_price_layout_08
+    - detail_price_layout_09
+    - detail_price_layout_10
+    # checkout-auto-coupons.test.ts
+    - checkout_auto_coupons_screen_01
+    - checkout_auto_coupons_screen_02
+    - checkout_auto_coupons_screen_03
+    - checkout_auto_coupons_screen_04
+    - checkout_auto_coupons_screen_05
+    - checkout_auto_coupons_screen_06
+    - checkout_auto_coupons_screen_07
+    - checkout_auto_coupons_screen_08
+    - checkout_auto_coupons_screen_09
+    - checkout_auto_coupons_screen_10
+    - checkout_auto_coupons_screen_11
+    - checkout_auto_coupons_screen_12
+    - checkout_auto_coupons_screen_13
+    - checkout_auto_coupons_screen_14
+    # ProductCard.salePrice.test.tsx
+    - detail_coupon_price_payment_note
+    - detail_coupon_price_01
+    - detail_coupon_price_02
+    - detail_coupon_price_03
+    - detail_default_option_price_01
+    - checkout_preselected_notice_01
+    - product_card_coupon_price_01
+    - product_card_coupon_price_02
+    - product_card_coupon_price_03
+    - product_card_sale_price_01
+    - product_card_sale_price_02
+    - product_card_sale_price_03
+    - product_card_sale_price_04
+    - product_card_sale_price_05
+    - product_card_sale_price_06
+    - product_card_sale_price_07
+    - product_card_sale_price_08
+    - product_card_sale_price_08b
+    - product_card_sale_price_08c
+    - product_card_sale_price_09
+    - product_card_sale_price_10
+    - product_card_sale_price_11
+    - product_card_sale_price_12
+    - product_card_sale_price_13
+    - product_card_sale_price_14
+    # SaleCountdown.test.tsx
+    - sale_countdown_01
+    - sale_countdown_02
+    - sale_countdown_03
+    - sale_countdown_04
+    - sale_countdown_remount
+    - sale_countdown_05
+    - sale_countdown_06
+    # printPage.test.ts
+    - print_page_handler_01
+    - print_page_handler_02
+    # scrollToLocationHash.test.ts
+    - scroll_to_location_hash_handler_01
+    - scroll_to_location_hash_handler_02
+    - scroll_to_location_hash_handler_03
+
+    # sale-user-screens-notify-cart-confirm-statement.test.ts
+    - sale_user_screens_notify_01
+    - sale_user_screens_notify_02
+    - sale_user_screens_notify_03
+    - sale_user_screens_notify_04
+    - sale_user_screens_notify_05
+    - sale_user_screens_notify_06
+    - sale_user_screens_notify_07
+    - sale_user_screens_cart_01
+    - sale_user_screens_confirm_01
+    - sale_user_screens_statement_01
+    - sale_user_screens_statement_02
+    - sale_user_screens_statement_03
+    - sale_user_screens_statement_04
+    - sale_user_screens_time_sale_tabs
+    - sale_user_screens_mail_button_name
+    - sale_user_screens_ongoing_unsubscribe
+    - sale_user_screens_detail_server_time
+    - sale_user_screens_product_switch_ended
+    - sale_user_screens_product_switch_subscription
+    - sale_user_screens_next_sale_after_ended
+
+effects:
+  - detail_price_layout_01
+  - detail_price_layout_02
+  - detail_price_layout_03
+  - detail_price_layout_04
+  - detail_price_layout_05
+  - detail_price_layout_06
+  - detail_price_layout_07
+  - detail_price_layout_08
+  - detail_price_layout_09
+  - detail_price_layout_10
+  # checkout-auto-coupons.test.ts
+  # 회원 전용 조건 없이 자동 쿠폰이 있으면 묶음이 보인다 — 비회원도 받는다
+  - checkout_auto_coupons_screen_01
+  # 자동 쿠폰도, 끈 쿠폰도 없으면 묶음을 그리지 않는다
+  - checkout_auto_coupons_screen_02
+  # 자동 쿠폰만 쿠폰 ID 하나에 한 줄로 묶는다 (상품 쿠폰이 여러 줄에 붙어도)
+  - checkout_auto_coupons_screen_03
+  # 끄기 — 쿠폰 ID 를 opt-out 에 넣고 이름을 남긴 뒤 주문서를 다시 계산(PUT)한다
+  - checkout_auto_coupons_screen_04
+  # 끈 쿠폰은 계산 결과에서 빠져도 「사용 안 함」 줄로 남고, 다시 켜면 opt-out 에서 뺀다
+  - checkout_auto_coupons_screen_05
+  # 더 큰 자동 쿠폰으로 바뀌었을 때만 대체 안내가 보이고, 자동 쿠폰 이름을 알린다
+  - checkout_auto_coupons_screen_06
+  # 판매가 할인 줄은 값이 있을 때만, 등급 배송비 줄도 값이 있을 때만 보인다
+  - checkout_auto_coupons_screen_07
+  # 쿠폰 상세 줄은 자동 적용 쿠폰에 「자동」 표시를 붙인다
+  - checkout_auto_coupons_screen_08
+  # 다시 계산하는 동안 [결제하기] 를 잠그고 「다시 계산 중」 을 보인다
+  - checkout_auto_coupons_screen_09
+  # 주문 생성 422 — 타임세일 한도(quota·per_user)·금액 변경은 전용 문구로 알리고 주문서를 다시 받는다
+  - checkout_auto_coupons_screen_10
+  # 결제수단을 고르면 재계산 표지를 켜고, 응답·실패에서 끈다
+  - checkout_auto_coupons_screen_11
+  # 결제수단이 할인에 영향을 줄 때만 안내 줄이 보인다
+  - checkout_auto_coupons_screen_12
+  # 주문서 화면이 자동 적용 묶음을 쿠폰 카드 앞에 넣고, 재계산 표지·끈 목록 기본값을 둔다
+  - checkout_auto_coupons_screen_13
+  # 결제수단 클릭 PUT 은 payment_method_affects_price 와 무관하게 늘 보낸다(적립하지 않는 결제수단의 적립 예정 재계산이 같은 요청을 쓴다)
+  - checkout_auto_coupons_screen_14
+  # ProductCard.salePrice.test.tsx
+  # sale_price 가 없으면(옛 응답) 종전 정가 할인 판정 그대로
+  - detail_coupon_price_01
+  - detail_coupon_price_02
+  - detail_coupon_price_03
+  - detail_default_option_price_01
+  - checkout_preselected_notice_01
+  - product_card_coupon_price_01
+  - product_card_coupon_price_02
+  - product_card_coupon_price_03
+  - product_card_sale_price_01
+  # sale_price 가 판매가와 같으면 할인 없음
+  - product_card_sale_price_02
+  # 정가 없이 판매가 할인만 — 판매가 취소선, 판매가 대비 할인율
+  - product_card_sale_price_03
+  # 정가 할인 + 판매가 할인 — 정가 취소선, 정가 대비 할인율
+  - product_card_sale_price_04
+  # 전화 문의 상품은 판매가 할인을 보이지 않는다
+  - product_card_sale_price_05
+  # 할인 후 가격이 본 가격, 판매가가 취소선, 할인율이 보인다
+  - product_card_sale_price_06
+  # 선호 통화 가격이 있으면 그 통화의 할인 후 가격을 쓴다
+  - product_card_sale_price_07
+  # 배지 — 타임세일은 남은 시간을 세고, 기획전·등급은 이름(없으면 기본 글)을 보인다
+  - product_card_sale_price_08
+  # 배지의 남은 시간은 서버 시각으로 센다(15차)
+  - product_card_sale_price_08b
+  - product_card_sale_price_08c
+  # 등급 전용으로 살 수 없으면 잠금 띠를 그리고 담기 단추를 그리지 않는다
+  - product_card_sale_price_09
+  # 등급 전용이어도 살 수 있는 등급이면 잠금 띠가 없고 담기 단추가 있다
+  - product_card_sale_price_10
+  - product_card_sale_price_11
+  - product_card_sale_price_12
+  - product_card_sale_price_13
+  - product_card_sale_price_14
+  # SaleCountdown.test.tsx
+  # 하루 미만은 HH:MM:SS, 이상은 N일 HH:MM:SS, 음수는 00:00:00
+  - sale_countdown_01
+  # 1초마다 줄어든다
+  - sale_countdown_02
+  # 서버 시각으로 시차를 보정한다 — 브라우저 시계가 5분 느려도 서버 기준으로 남은 시간을 센다
+  - sale_countdown_03
+  # 0 이 되면 종료 글을 보이고 onExpire 를 한 번만 부른다
+  - sale_countdown_remount  # 다시 그려져도 남은 시간이 늘지 않는다
+  - sale_countdown_04
+  # 끝 시각이 없거나 읽을 수 없으면 아무것도 그리지 않는다
+  - sale_countdown_05
+  # 언마운트하면 타이머를 정리한다 — 시간이 흘러도 콜백·상태 갱신이 없다
+  - sale_countdown_06
+  # printPage.test.ts
+  # window.print 를 한 번 부르고 true 를 돌려준다
+  - print_page_handler_01
+  # 핸들러 맵에 sirsoft-basic.printPage·scrollToLocationHash 로 등록돼 있다
+  - print_page_handler_02
+  # scrollToLocationHash.test.ts
+  # 접두어가 다르거나 조각이 없으면 아무것도 하지 않는다
+  - scroll_to_location_hash_handler_01
+  # 칸이 이미 있으면 바로 스크롤하고, 같은 조각으로는 다시 스크롤하지 않는다
+  - scroll_to_location_hash_handler_02
+  # 칸이 나중에 그려지면 나타날 때까지 기다렸다 스크롤한다
+  - scroll_to_location_hash_handler_03
+  # sale-user-screens-notify-cart-confirm-statement.test.ts
+  # 예정 타임세일이 있을 때만 상세 알림 상자가 보이고 시작 시각을 알린다
+  - sale_user_screens_notify_01
+  # 상세 — 비회원이 누르면 로그인 안내 창(요청 없음), 회원은 요청 가지
+  - sale_user_screens_notify_02
+  # 상세 — 회원은 신청 전 POST·신청 후 DELETE, 성공하면 신청 상태를 뒤집는다
+  - sale_user_screens_notify_03
+  # 상세 — 실패가 time_sale_not_upcoming 일 때만 상품을 다시 받는다
+  - sale_user_screens_notify_04
+  # 타임세일 페이지 — 알림을 켠 세일만 단추가 보인다
+  - sale_user_screens_notify_05
+  # 타임세일 페이지 — 비회원은 로그인으로, 회원은 세일별 POST/DELETE 후 그 세일만 뒤집는다
+  - sale_user_screens_notify_06
+  # 타임세일 페이지 — 단추 글·눌림·잠금이 그 세일 상태를 따른다
+  - sale_user_screens_notify_07
+  # 장바구니 — price_changed 가 있을 때만 가격 변경 안내, 담을 때·지금 단가 표시
+  - sale_user_screens_cart_01
+  # 주문상세 — 자동 확정 배지는 확정 상품의 confirm_source=auto 에만(user·admin 제외)
+  - sale_user_screens_confirm_01
+  # 거래명세서 — 회원 주소는 user API·토큰 없음, 비회원 주소는 guest API·토큰
+  - sale_user_screens_statement_01
+  # 거래명세서 — 본문·실패 안내·부분취소 표기 조건
+  - sale_user_screens_statement_02
+  # 거래명세서 — 품목 줄 바인딩
+  - sale_user_screens_statement_03
+  # 거래명세서 — 할인 내역 줄·합계 바인딩
+  - sale_user_screens_statement_04
+  - sale_user_screens_detail_server_time  # 상품 상세의 남은 시간을 서버 시각으로 센다
+  - sale_user_screens_ongoing_unsubscribe  # 진행 중 탭에서 시작 알림 신청을 취소한다
+  - sale_user_screens_mail_button_name  # 메일이 가리키는 단추 이름이 화면과 같다
+  - sale_user_screens_time_sale_tabs
+  # 상세 — 끝난 세일 안내는 그 상품에서만, 다른 상품으로 옮기면 그 상품의 남은 시간
+  - sale_user_screens_product_switch_ended
+  # 상세 — 신청 상태는 세일마다 따로 둔다
+  - sale_user_screens_next_sale_after_ended
+  - sale_user_screens_product_switch_subscription
+  - coupon_price_says_it_can_change_by_payment_method
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/__tests__/layouts/couponBenefitPrice.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-product-detail-price-responsive.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/checkout-auto-coupons.test.ts
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ProductCard.salePrice.test.tsx
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/SaleCountdown.test.tsx
+  - templates/_bundled/sirsoft-basic/src/handlers/__tests__/printPage.test.ts
+  - templates/_bundled/sirsoft-basic/src/handlers/__tests__/scrollToLocationHash.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/sale-user-screens-notify-cart-confirm-statement.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/coupon-price-payment-note.test.ts

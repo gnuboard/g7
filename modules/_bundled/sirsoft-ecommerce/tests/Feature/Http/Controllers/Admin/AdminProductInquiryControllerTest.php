@@ -30,6 +30,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
 
     private ProductInquiry $inquiry;
 
+    /**
+     * 시험 준비를 한다.
+     *
+     * @return void 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -104,6 +109,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     // destroy() — 문의 삭제
     // ========================================
 
+    /**
+     * 비인증 사용자는 문의를 삭제할 수 없다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 비인증_사용자는_문의를_삭제할_수_없다(): void
     {
@@ -112,6 +122,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
         $response->assertUnauthorized();
     }
 
+    /**
+     * 관리자는 문의를 삭제할 수 있다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 관리자는_문의를_삭제할_수_있다(): void
     {
@@ -127,6 +142,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     // reply() — 답변 등록
     // ========================================
 
+    /**
+     * 비인증 사용자는 답변을 등록할 수 없다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 비인증_사용자는_답변을_등록할_수_없다(): void
     {
@@ -138,6 +158,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
         $response->assertUnauthorized();
     }
 
+    /**
+     * 관리자는 미답변 문의에 답변을 등록할 수 있다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 관리자는_미답변_문의에_답변을_등록할_수_있다(): void
     {
@@ -154,6 +179,43 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
         ]);
     }
 
+    /**
+     * 답변을 등록하면 답변한 관리자를 답변 글의 작성자로 게시판에 넘기는지 확인한다.
+     *
+     * @scenario action=create_reply, state=unanswered, path=admin_api
+     *
+     * @effects reply_post_author_is_answering_admin
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function 답변_글의_작성자로_답변한_관리자를_넘긴다(): void
+    {
+        $payload = null;
+        HookManager::clearFilter('sirsoft-ecommerce.inquiry.create');
+        HookManager::addFilter(
+            'sirsoft-ecommerce.inquiry.create',
+            function ($carry, string $slug, array $data) use (&$payload) {
+                $payload = $data;
+
+                return ['post_id' => 999, 'inquirable_type' => 'Modules\\Sirsoft\\Board\\Models\\Post'];
+            },
+            priority: 1
+        );
+
+        $this->actingAs($this->adminUser)
+            ->postJson("{$this->apiBase}/{$this->inquiry->id}/reply", ['content' => '답변입니다.'])
+            ->assertStatus(201);
+
+        // 작성자가 비면 게시판이 답변을 「이름 없는 비회원」 글로 보인다
+        $this->assertSame($this->adminUser->id, $payload['user_id'] ?? null);
+    }
+
+    /**
+     * 존재하지 않는 문의에 답변 등록 시 422를 반환한다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 존재하지_않는_문의에_답변_등록_시_422를_반환한다(): void
     {
@@ -170,6 +232,8 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
      * 단일 답변 정책 — 이미 답변완료인 문의에는 재등록이 거부되고, 거부 시
      * 게시판 create 훅은 호출 자체가 없어야 한다 (거부됐는데 Post 만 생기는
      * 고아 답변 방지).
+     *
+     * @return void 없음
      */
     #[Test]
     public function 이미_답변된_문의에_답변_등록_시_422를_반환한다(): void
@@ -212,6 +276,8 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     /**
      * 게시판 미설정 가드 — update/delete 경로와 동일한 board_not_configured 422.
      * 없으면 훅 무응답이 reply_failed(500)로 위장된다.
+     *
+     * @return void 없음
      */
     #[Test]
     public function 문의_게시판_미설정_시_답변_등록은_422를_반환한다(): void
@@ -239,6 +305,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     // updateReply() — 답변 수정
     // ========================================
 
+    /**
+     * 관리자는 답변을 수정할 수 있다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 관리자는_답변을_수정할_수_있다(): void
     {
@@ -256,6 +327,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
         $response->assertOk();
     }
 
+    /**
+     * 비관리자는 답변을 수정할 수 없다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 비관리자는_답변을_수정할_수_없다(): void
     {
@@ -278,6 +354,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     // destroyReply() — 답변 삭제
     // ========================================
 
+    /**
+     * 관리자는 답변을 삭제할 수 있다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 관리자는_답변을_삭제할_수_있다(): void
     {
@@ -300,6 +381,8 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
     /**
      * 과거 결함(공개 #106)으로 답변이 여러 건 쌓인 문의에서 하나만 삭제한 경우 —
      * 잔여 답변이 있으면(count_replies > 0) 답변완료 표기를 유지해야 한다.
+     *
+     * @return void 없음
      */
     #[Test]
     public function 잔여_답변이_있으면_답변_삭제_후에도_답변완료가_유지된다(): void
@@ -326,6 +409,11 @@ class AdminProductInquiryControllerTest extends ModuleTestCase
         ]);
     }
 
+    /**
+     * 비관리자는 답변을 삭제할 수 없다.
+     *
+     * @return void 없음
+     */
     #[Test]
     public function 비관리자는_답변을_삭제할_수_없다(): void
     {

@@ -5,6 +5,10 @@ namespace Modules\Sirsoft\Board\Http\Resources;
 use App\Http\Resources\BaseApiResource;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Board\Enums\ReportStatus;
+use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\Comment;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
+use Modules\Sirsoft\Board\Support\SecretContentGate;
 use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
 
 /**
@@ -12,7 +16,7 @@ use Modules\Sirsoft\Board\Traits\FormatsBoardDate;
  *
  * 신고자 본인에게만 보이는 화면이므로 **다른 신고자·처리자·관리자 메모·신고자 IP/UA 는
  * 싣지 않는다**. 제목·내용은 신고 시점 스냅샷에서 읽어, 원본이 수정되거나
- * 삭제돼도 "내가 무엇을 신고했는지" 가 흔들리지 않게 한다.
+ * 삭제돼도 "내가 무엇을 신고했는지" 가 흔들리지 않게 한다. 다만 지금 볼 수 없는 비밀 댓글의 내용은 내지 않는다.
  */
 class UserReportResource extends BaseApiResource
 {
@@ -64,7 +68,10 @@ class UserReportResource extends BaseApiResource
             'comment_id' => $isComment && $report !== null ? (int) $report->target_id : null,
 
             'title' => $snapshot['title'] ?? null,
-            'excerpt' => $this->buildExcerpt($snapshot['content'] ?? null),
+            // 행은 목록 보기 게시판까지 실리지만(1.3.3) 본문 발췌는 글 읽기 권한이 있을 때만 싣는다(B-3 마이페이지 「미리보기=읽기」)
+            'excerpt' => $this->isHiddenSecretPost($request) || $this->isHiddenSecretComment($request) || ! $this->canReadTargetBody($board, $isComment)
+                ? null
+                : $this->buildExcerpt($snapshot['content'] ?? null),
 
             'reason_type' => $this->reason_type?->value,
             'reason_type_label' => $this->reason_type?->label(),
@@ -76,8 +83,90 @@ class UserReportResource extends BaseApiResource
             'reported_at' => $this->formatDateTimeStringForUser($this->created_at),
 
             'can_cancel' => $canCancel,
-            'target_deleted' => $report === null || $report->trashed(),
+            'target_deleted' => $report === null || $report->trashed() || $this->isTargetGone($isComment),
         ];
+    }
+
+    /**
+     * 신고한 글(댓글 신고는 부모 글이나 그 댓글)이 지워졌는지 판정합니다 — 내 반응·스크랩 목록의 삭제 표시와 같은 규칙.
+     *
+     * @param  bool  $isComment  댓글 신고 여부
+     * @return bool 지워졌으면 true
+     */
+    private function isTargetGone(bool $isComment): bool
+    {
+        $gone = fn (string $relation): bool => $this->resource->relationLoaded($relation)
+            && ($this->resource->getRelation($relation) === null || $this->resource->getRelation($relation)->deleted_at !== null);
+
+        return $gone('reportedTargetPost') || ($isComment && $gone('reportedComment'));
+    }
+
+    /**
+     * 신고한 대상의 본문 발췌를 지금 볼 수 있는지 판정합니다.
+     *
+     * 글 읽기 권한 + 그 범위(본인 글만 등, 대상 글 기준 — 댓글 신고는 부모 글)를 통과해야 하고, 댓글 신고는 댓글 조회 권한과
+     * 그 범위도 통과해야 한다(1.3.3 B-3 「미리보기=읽기」, 새글 모음·내 반응의 댓글 본문과 같은 규칙). 대상 글을 찾지 못하면(영구 삭제)
+     * 게시판 단위 판정만 한다.
+     *
+     * @param  Board|null  $board  신고 대상 게시판
+     * @param  bool  $isComment  댓글 신고 여부
+     * @return bool 볼 수 있으면 true
+     */
+    private function canReadTargetBody(?Board $board, bool $isComment): bool
+    {
+        if ($board === null) {
+            return true;
+        }
+
+        $post = $this->resource->relationLoaded('reportedTargetPost') ? $this->resource->getRelation('reportedTargetPost') : null;
+        $readable = $post !== null ? BoardReadGate::canOpen($board, $post) : BoardReadGate::canRead($board);
+
+        if (! $readable) {
+            return false;
+        }
+
+        if (! $isComment) {
+            return true;
+        }
+
+        // 댓글 조회 범위(본인 댓글만 등)까지 본다. 댓글을 찾지 못하면(영구 삭제) 게시판 단위 판정만 한다
+        $comment = $this->resource->relationLoaded('reportedComment') ? $this->resource->getRelation('reportedComment') : null;
+
+        return $post !== null && $comment instanceof Comment
+            ? BoardReadGate::canOpenComment($board, $post, $comment)
+            : BoardReadGate::can($board, 'comments.read');
+    }
+
+    /**
+     * 신고한 글(댓글 신고는 부모 글)이 지금 내용을 볼 수 없는 비밀글인지 판정합니다.
+     *
+     * 신고할 때는 공개였어도 글쓴이나 운영자가 비밀글로 바꾸면 그 글은 신고자에게도 닫힌다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return bool 볼 수 없는 비밀글이면 true
+     */
+    private function isHiddenSecretPost(Request $request): bool
+    {
+        $post = $this->resource->relationLoaded('reportedTargetPost') ? $this->resource->getRelation('reportedTargetPost') : null;
+
+        return $post !== null
+            && $post->is_secret
+            && ! app(SecretContentGate::class)->canView($post, $request);
+    }
+
+    /**
+     * 신고한 대상이 지금 내용을 볼 수 없는 비밀 댓글인지 판정합니다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @return bool 볼 수 없는 비밀 댓글이면 true
+     */
+    private function isHiddenSecretComment(Request $request): bool
+    {
+        $comment = $this->resource->relationLoaded('reportedComment') ? $this->resource->getRelation('reportedComment') : null;
+
+        return $comment !== null
+            && $comment->is_secret
+            && ! app(SecretContentGate::class)->canViewSecretComment($comment, $comment->post, $request);
     }
 
     /**

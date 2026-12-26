@@ -32,6 +32,19 @@ class OrderListRequest extends FormRequest
     }
 
     /**
+     * 쉼표로 이은 등급 ID(`user_grade_ids=3,5`)를 배열로 편다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function prepareForValidation(): void
+    {
+        $raw = $this->input('user_grade_ids');
+        if (is_string($raw)) {
+            $this->merge(['user_grade_ids' => $raw === '' ? null : array_map('trim', explode(',', $raw))]);
+        }
+    }
+
+    /**
      * 유효성 검사 규칙
      *
      * @return array 주문 목록 조회 파라미터 검증 규칙
@@ -85,6 +98,9 @@ class OrderListRequest extends FormRequest
 
             // 주문 디바이스 (다중선택)
             'order_device' => ['nullable', 'array'],
+            // 주문 당시 등급 (쉼표로 이은 문자열도 받는다. 0 = 등급 없이 한 주문)
+            'user_grade_ids' => ['nullable', 'array', 'max:20'],
+            'user_grade_ids.*' => ['integer', 'min:0'],
             'order_device.*' => ['string', Rule::in(DeviceTypeEnum::values())],
 
             // 배송비 범위
@@ -235,6 +251,8 @@ class OrderListRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'user_grade_ids' => __('sirsoft-ecommerce::validation.request_attributes.user_grade_ids'),
+            'user_grade_ids.*' => __('sirsoft-ecommerce::validation.request_attributes.user_grade_id'),
             'claim_presence' => __('sirsoft-ecommerce::validation.request_attributes.claim_presence'),
             'claim_exchange_statuses' => __('sirsoft-ecommerce::validation.request_attributes.claim_exchange_statuses'),
             'claim_exchange_statuses.*' => __('sirsoft-ecommerce::validation.request_attributes.claim_exchange_status'),

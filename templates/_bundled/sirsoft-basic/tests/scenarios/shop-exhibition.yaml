@@ -1,0 +1,65 @@
+feature: 기획전 사용자 화면 — 목록·상세·따라오는 이동 줄·가둔 본문 스타일·메뉴 자동 항목·정렬 기본순
+
+description: |
+  이커머스 기획전을 사용자 템플릿이 그린다.
+  - 목록(`shop/exhibitions`): 분류 탭(`?category=` → `category_id`), 카드(대표 이미지·제목·상태 뱃지·부제·기간·대표 상품 3개),
+    종료 카드는 흐리게 회색 뱃지, 빈 상태, 쪽 나눔.
+  - 상세(`shop/exhibition`): 머리 줄(제목·상태·부제·기간·조회수), 기기별 배너, 종료 안내, 공통 구역과 고른 탭의 구역을 응답 순서대로
+    (본문·이미지·상품 묶음·쿠폰 — 쿠폰 카드는 쿠폰존과 같은 카드 조각), 상품 묶음의 「더보기」, 이동 줄(`ExhibitionNav`) 자리와 탭 이동(`?tab=`),
+    가둔 본문 스타일 파일(`ScopedStylesheet` — 문서 머리 링크 하나, 페이지 안 `<style>` 없음), 보일 구역이 없을 때의 안내, 404.
+  - 헤더 메뉴 자동 항목 「기획전」(새 설치 기본 메뉴의 쿠폰존 뒤, 메뉴를 저장해 둔 사이트는 업데이트 병합으로 같은 자리, 쇼핑몰이 꺼지면 숨김), 상품 목록 정렬 줄 첫 항목 「기본순」(`default`).
+
+axes:
+  case:
+    - exhibition_list
+    - exhibition_detail
+    - exhibition_nav
+    - exhibition_stylesheet
+    - header_menu_exhibitions
+    - header_menu_time_sales
+    - sort_default
+    - exhibition_e2e
+
+effects:
+  - exhibition_list_category_query
+  - exhibition_card_subtitle_preview_ended
+  - exhibition_card_shows_sale_price
+  - exhibition_list_empty_state
+  - exhibition_header_and_banner
+  - exhibition_detail_not_found
+  - exhibition_stylesheet_component
+  - exhibition_sections_by_type
+  - exhibition_sections_in_order
+  - exhibition_load_more
+  - exhibition_nav_placement
+  - exhibition_tab_switch
+  - exhibition_preparing_state
+  - exhibition_content_keeps_operator_class
+  - exhibition_nav_rows
+  - exhibition_nav_tab_change
+  - exhibition_nav_hidden
+  - exhibition_nav_scroll_to_section
+  - exhibition_nav_current_section
+  - exhibition_nav_width_classes
+  - exhibition_stylesheet_link_lifecycle
+  - exhibition_stylesheet_no_style_element
+  - header_menu_exhibitions_auto_item
+  - header_menu_exhibitions_module_off
+  - header_menu_exhibitions_header_link
+  - header_menu_exhibitions_mobile_and_seo
+  - header_menu_time_sales_auto_item
+  - header_menu_time_sales_module_off
+  - header_menu_time_sales_header_link
+  - header_menu_time_sales_mobile_and_seo
+  - sort_bar_default_first
+  - list_data_source_default_sort
+  - exhibition_admin_to_user_flow
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-exhibitions.test.tsx
+  - templates/_bundled/sirsoft-basic/src/components/composite/__tests__/ExhibitionNav.test.tsx
+  - templates/_bundled/sirsoft-basic/src/components/basic/__tests__/ScopedStylesheet.test.tsx
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/header-menu-exhibitions-auto-item.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/header-menu-time-sales-auto-item.test.ts
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-sort-default.test.ts
+  - templates/_bundled/sirsoft-basic/tests/Playwright/specs/shop-exhibition.spec.ts

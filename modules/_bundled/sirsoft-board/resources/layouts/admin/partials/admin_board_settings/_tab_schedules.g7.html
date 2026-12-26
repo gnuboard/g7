@@ -13,7 +13,7 @@
   <div data-ref="tab_content_schedules" data-if="{{(_global.activeBoardSettingsTab || query.tab) === 'schedules'}}">
     <div data-ref="board_schedules_no_permission" data-if="{{_local.boardSchedulesLoadError === 'forbidden'}}" class="board-admin-card">
       <div class="board:flex board:gap-2 board-text-tertiary">
-        <icon name="lock" size="sm" class="board:mt-0.5 board:flex-shrink-0"/>
+        <icon name="lock" class="board:text-[10px] board:flex-shrink-0 board:mt-[3px]"/>
         <span>$t:sirsoft-board.admin.settings.schedules.no_read_permission</span>
       </div>
     </div>
@@ -28,14 +28,14 @@
       <!-- 「스케줄 관리에서 변경」 안내 — 설정 화면 공통 모양(파란 안내 상자 + 정보 아이콘 + 한 문장 + 링크). 링크는 같은 소유 쿼리를 실어 그 화면이 이 모듈 작업만 걸러 연다 -->
       <div data-ref="board_schedules_manage_notice" class="board-alert-info board:mb-4">
         <div class="board:flex board:gap-3">
-          <icon name="circle-info" class="board:text-xl board:flex-shrink-0 board:mt-0.5"/>
+          <icon name="circle-info" class="board:text-xl board:flex-shrink-0"/>
           <div>
             <p class="board-text-label-subtle">$t:sirsoft-board.admin.settings.schedules.manage_notice</p>
             <a data-ref="board_schedules_manage_link" href="/admin/schedules?extension_type=module&amp;extension_identifier=sirsoft-board" class="board-text-link">$t:sirsoft-board.admin.settings.schedules.manage_link</a>
           </div>
         </div>
       </div>
-      <data-grid data-type="composite" data-ref="board_schedules_grid" data="{{boardSchedules?.data?.data}}" :pagination="false" idField="id" :selectable="false" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="{{boardSchedules === undefined ? '' : (boardSchedules === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.settings.schedules.empty'))}}">
+      <data-grid data-type="composite" data-ref="board_schedules_grid" data="{{raw:boardSchedules?.data?.data}}" :pagination="false" idField="id" :selectable="false" :showColumnSelector="false" :responsiveBreakpoint="768" emptyMessage="{{boardSchedules === undefined ? '' : (boardSchedules === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.settings.schedules.empty'))}}">
         <blur-until-loaded sources="boardSchedules"/>
         <column field="name" header="$t:sirsoft-board.admin.settings.schedules.columns.name" :sortable="false" :required="true">
           <cell>

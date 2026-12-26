@@ -2,12 +2,17 @@
 
 namespace App\Console\Commands\Core;
 
+use App\Console\Commands\Concerns\HandlesPackageIntegrity;
+use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
+use App\Exceptions\PackageIntegrityException;
 use App\Extension\CoreVersionChecker;
 use App\Extension\Helpers\FilePermissionHelper;
+use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Services\Core\BundledInventory;
 use App\Services\Core\BundledSourcePlanner;
 use App\Services\CoreUpdateService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -24,6 +29,8 @@ use Illuminate\Support\Facades\File;
  */
 class BundledSourcesCommand extends Command
 {
+    use HandlesPackageIntegrity;
+    use HasUnifiedConfirm;
     use LocalizesDescription;
 
     protected $signature = 'core:bundled-sources
@@ -32,7 +39,9 @@ class BundledSourcesCommand extends Command
         {--source= : 배포본 디렉토리 경로 (현재 코어와 같은 버전)}
         {--zip= : 배포본 ZIP 파일 경로 (현재 코어와 같은 버전)}
         {--force : prune 미리보기 대신 실제로 삭제}
-        {--include-modified : prune 이 배포본과 다른 파일이 있는 폴더도 삭제}';
+        {--include-modified : prune 이 배포본과 다른 파일이 있는 폴더도 삭제}
+        {--allow-unsigned : 서명되지 않은 배포본(또는 이 서버에서 서명을 검증할 수 없는 배포본)을 확인 없이 계속 — 답할 수 없는 실행은 이 옵션이 없으면 실패. --yes·--force 는 이 확인을 대신하지 않음. 환경설정 「미서명 패키지 차단」이 켜져 있으면 무시}
+        {--signature= : --zip 의 서명 파일(.sig.json) 경로 — 생략하면 ZIP 옆에서 <ZIP 이름>.sig.json, 없으면 <.zip 을 뺀 이름>.sig.json(릴리스 자산 이름, 7.2.1+) 순으로 찾아 씀}';
 
     /**
      * 이번 실행이 만든 격리 디렉토리(zip 추출·GitHub 다운로드) — 종료 시 정리.
@@ -89,6 +98,13 @@ class BundledSourcesCommand extends Command
     {
         $current = CoreVersionChecker::getCoreVersion();
 
+        // 패키지 무결성 선택(--allow-unsigned·--signature) — core:update 와 같은 규칙(F12, 7.2.3). 종전에는 이 명령만 서명 검증 선택이
+        // 없어, 미서명 배포본을 받으면 「미서명으로 계속」 화면 문장만 남기고 실패했다
+        $integrity = $this->packageIntegrityOptionsFromInput();
+        if ($integrity === null) {
+            return [null, __('settings.bundled_sources.source_failed', ['error' => (string) $this->option('signature')])];
+        }
+
         try {
             if ($source = $this->option('source')) {
                 $dir = realpath((string) $source);
@@ -104,18 +120,31 @@ class BundledSourcesCommand extends Command
                 }
                 $inventory = $needFiles ? null : $planner->readInventoryFromZip($zipPath);
                 if ($inventory === null) {
+                    // 풀기 전에 서명 검증 → 풀기 → 서명된 버전과 푼 배포본 대조 (core:update --zip 과 같은 순서, F13)
+                    $verification = $this->runWithIntegrityConsent(
+                        fn (PackageIntegrityOptions $options) => $service->verifyCoreZipIntegrity($zipPath, $options),
+                        $integrity,
+                    );
                     $root = $service->extractZipToPending($zipPath);
                     $this->stagingPath = $root;
+                    $service->confirmCoreIntegrity($verification, $root, $integrity);
+                    $this->renderPackageIntegrity($verification->toArray());
                     $inventory = $planner->readInventoryFromDirectory($root);
                 }
                 $label = $zipPath;
             } else {
                 $this->line(__('settings.bundled_sources.source_resolving_github', ['version' => $current]));
-                $root = $service->downloadUpdate($current);
+                $root = $this->runWithIntegrityConsent(
+                    fn (PackageIntegrityOptions $options) => $service->downloadUpdate($current, null, $options),
+                    $integrity,
+                );
                 $this->stagingPath = $root;
                 $inventory = $planner->readInventoryFromDirectory($root);
                 $label = 'GitHub '.$current;
             }
+        } catch (PackageIntegrityException $e) {
+            // 화면 문장(「미서명으로 계속」을 눌러)이 아니라 명령줄 문장으로 알린다 — runWithIntegrityConsent 가 이미 명령줄 문장으로 바꿔 던진다
+            return [null, __('settings.bundled_sources.source_failed', ['error' => $e->forConsole()->getMessage()])];
         } catch (\Throwable $e) {
             return [null, __('settings.bundled_sources.source_failed', ['error' => $e->getMessage()])];
         }
@@ -310,7 +339,12 @@ class BundledSourcesCommand extends Command
         if ($placedKeys !== []) {
             $planner->removeFromRecord($placedKeys, 'core:bundled-sources');
         }
-        $this->line(__('settings.bundled_sources.place_summary', ['count' => count($placedKeys)]));
+        $this->line(__('settings.bundled_sources.place_summary', [
+            'count' => count($placedKeys),
+            'module' => PhpBinaryResolver::artisanCommand('module:install'),
+            'plugin' => PhpBinaryResolver::artisanCommand('plugin:install'),
+            'template' => PhpBinaryResolver::artisanCommand('template:install'),
+        ]));
 
         return self::SUCCESS;
     }

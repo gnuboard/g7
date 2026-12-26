@@ -6,6 +6,7 @@ use App\Contracts\Extension\HookListenerInterface;
 use App\Enums\Analytics\ArchiveRunType;
 use App\Support\ScreenUrl;
 use App\Support\SiteUrl;
+use Illuminate\Support\HtmlString;
 
 /**
  * 방문자 통계 알림 데이터 필터 리스너
@@ -156,10 +157,12 @@ class AnalyticsNotificationDataListener implements HookListenerInterface
     /**
      * 상위 목록을 메일 본문에 넣을 표로 만듭니다.
      *
+     * 메일 본문은 값을 이스케이프하므로 표는 `HtmlString` 으로 감싸 HTML 로 통과시킨다. 칸 안의 글은 여기서 이스케이프한다.
+     *
      * @param  mixed  $rows  상위 목록
-     * @return string HTML 표 (비었으면 빈 문자열)
+     * @return HtmlString|string HTML 표 (비었으면 빈 문자열)
      */
-    private function rowsAsHtml(mixed $rows): string
+    private function rowsAsHtml(mixed $rows): HtmlString|string
     {
         if (! is_array($rows) || $rows === []) {
             return '';
@@ -176,7 +179,7 @@ class AnalyticsNotificationDataListener implements HookListenerInterface
                 .'</td><td>'.e((string) ($row['visits'] ?? 0)).'</td></tr>';
         }
 
-        return $cells === '' ? '' : '<table>'.$cells.'</table>';
+        return $cells === '' ? '' : new HtmlString('<table>'.$cells.'</table>');
     }
 
     /**

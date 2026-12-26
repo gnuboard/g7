@@ -43,6 +43,8 @@ import cartIndex from '../../../layouts/admin/admin_ecommerce_cart_index.json';
 import inquiryIndex from '../../../layouts/admin/admin_ecommerce_inquiry_index.json';
 import wishlistIndex from '../../../layouts/admin/admin_ecommerce_wishlist_index.json';
 import reviewIndex from '../../../layouts/admin/admin_ecommerce_product_review_index.json';
+import exhibitionGrid from '../../../layouts/admin/partials/admin_ecommerce_exhibition_list/_partial_datagrid.json';
+import timeSaleGrid from '../../../layouts/admin/partials/admin_ecommerce_time_sale_list/_partial_datagrid.json';
 import couponListLayout from '../../../layouts/admin/admin_ecommerce_promotion_coupon_list.json';
 import settingsLayout from '../../../layouts/admin/admin_ecommerce_settings.json';
 import shippingPolicyFormLayout from '../../../layouts/admin/admin_ecommerce_shipping_policy_form.json';
@@ -58,6 +60,9 @@ import privacyTargetsModal from '../../../layouts/admin/partials/admin_ecommerce
 import extraFeeTemplateModal from '../../../layouts/admin/partials/admin_ecommerce_shipping_policy_form/_modal_extra_fee_template.json';
 import schedulesTab from '../../../layouts/admin/partials/admin_ecommerce_settings/_tab_schedules.json';
 import exportGrid from '../../../layouts/admin/partials/admin_ecommerce_export_index/_partial_datagrid.json';
+import personalPaymentGrid from '../../../layouts/admin/partials/admin_ecommerce_personal_payment/_partial_datagrid.json';
+import memberGradeMembersModal from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_modal_members.json';
+import memberGradeTabPending from '../../../layouts/admin/partials/admin_ecommerce_member_grade_index/_tab_pending.json';
 
 type Node = Record<string, any>;
 
@@ -89,6 +94,14 @@ const CASES: GridCase[] = [
   { screen: '환경설정 스케줄 탭', layout: schedulesTab, source: 'ecommerceSchedules', emptyKey: 'sirsoft-ecommerce.admin.settings.schedules.empty' },
   // 내보내기 관리 — develop-7.2.0 위 리베이스(2026-10-22)에서 전수 시험이 처음 만난 표
   { screen: '내보내기 관리', layout: exportGrid, source: 'exports', emptyKey: 'sirsoft-ecommerce.admin.export.table.empty' },
+  // 기획전 목록 — 새 관리자 목록 화면
+  { screen: '기획전 목록', layout: exhibitionGrid, source: 'exhibitions', emptyKey: 'sirsoft-ecommerce.admin.exhibition.table.empty' },
+  // 개인결제 목록 — 필터 없는 0건은 기본 빈 문구, 필터가 걸리면 empty_filtered 로 갈린다
+  { screen: '개인결제 목록', layout: personalPaymentGrid, source: 'personal_payments', emptyKey: 'sirsoft-ecommerce.admin.personal_payment.table.empty' },
+  { screen: '타임세일 목록', layout: timeSaleGrid, source: 'timeSales', emptyKey: 'sirsoft-ecommerce.admin.time_sale.table.empty' },
+  // 회원등급 — 등급 탭은 표가 둘(등급 표는 화면 상태 `_computed` 라 대상 밖)이라 등급별 회원 표만 떼어 넣는다
+  { screen: '회원등급 등급별 회원 표', layout: { children: findAll(memberGradeMembersModal, (n) => n.id === 'grade_members_datagrid') } as Node, source: 'memberGradeMembers', emptyKey: 'sirsoft-ecommerce.admin.member_grade.members.empty' },
+  { screen: '회원등급 변경 대기', layout: memberGradeTabPending, source: 'memberGradePending', emptyKey: 'sirsoft-ecommerce.admin.member_grade.pending.empty' },
 ];
 
 /** 스텁이 쓰는 기본 빈 문구 — 실제 DataGrid 의 `t('common.no_data')` 자리 */
@@ -591,7 +604,7 @@ describe('관리자 이커머스 목록 — 전수', () => {
       const json = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const grid of findAll(json, (n) => n.name === 'DataGrid')) {
         // 식 안에서 선언된 데이터소스 이름을 찾는다(실패 표시 같은 `_global` 조건이 앞에 와도 표가 읽는 목록을 고른다)
-        const expr = String(grid.props?.data ?? '');
+        const expr = String(grid.props?.data ?? '').replace('{{raw:', '{{');
         const identifiers = expr.match(/(?<![\w.$])[A-Za-z_$]\w*/g) ?? [];
         const source = identifiers.find((id) => strategies.has(id)) ?? expr.match(/^\{\{\s*([A-Za-z_$]\w*)/)?.[1] ?? '?';
         if (source.startsWith('_')) {

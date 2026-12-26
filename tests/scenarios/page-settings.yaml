@@ -89,6 +89,17 @@ exclusions:
   - { chip_expand_op: fx_to_expression_tree, chip_expand_value_shape: plain, reason: "fx(표현식 진입)는 표현식 가능 형태 전용 — 순수 평문은 검색/표현식 어포던스만" }
   - { chip_expand_op: search_pick_data_chip, chip_expand_value_shape: settings_ref, reason: "설정참조는 직접 타이핑 — 데이터 검색 칩과 직교(대표 1형태에서 검증)" }
 effects:
+  - og_preview_survives_failing_expression   # OG 미리보기 — 계산하지 못하는 식이 있어도 200, 다른 키 그대로(공개 #168, 7.2.3)
+  # 페이지 설정 편집기 엔드포인트(PageSettingsEditorEndpointsTest) — 가드·응답 모양·검증
+  - editor_endpoint_seo_candidates_shape
+  - editor_endpoint_seo_candidates_extension_identity
+  - editor_endpoints_require_edit_permission
+  - editor_endpoints_validate_required_input
+  - og_preview_cascade_and_missing
+  - og_preview_layout_override_source
+  - bot_preview_endpoint_disabled_returns_null_html
+  - bot_preview_endpoint_enabled_returns_html
+  - broadcast_catalog_lists_core_channels
   # [검색엔진] 탭 호스트·봇 미리보기 패널 (SeoForm·SeoBotPreviewPanel RTL)
   - seo_bot_preview_panel_expanded_by_default_with_sample_note
   - seo_bot_preview_renders_response_html_as_code

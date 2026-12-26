@@ -5,16 +5,16 @@
 ## 발행 훅
 
 <!-- @generated:hooks-published START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-발행 훅 6종 / 호출 지점 6곳.
+발행 훅 6종 / 호출 지점 8곳.
 
 | 훅 이름 | 유형 | 설명 | 발행 위치 |
 |---|---|---|---|
-| `sirsoft-pay_kginicis.payment.after_authorize` | action | KG 이니시스 서버 승인 완료 후 | `src/Controllers/PaymentCallbackController.php:296` |
-| `sirsoft-pay_kginicis.payment.after_cancel` | action | KG 이니시스 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:875` |
-| `sirsoft-pay_kginicis.payment.after_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:630` |
-| `sirsoft-pay_kginicis.payment.before_authorize` | action | KG 이니시스 서버 승인 API 호출 전 | `src/Controllers/PaymentCallbackController.php:292` |
-| `sirsoft-pay_kginicis.payment.before_cancel` | action | KG 이니시스 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/KgInicisApiService.php:853` |
-| `sirsoft-pay_kginicis.payment.before_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 API 호출 전 | `src/Services/KgInicisApiService.php:602` |
+| `sirsoft-pay_kginicis.payment.after_authorize` | action | KG 이니시스 서버 승인 완료 후 | `src/Controllers/MobileCallbackController.php:334` 외 1곳 |
+| `sirsoft-pay_kginicis.payment.after_cancel` | action | KG 이니시스 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:1037` |
+| `sirsoft-pay_kginicis.payment.after_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 완료 후 | `src/Services/KgInicisApiService.php:665` |
+| `sirsoft-pay_kginicis.payment.before_authorize` | action | KG 이니시스 서버 승인 API 호출 전 | `src/Controllers/MobileCallbackController.php:327` 외 1곳 |
+| `sirsoft-pay_kginicis.payment.before_cancel` | action | KG 이니시스 결제 취소 API 호출 전 (본인인증 등 확장 지점) | `src/Services/KgInicisApiService.php:1015` |
+| `sirsoft-pay_kginicis.payment.before_cbt_refund` | action | KG 이니시스 일본 CBT 결제 취소 API 호출 전 | `src/Services/KgInicisApiService.php:637` |
 <!-- @generated:hooks-published END -->
 
 <!-- @intent START -->
@@ -23,6 +23,11 @@
 "이게 CBT 인지 일반인지"를 페이로드로 분기해야 합니다. `before_cancel`은 발행 위치 설명에
 "본인인증 등 확장 지점"이라고 명시돼 있습니다 — 고액 취소에 관리자 재인증을 강제하고 싶은
 확장은 이 훅에서 예외를 던져 PG 호출 자체를 막을 수 있습니다.
+
+`before_authorize`/`after_authorize` 는 PC 표준결제와 INIpay PRO 에서 발행합니다. 「INIpay PRO 결제창 사용」을 켜고 해시키가 있는 상점은 PC 카드 결제도 PRO 로
+승인하므로, PRO 의 두 번째 인자에도 PC 키(`authToken`·`resultCode`·`tid`·`payMethod` 등)를 같은 값 체계로 싣고(`resultCode` 성공은
+`0000`, `payMethod` 는 `Card`·`VBank`·`DirectBank`·`HPP`) `P_*` 키를 함께 줍니다. PRO 에 대응 값이 없는 `authUrl`·`netCancelUrl` 은
+없고, 일부 부가 필드는 응답에 있을 때만 실립니다. PRO 가상계좌의 `VACT_BankCode`·`vactBankName` 은 `P_FN_CD1`·`P_FN_NM` 에서 옵니다. 기존 모바일 결제창 경로는 발행하지 않습니다.
 <!-- @intent END -->
 
 ## 구독 훅
@@ -34,6 +39,7 @@
 | `core.layout_extension.after_apply` | filter | `EnsureAdminOrderDetailPaymentQueryLayoutListener` | `ensurePaymentQueryLayout` | 66 |
 | `core.layout_extension.after_apply` | filter | `EnsureAdminOrderDetailTestModeLayoutListener` | `ensureTestModeLayout` | 65 |
 | `core.permission.scope_enforcement_ledger` | filter | `OrderScopeLedgerListener` | `addLedgerEntries` | 20 |
+| `core.plugin_settings.before_save` | action (미선언) | `RequireLiveMerchantIdListener` | `validateBeforeSave` | 10 |
 | `core.plugin_settings.before_save` | action (미선언) | `ValidateCbtSettingsListener` | `validateBeforeSave` | 10 |
 | `core.plugin_settings.update_validation_rules` | filter | `ValidateRedirectUrlSettingsListener` | `rules` | 10 |
 | `core.required_fields.filter_exempt_routes` | filter | `ExemptRequiredFieldsRoutesListener` | `exemptRoutes` | 10 |
@@ -51,6 +57,13 @@
 | `sirsoft-ecommerce.payment.refund` | filter | `PaymentRefundListener` | `processRefund` | 10 |
 | `sirsoft-ecommerce.payment.registered_pg_providers` | filter | `RegisterPgProviderListener` | `registerProvider` | 10 |
 | `sirsoft-ecommerce.payment.supports_partial_cancel` | filter | `PaymentRefundListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.approve` | filter | `PersonalPaymentApproveListener` | `processApprove` | 10 |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_cancel` | filter | `RegisterCashReceiptProviderListener` | `cancelForPersonalPayment` | 10 |
+| `sirsoft-ecommerce.personal_payment.cash_receipt_issue` | filter | `RegisterCashReceiptProviderListener` | `issueForPersonalPayment` | 10 |
+| `sirsoft-ecommerce.personal_payment.close_vbank` | filter | `PersonalPaymentListener` | `closeVbank` | 10 |
+| `sirsoft-ecommerce.personal_payment.refund` | filter | `PersonalPaymentListener` | `processRefund` | 10 |
+| `sirsoft-ecommerce.personal_payment.supports_partial_cancel` | filter | `PersonalPaymentListener` | `supportsPartialCancel` | 10 |
+| `sirsoft-ecommerce.personal_payment.void_approval` | filter | `PersonalPaymentApproveListener` | `voidApproval` | 10 |
 | `sirsoft-ecommerce.settings.filter_available_payment_methods` | filter | `RegisterEasyPayMethodsListener` | `injectEasyPayMethods` | 20 |
 | `sirsoft-gdpr.necessary_storage.filter_provided_keys` | filter | `ProvideNecessaryStorageKeysListener` | `provide` | 10 |
 <!-- @generated:hooks-subscribed END -->
@@ -99,6 +112,20 @@ API 가 그 자리에서 환불하므로 `true` 입니다. 예외는 `kginicis_j
 현금으로 낸 돈이라 환불도 사람이 계좌로 송금해야 끝나므로 `false` 입니다 — `true` 로 잘못
 선언하면 코어가 환불신청서를 완료까지 보내 고객에게 "환불 완료" 알림이 가는데 돈은 아직 나가지
 않은 상태가 됩니다. 계약은 이커머스 `modules/_bundled/sirsoft-ecommerce/docs/extension-points.md` "결제수단 능력 선언" 절이 갖습니다.
+
+### 개인결제(PP)
+
+이커머스 개인결제(`PP` 채번)의 PG 필터 `personal_payment.approve`·`void_approval` 은 `PersonalPaymentApproveListener` 가,
+`refund`·`close_vbank`·`supports_partial_cancel` 은 `PersonalPaymentListener` 가, 현금영수증 `cash_receipt_issue`·`cash_receipt_cancel` 은
+`RegisterCashReceiptProviderListener` 가 구현합니다. 승인 본문은 클레임 추가결제 승인과 같고, 다른 점은 둘입니다.
+
+- **가상계좌를 받습니다** — 승인 결과가 가상계좌 발급이면 입금 대기 결과를 돌려주고, 입금 통보(PC·모바일)는 `recordPersonalPaymentDeposit()` 으로 반영합니다.
+- **해외(CBT, 엔화) 결제는 개인결제에서 거절합니다** — CBT 결제 토큰 발급 단계에서 PP 번호면 `messages.personal_payment.cbt_not_supported`(422)를 돌려줍니다.
+
+청구액 대조는 이 시도의 PG 몫(마일리지를 뺀 금액) 기준이고, 결제창 닫힘은 `markPersonalPaymentWindowClosed()` 로 보고합니다.
+인자·반환 키·멱등 규칙은 쇼핑몰 모듈 `modules/_bundled/sirsoft-ecommerce/docs/api/personal-payments.md` 「결제 플러그인 연동 계약」이 단일 출처입니다.
+
+개인결제 현금영수증의 구매자 이메일은 이니시스 발급 API 의 필수값이다 — 받는 사람 이메일이 없으면(휴대폰만 있는 비회원) 쇼핑몰 기본정보 이메일, 그다음 사이트 관리자 이메일을 쓰고, 모두 없으면 PG 를 부르지 않고 `BUYER_EMAIL_REQUIRED` 로 실패를 돌려준다.
 <!-- @intent END -->
 
 ## 활동 로그 훅
@@ -138,10 +165,13 @@ API 가 그 자리에서 환불하므로 `true` 입니다. 예외는 `kginicis_j
 | `ExemptRequiredFieldsRoutesListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ExemptRequiredFieldsRoutesListener.php` |
 | `OrderScopeLedgerListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/OrderScopeLedgerListener.php` |
 | `PaymentRefundListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PaymentRefundListener.php` |
+| `PersonalPaymentApproveListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentApproveListener.php` |
+| `PersonalPaymentListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/PersonalPaymentListener.php` |
 | `ProvideNecessaryStorageKeysListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ProvideNecessaryStorageKeysListener.php` |
-| `RegisterCashReceiptProviderListener` | 3개 | 명시 등록 | ✅ | `src/Listeners/RegisterCashReceiptProviderListener.php` |
+| `RegisterCashReceiptProviderListener` | 5개 | 명시 등록 | ✅ | `src/Listeners/RegisterCashReceiptProviderListener.php` |
 | `RegisterEasyPayMethodsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RegisterEasyPayMethodsListener.php` |
 | `RegisterPgProviderListener` | 2개 | 명시 등록 | ✅ | `src/Listeners/RegisterPgProviderListener.php` |
+| `RequireLiveMerchantIdListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RequireLiveMerchantIdListener.php` |
 | `RestrictPaymentMethodsForCurrencyListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/RestrictPaymentMethodsForCurrencyListener.php` |
 | `ScrubEscrowRecipientOnOrderAnonymizeListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ScrubEscrowRecipientOnOrderAnonymizeListener.php` |
 | `ValidateCbtSettingsListener` | 1개 | 명시 등록 | ✅ | `src/Listeners/ValidateCbtSettingsListener.php` |

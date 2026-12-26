@@ -21,12 +21,14 @@ use Illuminate\Support\Str;
 use Modules\Sirsoft\Board\Enums\PostStatus;
 use Modules\Sirsoft\Board\Exceptions\AttachmentLimitExceededException;
 use Modules\Sirsoft\Board\Models\Attachment;
+use Modules\Sirsoft\Board\Models\Board;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Repositories\Contracts\AttachmentRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Services\Concerns\ResolvesRowStorage;
 use Modules\Sirsoft\Board\Services\ContentMedia\BoardContentMediaService;
 use Modules\Sirsoft\Board\Support\BoardCounterDedupe;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\GuestUploadOwnerCookie;
 use Modules\Sirsoft\Board\Support\PostContentGate;
 use Modules\Sirsoft\Board\Support\SecretContentGate;
@@ -122,6 +124,7 @@ class AttachmentService
      * @param  string  $collection  컬렉션명
      * @param  string|null  $tempKey  임시 업로드 키 (새 글 작성 시 사용)
      * @param  string|null  $guestOwnerHash  비회원 소유 쿠키 해시 (비회원 임시 업로드만, 연결 전 삭제·순서 판정용)
+     * @param  string|null  $fieldKey  글 추가 항목 키 (항목 파일이면. 개수와 크기는 요청이 항목의 제한으로 본다)
      * @return Attachment 생성된 첨부파일
      */
     public function upload(
@@ -130,8 +133,14 @@ class AttachmentService
         ?int $postId = null,
         string $collection = 'attachments',
         ?string $tempKey = null,
-        ?string $guestOwnerHash = null
+        ?string $guestOwnerHash = null,
+        ?string $fieldKey = null
     ): Attachment {
+        // 글 추가 항목의 파일은 예약 컬렉션에 두고 항목 키를 단다
+        if ($fieldKey !== null) {
+            $collection = Attachment::COLLECTION_POST_FIELD;
+        }
+
         // 글도 임시 키도 없는 업로드(업로드 후 attachment_ids 로 잇는 흐름)는 서버가 키를 만든다 —
         // 비워 두면 임시 경로가 `{slug}/temp//파일` 이 되어 저장소 경로 가드가 거부한다
         if (! $postId && ! $tempKey) {
@@ -139,7 +148,9 @@ class AttachmentService
         }
 
         // 개수 상한 최종 방어선 — 단일 업로드를 N 번 반복하는 경로도 여기서 막힌다
-        $this->assertAttachmentCountWithin($slug, $postId, 1, $tempKey);
+        if ($fieldKey === null) {
+            $this->assertAttachmentCountWithin($slug, $postId, 1, $tempKey);
+        }
 
         // Before 훅
         HookManager::doAction('sirsoft-board.attachment.before_upload', $slug, $file, $postId);
@@ -214,6 +225,7 @@ class AttachmentService
             'mime_type' => $file->getMimeType(),
             'size' => $file->getSize(),
             'collection' => $collection,
+            'field_key' => $fieldKey,
             'order' => $maxOrder + 1,
             'meta' => ! empty($meta) ? $meta : null,
             'created_by' => Auth::id(),
@@ -382,6 +394,87 @@ class AttachmentService
         }
 
         return $linkedCount;
+    }
+
+    /**
+     * 이 요청이 글에 이을 수 있는 글 추가 항목의 임시 파일을 반환합니다 (일반 임시 첨부와 같은 소유 기준).
+     *
+     * @param  string  $slug  게시판 슬러그
+     * @param  string|null  $tempKey  임시 업로드 키
+     * @param  string  $fieldKey  항목 키
+     * @return Collection<int, Attachment> 임시 첨부 목록
+     */
+    public function ownedPostFieldTemps(string $slug, ?string $tempKey, string $fieldKey): Collection
+    {
+        return $tempKey === null || $tempKey === ''
+            ? new Collection
+            : $this->ownedTempAttachments($this->repository->getPostFieldTemps($slug, $tempKey, $fieldKey));
+    }
+
+    /**
+     * 글 추가 항목의 임시 파일을 글에 잇고 최종 경로로 옮깁니다.
+     *
+     * 글 저장 트랜잭션 안에서 부른다. 파일은 복사해 두고 커밋된 뒤 원본을 지우므로 저장이 되돌려지면 함께 되돌아간다.
+     *
+     * @param  Board  $board  게시판
+     * @param  int  $postId  글 ID
+     * @param  string  $tempKey  임시 업로드 키
+     * @param  string  $fieldKey  항목 키
+     * @return int 이은 파일 수
+     */
+    public function linkPostFieldTemps(Board $board, int $postId, string $tempKey, string $fieldKey): int
+    {
+        $temps = $this->ownedPostFieldTemps($board->slug, $tempKey, $fieldKey);
+        if ($temps->isEmpty()) {
+            return 0;
+        }
+
+        $order = (int) $this->repository->getPostFieldFiles([$postId], [$fieldKey])->max('order');
+        $linked = 0;
+
+        foreach ($temps as $attachment) {
+            // audit:allow datetime-display-user-timezone reason: 저장 경로(디렉터리 날짜) — 기계값
+            $newPath = "{$board->slug}/".date('Y/m/d')."/{$attachment->stored_filename}";
+            if (! StorageTransaction::move($this->storageForRow($attachment->disk), 'attachments', $attachment->path, $newPath)) {
+                Log::error('글 추가 항목의 임시 파일을 읽지 못해 연결을 건너뜁니다 — 행을 그대로 둡니다', [
+                    'board_slug' => $board->slug,
+                    'attachment_id' => $attachment->id,
+                    'field_key' => $fieldKey,
+                ]);
+
+                continue;
+            }
+
+            $attachment->update([
+                'board_id' => $board->id,
+                'post_id' => $postId,
+                'temp_key' => null,
+                'guest_owner_hash' => null,
+                'path' => $newPath,
+                'order' => ++$order,
+            ]);
+            $linked++;
+            HookManager::doAction('sirsoft-board.attachment.after_link', $attachment);
+        }
+
+        return $linked;
+    }
+
+    /**
+     * 글 추가 항목 하나의 파일을 기록째 파기합니다 (항목을 지웠을 때).
+     *
+     * @param  int  $boardId  게시판 ID
+     * @param  string  $fieldKey  항목 키
+     * @return int 지운 파일 수
+     */
+    public function purgePostFieldFiles(int $boardId, string $fieldKey): int
+    {
+        $deleted = 0;
+        $this->repository->chunkFieldFiles($boardId, $fieldKey, function ($files) use (&$deleted) {
+            $deleted += $this->purgeCollection($files, false, '글 추가 항목 삭제')['deleted'];
+        });
+
+        return $deleted;
     }
 
     /**
@@ -1208,6 +1301,15 @@ class AttachmentService
         }
 
         $post = $this->gatePost($slug, $attachment);
+
+        // 글 읽기 범위 — 다운로드 라우트는 글 읽기와 다운로드 권한을 함께 요구한다(1.3.3, 결함 ②). 읽기 범위가 본인 글만·
+        // 소유역할이면 열 수 없는 글의 첨부는 해시를 알아도 받지 못한다(상세 조회와 같은 범위 판정)
+        if ($context !== 'admin' && $post !== null) {
+            $board = $post->board ?? $this->boardRepository->findBySlug($slug);
+            if ($board !== null && ! BoardReadGate::canOpen($board, $post)) {
+                throw new AccessDeniedHttpException(__('auth.scope_denied'));
+            }
+        }
 
         // 삭제된 게시글의 첨부파일은 관리 권한자만 접근
         $this->assertDeletedPostAttachmentAccess($slug, $post);

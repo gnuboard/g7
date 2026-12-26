@@ -5,6 +5,7 @@ namespace Plugins\Sirsoft\PayNhnkcp\Tests\Unit\Listeners;
 use Modules\Sirsoft\Ecommerce\Database\Factories\ClaimPaymentFactory;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimPaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Listeners\ClaimPaymentRefundListener;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
 use Plugins\Sirsoft\PayNhnkcp\Tests\PluginTestCase;
@@ -175,5 +176,28 @@ class ClaimPaymentRefundListenerTest extends PluginTestCase
 
         $this->assertFalse($result['success']);
         $this->assertSame('PG_API_ERROR', $result['error_code']);
+    }
+
+    /**
+     * KCP 결과를 알 수 없는 취소(시간 초과·응답 대조 불일치)는 결과 불명 코드로 알린다 — 이커머스가 결제 건에 표식을 남기고
+     * 처리를 고르기 전까지 다시 부르지 않는다(B2-2). 사유는 운영자가 구분할 수 있게 원문 그대로다.
+     *
+     * @return void 반환값 없음
+     *
+     * @scenario case=result_unknown
+     *
+     * @effects kcp_claim_refund_result_unknown_is_reported
+     */
+    public function test_unknown_kcp_result_is_reported_as_pg_result_unknown(): void
+    {
+        $mock = $this->createMock(NhnKcpApiService::class);
+        $mock->method('cancelPayment')->willThrowException(new KcpResultUnknownException('KCP 취소 결과를 알 수 없습니다'));
+        $this->app->instance(NhnKcpApiService::class, $mock);
+
+        $result = app(ClaimPaymentRefundListener::class)->processRefund($this->defaultFilterValue(), $this->makePaidPayment(), 3000.0, null, 'g7-claimpay-9-0-300000');
+
+        $this->assertFalse($result['success']);
+        $this->assertSame('PG_RESULT_UNKNOWN', $result['error_code']);
+        $this->assertSame('KCP 취소 결과를 알 수 없습니다', $result['error_message']);
     }
 }

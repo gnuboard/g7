@@ -297,6 +297,11 @@ trait BuildsManualPaidOrders
             'total_order_coupon_discount_amount' => $result->summary->orderCouponDiscount,
             'total_coupon_discount_amount' => $result->summary->productCouponDiscount + $result->summary->orderCouponDiscount,
             'total_vat_amount' => (float) ($result->summary->vatAmount ?? 0),
+            // 계산 판 — 실주문 생성(OrderProcessingService)처럼 이 주문을 계산한 판을 남긴다. 빠지면 v2 로 과세한
+            // 주문(적립금·주문쿠폰 몫을 뺀 과세표준)을 재계산이 v1 로 읽어 재활성·부분취소 뒤 과세 칸이 어긋난다.
+            'order_meta' => array_merge((array) ($order->order_meta ?? []), [
+                'calculation_version' => (int) ($result->metadata['calculation_version'] ?? 2),
+            ]),
         ])->save();
 
         return $order->fresh(['options', 'payment', 'shippings']);

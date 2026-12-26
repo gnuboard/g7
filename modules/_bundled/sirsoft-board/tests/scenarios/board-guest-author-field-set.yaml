@@ -19,8 +19,24 @@ axes:
     - module_defaults          # 「게시판 기본 설정」의 비회원 항목 기본값과 새 게시판 물려받기
     - custom_field_rows        # 운영자 항목 행의 ID 와 is_custom
     - admin_detail_values      # 관리자 글 상세의 비회원 항목 값과 권한
+    - guest_post_update        # 비회원이 자기 글을 고칠 때의 작성자 항목
+    - guest_post_update_by_others # 회원·관리자는 비회원 작성자 항목을 고칠 수 없음
+    - guest_comment_update     # 비회원이 자기 댓글을 고칠 때의 작성자 항목
+    - purge_keeps_post_fields  # 값 파기가 글 추가 항목을 건드리지 않음
 
 effects:
+  - guest_edit_form_carries_values_after_verification
+  - unverified_form_hides_guest_values
+  - guest_update_changes_value
+  - guest_update_without_bundle_keeps_value
+  - guest_update_rechecks_required
+  - member_cannot_change_guest_values
+  - manager_input_is_ignored
+  - manager_form_hides_guest_values
+  - comment_verify_returns_guest_values
+  - guest_comment_update_changes_value
+  - guest_comment_update_validates_format
+  - anonymize_removes_guest_values_only
   - guest_author_set_registered
   - guest_email_field_declared_disabled
   - fixed_fields_outside_engine

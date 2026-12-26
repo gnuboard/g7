@@ -14,6 +14,7 @@ use App\Repositories\Concerns\ResolvesSortSpec;
 use App\Repositories\Concerns\SortsByRelatedColumn;
 use App\Support\Query\PaginationLimits;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -25,21 +26,17 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentMethodEnum;
 use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\RefundStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\ReturnStatusEnum;
-use Modules\Sirsoft\Ecommerce\Enums\ShippingStatusEnum;
 use Modules\Sirsoft\Ecommerce\Enums\TaxInvoiceStatusEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderAddress;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
-use Modules\Sirsoft\Ecommerce\Models\OrderCancelOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderExchange;
-use Modules\Sirsoft\Ecommerce\Models\OrderExchangeOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
-use Modules\Sirsoft\Ecommerce\Models\OrderRefundOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderReturn;
-use Modules\Sirsoft\Ecommerce\Models\OrderReturnOption;
 use Modules\Sirsoft\Ecommerce\Models\OrderShipping;
 use Modules\Sirsoft\Ecommerce\Models\OrderTaxInvoice;
+use Modules\Sirsoft\Ecommerce\Repositories\Concerns\BuildsOptionStatusSyncColumns;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Support\PaymentMethodFilterClause;
 
@@ -58,6 +55,7 @@ class OrderRepository implements OrderRepositoryInterface
      */
     private const STATISTICS_CACHE_TAG = 'ecommerce.orders';
 
+    use BuildsOptionStatusSyncColumns;
     use FiltersByDateRange;
     use PaginatesWithDeferredJoin;
     use ResolvesSortSpec;
@@ -80,6 +78,7 @@ class OrderRepository implements OrderRepositoryInterface
         'order_status',
         'order_device',
         'is_first_order',
+        'user_grade_snapshot',
         'currency',
         'currency_snapshot',
         'total_amount',
@@ -89,8 +88,14 @@ class OrderRepository implements OrderRepositoryInterface
         'total_refunded_amount',
         'total_points_used_amount',
         'total_earned_points_amount',
+        // 목록 「할인」 열 — 판매가 할인 + 쿠폰 할인(상품·주문 쿠폰 + 배송비 쿠폰) + 등급 배송비 할인
+        'total_sale_discount_amount',
+        'total_coupon_discount_amount',
+        'shipping_discount_amount',
+        'total_grade_shipping_discount_amount',
         'mc_total_amount',
         'mc_total_shipping_amount',
+        'desired_delivery_date',
         'ordered_at',
         'created_at',
         'updated_at',
@@ -374,66 +379,10 @@ class OrderRepository implements OrderRepositoryInterface
 
     /**
      * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — OrderService::bulkUpdate()(송장 값이 있으면 order.before/after_bulk_shipping_update 발행)를 쓴다. 1.5.0 에서 제거
-     */
-    public function bulkUpdateShipping(array $ids, ?int $courierId, ?string $trackingNumber): int
-    {
-        $updatedCount = 0;
-
-        DB::transaction(function () use ($ids, $courierId, $trackingNumber, &$updatedCount) {
-            $orders = $this->model->with(['shippings', 'options'])->whereIn('id', $ids)->get();
-
-            foreach ($orders as $order) {
-                $updateData = [];
-
-                if ($courierId !== null) {
-                    $updateData['carrier_id'] = $courierId;
-                }
-                if ($trackingNumber !== null) {
-                    $updateData['tracking_number'] = $trackingNumber;
-                    $updateData['shipping_status'] = ShippingStatusEnum::SHIPPED->value;
-                    $updateData['shipped_at'] = now();
-                }
-
-                if (empty($updateData)) {
-                    continue;
-                }
-
-                if ($order->shippings->isNotEmpty()) {
-                    // 기존 shipping 레코드 업데이트
-                    foreach ($order->shippings as $shipping) {
-                        $shipping->update($updateData);
-                    }
-                } else {
-                    // shipping 레코드 미존재 시 옵션별로 생성
-                    foreach ($order->options as $option) {
-                        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-                        OrderShipping::create(array_merge([
-                            'order_id' => $order->id,
-                            'order_option_id' => $option->id,
-                            'shipping_status' => ShippingStatusEnum::PENDING->value,
-                            'shipping_type' => 'parcel',
-                        ], $updateData));
-                    }
-                }
-
-                $updatedCount++;
-            }
-        });
-
-        return $updatedCount;
-    }
-
-    /**
-     * {@inheritDoc}
      */
     public function bulkUpdateOptionStatus(array $ids, string $status): int
     {
-        return $this->optionStatusSyncQuery($ids)->update([
-            'option_status' => $status,
-            'updated_at' => now(),
-        ]);
+        return $this->optionStatusSyncQuery($ids)->update($this->optionStatusSyncData($status));
     }
 
     /**
@@ -475,35 +424,6 @@ class OrderRepository implements OrderRepositoryInterface
     {
         return OrderOption::whereIn('order_id', $ids)
             ->whereNotIn('option_status', OrderStatusEnum::syncExcludedValues());
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * @deprecated 1.4.2 — 각 상품 행 저장소의 deleteByClaimsOfOrder() 를 쓴다. 1.5.0 에서 제거
-     */
-    public function deleteClaimItemRows(int $orderId): int
-    {
-        $deleted = 0;
-
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderExchangeOption::query()
-            ->whereIn('order_exchange_id', OrderExchange::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderReturnOption::query()
-            ->whereIn('order_return_id', OrderReturn::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderCancelOption::query()
-            ->whereIn('order_cancel_id', OrderCancel::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-        // audit:allow repository-foreign-model-write reason: 1.4.2 deprecated 호환 경로(외부 확장용) — 1.5.0 제거, 번들 코드는 전용 저장소를 쓴다
-        $deleted += OrderRefundOption::query()
-            ->whereIn('order_refund_id', OrderRefund::query()->where('order_id', $orderId)->select('id'))
-            ->delete();
-
-        return $deleted;
     }
 
     /**
@@ -1193,6 +1113,17 @@ class OrderRepository implements OrderRepositoryInterface
                 : [$filters['order_device']];
             $query->whereIn('order_device', $devices);
         }
+
+        // 주문 당시 등급 — 0 은 등급 없이 한 주문
+        if (! empty($filters['user_grade_ids']) && is_array($filters['user_grade_ids'])) {
+            $gradeIds = array_map('intval', $filters['user_grade_ids']);
+            $query->where(function ($q) use ($gradeIds) {
+                $q->whereIn('user_grade_id', $gradeIds);
+                if (in_array(0, $gradeIds, true)) {
+                    $q->orWhereNull('user_grade_id');
+                }
+            });
+        }
     }
 
     /**
@@ -1509,5 +1440,40 @@ class OrderRepository implements OrderRepositoryInterface
     public function anonymizeTaxInvoicesByOrderId(int $orderId, array $values): int
     {
         return OrderTaxInvoice::query()->where('order_id', $orderId)->toBase()->update($values);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function chunkForCouponAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void
+    {
+        Order::query()
+            ->select(['id', 'order_number', 'order_status', 'promotions_applied_snapshot'])
+            ->whereNotNull('promotions_applied_snapshot')
+            ->when($from !== null, fn ($query) => $query->where('ordered_at', '>=', $from))
+            ->when($to !== null, fn ($query) => $query->where('ordered_at', '<=', $to))
+            ->with([
+                'options:id,order_id,product_id,product_option_id',
+                'options.product' => fn ($query) => $query->withTrashed()->select('id'),
+                'options.product.categories',
+            ])
+            ->chunkById($size, function (Collection $orders) use ($callback): void {
+                $callback($orders);
+            });
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function chunkForAmountAudit(?CarbonInterface $from, ?CarbonInterface $to, int $size, callable $callback): void
+    {
+        Order::query()
+            ->select(['id', 'order_number', 'order_status', 'promotions_applied_snapshot'])
+            ->when($from !== null, fn ($query) => $query->where('ordered_at', '>=', $from))
+            ->when($to !== null, fn ($query) => $query->where('ordered_at', '<=', $to))
+            ->with(['options', 'refunds.refundOptions', 'exchanges.exchangeOptions'])
+            ->chunkById($size, function (Collection $orders) use ($callback): void {
+                $callback($orders);
+            });
     }
 }

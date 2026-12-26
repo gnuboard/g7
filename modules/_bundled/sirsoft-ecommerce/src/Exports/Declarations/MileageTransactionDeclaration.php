@@ -52,6 +52,8 @@ final class MileageTransactionDeclaration implements ModelDeclaration
             'order_option_id' => ExportExclusion::FOREIGN_KEY,
             'order_cancel_id' => ExportExclusion::FOREIGN_KEY,
             'claim_payment_id' => ExportExclusion::FOREIGN_KEY,
+            'personal_payment_id' => ExportExclusion::FOREIGN_KEY,
+            'personal_payment_refund_id' => ExportExclusion::FOREIGN_KEY,
             'order_refund_id' => ExportExclusion::FOREIGN_KEY,
             'source_transaction_id' => ExportExclusion::FOREIGN_KEY,
             'granted_by' => ExportExclusion::FOREIGN_KEY,

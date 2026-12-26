@@ -136,4 +136,88 @@ class ExpressionEvaluatorTranslationParamTest extends TestCase
             $this->assertStringNotContainsString('{{', $this->evaluator->evaluate($expression, ['item' => []]), $expression);
         }
     }
+
+    /**
+     * 데이터에서 온 번역 인자 식은 계산하지 않고 글자 그대로 둡니다 — 브라우저와 같은 입력표.
+     *
+     * @scenario entry_point=evaluate, expression_form=data_expression
+     *
+     * @effects seo_data_param_expression_kept_literal
+     *
+     * @return void 없음
+     */
+    public function test_expression_from_data_is_not_evaluated(): void
+    {
+        $typed = '$t:common.select_item|name={{secret}}';
+        $context = ['secret' => '비밀', 'user' => ['name' => $typed], 'list' => [['label' => $typed]]];
+
+        $this->assertSame('{{secret}} 선택', $this->evaluator->evaluate('{{user.name}}', $context));
+        $this->assertSame('회원 {{secret}} 선택', $this->evaluator->evaluate('회원 {{user.name}}', $context));
+        $this->assertSame('{{secret}} 선택', $this->evaluator->evaluate("{{user.name || '-'}}", $context));
+        $this->assertSame('{{secret}} 선택', $this->evaluator->evaluateRaw("{{user.name || '-'}}", $context));
+        $this->assertSame('{{secret}} 선택', $this->evaluator->resolveTranslationsDeep($typed, $context));
+        $this->assertSame([['label' => '{{secret}} 선택']], $this->evaluator->resolveTranslationsDeep($context['list'], $context));
+    }
+
+    /**
+     * `raw:` 를 붙인 자리는 번역 키 모양의 값도 글자 그대로입니다. 폴백 문구는 `$t()` 로 번역됩니다.
+     *
+     * @scenario entry_point=evaluate, expression_form=raw_binding
+     *
+     * @effects seo_raw_binding_kept_verbatim
+     *
+     * @return void 없음
+     */
+    public function test_raw_binding_keeps_typed_text_and_function_fallback(): void
+    {
+        $typed = '$t:common.select_item|name={{secret}}';
+
+        $this->assertSame($typed, $this->evaluator->evaluate('{{raw:user.name}}', ['user' => ['name' => $typed], 'secret' => '비밀']));
+        $this->assertSame($typed, $this->evaluator->evaluate("{{raw:user.name ?? \$t('mypage.none')}}", ['user' => ['name' => $typed]]));
+        $this->evaluator->setTranslations(['mypage' => ['none' => '이름 없음']]);
+        $this->assertSame('이름 없음', $this->evaluator->evaluate("{{raw:user.name ?? \$t('mypage.none')}}", ['user' => ['name' => null]]));
+    }
+
+    /**
+     * 한 글자에 `raw:` 값과 번역 문구가 섞이면 값은 글자 그대로, 바깥 문구는 번역합니다 (브라우저와 같음).
+     *
+     * 종전에는 `raw:` 가 하나라도 있으면 전체를 번역하지 않아, 봇 화면의 회원 글 목록 제목에 번역 키가 그대로 나갔다.
+     *
+     * @scenario entry_point=evaluate, expression_form=raw_binding
+     *
+     * @effects seo_raw_binding_kept_verbatim
+     *
+     * @return void 없음
+     */
+    public function test_raw_binding_mixed_with_text_translates_only_the_outside(): void
+    {
+        $typed = '$t:common.select_item|name={{secret}}';
+        $this->evaluator->setTranslations(['common' => ['select_item' => '{name} 선택'], 'user' => ['posts_suffix' => '님의 글']]);
+        $context = ['name' => '홍길동', 'typed' => $typed, 'label' => '$t:user.posts_suffix', 'secret' => '비밀', 'none' => ''];
+
+        $this->assertSame('홍길동님의 글', $this->evaluator->evaluate('{{raw:name}}$t:user.posts_suffix', $context));
+        $this->assertSame($typed.' 님의 글', $this->evaluator->evaluate('{{raw:typed}} $t:user.posts_suffix', $context));
+        $this->assertSame('('.$typed.')', $this->evaluator->evaluate('({{raw:typed}})', $context));
+        $this->assertSame('님의 글'.$typed, $this->evaluator->evaluate('{{label}}{{raw:typed}}', $context));
+        $this->assertSame('님의 글', $this->evaluator->evaluate('{{raw:none}}$t:user.posts_suffix', $context));
+        $this->assertSame('홍길동님의 글', $this->evaluator->evaluateRaw('{{raw:name}}$t:user.posts_suffix', $context));
+    }
+
+    /**
+     * 레이아웃·설정 원문에 적힌 식은 종전처럼 계산합니다.
+     *
+     * @scenario entry_point=resolve_translations_deep, expression_form=layout_expression
+     *
+     * @effects seo_layout_param_expression_evaluated
+     *
+     * @return void 없음
+     */
+    public function test_expression_written_in_source_is_evaluated(): void
+    {
+        $context = ['user' => ['name' => '홍길동'], 'ok' => true];
+        $pattern = ['content' => '$t:common.select_item|name={{user.name}}'];
+
+        $this->assertSame(['content' => '홍길동 선택'], $this->evaluator->resolveTranslationsDeep($pattern, $context, false, $pattern));
+        $this->assertSame('홍길동 선택', $this->evaluator->evaluate('{{ok ? `$t:common.select_item|name={{user.name}}` : ``}}', $context));
+    }
 }

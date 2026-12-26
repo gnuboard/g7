@@ -238,7 +238,7 @@ return [
     |
     */
 
-    'version' => env('APP_VERSION', '7.2.2'),
+    'version' => env('APP_VERSION', '7.2.3'),
 
     /*
     |--------------------------------------------------------------------------
@@ -291,6 +291,13 @@ return [
         'github_url' => env('G7_UPDATE_GITHUB_URL', 'https://github.com/gnuboard/g7'),
         'github_token' => env('G7_UPDATE_GITHUB_TOKEN', ''),
         'pending_path' => env('G7_UPDATE_PENDING_PATH') ?: storage_path('app/core_pending'),
+        // 패키지 서명 확인 방식 — auto(기본: sodium 확장 → 순수 PHP sodium_compat → 불가 순) | native | compat | none.
+        // none 은 확인을 끈다(검증 불가 → 미서명 정책). 웹 서버를 다시 띄우지 않고 config:clear 만으로 바뀐다.
+        // 서명 생성(extension:keygen·extension:sign)은 이 값과 무관하게 sodium 확장이 있어야 한다.
+        'signature_backend' => env('G7_SIGNATURE_BACKEND', 'auto'),
+        // 계정 용량 한도(MB, 선택) — 공유호스팅처럼 디스크 여유가 아니라 계정 한도가 막는 서버용.
+        // 값이 있으면 「한도 − 사이트 사용량」을 여유 공간으로 보고 업데이트·설치 전 공간 검사에 쓴다.
+        'disk_budget_mb' => env('G7_UPDATE_DISK_BUDGET'),
         // 확장(모듈·플러그인·템플릿) 웹 업데이트의 수동 ZIP 대기 폴더 — 운영자가 FTP 로 올린 ZIP 을 이름으로만 고른다(임의 경로 금지).
         'extension_pending_path' => env('G7_EXTENSION_UPDATE_PENDING_PATH') ?: storage_path('app/extension_pending'),
         // build/ext: 부트스트랩 리소스 정적 게시본(공개 #122) — 각 서버가 재생성하는 로컬 파생물이라

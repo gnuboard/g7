@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\Helpers\FilePermissionHelper;
 use App\Services\ExtensionStaticCacheService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -157,7 +158,7 @@ class StatusExtensionStaticCacheCommand extends Command
      */
     public static function publishCommandHint(): string
     {
-        $command = 'php artisan ext-static:publish';
+        $command = PhpBinaryResolver::artisanCommand('ext-static:publish');
         $account = FilePermissionHelper::describeWebServerAccount();
 
         return match ($account['mode']) {

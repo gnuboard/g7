@@ -29,7 +29,8 @@ final class EnvPriority
     /**
      * settings 저장소 키 ↔ env 변수 ↔ config 키 매핑 (단일 SSoT).
      *
-     * 소비자 3곳: ① Provider 주입 스킵 ② 설정 API `_meta.env_locked` + 표시값 ③ 계약 테스트.
+     * 소비자: ① Provider 주입 스킵 ② 설정 API `_meta.env_locked` + 표시값 ③ 계약 테스트
+     * ④ 런타임 판정 오버레이(`overlayEffective()` — 알림 채널 준비 상태·테스트 메일·플러그인 드라이버 사용 판정·디버그 스크립트 유지).
      *
      * 각 항목의 형태:
      * - `env`: 그 설정을 결정하는 env 변수 목록. **하나라도** 명시되면 잠긴다(any-of) —
@@ -318,6 +319,37 @@ final class EnvPriority
     public static function rejectLockedForSave(string $category, array $input): array
     {
         return self::filterLocked($category, $input);
+    }
+
+    /**
+     * 카테고리 설정 배열의 잠긴 키를 유효값(런타임 config 값)으로 바꿉니다 — 런타임 판정용.
+     *
+     * 저장 JSON 을 직접 읽어 발송 가부·사용 여부를 판정하는 곳은 `.env` 로 소유권이 넘어간 키의
+     * 사문화된 저장값을 보면 안 됩니다(예: 메일러가 `.env` 로 `log` 인데 저장값 `smtp`·빈 호스트로
+     * 메일 채널을 「준비 안 됨」 판정). 이 메서드가 그 오버레이의 단일 경로입니다.
+     *
+     * 화면 표시용이 아니므로 민감 키도 값을 싣습니다 — 응답·화면에 내보내는 호출자는 `isSensitive()` 로 걸러야 합니다.
+     * 저장 배열에 없던 잠긴 키도 채웁니다. 스위치가 꺼져 있으면 입력을 그대로 반환합니다 (현행 동작 보존).
+     *
+     * @param  string  $category  settings 카테고리명 (예: `mail`)
+     * @param  array<string, mixed>  $settings  카테고리 설정 배열 (저장값)
+     * @return array<string, mixed> 잠긴 키가 유효값으로 바뀐 배열
+     */
+    public static function overlayEffective(string $category, array $settings): array
+    {
+        if (! self::enabled()) {
+            return $settings;
+        }
+
+        $prefix = $category.'.';
+
+        foreach (array_keys(self::lockedKeys()) as $storageKey) {
+            if (str_starts_with($storageKey, $prefix)) {
+                $settings[substr($storageKey, strlen($prefix))] = self::effectiveValue($storageKey);
+            }
+        }
+
+        return $settings;
     }
 
     /**

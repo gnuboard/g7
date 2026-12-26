@@ -596,6 +596,29 @@ class BoardNewListTest extends ModuleTestCase
     }
 
     /**
+     * 작성자 이름이 저장되지 않은 글도 글 목록과 같은 값(null)을 줍니다.
+     *
+     * 이 목록만 빈 문자열로 바꿔 주면 화면의 「알 수 없음」 대체 문구가 걸리지 않아 작성자 칸이 빈다.
+     *
+     * @effects board_new_list_author_matches_post_list
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function nameless_guest_author_matches_the_board_post_list(): void
+    {
+        $board = $this->makeBoard('bn-noname-', ['guest']);
+        $this->makePost($board, '이름 없는 글', ['user_id' => null, 'author_name' => null]);
+
+        $rowName = $this->getJson(self::ENDPOINT."?board={$board->slug}")->assertOk()->json('data.data.0.author');
+        $postName = $this->getJson("/api/modules/sirsoft-board/boards/{$board->slug}/posts")->assertOk()->json('data.data.0.author');
+
+        $this->assertTrue($rowName['is_guest']);
+        $this->assertNull($postName['name']);
+        $this->assertNull($rowName['name']);
+    }
+
+    /**
      * 작성자 블록이 글 목록과 같은 키를 싣고 이름도 같은 값입니다.
      *
      * 이 목록은 여러 게시판을 가로지른다. 작성자 이름을 회원 관계에서 바로 읽으면 게시판이

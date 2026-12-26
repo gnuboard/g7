@@ -187,6 +187,8 @@ describe('클레임 목록 셸 — 본체 배선 (S8b)', () => {
     expect(content.map((n) => n.id ?? n.partial)).toEqual([
       'page_header',
       'mobile_top_actions',
+      // 신청자 메뉴로 회원 한 사람만 볼 때 뜨는 안내(그 밖에는 그려지지 않는다)
+      'member_filter_banner',
       'claim_type_subtabs',
       'partials/admin_ecommerce_claim_list/_partial_filter_section.json',
       'claim_data_table_section',
@@ -651,6 +653,23 @@ describe('완료 처리 모달 — 세 진입점 공용 (D26)', () => {
       'summary_shipping_amount',
       'summary_shipping',
     ]);
+  });
+
+  /**
+   * 건너뛴 건의 안내는 서버가 준 사유를 그대로 보인다 — 예전 문구 「N건은 조회되지 않아」는 미수납으로 건너뛴 신청서까지
+   * 「찾지 못함」으로 읽게 해 운영자가 무엇이 막혔는지 몰랐다.
+   * @scenario claim_type=exchange, completion_choice=not_applicable
+   * @effects completion_preview_skipped_notice_shows_server_reasons
+   */
+  it('건너뛴 건 안내가 서버 사유(skipped[].message)를 싣고 「조회되지 않아」로 뭉뚱그리지 않는다', () => {
+    const note = byId(completeModal, 'cc_008_skipped_notice');
+    const text = String(note.text ?? '');
+    expect(text).toContain('skipped_notice|');
+    expect(text).toContain('reasons=');
+    expect(text).toContain('.message');
+    const ko = String(JSON.parse(fs.readFileSync(path.join(MODULE_ROOT, 'resources/lang/partial/ko/admin/claim.json'), 'utf8')).complete.skipped_notice);
+    expect(ko).not.toContain('조회되지 않아');
+    expect(ko).toContain('{{reasons}}');
   });
 
   /**

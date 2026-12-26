@@ -55,7 +55,9 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingCarrierRepositoryIn
  * 옮겨 갔을 수 있다 — 접수 줄에 「완료」가 찍히고(자동 전이), 분할 전 수량은 잔여 행이 또
  * 갈린 뒤의 값이 된다. 그래서 **모델에서 값을 읽는** 구독(접수 · 상품 단위 전이 · 추가결제
  * 수납/환급)만 `'sync' => true` 로 두어 서비스가 훅을 쏜 그 자리(커밋 직후)에서 기록한다.
- * 인자로 받은 스칼라(`$previous`/`$target`, 금액 전/후)만 쓰는 구독은 큐 그대로다.
+ * 그 밖의 구독도 모두 동기다 — 클레임 상세 화면은 처리 직후 자기 활동 기록 표를 다시 부르는데,
+ * 큐로 돌면 응답 뒤에 줄이 쓰여 방금 한 일이 표에 없다(화면에 보이는 활동
+ * 기록 리스너는 동기). 기록 실패는 `logActivity()` 가 삼켜 본 처리를 깨뜨리지 않는다.
  *
  * ## 전/후는 `changes` 에도 싣는다
  *
@@ -106,7 +108,7 @@ class ClaimActivityLogListener implements HookListenerInterface
     /**
      * 구독할 훅과 메서드 매핑을 반환합니다.
      *
-     * 모델에서 값을 읽는 구독만 `'sync' => true` 다(클래스 docblock 「발행 시점에 남긴다」).
+     * 모든 구독이 `'sync' => true` 다(클래스 docblock 「발행 시점에 남긴다」 — 화면 기록 표 즉시 반영).
      *
      * @return array<string, array{method: string, priority: int, sync?: bool}> 훅 매핑
      */
@@ -122,10 +124,10 @@ class ClaimActivityLogListener implements HookListenerInterface
             'sirsoft-ecommerce.claim.cancel.requested' => ['method' => 'handleCancelRequested', 'priority' => 20, 'sync' => true],
 
             // ─── 상태 전이 (전 상태 전수) ───
-            'sirsoft-ecommerce.claim.exchange.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20],
-            'sirsoft-ecommerce.claim.refund.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20],
-            'sirsoft-ecommerce.claim.cancel.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20],
+            'sirsoft-ecommerce.claim.exchange.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.refund.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.cancel.status_changed' => ['method' => 'handleStatusChanged', 'priority' => 20, 'sync' => true],
 
             // ─── 상품 단위 전이 (D25 — 헤더가 따라 움직이지 않는 조합이 있다) ───
             'sirsoft-ecommerce.claim.exchange.option_status_changed' => ['method' => 'handleOptionStatusChanged', 'priority' => 20, 'sync' => true],
@@ -137,38 +139,38 @@ class ClaimActivityLogListener implements HookListenerInterface
 
             // ─── 금액 수정 (AdminClaimService — D18) ───
             // ─── 상품 행 송장 · 운송장 단위 도착 · 진행 방식 (상품별 송장·선교환) ───
-            'sirsoft-ecommerce.claim.exchange.after_tracking_update' => ['method' => 'handleTrackingUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.after_tracking_update' => ['method' => 'handleTrackingUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.exchange.after_tracking_deliver' => ['method' => 'handleTrackingDelivered', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.after_tracking_deliver' => ['method' => 'handleTrackingDelivered', 'priority' => 20],
-            'sirsoft-ecommerce.claim.exchange.after_mode_change' => ['method' => 'handleExchangeModeChanged', 'priority' => 20],
+            'sirsoft-ecommerce.claim.exchange.after_tracking_update' => ['method' => 'handleTrackingUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.after_tracking_update' => ['method' => 'handleTrackingUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.exchange.after_tracking_deliver' => ['method' => 'handleTrackingDelivered', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.after_tracking_deliver' => ['method' => 'handleTrackingDelivered', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.exchange.after_mode_change' => ['method' => 'handleExchangeModeChanged', 'priority' => 20, 'sync' => true],
             // 뒤늦은 재고 복구 (S13)
-            'sirsoft-ecommerce.claim.exchange.after_stock_restore' => ['method' => 'handleStockRestored', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.after_stock_restore' => ['method' => 'handleStockRestored', 'priority' => 20],
+            'sirsoft-ecommerce.claim.exchange.after_stock_restore' => ['method' => 'handleStockRestored', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.after_stock_restore' => ['method' => 'handleStockRestored', 'priority' => 20, 'sync' => true],
 
-            'sirsoft-ecommerce.claim.exchange.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.refund.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20],
+            'sirsoft-ecommerce.claim.exchange.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.refund.amounts_updated' => ['method' => 'handleAmountsUpdated', 'priority' => 20, 'sync' => true],
 
             // ─── 신청 내용 수정 (D13 고객 수정 · S15 운영자 대리 수정) ───
             // 전/후는 훅 인자로 받으므로 큐 그대로다(모델의 "지금" 값을 읽지 않는다).
-            'sirsoft-ecommerce.claim.exchange.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.return.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20],
-            'sirsoft-ecommerce.claim.refund.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20],
+            'sirsoft-ecommerce.claim.exchange.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.return.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim.refund.request_updated' => ['method' => 'handleRequestUpdated', 'priority' => 20, 'sync' => true],
 
             // ─── 환불 실행 (OrderRefundRequestService) ───
-            'sirsoft-ecommerce.claim.refund.completed' => ['method' => 'handleRefundExecuted', 'priority' => 20],
+            'sirsoft-ecommerce.claim.refund.completed' => ['method' => 'handleRefundExecuted', 'priority' => 20, 'sync' => true],
 
             // ─── 클레임 추가결제 (ClaimPaymentService) ───
             'sirsoft-ecommerce.claim.exchange.payment_completed' => ['method' => 'handlePaymentCompleted', 'priority' => 20, 'sync' => true],
             'sirsoft-ecommerce.claim.return.payment_completed' => ['method' => 'handlePaymentCompleted', 'priority' => 20, 'sync' => true],
             'sirsoft-ecommerce.claim.exchange.payment_refunded' => ['method' => 'handlePaymentRefunded', 'priority' => 20, 'sync' => true],
             'sirsoft-ecommerce.claim.return.payment_refunded' => ['method' => 'handlePaymentRefunded', 'priority' => 20, 'sync' => true],
-            'sirsoft-ecommerce.claim.payment_cancelled' => ['method' => 'handlePaymentCancelled', 'priority' => 20],
+            'sirsoft-ecommerce.claim.payment_cancelled' => ['method' => 'handlePaymentCancelled', 'priority' => 20, 'sync' => true],
 
             // ─── 첨부 (ClaimAttachmentService) ───
-            'sirsoft-ecommerce.claim-image.after_upload' => ['method' => 'handleImageUploaded', 'priority' => 20],
-            'sirsoft-ecommerce.claim-image.after_delete' => ['method' => 'handleImageDeleted', 'priority' => 20],
+            'sirsoft-ecommerce.claim-image.after_upload' => ['method' => 'handleImageUploaded', 'priority' => 20, 'sync' => true],
+            'sirsoft-ecommerce.claim-image.after_delete' => ['method' => 'handleImageDeleted', 'priority' => 20, 'sync' => true],
         ];
     }
 

@@ -19,12 +19,12 @@
         </tag-input>
       </div>
       <div data-ref="bulk_roles_hint" data-if="{{!_global.userBulkRoleResult}}" class="flex gap-2 text-tertiary">
-        <icon name="info-circle" size="sm" class="mt-0.5 flex-shrink-0"/>
+        <icon name="info-circle" class="text-[10px] flex-shrink-0 mt-[3px]"/>
         <span>$t:admin.users.bulk_roles.hint</span>
       </div>
       <!-- 제거에만 생기는 건너뜀(역할이 하나도 남지 않게 되는 회원·마지막 관리자인 나)을 적용 전에 알린다 -->
       <div data-ref="bulk_roles_remove_hint" data-if="{{!_global.userBulkRoleResult && _global.userBulkRoleMode === 'remove'}}" class="flex gap-2 text-tertiary">
-        <icon name="info-circle" size="sm" class="mt-0.5 flex-shrink-0"/>
+        <icon name="info-circle" class="text-[10px] flex-shrink-0 mt-[3px]"/>
         <span>$t:admin.users.bulk_roles.remove_hint</span>
       </div>
       <div data-ref="bulk_roles_error" data-if="{{!!_global.userBulkRoleError}}" class="alert-danger text-sm">{{_global.userBulkRoleError}}</div>
@@ -33,8 +33,8 @@
         <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">$t:admin.users.bulk_roles.result_summary|updated={{_global.userBulkRoleResult?.updated_count ?? 0}}|skipped={{_global.userBulkRoleResult?.skipped_count ?? 0}}</p>
         <ul class="text-sm space-y-1">
           <li data-each="skip in {{(_global.userBulkRoleResult?.skipped ?? []).slice(0, 5)}}" class="flex justify-between gap-3 text-gray-600 dark:text-gray-400">
-            <span class="truncate">{{(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}</span>
-            <span class="flex-shrink-0">{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : $t:admin.users.bulk_roles.reason_last_admin))}}</span>
+            <span class="truncate">{{raw:(users?.data?.data ?? []).find(u => u.uuid === skip.uuid)?.name ?? skip.uuid}}</span>
+            <span class="flex-shrink-0">{{skip.reason === 'grade' ? $t:admin.users.bulk_roles.reason_grade : (skip.reason === 'scope' ? $t:admin.users.bulk_roles.reason_scope : (skip.reason === 'last_role' ? $t:admin.users.bulk_roles.reason_last_role : (skip.reason === 'self_admin' ? $t:admin.users.bulk_roles.reason_self_admin : $t:admin.users.bulk_roles.reason_last_admin)))}}</span>
           </li>
         </ul>
         <!-- 이미 원하는 상태라 바뀌지 않은 회원 — 변경도 제외도 아니므로 따로 센다 -->
@@ -42,7 +42,7 @@
           <p class="text-sm text-gray-700 dark:text-gray-300 mb-2">$t:admin.users.bulk_roles.result_unchanged|unchanged={{_global.userBulkRoleResult?.unchanged_count ?? 0}}</p>
           <ul class="text-sm space-y-1">
             <li data-each="same in {{(_global.userBulkRoleResult?.unchanged ?? []).slice(0, 5)}}" class="flex justify-between gap-3 text-gray-600 dark:text-gray-400">
-              <span class="truncate">{{(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}</span>
+              <span class="truncate">{{raw:(users?.data?.data ?? []).find(u => u.uuid === same.uuid)?.name ?? same.uuid}}</span>
               <span class="flex-shrink-0">{{same.reason === 'not_assigned' ? $t:admin.users.bulk_roles.reason_not_assigned : $t:admin.users.bulk_roles.reason_already_assigned}}</span>
             </li>
           </ul>

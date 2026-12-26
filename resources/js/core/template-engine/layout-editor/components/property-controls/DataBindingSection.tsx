@@ -29,6 +29,7 @@ import {
   type BindingCandidate,
   buildBindingExpression,
   filterCandidatesByShape,
+  keepRawBinding,
   parseBindingExpression,
   searchCandidates,
 } from '../../spec/bindingCandidates';
@@ -128,7 +129,7 @@ function DataPropRow({
   const select = (c: BindingCandidate): void => {
     // 후보의 단순 expression 이 아니라, shape 에 맞는 G7 표준 안전 형태로 기입한다
     // (`?.` 체이닝 + 폴백 — 데이터 미도착 시 런타임 에러 방지).
-    patch(buildBindingExpression(c.sourceId, c.path, spec.shape));
+    patch(keepRawBinding(current, buildBindingExpression(c.sourceId, c.path, spec.shape)));
     setOpen(false);
     setKeyword('');
   };

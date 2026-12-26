@@ -16,7 +16,7 @@
       <div data-ref="field_meta_title">
         <div>
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.meta_title</label>
-          <input data-ref="meta_title_synced" aria-label="$t:sirsoft-ecommerce.admin.product.fields.meta_title" data-if="{{_local.form.seo_sync_title}}" value="{{$localized(_local.form.name) || ''}}" :disabled="true" :maxLength="70" class="ecommerce:rounded-md"/>
+          <input data-ref="meta_title_synced" aria-label="$t:sirsoft-ecommerce.admin.product.fields.meta_title" data-if="{{_local.form.seo_sync_title}}" value="{{raw:$localized(_local.form.name) || ''}}" :disabled="true" :maxLength="70" class="ecommerce:rounded-md"/>
           <multilingual-input data-type="composite" data-ref="meta_title_custom" ariaLabel="$t:sirsoft-ecommerce.admin.product.fields.meta_title" data-if="{{!_local.form.seo_sync_title}}" name="meta_title" layout="tabs" inputType="text" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.meta_title" :maxLength="70" error="{{_local.errors?.meta_title?.[0] ?? _local.errors?.['meta_title.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
           <span data-if="{{_local.errors?.meta_title}}" class="ecommerce-form-error-xs">{{_local.errors?.meta_title?.[0]}}</span>
           <div class="ecommerce-flex-between ecommerce:text-xs">
@@ -40,7 +40,7 @@
       <div data-ref="field_meta_description">
         <div>
           <label class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.product.fields.meta_description</label>
-          <textarea data-ref="meta_desc_synced" aria-label="$t:sirsoft-ecommerce.admin.product.fields.meta_description" data-if="{{_local.form.seo_sync_description}}" value="{{($localized(_local.form.description) || '').substring(0, 160)}}" :disabled="true" :rows="3" :maxLength="160" class="ecommerce:w-full ecommerce:rounded-md ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-3"/>
+          <textarea data-ref="meta_desc_synced" aria-label="$t:sirsoft-ecommerce.admin.product.fields.meta_description" data-if="{{_local.form.seo_sync_description}}" value="{{raw:($localized(_local.form.description) || '').substring(0, 160)}}" :disabled="true" :rows="3" :maxLength="160" class="ecommerce:w-full ecommerce:rounded-md ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:px-3"/>
           <multilingual-input data-type="composite" data-ref="meta_desc_custom" ariaLabel="$t:sirsoft-ecommerce.admin.product.fields.meta_description" data-if="{{!_local.form.seo_sync_description}}" name="meta_description" layout="tabs" inputType="textarea" :rows="3" placeholder="$t:sirsoft-ecommerce.admin.product.placeholders.meta_description" :maxLength="160" error="{{_local.errors?.meta_description?.[0] ?? _local.errors?.['meta_description.ko']?.[0] ?? ''}}" disabled="{{_computed.isReadOnly}}"/>
           <span data-if="{{_local.errors?.meta_description}}" class="ecommerce-form-error-xs">{{_local.errors?.meta_description?.[0]}}</span>
           <p class="ecommerce-text-hint ecommerce:text-right">{{_local.form.seo_sync_description ? ($localized(_local.form.description) || '').substring(0, 160).length : ($localized(_local.form.meta_description) || '').length}}/160</p>
@@ -86,9 +86,9 @@
         <div class="ecommerce:p-4 ecommerce:bg-white ecommerce:dark:bg-gray-900 ecommerce:flex ecommerce:gap-4">
           <img data-ref="seo_preview_image" data-if="{{!!_local.form.images?.[0]?.download_url}}" src="{{_local.form.images?.[0]?.preview_url ?? _local.form.images?.[0]?.download_url}}" thumbPreset="sm" loading="lazy" decoding="async" alt="$t:sirsoft-ecommerce.admin.product.seo.preview_image_alt" class="ecommerce:w-20 ecommerce:h-20 ecommerce:rounded ecommerce:object-cover ecommerce:flex-shrink-0"/>
           <div class="ecommerce:flex-1 ecommerce:min-w-0">
-            <div class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:text-lg ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:truncate">{{$localized(_local.form.meta_title) || $localized(_local.form.name) || '$t:sirsoft-ecommerce.admin.product.seo.untitled'}}</div>
+            <div class="ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:text-lg ecommerce:hover:underline ecommerce:cursor-pointer ecommerce:truncate">{{raw:$localized(_local.form.meta_title) || $localized(_local.form.name) || $t('sirsoft-ecommerce.admin.product.seo.untitled')}}</div>
             <div class="ecommerce:text-green-700 ecommerce:dark:text-green-500 ecommerce:text-sm ecommerce:mt-1 ecommerce:truncate">{{_global.site_url ?? 'https://example.com'}}/products/{{_local.form.product_code || 'product-code'}}</div>
-            <div class="ecommerce-text-secondary ecommerce:text-sm ecommerce:mt-1 ecommerce:line-clamp-2">{{$localized(_local.form.meta_description) || $localized(_local.form.short_description) || $localized(_local.form.description) || '$t:sirsoft-ecommerce.admin.product.seo.no_description'}}</div>
+            <div class="ecommerce-text-secondary ecommerce:text-sm ecommerce:mt-1 ecommerce:line-clamp-2">{{raw:$localized(_local.form.meta_description) || $localized(_local.form.short_description) || $localized(_local.form.description) || $t('sirsoft-ecommerce.admin.product.seo.no_description')}}</div>
           </div>
         </div>
       </div>

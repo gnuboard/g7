@@ -24,7 +24,7 @@ effects:
   - anonymize_keeps_order_updated_at
   # 선언과 운영자 표
   - order_contact_set_registered_with_settings_permissions
-  - eight_fields_synced_with_groups_and_locks
+  - nine_fields_synced_with_groups_and_locks
   - module_declares_set_and_fields_together
   - table_forbidden_without_settings_read
   - table_lists_locked_rows_with_reason

@@ -7,10 +7,6 @@
  * 종전에는 결제 기록만 입금완료가 되고 주문의 결제금액은 0 으로 남았다 — 결제 기록이
  * 입금완료라 [입금확인]이 사라져 되돌릴 화면이 없고, 회원의 환불 신청 화면이 환불 예정액을
  * 0원으로 계산했다. 「결제완료로 처리」를 체크하면 상품준비중 주문이 결제완료로 되돌아갔다.
- *
- * @scenario terminal_path=manual_deposit_confirm, payment_method=dbank, actor=admin
- * @effects manual_deposit_fills_order_paid_amount_when_status_already_past_payment,
- *          manual_deposit_does_not_regress_order_already_past_payment
  */
 import type { Page } from '@playwright/test';
 import { test, expect, authenticatePage } from '../../fixtures/ecommerce-auth';
@@ -54,7 +50,7 @@ async function api(page: Page, path: string, init: { method?: string; body?: unk
  */
 async function placeDbankOrder(page: Page): Promise<{ orderNumber: string; orderId: number }> {
   const settings = JSON.parse((await api(page, '/api/modules/sirsoft-ecommerce/settings/payment')).body);
-  const account = settings?.data?.order_settings?.bank_accounts?.[0];
+  const account = settings?.data?.order_settings?.bank_accounts?.find((a: any) => a.is_active && a.account_number);
   expect(account, '등록된 입금 계좌가 없습니다.').toBeTruthy();
 
   const list = JSON.parse((await api(page, '/api/modules/sirsoft-ecommerce/products?per_page=30')).body);

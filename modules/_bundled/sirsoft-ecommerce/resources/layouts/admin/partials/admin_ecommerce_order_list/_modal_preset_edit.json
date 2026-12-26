@@ -147,7 +147,7 @@
                 "type": "text",
                 "placeholder": "$t:sirsoft-ecommerce.admin.order.modal.preset_save.placeholder",
                 "className": "ecommerce-input",
-                "value": "{{_global.editingPresetName}}"
+                "value": "{{raw:_global.editingPresetName}}"
             }
         }
     ]

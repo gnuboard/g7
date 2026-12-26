@@ -48,6 +48,12 @@ function readyState(overrides: Record<string, unknown> = {}): Record<string, unk
   };
 }
 
+
+/** 성공 콜백의 첫 동작 — 항목을 받은 뒤 약관 링크 가용 여부 묻기가 둘째 동작으로 붙어 콜백이 배열이 될 수 있다 */
+function firstAction(callback: unknown): Node {
+  return (Array.isArray(callback) ? callback[0] : callback) as Node;
+}
+
 describe('소셜 가입 창 판본 — 대체 대상과 버전 제약', () => {
   /**
    * @scenario part=envelope
@@ -110,7 +116,7 @@ describe('소셜 가입 창 판본 — 회원 항목 받기', () => {
    * @effects provider_defaults_seed_text_fields_only
    */
   it('받은 항목의 초기값 가운데 글 칸만 폼 값으로 옮긴다 (고르는 칸, 받지 않는 칸, 묶음 경로는 옮기지 않는다)', () => {
-    const params = (fieldsCall.onSuccess as Node).params;
+    const params = firstAction(fieldsCall.onSuccess).params;
     expect(params.target).toBe('global');
     expect(params.merge).toBe('shallow');
     expect(params.socialLoginFields).toBe('{{response.data?.fields ?? []}}');
@@ -137,7 +143,7 @@ describe('소셜 가입 창 판본 — 회원 항목 받기', () => {
    * @effects field_state_becomes_ready_or_failed
    */
   it('정의 버전까지 받았으면 ready, 받지 못했으면 failed 다', () => {
-    const state = (fieldsCall.onSuccess as Node).params.socialLoginFieldsState;
+    const state = firstAction(fieldsCall.onSuccess).params.socialLoginFieldsState;
     expect(evaluateBoth(state, { response: { data: { fields: [], fields_version: 'v-490' } } })).toBe('ready');
     expect(evaluateBoth(state, { response: { data: { fields: [] } } })).toBe('failed');
     expect(evaluateBoth(state, { response: {} })).toBe('failed');
@@ -366,7 +372,7 @@ describe('소셜 가입 창 판본 — 가입 요청', () => {
     expect(refetch.target).toBe(FIELDS_URL);
     expect(evaluateBoth(refetch.if, { error })).toBe(true);
     expect(evaluateBoth(refetch.if, { error: { message: 'x', errors: {} } })).toBe(false);
-    const refreshed = (refetch.onSuccess as Node).params;
+    const refreshed = firstAction(refetch.onSuccess).params;
     expect(Object.keys(refreshed).sort()).toEqual(['merge', 'socialLoginFields', 'socialLoginFieldsVersion', 'target']);
     expect(refreshed.merge).toBe('shallow');
   });
@@ -381,6 +387,10 @@ describe('소셜 가입 창 판본 — 원본 창의 동작 유지', () => {
     const mine = byId(nodes, 'social_existing_account');
     const theirs = byId(sourceNodes, 'social_existing_account');
     expect(mine).toEqual(theirs);
+    // 비밀번호 칸의 폭 클래스도 원본과 함께 바뀐다
+    const passwordProps = (list: Node[]): Node => list.find((node) => node.name === 'PasswordInput' && node.props?.id === 'social_existing_password_input')!.props;
+    expect(passwordProps(nodes).wrapperClassName).toBe('sl:flex-1 sl:min-w-0');
+    expect(passwordProps(nodes)).toEqual(passwordProps(sourceNodes));
     // 창 둘이 원본과 같은 순서로 있다
     expect((fragment.modals as Node[]).map((modal) => modal.id)).toEqual((source.modals as Node[]).map((modal) => modal.id));
   });

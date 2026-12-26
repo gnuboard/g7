@@ -135,7 +135,7 @@ _단건 응답: `data` 객체의 필드 (`AttachmentResource`)._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.attachments.create`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 파일 내용이 허용 형식과 다른 경우 — `file`: "파일 내용이 허용된 형식과 일치하지 않습니다. 허용 형식: …" (파일명 확장자도 어긋나면 확장자 메시지와 함께) |
 | 422 | Unprocessable Entity | 빈 파일(0바이트) — `file`: "빈 파일(0바이트)은 올릴 수 없습니다." |
 | 500 | Internal Server Error | 파일 저장/DB 기록 중 예외 발생 시 (`attachment.upload_failed` — "파일 업로드에 실패했습니다.") |
@@ -279,7 +279,7 @@ _배열 응답: `data` 는 `AttachmentResource` 객체의 배열입니다 (페�
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.attachments.create`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 | 422 | Unprocessable Entity | 파일 내용이 허용 형식과 다른 경우 — `files.N`: "파일 내용이 허용된 형식과 일치하지 않습니다. 허용 형식: …" |
 | 422 | Unprocessable Entity | 빈 파일(0바이트) — `files.N`: "빈 파일(0바이트)은 올릴 수 없습니다." |
 | 500 | Internal Server Error | 배치 중 파일 저장/DB 기록 예외 발생 시 (`attachment.upload_failed` — "파일 업로드에 실패했습니다.") |
@@ -341,7 +341,7 @@ _이 엔드포인트는 데이터를 반환하지 않습니다 (`data` 는 `null
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.attachments.update`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `order[].id` 가 존재하지 않는 첨부파일이면 "존재하지 않는 첨부파일입니다." |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `order[].id` 가 존재하지 않는 첨부파일이면 "존재하지 않는 첨부파일입니다." |
 | 500 | Internal Server Error | 순서 갱신 중 예외 발생 시 (`attachment.reorder_failed` — "파일 순서 변경에 실패했습니다.") |
 
 <!-- @generated:end -->
@@ -361,7 +361,7 @@ _이 엔드포인트는 데이터를 반환하지 않습니다 (`data` 는 `null
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
-| attachment | path | string | 예 | — | 대상 attachment의 식별자 |
+| attachment | path | integer | 예 | — | 대상 attachment의 식별자 |
 
 **요청 예시**
 

@@ -13,11 +13,11 @@
 | 스타일 시스템 | - |
 | 다크 모드 전략 | - |
 
-> 단일 파일 · 페이지 상태 5
+> 단일 파일 · 페이지 상태 6
 <!-- @generated:editor-spec-summary END -->
 
 <!-- @intent START -->
-로그인 화면 확장 조각(`auth-login-sso-modals`, `admin-login-sso-modals`)과 마이페이지 카드의 창 상태만 선언합니다. 동의 창과 연결 확인 창은 창을 연 화면이 `pending/{token}`, `link/{token}` 응답을 `_global.ssoPending`, `_global.ssoLink` 에 담아 두고 읽는데, 편집기는 IdP 왕복을 하지 않으므로 상태 표본이 그 값을 대신 담습니다. 표본은 릴리즈에 실리므로 실제 IdP, 회원 정보를 싣지 않습니다(「Corp SSO」, `corp.example`).
+로그인 화면 확장 조각(`auth-login-sso-modals`, `admin-login-sso-modals`)과 마이페이지 카드, 관리자 연결 계정 목록의 창 상태만 선언합니다. 동의 창과 연결 확인 창은 창을 연 화면이 `pending/{token}`, `link/{token}` 응답을 `_global.ssoPending`, `_global.ssoLink` 에 담아 두고 읽는데, 편집기는 IdP 왕복을 하지 않으므로 상태 표본이 그 값을 대신 담습니다. 표본은 릴리즈에 실리므로 실제 IdP, 회원 정보를 싣지 않습니다(「Corp SSO」, `corp.example`).
 <!-- @intent END -->
 
 ## 선언 블록
@@ -25,11 +25,11 @@
 <!-- @generated:editor-spec-blocks START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
 | 블록 | 역할 | 항목 수 | 출처 |
 |---|---|---|---|
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 5 | `editor-spec.json (인라인)` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 6 | `editor-spec.json (인라인)` |
 <!-- @generated:editor-spec-blocks END -->
 
 <!-- @intent START -->
-`states.groups` 다섯 묶음은 모두 창(`scope.kind = modal`) 단위입니다.
+`states.groups` 여섯 묶음은 모두 창(`scope.kind = modal`) 단위입니다.
 
 | 묶음(`scope.match`) | 화면 | 변종 |
 |---|---|---|
@@ -38,6 +38,7 @@
 | `sso_admin_consent` | 관리자 로그인, 약관 동의 | 대기 중(기본), 만료 |
 | `sso_admin_link_verify` | 관리자 로그인, 연결 확인 | 비밀번호(기본), 메일 인증번호, 만료 |
 | `sso_unlink_confirm` | 마이페이지, 연결 해제 확인 | 확인(카드의 [연결 해제]가 `_global.ssoUnlinkTarget` 에 담는 연결 한 줄) |
+| `unlink_confirm_modal` | 관리자 SSO 연결 계정, 연결 해제 확인 | 확인(기본), 마지막 로그인 수단 경고 |
 
 없으면 편집기 캔버스의 창 제목과 안내에 자리표시 원문이 그려집니다.
 <!-- @intent END -->
@@ -59,7 +60,7 @@ _이 확장은 `componentPalette` 를 선언하지 않습니다 — 편집기 �
 |---|---|---|---|
 | `sampleData.byDataSourceId` | 레이아웃 `data_sources` ID 로 붙는 프리뷰 응답 | 미선언 | - |
 | `sampleData.byEndpointPattern` | 엔드포인트 패턴으로 붙는 프리뷰 응답 | 미선언 | - |
-| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 5 | `sso_consent` · `sso_link_verify` · `sso_admin_consent` · `sso_admin_link_verify` · `sso_unlink_confirm` |
+| `states.groups` | 상태 변종을 적용할 범위(라우트·베이스 레이아웃) | 6 | `sso_consent` · `sso_link_verify` · `sso_admin_consent` · `sso_admin_link_verify` · `sso_unlink_confirm` · `unlink_confirm_modal` |
 
 **프리뷰 샘플이 없는 `data_source` 7개** — 편집기 캔버스에서 이 자리만 빈 화면이 됩니다. 실제 화면은 정상이라 오류도 경고도 남지 않습니다.
 

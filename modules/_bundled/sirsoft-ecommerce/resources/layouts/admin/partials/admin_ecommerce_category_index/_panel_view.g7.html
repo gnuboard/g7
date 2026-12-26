@@ -72,7 +72,7 @@
                         <open-modal target="modal_image_preview"/>
                       </sequence>
                     </on>
-                    <img src="{{image?.preview_url ?? image?.download_url}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{$localized(image?.alt_text) || $localized(_global.selectedCategory?.name)}}" class="ecommerce:w-full ecommerce:max-h-56 ecommerce:py-2 ecommerce:object-contain ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:cursor-pointer ecommerce:hover:opacity-75 ecommerce:hover:shadow-md ecommerce:transition-all ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800"/>
+                    <img src="{{image?.preview_url ?? image?.download_url}}" thumbPreset="md" loading="lazy" decoding="async" alt="{{raw:$localized(image?.alt_text) || $localized(_global.selectedCategory?.name)}}" class="ecommerce:w-full ecommerce:max-h-56 ecommerce:py-2 ecommerce:object-contain ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-700 ecommerce:cursor-pointer ecommerce:hover:opacity-75 ecommerce:hover:shadow-md ecommerce:transition-all ecommerce:bg-gray-50 ecommerce:dark:bg-gray-800"/>
                   </button>
                 </div>
               </div>
@@ -92,7 +92,7 @@
             <div class="ecommerce-text-tertiary">$t:sirsoft-ecommerce.admin.category.info.parent_category</div>
             <div class="ecommerce-text-primary ecommerce:text-sm">
               <span data-if="{{!_global.selectedCategory?.parent_id || _global.selectedCategory?.parent_id === 0}}">$t:sirsoft-ecommerce.admin.category.form.parent_top_level</span>
-              <span data-if="{{_global.selectedCategory?.parent_id &amp;&amp; _global.selectedCategory?.parent_id !== 0}}">{{$localized(_global.selectedCategory?.parent?.name)}}</span>
+              <span data-if="{{_global.selectedCategory?.parent_id &amp;&amp; _global.selectedCategory?.parent_id !== 0}}">{{raw:$localized(_global.selectedCategory?.parent?.name)}}</span>
             </div>
           </div>
           <div>
@@ -106,12 +106,38 @@
         <div>
           <div data-if="{{_global.selectedCategory?.meta_title}}" class="ecommerce-flex-start">
             <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.meta_title</span>
-            <span class="ecommerce-text-primary ecommerce:text-sm">{{_global.selectedCategory?.meta_title}}</span>
+            <span class="ecommerce-text-primary ecommerce:text-sm">{{raw:_global.selectedCategory?.meta_title}}</span>
           </div>
           <div data-if="{{_global.selectedCategory?.meta_description}}" class="ecommerce-flex-start">
             <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.meta_description</span>
-            <p class="ecommerce-text-body">{{_global.selectedCategory?.meta_description}}</p>
+            <p class="ecommerce-text-body">{{raw:_global.selectedCategory?.meta_description}}</p>
           </div>
+        </div>
+      </div>
+      <div data-ref="section_sales" data-if="{{!!_global.selectedCategory?.seller_email || (_global.selectedCategory?.default_stock_quantity ?? null) !== null}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.info.sales</h4>
+        <div data-if="{{!!_global.selectedCategory?.seller_email}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.seller_email</span>
+          <span class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{_global.selectedCategory?.seller_email}}</span>
+        </div>
+        <div data-if="{{(_global.selectedCategory?.default_stock_quantity ?? null) !== null}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0">$t:sirsoft-ecommerce.admin.category.form.default_stock_quantity</span>
+          <span class="ecommerce-text-primary ecommerce:text-sm">{{_global.selectedCategory?.default_stock_quantity}}</span>
+        </div>
+      </div>
+      <!-- 담당 회원 — 지정된 경우만 -->
+      <div data-ref="section_managers" data-if="{{(_global.selectedCategory?.managers ?? []).length &gt; 0}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.form.managers</h4>
+        <div data-each="manager in {{_global.selectedCategory?.managers ?? []}}" class="ecommerce-flex-start">
+          <span data-testid="category-manager" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{raw:manager.email ? manager.name + ' (' + manager.email + ')' : manager.name}}</span>
+        </div>
+      </div>
+      <!-- 분류 추가 항목 — 값을 적은 항목만 이름과 보기 글로 -->
+      <div data-ref="section_extra_fields" data-if="{{(_global.selectedCategory?.extra_field_items ?? []).length &gt; 0}}" class="ecommerce:py-4">
+        <h4 class="ecommerce-text-table-header ecommerce:mb-3">$t:sirsoft-ecommerce.admin.category.info.extra_fields</h4>
+        <div data-each="item in {{_global.selectedCategory?.extra_field_items ?? []}}" class="ecommerce-flex-start">
+          <span class="ecommerce:w-24 ecommerce-text-label-subtle ecommerce:shrink-0 ecommerce-break-words">{{item.label}}</span>
+          <span data-testid="category-extra-field-value" class="ecommerce-text-primary ecommerce:text-sm ecommerce:break-all">{{item.display ?? item.value}}</span>
         </div>
       </div>
       <div data-ref="section_statistics" class="ecommerce:py-4">
@@ -173,6 +199,30 @@
             </sequence>
           </on>
           $t:sirsoft-ecommerce.common.edit
+        </button>
+        <button data-ref="product_order_button" data-if="{{_global.selectedCategory?.abilities?.can_update === true}}" type="button" class="ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce-text-body ecommerce:rounded-lg ecommerce:hover:bg-gray-50 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.productOrderLoading === true}}">
+          <on type="click">
+            <!-- 상품 순서 창 열기 — 지금 저장된 순서를 받아 작업본과 원본(id 나열)을 함께 담고 연다. 원본은 [저장] 잠금(바뀐 것 없음) 판정에 쓴다 -->
+            <sequence>
+              <set-state target="global" :productOrderLoading="true" :productOrderError="null">
+                <field name="productOrderCategory">
+                  <field name="id" value="{{_global.selectedCategoryId}}"/>
+                  <field name="name" value="{{$localized(_global.selectedCategory?.name)}}"/>
+                </field>
+              </set-state>
+              <api-call :auth_required="true" target="/api/modules/sirsoft-ecommerce/admin/categories/{{_global.selectedCategoryId}}/product-order" method="GET">
+                <success>
+                  <set-state target="global" :productOrderLoading="false" :productOrderSaving="false" productOrderItems="{{(response?.data ?? []).map(p =&gt; ({ product_id: p.product_id, product_code: p.product_code, name: p.name, thumbnail_url: p.thumbnail_url ?? null, sales_status: p.sales_status, sales_status_label: p.sales_status_label, display_status: p.display_status, is_listable: p.is_listable !== false }))}}" productOrderOriginal="{{(response?.data ?? []).map(p =&gt; p.product_id)}}"/>
+                  <open-modal target="category_product_order_modal"/>
+                </success>
+                <fail>
+                  <set-state target="global" :productOrderLoading="false"/>
+                  <toast type="error" message="{{error.message}}"/>
+                </fail>
+              </api-call>
+            </sequence>
+          </on>
+          $t:sirsoft-ecommerce.admin.category.product_order.open
         </button>
         <button type="button" class="ecommerce:flex-1 ecommerce:px-4 ecommerce:py-2 ecommerce:text-red-700 ecommerce:dark:text-red-400 ecommerce:border ecommerce:border-red-300 ecommerce:dark:border-red-600 ecommerce:hover:bg-red-50 ecommerce:dark:hover:bg-red-900/20 ecommerce:rounded-lg ecommerce:transition-colors ecommerce:text-sm ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed" disabled="{{_global.selectedCategory?.abilities?.can_delete !== true}}">
           <on type="click">

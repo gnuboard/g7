@@ -105,6 +105,15 @@
       }
     },
     {
+      "path": "/boards/group/:slug",
+      "layout": "board/group",
+      "requires": {"modules": ["sirsoft-board"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.board.group_title"
+      }
+    },
+    {
       "path": "/board/:slug",
       "layout": "board/index",
       "requires": {"modules": ["sirsoft-board"]},
@@ -171,12 +180,52 @@
       }
     },
     {
+      "_comment": "기획전 목록 — 분류 탭(?category=)과 카드 격자. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibitions",
+      "layout": "shop/exhibitions",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.exhibitions_title"
+      }
+    },
+    {
+      "_comment": "타임세일 — 진행 중·예정 탭(?tab=upcoming)과 세일별 카운트다운·상품 카드. 주소 조각 #time-sale-{id} 로 그 세일로 스크롤한다. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/time-sales",
+      "layout": "shop/time_sales",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.time_sales_title"
+      }
+    },
+    {
+      "_comment": "기획전 상세 — 머리 줄·배너·운영자가 쌓은 구역. 탭은 ?tab= 으로 같은 화면에서 바뀐다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/exhibition/:slug",
+      "layout": "shop/exhibition",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.exhibition_title"
+      }
+    },
+    {
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/category/:slug",
       "layout": "shop/category",
       "requires": {"modules": ["sirsoft-ecommerce"]},
       "auth_required": false,
       "meta": {
         "title": "$t:user.shop.category_title"
+      }
+    },
+    {
+      "_comment": "라벨별 상품 목록 — 운영자가 라벨에 정한 주소 이름으로 연다. 비회원도 본다",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/label/:slug",
+      "layout": "shop/label",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.label_title"
       }
     },
     {
@@ -238,6 +287,16 @@
       }
     },
     {
+      "_comment": "비회원 거래명세서 — 회원 거래명세서와 같은 레이아웃. 주소에 /guest/orders/ 가 있으면 레이아웃이 비회원 API 를 조회 토큰(X-Guest-Order-Token)과 함께 부른다.",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/statement",
+      "layout": "mypage/orders/statement",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.mypage.order_statement_title"
+      }
+    },
+    {
       "_comment": "비회원 클레임(교환/반품/취소·환불) 신청서 작성 — :type 은 exchange|return|refund 이며 그 밖의 값은 레이아웃 init_actions 가드가 404 로 세운다. 회원과 달리 주문번호가 주소에 있다: 비회원 클레임 API 가 전부 주문 스코프이기 때문이다. 인증은 X-Guest-Order-Token 이 담당하므로 auth_required 는 false 다.",
       "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/guest/orders/:order_number/claims/apply/:type",
       "layout": "shop/guest_claim_apply",
@@ -265,6 +324,16 @@
       "auth_required": false,
       "meta": {
         "title": "$t:shop.guest_claim_show.page_title"
+      }
+    },
+    {
+      "_comment": "개인결제 결제 링크 — 운영자가 보낸 링크로 로그인 없이 결제한다. 링크 토큰(추측 불가 43자)이 권한이라 auth_required 는 false 다. 주소 모양은 서버측 SSoT(PersonalPaymentUrl::link)와 같아야 한다.",
+      "path": "/{{_global.modules?.['sirsoft-ecommerce']?.basic_info?.no_route ? '' : (_global.modules?.['sirsoft-ecommerce']?.basic_info?.route_path ?? 'shop')}}/personal-payment/:token",
+      "layout": "shop/personal_payment",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": false,
+      "meta": {
+        "title": "$t:user.shop.personal_payment_title"
       }
     },
     {
@@ -337,6 +406,16 @@
       }
     },
     {
+      "_comment": "거래명세서 — 인쇄 전용 화면(머리글·바닥글 없음). 비회원 주문조회 경로와 같은 레이아웃을 쓴다.",
+      "path": "/mypage/orders/:order_number/statement",
+      "layout": "mypage/orders/statement",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.order_statement_title"
+      }
+    },
+    {
       "_comment": "클레임(교환/반품/취소·환불) 신청서 작성 — :type 은 exchange|return|refund 이며 그 밖의 값은 레이아웃 init_actions 가드가 404 로 세운다.",
       "path": "/mypage/orders/:order_number/claims/apply/:type",
       "layout": "mypage/claims/apply",
@@ -374,6 +453,26 @@
       "auth_required": true,
       "meta": {
         "title": "$t:user.mypage.claim_detail_title"
+      }
+    },
+    {
+      "_comment": "개인결제 목록 — 마이페이지 탭 '개인결제' 의 목적지. 상태 고르기는 ?status= 로 왕복한다. 주소는 서버측 SSoT(PersonalPaymentUrl::mypage)와 같아야 한다.",
+      "path": "/mypage/personal-payments",
+      "layout": "mypage/personal_payments",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.personal_payments_title"
+      }
+    },
+    {
+      "_comment": "내 등급 — 지금 등급·혜택·다음 등급까지·강등 예상·전체 등급표·등급 이력. 등급은 쇼핑몰이 소유한다",
+      "path": "/mypage/grade",
+      "layout": "mypage/grade",
+      "requires": {"modules": ["sirsoft-ecommerce"]},
+      "auth_required": true,
+      "meta": {
+        "title": "$t:user.mypage.grade_title"
       }
     },
     {

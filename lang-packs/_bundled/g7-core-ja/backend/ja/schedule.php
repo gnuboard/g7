@@ -131,6 +131,7 @@ return [
         'command_max' => 'コマンドは 2000 文字以下である必要があります。',
         'expression_required' => 'Cron 式は必須です。',
         'expression_max' => 'Cron 式は 100 文字以下である必要があります。',
+        'expression_invalid' => 'Cron 式が正しくありません。「分 時 日 月 曜日」の順に入力してください。例: 0 4 * * *',
         'frequency_required' => '実行周期は必須です。',
         'timeout_integer' => '制限時間は整数である必要があります。',
         'timeout_min' => '制限時間は 1 秒以上である必要があります。',

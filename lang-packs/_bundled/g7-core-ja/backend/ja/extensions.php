@@ -17,6 +17,8 @@ return [
         'template' => 'テンプレート',
     ],
     'stuck_update_recovered' => '止まっていた更新を整理しました(戻した状態: :status): :name — 更新が途中で終了し「更新中」のまま残っていた状態を戻しました。',
+    // マニフェストが欠けたアクティブディレクトリの復旧案内 (ログ, 7.2.3)
+    'incomplete_directory_recovery_hint' => '復旧: :command',
     'stuck_update_activate_hint' => '整理した拡張機能は無効状態です。再度有効にするには: :command',
     'stuck_update_unfinished_hint' => 'この更新(:from → :to)は完了していません — ファイルは新しいバージョンに替わっている可能性があるため、記録バージョンを :from に戻しました。更新をもう一度実行すると、終わっていない段階だけを続けて完了します: :command',
     'errors' => [
@@ -96,6 +98,8 @@ return [
         'settings_css_unscoped' => '設定画面 CSS の :count 件のルールが画面ルート :scope の外にあり、管理画面全体のレスポンシブ規則を上書きする可能性があります — 設定 CSS は画面ルートのクラス内に範囲を狭めてください: :samples',
         'preview_isolation_missing' => 'このテンプレートの CSS（画面 CSS または設定 CSS）が @layer を使っていますが editor-spec.json に previewIsolation.flattenLayers の宣言がないため、レイアウトエディタのプレビューでこのテンプレート CSS が加工されずに管理画面へ読み込まれます',
         'declaration_hint' => '拡張機能が宣言した値の誤りのため、再実行しても変わりません — 拡張機能の開発者に知らせてください',
+        'layout_source_auto_memory' => 'サーバーのメモリに余裕がないため、このバンドル拡張の画面をソース(.g7.html)をコンパイルせずに同梱の .json で登録しました — 画面は同じです',
+        'layout_source_auto_time' => '残りの実行時間が足りないため、このバンドル拡張の画面をソース(.g7.html)をコンパイルせずに同梱の .json で登録しました — 画面は同じです',
     ],
     'dependency_status' => [
         'label' => ':name(:identifier)',
@@ -148,7 +152,7 @@ return [
         'recover_action' => '再度有効化',
         'dismiss_action' => '通知を閉じる',
         'static_publish_failed_title' => '初期画面ファイルの生成に失敗',
-        'static_publish_failed_parent_not_writable' => '初期画面ファイルを保存するフォルダに書き込めず、:count 回連続で失敗しました。サイトは正常に動作しますが、最初の画面の表示が遅くなります。サーバーで `php artisan ext-static:status` を実行して原因を確認してください。',
+        'static_publish_failed_parent_not_writable' => '初期画面ファイルを保存するフォルダに書き込めず、:count 回連続で失敗しました。サイトは正常に動作しますが、最初の画面の表示が遅くなります。サーバーで `:command` を実行して原因を確認してください。',
         'static_publish_failed_write_failed' => '初期画面ファイルの生成が :count 回連続で失敗しました。ディスクの空き容量を確認してください。サイトは正常に動作しますが、最初の画面の表示が遅くなります。',
         'static_publish_failed_lock_unavailable' => '初期画面ファイルの生成が :count 回連続でスキップされました。キャッシュストアの状態を確認してください。サイトは正常に動作しますが、最初の画面の表示が遅くなります。',
         'static_publish_recover_label' => '再作成',
@@ -196,7 +200,7 @@ return [
             'key_file' => '秘密鍵ファイル: :path (権限 0600 — リポジトリや配布ファイルに含めないでください)',
             'public_key' => '公開鍵: :key',
             'key_id' => 'key_id: :key',
-            'register_hint' => 'サイト運営者は、この公開鍵を環境設定 > セキュリティの「拡張信頼鍵」または php artisan extension:trust-key add で登録します。',
+            'register_hint' => 'サイト運営者は、この公開鍵を環境設定 > セキュリティの「拡張信頼鍵」または :command で登録します。',
             'file_exists' => '同じパスにファイルがすでに存在します: :path',
             'write_failed' => '鍵ファイルを書き込めませんでした: :path',
             'sodium_missing' => 'この PHP には sodium 拡張がないため、鍵を作成できません。',
@@ -211,7 +215,7 @@ return [
             'key_invalid' => '鍵ファイルの形式が正しくありません: :path',
             'key_missing' => '--key で秘密鍵ファイルのパスを指定してください。',
             'zip_failed' => 'ZIP ファイルを作成できませんでした: :path',
-            'upload_hint' => 'リリースに ZIP と署名ファイル(.sig.json)を一緒にアップロードしてください。',
+            'upload_hint' => 'リリースには署名ファイルを <名前>.sig.json としてアップロードしてください(7.2.1 以降が探す名前)。<名前>.zip.sig.json の組はアップロードしないでください — 7.2.0 のアップデーターはその組で失敗します(7.2.0 のサイトは「署名なしで続行」で進みます)。',
         ],
         'clear_cache_success' => '拡張バージョン検証キャッシュが削除されました。',
         'update' => [
@@ -284,7 +288,7 @@ return [
             'search_index_result' => '検索インデックス: :summary',
             'manifest_required' => '--manifest オプションは必須で、存在するファイルを指定する必要があります。',
             'manifest_parse_failed' => 'マニフェスト JSON の解析に失敗しました: :path',
-            'lang_pack_phase_in_process' => '言語パックの段階を別プロセスに分離できなかったため、このプロセスで続行します — 拡張データの翻訳が空の場合は、完了後に php artisan language-pack:update <パック> --force を実行してください。',
+            'lang_pack_phase_in_process' => '言語パックの段階を別プロセスに分離できなかったため、このプロセスで続行します — 拡張データの翻訳が空の場合は、完了後に :command <パック> --force を実行してください。',
             'item_process_aborted' => 'この項目を処理していたプロセスが結果を返さずに終了しました (終了コード :code)。メモリ不足の場合は PHP エラーログに "Allowed memory size" が記録されます。',
             'failed_items_header' => '更新できなかった項目 :count 件 — 下のコマンドで 1 件ずつ再度更新してください:',
             'failed_item_labels' => [
@@ -413,7 +417,7 @@ return [
             'surface_error' => ':label 宣言型サーフェスの収集に失敗 :getter(): :message',
             'malformed' => '[:type] :id — :manifest を読み込めなかったため検査対象から外れました (:reason)。「拡張がない」のではなく「読み込めない」状態です。',
             'summary' => '拡張 :count 個を処理しました (scope=:scope, mode=:mode) — 問題 :issues 件',
-            'check_hint' => '`php artisan ext:docgen --init` で骨格を作成し、`php artisan ext:docgen` でブロックを更新してください。',
+            'check_hint' => '`:init_command` で骨格を作成し、`:command` でブロックを更新してください。',
         ],
         'prune_build_output' => [
             'active_dir_skipped' => 'アクティブディレクトリでのビルド — 以前の成果物はクリーンアップしません (クリーンアップするとビルド完了まで配信が途切れます)。古い成果物が蓄積する可能性があるため、開発は _bundled で行い、アクティブへの反映は update コマンドで行ってください。',
@@ -613,7 +617,7 @@ return [
         'summary_conflicts' => '設定: 自動でマージしなかった :conflicts 件は運営者の内容を維持しました。',
         'no_base' => '(比較基準のない :count 個の設定グループはそのまま維持)',
         'invalid' => '(マージ結果が検証を通過しなかった :count 個の設定グループはそのまま維持)',
-        'deferred_to_live' => '設定: 検証サーバーのため新バージョンの既定設定はマージしていません — 本番サーバーの検証反映(php artisan stage:apply-to-live)時にマージします。',
+        'deferred_to_live' => '設定: 検証サーバーのため新バージョンの既定設定はマージしていません — 本番サーバーの検証反映(:command)時にマージします。',
         'counted' => [
             'items' => ':count 件',
             'places' => ':count 件',

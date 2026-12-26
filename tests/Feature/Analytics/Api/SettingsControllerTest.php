@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Analytics\Api;
 
+use App\Analytics\IpAddress;
 use App\Extension\HookManager;
 use App\Http\Requests\Admin\Analytics\UpdateAnalyticsSettingsRequest;
 use Illuminate\Support\Facades\Queue;
@@ -68,6 +69,38 @@ class SettingsControllerTest extends AnalyticsApiTestCase
         $this->actingAs($admin)
             ->putJson('/api/admin/analytics/settings', ['archive_chunk_size' => 10])
             ->assertStatus(422);
+    }
+
+    /**
+     * 제외·허용 IP 목록은 주소·대역 형식만 받는다 — 오타가 저장되면 제외가 걸리지 않는데 관리자는 알 수 없다.
+     *
+     * @return void 없음
+     *
+     * @scenario endpoint=settings, role=update
+     *
+     * @effects settings_reject_values_outside_their_range
+     */
+    public function test_ip_lists_reject_malformed_entries(): void
+    {
+        $admin = $this->updateAdmin();
+
+        foreach (['excluded_ips', 'ip_allowlist'] as $key) {
+            foreach (['999.1.1.1/99', '10.0.0.0/33', 'not-an-ip'] as $bad) {
+                $this->actingAs($admin)
+                    ->putJson('/api/admin/analytics/settings', [$key => ['203.0.113.7', $bad]])
+                    ->assertStatus(422)
+                    ->assertJsonValidationErrors([$key.'.1']);
+            }
+
+            $good = ['203.0.113.7', '203.0.113.0/24', '198.51.100.*', '2001:db8::/32'];
+            $this->assertSame($good, $this->actingAs($admin)
+                ->putJson('/api/admin/analytics/settings', [$key => $good])
+                ->assertOk()->json('data.settings.'.$key));
+        }
+
+        // 받은 와일드카드는 실제로도 걸린다
+        $this->assertTrue(IpAddress::matchesAny('198.51.100.20', ['198.51.100.*']));
+        $this->assertFalse(IpAddress::matchesAny('198.51.101.20', ['198.51.100.*']));
     }
 
     /**

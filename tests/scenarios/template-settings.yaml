@@ -12,7 +12,7 @@ description: |
   축: case — 검증하는 표면 하나씩(표면마다 입력 모양이 달라 교차곱 대신 표면 열거).
 
 axes:
-  case: [schema, service, api, registration, routes, cli, upgrade, activity_log, uninstall, browser_global_template_settings, settings_layout, plugin_settings_permission, editor_bound_value, menu_api, menu_editor, header_menu, settings_bundle_load, seo_bot_render]
+  case: [schema, service, api, registration, routes, cli, upgrade, activity_log, uninstall, browser_global_template_settings, settings_layout, plugin_settings_permission, editor_bound_value, menu_api, menu_editor, header_menu, settings_bundle_load, seo_bot_render, editor_components_fallback]
 
 effects:
   - template_css_advisories_are_notices_not_failures   # 설정 CSS 범위·미리보기 격리 판정은 실패가 아닌 안내로 실린다(명령 종료코드 0, 고칠 주체 표지는 유지)
@@ -75,6 +75,7 @@ effects:
   - header_menu_seo_links
   - header_menu_renders_tree
   - settings_bundles_loaded_on_admin
+  - declaration_diagnostics_match_install_warnings  # 사이트 점검의 선언 진단은 설치 경고와 같은 사유, 경고 목록에는 남기지 않는다
   - settings_assets_served_for_inactive_template
   - settings_strings_wrapped_for_admin
   - editor_config_served_for_inactive_template   # 꺼진 템플릿은 공개 config 경로가 404 라 편집기가 관리자 경로로 폴백해 오류 코드 목록·스크롤 복원 초깃값·최신 캐시 버전을 받는다
@@ -87,6 +88,7 @@ effects:
   - settings_css_scope_follows_editor_canvas   # 편집기 캔버스가 설정 화면을 고르면 그 템플릿을 적용 범위 주인으로 선언하고, 설정 화면이 아닌 레이아웃을 고르면 끈다(편집기는 routeChange 를 내지 않아 끄는 주체가 없었다)
   - settings_strings_loaded_for_editor_canvas   # 편집기 캔버스가 설정 묶음과 같은 시점에 그 템플릿 설정 문구를 관리자 인증 경로로 받는다(공개 응답에서 빠진 뒤 대신 받는 통로)
   - editor_opens_for_template_without_component_bundle   # 부품 번들 주소를 내주지 않는 꺼진 템플릿에서도 편집기가 오류 패널 대신 캔버스를 그린다(매니페스트만으로 로드를 끝낸다)
+  - inactive_template_editor_receives_bundle_grant   # 꺼진 템플릿을 편집기로 열면 번들 주소와 그 템플릿만의 자원 허가를 함께 받고, 허가 없는 요청은 404 로 막힌다
   - admin_override_replaces_settings_screen
   - no_supplied_screen_means_no_route
 
@@ -150,3 +152,4 @@ test_files:
   - templates/_bundled/gnuboard7-hello_admin_template/src/settings/__tests__/TemplateSettingsScreen.test.tsx
   - templates/_bundled/sirsoft-basic/src/support/__tests__/translate.test.ts
   - templates/_bundled/sirsoft-admin_basic/src/utils/__tests__/translate.test.ts
+  - tests/Feature/Api/Admin/AdminTemplateAssetControllerTest.php

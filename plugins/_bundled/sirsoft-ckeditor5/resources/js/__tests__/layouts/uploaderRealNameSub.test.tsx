@@ -48,6 +48,8 @@ function passthrough(Tag: string): React.FC<any> {
 function registry() {
     const r = createMockComponentRegistry();
     r.register('basic', 'Div', passthrough('div'));
+    // 이름 메뉴는 자식(이름)만 그린다 — 메뉴 펼침은 컴포넌트 시험의 몫이다
+    r.register('composite', 'ActionMenu', passthrough('div'));
     r.register('basic', 'Span', passthrough('span'));
     r.register('layout', 'Fragment', ({ children }: any) => React.createElement(React.Fragment, null, children));
 
@@ -72,7 +74,9 @@ describe('업로드 관리 목록 — 올린 사람 실명 보조 줄', () => {
         expect(nodes).toHaveLength(1);
         expect(nodes[0].if).toBe('{{!!row.uploader_real_name}}');
         // 표 칸 안에서는 `$t:키|인자={{row.값}}` 이 행 값을 받지 못하므로 식 안의 번역 호출을 쓴다
-        expect(nodes[0].props['aria-label']).toContain("$t('sirsoft-ckeditor5.admin.uploads.real_name_sub', { name: row.uploader_real_name })");
+        expect(nodes[0].text).toContain("$t('sirsoft-ckeditor5.admin.list_tools.real_name', { name: row.uploader_real_name })");
+        // 보이는 줄은 이름 한 줄뿐이다 — 실명은 낭독기용 줄과 이름 툴팁으로만 알린다
+        expect(nodes[0].props.className).toContain('sr-only');
         expect(JSON.stringify(column.cellChildren)).toContain('row.uploader_name');
     });
 
@@ -107,9 +111,7 @@ describe('업로드 관리 목록 — 올린 사람 실명 보조 줄', () => {
 
         const subs = drawn[0].querySelectorAll('[data-testid="real-name-sub"]');
         expect(subs).toHaveLength(1);
-        expect(subs[0].textContent).toBe('홍길동');
-        expect(subs[0].getAttribute('aria-label')).toBe('실명 홍길동');
-        expect(subs[0].getAttribute('role')).toBe('note');
+        expect(subs[0].textContent).toBe('실명 홍길동');
         expect(drawn[0].textContent).toContain('길동이');
 
         // 키가 없으면 줄 자체가 없다

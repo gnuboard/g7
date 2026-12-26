@@ -212,7 +212,7 @@
                                                     "props": {
                                                         "className": "font-medium text-gray-900 dark:text-white text-sm"
                                                     },
-                                                    "text": "{{$localized(addr.name)}}"
+                                                    "text": "{{raw:$localized(addr.name)}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -245,7 +245,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-600 dark:text-gray-300"
                                             },
-                                            "text": "{{addr.recipient_name}} | {{addr.recipient_phone}}"
+                                            "text": "{{raw:(addr.recipient_name ?? '') + ' | ' + (addr.recipient_phone ?? '')}}"
                                         },
                                         {
                                             "type": "basic",
@@ -253,7 +253,7 @@
                                             "props": {
                                                 "className": "block text-sm text-gray-500 dark:text-gray-300"
                                             },
-                                            "text": "[{{addr.zipcode}}] {{addr.address}} {{addr.address_detail}}"
+                                            "text": "[{{raw:addr.zipcode}}] {{raw:addr.address}} {{raw:addr.address_detail}}"
                                         }
                                     ]
                                 }
@@ -356,7 +356,7 @@
                                                 "aria-label": "$t:mypage.addresses.form.recipient",
                                                 "type": "text",
                                                 "name": "recipient_name",
-                                                "value": "{{_global.editingShippingAddress?.recipient_name ?? ''}}",
+                                                "value": "{{raw:_global.editingShippingAddress?.recipient_name ?? ''}}",
                                                 "placeholder": "$t:mypage.addresses.form.recipient_placeholder",
                                                 "required": true,
                                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors text-sm"
@@ -408,7 +408,7 @@
                                                 "aria-label": "$t:mypage.addresses.form.phone",
                                                 "type": "tel",
                                                 "name": "recipient_phone",
-                                                "value": "{{_global.editingShippingAddress?.recipient_phone ?? ''}}",
+                                                "value": "{{raw:_global.editingShippingAddress?.recipient_phone ?? ''}}",
                                                 "placeholder": "$t:mypage.addresses.form.phone_placeholder",
                                                 "required": true,
                                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors text-sm"
@@ -477,7 +477,7 @@
                                                         "aria-label": "$t:shop.checkout.zipcode",
                                                         "type": "text",
                                                         "name": "zipcode",
-                                                        "value": "{{_global.editingShippingAddress?.zipcode ?? ''}}",
+                                                        "value": "{{raw:_global.editingShippingAddress?.zipcode ?? ''}}",
                                                         "placeholder": "$t:shop.checkout.zipcode_placeholder",
                                                         "className": "w-28 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm",
                                                         "readOnly": "{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}"
@@ -526,7 +526,7 @@
                                                 "aria-label": "$t:shop.checkout.address",
                                                 "type": "text",
                                                 "name": "address",
-                                                "value": "{{_global.editingShippingAddress?.address ?? ''}}",
+                                                "value": "{{raw:_global.editingShippingAddress?.address ?? ''}}",
                                                 "placeholder": "$t:shop.checkout.address_placeholder",
                                                 "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white text-sm",
                                                 "readOnly": "{{_global.activePlugins?.includes('sirsoft-daum_postcode') ?? true}}"
@@ -567,7 +567,7 @@
                                         "aria-label": "$t:mypage.addresses.form.detail_address",
                                         "type": "text",
                                         "name": "address_detail",
-                                        "value": "{{_global.editingShippingAddress?.address_detail ?? ''}}",
+                                        "value": "{{raw:_global.editingShippingAddress?.address_detail ?? ''}}",
                                         "placeholder": "$t:mypage.addresses.form.detail_placeholder",
                                         "className": "w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-gray-900 dark:focus:ring-white focus:border-transparent transition-colors text-sm"
                                     }

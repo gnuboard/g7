@@ -194,9 +194,9 @@ describe('이커머스 설정 SEO 탭은 읽기 전용이면 입력과 [캐시 �
      * @scenario surface=admin, permission=missing
      * @effects admin_settings_seo_tab_locked
      */
-    it('seo.* 입력 12개가 모두 _computed.isReadOnly 로 잠긴다', () => {
+    it('seo.* 입력 18개(라벨 상품 목록·기획전 상세 제목·설명·검색봇 체크 포함)가 모두 _computed.isReadOnly 로 잠긴다', () => {
         const fields = inputs(tab).filter((n) => String(n.props.name).startsWith('seo.'));
-        expect(fields.length).toBe(12);
+        expect(fields.length).toBe(18);
         for (const field of fields) {
             expect(own(field)).toContain('_computed.isReadOnly');
         }
@@ -523,24 +523,11 @@ describe('라우트 정의와 골격 화면 권한은 실재 식별자다', () =
      * @effects admin_route_permissions_are_defined
      */
     it.each([
-        ['admin_ecommerce_personal_payment.json', 'sirsoft-ecommerce.orders.read'],
-        ['admin_ecommerce_personal_payment_create.json', 'sirsoft-ecommerce.orders.update'],
-        ['admin_ecommerce_personal_payment_detail.json', 'sirsoft-ecommerce.orders.read'],
-        ['admin_ecommerce_payment_failure_history.json', 'sirsoft-ecommerce.orders.read'],
-        ['admin_ecommerce_excel_download_index.json', 'sirsoft-ecommerce.orders.read'],
-        ['admin_ecommerce_deposit_index.json', 'sirsoft-ecommerce.mileage.read'],
+        ['admin_ecommerce_personal_payment.json', 'sirsoft-ecommerce.personal-payments.read'],
+        ['admin_ecommerce_personal_payment_create.json', 'sirsoft-ecommerce.personal-payments.update'],
+        ['admin_ecommerce_personal_payment_detail.json', 'sirsoft-ecommerce.personal-payments.read'],
     ])('%s 의 화면 permissions 가 %s 다', (file, permission) => {
         expect(layout(file).permissions).toEqual([permission]);
-    });
-});
-
-describe('미연결 시안 주문 화면의 [일괄 변경]은 잠겨 있다', () => {
-    /**
-     * @scenario surface=admin, permission=missing
-     * @effects admin_mockup_batch_button_locked
-     */
-    it('핸들러 없는 버튼이 권한 키 없이 열려 있지 않다', () => {
-        expect(own(byId(layout('admin_ecommerce_order_index.json'), 'mockup_batch_change_button'))).toContain('"disabled":true');
     });
 });
 

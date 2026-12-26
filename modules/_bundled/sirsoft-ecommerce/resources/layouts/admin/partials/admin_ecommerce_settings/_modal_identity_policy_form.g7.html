@@ -13,7 +13,7 @@
       <div data-ref="policy_form_body" class="ecommerce:flex-1 ecommerce:overflow-y-auto ecommerce:space-y-4 ecommerce:px-4 ecommerce:py-4 ecommerce:pr-2">
         <div data-if="{{_global.identity_policy_form_modal?.errors}}" class="ecommerce-alert-danger">
           <div class="ecommerce:flex ecommerce:gap-2">
-            <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <icon name="triangle-exclamation" class="ecommerce:text-xl ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0"/>
             <div class="ecommerce:flex-1">
               <p class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">{{_global.identity_policy_form_modal?.errors?.message ?? '$t:common.validation_error'}}</p>
               <ul data-if="{{_global.identity_policy_form_modal?.errors?.errors &amp;&amp; Object.keys(_global.identity_policy_form_modal.errors.errors).length > 0}}" data-each="msg in Object.entries(_global.identity_policy_form_modal?.errors?.errors ?? {}).flatMap(([f, m]) => Array.isArray(m) ? m : [m])" class="ecommerce:mt-1 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-0.5">
@@ -192,7 +192,7 @@
         </on>
         <span>$t:common.cancel</span>
       </button>
-      <button type="button" disabled="{{_global.identity_policy_form_modal?.isSaving || ecommerceIdentityPolicies?.data?.abilities?.can_update !== true}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:font-medium ecommerce:bg-indigo-600 ecommerce:dark:bg-indigo-500 ecommerce:hover:bg-indigo-700 ecommerce:dark:hover:bg-indigo-600 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed ecommerce:text-white ecommerce:rounded-lg">
+      <button :lockRepeatClick="true" type="button" disabled="{{_global.identity_policy_form_modal?.isSaving || ecommerceIdentityPolicies?.data?.abilities?.can_update !== true}}" class="ecommerce-flex-center ecommerce:gap-2 ecommerce:px-4 ecommerce:py-2 ecommerce:text-sm ecommerce:font-medium ecommerce:bg-indigo-600 ecommerce:dark:bg-indigo-500 ecommerce:hover:bg-indigo-700 ecommerce:dark:hover:bg-indigo-600 ecommerce:disabled:opacity-50 ecommerce:disabled:cursor-not-allowed ecommerce:text-white ecommerce:rounded-lg">
         <on type="click">
           <!-- 저장. 만들기와 고치기가 같은 버튼을 쓰고 `isNew` 가 주소와 메서드를 가른다. 시작할 때 이전 오류를 함께 지우고, 성공하면 폼 자리를 통째로 비운 뒤 정책 목록을 다시 부른다. -->
           <sequence>

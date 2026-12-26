@@ -36,13 +36,14 @@
 ## 액션 핸들러
 
 <!-- @generated:handlers START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-핸들러 3개 (정의: `resources/js/handlers/index.ts`).
+핸들러 4개 (정의: `resources/js/handlers/index.ts`).
 
 | 핸들러 | 레이아웃에서 부르는 이름 |
 |---|---|
 | `requestPayment` | `sirsoft-pay_nhnkcp.requestPayment` |
 | `setPaymentMethod` | `sirsoft-pay_nhnkcp.setPaymentMethod` |
 | `copyToClipboard` | `sirsoft-pay_nhnkcp.copyToClipboard` |
+| `readPemFile` | `sirsoft-pay_nhnkcp.readPemFile` |
 <!-- @generated:handlers END -->
 
 <!-- @intent START -->

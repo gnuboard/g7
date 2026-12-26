@@ -8,7 +8,9 @@ use App\Console\Commands\Core\Concerns\BundledSourcePlacementPrompt;
 use App\Console\Commands\Traits\HasUnifiedConfirm;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Console\Commands\Traits\ReportsLifecycleWarnings;
+use App\CoreUpdate\CoreUpdatePreflight;
 use App\Exceptions\ExtensionOperationLockException;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\UpgradeHandoffException;
 use App\Execution\SubprocessCommandRunner;
@@ -22,6 +24,7 @@ use App\Extension\Helpers\ExtensionOperationLock;
 use App\Extension\Helpers\FilePermissionHelper;
 use App\Extension\Helpers\StorageLinkHelper;
 use App\Extension\Integrity\PackageIntegrityOptions;
+use App\Extension\Integrity\PackageSignatureVerifier;
 use App\Extension\Integrity\PackageVerification;
 use App\Extension\ModuleManager;
 use App\Extension\PluginManager;
@@ -34,9 +37,11 @@ use App\Services\Core\PhpRequirementPreflight;
 use App\Services\CoreUpdateService;
 use App\Support\ComposerInstallInfo;
 use App\Support\ConfigCacheHelper;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExecutionEnvironment;
 use App\Support\HookCacheFreshProcess;
 use App\Support\PackageManifestCacheHelper;
+use App\Support\PhpBinaryResolver;
 use App\Support\RouteCacheHelper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -61,7 +66,7 @@ class CoreUpdateCommand extends Command
         {--source= : 수동 업데이트용 소스 디렉토리 경로 (GitHub 다운로드 대신 지정 디렉토리 사용)}
         {--zip= : 수동 업데이트용 ZIP 파일 경로 (GitHub 다운로드 대신 지정 ZIP 추출 사용)}
         {--allow-unsigned : 서명되지 않은 배포본(또는 이 서버에서 서명을 검증할 수 없는 배포본)을 확인 없이 계속 — 답할 수 없는 실행은 이 옵션이 없으면 실패. --yes·--force 는 이 확인을 대신하지 않음. 환경설정 「미서명 패키지 차단」이 켜져 있으면 무시}
-        {--signature= : --zip 의 서명 파일(.sig.json) 경로 — 생략하면 ZIP 옆 <zip>.sig.json 을 자동으로 씀}
+        {--signature= : --zip 의 서명 파일(.sig.json) 경로 — 생략하면 ZIP 옆에서 <ZIP 이름>.sig.json, 없으면 <.zip 을 뺀 이름>.sig.json(릴리스 자산 이름, 7.2.1+) 순으로 찾아 씀}
         {--vendor-mode=auto : vendor 설치 모드 (auto|composer|bundled)}
         {--bundled-sources= : 설치되지 않았고 이 프로젝트에도 없는 공식 번들 소스 처리 (none|all|식별자 목록, 쉼표 구분, type:id 허용). 미지정 시 대화형은 묻고 비대화형은 none}
         {--rebuild-search-index : 번들 확장 일괄 업데이트 후 색인이 누락된 검색 인덱스를 재생성 (인덱스가 잠기거나 재색인됩니다 — 운영 중에는 유지보수 시간에 수행하세요)}';
@@ -139,6 +144,12 @@ class CoreUpdateCommand extends Command
 
         $backupPath = null;
         $maintenanceEnabled = false;
+        // 점검 모드를 켜려고 시도했는지 + 시작 전에 이미 점검 중이었는지 (F7, 7.2.3) — 켜기가 예외를 던져도 down 파일이
+        // 생겼을 수 있다. 시작 전부터 운영자가 켜 둔 점검 모드는 실패 정리가 풀지 않는다.
+        $maintenanceAttempted = false;
+        $wasDownBefore = app()->isDownForMaintenance();
+        // 사이트 파일이나 번들 기록을 처음 바꾸기 직전에 true — 그 전의 실패는 「바뀐 것 없음」으로 정리한다(F5, 7.2.3)
+        $siteChanged = false;
         $fromVersion = CoreVersionChecker::getCoreVersion();
         $toVersion = $fromVersion;
         $secret = null;
@@ -162,6 +173,7 @@ class CoreUpdateCommand extends Command
         };
 
         $this->warnIfFileOwnerMismatch($log);
+        $this->reportRunningPhp($log);
 
         $sourceDir = $this->option('source');
         $zipPath = $this->option('zip');
@@ -236,7 +248,7 @@ class CoreUpdateCommand extends Command
                         $this->error("  - {$error}");
                     }
                     $this->newLine();
-                    $this->info(__('settings.core_update.manual_update_guide'));
+                    $this->info(__('settings.core_update.manual_update_guide', ['command' => PhpBinaryResolver::artisanCommand('core:update')]));
 
                     return Command::FAILURE;
                 }
@@ -325,7 +337,7 @@ class CoreUpdateCommand extends Command
                 if (! $this->canAnswerConfirmation()) {
                     return $this->refuseUnanswerableConfirmation(
                         __('settings.core_update.console.confirm_unavailable'),
-                        __('settings.core_update.console.confirm_unavailable_hint'),
+                        __('settings.core_update.console.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('core:update --yes')]),
                     );
                 }
 
@@ -470,12 +482,42 @@ class CoreUpdateCommand extends Command
                 return Command::FAILURE;
             }
 
+            // ── 공간 검사 (F23, 7.2.3) — 점검 모드 전. 종전에는 웹 착수만 공간을 쟀고 콘솔은 백업·해제 도중 쿼터에 걸려 엉뚱한
+            //    오류로 멈췄다. 부족하면 점검 모드에 들어가지 않고 끝낸다(아무것도 바꾸지 않았다)
+            $disk = app(CoreUpdatePreflight::class)->checkDiskSpace(true);
+            $log(sprintf('공간 검사: %s (여유 %s, 필요 %s%s, 기준 %s)',
+                $disk['ok'] ? '통과' : '부족',
+                $disk['free_bytes'] === null ? '측정 불가' : DiskSpaceGuard::humanBytes((int) $disk['free_bytes']),
+                DiskSpaceGuard::humanBytes((int) ($disk['required_bytes'] ?? 0)),
+                ($disk['estimated'] ?? false) ? ', 추정치' : '',
+                (string) ($disk['source'] ?? 'disk'),
+            ));
+            if (! $disk['ok']) {
+                $bar->finish();
+                $this->newLine(2);
+                $spaceError = new InsufficientDiskSpaceException(
+                    (int) ($disk['required_bytes'] ?? 0),
+                    $disk['free_bytes'] === null ? null : (int) $disk['free_bytes'],
+                    storage_path(),
+                    app(DiskSpaceGuard::class)->reclaimableBytes(),
+                );
+                $this->error('❌ '.$spaceError->getMessage());
+                $this->line(__('settings.core_update.console.disk_insufficient_unchanged'));
+                $this->saveUpdateLog($logEntries, $fromVersion, $toVersion, false);
+
+                return Command::FAILURE;
+            }
+            if (! $disk['measurable']) {
+                $this->warn(__('settings.core_update.console.disk_unmeasurable'));
+            }
+
             // ── Step 3: Maintenance 모드 ──
             $bar->setMessage(__('settings.core_update.step_maintenance'));
             $coreLock?->keepAlive();
             $bar->advance();
 
             if (! $this->option('no-maintenance')) {
+                $maintenanceAttempted = true;
                 $secret = $service->enableMaintenanceMode();
                 $maintenanceEnabled = true;
                 // 우회 비밀값은 업데이트 기록 파일에 남기지 않는다(저장소 폴더의 로그는 보호 규칙이
@@ -510,7 +552,11 @@ class CoreUpdateCommand extends Command
 
                 // 서명된 버전과 푼 배포본의 config/app.php 버전 대조 (7.2.0)
                 if ($zipVerification instanceof PackageVerification) {
-                    $service->confirmCoreIntegrity($zipVerification, $pendingPath, $integrityOptions);
+                    try {
+                        $service->confirmCoreIntegrity($zipVerification, $pendingPath, $integrityOptions);
+                    } catch (PackageIntegrityException $integrityError) {
+                        return $this->abortOnDownloadIntegrity($integrityError, $service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, $bar, $logEntries, $log, $fromVersion, $toVersion);
+                    }
                 }
 
                 // 추출된 소스의 config/app.php 에서 toVersion 갱신
@@ -528,7 +574,13 @@ class CoreUpdateCommand extends Command
                 $log('로컬 소스 복제 완료');
             } else {
                 $log("버전 {$toVersion} 다운로드 시작");
-                $pendingPath = $service->downloadUpdate($toVersion, $onProgress, $integrityOptions);
+                // 착수 전 판정(preflightReleaseIntegrity)이 놓친 무결성 거절(릴리스 조회 실패 등)의 안전망(F4, 7.2.3) —
+                // 일반 catch(복원·composer 안내)로 가지 않고 명령줄 문장 + 다시 실행할 명령을 낸 뒤 「바뀐 것 없음」으로 정리한다
+                try {
+                    $pendingPath = $service->downloadUpdate($toVersion, $onProgress, $integrityOptions);
+                } catch (PackageIntegrityException $integrityError) {
+                    return $this->abortOnDownloadIntegrity($integrityError, $service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, $bar, $logEntries, $log, $fromVersion, $toVersion);
+                }
                 $log('다운로드 및 검증 완료');
             }
 
@@ -538,15 +590,9 @@ class CoreUpdateCommand extends Command
                 $preflightResult = app(CustomUpdatePreflight::class)->inspectDirectory($pendingPath);
                 if (CustomUpdatePreflight::blocks($preflightResult)) {
                     $bar->clear();
-                    $service->cleanupPending($pendingPath);
-                    if ($maintenanceEnabled) {
-                        $service->disableMaintenanceMode();
-                        $maintenanceEnabled = false;
-                    }
                     $this->reportCustomPreflightBlock($preflightResult, $toVersion, $log);
-                    $this->saveUpdateLog($logEntries, $fromVersion, $toVersion, false);
 
-                    return Command::FAILURE;
+                    return $this->abortBeforeChange($service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, null, $logEntries, $log, $fromVersion, $toVersion);
                 }
             }
             CustomUpdatePreflight::clearRecord();
@@ -567,15 +613,9 @@ class CoreUpdateCommand extends Command
                     $this->newLine();
                     $this->error($selectionError->getMessage());
                     $log('공식 번들 선택 오류로 중단: '.$selectionError->getMessage());
-                    $service->cleanupPending($pendingPath);
-                    if ($maintenanceEnabled) {
-                        $service->disableMaintenanceMode();
-                        $maintenanceEnabled = false;
-                    }
                     $this->warn(__('settings.bundled_sources.summary_selection_aborted'));
-                    $this->saveUpdateLog($logEntries, $fromVersion, $toVersion, false);
 
-                    return Command::FAILURE;
+                    return $this->abortBeforeChange($service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, null, $logEntries, $log, $fromVersion, $toVersion);
                 }
                 $bar->display();
             }
@@ -587,14 +627,7 @@ class CoreUpdateCommand extends Command
                 $phpPreflightDone = true;
                 $bar->clear();
                 if ($this->reportPhpRequirementPreflight($phpPreflight->inspectDirectory($pendingPath), $log)) {
-                    $service->cleanupPending($pendingPath);
-                    if ($maintenanceEnabled) {
-                        $service->disableMaintenanceMode();
-                        $maintenanceEnabled = false;
-                    }
-                    $this->saveUpdateLog($logEntries, $fromVersion, $toVersion, false);
-
-                    return Command::FAILURE;
+                    return $this->abortBeforeChange($service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, null, $logEntries, $log, $fromVersion, $toVersion);
                 }
                 $bar->display();
             }
@@ -792,6 +825,8 @@ class CoreUpdateCommand extends Command
                 $log('번들 출하 목록 산출 실패 (정리 없이 진행): '.$shippedError->getMessage());
             }
 
+            // 여기서부터 사이트 파일이 바뀐다 — 이 뒤의 실패는 복원 경로로 간다
+            $siteChanged = true;
             $applyResult = $service->applyUpdate($pendingPath, $onProgress, prune: $prune, applyList: $applyList, skipPaths: $bundledSkipPaths, shippedFiles: $shippedFiles);
             $log(sprintf('코어 파일 적용 완료 (미배치 공식 번들 %d개 건너뜀)', count($bundledSkipPaths)));
             $this->surfaceWarnings($applyResult['root_file_warnings'], $log);
@@ -1032,6 +1067,9 @@ class CoreUpdateCommand extends Command
             // 전면 500 차단 (7.0.9→7.0.10 실사례)
             app(CoreUpdateService::class)->normalizeRuntimeOwnershipAfterRootRun();
 
+            // 기본 템플릿을 복사해 만든 템플릿은 코어가 바뀌면 빠진 자리가 생길 수 있다 — 점검 명령을 권한다 (공개 #166)
+            $this->line(__('template_compat.console.update_hint', ['command' => PhpBinaryResolver::artisanCommand('template:check-compat')]));
+
             // 번들 확장 일괄 업데이트가 하나라도 실패하면 종료 코드 1 (후처리는 위에서 모두 끝냈다).
             return $this->bundledUpdateExitCode($promptResult, $toVersion);
 
@@ -1058,11 +1096,11 @@ class CoreUpdateCommand extends Command
 
             $log("업그레이드 핸드오프 수신: {$e->afterVersion} 까지 완료 — {$e->reason}");
 
-            $resumeCommand = $e->resumeCommand ?? sprintf(
-                'php artisan core:execute-upgrade-steps --from=%s --to=%s --force',
+            $resumeCommand = $e->resumeCommand ?? PhpBinaryResolver::artisanCommand(sprintf(
+                'core:execute-upgrade-steps --from=%s --to=%s --force',
                 $e->afterVersion,
                 $toVersion,
-            );
+            ));
 
             try {
                 $service->updateVersionInEnv($toVersion);
@@ -1167,6 +1205,12 @@ class CoreUpdateCommand extends Command
                 return $this->reportPostCommitFailure($e, $service, $fromVersion, $toVersion, $stage, $maintenanceEnabled, $updateLogSaved, $logEntries);
             }
 
+            // 파일을 바꾸기 전의 실패(F5, 7.2.3) — 점검 켜기·다운로드·해제·백업 중 실패는 되돌릴 것이 없다. 복원·composer 재설치를
+            // 안내하지 않고, 받은 배포본과 이번 백업을 지우고 점검 모드를 풀어 「업데이트 전 그대로」로 끝낸다.
+            if (! $siteChanged) {
+                return $this->abortBeforeChange($service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, $e, $logEntries, $log, $fromVersion, $toVersion);
+            }
+
             // 롤백
             $restoreSuccess = false;
             $failedTargets = [];
@@ -1230,7 +1274,7 @@ class CoreUpdateCommand extends Command
                     $log('롤백 후 캐시 정리 완료');
                 } catch (\Throwable $cacheError) {
                     $log("롤백 후 캐시 정리 실패 (계속 진행): {$cacheError->getMessage()}");
-                    $this->warn(__('settings.core_update.console.cache_clear_failed', ['error' => $cacheError->getMessage()]));
+                    $this->warn(__('settings.core_update.console.cache_clear_failed', ['error' => $cacheError->getMessage(), 'command' => PhpBinaryResolver::artisanCommand('optimize:clear')]));
                 }
             }
 
@@ -1263,7 +1307,7 @@ class CoreUpdateCommand extends Command
                         $maintenanceEnabled = false;
                         $this->info(__('settings.core_update.console.maintenance_disabled'));
                     } catch (\Throwable) {
-                        $this->warn(__('settings.core_update.console.maintenance_disable_failed'));
+                        $this->warn(__('settings.core_update.console.maintenance_disable_failed', ['command' => PhpBinaryResolver::artisanCommand('up')]));
                     }
                 } else {
                     // 복원 실패 또는 부분 복원 → 수동 복구 안내
@@ -1274,11 +1318,16 @@ class CoreUpdateCommand extends Command
                         $this->error(__('settings.core_update.console.manual_recovery_required'));
                         if ($backupPath) {
                             $this->line('  1. '.__('settings.core_update.console.manual_restore_backup', ['command' => "cp -r {$backupPath}/* ".base_path().'/']));
+                            $this->line('  2. '.__('settings.core_update.console.manual_reinstall_composer'));
+                        } elseif ($this->option('no-backup')) {
+                            // 백업 없이 돈 실행(F6, 7.2.3) — composer 재설치로는 반쯤 덮인 파일이 돌아오지 않는다
+                            $this->line('  1. '.__('settings.core_update.console.manual_no_backup'));
+                        } else {
+                            $this->line('  1. '.__('settings.core_update.console.manual_reinstall_composer'));
                         }
-                        $this->line('  '.($backupPath ? '2' : '1').'. '.__('settings.core_update.console.manual_reinstall_composer'));
-                        $this->line('  '.($backupPath ? '3' : '2').'. '.__('settings.core_update.console.manual_disable_maintenance'));
+                        $this->line('  '.($backupPath ? '3' : '2').'. '.__('settings.core_update.console.manual_disable_maintenance', ['command' => PhpBinaryResolver::artisanCommand('up')]));
                     } else {
-                        $this->info(__('settings.core_update.console.run_previous_version'));
+                        $this->info(__('settings.core_update.console.run_previous_version', ['command' => PhpBinaryResolver::artisanCommand('up')]));
                     }
 
                     if ($secret) {
@@ -1333,7 +1382,7 @@ class CoreUpdateCommand extends Command
             );
         }
 
-        $phpBinary = config('process.php_binary', PHP_BINARY);
+        $phpBinary = PhpBinaryResolver::resolve();
         $artisan = base_path('artisan');
 
         $command = [
@@ -1760,6 +1809,214 @@ class CoreUpdateCommand extends Command
     }
 
     /**
+     * 실행 PHP 와 서명 확인 방식을 한 줄로 알리고, `.env` `PHP_BINARY` 의 판이 다르면 경고합니다 (F20·F21, 7.2.3).
+     *
+     * 공유 호스팅에서 PATH 의 `php` 가 옛 판이라 운영자가 어느 PHP 로 돌고 있는지 모르는 일이 잦다. 지정 실행 파일과 계열이
+     * 다르면 자식 프로세스(업그레이드 스텝·번들 갱신)가 그 판으로 뜨므로, 그 실행 파일로 다시 실행할 완성 명령을 낸다.
+     *
+     * @param  \Closure  $log  기록 콜백
+     * @return void 반환값 없음
+     */
+    private function reportRunningPhp(\Closure $log): void
+    {
+        $runtime = PhpBinaryResolver::runtimeReport();
+        $backend = app(PackageSignatureVerifier::class)->backend();
+
+        $line = __('settings.core_update.console.running_php', [
+            'path' => $runtime['binary'],
+            'version' => $runtime['version'],
+            'backend' => $backend->label(),
+        ]);
+        $this->line($line);
+        $log($line);
+
+        if ($runtime['mismatch']) {
+            // 명령 이름이 두 번 실리지 않게 날 토큰으로 다시 잇는다 — 「다시 실행할 명령」과 같은 규칙(D16)
+            $arguments = $this->invokedArguments() ?? 'core:update';
+            $configured = (string) $runtime['configured'];
+            $token = PhpBinaryResolver::shellToken($configured);
+
+            $warning = __('settings.core_update.console.php_binary_mismatch', [
+                'configured' => $configured,
+                'configured_version' => (string) $runtime['configured_version'],
+                'version' => $runtime['version'],
+                'command' => $token.' artisan '.$arguments,
+            ]);
+            $this->warn($warning);
+            $log($warning);
+        }
+    }
+
+    /**
+     * 파일을 바꾸기 전에 멈춘 실행을 「업데이트 전 그대로」로 정리하고 끝냅니다 (F5·F7, 7.2.3).
+     *
+     * 하는 일: ① 받은 배포본(_pending) 삭제 ② 이번 실행이 만든 백업 삭제(공간 회수) ③ 점검 모드 해제 — 이번 실행이 켰거나,
+     * 켜기를 시도하다 예외가 났는데 down 파일이 남은 경우(시작 전부터 점검 중이었으면 풀지 않는다) ④ 실패 리포트와 업데이트
+     * 기록(실패) ⑤ 「파일을 바꾸기 전에 멈췄습니다」 안내. 복원·composer 재설치는 안내하지 않는다 — 바뀐 파일이 없다.
+     *
+     * 원인(`$cause`)이 없으면(사전 검사 막힘처럼 호출부가 이미 사유를 출력한 경우) ④의 리포트와 ⑤를 생략한다.
+     *
+     * @param  CoreUpdateService  $service  코어 업데이트 서비스
+     * @param  string|null  $pendingPath  받은 배포본 경로 (아직 없으면 null)
+     * @param  string|null  $backupPath  이번 실행이 만든 백업 경로 (없으면 null)
+     * @param  bool  $maintenanceEnabled  이번 실행이 점검 모드를 켰는지
+     * @param  bool  $maintenanceAttempted  점검 모드 켜기를 시도했는지
+     * @param  bool  $wasDownBefore  실행 전부터 점검 중이었는지
+     * @param  \Throwable|null  $cause  멈춘 원인 (호출부가 사유를 이미 출력했으면 null)
+     * @param  array<int, string>  $logEntries  업데이트 기록 줄
+     * @param  \Closure  $log  기록 콜백
+     * @param  string  $fromVersion  시작 버전
+     * @param  string  $toVersion  대상 버전
+     * @return int 늘 Command::FAILURE
+     */
+    private function abortBeforeChange(
+        CoreUpdateService $service,
+        ?string $pendingPath,
+        ?string $backupPath,
+        bool $maintenanceEnabled,
+        bool $maintenanceAttempted,
+        bool $wasDownBefore,
+        ?\Throwable $cause,
+        array &$logEntries,
+        \Closure $log,
+        string $fromVersion,
+        string $toVersion,
+    ): int {
+        // 지우지 못한 자리 — 「지웠습니다」는 실제로 지웠을 때만 말한다(7.2.3, D40). 정리 함수는 일부 실패를 예외 없이 로그로만
+        // 남기므로 예외 여부가 아니라 「정리 뒤에도 남아 있는가」로 잰다. 지울 것이 없었으면(배포본을 받기 전 실패·--no-backup)
+        // 남은 것이 없으므로 종전 문구가 참이다
+        $leftovers = [];
+
+        if (! empty($pendingPath)) {
+            $pendingRoot = CoreUpdateService::stagingRootOf($pendingPath);
+            try {
+                $service->cleanupPending($pendingPath);
+            } catch (\Throwable $cleanupError) {
+                $log('받은 배포본 정리 실패 (계속): '.$cleanupError->getMessage());
+            }
+            if (file_exists($pendingRoot)) {
+                $leftovers[] = $pendingRoot;
+                $log("받은 배포본을 다 지우지 못함: {$pendingRoot}");
+            }
+        }
+
+        if (! empty($backupPath)) {
+            try {
+                CoreBackupHelper::deleteBackup($backupPath);
+            } catch (\Throwable $deleteError) {
+                $log('이번 백업 삭제 실패 (계속): '.$deleteError->getMessage());
+            }
+            if (file_exists($backupPath)) {
+                $leftovers[] = $backupPath;
+                $log("이번 백업을 다 지우지 못함: {$backupPath}");
+            } else {
+                $log("파일을 바꾸기 전이라 이번 백업을 지움: {$backupPath}");
+            }
+        }
+
+        $maintenanceReleased = false;
+        if ($maintenanceEnabled || ($maintenanceAttempted && ! $wasDownBefore && app()->isDownForMaintenance())) {
+            try {
+                $service->disableMaintenanceMode();
+                $maintenanceReleased = true;
+                $log('유지보수 모드 해제 (파일을 바꾸기 전 실패)');
+            } catch (\Throwable) {
+                $this->warn(__('settings.core_update.console.maintenance_disable_failed', ['command' => PhpBinaryResolver::artisanCommand('up')]));
+            }
+        }
+
+        if ($cause !== null) {
+            $log('파일을 바꾸기 전 실패로 중단: '.$cause->getMessage());
+            try {
+                $reportPath = $service->generateFailureReport($cause, $fromVersion, $toVersion);
+                $this->info(__('settings.core_update.console.failure_report', ['path' => $reportPath]));
+            } catch (\Throwable $reportError) {
+                $log('실패 리포트 생성 실패: '.$reportError->getMessage());
+            }
+            // 「풀지 못했다」는 이번 실행 탓으로 사이트가 실제로 점검 중으로 남았을 때만 — 켜기가 down 파일을 쓰기 전에
+            // 실패했으면 풀 것이 없다(7.2.3, 계획 대조에서 발견)
+            $maintenanceLeftOn = $maintenanceAttempted && ! $maintenanceReleased && ! $wasDownBefore && app()->isDownForMaintenance();
+            // 「해제했습니다」는 이번 실행이 실제로 풀었을 때만 — `--no-maintenance` 이거나 켜기가 실패해 켜지 않았으면(실행 전부터
+            // 점검 중이던 사이트에서 켜기가 예외를 던진 경우 포함, D17 정정) 손대지 않았으므로 「이번 실행 전 상태 그대로」라고 알린다
+            // (7.2.3 계획 대조 3회차 · 4회차 정정)
+            // 지우지 못한 것이 남았으면 「지웠습니다」 대신 그 경로를 알린다(D40)
+            $key = match (true) {
+                $maintenanceLeftOn => 'settings.core_update.console.aborted_unchanged_maintenance_kept',
+                $maintenanceReleased => 'settings.core_update.console.aborted_unchanged',
+                default => 'settings.core_update.console.aborted_unchanged_maintenance_untouched',
+            };
+            $this->error(__($key.($leftovers === [] ? '' : '_leftovers'), [
+                'error' => $cause->getMessage(),
+                'command' => PhpBinaryResolver::artisanCommand('up'),
+                'paths' => implode(', ', $leftovers),
+            ]));
+        } elseif ($leftovers !== []) {
+            // 호출부가 사유를 이미 출력한 멈춤(사전 검사 막힘 등)도 남은 자리는 알린다 — 말하지 않으면 다음 실행의 공간을 조용히 먹는다
+            $this->warn(__('settings.core_update.console.aborted_leftovers', ['paths' => implode(', ', $leftovers)]));
+        }
+
+        $this->saveUpdateLog($logEntries, $fromVersion, $toVersion, false);
+        $this->restoreUpgradeLogOwnership();
+        app(CoreUpdateService::class)->normalizeRuntimeOwnershipAfterRootRun();
+
+        return Command::FAILURE;
+    }
+
+    /**
+     * 내려받기 단계의 무결성 거절을 명령줄 문장으로 알리고 「바뀐 것 없음」으로 정리합니다 (F4, 7.2.3).
+     *
+     * 착수 전 판정이 놓친 경우(릴리스 조회 실패 등)의 안전망이다. 화면 문장(「미서명으로 계속」을 눌러)이 아니라 명령줄 문장을 쓰고,
+     * 계속할 수 있으면 `--allow-unsigned` 를 붙인 완성 명령(실행 PHP 경로 포함)을, 차단이면 차단 안내를 낸다.
+     *
+     * @param  PackageIntegrityException  $e  거절 예외
+     * @param  CoreUpdateService  $service  코어 업데이트 서비스
+     * @param  string|null  $pendingPath  받은 배포본 경로
+     * @param  string|null  $backupPath  이번 실행이 만든 백업 경로
+     * @param  bool  $maintenanceEnabled  이번 실행이 점검 모드를 켰는지
+     * @param  bool  $maintenanceAttempted  점검 모드 켜기를 시도했는지
+     * @param  bool  $wasDownBefore  실행 전부터 점검 중이었는지
+     * @param  mixed  $bar  진행 막대 (없으면 null)
+     * @param  array<int, string>  $logEntries  업데이트 기록 줄
+     * @param  \Closure  $log  기록 콜백
+     * @param  string  $fromVersion  시작 버전
+     * @param  string  $toVersion  대상 버전
+     * @return int 늘 Command::FAILURE
+     */
+    private function abortOnDownloadIntegrity(
+        PackageIntegrityException $e,
+        CoreUpdateService $service,
+        ?string $pendingPath,
+        ?string $backupPath,
+        bool $maintenanceEnabled,
+        bool $maintenanceAttempted,
+        bool $wasDownBefore,
+        mixed $bar,
+        array &$logEntries,
+        \Closure $log,
+        string $fromVersion,
+        string $toVersion,
+    ): int {
+        $bar?->clear();
+        $this->newLine();
+        $console = $e->forConsole();
+        $this->renderSignatureSource($e->verification);
+        $this->error('❌ '.$console->getMessage());
+        $log('내려받기 단계 패키지 서명 검증으로 중단: '.$e->integrityCode);
+
+        if ($e->blockedByPolicy) {
+            $this->line($this->blockedHintFor($e));
+        } elseif ($e->canContinue) {
+            $this->line(__('extension_integrity.commands.unsigned_noninteractive_hint'));
+            $retry = $this->integrityRetryCommand();
+            if ($retry !== null) {
+                $this->line(__('extension_integrity.commands.retry_command', ['command' => $retry]));
+            }
+        }
+
+        return $this->abortBeforeChange($service, $pendingPath, $backupPath, $maintenanceEnabled, $maintenanceAttempted, $wasDownBefore, $console, $logEntries, $log, $fromVersion, $toVersion);
+    }
+
+    /**
      * 백업 경로에서 실제로 복원할 수 있는지 확인합니다.
      *
      * @param  string|null  $backupPath  백업 디렉토리 경로
@@ -1804,11 +2061,11 @@ class CoreUpdateCommand extends Command
         $this->newLine();
         $this->line(__('settings.core_update.console.post_commit_next_steps'));
         foreach (['config:cache', 'route:cache', 'hooks:cache'] as $command) {
-            $this->line('  php artisan '.$command);
+            $this->line('  '.PhpBinaryResolver::artisanCommand($command));
         }
         $this->line(__('settings.core_update.console.post_commit_extensions_hint'));
         foreach (['module', 'plugin', 'template'] as $type) {
-            $this->line('  php artisan '.$type.':update <identifier> --source=bundled');
+            $this->line('  '.PhpBinaryResolver::artisanCommand($type.':update <identifier> --source=bundled'));
         }
 
         // 새 버전이 적용됐으니 사이트를 열어 둔다 — 유지보수 해제 전에 실패했을 때만 해당
@@ -1818,7 +2075,7 @@ class CoreUpdateCommand extends Command
                 // 되돌린 것이 없으므로 「복원 완료」 계열 문구(maintenance_disabled)를 쓰지 않는다
                 $this->info(__('settings.core_update.console.post_commit_maintenance_disabled'));
             } catch (\Throwable) {
-                $this->warn(__('settings.core_update.console.maintenance_disable_failed'));
+                $this->warn(__('settings.core_update.console.maintenance_disable_failed', ['command' => PhpBinaryResolver::artisanCommand('up')]));
             }
         }
 
@@ -1935,7 +2192,7 @@ class CoreUpdateCommand extends Command
                     $c['core_package'].' '.$c['core_version'],
                 ], $result['conflicts']),
             );
-            $this->line(__('settings.core_update.custom_conflict_fix'));
+            $this->line(__('settings.core_update.custom_conflict_fix', ['command' => PhpBinaryResolver::artisanCommand('custom:check'), 'command2' => PhpBinaryResolver::artisanCommand('custom:vendor-bundle')]));
             $log('개발자 패키지 충돌 — 업데이트 중단: '.implode(', ', array_map(fn (array $c) => $c['package'].'→'.$c['core_package'], $result['conflicts'])));
         }
     }
@@ -1994,7 +2251,7 @@ class CoreUpdateCommand extends Command
             return;
         }
 
-        $message = __('settings.core_update.console.hook_cache_failed', ['output' => $hookCache['output']]);
+        $message = __('settings.core_update.console.hook_cache_failed', ['output' => $hookCache['output'], 'command' => PhpBinaryResolver::artisanCommand('hooks:cache')]);
         $log($message);
         $this->warn($message);
     }

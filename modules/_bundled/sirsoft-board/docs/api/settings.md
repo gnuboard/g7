@@ -269,6 +269,8 @@ HTTP/1.1 200
             "meta_boards_description": "",
             "meta_board_title": "{board_name}",
             "meta_board_description": "{board_description}",
+            "meta_board_group_title": "{group_name}",
+            "meta_board_group_description": "{group_description}",
             "meta_post_title": "{board_name} - {post_title}",
             "meta_post_description": "",
             "seo_boards": true,
@@ -370,6 +372,26 @@ HTTP/1.1 200
 | basic_defaults.max_reply_depth | body | integer | 아니오 | min 1, max 10 | 게시판 생성 시 적용될 기본값: 답변글 최대 중첩 깊이. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.reply_delete_policy | body | string | 아니오 | `block`, `cascade` | 게시판 생성 시 적용될 답글 삭제 정책 기본값 (block 답글이 살아 있으면 원글 삭제 차단 / cascade 원글 삭제 시 답글도 함께 소프트 삭제). 허용값 밖이면 422 |
 | basic_defaults.secret_reply_visibility | body | string | 아니오 | `thread_path`, `descendants_only`, `per_post` | 게시판 생성 시 적용될 비밀 답변 열람 범위 기본값 (thread_path 원글을 볼 수 있는 사람은 하위 답변을, 답변 작성자는 자기 답변의 원글까지 / descendants_only 하위만 / per_post 답변마다 따로). 미지정 시 thread_path, 허용값 밖이면 422 (1.2.1+) |
+| basic_defaults.new_secret_visibility | body | string | 아니오 | — | 게시판 생성 시 적용될 기본값: 새글 모음에서 비밀글 표시 방식 (`title` 제목 보이기 — 자물쇠·제목만 보이고 본문 미리보기는 가림 / `hidden` 목록에서 제외 — 작성자 본인에게도 행을 뺌). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.new_retention_days | body | integer | 아니오 | min 0, max 3650 | 새글 모음 보존 기간(일). 0 이면 영구 보존으로 정리 스케줄이 아무것도 지우지 않습니다. 게시판별로 나누지 않는 모듈 전역 값입니다 (기본 90) |
+| basic_defaults.use_rss | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 게시판 RSS 피드 사용 여부. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.rss_include_content | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: RSS 항목에 본문을 실을지 여부 (끄면 제목과 링크만). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.rss_item_count | body | integer | 아니오 | min 1, max 100 | 게시판 생성 시 적용될 기본값: 게시판 RSS 피드에 싣는 항목 수 (1~100, 기본 30). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.rss_content_length | body | integer | 아니오 | min 0, max 5000 | 게시판 생성 시 적용될 기본값: RSS 항목에 싣는 본문 길이(글자 수). 0 이면 전문 (기본 1000). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.rss_cache_ttl | body | integer | 아니오 | min 0, max 86400 | RSS 피드 응답에 싣는 캐시 수명(초). 리더와 중간 캐시가 이 시간만큼 같은 응답을 재사용하며 0 이면 매번 다시 확인합니다 (모듈 전역 값, 기본 600) |
+| basic_defaults.rss_feed_limit_total | body | integer | 아니오 | min 1, max 200 | 전체 통합 RSS 피드가 싣는 최대 항목 수 (게시판별 `rss_item_count` 와 별개인 모듈 전역 값, 기본 50) |
+| basic_defaults.comment_lock_modify_count | body | integer | 아니오 | min 0, max 1000 | 게시판 생성 시 적용될 기본값: 댓글이 이 수 이상 달린 글은 작성자가 수정할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.comment_lock_delete_count | body | integer | 아니오 | min 0, max 1000 | 게시판 생성 시 적용될 기본값: 댓글이 이 수 이상 달린 글은 작성자가 삭제할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.reply_order | body | string | 아니오 | — | 게시판 생성 시 적용될 기본값: 같은 원글에 달린 형제 답변글의 순서 (`oldest` 오래된 답변 먼저 — 기본 / `newest` 최근 답변이 원글 바로 아래). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_list_view | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 글 보기 아래에 같은 게시판 목록을 한 쪽 건수만큼 표시할지 여부. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_signature | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 회원 글 본문 아래에 작성자 서명을 표시할지 여부 (회원 항목에서 서명을 끈 사이트에서는 표시되지 않음). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_ip_view | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 글쓴이 IP 를 일반 사용자에게도 가려서 표시할지 여부. 끄면 관리 권한자에게만 보입니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.ip_view_mask_octets | body | integer | 아니오 | min 1, max 3 | 게시판 생성 시 적용될 기본값: 일반 사용자에게 보일 IP 에서 뒤부터 가릴 자리 수 (1~3, 기본 2 — 예: `203.0.*.*`). 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.ip_view_targets | body | array | 아니오 | — | 게시판 생성 시 적용될 기본값: IP 를 보여 줄 자리 목록 (`post` 글 / `reply` 답변글 / `comment` 댓글, 중복 불가). null 이면 셋 다 켠 것으로 봅니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_search | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 사이트 통합검색 대상에 포함할지 여부 (기본 true). 끄면 통합검색 결과와 게시판 선택 목록에서 빠지며 게시판 안 검색은 그대로 동작합니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.show_relocation_history | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 옮겨지거나 복사된 글의 글 보기에 이동·복사 기록(어디서·언제·누가)을 방문자에게도 표시할지 여부. 꺼도 게시판 관리 권한자에게는 보입니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.allow_post_template_choice | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 회원 글쓰기에서 글 양식을 고를 수 있게 할지 여부. 꺼도 기본 양식은 적용되며 운영자는 항상 고를 수 있습니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.content_tail | body | array | 아니오 | — | 게시판 생성 시 적용될 기본값: 게시판 하단 내용 (다국어 객체, 로캘별 500자 이하). 목록 맨 아래(쪽 번호 밑)에 표시되며 줄바꿈만 반영됩니다. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.max_comment_depth | body | integer | 아니오 | min 0, max 10 | 게시판 생성 시 적용될 기본값: 대댓글 최대 중첩 깊이. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.comment_order | body | string | 아니오 | `ASC`, `DESC` | 게시판 생성 시 적용될 기본값: 댓글 정렬 순서 (ASC 오름차순 / DESC 내림차순). 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.show_view_count | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 게시글 목록과 상세에 조회수를 노출할지 여부. 새 게시판의 초기값으로 들어갑니다 |
@@ -389,11 +411,17 @@ HTTP/1.1 200
 | basic_defaults.max_file_size | body | integer | 아니오 | min 1, max 200 | 업로드 허용 최대 파일 크기 |
 | basic_defaults.max_file_count | body | integer | 아니오 | min 1, max 20 | 업로드 허용 최대 파일 개수 |
 | basic_defaults.blocked_keywords | body | array | 아니오 | — | 게시판 생성 시 적용될 기본값: 게시글과 댓글 작성 시 차단할 금지어 목록 (각 항목 100자 이하). 새 게시판의 초기값으로 들어갑니다 |
-| basic_defaults.allowed_extensions | body | array | 예 | min 1 | 업로드 허용 확장자 목록 |
+| basic_defaults.allowed_extensions | body | array | 아니오 | min 1 | 업로드 허용 확장자 목록 |
+| basic_defaults.show_download_count | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 글 보기에 첨부 파일 다운로드 횟수를 표시할지 여부. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_file_description | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 첨부 파일마다 설명을 입력할 수 있게 할지 여부. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.use_link | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 글쓰기에 링크 입력 칸을 둘지 여부. 꺼도 `link_count` 값은 저장되어 다시 켤 때 그대로 쓰입니다. 새 게시판의 초기값으로 들어갑니다 |
+| basic_defaults.link_count | body | integer | 아니오 | min 1, max 5 | 게시판 생성 시 적용될 기본값: 글 하나에 넣을 수 있는 링크 수 (기본 2). 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.notify_admin_on_post | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 게시글 등록 시 관리자에게 알림을 보낼지 여부. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.notify_author | body | boolean | 아니오 | — | 게시판 생성 시 적용될 기본값: 댓글, 대댓글, 답변글, 관리자 처리가 생겼을 때 작성자에게 알림을 보낼지 여부. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.new_display_hours | body | integer | 아니오 | min 0, max 720 | 게시판 생성 시 적용될 기본값: 신규(NEW) 표시를 유지할 시간 (시간 단위, 최대 720). `0` 이면 NEW 배지를 붙이지 않습니다. 새 게시판의 초기값으로 들어갑니다 |
 | basic_defaults.default_board_permissions | body | array | 아니오 | — | 게시판 생성 시 적용될 기본 권한 맵. 권한 키를 그대로 키로 쓰는 평면 구조(예: `{"posts.read": ["admin","user"], "manager": ["admin"]}`)라 하위 키는 개별 검증하지 않습니다 |
+| basic_defaults.guest_author_fields | body | array | 아니오 | — | 게시판 생성 시 적용될 기본값: 비회원 작성자 항목별 사용·필수 맵 (`{항목 키: {post: {enabled, required}, comment: {enabled, required}}}`). 새 게시판의 비회원 작성자 항목 설정으로 복사되며 이미 만든 게시판은 바뀌지 않습니다 |
+| basic_defaults.guest_author_field_rows | body | array | 아니오 | — | 설정 화면이 조회 응답으로 받은 비회원 작성자 항목 표의 행을 되돌려 보내는 화면용 값입니다. 배열인지만 검증하고 서버가 저장 전에 버립니다 |
 | report_policy | body | array | 아니오 | — | 신고 정책 카테고리 값. 자동 숨김 임계치/대상, 일일 신고 한도, 거부 누적 제한, 관리자·작성자 신고 알림 설정을 저장합니다. |
 | report_policy.auto_hide_threshold | body | integer | 아니오 | min 0, max 100 | 자동 숨김 신고 수 (이 횟수 이상 신고되면 자동 숨김 처리) |
 | report_policy.auto_hide_target | body | string | 아니오 | `post`, `comment`, `both` | 자동 숨김 대상 (게시글 / 댓글 / 둘 다) |
@@ -413,11 +441,14 @@ HTTP/1.1 200
 | spam_security.comment_cooldown_seconds | body | integer | 아니오 | min 0, max 3600 | 댓글 작성 쿨다운(초) |
 | spam_security.report_cooldown_seconds | body | integer | 아니오 | min 0, max 3600 | 신고 쿨다운(초) |
 | spam_security.view_count_cache_ttl | body | integer | 아니오 | min 60, max 604800 | 조회수 캐시 유효시간(초). 동일 사용자의 중복 조회수 증가를 막는 기간 |
+| spam_security.link_download_dedupe_minutes | body | integer | 아니오 | min 1, max 1440 | 링크 클릭·첨부 다운로드 중복 방지 시간(분). 같은 사람이 같은 링크나 첨부를 이 시간 안에 다시 눌러도 한 번만 셉니다 (기본 30, 조회수 기준과 별개) |
 | seo | body | array | 아니오 | — | SEO 설정 카테고리 값. 게시판 목록/개별/글 상세 페이지의 메타 제목·설명 템플릿과 각 페이지 SEO 활성화 여부를 저장합니다. |
 | seo.meta_boards_title | body | string | 아니오 | max 500 | 게시판 목록 페이지의 메타 제목 템플릿 (예: `{site_name}`) |
 | seo.meta_boards_description | body | string | 아니오 | max 1000 | 게시판 목록 페이지의 메타 설명 템플릿 |
 | seo.meta_board_title | body | string | 아니오 | max 500 | 개별 게시판 페이지의 메타 제목 템플릿 (예: `{board_name}`) |
 | seo.meta_board_description | body | string | 아니오 | max 1000 | 개별 게시판 페이지의 메타 설명 템플릿 (예: `{board_description}`) |
+| seo.meta_board_group_title | body | string | 아니오 | max 500 | 게시판 그룹 메인 페이지의 메타 제목 템플릿 (예: `{group_name}`) |
+| seo.meta_board_group_description | body | string | 아니오 | max 1000 | 게시판 그룹 메인 페이지의 메타 설명 템플릿 (예: `{group_description}`) |
 | seo.meta_post_title | body | string | 아니오 | max 500 | 게시글 상세 페이지의 메타 제목 템플릿 (예: `{board_name} - {post_title}`) |
 | seo.meta_post_description | body | string | 아니오 | max 1000 | 게시글 상세 페이지의 메타 설명 템플릿 |
 | seo.seo_boards | body | boolean | 아니오 | — | 게시판 목록 페이지의 SEO 페이지 생성 활성화 여부 |
@@ -765,6 +796,8 @@ HTTP/1.1 200
             "meta_boards_description": "",
             "meta_board_title": "{board_name}",
             "meta_board_description": "{board_description}",
+            "meta_board_group_title": "{group_name}",
+            "meta_board_group_description": "{group_description}",
             "meta_post_title": "{board_name} - {post_title}",
             "meta_post_description": "",
             "seo_boards": true,
@@ -830,6 +863,11 @@ HTTP/1.1 200
 | override_values.max_reply_depth | body | integer | 아니오 | min 1, max 10 | 일괄 적용할 재정의 값: 답변글 최대 중첩 깊이. `fields` 에 `max_reply_depth` 를 포함해 함께 사용합니다 |
 | override_values.reply_delete_policy | body | string | 아니오 | `block`, `cascade` | 답글 삭제 정책을 일괄 적용할 때의 재정의 값 (block 답글이 살아 있으면 원글 삭제 차단 / cascade 원글 삭제 시 답글도 함께 소프트 삭제). `fields` 에 `reply_delete_policy` 를 포함해 함께 사용하며, 허용값 밖이면 422 |
 | override_values.secret_reply_visibility | body | string | 아니오 | `thread_path`, `descendants_only`, `per_post` | 비밀 답변 열람 범위를 일괄 적용할 때의 재정의 값. `fields` 에 `secret_reply_visibility` 를 포함해 함께 사용하며, 허용값 밖이면 422 (1.2.1+) |
+| override_values.new_secret_visibility | body | string | 아니오 | — | 일괄 적용할 재정의 값: 새글 모음에서 비밀글 표시 방식 (`title` 제목 보이기 — 자물쇠·제목만 보이고 본문 미리보기는 가림 / `hidden` 목록에서 제외 — 작성자 본인에게도 행을 뺌). `fields` 에 `new_secret_visibility` 를 포함해 함께 사용합니다 |
+| override_values.use_rss | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 게시판 RSS 피드 사용 여부. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다. `fields` 에 `use_rss` 를 포함해 함께 사용합니다 |
+| override_values.rss_include_content | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: RSS 항목에 본문을 실을지 여부 (끄면 제목과 링크만). `fields` 에 `rss_include_content` 를 포함해 함께 사용합니다 |
+| override_values.rss_item_count | body | integer | 아니오 | min 1, max 100 | 일괄 적용할 재정의 값: 게시판 RSS 피드에 싣는 항목 수 (1~100, 기본 30). `fields` 에 `rss_item_count` 를 포함해 함께 사용합니다 |
+| override_values.rss_content_length | body | integer | 아니오 | min 0, max 5000 | 일괄 적용할 재정의 값: RSS 항목에 싣는 본문 길이(글자 수). 0 이면 전문 (기본 1000). `fields` 에 `rss_content_length` 를 포함해 함께 사용합니다 |
 | override_values.max_comment_depth | body | integer | 아니오 | min 0, max 10 | 일괄 적용할 재정의 값: 대댓글 최대 중첩 깊이. `fields` 에 `max_comment_depth` 를 포함해 함께 사용합니다 |
 | override_values.min_title_length | body | integer | 아니오 | min 0, max 200 | 일괄 적용할 재정의 값: 게시글 제목 최소 글자 수. `fields` 에 `min_title_length` 를 포함해 함께 사용합니다 |
 | override_values.max_title_length | body | integer | 아니오 | min 1, max 1000 | 일괄 적용할 재정의 값: 게시글 제목 최대 글자 수. `fields` 에 `max_title_length` 를 포함해 함께 사용합니다 |
@@ -840,6 +878,37 @@ HTTP/1.1 200
 | override_values.max_file_size | body | integer | 아니오 | min 1, max 200 | 업로드 허용 최대 파일 크기 |
 | override_values.max_file_count | body | integer | 아니오 | min 1, max 20 | 업로드 허용 최대 파일 개수 |
 | override_values.new_display_hours | body | integer | 아니오 | min 0, max 720 | 일괄 적용할 재정의 값: 신규(NEW) 표시를 유지할 시간 (시간 단위, 최대 720). `0` 이면 NEW 배지를 붙이지 않습니다. `fields` 에 `new_display_hours` 를 포함해 함께 사용합니다 |
+| override_values.link_count | body | integer | 아니오 | min 1, max 5 | 일괄 적용할 재정의 값: 글 하나에 넣을 수 있는 링크 수 (기본 2). `fields` 에 `link_count` 를 포함해 함께 사용합니다 |
+| override_values.use_link | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 글쓰기에 링크 입력 칸을 둘지 여부. 꺼도 `link_count` 값은 저장되어 다시 켤 때 그대로 쓰입니다. `fields` 에 `use_link` 를 포함해 함께 사용합니다 |
+| override_values.show_download_count | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 글 보기에 첨부 파일 다운로드 횟수를 표시할지 여부. `fields` 에 `show_download_count` 를 포함해 함께 사용합니다 |
+| override_values.use_file_description | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 첨부 파일마다 설명을 입력할 수 있게 할지 여부. `fields` 에 `use_file_description` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy | body | array | 아니오 | — | 일괄 적용할 재정의 값: 본문 미디어(이미지·동영상·오디오) 정책. 비우거나 `use_custom` 이 꺼져 있으면 null 로 저장되어 그 게시판의 첨부 정책을 따릅니다. `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.use_custom | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 「직접 정하기」 스위치. 꺼져 있으면 정책 값 전체가 null(첨부 정책을 따름)로 저장됩니다. `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.max_per_document | body | integer | 아니오 | min 1, max 200 | 일괄 적용할 재정의 값: 글 한 편 본문에 넣을 수 있는 미디어 최대 개수 (첨부 개수와 따로 셈, 기본 30). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.image | body | array | 아니오 | — | 일괄 적용할 재정의 값: 이미지 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}`. `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.image.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| override_values.content_media_policy.image.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 일괄 적용할 재정의 값: 이미지 파일 하나의 최대 크기 (MB, 1~2048). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.image.extensions | body | array | 아니오 | — | 일괄 적용할 재정의 값: 이미지 업로드 허용 확장자 목록 (코어가 정한 이미지 후보 확장자 안에서만 허용). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.video | body | array | 아니오 | — | 일괄 적용할 재정의 값: 동영상 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}`. `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.video.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| override_values.content_media_policy.video.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 일괄 적용할 재정의 값: 동영상 파일 하나의 최대 크기 (MB, 1~2048). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.video.extensions | body | array | 아니오 | — | 일괄 적용할 재정의 값: 동영상 업로드 허용 확장자 목록 (코어가 정한 동영상 후보 확장자 안에서만 허용). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.audio | body | array | 아니오 | — | 일괄 적용할 재정의 값: 오디오 종류 본문 미디어 정책 `{enabled, max_size_mb, extensions}`. `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.audio.enabled | body | boolean | 아니오 | — | 사용 여부 |
+| override_values.content_media_policy.audio.max_size_mb | body | integer | 아니오 | min 1, max 2048 | 일괄 적용할 재정의 값: 오디오 파일 하나의 최대 크기 (MB, 1~2048). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.content_media_policy.audio.extensions | body | array | 아니오 | — | 일괄 적용할 재정의 값: 오디오 업로드 허용 확장자 목록 (코어가 정한 오디오 후보 확장자 안에서만 허용). `fields` 에 `content_media_policy` 를 포함해 함께 사용합니다 |
+| override_values.comment_lock_modify_count | body | integer | 아니오 | min 0, max 1000 | 일괄 적용할 재정의 값: 댓글이 이 수 이상 달린 글은 작성자가 수정할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다. `fields` 에 `comment_lock_modify_count` 를 포함해 함께 사용합니다 |
+| override_values.comment_lock_delete_count | body | integer | 아니오 | min 0, max 1000 | 일괄 적용할 재정의 값: 댓글이 이 수 이상 달린 글은 작성자가 삭제할 수 없게 잠급니다. 0 은 제한 없음, 관리 권한자는 제한을 받지 않습니다. `fields` 에 `comment_lock_delete_count` 를 포함해 함께 사용합니다 |
+| override_values.reply_order | body | string | 아니오 | — | 일괄 적용할 재정의 값: 같은 원글에 달린 형제 답변글의 순서 (`oldest` 오래된 답변 먼저 — 기본 / `newest` 최근 답변이 원글 바로 아래). `fields` 에 `reply_order` 를 포함해 함께 사용합니다 |
+| override_values.use_list_view | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 글 보기 아래에 같은 게시판 목록을 한 쪽 건수만큼 표시할지 여부. `fields` 에 `use_list_view` 를 포함해 함께 사용합니다 |
+| override_values.use_signature | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 회원 글 본문 아래에 작성자 서명을 표시할지 여부 (회원 항목에서 서명을 끈 사이트에서는 표시되지 않음). `fields` 에 `use_signature` 를 포함해 함께 사용합니다 |
+| override_values.use_ip_view | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 글쓴이 IP 를 일반 사용자에게도 가려서 표시할지 여부. 끄면 관리 권한자에게만 보입니다. `fields` 에 `use_ip_view` 를 포함해 함께 사용합니다 |
+| override_values.ip_view_mask_octets | body | integer | 아니오 | min 1, max 3 | 일괄 적용할 재정의 값: 일반 사용자에게 보일 IP 에서 뒤부터 가릴 자리 수 (1~3, 기본 2 — 예: `203.0.*.*`). `fields` 에 `ip_view_mask_octets` 를 포함해 함께 사용합니다 |
+| override_values.ip_view_targets | body | array | 아니오 | — | 일괄 적용할 재정의 값: IP 를 보여 줄 자리 목록 (`post` 글 / `reply` 답변글 / `comment` 댓글, 중복 불가). null 이면 셋 다 켠 것으로 봅니다. `fields` 에 `ip_view_targets` 를 포함해 함께 사용합니다 |
+| override_values.use_search | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 사이트 통합검색 대상에 포함할지 여부 (기본 true). 끄면 통합검색 결과와 게시판 선택 목록에서 빠지며 게시판 안 검색은 그대로 동작합니다. `fields` 에 `use_search` 를 포함해 함께 사용합니다 |
+| override_values.show_relocation_history | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 옮겨지거나 복사된 글의 글 보기에 이동·복사 기록(어디서·언제·누가)을 방문자에게도 표시할지 여부. 꺼도 게시판 관리 권한자에게는 보입니다. `fields` 에 `show_relocation_history` 를 포함해 함께 사용합니다 |
+| override_values.allow_post_template_choice | body | boolean | 아니오 | — | 일괄 적용할 재정의 값: 회원 글쓰기에서 글 양식을 고를 수 있게 할지 여부. 꺼도 기본 양식은 적용되며 운영자는 항상 고를 수 있습니다. `fields` 에 `allow_post_template_choice` 를 포함해 함께 사용합니다 |
+| override_values.content_tail | body | array | 아니오 | — | 일괄 적용할 재정의 값: 게시판 하단 내용 (다국어 객체, 로캘별 500자 이하). 목록 맨 아래(쪽 번호 밑)에 표시되며 줄바꿈만 반영됩니다. `fields` 에 `content_tail` 를 포함해 함께 사용합니다 |
 
 **요청 예시**
 
@@ -930,7 +999,7 @@ _단건 응답: `data` 객체의 필드. 성공(전체 적용 완료) 시와 중
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.settings.update`, `sirsoft-board.boards.update`) 중 하나라도 없는 경우 |
 | 403 | Forbidden | 권한 부여 상한 위반 (`본인이 보유하지 않았거나 더 넓은 범위의 권한은 부여할 수 없습니다.`) — 적용할 기본 권한이 대상 게시판의 역할 매핑을 바꾸는데 요청자가 그 게시판 권한을 전체 범위로 갖지 않은 경우. 전체 변경이 되돌려지며 `rolled_back` 200 응답이 아니라 403 으로 끝난다 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지). `fields` 누락/빈 배열, 허용되지 않은 필드명, `apply_all=false` 인데 `board_ids` 미지정, 존재하지 않는 `board_ids` 항목 등 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지). `fields` 누락/빈 배열, 허용되지 않은 필드명, `apply_all=false` 인데 `board_ids` 미지정, 존재하지 않는 `board_ids` 항목 등 |
 | 500 | Internal Server Error | 일괄 적용 처리 중 롤백 예외 외의 오류가 발생한 경우 (`messages.settings.bulk_apply_failed`) |
 
 <!-- @generated:end -->

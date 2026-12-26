@@ -40,6 +40,15 @@
                             "name": "Input",
                             "actions": [
                                 {
+                                    "comment": "친 글자를 상태에 담는다 — 주소에만 묶으면 아직 보내지 않은 글자를 [초기화]가 비우지 못한다",
+                                    "type": "change",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": "{{$event.target.value}}"
+                                    }
+                                },
+                                {
                                     "comment": "라벨 부분 검색. Enter 로만 보낸다 — 타이핑마다 다녀오면 표가 깜박인다.",
                                     "type": "keydown",
                                     "key": "Enter",
@@ -53,6 +62,16 @@
                                             "page": 1
                                         }
                                     }
+                                },
+                                {
+                                    "comment": "보낸 뒤에는 칸이 다시 주소를 따른다 — 상태에 남기면 뒤로 가기 뒤에도 앞 검색어가 보인다",
+                                    "type": "keydown",
+                                    "key": "Enter",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": null
+                                    }
                                 }
                             ],
                             "props": {
@@ -60,7 +79,7 @@
                                 "type": "text",
                                 "placeholder": "$t:admin.analytics.common.search_placeholder",
                                 "className": "input pl-10",
-                                "value": "{{query.q || ''}}"
+                                "value": "{{raw:_local.reportSearch ?? query.q ?? ''}}"
                             }
                         }
                     ]
@@ -146,6 +165,16 @@
                             "name": "Button",
                             "actions": [
                                 {
+                                    "comment": "아직 보내지 않은 글자도 비운다 — 주소만 걷으면 칸에 친 글자가 남는다",
+                                    "type": "click",
+                                    "handler": "setState",
+                                    "params": {
+                                        "target": "local",
+                                        "reportSearch": null
+                                    }
+                                },
+                                {
+                                    "comment": "주소에서 검색어·정렬을 걷고 1쪽으로 돌린다",
                                     "type": "click",
                                     "handler": "navigate",
                                     "params": {
@@ -163,7 +192,7 @@
                             "props": {
                                 "type": "button",
                                 "className": "btn btn-secondary flex-center gap-1.5",
-                                "disabled": "{{!query.q && !query.sort}}"
+                                "disabled": "{{!query.q && !query.sort && !_local.reportSearch}}"
                             },
                             "children": [
                                 {
@@ -223,7 +252,7 @@
                         "pageHref": "{{_local.periodPath}}?page={page}",
                         "pageHrefMergeQuery": true,
                         "visibleColumns": "{{(function(r) { const name = String(r ?? ''); const ext = name.startsWith('ext:'); const action = ext || ['site_search', 'download', 'outlink', 'goal', 'search_tab', 'event_name'].includes(name); const extra = ext || ['site_search', 'goal'].includes(name); const deletable = name === 'site_search' && (current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.update'); return ['label_display', 'visits', 'hits'].concat(action ? [] : ['bounce_rate', 'avg_time', 'pages_per_visit'], extra ? ['extra'] : [], ['trend'], deletable ? ['row_actions'] : []); })(_computed.reportName)}}",
-                        "data": "{{analytics_report?.data?.data ?? []}}",
+                        "data": "{{raw:analytics_report?.data?.data ?? []}}",
                         "pagination": true,
                         "serverSidePagination": true,
                         "serverCurrentPage": "{{+(query.page || 1)}}",
@@ -260,9 +289,9 @@
                                             "href": "{{_local.periodPath}}?host={{row.label ?? ''}}&page=1",
                                             "mergeQuery": true,
                                             "className": "button justify-start text-link whitespace-normal break-all text-left",
-                                            "title": "{{row.label ?? ''}}"
+                                            "title": "{{raw:row.label ?? ''}}"
                                         },
-                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                        "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
                                     },
                                     {
                                         "type": "basic",
@@ -270,9 +299,23 @@
                                         "if": "{{_local.labelDrilldownKey !== 'host'}}",
                                         "props": {
                                             "className": "text-heading whitespace-normal break-all",
-                                            "title": "{{row.label ?? ''}}"
+                                            "title": "{{raw:row.label ?? ''}}"
                                         },
-                                        "text": "{{row.label_display ?? row.label ?? '-'}}"
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{analytics_report?.data?.report === 'country' && (row.label ?? '').length === 2}}",
+                                                "props": {
+                                                    "className": "{{'fi fi-' + (row.label ?? '').toLowerCase() + ' mr-1.5'}}"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "{{raw:row.label_display ?? row.label ?? '-'}}"
+                                            }
+                                        ]
                                     }
                                 ]
                             },
@@ -523,10 +566,66 @@
             ]
         },
         {
+            "comment": "불러오기 실패 — 빈 표가 아니라 실패다. 「선택 기간에 기록이 없습니다」로 말하면 운영자는 수집이 멈춘 줄 안다\n         (변종 실측 2026-12-19). 개요 화면의 overview_load_failed 와 같은 모양·문구·다시 시도를 쓴다",
+            "id": "report_load_failed",
+            "type": "basic",
+            "name": "Div",
+            "if": "{{analytics_report?.unavailable === true}}",
+            "props": {
+                "className": "alert-danger mb-4"
+            },
+            "children": [
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "flex-center gap-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "triangle-exclamation",
+                                "className": "text-xl text-red-600 dark:text-red-400 flex-shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "props": {
+                                "className": "text-error-soft flex-1"
+                            },
+                            "text": "$t:admin.analytics.alerts.load_failed"
+                        },
+                        {
+                            "id": "report_retry_button",
+                            "type": "basic",
+                            "name": "Button",
+                            "actions": [
+                                {
+                                    "type": "click",
+                                    "handler": "refetchDataSource",
+                                    "params": {
+                                        "dataSourceId": "analytics_report"
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "type": "button",
+                                "className": "text-sm font-medium underline text-red-800 dark:text-red-200"
+                            },
+                            "text": "$t:admin.analytics.alerts.load_failed_retry"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "id": "report_empty",
             "type": "composite",
             "name": "EmptyState",
-            "if": "{{analytics_report !== undefined && (analytics_report?.data?.data ?? []).length === 0}}",
+            "if": "{{analytics_report !== undefined && analytics_report?.unavailable !== true && (analytics_report?.data?.data ?? []).length === 0}}",
             "props": {
                 "iconName": "folder-open",
                 "title": "$t:admin.analytics.common.empty_title",
@@ -539,7 +638,7 @@
             "id": "report_empty_actions",
             "type": "basic",
             "name": "Div",
-            "if": "{{analytics_report !== undefined && (analytics_report?.data?.data ?? []).length === 0 && ((current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.read'))}}",
+            "if": "{{analytics_report !== undefined && analytics_report?.unavailable !== true && (analytics_report?.data?.data ?? []).length === 0 && ((current_user?.data?.permissions ?? []).some(p => (p?.identifier ?? p) === 'core.analytics.read'))}}",
             "props": {
                 "className": "flex justify-center pb-10"
             },

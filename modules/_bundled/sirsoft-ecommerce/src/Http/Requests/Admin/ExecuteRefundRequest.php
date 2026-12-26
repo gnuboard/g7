@@ -11,6 +11,7 @@ use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterf
 use Modules\Sirsoft\Ecommerce\Services\AdminClaimService;
 use Modules\Sirsoft\Ecommerce\Services\ClaimRefundAccountPolicy;
 use Modules\Sirsoft\Ecommerce\Services\OrderRefundRequestService;
+use Modules\Sirsoft\Ecommerce\Services\RefundExecutionService;
 
 /**
  * 관리자 환불 실행 요청 ('환불하기' — D18)
@@ -59,6 +60,9 @@ class ExecuteRefundRequest extends FormRequest
             'refund_bank.holder' => ['nullable', 'string', 'max:50'],
             // 계좌 없이 완료로 기록하겠다는 **명시 동의**(T2-D6, 운영 결정 2026-09-23).
             'force_without_refund_bank' => ['nullable', 'boolean'],
+            // PG 환불 결과 불명 표식이 있는 신청서의 처리 — 운영자가 PG 관리 화면에서 확인한 결과다.
+            // `settled` 는 PG 를 부르지 않고 장부만 확정, `not_refunded` 는 PG 를 다시 부른다. 표식 없는 신청서는 무시한다.
+            'pg_result_resolution' => ['nullable', 'string', Rule::in(OrderRefundRequestService::PG_RESULT_RESOLUTIONS)],
         ];
     }
 
@@ -76,6 +80,7 @@ class ExecuteRefundRequest extends FormRequest
             'refund_points_amount.min' => __('sirsoft-ecommerce::validation.claims.amounts.min'),
             'refund_method.in' => __('sirsoft-ecommerce::validation.claims.refund_method.in'),
             'refund_bank.array' => __('sirsoft-ecommerce::validation.claims.refund_bank.array'),
+            'pg_result_resolution.in' => __('sirsoft-ecommerce::validation.claims.pg_result_resolution.in'),
         ];
     }
 
@@ -95,6 +100,7 @@ class ExecuteRefundRequest extends FormRequest
             'refund_bank.account_number' => __('sirsoft-ecommerce::validation.request_attributes.refund_bank_account'),
             'refund_bank.holder' => __('sirsoft-ecommerce::validation.request_attributes.refund_bank_holder'),
             'force_without_refund_bank' => __('sirsoft-ecommerce::validation.request_attributes.force_without_refund_bank'),
+            'pg_result_resolution' => __('sirsoft-ecommerce::validation.request_attributes.pg_result_resolution'),
         ];
     }
 
@@ -216,6 +222,13 @@ class ExecuteRefundRequest extends FormRequest
             return;
         }
 
+        // PG 에서 이미 나간 돈의 장부만 닫는 실행은 송금이 없다 — §14-C 표식, 결과 불명 「장부만 확정」(B3).
+        if (filled($refund->pg_transaction_id)
+            || ($refund->pg_error_code === RefundExecutionService::PG_RESULT_UNKNOWN
+                && $this->pgResultResolution() === OrderRefundRequestService::PG_RESULT_SETTLED)) {
+            return;
+        }
+
         // ⓑ 계좌가 필요한 환불인가 — 상세 화면의 `refund_account_required` 와 같은 한 곳이다.
         // 기준은 실행에 실제로 쓰일 값이라 본문 override(금액·수단)가 있으면 그것을, 없으면 저장값을
         // 본다(실행 로직과 같은 순서다). 마일리지로만 돌려주는 환불은 계좌가 필요 없고, 카드 주문이라도
@@ -254,6 +267,18 @@ class ExecuteRefundRequest extends FormRequest
         }
 
         return $this->targetRefund;
+    }
+
+    /**
+     * 결과 불명 표식 처리를 반환합니다.
+     *
+     * @return string|null `settled` | `not_refunded` (보내지 않았으면 null)
+     */
+    public function pgResultResolution(): ?string
+    {
+        $value = $this->input('pg_result_resolution');
+
+        return in_array($value, OrderRefundRequestService::PG_RESULT_RESOLUTIONS, true) ? $value : null;
     }
 
     /**

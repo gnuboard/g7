@@ -23,6 +23,13 @@ axes:
     - throttle                      # 31번째 429
     - history_failure_rolls_back    # 이력 적재 실패 시 상태 롤백, 훅 0
     - hooks_after_commit            # 훅은 바깥 트랜잭션 커밋 뒤
+    - link_target                   # 활성 템플릿에 화면이 없으면 본문 링크가 단독 화면(1.1.7)
+    - external_screen_untouched     # 화면 주소 필터, 사용자 화면 URL 을 쓰는 사이트는 종전 주소
+    - standalone_confirm            # 단독 화면 GET 은 확인만, 상태 변화 0
+    - standalone_submit             # 단독 화면 POST 가 이메일 수신만 철회, 반복은 이미 거부
+    - standalone_invalid            # 잘못된 링크는 사유와 무관하게 같은 403 화면
+    - standalone_throttle           # 요청 제한은 이 화면만 센다(다른 주소와 나누지 않음)
+    - standalone_locales            # ko, en, ja 문구 키 일치
 
 effects:
   - unsubscribe_signature_contract                # 만료 없는 HMAC-SHA256, {uuid}|{channel}, 파생 키, hash_equals
@@ -36,11 +43,20 @@ effects:
   - unsubscribe_throttled_per_ip                  # IP 단위 1분 30회
   - consent_update_is_transactional               # 상태와 이력이 한 트랜잭션
   - consent_hooks_fire_after_commit               # 훅은 커밋 뒤
+  - unsubscribe_link_falls_back_to_standalone_page # 화면이 없는 템플릿에서 링크가 404 가 아니라 단독 화면
+  - unsubscribe_external_screen_is_not_replaced    # 외부 화면 주소는 바꾸지 않는다
+  - standalone_unsubscribe_get_changes_nothing     # 확인 화면은 상태를 바꾸지 않는다
+  - standalone_unsubscribe_page_is_csp_safe        # 인라인 style, script 0, 같은 출처 CSS 링크
+  - standalone_unsubscribe_revokes_once            # 철회 1회, 이력 1행, 반복 무해
+  - standalone_unsubscribe_invalid_pages_identical # 실패 화면이 같다
+  - standalone_unsubscribe_has_its_own_limit       # 전용 이름 요청 제한 1분 30회
+  - standalone_unsubscribe_texts_in_every_locale   # 세 언어 문구 키 일치
 
 test_files:
   - plugins/_bundled/sirsoft-marketing/tests/Unit/Support/UnsubscribeSignatureTest.php
   - plugins/_bundled/sirsoft-marketing/tests/Feature/Listeners/UnsubscribeUrlListenerTest.php
   - plugins/_bundled/sirsoft-marketing/tests/Feature/UnsubscribeTest.php
+  - plugins/_bundled/sirsoft-marketing/tests/Feature/UnsubscribeStandalonePageTest.php
 
 validation:
   audit_rule: test-scenario-coverage

@@ -1,0 +1,740 @@
+{
+    "comment": "타임세일 전용 페이지 — 「진행 중」·「예정」 두 탭과 세일별 카운트다운·상품 카드 격자. 종료된 세일은 서버가 싣지 않는다.\n     탭은 URL 쿼리(`?tab=upcoming`)에 살아 있어 뒤로 가기·링크 공유가 같은 탭을 되살린다. 두 목록을 함께 받아 탭 이름 옆에 수를 보인다.\n     카운트다운은 서버 시각(`server_time`)으로 시차를 보정하고, 0 이 되면(진행 → 종료, 예정 → 진행) 두 목록을 다시 받는다.\n     주소 조각 `#time-sale-{id}`(알림 메일·사이트 알림의 링크)로 들어오면 그 세일 구역으로 스크롤한다.\n     예정 세일의 [시작 알림 신청]/[신청 취소]는 회원만 — 비회원은 로그인으로 보낸다. 상품 카드 가격은 서버 견적(S30)을 그대로 쓴다.",
+    "version": "1.0.0",
+    "layout_name": "shop/time_sales",
+    "extends": "_user_base",
+    "meta": {
+        "seo": {
+            "enabled": true,
+            "page_type": "time_sales",
+            "toggle_setting": "$module_settings:sirsoft-ecommerce:seo.seo_product_detail",
+            "priority": 0.6,
+            "changefreq": "hourly",
+            "extensions": [
+                {
+                    "type": "module",
+                    "id": "sirsoft-ecommerce"
+                }
+            ],
+            "data_sources": [
+                "ongoingTimeSales"
+            ],
+            "vars": {
+                "site_name": "$core_settings:general.site_name",
+                "shopBase": "$module_settings:sirsoft-ecommerce:basic_info.route_path"
+            },
+            "og": {
+                "type": "website",
+                "title": "$t:user.shop.time_sales_title"
+            },
+            "structured_data": {
+                "@type": "ItemList",
+                "name": "$t:user.shop.time_sales_title"
+            }
+        }
+    },
+    "data_sources": [
+        {
+            "id": "ongoingTimeSales",
+            "label_key": "$t:editor.data_source.ongoingTimeSales",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/time-sales",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "params": {
+                "status": "ongoing"
+            },
+            "fallback": {
+                "data": null
+            },
+            "onSuccess": [
+                {
+                    "handler": "sirsoft-basic.scrollToLocationHash",
+                    "params": {
+                        "prefix": "time-sale-"
+                    }
+                }
+            ],
+            "comment": "진행 중 타임세일 — 세일마다 상품 카드(견적 포함)가 함께 온다. 받은 뒤 주소 조각의 세일 구역으로 한 번 스크롤한다"
+        },
+        {
+            "id": "upcomingTimeSales",
+            "label_key": "$t:editor.data_source.upcomingTimeSales",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/time-sales",
+            "method": "GET",
+            "auth_mode": "optional",
+            "auto_fetch": true,
+            "loading_strategy": "progressive",
+            "params": {
+                "status": "upcoming"
+            },
+            "fallback": {
+                "data": null
+            },
+            "onSuccess": [
+                {
+                    "handler": "sirsoft-basic.scrollToLocationHash",
+                    "params": {
+                        "prefix": "time-sale-"
+                    }
+                }
+            ],
+            "comment": "진행 예정 타임세일 — 회원이면 세일마다 알림 신청 여부(`subscribed`)가 실린다"
+        }
+    ],
+    "permissions": [],
+    "slots": {
+        "content": [
+            {
+                "type": "layout",
+                "name": "Container",
+                "responsive": {
+                    "portable": {
+                        "props": {
+                            "className": "py-4"
+                        }
+                    }
+                },
+                "props": {
+                    "className": "py-8"
+                },
+                "children": [
+                    {
+                        "id": "time_sale_title",
+                        "type": "basic",
+                        "name": "H1",
+                        "props": {
+                            "className": "mb-6 text-2xl font-bold text-gray-900 dark:text-white"
+                        },
+                        "text": "$t:shop.time_sales.title"
+                    },
+                    {
+                        "comment": "탭 — 진행 중 / 예정. 쿼리만 바꾸고 목록은 이미 둘 다 받아 두었다",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "role": "tablist",
+                            "aria-label": "$t:shop.time_sales.tabs_label",
+                            "className": "mb-6 flex gap-2 border-b border-gray-200 dark:border-gray-700"
+                        },
+                        "children": [
+                            {
+                                "id": "time_sale_tab_ongoing",
+                                "type": "basic",
+                                "name": "A",
+                                "actions": [
+                                    {
+                                        "comment": "audit:allow layout-list-context-navigate-merge-query 탭 전환 — 이 화면의 쿼리는 탭 하나뿐이라 이어 갈 목록 조건이 없다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "query": {}
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "href": "{{_global.shopBase}}/time-sales",
+                                    "role": "tab",
+                                    "aria-selected": "{{query.tab !== 'upcoming'}}",
+                                    "className": "{{query.tab !== 'upcoming' ? 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-gray-900 dark:border-white text-sm font-semibold text-gray-900 dark:text-white' : 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-transparent text-sm text-muted hover:text-gray-900 dark:hover:text-white'}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:shop.time_sales.tab_ongoing"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{ongoingTimeSales !== undefined}}",
+                                        "props": {
+                                            "className": "text-xs"
+                                        },
+                                        "text": "{{(ongoingTimeSales?.data?.data ?? []).length}}"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "time_sale_tab_upcoming",
+                                "type": "basic",
+                                "name": "A",
+                                "actions": [
+                                    {
+                                        "comment": "audit:allow layout-list-context-navigate-merge-query 탭 전환 — 이 화면의 쿼리는 탭 하나뿐이라 이어 갈 목록 조건이 없다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "query": {
+                                                "tab": "upcoming"
+                                            }
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "href": "{{_global.shopBase}}/time-sales?tab=upcoming",
+                                    "role": "tab",
+                                    "aria-selected": "{{query.tab === 'upcoming'}}",
+                                    "className": "{{query.tab === 'upcoming' ? 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-gray-900 dark:border-white text-sm font-semibold text-gray-900 dark:text-white' : 'inline-flex items-center gap-1 px-4 py-2 -mb-px border-b-2 border-transparent text-sm text-muted hover:text-gray-900 dark:hover:text-white'}}"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:shop.time_sales.tab_upcoming"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "if": "{{upcomingTimeSales !== undefined}}",
+                                        "props": {
+                                            "className": "text-xs"
+                                        },
+                                        "text": "{{(upcomingTimeSales?.data?.data ?? []).length}}"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "진행 중 세일 목록",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{query.tab !== 'upcoming'}}",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "ongoingTimeSales"
+                        },
+                        "props": {
+                            "className": "space-y-10"
+                        },
+                        "children": [
+                            {
+                                "id": "time-sale-{{sale.id}}",
+                                "type": "basic",
+                                "name": "Div",
+                                "iteration": {
+                                    "source": "{{ongoingTimeSales?.data?.data ?? []}}",
+                                    "item_var": "sale"
+                                },
+                                "props": {
+                                    "className": "min-w-0 scroll-mt-24"
+                                },
+                                "children": [
+                                    {
+                                        "comment": "세일 머리 — 이름·끝나는 시각·남은 시간",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-red-50 dark:bg-red-900/20"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "min-w-0"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H2",
+                                                        "props": {
+                                                            "className": "text-lg font-bold text-gray-900 dark:text-white wrap-anywhere"
+                                                        },
+                                                        "text": "{{raw:sale.name}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-sm text-gray-700 dark:text-gray-300"
+                                                        },
+                                                        "text": "$t:shop.time_sales.ends_at|at={{sale.ends_at_display ?? ''}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "if": "{{!!sale.description}}",
+                                                        "props": {
+                                                            "className": "mt-1 text-sm text-muted break-words"
+                                                        },
+                                                        "text": "{{raw:sale.description}}"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "type": "composite",
+                                                "name": "SaleCountdown",
+                                                "actions": [
+                                                    {
+                                                        "comment": "끝난 세일은 목록에서 빠지고, 막 시작한 예정 세일은 진행 중으로 옮겨 간다 — 둘 다 다시 받는다",
+                                                        "type": "change",
+                                                        "event": "onExpire",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "ongoingTimeSales"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "refetchDataSource",
+                                                                "params": {
+                                                                    "dataSourceId": "upcomingTimeSales"
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "endsAt": "{{sale.ends_at}}",
+                                                    "serverTime": "{{ongoingTimeSales?.data?.server_time}}",
+                                                    "label": "$t:shop.time_sales.remaining",
+                                                    "expiredText": "$t:shop.sale.timesale_ended",
+                                                    "className": "text-lg font-bold text-red-700 dark:text-red-300"
+                                                }
+                                            },
+                                            {
+                                                "comment": "시작 알림을 신청했던 회원의 신청 취소 — 시작 알림 메일의 「알림 신청 취소」 주소가 이 자리로 온다(계획 4-F). 취소하면 사라진다",
+                                                "id": "time_sale_unsubscribe_{{sale.id}}",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "if": "{{!!_global.currentUser?.uuid && ((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) === true}}",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "sequence",
+                                                        "actions": [
+                                                            {
+                                                                "handler": "setState",
+                                                                "params": {
+                                                                    "target": "local",
+                                                                    "timeSaleSubBusy": "{{sale.id}}"
+                                                                }
+                                                            },
+                                                            {
+                                                                "handler": "apiCall",
+                                                                "target": "/api/modules/sirsoft-ecommerce/user/time-sales/{{sale.id}}/subscription",
+                                                                "auth_mode": "required",
+                                                                "params": {
+                                                                    "method": "DELETE"
+                                                                },
+                                                                "onSuccess": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "timeSaleSubBusy": null,
+                                                                            "timeSaleSubs": "{{({ ...(_local.timeSaleSubs ?? {}), [sale.id]: false })}}"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "success",
+                                                                            "message": "{{response.message}}"
+                                                                        }
+                                                                    }
+                                                                ],
+                                                                "onError": [
+                                                                    {
+                                                                        "handler": "setState",
+                                                                        "params": {
+                                                                            "target": "local",
+                                                                            "timeSaleSubBusy": null
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "toast",
+                                                                        "params": {
+                                                                            "type": "error",
+                                                                            "message": "{{error.message}}"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "disabled": "{{_local.timeSaleSubBusy === sale.id}}",
+                                                    "className": "shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "bell",
+                                                            "size": "sm"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "$t:shop.sale.notify_subscribed"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "comment": "상품 격자 — PC 4열·640~1023 3열·모바일 2열 (기획전 상품 묶음과 같은 배치)",
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "640-1023": {
+                                                "props": {
+                                                    "className": "grid gap-4 grid-cols-3"
+                                                }
+                                            },
+                                            "desktop": {
+                                                "props": {
+                                                    "className": "grid gap-4 grid-cols-4"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "grid grid-cols-2 gap-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "iteration": {
+                                                    "source": "{{sale.products ?? []}}",
+                                                    "item_var": "product"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "ProductCard",
+                                                        "props": {
+                                                            "product": "{{raw:product}}",
+                                                            "shopBase": "{{_global.shopBase ?? '/shop'}}"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "comment": "빈 상태 — 받은 뒤 진행 중 세일이 없을 때만",
+                                "id": "time_sale_ongoing_empty",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{ongoingTimeSales !== undefined && (ongoingTimeSales?.data?.data ?? []).length === 0}}",
+                                "props": {
+                                    "className": "card-plain p-8 text-center"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "clock",
+                                            "size": "3x",
+                                            "className": "mx-auto text-gray-500 dark:text-gray-500 mb-3"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "font-medium text-gray-900 dark:text-white"
+                                        },
+                                        "text": "$t:shop.time_sales.empty_ongoing"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "mt-1 text-sm text-muted"
+                                        },
+                                        "text": "$t:shop.time_sales.empty_ongoing_hint"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "예정 세일 목록",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{query.tab === 'upcoming'}}",
+                        "blur_until_loaded": {
+                            "enabled": true,
+                            "data_sources": "upcomingTimeSales"
+                        },
+                        "props": {
+                            "className": "space-y-10"
+                        },
+                        "children": [
+                            {
+                                "id": "time-sale-{{sale.id}}",
+                                "type": "basic",
+                                "name": "Div",
+                                "iteration": {
+                                    "source": "{{upcomingTimeSales?.data?.data ?? []}}",
+                                    "item_var": "sale"
+                                },
+                                "props": {
+                                    "className": "min-w-0 scroll-mt-24"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg border border-gray-200 dark:border-gray-700"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "props": {
+                                                    "className": "min-w-0"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "H2",
+                                                        "props": {
+                                                            "className": "text-lg font-bold text-gray-900 dark:text-white wrap-anywhere"
+                                                        },
+                                                        "text": "{{raw:sale.name}}"
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "P",
+                                                        "props": {
+                                                            "className": "text-sm text-gray-700 dark:text-gray-300"
+                                                        },
+                                                        "text": "$t:shop.time_sales.starts_at|at={{sale.starts_at_display ?? ''}}"
+                                                    },
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "SaleCountdown",
+                                                        "actions": [
+                                                            {
+                                                                "comment": "시작했다 — 진행 중으로 옮겨 가므로 두 목록을 다시 받는다",
+                                                                "type": "change",
+                                                                "event": "onExpire",
+                                                                "handler": "sequence",
+                                                                "actions": [
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "ongoingTimeSales"
+                                                                        }
+                                                                    },
+                                                                    {
+                                                                        "handler": "refetchDataSource",
+                                                                        "params": {
+                                                                            "dataSourceId": "upcomingTimeSales"
+                                                                        }
+                                                                    }
+                                                                ]
+                                                            }
+                                                        ],
+                                                        "props": {
+                                                            "endsAt": "{{sale.starts_at}}",
+                                                            "serverTime": "{{upcomingTimeSales?.data?.server_time}}",
+                                                            "label": "$t:shop.time_sales.starts_in",
+                                                            "expiredText": "$t:shop.time_sales.started",
+                                                            "className": "mt-1 text-sm font-semibold text-gray-900 dark:text-white"
+                                                        }
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "comment": "시작 알림 신청 / 신청 취소 — 운영자가 알림을 켠 세일만, 회원에게만 보인다(계획 410·T9(c))",
+                                                "id": "time_sale_subscribe_{{sale.id}}",
+                                                "type": "basic",
+                                                "name": "Button",
+                                                "if": "{{sale.notify_enabled && !!_global.currentUser?.uuid}}",
+                                                "actions": [
+                                                    {
+                                                        "type": "click",
+                                                        "handler": "conditions",
+                                                        "conditions": [
+                                                            {
+                                                                "if": "{{!_global.currentUser?.uuid}}",
+                                                                "then": {
+                                                                    "handler": "redirectToLoginWithReturn"
+                                                                }
+                                                            },
+                                                            {
+                                                                "then": {
+                                                                    "handler": "sequence",
+                                                                    "actions": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "timeSaleSubBusy": "{{sale.id}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "apiCall",
+                                                                            "target": "/api/modules/sirsoft-ecommerce/user/time-sales/{{sale.id}}/subscription",
+                                                                            "auth_mode": "required",
+                                                                            "params": {
+                                                                                "method": "{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? 'DELETE' : 'POST'}}"
+                                                                            },
+                                                                            "onSuccess": [
+                                                                                {
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "timeSaleSubBusy": null,
+                                                                                        "timeSaleSubs": "{{({ ...(_local.timeSaleSubs ?? {}), [sale.id]: !((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) })}}"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "success",
+                                                                                        "message": "{{response.message}}"
+                                                                                    }
+                                                                                }
+                                                                            ],
+                                                                            "onError": [
+                                                                                {
+                                                                                    "comment": "이미 시작한 세일(422 time_sale_not_upcoming)이면 목록을 다시 받아 진행 중으로 옮긴다",
+                                                                                    "handler": "setState",
+                                                                                    "params": {
+                                                                                        "target": "local",
+                                                                                        "timeSaleSubBusy": null
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "refetchDataSource",
+                                                                                    "if": "{{error.errors?.code === 'time_sale_not_upcoming' || error.error_code === 'time_sale_not_upcoming'}}",
+                                                                                    "params": {
+                                                                                        "dataSourceId": "upcomingTimeSales"
+                                                                                    }
+                                                                                },
+                                                                                {
+                                                                                    "handler": "toast",
+                                                                                    "params": {
+                                                                                        "type": "error",
+                                                                                        "message": "{{error.message}}"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "props": {
+                                                    "type": "button",
+                                                    "aria-pressed": "{{!!((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed)}}",
+                                                    "disabled": "{{_local.timeSaleSubBusy === sale.id}}",
+                                                    "className": "{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? 'shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50' : 'shrink-0 inline-flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-medium bg-gray-900 dark:bg-white text-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 cursor-pointer disabled:opacity-50'}}"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Icon",
+                                                        "props": {
+                                                            "name": "bell",
+                                                            "size": "sm"
+                                                        }
+                                                    },
+                                                    {
+                                                        "type": "basic",
+                                                        "name": "Span",
+                                                        "text": "{{((_local.timeSaleSubs ?? {})[sale.id] ?? sale.subscribed) ? $t('shop.sale.notify_subscribed') : $t('shop.sale.notify_subscribe')}}"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "responsive": {
+                                            "640-1023": {
+                                                "props": {
+                                                    "className": "grid gap-4 grid-cols-3"
+                                                }
+                                            },
+                                            "desktop": {
+                                                "props": {
+                                                    "className": "grid gap-4 grid-cols-4"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "grid grid-cols-2 gap-4"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Div",
+                                                "iteration": {
+                                                    "source": "{{sale.products ?? []}}",
+                                                    "item_var": "product"
+                                                },
+                                                "children": [
+                                                    {
+                                                        "type": "composite",
+                                                        "name": "ProductCard",
+                                                        "props": {
+                                                            "product": "{{raw:product}}",
+                                                            "shopBase": "{{_global.shopBase ?? '/shop'}}"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "time_sale_upcoming_empty",
+                                "type": "basic",
+                                "name": "Div",
+                                "if": "{{upcomingTimeSales !== undefined && (upcomingTimeSales?.data?.data ?? []).length === 0}}",
+                                "props": {
+                                    "className": "card-plain p-8 text-center"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "clock",
+                                            "size": "3x",
+                                            "className": "mx-auto text-gray-500 dark:text-gray-500 mb-3"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "font-medium text-gray-900 dark:text-white"
+                                        },
+                                        "text": "$t:shop.time_sales.empty_upcoming"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

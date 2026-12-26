@@ -307,7 +307,7 @@
                                     "props": {
                                         "className": "max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg"
                                     },
-                                    "text": "{{item.output}}"
+                                    "text": "{{raw:item.output}}"
                                 }
                             ]
                         },
@@ -325,7 +325,7 @@
                                     "props": {
                                         "className": "max-h-40 overflow-auto whitespace-pre-wrap break-all text-xs font-mono bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-3 rounded-lg"
                                     },
-                                    "text": "{{item.error_output}}"
+                                    "text": "{{raw:item.error_output}}"
                                 }
                             ]
                         }

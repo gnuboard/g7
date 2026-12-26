@@ -261,7 +261,7 @@ Content-Type: application/json
 | `handled` | bool | 승인 필터와 같은 의미 |
 | `success` | bool | 환급 성공 여부. `false` 면 서버가 `claim_payment_refund_failed` 로 거절합니다. 이 필터는 **결제 건 행을 잠근 트랜잭션 안에서** 호출됩니다 — 잔액 판정·PG 환급·누적 갱신이 한 잠금 안에 있어, 같은 결제 건에 대한 두 환급 요청(철회와 차액 정산 등)이 같은 잔액을 읽고 각자 PG 에 보내는 일이 없습니다. 실패하면 누적 갱신이 롤백되고 실패 사유(`pg_error_code`·`pg_error_message`)는 롤백 뒤에 따로 기록됩니다. 호출부가 연 더 바깥의 단계(신청서 철회 등)가 이미 커밋됐다면 그 단계는 되돌아가지 않으므로, 신청서는 철회 상태로·결제 건은 `paid` 로 남아 운영자 개입이 필요합니다. 결제 건이 여러 개면 앞서 성공한 환급도 유지됩니다 |
 | `transaction_id` | string\|null | 환급 거래 ID. **현재 모듈은 이 값을 저장하지 않습니다**(환급 거래 ID 컬럼 없음) — 돌려주어도 무방하나 대사에 쓰이지 않습니다. 환급 멱등의 축은 위 `$idempotencyKey` 인자입니다 |
-| `error_code` / `error_message` | string\|null | 실패 사유 |
+| `error_code` / `error_message` | string\|null | 실패 사유. PG 가 취소했는지 알 수 없으면(시간 초과·응답 대조 불일치) `PG_RESULT_UNKNOWN`(`RefundExecutionService::PG_RESULT_UNKNOWN`, 1.4.3)을 돌려주세요 — 결제 건에 표식과 시도 금액이 남고, 운영자가 처리(`POST admin/claim-payments/{paymentNumber}/resolve-refund-result`)를 고르기 전까지 같은 결제 건의 환급은 PG 를 다시 부르지 않습니다 |
 
 ### `sirsoft-ecommerce.claim_payment.void_approval` (보상 · 선택 구현)
 

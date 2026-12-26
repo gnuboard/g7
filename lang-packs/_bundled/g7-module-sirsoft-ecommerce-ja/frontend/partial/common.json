@@ -34,7 +34,8 @@
     "week": "1週間",
     "3months": "3ヶ月",
     "6months": "6ヶ月",
-    "1year": "1年"
+    "1year": "1年",
+    "month": "1ヶ月"
   },
   "error": {
     "general": "エラーが発生しました。",

@@ -12,6 +12,7 @@
     "language_currency": "Language/Currency",
     "seo": "SEO Settings",
     "order_settings": "Order Settings",
+    "personal_payment": "Personal Payment",
     "claim": "Claims",
     "shipping": "Shipping",
     "review_settings": "Review Settings",
@@ -238,9 +239,9 @@
     },
     "cancellable_statuses": {
       "title": "Cancellable Statuses",
-      "description": "Configure which order statuses allow cancellation by users and administrators.",
+      "description": "Choose the statuses in which customers can cancel items right away. Admin cancellations are not affected.",
       "label": "Cancellable Order Statuses",
-      "hint": "Only orders in selected statuses can be cancelled. Default statuses (Pending Order, Pending Payment, Payment Complete) are always cancellable.",
+      "hint": "Customers can cancel right away only in the selected statuses. Pending Order, Pending Payment and Payment Complete are also closed if you remove them. Unpaid bank transfer orders follow \"Pending Order\", even though they are shown as \"Pending Payment\".",
       "placeholder": "Select cancellable statuses"
     },
     "confirmable_statuses": {
@@ -263,6 +264,26 @@
       "pending_minutes_hint": "Set 0 to leave this group alone. Maximum 20160 minutes (14 days).",
       "days_label": "Days before unpaid orders are auto-cancelled",
       "pending_minutes_label": "Minutes before unfinished payments are auto-cancelled"
+    },
+    "auto_confirm": {
+      "title": "Auto Purchase Confirmation",
+      "description": "Automatically confirms order items the customer has not confirmed within the set period after delivery.",
+      "toggle_label": "Auto purchase confirmation",
+      "toggle_description": "Confirm purchases automatically once the set period after delivery has passed.",
+      "toggle_hint": "Off by default. Items with an open exchange, return or refund request are not confirmed.",
+      "days_prefix": "Confirm automatically",
+      "days_suffix": "days (24-hour units) after delivery.",
+      "days_label": "Auto confirmation days",
+      "notice_prefix": "Send the customer a notice",
+      "notice_suffix": "days before confirmation.",
+      "notice_label": "Auto confirmation notice days",
+      "notice_hint": "0 sends no notice. Must be less than the confirmation days.",
+      "guide": "Runs every hour on the hour. Confirmation triggers point earning and the review invitation.",
+      "preview": "If turned on now, about {{count}} items will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
+      "preview_batched": "If turned on now, about {{count}} items are due. Each hourly run confirms at most {{per_run}} items, so they will be processed over about {{runs}} runs. (based on {{days}} days)",
+      "preview_batched_one": "If turned on now, about {{count}} item is due. Each hourly run confirms at most {{per_run}} items, so it will be processed over about {{runs}} runs. (based on {{days}} days)",
+      "preview_one": "If turned on now, about {{count}} item will be confirmed at the next run (every hour on the hour). (based on {{days}} days)",
+      "preview_button": "Show count"
     },
     "cart_expiry": {
       "title": "Cart Expiry",
@@ -293,6 +314,46 @@
       "self_issue_help": "Automatically issues receipts for bank transfer orders even when the buyer did not request one (income deduction only).",
       "self_issue_mandatory_help": "Businesses required to issue cash receipts must do so even without a buyer request. Turn this on if that applies to you.",
       "self_issue_mandatory_link": "NTS guide to mandatory-issuance industries"
+    },
+    "guest_order": {
+      "title": "Guest Orders",
+      "description": "Choose whether visitors who are not logged in can use the cart and place orders.",
+      "cart_label": "Allow guest cart",
+      "cart_hint": "When off, visitors must log in to add items to the cart.",
+      "checkout_label": "Allow guest checkout",
+      "checkout_hint": "When off, visitors must log in to place an order.",
+      "checkout_locked_hint": "Turning off the guest cart also turns off guest checkout.",
+      "consent_label": "Privacy consent text for guest orders",
+      "consent_placeholder": "Describe the data collected, the purpose of use, and the retention period.",
+      "consent_hint": "Guests must agree to this text to place an order. Leave it blank to hide the consent box."
+    },
+    "desired_delivery": {
+      "title": "Preferred Delivery Date",
+      "description": "Set the range of dates customers can choose at checkout.",
+      "min_days_label": "Days until the earliest preferred delivery date",
+      "min_days_prefix": "Starting",
+      "min_days_suffix": "days after the order date",
+      "window_days_label": "Selectable period in days",
+      "window_days_prefix": "Selectable for",
+      "window_days_suffix": "days",
+      "field_hint": "Whether it is used and whether it is required are set in the Preferred Delivery Date row of the checkout fields table below."
+    },
+    "personal_payment": {
+      "title": "Personal payments",
+      "description": "Choose the payment methods customers can use for personal payments (payment links) and the default validity period.",
+      "select_all": "Select all",
+      "select_none": "Clear all",
+      "help": "Only the methods selected here appear on the personal payment form. Methods you remove also disappear from payment links already sent.",
+      "methods_label": "Payment methods",
+      "inactive_badge": "Turned off in order payment methods",
+      "orphaned_badge": "Disconnected",
+      "remove": "Remove",
+      "pg_default": "Default PG",
+      "no_candidates": "No payment method can be used for personal payments. Register payment methods in the payment methods card above.",
+      "default_expire_days_label": "Default validity period",
+      "default_expire_days_suffix": "days",
+      "default_expire_days_hint": "Default expiry when creating a personal payment: 23:59 on the day this many days from today (1-90 days).",
+      "alimtalk_notice": "To send payment links by KakaoTalk, you need a KakaoTalk notification template approved by Kakao. Until it is approved, send by mail or SMS, or copy the link and share it."
     }
   },
   "claim": {
@@ -597,6 +658,8 @@
       "search_page": "Search Results",
       "product_page": "Product Detail",
       "shop_index_page": "Shop Main",
+      "exhibition_page": "Exhibition Detail",
+      "label_page": "Label Products",
       "meta_title": "Title",
       "meta_description": "Description",
       "available_variables": "Available Variables",
@@ -604,7 +667,9 @@
       "category_description_placeholder": "Category page description",
       "search_description_placeholder": "Search results page description",
       "product_description_placeholder": "Product detail page description",
-      "shop_index_description_placeholder": "Shop main page description"
+      "shop_index_description_placeholder": "Shop main page description",
+      "exhibition_description_placeholder": "Exhibition detail page description",
+      "label_description_placeholder": "Label products page description"
     },
     "seo_friendly": {
       "title": "SEO-Friendly Page Settings",
@@ -615,6 +680,8 @@
       "search_result": "Search Results",
       "product_detail": "Product Detail",
       "shop_index": "Shop Main",
+      "exhibition": "Exhibitions (list and detail)",
+      "label": "Label products",
       "clearing_cache": "Clearing...",
       "clear_cache_confirm_title": "Clear SEO Cache",
       "clear_cache_confirm": "Are you sure you want to clear all SEO cache? Cache will be regenerated on next bot visit.",
@@ -643,7 +710,9 @@
     "author_name_masking_label": "Author name masking",
     "author_name_masking_middle": "Mask the middle (J**n)",
     "author_name_masking_none": "Do not mask",
-    "author_name_masking_hint": "Applies to author names on the product review tab and the all-reviews page. Admin screens and the author's own screens always show the real name."
+    "author_name_masking_hint": "Applies to author names on the product review tab and the all-reviews page. Admin screens and the author's own screens always show the real name.",
+    "require_approval_label": "Show after admin approval",
+    "require_approval_hint": "When on, new reviews wait for approval and appear only after you approve them. Reviews written before stay visible."
   },
   "product_display": {
     "title": "Related products",
@@ -656,7 +725,13 @@
     "order_latest": "Newest",
     "cache_hours_label": "List refresh interval",
     "hours_unit": "hours",
-    "cache_hours_hint": "A chosen list is kept for this many hours (a random list stays the same during this time). 0 picks a new list on every view. Saving clears the lists chosen so far."
+    "cache_hours_hint": "A chosen list is kept for this many hours (a random list stays the same during this time). 0 picks a new list on every view. Saving clears the lists chosen so far.",
+    "fill_mode_label": "Related product fill",
+    "fill_mode_manual_then_auto": "Manual first, fill the rest automatically",
+    "fill_mode_manual_only": "Manual only",
+    "fill_mode_hint": "Manually chosen related products come first; this decides how the remaining slots are filled. With \"Manual only\", products with no manual choice are still filled automatically.",
+    "show_view_count_label": "Show view count to customers",
+    "show_view_count_hint": "When on, the product page shows its view count. The admin product list always shows it. Views count once per member or IP every 24 hours, and search bots are not counted."
   },
   "notification_definitions": {
     "title": "Notification Settings",
@@ -694,7 +769,14 @@
       "new_order_admin": "New Order (Admin)",
       "inquiry_received": "Product Inquiry Received (Admin)",
       "inquiry_replied": "Product Inquiry Answered",
-      "mileage_expiring_soon": "Mileage Expiring Soon"
+      "mileage_expiring_soon": "Mileage Expiring Soon",
+      "personal_payment_requested": "Personal Payment Request",
+      "personal_payment_awaiting_deposit": "Personal Payment Deposit Guide",
+      "personal_payment_paid": "Personal Payment Completed",
+      "personal_payment_paid_admin": "Personal Payment Completed (Admin)",
+      "personal_payment_refunded": "Personal Payment Refunded",
+      "personal_payment_expired": "Personal Payment Expired",
+      "personal_payment_expired_admin": "Personal Payment Expired (Admin)"
     },
     "btn_search": "Search",
     "btn_reset_filter": "Reset",
@@ -879,37 +961,240 @@
     "changed_by_other": "Another administrator changed the fields. The list has been reloaded.",
     "form": {
       "editor_label": "Shop checkout field add/edit",
+      "group": "Section",
       "title": {
         "create": "Add checkout field",
         "edit": "Edit checkout field"
       },
-      "group": "Section",
+      "readonly_notice": "You only have view permission, so nothing can be changed.",
       "type": "Type",
-      "type_placeholder": "Choose a type",
       "type_locked": "The type cannot be changed after the field is created.",
+      "change_type": "Change",
+      "type_step": {
+        "description": "Choose the type of value to collect, then press \"Next\". You can choose again before saving.",
+        "unavailable": "Extension off"
+      },
       "key": "Key",
-      "key_hint": "Start with a lowercase letter and use only lowercase letters, numbers and underscores (2 to 50 characters). It cannot be changed after the field is created.",
+      "key_hint": "Start with a lowercase letter and use only lowercase letters, digits and underscores (2-50 characters). It cannot be changed after the field is created.",
       "name": "Name",
-      "description": "Help text",
+      "description": "Help Text",
+      "description_hint": "Shown below the input.",
+      "placeholder": "Placeholder",
+      "placeholder_hint": "Shown faintly in the empty input.",
+      "save_success": "The field was saved.",
+      "section": {
+        "type_options": "Type Options",
+        "common": "Common Options"
+      },
+      "c": {
+        "min_length": "Minimum Length",
+        "max_length": "Maximum Length",
+        "regex": "Format (Regular Expression)",
+        "regex_hint": "Include the delimiters, as in /^[a-z]+$/. Leave empty to skip the format check.",
+        "regex_message": "Format Error Message",
+        "regex_message_hint": "Shown to the customer when the value does not match the format. Leave empty to use the default message.",
+        "rows": "Rows",
+        "rows_hint": "Height of the input (2-20 rows).",
+        "min": "Minimum",
+        "max": "Maximum",
+        "decimals": "Decimal Places",
+        "decimals_hint": "0 accepts whole numbers only (0-6).",
+        "unit": "Unit",
+        "unit_hint": "Shown next to the input (for example: USD, people).",
+        "widget": "Input Style",
+        "widget_toggle": "Switch",
+        "widget_checkbox": "Checkbox",
+        "inline_label": "Side Text",
+        "inline_label_hint": "Shown next to the switch or checkbox.",
+        "default_on": "Show turned on from the start",
+        "date_min": "Earliest Date",
+        "date_max": "Latest Date",
+        "date_hint": "\"Today\" follows the site time zone.",
+        "display": "Display",
+        "display_select": "Dropdown list",
+        "display_radio": "Radio buttons",
+        "display_checkbox": "Checkboxes",
+        "display_multi_select": "Multi-select list",
+        "allow_other": "Allow \"Other (enter directly)\"",
+        "allow_other_hint": "When the customer chooses \"Other\", they can type a value in the input right below.",
+        "min_select": "Minimum Selections",
+        "max_select": "Maximum Selections",
+        "address_note": "Collects the postal code, address and detailed address. If a postal code search plugin is on, a search button is shown as well."
+      },
+      "date_bound": {
+        "none": "No limit",
+        "today": "Today",
+        "after_today": "After today",
+        "before_today": "Before today",
+        "date": "Specific date"
+      },
       "options": {
         "title": "Options",
-        "add_button": "Add option",
-        "hint": "If you remove an option and save, values entered with that option are cleared as well.",
-        "empty": "There are no options. Add at least one.",
+        "add_button": "Add Option",
+        "paste_button": "Paste Multiple Lines",
+        "paste_label": "One option per line",
+        "paste_placeholder": "Seoul\nBusan\nDaegu",
+        "paste_hint": "Values are generated automatically, and a number is added when a value already exists. Up to 50 options are allowed.",
+        "paste_apply": "Add as Options",
+        "empty": "There are no options.",
         "value": "Value",
-        "value_placeholder": "Value in English (e.g. door)",
-        "label": "Label",
-        "label_placeholder": "Label shown on the checkout form"
+        "value_placeholder": "Value",
+        "label": "Name",
+        "label_placeholder": "Label shown on the checkout form",
+        "usage": "Used in {{count}}",
+        "remove_warning": "The value of {{count}} orders that chose this option will be cleared. It applies when you save.",
+        "remove_warning_one": "The value of {{count}} order that chose this option will be cleared. It applies when you save.",
+        "remove_pending": "This option is deleted when you save.",
+        "restore": "Restore"
+      },
+      "opt": {
+        "enabled": "Use",
+        "required": "Required"
+      },
+      "close_confirm": {
+        "message": "You have unsaved input. It is lost if you close.",
+        "keep": "Keep Editing",
+        "discard": "Close Without Saving"
       }
     },
     "delete": {
       "editor_label": "Shop checkout field delete confirmation",
       "title": "Delete checkout field",
       "message": "Delete this field?",
+      "warning": "This field will no longer appear at checkout and cannot be restored. Values entered on past orders remain visible in the order details.",
+      "success": "Deleted.",
+      "failed": "Could not delete."
+    },
+    "load_failed": "Could not load the field."
+  },
+  "category_fields": {
+    "title": "Category Extra Fields",
+    "description": "Create extra fields to fill in for each category. All categories share the same fields; enter values on the category management screen. Entered values are also included in the shop's category data.",
+    "instant_save_notice": "Changes in this table are saved immediately.",
+    "no_read_permission": "You do not have permission to view category extra fields.",
+    "add_button": "Add field",
+    "empty": "There are no fields.",
+    "col": {
+      "name": "Field",
+      "source": "Source",
+      "enabled": "Enabled",
+      "required": "Required"
+    },
+    "source": {
+      "custom": "Added",
+      "extension": "Extension"
+    },
+    "unavailable": "Unavailable",
+    "unavailable_desc": "The extension that provides this field type is turned off.",
+    "saved": "Saved.",
+    "save_failed": "Could not save.",
+    "changed_by_other": "Another administrator changed the fields. The list has been reloaded.",
+    "form": {
+      "editor_label": "Shop category extra field add/edit",
+      "title": {
+        "create": "Add Category Extra Field",
+        "edit": "Edit Category Extra Field"
+      },
+      "readonly_notice": "You only have view permission, so nothing can be changed.",
+      "type": "Type",
+      "type_locked": "The type cannot be changed after the field is created.",
+      "change_type": "Change",
+      "type_step": {
+        "description": "Choose the type of value to collect, then press \"Next\". You can choose again before saving.",
+        "unavailable": "Extension off"
+      },
+      "key": "Key",
+      "key_hint": "Start with a lowercase letter and use only lowercase letters, digits and underscores (2-50 characters). It cannot be changed after the field is created.",
+      "name": "Name",
+      "description": "Help Text",
+      "description_hint": "Shown below the input.",
+      "placeholder": "Placeholder",
+      "placeholder_hint": "Shown faintly in the empty input.",
+      "save_success": "The field was saved.",
+      "section": {
+        "type_options": "Type Options",
+        "common": "Common Options"
+      },
+      "c": {
+        "min_length": "Minimum Length",
+        "max_length": "Maximum Length",
+        "regex": "Format (Regular Expression)",
+        "regex_hint": "Include the delimiters, as in /^[a-z]+$/. Leave empty to skip the format check.",
+        "regex_message": "Format Error Message",
+        "regex_message_hint": "Shown to the admin editing a category when the value does not match. Leave blank for the default message.",
+        "rows": "Rows",
+        "rows_hint": "Height of the input (2-20 rows).",
+        "min": "Minimum",
+        "max": "Maximum",
+        "decimals": "Decimal Places",
+        "decimals_hint": "0 accepts whole numbers only (0-6).",
+        "unit": "Unit",
+        "unit_hint": "Shown next to the input (for example: USD, people).",
+        "widget": "Input Style",
+        "widget_toggle": "Switch",
+        "widget_checkbox": "Checkbox",
+        "inline_label": "Side Text",
+        "inline_label_hint": "Shown next to the switch or checkbox.",
+        "default_on": "Show turned on from the start",
+        "date_min": "Earliest Date",
+        "date_max": "Latest Date",
+        "date_hint": "\"Today\" follows the site time zone.",
+        "display": "Display",
+        "display_select": "Dropdown list",
+        "display_radio": "Radio buttons",
+        "display_checkbox": "Checkboxes",
+        "display_multi_select": "Multi-select list",
+        "allow_other": "Allow \"Other (enter directly)\"",
+        "allow_other_hint": "Choosing \"Other\" lets the user type a value right below.",
+        "min_select": "Minimum Selections",
+        "max_select": "Maximum Selections",
+        "address_note": "Collects the postal code, address and detailed address. If a postal code search plugin is on, a search button is shown as well."
+      },
+      "date_bound": {
+        "none": "No limit",
+        "today": "Today",
+        "after_today": "After today",
+        "before_today": "Before today",
+        "date": "Specific date"
+      },
+      "options": {
+        "title": "Options",
+        "add_button": "Add Option",
+        "paste_button": "Paste Multiple Lines",
+        "paste_label": "One option per line",
+        "paste_placeholder": "Seoul\nBusan\nDaegu",
+        "paste_hint": "Values are generated automatically, and a number is added when a value already exists. Up to 50 options are allowed.",
+        "paste_apply": "Add as Options",
+        "empty": "There are no options.",
+        "value": "Value",
+        "value_placeholder": "Value",
+        "label": "Name",
+        "label_placeholder": "Name shown on the category screen",
+        "usage": "Used in {{count}}",
+        "remove_warning": "{{count}} categories that chose this value will have it cleared. Takes effect when saved.",
+        "remove_warning_one": "The value of {{count}} order that chose this option will be cleared. It applies when you save.",
+        "remove_pending": "This option is deleted when you save.",
+        "restore": "Restore"
+      },
+      "opt": {
+        "enabled": "Use",
+        "required": "Required"
+      },
+      "close_confirm": {
+        "message": "You have unsaved input. It is lost if you close.",
+        "keep": "Keep Editing",
+        "discard": "Close Without Saving"
+      }
+    },
+    "delete": {
+      "editor_label": "Shop category extra field delete confirmation",
+      "title": "Delete Category Extra Field",
+      "message": "Delete this field?",
       "warning": "Values entered for this field are deleted as well and cannot be restored.",
       "success": "Deleted.",
       "failed": "Could not delete."
-    }
+    },
+    "load_failed": "Could not load the field."
   },
   "display_name": {
     "title": "Author display name",
@@ -946,6 +1231,20 @@
       "enabled_hint": "Notify members when their coupons are about to expire (once per issued coupon).",
       "days_before": "Notice timing",
       "template_hint": "Edit the message and channels under \"Coupons Expiring Soon\" in the Notifications tab."
+    },
+    "preselect_coupons": {
+      "title": "Coupon preselection at checkout",
+      "enabled": "Preselect the best coupons",
+      "enabled_hint": "When a member opens checkout, the combination of their coupons with the largest discount is selected. They can change it at checkout."
+    },
+    "sale_discount_stack": {
+      "title": "Sale Discount Stacking Policy",
+      "label": "When several sale discounts overlap",
+      "stack": "Stack",
+      "best_one": "Best single discount",
+      "stack_hint": "Applies time sale → exhibition → grade discount in order, each on the amount left after the previous one.",
+      "best_one_hint": "Applies only the single overlapping sale discount with the largest amount.",
+      "default_hint": "Default: time sale and exhibition discounts do not stack with each other (the larger one applies), while grade discounts apply together. Rules saved as \"non-stackable\" are compared on their own amount and the larger result is used."
     }
   }
 }

@@ -531,6 +531,29 @@
             "comment": "열람 가능 등급 선택지 — 특정 회원 등급에게만 보이는 상품을 만들 때 쓴다. 코어가 가진 목록이라 갱신이 드물어 10분 캐시다"
         },
         {
+            "id": "memberGrades",
+            "label_key": "$t:sirsoft-ecommerce.editor.data_source.memberGrades",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-ecommerce/admin/member-grades",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "loading_strategy": "progressive",
+            "fallback": {
+                "data": {
+                    "data": [],
+                    "unavailable": true
+                }
+            },
+            "errorHandling": {
+                "default": {
+                    "comment": "등급을 못 받아도 상품은 저장한다 — 「제한 없음」 만 남고 이미 저장된 등급은 그대로 실려 간다",
+                    "handler": "suppress"
+                }
+            },
+            "comment": "이커머스 회원 등급 선택지 — 판매정보 구획의 「구매 가능 등급」 이 쓴다. 등급 조회 권한(member-grades.read)이 없는\n    운영자에게는 403 이 정상이라 폼을 막지 않고 칸 아래 안내만 띄운다(fallback 의 unavailable). 다른 실패도 이 칸만 비운다"
+        },
+        {
             "id": "activity_logs",
             "label_key": "$t:sirsoft-ecommerce.editor.data_source.activity_logs",
             "type": "api",
@@ -551,6 +574,7 @@
         "currencyColumns": "{{(_global.modules?.['sirsoft-ecommerce']?.language_currency?.currencies || []).filter(c => !c.is_default && c.exchange_rate).map(c => ({ field: 'multi_currency_selling_price.' + c.code, header: $localized(c.name) || c.code, currencyCode: c.code }))}}",
         "shippingPolicyOptions": "{{((shipping_policies?.data?.data ?? []).some(p => p.id === product?.data?.shipping_policy_id) || !product?.data?.shipping_policy) ? (shipping_policies?.data?.data ?? []) : [...(shipping_policies?.data?.data ?? []), product.data.shipping_policy]}}",
         "isReadOnly": "{{route.itemCode ? product?.data?.abilities?.can_update !== true : product_abilities?.data?.abilities?.can_create !== true}}",
+        "primaryCategorySellerEmail": "{{Array.from({ length: 10 }).reduce((acc) => ({ found: acc.found ?? acc.level.find(c => Number(c.id) === Number(_local.form?.primary_category_id ?? (_local.form?.category_ids ?? [])[0])), level: acc.level.flatMap(c => c.children ?? []) }), { level: categories?.data?.data ?? [] }).found?.seller_email || ''}}",
         "assignedPolicyInactive": "{{!!product?.data?.shipping_policy && product.data.shipping_policy.is_active === false}}"
     },
     "permissions": [
@@ -657,11 +681,22 @@
                     "notice_items": [],
                     "meta_keywords": [],
                     "allowed_roles": [],
+                    "exclude_grade_discount": false,
+                    "min_grade_id": null,
+                    "grade_restriction_mode": null,
                     "seo_sync_title": true,
                     "seo_sync_description": true,
                     "tax_status": "taxable",
                     "sales_status": "on_sale",
-                    "display_status": "visible"
+                    "display_status": "visible",
+                    "related_products": [],
+                    "short_description": {},
+                    "is_phone_inquiry": false,
+                    "seller_email": "",
+                    "admin_memo": "",
+                    "manufacturer": "",
+                    "origin": "",
+                    "model_name": ""
                 },
                 "copyOptions": {
                     "images": true,
@@ -790,14 +825,25 @@
                         ]
                     },
                     {
+                        "comment": "스크롤 영역(right_content_area — 관리자 상단 바 바로 아래)을 `scrollContainerId` 로 알리고, 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다(주문·개인결제 상세와 같은 값) — 종전 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다.",
                         "id": "tab_navigation",
                         "type": "composite",
                         "name": "TabNavigationScroll",
+                        "responsive": {
+                            "-767": {
+                                "props": {
+                                    "scrollOffset": 84,
+                                    "scrollSpyOffset": 80
+                                }
+                            }
+                        },
                         "props": {
                             "className": "ecommerce-sticky-tab-nav ecommerce-tab-nav-default ecommerce:mb-6",
                             "activeTabId": "{{_local.activeTab ?? 'basic'}}",
                             "enableScrollSpy": true,
-                            "scrollSpyOffset": 120,
+                            "scrollContainerId": "right_content_area",
+                            "scrollOffset": 56,
+                            "scrollSpyOffset": 56,
                             "sectionIdPrefix": "",
                             "tabs": [
                                 {
@@ -872,7 +918,7 @@
                                         "type": "basic",
                                         "name": "Div",
                                         "props": {
-                                            "className": "ecommerce-alert-danger"
+                                            "className": "ecommerce-alert-danger ecommerce:items-start"
                                         },
                                         "children": [
                                             {
@@ -1087,7 +1133,7 @@
                                                             "thumbPreset": "sm",
                                                             "loading": "lazy",
                                                             "decoding": "async",
-                                                            "alt": "{{$localized(copy_source?.data?.name)}}",
+                                                            "alt": "{{raw:$localized(copy_source?.data?.name)}}",
                                                             "className": "ecommerce:w-16 ecommerce:h-16 ecommerce:object-cover ecommerce:rounded-lg ecommerce:flex-shrink-0"
                                                         }
                                                     },
@@ -1129,7 +1175,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce-text-primary ecommerce:font-medium ecommerce:truncate"
                                                                 },
-                                                                "text": "{{$localized(copy_source?.data?.name) || '-'}}"
+                                                                "text": "{{raw:$localized(copy_source?.data?.name) || '-'}}"
                                                             },
                                                             {
                                                                 "comment": "원본 코드는 진입 주소의 copy_id 에서 — 복사 데이터의 product_code 는 새 상품용으로 미리 채번한 코드다",
@@ -1138,7 +1184,7 @@
                                                                 "props": {
                                                                     "className": "ecommerce-text-label"
                                                                 },
-                                                                "text": "$t:sirsoft-ecommerce.admin.product.fields.product_code: {{query.copy_id ?? '-'}}"
+                                                                "text": "$t:sirsoft-ecommerce.admin.product.fields.product_code: {{raw:query.copy_id ?? '-'}}"
                                                             },
                                                             {
                                                                 "type": "basic",
@@ -1419,6 +1465,14 @@
                                                                 }
                                                             },
                                                             {
+                                                                "comment": "수정 저장이면 같은 화면의 활동 기록 표에 방금 고친 줄이 보이도록 다시 부른다(기록 리스너는 동기). 신규는 아래 이동이 표를 새로 받는다",
+                                                                "handler": "refetchDataSource",
+                                                                "if": "{{!!route.itemCode}}",
+                                                                "params": {
+                                                                    "dataSourceId": "activity_logs"
+                                                                }
+                                                            },
+                                                            {
                                                                 "comment": "신규 저장 후 편집 화면으로 전환 — 같은 목록 클러스터 안의 이동이므로 목록 상태를 유지한다 (공개 #75).",
                                                                 "handler": "navigate",
                                                                 "if": "{{!route.itemCode}}",
@@ -1452,6 +1506,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "disabled": "{{_local.isSaving || _computed.isReadOnly}}",
                                             "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary ecommerce:gap-1.5",
@@ -1490,10 +1545,6 @@
         ]
     },
     "modals": [
-        {
-            "comment": "언어 추가 — 상품명·설명을 어느 언어까지 입력할지 고른다",
-            "partial": "partials/admin_ecommerce_product_form/_modal_add_language.json"
-        },
         {
             "comment": "라벨 만들기·고치기 — 상품 폼을 벗어나지 않고 라벨 자체를 관리한다",
             "partial": "partials/admin_ecommerce_product_form/_modal_label_form.json"
@@ -1537,6 +1588,10 @@
         {
             "comment": "검색 태그 다국어 입력",
             "partial": "partials/admin_ecommerce_product_form/_modal_multilingual_tag_edit.json"
+        },
+        {
+            "comment": "공용 상품 찾기 — 「기타」 구획의 관련상품 [상품 찾기] 가 연다",
+            "partial": "partials/common/_modal_product_picker.json"
         }
     ]
 }

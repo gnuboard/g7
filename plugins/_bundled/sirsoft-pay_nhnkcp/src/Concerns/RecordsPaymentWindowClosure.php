@@ -29,6 +29,9 @@ use Modules\Sirsoft\Ecommerce\Enums\PaymentStatusEnum;
  */
 trait RecordsPaymentWindowClosure
 {
+    /** @var string|null 마지막 재결제 복구를 계약이 고객 안내 사유로 거부했을 때의 안내 문구 */
+    protected ?string $kcpRetryBlockedMessage = null;
+
     private const KCP_PROVIDER = 'nhnkcp';
 
     /**
@@ -211,12 +214,17 @@ trait RecordsPaymentWindowClosure
      * 값으로 쓰인다. 금액을 주면 계약이 잠긴 주문의 청구액과 한 번 더 대조한다.
      * 호출 측이 주문 소유자를 먼저 확인해야 한다 — 이 메서드는 소유권을 보지 않는다.
      *
+     * 계약이 고객이 할 일이 있는 사유(쿠폰 사용 불가·할인 한도 소진)로 거부하면 그 안내 문구를
+     * `$kcpRetryBlockedMessage` 에 남긴다 — 재결제 준비 응답이 일반 문구 대신 싣는다.
+     *
      * @param  OrderRecord  $order  대상 주문
      * @param  int|null  $amount  요청 금액 (주어지면 청구액과 일치해야 복구)
      * @return OrderRecord|null 복구한 주문, 복구하지 않았으면 null
      */
     protected function restoreKcpOrderForRetry(OrderRecord $order, ?int $amount = null): ?OrderRecord
     {
+        $this->kcpRetryBlockedMessage = null;
+
         $payment = $order->payment;
         if ($payment === null) {
             return null;
@@ -247,6 +255,10 @@ trait RecordsPaymentWindowClosure
                 ),
             );
         } catch (InvalidPaymentTransition|ProviderMismatch $e) {
+            // 고객이 할 일이 있는 사유면 안내 문구를 남긴다 (이커머스 1.5.0 미만은 메서드가 없다)
+            if ($e instanceof InvalidPaymentTransition && method_exists($e, 'customerMessage')) {
+                $this->kcpRetryBlockedMessage = $e->customerMessage();
+            }
             Log::warning('KCP: retryable failed order not restored — payment history blocks the restore', [
                 'ordr_idxx' => $order->orderNumber,
                 'payment_id' => $payment->id,
@@ -292,5 +304,39 @@ trait RecordsPaymentWindowClosure
             && blank($payment->transactionId)
             && blank($payment->cardApprovalNumber)
             && $payment->paidAt === null;
+    }
+
+    /**
+     * 승인 결과를 알 수 없게 끝난 결제에 흔적을 남깁니다. (주문 상태는 바꾸지 않는다)
+     *
+     * 경보 로그와 결제 정보의 `kcp_approval_result_unknown_at` 이 운영자 대사의 근거다 — 관리자 주문 상세의 KCP
+     * 거래 정보가 이 값으로 경고를 띄운다. 기록에 실패해도 결제 흐름은 실패 화면으로 그대로 간다.
+     *
+     * @param  OrderRecord  $order  주문
+     * @param  string  $ordrIdxx  주문번호
+     * @return void 반환값 없음
+     */
+    protected function recordApprovalResultUnknown(OrderRecord $order, string $ordrIdxx): void
+    {
+        Log::critical('KCP: approval result unknown — reconcile in the KCP admin before the customer retries', [
+            'ordr_idxx' => $ordrIdxx,
+        ]);
+
+        if ($order->payment === null) {
+            return;
+        }
+
+        try {
+            // 이커머스 결제 계약이 잠금 아래 결제 meta 에 병합한다(다른 meta 키는 그대로)
+            $this->bridge->mergePaymentMeta($order->orderNumber, self::KCP_PROVIDER, [
+                // audit:allow datetime-display-user-timezone reason: ISO8601(오프셋 포함) 기계값 — 표시는 관리자 조회가 보는 사람 시간대로 바꾼다
+                'kcp_approval_result_unknown_at' => now()->toIso8601String(),
+            ]);
+        } catch (\Throwable $markerFailure) {
+            Log::error('KCP: failed to record approval result unknown', [
+                'ordr_idxx' => $ordrIdxx,
+                'error' => $markerFailure->getMessage(),
+            ]);
+        }
     }
 }

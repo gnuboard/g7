@@ -204,11 +204,15 @@ class Plugin extends AbstractPlugin
     {
         return [
             Listeners\ValidateRedirectUrlSettingsListener::class,
+            Listeners\RequireLiveMerchantIdListener::class,
             Listeners\RegisterPgProviderListener::class,
             Listeners\PaymentRefundListener::class,
             Listeners\VbankCloseListener::class,
             Listeners\ClaimPaymentApproveListener::class,
             Listeners\ClaimPaymentRefundListener::class,
+            // 개인결제(PP) 승인·이중 승인 취소 / 환불·가상계좌 닫기·부분 취소 판정
+            Listeners\PersonalPaymentApproveListener::class,
+            Listeners\PersonalPaymentListener::class,
             Listeners\CancelActivityLogListener::class,
             Listeners\RegisterEasyPayMethodsListener::class,
             Listeners\AdjustEcommercePaymentMethodsLayoutListener::class,

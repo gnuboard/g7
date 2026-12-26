@@ -219,21 +219,37 @@ return new class extends Migration
     }
 
     /**
-     * 지정한 이름의 외래키가 이미 존재하는지 확인합니다.
+     * 지정한 이름의 외래키가 이미 있는지 확인합니다. (접두사 없이 만든 이전 설치본의 이름도 있는 것으로 본다)
      *
      * @param  string  $table  테이블명 (프리픽스 없는 논리명)
-     * @param  string  $name  외래키 제약 이름
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
      * @return bool 존재하면 true
      */
     private function hasForeignKey(string $table, string $name): bool
     {
-        foreach (Schema::getForeignKeys($table) as $foreignKey) {
-            if (($foreignKey['name'] ?? null) === $name) {
-                return true;
+        return $this->foreignKeyName($table, $name) !== null;
+    }
+
+    /**
+     * 지정한 외래키의 실제 이름을 찾습니다. (DB 접두사를 붙인 이름 먼저, 없으면 접두사 없이 만든 이전 설치본의 이름)
+     *
+     * 외래키 이름은 테이블이 아니라 데이터베이스 전체에서 유일해야 해서, 새로 만들 때는 DB 접두사를 붙인다.
+     *
+     * @param  string  $table  테이블명 (프리픽스 없는 논리명)
+     * @param  string  $name  외래키 제약 이름 (프리픽스 제외)
+     * @return string|null 실제 이름 (없으면 null)
+     */
+    private function foreignKeyName(string $table, string $name): ?string
+    {
+        $names = array_column(Schema::getForeignKeys($table), 'name');
+
+        foreach ([DB::getTablePrefix().$name, $name] as $candidate) {
+            if (in_array($candidate, $names, true)) {
+                return $candidate;
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -253,7 +269,7 @@ return new class extends Migration
         Schema::table($table, function (Blueprint $blueprint) use ($table, $constraints) {
             foreach ($constraints as $name => $kind) {
                 if ($kind === 'foreign' && $this->hasForeignKey($table, $name)) {
-                    $blueprint->dropForeign($name);
+                    $blueprint->dropForeign($this->foreignKeyName($table, $name));
                 }
             }
         });
@@ -325,11 +341,11 @@ return new class extends Migration
 
         Schema::table($table, function (Blueprint $blueprint) use ($table) {
             if (! $this->hasForeignKey($table, 'fk_ex_collection_carrier_id')) {
-                $blueprint->foreign('collection_carrier_id', 'fk_ex_collection_carrier_id')
+                $blueprint->foreign('collection_carrier_id', DB::getTablePrefix().'fk_ex_collection_carrier_id')
                     ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
             }
             if (! $this->hasForeignKey($table, 'fk_ex_redelivery_carrier_id')) {
-                $blueprint->foreign('redelivery_carrier_id', 'fk_ex_redelivery_carrier_id')
+                $blueprint->foreign('redelivery_carrier_id', DB::getTablePrefix().'fk_ex_redelivery_carrier_id')
                     ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
             }
         });
@@ -404,11 +420,11 @@ return new class extends Migration
                 $blueprint->index('refund_id', 'ecommerce_order_returns_refund_id_index');
             }
             if (! $this->hasForeignKey($table, 'fk_rt_collection_carrier_id')) {
-                $blueprint->foreign('collection_carrier_id', 'fk_rt_collection_carrier_id')
+                $blueprint->foreign('collection_carrier_id', DB::getTablePrefix().'fk_rt_collection_carrier_id')
                     ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
             }
             if (! $this->hasForeignKey($table, 'fk_rt_refund_id')) {
-                $blueprint->foreign('refund_id', 'fk_rt_refund_id')
+                $blueprint->foreign('refund_id', DB::getTablePrefix().'fk_rt_refund_id')
                     ->references('id')->on('ecommerce_order_refunds')->nullOnDelete();
             }
         });

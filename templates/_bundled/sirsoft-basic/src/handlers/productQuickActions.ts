@@ -12,7 +12,9 @@
 
 import { initCartKeyHandler } from './storageHandlers';
 import { buildSelectedItemFromOption, buildSelectedItemsTotal } from './productOptions';
+import { GUEST_PURCHASE_BLOCK_CODES, GUEST_PURCHASE_LOGIN_MODAL_ID, isGuestCartBlocked, openGuestPurchaseLogin } from '../support/guestPurchase';
 import { setWishlistOverride } from '../support/wishlistOverrides';
+import { requestErrorMessage } from '../support/requestErrorMessage';
 
 const API_BASE = '/api/modules/sirsoft-ecommerce';
 
@@ -23,7 +25,7 @@ export const REQUIRED_FIELDS_PENDING = 'required_fields_pending';
 export const REQUIRED_INFO_PENDING_MODAL_ID = 'required_info_pending_modal';
 
 /**
- * 카드 요청의 403 처리 — 추가 정보 미입력 거부면 안내 창을 열고, 다른 403 은 아무것도 하지 않는다(이 핸들러가 서버 문구를 알린다).
+ * 카드 요청의 403 처리 — 추가 정보 미입력 거부와 비회원 구매를 끈 상점의 거부면 각각의 안내 창을 열고, 다른 403 은 아무것도 하지 않는다(이 핸들러가 서버 문구를 알린다).
  *
  * 자기 오류 처리가 없는 요청은 화면 레이아웃 수준 403 처리(상품 상세의 오류 화면, 목록의 접근 거부 표시)가
  * 템플릿 수준 「추가 정보 필요」 처리보다 먼저라, 카드 단추에서는 창이 뜨지 않고 오류 알림만 나왔다.
@@ -33,7 +35,10 @@ export const REQUIRED_INFO_PENDING_MODAL_ID = 'required_info_pending_modal';
 const PENDING_403_HANDLING = {
   403: {
     handler: 'conditions',
-    conditions: [{ if: `{{error.error_code === '${REQUIRED_FIELDS_PENDING}'}}`, then: { handler: 'openModal', target: REQUIRED_INFO_PENDING_MODAL_ID } }],
+    conditions: [
+      { if: `{{error.error_code === '${REQUIRED_FIELDS_PENDING}'}}`, then: { handler: 'openModal', target: REQUIRED_INFO_PENDING_MODAL_ID } },
+      { if: `{{${JSON.stringify(GUEST_PURCHASE_BLOCK_CODES).replace(/"/g, "'")}.includes(error.errors?.code)}}`, then: { handler: 'openModal', target: GUEST_PURCHASE_LOGIN_MODAL_ID } },
+    ],
   },
 };
 
@@ -50,6 +55,8 @@ export interface QuickActionProduct {
   has_additional_options?: boolean;
   min_purchase_qty?: number;
   is_wishlisted?: boolean;
+  /** 전화 문의 상품 — 온라인으로 담을 수 없다 (옛 응답에는 없다) */
+  is_phone_inquiry?: boolean;
   [key: string]: unknown;
 }
 
@@ -70,7 +77,7 @@ interface ApiOutcome {
   response?: any;
   /** 알릴 문구 */
   message?: string;
-  /** 추가 정보 미입력 거부인가 (안내 창은 엔진이 이미 열었다 — 오류 알림을 띄우지 않는다) */
+  /** 안내 창을 여는 거부인가 — 추가 정보 미입력·비회원 구매 꺼짐 (창은 엔진이 이미 열었다 — 오류 알림을 띄우지 않는다) */
   pending?: boolean;
 }
 
@@ -101,8 +108,8 @@ async function callApi(target: string, authMode: 'required' | 'optional', params
     ok: false,
     status: error?.status,
     response,
-    message: response?.errors?.message ?? response?.message ?? error?.message ?? '',
-    pending: response?.error_code === REQUIRED_FIELDS_PENDING,
+    message: response?.errors?.message ?? response?.message ?? (error ? requestErrorMessage(error, t('common.error_occurred')) : ''),
+    pending: response?.error_code === REQUIRED_FIELDS_PENDING || GUEST_PURCHASE_BLOCK_CODES.includes(response?.errors?.code),
   };
 }
 
@@ -115,6 +122,7 @@ async function callApi(target: string, authMode: 'required' | 'optional', params
  * @returns 곧바로 담을 수 있으면 true
  */
 export function canAddDirectly(product: QuickActionProduct): boolean {
+  if (product.is_phone_inquiry === true) return false;
   const singleChoice = product.options_count === 1 || product.has_options === false;
   return singleChoice && product.has_additional_options === false;
 }
@@ -133,6 +141,11 @@ export async function openQuickOptionHandler(action: QuickActionDefinition, _con
   const G7Core = g7();
   if (!product || !G7Core?.state?.set) return false;
 
+  if (isGuestCartBlocked()) {
+    openGuestPurchaseLogin();
+    return false;
+  }
+
   G7Core.state.set({ quickOptionModal: null });
   G7Core.state.set({ quickOptionModal: { loading: true, product } });
 
@@ -144,6 +157,13 @@ export async function openQuickOptionHandler(action: QuickActionDefinition, _con
   }
 
   const detail = outcome.data;
+  // 목록을 받은 뒤 전화 문의로 바뀐 상품 — 고를 것이 없으니 창을 열지 않고 알린다
+  if (detail.is_phone_inquiry === true) {
+    G7Core.state.set({ quickOptionModal: null });
+    G7Core.toast?.warning?.(t('shop.phone_inquiry.not_addable'));
+    return false;
+  }
+
   const options: any[] = Array.isArray(detail.options) ? detail.options : [];
   const matchedOption = options.length === 1 ? options[0] : null;
   const preferredCurrency = G7Core.state.get?.()?.preferredCurrency ?? G7Core.state.get?.()?.defaultCurrency;
@@ -195,6 +215,12 @@ export async function quickAddToCartHandler(action: QuickActionDefinition, _cont
   const product = action?.params?.product;
   const G7Core = g7();
   if (!product || !G7Core) return false;
+
+  // 비회원 장바구니를 끈 상점의 비회원 — 요청 없이 로그인 안내 창을 연다
+  if (isGuestCartBlocked()) {
+    openGuestPurchaseLogin();
+    return false;
+  }
 
   if (!canAddDirectly(product)) {
     await openQuickOptionHandler(action);

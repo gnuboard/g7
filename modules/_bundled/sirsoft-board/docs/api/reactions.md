@@ -79,7 +79,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | post_id | integer | `571` | 이동 대상 글 ID (댓글 반응도 부모 글로 갑니다) |
 | comment_id | integer | `717` | 댓글 반응일 때의 댓글 ID |
 | title | string | `비회원 비밀글` | 글 제목 (댓글 반응도 부모 글 제목) |
-| excerpt | string | `비회원 댓글` | 댓글 본문 발췌 80자. 삭제된 댓글이면 null |
+| excerpt | string | `비회원 댓글` | 댓글 본문 발췌 80자. 삭제된 댓글이거나 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | board | object | `{"slug":"free","name":"자유게시판","is_active":true,"use_react…` | `{slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판 삭제 시 null |
 | board_slug | string | `free` | 게시판 슬러그 (`board.slug` 와 같은 값). 게시판이 삭제됐으면 null |
 | board_name | string | `자유게시판` | 게시판 이름의 현재 로케일 문자열 (`board.name` 과 같은 값). 게시판이 삭제됐으면 null |
@@ -216,6 +216,7 @@ HTTP/1.1 200
 **설명**
 
 - **인증**: `auth:sanctum` (본인 것만)
+- **본문 검색**: 볼 수 없는 비밀글·블라인드 글은 제목으로만 걸립니다(1.3.3). 댓글은 그 댓글과 원글을 모두 볼 수 있을 때만 내용으로 걸립니다. 글 읽기 권한이 없는 게시판(반응한 뒤 권한을 잃은 경우)의 글과 댓글도 내용으로는 걸리지 않습니다. 내가 쓴 글과, 비밀글 전체 열람·게시판 관리 권한이 있는 게시판은 본문으로도 걸립니다.
 
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
@@ -240,7 +241,7 @@ HTTP/1.1 200
 | post_id | integer\|null | 이동 대상 글 ID (댓글 반응도 부모 글로 갑니다) |
 | comment_id | integer\|null | 댓글 반응일 때의 댓글 ID |
 | title | string\|null | 글 제목 (댓글 반응도 부모 글 제목) |
-| excerpt | string\|null | 댓글 본문 발췌 80자. 삭제된 댓글이면 null |
+| excerpt | string\|null | 댓글 본문 발췌 80자. 삭제된 댓글이거나 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | board | object\|null | `{slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판 삭제 시 null |
 | board_deleted | boolean | 게시판 소실 여부 |
 | reaction_type | object\|null | `{id,code,name,icon_name,icon_url}` |
@@ -365,7 +366,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 해제 실패 (`반응 해제에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -441,7 +442,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | member | object | `{"uuid":"41866241-871d-497d-9d18-44a1748f8c98","name":"ad…` | `{uuid,name,email,is_withdrawn}`. 이메일은 관리자 응답에만, 탈퇴 회원 이름은 익명화 |
 | board | object | `{"id":1,"slug":"notice","name":"공지사항","is_active":true,"use_r…` | 게시판 `{id,slug,name,is_active,use_reaction,use_comment_reaction}`. 게시판이 삭제됐으면 null |
 | target_title | string | `관리자 공지 글` | 글 제목 (댓글 반응도 부모 글 제목). 삭제된 대상의 제목도 냅니다 |
-| target_excerpt | string | `댓글 내용` | 댓글 반응일 때 댓글 본문 발췌 (태그 제거, 80자). 게시글 반응이거나 삭제된 댓글이면 null |
+| target_excerpt | string | `댓글 내용` | 댓글 반응일 때 댓글 본문 발췌 (태그 제거, 80자). 게시글 반응이거나, 삭제된 댓글이거나, 그 관리자가 볼 수 없는 댓글(블라인드·비밀, 1.3.3+)이면 null |
 | target_status | string | `published` | 대상 상태 (`published`, `blinded`, `deleted`). 대상이 사라졌으면 `deleted` |
 | target_status_label | string | `게시됨` | `target_status` 값의 사람이 읽는 라벨 (현지화/Enum 파생) |
 | is_target_deleted | boolean | `false` | 대상 소실 여부 |
@@ -464,30 +465,100 @@ HTTP/1.1 200
     "data": {
         "data": [
             {
-                "id": 1855,
-                "reacted_at": "10-08",
-                "created_at": "2026-10-08 12:46:12",
-                "target_type": "post",
-                "target_type_label": "게시글",
-                "...": "(13개 키 생략, 총 18개)"
+                "id": 206,
+                "reacted_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
+                "target_type": "comment",
+                "target_type_label": "댓글",
+                "target_id": 654,
+                "post_id": 214,
+                "comment_id": 654,
+                "member": {
+                    "uuid": "a37b1f45-a274-4dae-8e35-f46ca0e9c508",
+                    "name": "도윤 임",
+                    "email": "elizabeth.anderson51@example.com",
+                    "is_withdrawn": false
+                },
+                "board": {
+                    "id": 8,
+                    "slug": "archive",
+                    "name": "아카이브",
+                    "is_active": false,
+                    "use_reaction": true,
+                    "use_comment_reaction": true
+                },
+                "target_title": "2023년 서비스 운영 회고",
+                "target_excerpt": "계속해서 좋은 글 부탁드립니다.",
+                "target_status": "published",
+                "target_status_label": "게시됨",
+                "is_target_deleted": false,
+                "author_name": "Isabella 이",
+                "reaction_type": {
+                    "id": 1,
+                    "code": "like",
+                    "name": "추천",
+                    "icon_name": "fa-thumbs-up",
+                    "icon_url": null,
+                    "is_active": true
+                },
+                "abilities": {
+                    "can_delete": true
+                }
             },
             {
-                "id": 1854,
-                "reacted_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
-                "target_type": "post",
-                "target_type_label": "게시글",
-                "...": "(13개 키 생략, 총 18개)"
+                "id": 205,
+                "reacted_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
+                "target_type": "comment",
+                "target_type_label": "댓글",
+                "target_id": 654,
+                "post_id": 214,
+                "comment_id": 654,
+                "member": {
+                    "uuid": "a37b1f45-9e15-4973-b774-e55e7f7081b7",
+                    "name": "David Johnson",
+                    "email": "charlotte.johnson50@example.com",
+                    "is_withdrawn": false
+                },
+                "board": {
+                    "id": 8,
+                    "slug": "archive",
+                    "name": "아카이브",
+                    "is_active": false,
+                    "use_reaction": true,
+                    "use_comment_reaction": true
+                },
+                "target_title": "2023년 서비스 운영 회고",
+                "target_excerpt": "계속해서 좋은 글 부탁드립니다.",
+                "target_status": "published",
+                "target_status_label": "게시됨",
+                "is_target_deleted": false,
+                "author_name": "Isabella 이",
+                "reaction_type": {
+                    "id": 1,
+                    "code": "like",
+                    "name": "추천",
+                    "icon_name": "fa-thumbs-up",
+                    "icon_url": null,
+                    "is_active": true
+                },
+                "abilities": {
+                    "can_delete": true
+                }
             },
-            "... (총 15건 중 2건 표시)"
+            "... (총 25건 중 2건 표시)"
         ],
         "pagination": {
             "current_page": 1,
             "per_page": 25,
             "from": 1,
-            "to": 15,
-            "has_more_pages": false,
-            "...": "(5개 키 생략, 총 10개)"
+            "to": 25,
+            "has_more_pages": true,
+            "last_page": 9,
+            "total": 214,
+            "total_relation": "exact",
+            "total_is_exact": true,
+            "result_cap": 10000
         },
         "reaction_types": [
             {
@@ -496,27 +567,47 @@ HTTP/1.1 200
                 "name": "추천",
                 "icon_name": "fa-thumbs-up",
                 "icon_url": null,
-                "...": "(1개 키 생략, 총 6개)"
+                "is_active": true
             },
             {
                 "id": 2,
                 "code": "dislike",
-                "name": "비추천1",
+                "name": "비추천",
                 "icon_name": "fa-thumbs-down",
                 "icon_url": null,
-                "...": "(1개 키 생략, 총 6개)"
+                "is_active": true
             }
         ],
         "boards": [
             {
-                "id": 1008,
+                "id": 9,
                 "slug": "product-inquiry",
                 "name": "상품 문의"
+            },
+            {
+                "id": 8,
+                "slug": "archive",
+                "name": "아카이브"
+            },
+            {
+                "id": 7,
+                "slug": "inquiry",
+                "name": "1:1 문의"
+            },
+            {
+                "id": 6,
+                "slug": "members",
+                "name": "회원전용"
             },
             {
                 "id": 5,
                 "slug": "qna",
                 "name": "Q&A"
+            },
+            {
+                "id": 4,
+                "slug": "event",
+                "name": "이벤트"
             },
             {
                 "id": 3,
@@ -532,8 +623,7 @@ HTTP/1.1 200
                 "id": 1,
                 "slug": "notice",
                 "name": "공지사항"
-            },
-            "... (총 38건 중 5건 표시)"
+            }
         ],
         "abilities": {
             "can_view": true,
@@ -572,6 +662,9 @@ HTTP/1.1 200
 | sort_order | query | string | 아니오 | `asc`, `desc`(기본) | 정렬 |
 
 > 관리자 검색은 삭제된 대상도 **포함**합니다 — 정리할 대상을 찾는 화면이기 때문입니다.
+> 다만 본문 검색(`target_content`·`all`)은 그 관리자가 볼 수 있는 본문으로만 걸립니다(1.3.3). 비밀글·비밀 댓글은 그 게시판의
+> `admin.posts.read-secret`(전체 범위) 또는 `admin.manage`, 블라인드·삭제된 글과 댓글은 `admin.manage` 가 있어야 하고, 없으면 글은 제목으로만 걸립니다.
+> 그 게시판의 `admin.posts.read` 가 없으면 공개 글과 댓글도 내용으로 걸리지 않습니다.
 
 **응답 필드** (`data.data[]`) — 회원용과 다른 부분만
 
@@ -699,7 +792,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.reactions.manage`)이 없는 경우 |
 | 403 | Forbidden | 범위 밖 반응이 하나라도 섞인 경우. 아무것도 지우지 않습니다 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 반응 ID 가 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 반응 ID 가 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 실패 (`반응 일괄 삭제에 실패했습니다.`) |
 
 <!-- @generated:end -->

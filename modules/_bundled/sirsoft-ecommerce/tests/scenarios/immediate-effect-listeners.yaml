@@ -22,6 +22,7 @@ axes:
 
 effects:
   - shared_cache_invalidated_without_worker   # 워커 없이 저장 직후 공유 캐시가 비워진다
+  - product_change_clears_detail_address_variants  # 쿼리가 붙은 상품 상세 주소의 봇 화면도 지워진다
   - invalidation_deferred_until_commit        # 트랜잭션 안 발화는 커밋 뒤에 비운다
   - heavy_work_stays_queued                   # 상세 재렌더는 새 큐 리스너로 push 된다
   - derived_data_visible_in_same_request      # 파생 데이터가 저장 응답·직후 조회에 보인다

@@ -14,7 +14,7 @@
       <set-state target="global" :packageIntegrity="null" :packageIntegrityMessage="null"/>
     </on>
     <!-- 서명 없음·이 서버에서 검증 불가(409) — 정책이 허용하면 실행 버튼이 「미서명으로 계속」으로 바뀐다는 것을 함께 알린다 -->
-    <div data-if="{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}" class="alert-warning mb-3" role="alert">
+    <div data-if="{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}" class="alert-warning mb-3 items-start" role="alert">
       <icon name="triangle-exclamation" class="text-xl text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" aria-hidden="true"/>
       <div class="min-w-0 space-y-1">
         <p data-if="{{_global.packageIntegrity?.status === 'unsigned'}}" class="text-sm font-medium text-warning-soft">$t:admin.package_integrity.unsigned_title</p>
@@ -24,7 +24,11 @@
         <p data-if="{{!!_global.packageIntegrity?.message &amp;&amp; !String(_global.packageIntegrityMessage ?? '').includes(_global.packageIntegrity?.message)}}" class="text-warning-soft break-words">{{_global.packageIntegrity?.message}}</p>
         <p data-if="{{!!_global.packageIntegrity?.package?.identifier}}" class="text-warning-soft font-mono text-xs break-all">$t:admin.package_integrity.package|identifier={{_global.packageIntegrity?.package?.identifier ?? ''}}|version={{_global.packageIntegrity?.package?.version ?? ''}}</p>
         <p data-if="{{_global.packageIntegrity?.can_continue === true}}" class="text-warning-soft">$t:admin.package_integrity.continue_hint</p>
-        <p data-if="{{_global.packageIntegrity?.can_continue !== true}}" class="text-warning-soft">$t:admin.package_integrity.blocked_hint</p>
+        <!-- 막혔을 때의 안내는 상태별로 나눈다(F14, 7.2.3) — 검증 불가면 「sodium 확장을 켜거나 차단을 잠시 끄세요」 -->
+        <p data-if="{{_global.packageIntegrity?.can_continue !== true &amp;&amp; _global.packageIntegrity?.status !== 'unverifiable'}}" class="text-warning-soft">$t:admin.package_integrity.blocked_hint</p>
+        <p data-if="{{_global.packageIntegrity?.can_continue !== true &amp;&amp; _global.packageIntegrity?.status === 'unverifiable' &amp;&amp; _global.packageIntegrity?.reason !== 'verification_disabled'}}" class="text-warning-soft">$t:admin.package_integrity.blocked_hint_unverifiable</p>
+        <!-- 확인을 설정으로 끈 서버(G7_SIGNATURE_BACKEND=none)는 sodium 확장을 켜도 소용없다 — 설정을 되돌리는 길을 알린다 -->
+        <p data-ref="package_integrity_blocked_disabled_hint" data-if="{{_global.packageIntegrity?.can_continue !== true &amp;&amp; _global.packageIntegrity?.status === 'unverifiable' &amp;&amp; _global.packageIntegrity?.reason === 'verification_disabled'}}" class="text-warning-soft">$t:admin.package_integrity.blocked_hint_unverifiable_disabled</p>
       </div>
     </div>
     <!-- 서명 불일치·미신뢰 키(422) — 늘 차단이라 계속할 길이 없다. 서버가 준 사유와 서명 키를 보인다 -->

@@ -74,7 +74,8 @@ HTTP/1.1 204 No Content
 ```
 
 주소 세 칸(`document_uri`·`blocked_uri`·`source_file`)은 `?`·`#` 뒤를 지운 값입니다. `sample` 은 앞 80자까지입니다.
-<!-- @generated:end:api.public.csp_report -->
+
+<!-- @generated:end -->
 
 #### 스타일 정책 위반 보고 (코어 7.1.6)
 

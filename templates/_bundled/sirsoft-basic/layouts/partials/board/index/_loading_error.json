@@ -11,7 +11,7 @@
             "comment": "로딩 페이지 - 스켈레톤 + 스피너 혼합 (오류 없을 때만)",
             "type": "layout",
             "name": "Container",
-            "if": "{{!posts?.data?.board && !_global.hasError}}",
+            "if": "{{!posts?.data?.board && !_global.hasError && !_local.boardDenied}}",
             "props": {
                 "className": "py-8"
             },

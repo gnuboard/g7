@@ -7,6 +7,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Modules\Sirsoft\Board\Models\PostScrap;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 게시글 스크랩 Repository 인터페이스
@@ -62,6 +63,7 @@ interface PostScrapRepositoryInterface
      * @param  string|null  $search  검색어
      * @param  string  $searchField  검색 대상 (title_content|title|content)
      * @param  array<int, int>  $excludedBoardIds  제외할 게시판 ID (읽기 권한 없는 활성 게시판)
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글과 내 글만)
      * @return LengthAwarePaginator 페이지네이션된 스크랩 목록
      */
     public function paginateByUser(
@@ -69,7 +71,8 @@ interface PostScrapRepositoryInterface
         int $perPage = 20,
         ?string $search = null,
         string $searchField = self::SEARCH_FIELD_DEFAULT,
-        array $excludedBoardIds = []
+        array $excludedBoardIds = [],
+        ?PostBodySearchScope $bodyScope = null
     ): LengthAwarePaginator;
 
     /**
@@ -89,9 +92,10 @@ interface PostScrapRepositoryInterface
      *
      * @param  array<string, mixed>  $filters  필터 (search_field, search, board_id, user_id, 기간, 정렬)
      * @param  int  $perPage  페이지당 개수
+     * @param  PostBodySearchScope|null  $bodyScope  본문으로 걸려도 되는 범위 (null = 열린 글만)
      * @return Paginator 페이지네이션된 스크랩 목록
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator;
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator;
 
     /**
      * 스크랩 레코드를 ID 로 조회합니다 (소유자 무관).
@@ -150,4 +154,15 @@ interface PostScrapRepositoryInterface
      * @return array{count: int, latest_scrapped_at: Carbon|null} 요약
      */
     public function summaryByUser(int $userId): array;
+
+    /**
+     * 글들의 스크랩이 가리키는 게시판을 바꿉니다 (글 이동).
+     *
+     * @param  array<int, int>  $postIds  게시글 ID 목록
+     * @param  int  $boardId  대상 게시판 ID
+     * @return int 바뀐 행 수
+     *
+     * @since 1.3.3
+     */
+    public function moveToBoardByPostIds(array $postIds, int $boardId): int;
 }

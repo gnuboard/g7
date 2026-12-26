@@ -8,6 +8,7 @@ use App\Enums\ExtensionStatus;
 use App\Enums\LanguagePackDeactivationReason;
 use App\Enums\LanguagePackScope;
 use App\Enums\LanguagePackStatus;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\LanguagePackOperationException;
 use App\Exceptions\LanguagePackSlotConflictException;
 use App\Exceptions\OutboundRedirectBlockedException;
@@ -20,6 +21,7 @@ use App\Extension\Helpers\GithubHelper;
 use App\Extension\Helpers\InstalledExtensionLookup;
 use App\Extension\Helpers\ZipInstallHelper;
 use App\Extension\HookManager;
+use App\Extension\Integrity\AcquiredPackage;
 use App\Extension\Integrity\PackageAcquirer;
 use App\Extension\Integrity\PackageExpectation;
 use App\Extension\Integrity\PackageIntegrityOptions;
@@ -33,6 +35,7 @@ use App\Services\LanguagePack\LanguagePackBaseLocales;
 use App\Services\LanguagePack\LanguagePackManifestValidator;
 use App\Services\LanguagePack\LanguagePackPhpArrayValidator;
 use App\Services\LanguagePack\LanguagePackRegistry;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\OutboundRedirectGuard;
 use App\Support\OutboundUrlValidator;
 use App\Support\RuntimeRole;
@@ -73,6 +76,11 @@ class LanguagePackService
 
     use ClearsTemplateCaches;
     use TracksGithubVersionCheckError;
+
+    /**
+     * 직전 `performUpdate()` 실패 뒤의 상태 (`lastUpdateOutcome()` 참고, 7.2.3).
+     */
+    private ?string $lastUpdateOutcome = null;
 
     /**
      * @param  LanguagePackRepositoryInterface  $repository  언어팩 Repository
@@ -847,6 +855,8 @@ class LanguagePackService
             $verification = app(PackageAcquirer::class)->verifyLocalZip(
                 $zipPath, new PackageExpectation(PackageExpectation::TYPE_LANGUAGE_PACK), $integrity, autoSidecar: false
             );
+            // 공간 검사(P6, 7.2.3) — 해제 전. 필요량 = 해제 크기 + ZIP (덮어쓸 팩은 아직 모른다 — 백업 몫은 업데이트가 따로 본다)
+            app(DiskSpaceGuard::class)->assertForZip($zipPath, null, $extractPath);
             ZipInstallHelper::extractZip($zipPath, $extractPath, UploadedFileName::original($file));
 
             return $this->finalizeInstall($extractPath, 'zip', UploadedFileName::original($file), $autoActivate, $installedBy, false, $verification, $integrity);
@@ -874,34 +884,74 @@ class LanguagePackService
         $integrity ??= PackageIntegrityOptions::none();
         $this->assertInstallDirectoriesWritable();
 
-        $tempId = (string) Str::uuid();
-        $tempPath = storage_path('app/temp/'.$tempId);
-        $extractPath = $this->pendingExtractPath($tempId);
+        $tempPath = storage_path('app/temp/'.(string) Str::uuid());
 
         try {
-            File::ensureDirectoryExists($tempPath);
-            // parseUrl 은 [소유자, 저장소] 목록을 돌려준다 — 종전의 키 분해(owner/repo)는 늘 실패해 GitHub 경로가 동작하지 않았다.
-            [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
-            // 태그 릴리스만 받는다(브랜치 폴백 없음) — 서명 자산이 있으면 검증하고, 없으면 미서명 정책을 거친다 (7.2.0)
-            try {
-                $acquired = app(PackageAcquirer::class)->fromGithubRelease(
-                    $owner, $repo, null, (string) (config('app.update.github_token') ?? ''),
-                    new PackageExpectation(PackageExpectation::TYPE_LANGUAGE_PACK), $integrity, $tempPath
-                );
-            } catch (PackageReleaseNotFoundException $e) {
-                // 릴리스 없음은 운영자가 고칠 수 있는 안내성 실패다 — 서버 오류(500)로 사유를 숨기지 않고 422 와 그 문구로 답한다
-                throw new LanguagePackOperationException('common.errors.github_release_not_found', ['repository' => $e->repository], $e);
-            }
+            $acquired = $this->acquireGithubPackage($githubUrl, $integrity, $tempPath);
+
+            return $this->installAcquiredGithubPackage($acquired, $githubUrl, $autoActivate, $installedBy, $force, $integrity);
+        } finally {
+            // 다운로드 임시 디렉토리는 성공/실패와 무관하게 소비가 끝난 시점에 정리한다.
+            // catch 에만 두면 설치가 성공할 때마다 ZIP 사본이 storage/app/temp 에 잔존한다.
+            File::deleteDirectory($tempPath);
+        }
+    }
+
+    /**
+     * GitHub 릴리스에서 언어팩 ZIP 을 받고 서명을 검증합니다 (아무것도 바꾸지 않는다).
+     *
+     * 업데이트(`performUpdate`)는 이 단계를 「업데이트 중」 기록과 백업 **앞에서** 부른다 — 서명 거절(409·422)은 아무것도 바꾸기
+     * 전에 던져야 한다는 `HandlesPackageIntegrity` 의 약속을 지키기 위해서다 (F9, 7.2.3).
+     *
+     * @param  string  $githubUrl  GitHub 저장소 주소
+     * @param  PackageIntegrityOptions  $integrity  패키지 무결성 선택
+     * @param  string  $tempPath  ZIP 을 받을 임시 디렉토리 (호출부가 지운다)
+     * @return AcquiredPackage 받은 ZIP 과 검증 결과
+     *
+     * @throws PackageIntegrityException 서명 검증이 멈췄을 때
+     * @throws LanguagePackOperationException 릴리스가 없을 때
+     */
+    private function acquireGithubPackage(string $githubUrl, PackageIntegrityOptions $integrity, string $tempPath): AcquiredPackage
+    {
+        DiskSpaceGuard::ensureDirectory($tempPath);
+        // parseUrl 은 [소유자, 저장소] 목록을 돌려준다 — 종전의 키 분해(owner/repo)는 늘 실패해 GitHub 경로가 동작하지 않았다.
+        [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
+        // 태그 릴리스만 받는다(브랜치 폴백 없음) — 서명 자산이 있으면 검증하고, 없으면 미서명 정책을 거친다 (7.2.0)
+        try {
+            return app(PackageAcquirer::class)->fromGithubRelease(
+                $owner, $repo, null, (string) (config('app.update.github_token') ?? ''),
+                new PackageExpectation(PackageExpectation::TYPE_LANGUAGE_PACK), $integrity, $tempPath
+            );
+        } catch (PackageReleaseNotFoundException $e) {
+            // 릴리스 없음은 운영자가 고칠 수 있는 안내성 실패다 — 서버 오류(500)로 사유를 숨기지 않고 422 와 그 문구로 답한다
+            throw new LanguagePackOperationException('common.errors.github_release_not_found', ['repository' => $e->repository], $e);
+        }
+    }
+
+    /**
+     * 받아서 검증한 GitHub 언어팩 ZIP 을 풀어 설치합니다.
+     *
+     * @param  AcquiredPackage  $acquired  `acquireGithubPackage()` 결과
+     * @param  string  $githubUrl  GitHub 저장소 주소 (출처 기록용)
+     * @param  bool  $autoActivate  설치 후 자동 활성화 여부
+     * @param  int|null  $installedBy  설치자 사용자 ID
+     * @param  bool  $force  다운그레이드 차단 우회 여부
+     * @param  PackageIntegrityOptions  $integrity  패키지 무결성 선택 (manifest 대조 뒤 정책 재적용)
+     * @return LanguagePack 설치된 언어팩
+     */
+    private function installAcquiredGithubPackage(AcquiredPackage $acquired, string $githubUrl, bool $autoActivate, ?int $installedBy, bool $force, PackageIntegrityOptions $integrity): LanguagePack
+    {
+        $extractPath = $this->pendingExtractPath((string) Str::uuid());
+
+        try {
+            // 공간 검사(P6, 7.2.3) — 해제 전. 필요량 = 해제 크기 + ZIP (덮어쓸 팩은 아직 모른다 — 백업 몫은 업데이트가 따로 본다)
+            app(DiskSpaceGuard::class)->assertForZip($acquired->zipPath, null, $extractPath);
             ZipInstallHelper::extractZip($acquired->zipPath, $extractPath);
 
             return $this->finalizeInstall($extractPath, 'github', $githubUrl, $autoActivate, $installedBy, $force, $acquired->verification, $integrity);
         } catch (Throwable $e) {
             $this->cleanupPending($extractPath);
             throw $e;
-        } finally {
-            // 다운로드 임시 디렉토리는 성공/실패와 무관하게 소비가 끝난 시점에 정리한다.
-            // catch 에만 두면 설치가 성공할 때마다 ZIP 사본이 storage/app/temp 에 잔존한다.
-            File::deleteDirectory($tempPath);
         }
     }
 
@@ -936,7 +986,7 @@ class LanguagePackService
         $extractPath = $this->pendingExtractPath($tempId);
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
             $zipPath = $tempPath.DIRECTORY_SEPARATOR.'pack.zip';
 
             try {
@@ -989,12 +1039,15 @@ class LanguagePackService
                         'error' => $e->getMessage(),
                     ]);
                 }
-                $integrity = new PackageIntegrityOptions($integrity->allowUnsigned, $signaturePath);
+                // 옛 관리자 화면 표식(legacyClient)을 잃지 않는다 — 잃으면 옛 화면의 미서명 요청이 409 로 바뀐다 (F11, 7.2.3)
+                $integrity = new PackageIntegrityOptions($integrity->allowUnsigned, $signaturePath, $integrity->legacyClient);
             }
             $verification = $acquirer->verifyLocalZip(
                 $zipPath, new PackageExpectation(PackageExpectation::TYPE_LANGUAGE_PACK), $integrity, autoSidecar: false
             );
 
+            // 공간 검사(P6, 7.2.3) — 해제 전. 필요량 = 해제 크기 + ZIP (덮어쓸 팩은 아직 모른다 — 백업 몫은 업데이트가 따로 본다)
+            app(DiskSpaceGuard::class)->assertForZip($zipPath, null, $extractPath);
             ZipInstallHelper::extractZip($zipPath, $extractPath);
 
             return $this->finalizeInstall($extractPath, 'url', $url, $autoActivate, $installedBy, $force, $verification, $integrity);
@@ -1036,8 +1089,19 @@ class LanguagePackService
         $extractPath = $this->pendingExtractPath($tempId);
 
         try {
-            File::ensureDirectoryExists(dirname($extractPath));
-            File::copyDirectory($bundledPath, $extractPath);
+            DiskSpaceGuard::ensureDirectory(dirname($extractPath));
+            // 번들 설치는 받는 단계가 없어 복사 전에 공간을 잰다 — ZIP 설치와 같은 판정·같은 문장(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForDirectory($bundledPath, null, dirname($extractPath));
+            // 복사가 도중에 실패하면(쿼터·디스크) 반쪽 트리로 설치를 이어 가지 않는다 — 공간 부족이면 그 문장으로 알린다(F26)
+            [$copied, $copyError] = DiskSpaceGuard::captureWriteWarnings(static fn () => File::copyDirectory($bundledPath, $extractPath));
+            if ($copied !== true) {
+                $failure = new RuntimeException((string) __('language_packs.errors.bundled_copy_failed', [
+                    'identifier' => $identifier,
+                    'error' => (string) ($copyError ?? '-'),
+                ]), DiskSpaceGuard::isSpaceError($copyError) ? 28 : 0);
+
+                throw app(DiskSpaceGuard::class)->wrapIfSpaceError($failure, dirname($extractPath));
+            }
 
             return $this->finalizeInstall($extractPath, 'bundled', $identifier, $autoActivate, $installedBy, $force, PackageVerification::bundled());
         } catch (Throwable $e) {
@@ -1592,7 +1656,7 @@ class LanguagePackService
         foreach (['lang-packs', 'lang-packs/_pending'] as $relative) {
             $absolute = base_path($relative);
             if (! File::isDirectory($absolute)) {
-                File::ensureDirectoryExists($absolute);
+                DiskSpaceGuard::ensureDirectory($absolute);
             }
             if (! is_writable($absolute)) {
                 throw new LanguagePackOperationException('language_packs.errors.directory_not_writable', [
@@ -1873,7 +1937,7 @@ class LanguagePackService
         $identifier = (string) $manifest['identifier'];
 
         try {
-            File::ensureDirectoryExists(dirname($finalPath));
+            DiskSpaceGuard::ensureDirectory(dirname($finalPath));
             ExtensionPendingHelper::copyToActive($packageRoot, $finalPath);
         } catch (Throwable $e) {
             Log::error('lang-pack install directory replace failed', [
@@ -1881,6 +1945,12 @@ class LanguagePackService
                 'path' => $finalPath,
                 'error' => $e->getMessage(),
             ]);
+
+            // 배치 복사 중 공간이 찼으면 그 문장(필요·여유·정리 명령)으로 알린다 — 「다른 프로그램이 파일을 열고 있다」로
+            // 감싸면 원인을 잘못 짚는다(계획 §I F26 「앞선 예외 중 공간 오류면 바꿔 던진다」, 7.2.3 계획 대조 4회차)
+            if ($e instanceof InsufficientDiskSpaceException || DiskSpaceGuard::isSpaceError($e)) {
+                throw app(DiskSpaceGuard::class)->wrapIfSpaceError($e, dirname($finalPath));
+            }
 
             throw new LanguagePackOperationException(
                 'language_packs.errors.install_directory_replace_failed',
@@ -2190,10 +2260,11 @@ class LanguagePackService
      * @return LanguagePack 갱신된 언어팩
      *
      * @throws LanguagePackOperationException source_type 이 github 이 아니거나 source_url 이 없는 경우, 또는 진행 중일 때
-     * @throws PackageIntegrityException GitHub 에서 받은 패키지의 서명 검증이 업데이트를 멈췄을 때 (백업으로 되돌린 뒤)
+     * @throws PackageIntegrityException GitHub 에서 받은 패키지의 서명 검증이 업데이트를 멈췄을 때 (업데이트 중 기록·백업 전 — 아무것도 바꾸지 않았다, 7.2.3)
      */
     public function performUpdate(LanguagePack $pack, bool $force = false, ?PackageIntegrityOptions $integrity = null, ?string $source = null): LanguagePack
     {
+        $this->lastUpdateOutcome = null;
         $source = in_array($source, ['bundled', 'github'], true) ? $source : null;
 
         // 요구사항 4: bundled 도 update 가능. force=true 시 bundled 1순위, 그 외 GitHub 1순위 + bundled 폴백
@@ -2245,6 +2316,38 @@ class LanguagePackService
             $useBundled = $source === 'bundled';
         }
 
+        // 0. GitHub 패키지 받기 + 서명 검증 — 「업데이트 중」 기록과 백업 **앞에서** 한다(F9, 7.2.3). 서명 거절(409·422)과
+        //    릴리스 없음은 아무것도 바꾸기 전에 던진다 — 종전에는 백업·상태 기록 뒤에 던져 되돌리기 경로를 탔다.
+        $integrity ??= PackageIntegrityOptions::none();
+        $acquired = null;
+        $tempPath = null;
+        if (! $useBundled) {
+            $this->assertInstallDirectoriesWritable();
+            $tempPath = storage_path('app/temp/'.(string) Str::uuid());
+            try {
+                $acquired = $this->acquireGithubPackage((string) $githubUrl, $integrity, $tempPath);
+                // 공간 검사(P6) — 「업데이트 중」 기록·백업 전. 필요량 = 해제 크기 + 지금 팩 폴더(백업 몫) + ZIP
+                app(DiskSpaceGuard::class)->assertForZip($acquired->zipPath, base_path('lang-packs/'.$pack->identifier), base_path('lang-packs'));
+            } catch (Throwable $e) {
+                File::deleteDirectory($tempPath);
+                // 받기·공간 검사 실패는 아무것도 바꾸기 전이다 — 컨트롤러가 재시도 명령을 붙이도록 「바뀐 것 없음」으로 판정한다
+                // (계획 §E 「outcome 을 판정한 뒤에만 재시도 안내」). 서명 거절(409·422)은 컨트롤러가 따로 받아 판정하지 않는다
+                if (! $e instanceof PackageIntegrityException) {
+                    $this->lastUpdateOutcome = 'unchanged';
+                }
+                throw $e;
+            }
+        } else {
+            // 번들 소스는 받는 단계가 없다 — 백업(지금 팩 폴더)과 새 파일(번들 폴더) 몫을 「업데이트 중」 기록 전에 잰다
+            // (P6, 7.2.3 계획 대조 3회차). 아무것도 바꾸기 전이므로 「바뀐 것 없음」이다
+            try {
+                app(DiskSpaceGuard::class)->assertForDirectory(base_path('lang-packs/_bundled/'.$identifier), base_path('lang-packs/'.$pack->identifier), base_path('lang-packs'));
+            } catch (Throwable $e) {
+                $this->lastUpdateOutcome = 'unchanged';
+                throw $e;
+            }
+        }
+
         // 1. 상태 → Updating (가드용)
         // 검수 서버(stage)는 공유 상태 칸에 updating 을 쓰지 않는다 — 그동안 운영 서버에서 이 로케일이 빠진다.
         // 같은 팩의 겹친 작업은 위의 작업 잠금이 막는다(확장 업데이트와 같은 원칙)
@@ -2254,6 +2357,10 @@ class LanguagePackService
             ]);
         }
 
+        // 파일을 건드리기 시작했는지 — 실패 뒤 상태(outcome) 판정에 쓴다
+        $installStarted = false;
+        $restored = false;
+
         try {
             // 2. 활성 디렉토리 백업 (롤백 대비)
             $activeDir = base_path('lang-packs/'.$identifier);
@@ -2262,11 +2369,12 @@ class LanguagePackService
             }
             $operationLock->keepAlive();
 
-            // 3. 신버전 다운로드 + 적용 (force 전파 — 다운그레이드 우회 허용)
-            if ($useBundled) {
+            // 3. 신버전 적용 (force 전파 — 다운그레이드 우회 허용). GitHub 패키지는 0단계에서 받아 검증했다
+            $installStarted = true;
+            if ($useBundled || $acquired === null) {
                 $updated = $this->installFromBundled($identifier, $autoActivate, $pack->installed_by, $force);
             } else {
-                $updated = $this->installFromGithub((string) $githubUrl, $autoActivate, $pack->installed_by, $force, $integrity);
+                $updated = $this->installAcquiredGithubPackage($acquired, (string) $githubUrl, $autoActivate, $pack->installed_by, $force, $integrity);
             }
             $operationLock->keepAlive(force: true);
 
@@ -2294,6 +2402,9 @@ class LanguagePackService
                 ExtensionBackupHelper::deleteBackup($backupPath);
             }
 
+            // 넘겨받은 모델도 새 상태로 맞춘다 — 호출부(재시도 닫힘 등)가 낡은 「업데이트 중」 사본으로 가드를 다시 타지 않게 (F10)
+            $pack->setRawAttributes($updated->getAttributes(), true);
+
             return $updated;
         } catch (Throwable $e) {
             Log::error('language pack update failed', [
@@ -2305,6 +2416,7 @@ class LanguagePackService
             if ($backupPath) {
                 try {
                     ExtensionBackupHelper::restoreFromBackup('lang-packs', $identifier, $backupPath);
+                    $restored = true;
                     ExtensionBackupHelper::deleteBackup($backupPath);
                 } catch (Throwable $restoreError) {
                     Log::error('language pack backup restore failed', [
@@ -2331,6 +2443,12 @@ class LanguagePackService
                     && in_array($current->status, $restorable, true)) {
                     $this->repository->update($current, ['status' => $previousStatus]);
                 }
+                // 넘겨받은 모델의 상태도 되돌린다 — 1단계가 이 사본에 「업데이트 중」을 써 두었으므로, 그대로 두면 같은 모델로
+                // 다시 시도하는 호출부(미서명 확인 뒤 재실행)가 assertNotInProgress() 에 걸린다 (F10, 7.2.3)
+                $fresh = $this->repository->findByIdentifier($identifier);
+                if ($fresh !== null) {
+                    $pack->setRawAttributes($fresh->getAttributes(), true);
+                }
             } catch (Throwable $statusError) {
                 Log::error('language pack status restore failed', [
                     'identifier' => $identifier,
@@ -2341,8 +2459,33 @@ class LanguagePackService
             // 백업 복원으로 디스크 상태가 바뀌었으므로 전 계층 캐시 갱신 + 프론트 cache busting
             $this->refreshCache();
 
+            // 실패 뒤 상태 — 컨트롤러가 재시도 안내를 붙일지 정한다(확장 업데이트의 outcome 과 같은 낱말)
+            $this->lastUpdateOutcome = match (true) {
+                ! $installStarted => 'unchanged',
+                $restored => 'restored',
+                $backupPath !== null => 'restore_failed',
+                default => null,
+            };
+
             throw $e;
+        } finally {
+            if ($tempPath !== null) {
+                File::deleteDirectory($tempPath);
+            }
         }
+    }
+
+    /**
+     * 직전 `performUpdate()` 실패 뒤의 상태를 돌려줍니다 (7.2.3).
+     *
+     * `unchanged`(파일을 건드리기 전 실패) · `restored`(백업으로 되돌림) · `restore_failed`(되돌리기 실패) · null(판정 못 함 또는
+     * 실패 없음). 확장 업데이트의 `ExtensionUpdateFailedException::$outcome` 과 같은 낱말이다.
+     *
+     * @return string|null 실패 뒤 상태
+     */
+    public function lastUpdateOutcome(): ?string
+    {
+        return $this->lastUpdateOutcome;
     }
 
     /**
@@ -2432,6 +2575,8 @@ class LanguagePackService
 
         try {
             $zipPath = $file->getRealPath();
+            // 미리보기도 ZIP 을 푼다 — 확장 미리보기(`ZipInstallHelper::extractAndValidate`)와 같은 공간 검사(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForZip($zipPath, null, $extractPath);
             ZipInstallHelper::extractZip($zipPath, $extractPath, UploadedFileName::original($file));
 
             $manifestPath = ZipInstallHelper::findManifest($extractPath, 'language-pack.json');

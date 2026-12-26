@@ -6,10 +6,20 @@ namespace Plugins\Sirsoft\PayNhnkcp\Providers;
 
 use App\Extension\BasePluginServiceProvider;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Plugins\Sirsoft\PayNhnkcp\Support\PersonalMobileVbankState;
 
 class PayNhnkcpServiceProvider extends BasePluginServiceProvider
 {
     protected string $pluginIdentifier = 'sirsoft-pay_nhnkcp';
+
+    /**
+     * 확장 캐시(CacheInterface)를 contextual binding 으로 받는 클래스
+     *
+     * @var array<int, class-string>
+     */
+    protected array $cacheServices = [
+        PersonalMobileVbankState::class,
+    ];
 
     /**
      * NHN KCP 플러그인을 부팅합니다 — 영수증 쿠키를 쿠키 암호화 대상에서 뺍니다(활성일 때만).

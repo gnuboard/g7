@@ -1,0 +1,65 @@
+{
+    "comment": "타임세일 목록 — 표 아래 일괄 변경 줄 (V1). 체크한 건수와 일괄 변경 select(노출 켜기·끄기·삭제), [적용].\n  체크한 id 는 전역 `timeSaleBulkIds`(표가 채운다), 고른 작업은 전역 `timeSaleBulkAction` 에 둔다 — 확인 창이 둘 다 읽는다.\n  노출 켜기·끄기는 수정 권한, 삭제는 삭제 권한(목록 응답 `abilities`)이 있어야 고를 수 있다. 이 줄은 아무것도 실행하지 않고\n  [적용] 이 확인 창을 연다.",
+    "meta": {
+        "is_partial": true,
+        "description": "Time Sale List - Bulk Actions"
+    },
+    "id": "time_sale_bulk_action_bar",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:mt-4 ecommerce:rounded-lg ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700/50 ecommerce:p-3"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "Span",
+            "props": {
+                "className": "ecommerce-text-body ecommerce:font-medium ecommerce:whitespace-nowrap"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk.selected_count|count={{(_global.timeSaleBulkIds || []).length}}"
+        },
+        {
+            "id": "time_sale_bulk_action_select",
+            "type": "basic",
+            "name": "Select",
+            "actions": [
+                {
+                    "comment": "작업 고르기 — 담아 두기만 하고 실행은 [적용] 뒤 확인 창이 한다",
+                    "type": "change",
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "timeSaleBulkAction": "{{$event.target.value}}"
+                    }
+                }
+            ],
+            "props": {
+                "aria-label": "$t:sirsoft-ecommerce.admin.time_sale.bulk.select_action",
+                "autoBinding": false,
+                "className": "ecommerce:w-40 ecommerce:disabled:opacity-50",
+                "value": "{{_global.timeSaleBulkAction || ''}}",
+                "options": "{{[{ value: '', label: $t('sirsoft-ecommerce.admin.time_sale.bulk.select_action'), disabled: true }, { value: 'show', label: $t('sirsoft-ecommerce.admin.time_sale.bulk.show'), disabled: timeSales?.data?.abilities?.can_update !== true }, { value: 'hide', label: $t('sirsoft-ecommerce.admin.time_sale.bulk.hide'), disabled: timeSales?.data?.abilities?.can_update !== true }, { value: 'delete', label: $t('sirsoft-ecommerce.admin.time_sale.bulk.delete'), disabled: timeSales?.data?.abilities?.can_delete !== true }]}}",
+                "disabled": "{{(_global.timeSaleBulkIds || []).length === 0 || (timeSales?.data?.abilities?.can_update !== true && timeSales?.data?.abilities?.can_delete !== true)}}"
+            }
+        },
+        {
+            "id": "time_sale_bulk_apply_button",
+            "type": "basic",
+            "name": "Button",
+            "actions": [
+                {
+                    "type": "click",
+                    "handler": "openModal",
+                    "target": "time_sale_bulk_modal"
+                }
+            ],
+            "props": {
+                "type": "button",
+                "className": "ecommerce-btn ecommerce-btn-primary ecommerce-btn-sm",
+                "disabled": "{{(_global.timeSaleBulkIds || []).length === 0 || !_global.timeSaleBulkAction}}"
+            },
+            "text": "$t:sirsoft-ecommerce.admin.time_sale.bulk.apply"
+        }
+    ]
+}

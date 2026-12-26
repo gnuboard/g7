@@ -9,7 +9,7 @@
            그 사이 운영자가 가입 항목을 바꿨으면 서버가 409(fields_changed)로 알린다 — 항목을 다시 받고 안내만 띄운다(입력한 값은 그대로 둔다). -->
       <sequence>
         <set-state target="local" :isRegistering="true" :registerError="null" :errors="null"/>
-        <api-call target="/api/auth/register" method="POST" body="{{Object.assign({}, _local.registerForm, query.verification_token ? { verification_token: query.verification_token } : {}, registerFields?.data?.fields_version ? { fields_version: registerFields.data.fields_version } : {})}}">
+        <api-call target="/api/auth/register" method="POST" body="{{Object.assign({}, Object.assign({}, _local.registerForm, (registerFields?.data?.fields ?? []).filter(function(f) { return f.owner === 'custom' &amp;&amp; f.deferred !== true &amp;&amp; f.default !== null &amp;&amp; f.default !== undefined &amp;&amp; typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.registerForm?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.registerForm?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.registerForm?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), query.verification_token ? { verification_token: query.verification_token } : {}, registerFields?.data?.fields_version ? { fields_version: registerFields.data.fields_version } : {})}}">
           <success>
             <set-state target="local" :isRegistering="false"/>
             <toast type="success" message="$t:auth.register_success"/>
@@ -25,6 +25,8 @@
             <set-state if="{{(error.response?.error_code ?? error.error_code) !== 'fields_changed'}}" target="local" :isRegistering="false" errors="{{error.response?.errors ?? error.errors}}" registerError="{{Object.keys(error.response?.errors ?? error.errors ?? {}).length > 0 ? null : (error.response?.message ?? error.message)}}"/>
             <set-state if="{{(error.response?.error_code ?? error.error_code) === 'fields_changed'}}" target="local" :isRegistering="false" :errors="null" registerError="$t:member.fields.signup_fields_changed"/>
             <refetch-data-source if="{{(error.response?.error_code ?? error.error_code) === 'fields_changed'}}" dataSourceId="registerFields"/>
+            <!-- 폼이 길어 좁은 화면에서는 오류 칸이 단추 위 화면 밖에 있다 — 칸 오류가 있으면 첫 오류 문구로 옮긴다 -->
+            <scroll-into-view if="{{Object.keys(error.response?.errors ?? error.errors ?? {}).length > 0}}" selector="#registerForm .form-error, #registerForm .text-red-600.text-xs" block="center" :waitForElement="true"/>
           </fail>
         </api-call>
       </sequence>
@@ -112,7 +114,7 @@
          고른 종류가 닉네임이 필요한 종류면 닉네임을 입력해야 한다고 알린다(비워 두면 서버가 닉네임 칸 아래에 오류를 준다). -->
     <div data-if="{{registerFields?.data?.display_name?.can_choose === true}}" data-ref="register_display_name_field">
       <label class="form-label">$t:member.display_name.label</label>
-      <select data-ref="register_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{_local.registerForm?.display_name_kind ?? ''}}" disabled="{{_local?.isRegistering}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
+      <select data-ref="register_display_name_select" name="display_name_kind" :autoBinding="false" aria-label="$t:member.display_name.label" value="{{_local.registerForm?.display_name_kind ?? ''}}" disabled="{{_local?.isRegistering}}" class="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500" options="{{raw:[{ value: '', label: $t('member.display_name.option_default', { label: registerFields?.data?.display_name?.default_kind_label ?? '' }) }].concat((registerFields?.data?.display_name?.options ?? []).map(function(o) { return { value: o.value, label: o.label }; }))}}">
         <on type="change">
           <!-- 고른 종류를 폼 상태에 담고, 지금 입력해 둔 이름, 닉네임, 이메일로 종류별 미리보기 이름을 서버에서 다시 받아 둔다. -->
           <sequence>
@@ -125,7 +127,7 @@
           </sequence>
         </on>
       </select>
-      <p data-ref="register_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="mt-1 text-xs text-muted break-words">{{$t(!_local.displayNamePreviews &amp;&amp; registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
+      <p data-ref="register_display_name_preview" data-if="{{((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') !== ''}}" class="mt-1 text-xs text-muted break-words">{{raw:$t(!_local.displayNamePreviews &amp;&amp; registerFields?.data?.display_name?.preview_is_sample === true ? 'member.display_name.preview_sample' : 'member.display_name.preview', { name: ((_local.displayNamePreviews ?? {})[$computed.displayNameSelected?.value] ?? $computed.displayNameSelected?.preview ?? '') })}}</p>
       <p data-ref="register_display_name_nickname_required" data-if="{{$computed.displayNameSelected?.requires_nickname === true}}" class="mt-1 text-xs text-muted break-words">$t:member.display_name.requires_nickname</p>
       <span data-if="{{_local.errors?.display_name_kind}}" data-ref="register_display_name_error" class="text-red-600 dark:text-red-400 text-xs mt-1">{{_local.errors?.display_name_kind?.[0] ?? ''}}</span>
     </div>

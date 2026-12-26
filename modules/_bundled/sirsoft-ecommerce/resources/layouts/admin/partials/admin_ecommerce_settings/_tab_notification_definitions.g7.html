@@ -67,13 +67,13 @@
       <div data-ref="ecommerce_notif_definitions_list">
         <div data-each="def, defIdx in {{ecommerceNotificationDefinitions?.data?.data ?? []}}" class="ecommerce-admin-card ecommerce:mb-3">
           <div class="ecommerce-flex-start ecommerce:gap-3">
-            <div class="ecommerce:flex-shrink-0 ecommerce:pt-0.5">
-              <button type="button" class="ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{(_local.expandedNotifications ?? {})[def.id] ? 'true' : 'false'}}">
+            <div class="ecommerce:flex-shrink-0">
+              <button type="button" class="ecommerce:flex ecommerce:items-center ecommerce:p-1.5 ecommerce:rounded-md ecommerce:text-gray-500 ecommerce:hover:text-gray-600 ecommerce:dark:hover:text-gray-200 ecommerce:hover:bg-gray-100 ecommerce:dark:hover:bg-gray-700 ecommerce:transition-colors" aria-label="{{(_local.expandedNotifications ?? {})[def.id] ? '$t:common.collapse' : '$t:common.expand'}}" aria-expanded="{{(_local.expandedNotifications ?? {})[def.id] ? 'true' : 'false'}}">
                 <on type="click">
                   <!-- 이 알림 줄의 상세 펼침/접힘. 여러 줄을 동시에 펼칠 수 있어 id 별 참/거짓 맵으로 담는다. -->
                   <set-state target="local" expandedNotifications="{{Object.assign({}, _local.expandedNotifications ?? {}, {[def.id]: !(_local.expandedNotifications ?? {})[def.id]})}}"/>
                 </on>
-                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" size="sm"/>
+                <icon name="{{(_local.expandedNotifications ?? {})[def.id] ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'}}" class="ecommerce:text-xs"/>
               </button>
             </div>
             <div class="ecommerce:flex-1 ecommerce:min-w-0">
@@ -97,14 +97,14 @@
                   <div data-ref="ecommerce_recipients_badge_{{defIdx}}" data-if="{{def.category !== 'identity' &amp;&amp; ((def.templates ?? []).find(t => t.channel === (query.channel ?? 'mail'))?.recipients ?? []).length > 0}}" class="ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-1.5 ecommerce:mt-2">
                     <span class="ecommerce-text-tertiary ecommerce:font-medium">$t:admin.settings.notification_definitions.recipients_label</span>
                     <span data-each="rcpt in {{(def.templates ?? []).find(t => t.channel === (query.channel ?? 'mail'))?.recipients ?? []}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:px-2 ecommerce:py-0.5 ecommerce:bg-purple-50 ecommerce:dark:bg-purple-900/30 ecommerce:border ecommerce:border-purple-200 ecommerce:dark:border-purple-700 ecommerce:text-purple-700 ecommerce:dark:text-purple-300 ecommerce:rounded-full">
-                      <span>{{rcpt.type === 'trigger_user' ? '$t:admin.settings.notification_definitions.recipients.types.trigger_user' : rcpt.type === 'related_user' ? '$t:admin.settings.notification_definitions.recipients.types.related_user' + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? '$t:admin.settings.notification_definitions.recipients.types.role' + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? '$t:admin.settings.notification_definitions.recipients.types.specific_users' + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? '$t:admin.settings.notification_definitions.recipients.types.site_admin_email' : rcpt.type}}</span>
+                      <span>{{raw:rcpt.type === 'trigger_user' ? $t('admin.settings.notification_definitions.recipients.types.trigger_user') : rcpt.type === 'related_user' ? $t('admin.settings.notification_definitions.recipients.types.related_user') + (rcpt.relation ? ' (' + (def.relation_labels?.[rcpt.relation] ?? rcpt.relation) + ')' : '') : rcpt.type === 'role' ? $t('admin.settings.notification_definitions.recipients.types.role') + ': ' + ((rcpt.display_names ?? []).join(', ') || rcpt.display_name || '') : rcpt.type === 'specific_users' ? $t('admin.settings.notification_definitions.recipients.types.specific_users') + ': ' + ((rcpt.display_names ?? []).join(', ') || '') : rcpt.type === 'site_admin_email' ? $t('admin.settings.notification_definitions.recipients.types.site_admin_email') : rcpt.type}}</span>
                       <span data-if="{{rcpt.exclude_trigger_user}}" class="ecommerce:text-purple-600 ecommerce:dark:text-purple-400">$t:admin.settings.notification_definitions.recipients.badge.exclude_self</span>
                     </span>
                   </div>
                   <div data-if="{{(def.variables ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1 ecommerce:mt-2">
                     <span data-each="v in {{def.variables ?? []}}" class="ecommerce-text-tertiary ecommerce:px-1.5 ecommerce:py-0.5 ecommerce:bg-gray-100 ecommerce:dark:bg-gray-700 ecommerce:rounded ecommerce:font-mono">
                       <span>{</span>
-                      <span>{{v.key}}</span>
+                      <span class="ecommerce:wrap-anywhere">{{v.key}}</span>
                       <span>}</span>
                     </span>
                   </div>

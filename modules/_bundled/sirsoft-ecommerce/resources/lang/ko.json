@@ -12,12 +12,22 @@
             "response_pg_data": "결제 데이터(응답)"
         },
         "data_source": {
+            "memberGrades": "회원 등급 목록",
+            "orderStatement": "거래명세서",
+            "timeSales": "타임세일 목록",
+            "timeSale": "타임세일",
+            "timeSaleAbilities": "타임세일 권한",
+            "discountConditionCategories": "할인 조건 분류 선택지",
+            "discountConditionBrands": "할인 조건 브랜드 선택지",
+            "discountConditionLabels": "할인 조건 라벨 선택지",
+            "discountConditionSettings": "할인 조건 결제수단·국가 선택지",
             "active_carriers": "활성 택배사",
             "activity_logs": "활동 로그",
             "availableChannels": "사용 가능 채널",
             "brands": "브랜드 목록",
             "carriers": "택배사 목록",
             "checkoutFieldDefs": "주문서 항목 정의",
+            "categoryFieldDefs": "분류 추가 항목 정의",
             "categories": "카테고리 목록",
             "commonInfos": "공통정보 목록",
             "common_infos": "공통정보 목록",
@@ -66,12 +76,34 @@
             "claim_settings": "배송정책 클레임 설정",
             "claims": "취소/반품/교환 목록",
             "orderClaims": "주문 클레임 내역",
+            "orderPersonalPayments": "연결 개인결제",
             "claimRequestContext": "직권 접수 문맥",
             "exports": "내보내기 목록",
             "ecommerceExportCatalog": "내보내기 설정(카탈로그)",
             "exportDownloads": "내보내기 다운로드 이력",
             "ecommerceExportEstimateSource": "내보내기 예상 건수",
-            "identityCheckpoints": "본인인증 확장 지점"
+            "identityCheckpoints": "본인인증 확장 지점",
+            "exhibitions": "기획전 목록",
+            "exhibition": "기획전",
+            "exhibition_abilities": "기획전 권한",
+            "exhibitionCategories": "기획전 분류",
+            "product_labels_admin": "상품 라벨 관리 목록",
+            "productPickerProducts": "상품 찾기 결과",
+            "productPickerCategories": "상품 찾기 분류",
+            "productPickerBrands": "상품 찾기 브랜드",
+            "label_products": "라벨 상품 진열"
+        },
+        "palette": {
+            "group": "이커머스",
+            "label_products": {
+                "label": "라벨 상품 진열"
+            }
+        },
+        "props": {
+            "label_products": {
+                "label": "라벨 정보",
+                "products": "상품 목록"
+            }
         }
     },
     "common": {
@@ -110,12 +142,6 @@
         },
         "product_review": {
             "$partial": "partial/ko/admin/product_review.json"
-        },
-        "payment_failure_history": {
-            "$partial": "partial/ko/admin/payment_failure_history.json"
-        },
-        "excel_download": {
-            "$partial": "partial/ko/admin/excel_download.json"
         },
         "export": {
             "$partial": "partial/ko/admin/export.json"
@@ -162,12 +188,6 @@
         "product_notice_template": {
             "$partial": "partial/ko/admin/product_notice_template.json"
         },
-        "deposit": {
-            "$partial": "partial/ko/admin/deposit.json"
-        },
-        "sample": {
-            "$partial": "partial/ko/admin/sample.json"
-        },
         "common_info": {
             "$partial": "partial/ko/admin/common_info.json"
         },
@@ -204,7 +224,8 @@
             },
             "actions": {
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -266,7 +287,8 @@
             },
             "actions": {
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -403,7 +425,8 @@
             "actions": {
                 "reply": "답변",
                 "delete": "삭제",
-                "view_member": "회원 정보"
+                "view_member": "회원 정보",
+                "search_member": "이 회원으로 검색"
             },
             "bulk": {
                 "selected_count": "{{count}}개 선택됨",
@@ -458,6 +481,27 @@
         },
         "claim": {
             "$partial": "partial/ko/admin/claim.json"
+        },
+        "exhibition": {
+            "$partial": "partial/ko/admin/exhibition.json"
+        },
+        "product_picker": {
+            "$partial": "partial/ko/admin/product_picker.json"
+        },
+        "product_label": {
+            "$partial": "partial/ko/admin/product_label.json"
+        },
+        "member_grade": {
+            "$partial": "partial/ko/admin/member_grade.json"
+        },
+        "time_sale": {
+            "$partial": "partial/ko/admin/time_sale.json"
+        },
+        "order_statement": {
+            "$partial": "partial/ko/admin/order_statement.json"
+        },
+        "discount_conditions": {
+            "$partial": "partial/ko/admin/discount_conditions.json"
         }
     },
     "user": {
@@ -514,5 +558,12 @@
             "purpose_help": "소득공제용은 연말정산에, 지출증빙용은 사업자 매입세액공제에 사용됩니다.",
             "immutable_help": "발급 후에는 용도를 변경할 수 없습니다."
         }
+    },
+    "label_products": {
+        "more": "더보기",
+        "empty": "표시할 상품이 없습니다",
+        "prev": "이전 상품",
+        "next": "다음 상품",
+        "placeholder": "데이터소스에서 라벨 주소 이름을 지정하세요"
     }
 }

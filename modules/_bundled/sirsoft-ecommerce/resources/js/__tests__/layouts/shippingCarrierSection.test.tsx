@@ -170,9 +170,18 @@ describe('택배사 추가 버튼', () => {
     it('추가 폼이 열려있지 않을 때만 버튼이 표시된다', () => {
         const addBtn = findButtonByChildText(allNodes, 'carriers.add_button');
         // 추가 버튼은 if에 !_local.isAddingCarrier 조건이 있어야 함
-        // 단, 저장 버튼도 add_button 텍스트를 가지므로 if 조건으로 구분
         const headerAddBtn = [addBtn].find((b: any) => b.if?.includes('!_local.isAddingCarrier'));
         expect(headerAddBtn).toBeDefined();
+    });
+
+    /**
+     * @scenario section=carrier
+     * @effects settings_carrier_add_button_opens_inline_form
+     */
+    it('폼을 여는 단추만 「배송사 추가」이고, 폼의 확정 단추는 국가·배송유형 폼처럼 「추가」다', () => {
+        const labels = allNodes.filter((n: any) => n.name === 'Span').map((n: any) => n.text);
+        expect(labels.filter((t: any) => String(t).includes('carriers.add_button'))).toHaveLength(1);
+        expect(labels).toContain('$t:common.add');
     });
 
     /**
@@ -433,12 +442,12 @@ describe('택배사 추가 폼', () => {
      * @effects settings_carrier_add_form_requires_site_locale_name
      */
     it('저장 버튼이 conditions 핸들러로 로컬 검증을 수행한다 (apiCall 아님)', () => {
-        // 추가 폼의 저장 버튼 (add_button 텍스트 + if 없음 = 폼 내부 저장)
+        // 추가 폼의 저장 버튼 (「추가」 텍스트 + if 없음 = 폼 내부 확정)
         const buttons = findAllByName(allNodes, 'Button');
         const formSaveBtn = buttons.find((b: any) => {
             const btnNodes = flattenAll(b);
             const hasAddText = btnNodes.some(
-                (n: any) => n.name === 'Span' && n.text?.includes('carriers.add_button')
+                (n: any) => n.name === 'Span' && n.text === '$t:common.add'
             );
             return hasAddText && !b.if;
         });
@@ -463,7 +472,7 @@ describe('택배사 추가 폼', () => {
         const formSaveBtn = buttons.find((b: any) => {
             const btnNodes = flattenAll(b);
             return btnNodes.some(
-                (n: any) => n.name === 'Span' && n.text?.includes('carriers.add_button')
+                (n: any) => n.name === 'Span' && n.text === '$t:common.add'
             ) && !b.if;
         });
         const action = formSaveBtn?.actions?.find(
@@ -494,7 +503,7 @@ describe('택배사 추가 폼', () => {
         const formSaveBtn = buttons.find((b: any) => {
             const btnNodes = flattenAll(b);
             return btnNodes.some(
-                (n: any) => n.name === 'Span' && n.text?.includes('carriers.add_button')
+                (n: any) => n.name === 'Span' && n.text === '$t:common.add'
             ) && !b.if;
         });
         const action = formSaveBtn?.actions?.find(

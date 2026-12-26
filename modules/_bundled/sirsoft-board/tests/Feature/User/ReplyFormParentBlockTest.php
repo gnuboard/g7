@@ -24,7 +24,21 @@ use Modules\Sirsoft\Board\Tests\BoardTestCase;
  */
 class ReplyFormParentBlockTest extends BoardTestCase
 {
+    /** posts.read 를 줄 때 posts.list 를 함께 줄지 — 원글 제목 시험만 두 권한을 따로 재려고 끈다 */
+    protected static bool $mirrorListWithRead = true;
+
     private User $writer;
+
+    /**
+     * 권한 비추기 설정을 처음 값으로 되돌립니다.
+     *
+     * @return void 반환값 없음
+     */
+    protected function tearDown(): void
+    {
+        self::$mirrorListWithRead = true;
+        parent::tearDown();
+    }
 
     /**
      * 이 시험이 쓰는 게시판 슬러그를 돌려준다.
@@ -229,6 +243,8 @@ class ReplyFormParentBlockTest extends BoardTestCase
      */
     public function test_form_meta_allows_published_parent(): void
     {
+        // 원글 제목은 목록 보기 권한이 있는 회원에게만 나간다 — 글쓰기만 있는 기본 작성자에게 목록 보기를 더한다
+        $this->grantUserRolePermissions(['posts.read', 'posts.write']);
         $parentId = $this->createTestPost([
             'title' => '정상 부모 제목',
             'content' => '정상 부모 본문',
@@ -243,6 +259,88 @@ class ReplyFormParentBlockTest extends BoardTestCase
     }
 
     /**
+     * 목록에서 원글을 볼 수 없는 회원에게는 답글 폼이 열리되 원글의 제목·작성자·분류·날짜가 없다. 목록 권한이 있으면 보인다.
+     *
+     * @scenario case=parent_title_hidden_without_list
+     *
+     * @effects parent_title_hidden_without_list, reply_form_still_opens
+     *
+     * @return void 반환값 없음
+     */
+    public function test_parent_title_follows_list_permission(): void
+    {
+        $author = $this->createUser();
+        $parentId = $this->createTestPost(['title' => '원글 제목', 'content' => '원글 본문', 'category' => '분류A', 'user_id' => $author->id, 'author_name' => '원글작성자']);
+
+        foreach (['denied' => [['posts.write-reply'], null], 'granted' => [['posts.write-reply', 'posts.list'], null], 'self_scope' => [['posts.write-reply', 'posts.list'], 'self']] as $case => [$keys, $scope]) {
+            $this->setUserRolePermissions($keys, $scope);
+            $visible = $case === 'granted';
+
+            $meta = $this->actingAs($this->writer, 'sanctum')->getJson($this->formMetaUrl($parentId))->assertOk()->json('data.parent_post');
+            $data = $this->getJson($this->formDataUrl($parentId))->assertOk()->json('data');
+
+            $this->assertSame(! $visible, $meta['title_hidden'], $case);
+            $this->assertNull($meta['content'], $case);
+            $this->assertSame($visible ? 'Re: 원글 제목' : 'Re:', $data['title'], $case);
+            $this->assertSame($visible ? '분류A' : null, $data['category'], $case);
+            if ($visible) {
+                $this->assertSame('원글 제목', $meta['title']);
+            } else {
+                foreach (['title', 'author', 'category', 'created_at', 'created_at_formatted'] as $key) {
+                    $this->assertNull($meta[$key], $case.' '.$key);
+                }
+            }
+        }
+    }
+
+    /**
+     * 원글 작성자는 목록 권한이 없어도 자기 글 묶음의 원글 제목을 본다.
+     *
+     * @scenario case=thread_author_sees_title
+     *
+     * @effects thread_author_sees_title
+     *
+     * @return void 반환값 없음
+     */
+    public function test_thread_author_sees_own_parent_title(): void
+    {
+        $this->setUserRolePermissions(['posts.write-reply'], null);
+        $rootId = $this->createTestPost(['title' => '내 원글', 'user_id' => $this->writer->id]);
+        $answerId = $this->createTestPost(['title' => 'Re: 내 원글', 'user_id' => $this->createUser()->id, 'parent_id' => $rootId, 'depth' => 1]);
+
+        $this->actingAs($this->writer, 'sanctum');
+        $this->getJson($this->formMetaUrl($answerId))->assertOk()
+            ->assertJsonPath('data.parent_post.title', 'Re: 내 원글')->assertJsonPath('data.parent_post.title_hidden', false);
+        $this->getJson($this->formDataUrl($answerId))->assertOk()->assertJsonPath('data.title', 'Re: Re: 내 원글');
+    }
+
+    /**
+     * user 역할의 이 게시판 권한을 주어진 키와 범위로 바꿉니다.
+     *
+     * @param  array<int, string>  $keys  권한 키
+     * @param  string|null  $listScope  목록 보기 권한의 범위 (null 이면 전체)
+     * @return void 반환값 없음
+     */
+    private function setUserRolePermissions(array $keys, ?string $listScope): void
+    {
+        self::$mirrorListWithRead = false;
+        $slug = $this->board->slug;
+        $role = Role::where('identifier', 'user')->first();
+        $role->permissions()->detach($role->permissions()->where('identifier', 'like', "sirsoft-board.{$slug}.%")->pluck('permissions.id'));
+
+        foreach ($keys as $key) {
+            $permission = Permission::firstOrCreate(['identifier' => "sirsoft-board.{$slug}.{$key}"], ['name' => ['ko' => $key, 'en' => $key], 'type' => 'user']);
+            // 범위(본인 글만)는 무엇이 본인 것인지 적힌 권한에서만 걸린다 — 설치본과 같은 메타를 둔다
+            $permission->forceFill(['resource_route_key' => 'post', 'owner_key' => 'user_id'])->save();
+            $role->permissions()->attach($permission->id, ['scope_type' => $key === 'posts.list' ? $listScope : null]);
+        }
+
+        $this->resetPermissionMiddlewareCache();
+        // 앞 요청에서 읽어 둔 역할·권한 관계를 버린다
+        $this->writer = User::findOrFail($this->writer->id);
+    }
+
+    /**
      * JSON 응답 본문을 유니코드 이스케이프 해제하여 반환합니다.
      *
      * Laravel JSON 응답은 한글을 \uXXXX로 직렬화하므로, 원문 노출 여부 검증 시
@@ -254,5 +352,27 @@ class ReplyFormParentBlockTest extends BoardTestCase
     private function decodedContent($response): string
     {
         return json_encode($response->json(), JSON_UNESCAPED_UNICODE) ?: '';
+    }
+
+    /**
+     * 관리자 화면의 답글 폼은 목록 권한과 무관하게 원글 제목을 싣는다.
+     *
+     * @scenario case=admin_form_keeps_title
+     *
+     * @effects admin_form_keeps_title
+     *
+     * @return void 반환값 없음
+     */
+    public function test_admin_form_keeps_parent_title(): void
+    {
+        $slug = $this->board->slug;
+        $parentId = $this->createTestPost(['title' => '관리자 원글', 'user_id' => $this->createUser()->id]);
+        $this->actingAs($this->createAdminUser(["sirsoft-board.{$slug}.admin.posts.read", "sirsoft-board.{$slug}.admin.posts.write"]), 'sanctum');
+
+        $base = "/api/modules/sirsoft-board/admin/board/{$slug}/posts";
+        $parent = $this->getJson("{$base}/form-meta?parent_id={$parentId}")->assertOk()->json('data.parent_post');
+        $this->assertSame('관리자 원글', $parent['title']);
+        $this->assertArrayNotHasKey('title_hidden', $parent);
+        $this->getJson("{$base}/form-data?parent_id={$parentId}")->assertOk()->assertJsonPath('data.title', 'Re: 관리자 원글');
     }
 }

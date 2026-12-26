@@ -23,9 +23,13 @@ use Modules\Sirsoft\Ecommerce\Models\ClaimPayment;
 use Modules\Sirsoft\Ecommerce\Models\MileageTransaction;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderOption;
+use Modules\Sirsoft\Ecommerce\Models\PersonalPayment;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ClaimPaymentRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageBalanceRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\MileageTransactionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderOptionRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\PersonalPaymentRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Support\EarnFamilyCalculator;
 use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
 use Modules\Sirsoft\Ecommerce\Traits\ReappliesPermissionScope;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -47,6 +51,8 @@ class UserMileageService
      * @param  EcommerceSettingsService  $settings  환경설정 서비스
      * @param  ClaimPaymentRepositoryInterface  $claimPaymentRepository  클레임 추가결제 Repository (차감·환급 멱등 잠금 축)
      * @param  UserRepositoryInterface  $userRepository  회원 Repository (탈퇴 회원 판정 — Q18)
+     * @param  OrderOptionRepositoryInterface  $orderOptionRepository  주문옵션 Repository (주문 목록 합계 적립 계산)
+     * @param  PersonalPaymentRepositoryInterface  $personalPaymentRepository  개인결제 Repository (적립·사용 멱등 잠금 축)
      */
     public function __construct(
         private MileageTransactionRepositoryInterface $ledger,
@@ -54,6 +60,8 @@ class UserMileageService
         private EcommerceSettingsService $settings,
         private ClaimPaymentRepositoryInterface $claimPaymentRepository,
         private UserRepositoryInterface $userRepository,
+        private OrderOptionRepositoryInterface $orderOptionRepository,
+        private PersonalPaymentRepositoryInterface $personalPaymentRepository,
     ) {}
 
     /**
@@ -211,8 +219,8 @@ class UserMileageService
      */
     public function getMaxUsable(int $userId, int $orderAmount, ?string $currency = null, ?int $productTotal = null): int
     {
-        // 기본 통화 사용 규칙 미설정 시 마일리지 사용 불가 (M2)
-        if (! $this->isMileageUsable()) {
+        // 기능이 꺼졌거나 기본 통화 사용 규칙이 없으면 마일리지 사용 불가 (M2)
+        if (! $this->isMileageEnabled() || ! $this->isMileageUsable()) {
             return 0;
         }
 
@@ -256,22 +264,26 @@ class UserMileageService
      *
      * @param  int  $paymentAmount  결제 금액 (정률 상한 계산 기준, 마일리지 차감 전)
      * @param  string|null  $currency  통화 코드 (null 시 기본통화)
-     * @return array{min_use_amount: int, use_unit: int, max_use_amount: int, min_product_total_for_use: int} 사용 정책
+     * @return array{min_use_amount: int, use_unit: int, max_use_amount: int, min_product_total_for_use: int, min_product_total_for_use_formatted: string} 사용 정책
      */
     public function getUsagePolicy(int $paymentAmount, ?string $currency = null): array
     {
         if (! $this->isMileageUsable()) {
-            return ['min_use_amount' => 0, 'use_unit' => 1, 'max_use_amount' => 0, 'min_product_total_for_use' => 0];
+            return ['min_use_amount' => 0, 'use_unit' => 1, 'max_use_amount' => 0, 'min_product_total_for_use' => 0, 'min_product_total_for_use_formatted' => ''];
         }
 
-        $rule = $this->currencyRule($currency ?? $this->defaultCurrency());
+        $currency ??= $this->defaultCurrency();
+        $rule = $this->currencyRule($currency);
+        $minProductTotal = $this->minProductTotalForUse();
 
         return [
             'min_use_amount' => (int) ($rule['min_use_amount'] ?? 0),
             'use_unit' => max(1, (int) ($rule['use_unit'] ?? 1)),
             'max_use_amount' => $this->resolveAllowedUseAmount($rule, $paymentAmount),
             // 상품 합계가 이 금액 미만이면 사용 불가 (꺼져 있으면 0)
-            'min_product_total_for_use' => $this->minProductTotalForUse(),
+            'min_product_total_for_use' => $minProductTotal,
+            // 화면 안내용 — 거절 사유(below_min_product_total)와 같은 금액 표기
+            'min_product_total_for_use_formatted' => $minProductTotal > 0 ? ecommerce_format_price($minProductTotal, $currency) : '',
         ];
     }
 
@@ -303,6 +315,20 @@ class UserMileageService
     }
 
     /**
+     * 이 결제수단으로 낸 주문이 적립에서 빠지는지 반환합니다.
+     *
+     * 결제수단은 코어 수단으로 바꾸지 않은 id 그대로 견준다 — 운영자가 간편결제 하나만 골라 뺄 수 있어야 한다.
+     *
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id
+     * @param  array<int, string>  $excludedMethods  적립하지 않을 결제수단 id 목록
+     * @return bool 적립하지 않으면 true (결제수단을 모르면 false)
+     */
+    public static function isEarnExcludedMethod(?string $paymentMethod, array $excludedMethods): bool
+    {
+        return $paymentMethod !== null && in_array($paymentMethod, $excludedMethods, true);
+    }
+
+    /**
      * 주문 시점 마일리지 사용 정책 스냅샷을 생성합니다.
      *
      * 통화/프로모션/배송정책과 동일하게, 주문을 지배한 정책을 주문 행에 고정합니다.
@@ -313,9 +339,10 @@ class UserMileageService
      * @param  int  $paymentAmount  판정 기준 결제금액 (마일리지 차감 전)
      * @param  int  $usedPoints  실제 사용된 마일리지
      * @param  string|null  $currency  정산 통화 (null 시 기본통화)
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 판정 근거)
      * @return array 사용 정책 스냅샷
      */
-    public function buildUsagePolicySnapshot(int $paymentAmount, int $usedPoints, ?string $currency = null): array
+    public function buildUsagePolicySnapshot(int $paymentAmount, int $usedPoints, ?string $currency = null, ?string $paymentMethod = null): array
     {
         $currency = $currency ?? $this->defaultCurrency();
         $usable = $this->isMileageUsable();
@@ -343,6 +370,8 @@ class UserMileageService
             // 적립 정책 — 재계산(부분취소 등)은 설정을 다시 읽지 않고 이 값을 따른다
             'earn_policy' => [
                 'no_earn_when_points_used' => (bool) $this->settings->getSetting('mileage.no_earn_when_points_used', false),
+                'no_earn_payment_methods' => array_values((array) $this->settings->getSetting('mileage.no_earn_payment_methods', [])),
+                'payment_method' => $paymentMethod,
             ],
             // 판정 근거 — 이 결제금액에 이 정책을 적용해 아래 상한이 나왔고, 그 안에서 사용됐다.
             'payment_amount_basis' => $paymentAmount,
@@ -369,6 +398,11 @@ class UserMileageService
             return 0;
         }
 
+        // 주문서를 연 뒤 기능이 꺼졌을 수 있다 — 화면에는 칸이 없으므로 다시 열어 풀게 한다
+        if (! $this->isMileageEnabled()) {
+            throw new MileageValidationException(__('sirsoft-ecommerce::exceptions.mileage.disabled'));
+        }
+
         // 기본 통화 사용 규칙 미설정 시 마일리지 사용 불가 (M2)
         if (! $this->isMileageUsable()) {
             throw new MileageValidationException(
@@ -391,7 +425,7 @@ class UserMileageService
         $minUse = (int) ($rule['min_use_amount'] ?? 0);
         if ($usePoints < $minUse) {
             throw new MileageValidationException(
-                trans_choice('sirsoft-ecommerce::exceptions.mileage.below_min_use_amount', $minUse, ['amount' => $minUse])
+                trans_choice('sirsoft-ecommerce::exceptions.mileage.below_min_use_amount', $minUse, ['amount' => number_format($minUse)])
             );
         }
 
@@ -437,32 +471,58 @@ class UserMileageService
             return null;
         }
 
-        // 금액 델타 멱등: 목표 적립액(옵션 subtotal_earned) − 기적립 purchase_earn 합계 = 델타만 적립.
-        // 나눠 확정·병합으로 목표액이 늘면 차액을 추가 지급하고, 단순 재확정·스케줄러 재실행은 델타 0 으로 no-op.
-        $target = (float) $option->subtotal_earned_points_amount;
-        // 교환 후속 행은 원 행(교환 전 상품)이 이미 받은 적립을 기적립으로 센다(S1) — 같은 구매에 두 번 적립하지 않는다.
-        $chainEarned = $this->earnedByExchangeSource($option);
-        $alreadyEarned = $this->ledger->sumPurchaseEarnedForOption($option->id) + $chainEarned;
-        $amount = $target - $alreadyEarned;
-        if ($amount <= 0) {
+        // 가족의 뿌리 행은 트랜잭션을 열기 전에 정한다 — 안에서 먼저 읽으면 잠금을 기다리는 동안 다른 요청이
+        // 지급한 금액이 뒤이은 조회에 보이지 않는다.
+        $rootId = $this->earnStates([(int) $order->id])[(int) $option->id]['root'] ?? null;
+        if ($rootId === null) {
             return null;
         }
 
         $currency = $this->baseCurrencyForOrder($order);
+        $nested = DB::transactionLevel() > 0;
 
-        // 방식 A: 기존 purchase_earn lot 이 있으면 그 lot 에 델타를 증액(적립 내역 한 줄 유지).
-        // 취소 회수(findEarnLotForOption 단일 lot 가정)·유효기간 정합을 위해 신규 lot 을 늘리지 않는다.
-        if ($type === MileageTransactionTypeEnum::PURCHASE_EARN
-            && $this->ledger->findEarnLotForOption($option->id) !== null) {
-            $increased = $this->applyDeltaToExistingEarnLot($order, $option, $currency, $target - $chainEarned);
-            // 증액 경로는 이번에 늘어난 **증액분**만 알린다
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $increased);
+        // 한도 확인과 지급은 가족의 뿌리 행을 잠근 한 트랜잭션에서 한다. 나뉜 행을 동시에 확정하면 두 요청이
+        // 같은 남은 한도를 읽고 각자 지급한다.
+        [$tx, $amount] = DB::transaction(function () use ($order, $option, $type, $currency, $rootId, $nested) {
+            $this->orderOptionRepository->lockById($rootId);
 
-            return $increased;
+            // 금액 델타 멱등: 가족 한도 안에서 이 행이 아직 받지 못한 금액만 적립한다. 나눠 확정·병합으로 목표액이
+            // 늘면 차액을 추가 지급하고, 재확정·스케줄러 재실행·이미 적립한 상품에서 나뉜 조각·교환품은 0 이라 no-op.
+            $amount = $this->earnStates([(int) $order->id], $nested)[(int) $option->id]['payable'] ?? 0.0;
+            if ($amount <= 0) {
+                return [null, 0.0];
+            }
+
+            // 방식 A: 기존 purchase_earn lot 이 있으면 그 lot 에 델타를 증액(적립 내역 한 줄 유지).
+            // 취소 회수(findEarnLotForOption 단일 lot 가정)·유효기간 정합을 위해 신규 lot 을 늘리지 않는다.
+            if ($type === MileageTransactionTypeEnum::PURCHASE_EARN
+                && $this->ledger->findEarnLotForOption($option->id) !== null) {
+                return [$this->applyDeltaToExistingEarnLot($order, $option, $currency, $amount), $amount];
+            }
+
+            return [$this->createEarnLot($order, $option, $type, $currency, $amount), $amount];
+        });
+
+        // 알림은 지급이 확정된 뒤에 보낸다. 증액 경로는 이번에 늘어난 **증액분**만 알린다.
+        if ($tx !== null && $type === MileageTransactionTypeEnum::PURCHASE_EARN) {
+            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $tx);
         }
 
-        $expiresAt = $this->resolveEarnExpiry();
+        return $tx;
+    }
 
+    /**
+     * 주문상품의 새 적립건(lot)을 만듭니다. (가족의 뿌리 행을 잠근 트랜잭션 안에서 호출)
+     *
+     * @param  Order  $order  주문
+     * @param  OrderOption  $option  주문옵션
+     * @param  MileageTransactionTypeEnum  $type  적립 유형
+     * @param  string  $currency  기준 통화
+     * @param  float  $amount  지급액
+     * @return MileageTransaction|null 생성(또는 증액)된 적립 거래
+     */
+    private function createEarnLot(Order $order, OrderOption $option, MileageTransactionTypeEnum $type, string $currency, float $amount): ?MileageTransaction
+    {
         try {
             $tx = $this->createLedgerTransaction([
                 'user_id' => $order->user_id,
@@ -473,7 +533,7 @@ class UserMileageService
                 'balance_after' => $this->ledger->getBalanceByCurrency($order->user_id, $currency) + $amount,
                 'order_id' => $order->id,
                 'order_option_id' => $option->id,
-                'expires_at' => $expiresAt,
+                'expires_at' => $this->resolveEarnExpiry(),
                 'description' => __('sirsoft-ecommerce::activity_log.description.mileage_earn', ['amount' => ecommerce_format_price($amount, $currency)]),
             ]);
         } catch (UniqueConstraintViolationException $e) {
@@ -484,10 +544,7 @@ class UserMileageService
                 throw $e;
             }
 
-            $increased = $this->applyDeltaToExistingEarnLot($order, $option, $currency, $target - $chainEarned);
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $increased);
-
-            return $increased;
+            return $this->applyDeltaToExistingEarnLot($order, $option, $currency, $amount);
         }
 
         $this->cache->recalculateForUser($order->user_id, $currency);
@@ -502,11 +559,42 @@ class UserMileageService
 
         $this->forfeitIfWithdrawn($tx);
 
-        if ($type === MileageTransactionTypeEnum::PURCHASE_EARN) {
-            $this->notifyEarned((int) $order->user_id, $amount, $currency, 'purchase', $tx);
+        return $tx;
+    }
+
+    /**
+     * 주문들의 상품 행마다 남은 적립을 계산합니다. (지급·적립 예정 표시 공용)
+     *
+     * @param  array<int, int>  $orderIds  주문 ID 목록
+     * @param  bool  $lock  최신 값을 잠그며 읽을지 여부 (이미 열린 트랜잭션 안의 지급 판단, 주문 1건)
+     * @return array<int, array{payable: float, allocated: float, root: int}> 주문옵션 ID → 남은 적립
+     */
+    public function earnStates(array $orderIds, bool $lock = false): array
+    {
+        $options = $lock && count($orderIds) === 1
+            ? $this->orderOptionRepository->getByOrderIdForUpdate($orderIds[0])
+            : $this->orderOptionRepository->getByOrderIds($orderIds);
+
+        return EarnFamilyCalculator::evaluate($options, $this->netEarnedOf($options, $lock));
+    }
+
+    /**
+     * 상품 행들의 구매 적립 순액을 읽습니다.
+     *
+     * @param  iterable<OrderOption>  $options  주문상품 행
+     * @param  bool  $lock  최신 값을 잠그며 읽을지 여부
+     * @return array<int, float> 주문옵션 ID → 순액
+     */
+    private function netEarnedOf(iterable $options, bool $lock = false): array
+    {
+        $ids = [];
+        foreach ($options as $option) {
+            if ($option->exists) {
+                $ids[] = (int) $option->id;
+            }
         }
 
-        return $tx;
+        return $this->ledger->sumNetEarnedByOption($ids, $lock);
     }
 
     /**
@@ -865,7 +953,13 @@ class UserMileageService
             throw new MileageValidationException(__('sirsoft-ecommerce::validation.mileage.user_withdrawn'));
         }
 
-        $tx = DB::transaction(function () use ($userId, $dto) {
+        // 이미 지난 만료일은 받지 않는다 — 지급은 끝난 것으로 보이는데 회원은 한 번도 쓸 수 없다
+        $expiresAt = $this->resolveAdminEarnExpiry($dto);
+        if ($dto->expiresAt !== null && $expiresAt?->isPast()) {
+            throw new MileageValidationException(__('sirsoft-ecommerce::validation.mileage.expires_at_past'));
+        }
+
+        $tx = DB::transaction(function () use ($userId, $dto, $expiresAt) {
             $tx = $this->recordEarnLot(
                 $userId,
                 $dto->currency,
@@ -873,7 +967,7 @@ class UserMileageService
                 $dto->amount,
                 $dto->grantedBy,
                 $dto->memo,
-                $this->resolveAdminEarnExpiry($dto),
+                $expiresAt,
                 $dto->description
                     ?? __('sirsoft-ecommerce::activity_log.description.mileage_admin_earn', ['amount' => ecommerce_format_price($dto->amount, $dto->currency)]),
             );
@@ -903,9 +997,11 @@ class UserMileageService
      * @param  MileageTransactionTypeEnum  $type  적립 유형 (적립계만)
      * @param  int  $amount  지급 금액 (기본 통화)
      * @param  string  $memo  메모 (지급 사유)
+     * @param  int|null  $expiryDays  유효기간 일수 (null 이면 환경설정 기본 — 등급 혜택 적립의 유효기간)
+     * @param  string|null  $notifyReason  적립 알림(`mileage.after_earn` → mileage_earned) 사유 — null 이면 알리지 않는다(호출부가 직접 알림)
      * @return MileageTransaction|null 생성된 지급 거래 (적립 유형이 아니거나 금액이 0 이하이거나 탈퇴 회원이면 null)
      */
-    public function systemEarn(int $userId, MileageTransactionTypeEnum $type, int $amount, string $memo): ?MileageTransaction
+    public function systemEarn(int $userId, MileageTransactionTypeEnum $type, int $amount, string $memo, ?int $expiryDays = null, ?string $notifyReason = null): ?MileageTransaction
     {
         // 적립 유형이 아니거나 금액이 없거나 탈퇴 회원이면 지급하지 않는다
         if (! $type->isEarning() || $amount <= 0 || $this->isWithdrawnUser($userId)) {
@@ -914,7 +1010,7 @@ class UserMileageService
 
         $currency = $this->defaultCurrency();
 
-        return DB::transaction(function () use ($userId, $type, $amount, $memo, $currency) {
+        $tx = DB::transaction(function () use ($userId, $type, $amount, $memo, $currency, $expiryDays) {
             $descriptionKey = 'sirsoft-ecommerce::activity_log.description.mileage_'.$type->value;
             $params = ['amount' => ecommerce_format_price($amount, $currency)];
 
@@ -925,7 +1021,7 @@ class UserMileageService
                 $amount,
                 null,
                 $memo,
-                $this->resolveEarnExpiry(),
+                $expiryDays !== null && $expiryDays > 0 ? now()->addDays($expiryDays) : $this->resolveEarnExpiry(),
                 __($descriptionKey, $params),
             );
 
@@ -938,6 +1034,12 @@ class UserMileageService
 
             return $tx;
         });
+
+        if ($notifyReason !== null) {
+            $this->notifyEarned($userId, (float) $amount, $currency, $notifyReason, $tx);
+        }
+
+        return $tx;
     }
 
     /**
@@ -1586,25 +1688,25 @@ class UserMileageService
     /**
      * 기존 구매 적립 lot 에 목표액 대비 델타만 증액합니다 (방식 A — 적립 내역 한 줄 유지).
      *
-     * 델타는 행을 잠근 뒤 다시 산정한다 — 두 확정 요청이 같은 기적립 합계를 읽으면 같은
-     * 델타를 각자 증액해 목표 적립액을 넘어선다.
+     * 상한은 두 겹이다: 부르는 쪽이 가족 한도 안에서 정한 금액, 그리고 적립건을 잠근 뒤 다시 읽은 이 행의
+     * 목표와 순액의 차이. 두 확정 요청이 같은 합계를 읽고 각자 증액하는 일을 막는다.
      *
      * @param  Order  $order  주문
      * @param  OrderOption  $option  주문옵션
      * @param  string  $currency  기준 통화
-     * @param  float  $target  목표 적립액
+     * @param  float  $amount  가족 한도 안에서 정한 증액분
      * @return MileageTransaction|null 증액된 적립건 (대상 없으면 null)
      */
-    private function applyDeltaToExistingEarnLot(Order $order, OrderOption $option, string $currency, float $target): ?MileageTransaction
+    private function applyDeltaToExistingEarnLot(Order $order, OrderOption $option, string $currency, float $amount): ?MileageTransaction
     {
-        return DB::transaction(function () use ($order, $option, $currency, $target) {
+        return DB::transaction(function () use ($order, $option, $currency, $amount) {
             $existingLot = $this->ledger->findEarnLotForOptionForUpdate($option->id);
 
             if ($existingLot === null) {
                 return null;
             }
 
-            $delta = $target - $this->ledger->sumPurchaseEarnedForOption($option->id);
+            $delta = min($amount, $this->earnStates([(int) $order->id], true)[(int) $option->id]['payable'] ?? 0.0);
 
             if ($delta <= 0) {
                 return $existingLot;
@@ -1751,6 +1853,16 @@ class UserMileageService
     }
 
     /**
+     * 기본 통화 적립의 절사 기준을 돌려줍니다 — 주문 전 화면이 적립 예정액을 줄로 나눌 때 쓴다.
+     *
+     * @return array{unit: string, method: string} 절사 기준
+     */
+    public function earnRounding(): array
+    {
+        return MileageRounding::normalize($this->currencyRule($this->defaultCurrency()));
+    }
+
+    /**
      * 기본 통화를 반환합니다.
      *
      * @return string 기본 통화 코드
@@ -1760,6 +1872,18 @@ class UserMileageService
         $rules = (array) $this->settings->getSetting('mileage.currency_rules', []);
 
         return $rules[0]['currency_code'] ?? 'KRW';
+    }
+
+    /**
+     * 마일리지 기능이 켜져 있는지 반환합니다.
+     *
+     * 꺼져 있으면 화면이 마일리지 칸을 모두 숨긴다 — 주문에서 쓰는 쪽도 같은 기준이어야 한다.
+     *
+     * @return bool 켜져 있으면 true
+     */
+    public function isMileageEnabled(): bool
+    {
+        return (bool) $this->settings->getSetting('mileage.enabled', false);
     }
 
     /**
@@ -1940,6 +2064,428 @@ class UserMileageService
         $this->notifyRestored($userId, (float) $tx->amount, $currency, 'claim_payment', $tx);
 
         return $tx;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // 개인결제 (D13 적립 · D14 사용) — 주문 경로(earnForOrderOption 등)와 섞지 않는 전용 경로
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * 개인결제 기본 적립 마일리지를 계산합니다. (작성 화면 기본값)
+     *
+     * 사이트 기본 적립률(`default_earn_rate`)과 기본 통화 규칙의 반올림 단위·방식을 쓴다 — 주문 적립과 같은 계산식이다.
+     * 마일리지가 꺼져 있으면 0 이다.
+     *
+     * @param  float  $amount  요청 금액
+     * @return int 기본 적립 마일리지
+     */
+    public function previewPersonalPaymentEarn(float $amount): int
+    {
+        if (! (bool) $this->settings->getSetting('mileage.enabled', false) || $amount <= 0) {
+            return 0;
+        }
+
+        $rate = (float) $this->settings->getSetting('mileage.default_earn_rate', 0);
+        $rule = $this->currencyRule($this->defaultCurrency());
+
+        // audit:allow service-config-value-clamp 100 은 백분율 환산 상수이고 max(0, …) 는 음수 방지다 — 적립률 설정을 다시 깎지 않는다
+        return max(0, MileageRounding::applyRule($amount * $rate / 100, $rule));
+    }
+
+    /**
+     * 개인결제 마일리지 사용 한도(안내값)를 반환합니다. (결제 화면)
+     *
+     * 주문서의 한도 계산(`getMaxUsable`)을 요청 금액 기준으로 그대로 쓴다 — 개인결제에는 상품 합계가 없으므로
+     * 「사용 가능 최소 상품 합계」는 요청 금액을 상품 합계로 본다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  int  $amount  요청 금액
+     * @return array{balance: int, max_usable: int, min_use: int, use_unit: int} 사용 정책
+     */
+    public function personalPaymentUsage(int $userId, int $amount): array
+    {
+        $currency = $this->defaultCurrency();
+        $rule = $this->currencyRule($currency);
+
+        return [
+            'balance' => (int) floor($this->ledger->getBalanceByCurrency($userId, $currency)),
+            'max_usable' => $this->getMaxUsable($userId, $amount, $currency, $amount),
+            'min_use' => (int) ($rule['min_use_amount'] ?? 0),
+            'use_unit' => (int) ($rule['use_unit'] ?? 1),
+        ];
+    }
+
+    /**
+     * 개인결제 결제 시작 때 사용 마일리지를 차감해 보류합니다. (`personal_payment_use`)
+     *
+     * 주문의 「주문 시 차감」과 같은 순서다 — 결제창을 연 동안 같은 잔액을 다른 곳에 또 쓰지 못하게 먼저 뺀다.
+     * 결제창 닫힘·실패·만료·취소는 `restoreForPersonalPayment()` 가 같은 양을 돌려준다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  int  $amount  사용 마일리지
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  int  $attemptId  거래(시도) ID
+     * @return MileageTransaction 사용 거래 (음수)
+     *
+     * @throws MileageValidationException 잔액 부족·규칙 위반 시
+     */
+    public function deductForPersonalPayment(int $userId, int $amount, PersonalPayment $payment, int $attemptId): MileageTransaction
+    {
+        $currency = $this->defaultCurrency();
+        $this->validateUsage($userId, $amount, (int) round((float) $payment->amount), $currency, (int) round((float) $payment->amount));
+
+        $tx = $this->consumeFifo(
+            $userId,
+            $amount,
+            $currency,
+            MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE,
+            [
+                'personal_payment_id' => $payment->id,
+                'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_use', [
+                    'number' => $payment->payment_number,
+                    'amount' => ecommerce_format_price($amount, $currency),
+                ]),
+                'metadata' => ['personal_payment_transaction_id' => $attemptId],
+            ],
+            null,
+            null,
+        );
+
+        return $tx;
+    }
+
+    /**
+     * 개인결제에 보류·사용한 마일리지를 돌려줍니다. (`personal_payment_use_restore`)
+     *
+     * 돌려줄 수 있는 양은 「이 건의 사용 합계 − 이미 돌려준 합계」를 넘지 않는다(멱등 상한). 환불로 돌려주는 경우는
+     * 환불 행 id 를 함께 받아 환불 한 건에 한 번만 기록한다.
+     *
+     * @param  int  $userId  회원 ID
+     * @param  float  $amount  돌려줄 양
+     * @param  PersonalPayment  $payment  개인결제
+     * @param  int|null  $refundId  환불 행 ID (환불 복원일 때)
+     * @param  string  $reason  사유 코드 (window_closed·failed·expired·cancelled·refund·void)
+     * @return MileageTransaction|null 복원 거래 (돌려줄 몫이 없으면 null)
+     */
+    public function restoreForPersonalPayment(int $userId, float $amount, PersonalPayment $payment, ?int $refundId, string $reason): ?MileageTransaction
+    {
+        return DB::transaction(function () use ($userId, $amount, $payment, $refundId, $reason) {
+            $locked = $this->personalPaymentRepository->findForUpdate((int) $payment->id) ?? $payment;
+
+            if ($refundId !== null && $this->ledger->existsForPersonalPaymentRefund($refundId, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value)) {
+                return null;
+            }
+
+            $used = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE->value);
+            $restored = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value);
+            // audit:allow service-config-value-clamp 2 는 소수 자릿수(round 정밀도)다 — 복원액을 쓴 몫(사용−기복원) 안으로 묶을 뿐 설정 한계값 재클램프가 아니다
+            $restorable = round(min($amount, max(0.0, $used - $restored)), 2);
+
+            if ($restorable <= 0) {
+                return null;
+            }
+
+            $currency = $this->defaultCurrency();
+
+            $tx = $this->createLedgerTransaction([
+                'user_id' => $userId,
+                'currency' => $currency,
+                'type' => MileageTransactionTypeEnum::PERSONAL_PAYMENT_USE_RESTORE->value,
+                'amount' => $restorable,
+                'remaining_amount' => $restorable,
+                'balance_after' => $this->ledger->getBalanceByCurrency($userId, $currency) + $restorable,
+                'personal_payment_id' => $payment->id,
+                'personal_payment_refund_id' => $refundId,
+                'expires_at' => $this->resolveEarnExpiry(),
+                'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_restore', [
+                    'number' => $payment->payment_number,
+                    'amount' => ecommerce_format_price($restorable, $currency),
+                ]),
+                'metadata' => ['reason' => $reason],
+            ]);
+
+            $this->cache->recalculateForUser($userId, $currency);
+
+            $this->logActivity('mileage.restore', [
+                'loggable' => $tx,
+                'description_key' => 'sirsoft-ecommerce::activity_log.description.mileage_restore',
+                'description_params' => ['amount' => ecommerce_format_price($restorable, $currency)],
+                'properties' => ['personal_payment_id' => $payment->id, 'reason' => $reason, 'currency' => $currency],
+            ]);
+
+            // 결제가 되지 않은 시도의 보류를 푼 것(창 닫힘·실패·만료·결제 전 취소·이중 승인 취소)은 「사용」이 아니다 —
+            // `mileage_used_amount` 를 순 사용(보류 중 + 결제에 쓴 몫)으로 되돌린다. 환불 복원은 결제에 쓴 몫을 돌려준 것이라
+            // 사용액은 그대로 두고 `mileage_use_restored_amount` 에 쌓는다(환불 서비스). 상세·목록·내보내기가 이 순 사용을 쓴다.
+            if ($refundId === null) {
+                $this->personalPaymentRepository->update($payment, [
+                    // audit:allow service-config-value-clamp 0 은 음수 방지, 2 는 소수 자릿수다 — 설정 한계값 재클램프가 아니다
+                    'mileage_used_amount' => round(max(0.0, (float) $locked->mileage_used_amount - $restorable), 2),
+                ]);
+            }
+
+            $this->forfeitIfWithdrawn($tx);
+
+            if ($reason === 'refund') {
+                $this->notifyRestored($userId, (float) $tx->amount, $currency, 'personal_payment', $tx);
+            }
+
+            return $tx;
+        });
+    }
+
+    /**
+     * 개인결제 결제 완료 때 운영자가 정한 마일리지를 적립합니다. (`personal_payment_earn`, 건당 1회)
+     *
+     * 적립 제외: 사이트 설정 `no_earn_payment_methods` 의 수단으로 결제했거나, `no_earn_when_points_used` 가 켜져 있는데
+     * 마일리지를 썼으면 적립하지 않고 사유를 돌려준다(주문과 같은 규칙). 구매확정 뒤 적립(`earn_trigger`)은 상품·구매확정이 없는
+     * 개인결제에 적용하지 않는다 — 결제 완료 즉시 적립한다.
+     *
+     * @param  PersonalPayment  $payment  결제 완료 개인결제
+     * @param  string  $paymentMethod  실제 결제수단
+     * @param  float  $mileageUsed  이 결제에 쓴 마일리지
+     * @return array{transaction: ?MileageTransaction, skipped_reason: ?string} 적립 결과
+     */
+    public function earnForPersonalPayment(PersonalPayment $payment, string $paymentMethod, float $mileageUsed): array
+    {
+        $userId = $payment->user_id;
+        $target = round((float) $payment->mileage_earn_amount, 2);
+
+        if ($userId === null || $target <= 0 || ! (bool) $this->settings->getSetting('mileage.enabled', false)) {
+            return ['transaction' => null, 'skipped_reason' => null];
+        }
+
+        $noEarnMethods = (array) $this->settings->getSetting('mileage.no_earn_payment_methods', []);
+        if (in_array($paymentMethod, $noEarnMethods, true)) {
+            return ['transaction' => null, 'skipped_reason' => 'no_earn_payment_method'];
+        }
+
+        if ($mileageUsed > 0 && (bool) $this->settings->getSetting('mileage.no_earn_when_points_used', false)) {
+            return ['transaction' => null, 'skipped_reason' => 'points_used'];
+        }
+
+        $tx = DB::transaction(function () use ($payment, $userId, $target) {
+            $this->personalPaymentRepository->findForUpdate((int) $payment->id);
+
+            if ($this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value) > 0) {
+                return null;
+            }
+
+            $currency = $this->defaultCurrency();
+            $description = __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn', [
+                'number' => $payment->payment_number,
+                'amount' => ecommerce_format_price($target, $currency),
+            ]);
+
+            $tx = $this->createLedgerTransaction([
+                'user_id' => $userId,
+                'currency' => $currency,
+                'type' => MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value,
+                'amount' => $target,
+                'remaining_amount' => $target,
+                'balance_after' => $this->ledger->getBalanceByCurrency($userId, $currency) + $target,
+                'personal_payment_id' => $payment->id,
+                'expires_at' => $this->resolveEarnExpiry(),
+                'description' => $description,
+            ]);
+
+            $this->cache->recalculateForUser($userId, $currency);
+
+            $this->logActivity('mileage.earn', [
+                'loggable' => $tx,
+                'description_key' => 'sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn',
+                'description_params' => ['number' => $payment->payment_number, 'amount' => ecommerce_format_price($target, $currency)],
+                'properties' => ['personal_payment_id' => $payment->id, 'currency' => $currency],
+            ]);
+
+            $this->forfeitIfWithdrawn($tx);
+
+            return $tx;
+        });
+
+        if ($tx !== null) {
+            $this->notifyEarned($userId, (float) $tx->amount, (string) $tx->currency, 'personal_payment', $tx);
+        }
+
+        return ['transaction' => $tx, 'skipped_reason' => null];
+    }
+
+    /**
+     * 개인결제 환불 비율만큼 적립 마일리지를 회수합니다. (`personal_payment_earn_cancel`, 환불 행당 1회)
+     *
+     * 회수 목표 = floor(적립액 × 누적 환불액 / 결제액) − 이미 회수한 양. 회원 잔액이 모자라면 남은 잔액까지만 회수하고
+     * 모자란 양은 결과의 `shortfall` 로 돌려준다(잔액을 음수로 만들지 않는다 — 부록 C-2).
+     *
+     * @param  PersonalPayment  $payment  개인결제 (누적 환불액이 이번 환불까지 반영된 상태)
+     * @param  int  $refundId  환불 행 ID
+     * @return array{reclaimed: float, shortfall: float} 회수 결과
+     */
+    public function cancelEarnForPersonalPayment(PersonalPayment $payment, int $refundId): array
+    {
+        $userId = $payment->user_id;
+        if ($userId === null) {
+            return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+        }
+
+        return DB::transaction(function () use ($payment, $userId, $refundId) {
+            $locked = $this->personalPaymentRepository->findForUpdate((int) $payment->id) ?? $payment;
+
+            if ($this->ledger->existsForPersonalPaymentRefund($refundId, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL->value)) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $earned = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN->value);
+            $reclaimed = $this->ledger->sumAbsForPersonalPayment((int) $payment->id, MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL->value);
+            $paid = (float) $locked->paid_amount;
+
+            if ($earned <= 0 || $paid <= 0) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $ratio = min(1.0, (float) $locked->refunded_amount / $paid);
+            $target = $ratio >= 1.0 ? $earned : floor($earned * $ratio);
+            $toReclaim = round(max(0.0, $target - $reclaimed), 2);
+
+            if ($toReclaim <= 0) {
+                return ['reclaimed' => 0.0, 'shortfall' => 0.0];
+            }
+
+            $currency = $this->defaultCurrency();
+            $available = (float) $this->ledger->getBalanceByCurrency($userId, $currency);
+            $take = round(min($toReclaim, max(0.0, $available)), 2);
+            $shortfall = round($toReclaim - $take, 2);
+
+            if ($take > 0) {
+                $this->consumeFifo(
+                    $userId,
+                    $take,
+                    $currency,
+                    MileageTransactionTypeEnum::PERSONAL_PAYMENT_EARN_CANCEL,
+                    [
+                        'personal_payment_id' => $payment->id,
+                        'personal_payment_refund_id' => $refundId,
+                        'description' => __('sirsoft-ecommerce::activity_log.description.mileage_personal_payment_earn_cancel', [
+                            'number' => $payment->payment_number,
+                            'amount' => ecommerce_format_price($take, $currency),
+                        ]),
+                        'metadata' => $shortfall > 0 ? ['shortfall' => $shortfall] : null,
+                    ],
+                    null,
+                    null,
+                );
+            }
+
+            return ['reclaimed' => $take, 'shortfall' => $shortfall];
+        });
+    }
+
+    /**
+     * 개인결제 건의 마일리지 거래를 반환합니다. (관리자 상세)
+     *
+     * @param  PersonalPayment  $payment  개인결제
+     * @return \Illuminate\Support\Collection<int, MileageTransaction> 거래 목록
+     */
+    public function personalPaymentLedger(PersonalPayment $payment): \Illuminate\Support\Collection
+    {
+        return $this->ledger->listForPersonalPayment((int) $payment->id);
+    }
+
+    /**
+     * 이 주문상품 줄의 남은 적립 예정을 반환합니다. (지급과 같은 계산)
+     *
+     * 취소·반품완료·교환완료(원 행)는 0, 이미 적립한 상품에서 나뉜 조각과 교환품은 묶음이 받은 만큼 뺀다.
+     * 목록에서는 줄마다 부르지 말고 `earnStates()` 로 한 번에 구한다.
+     *
+     * @param  OrderOption  $option  주문상품 줄
+     * @return array{payable: float, allocated: float, root: int} 남은 적립 (`allocated` 가 표시 금액)
+     */
+    public function earnStateOf(OrderOption $option): array
+    {
+        $states = $option->exists && $option->order_id
+            ? $this->earnStates([(int) $option->order_id])
+            : EarnFamilyCalculator::evaluate([$option], []);
+
+        return $states[(int) $option->id] ?? ['payable' => 0.0, 'allocated' => 0.0, 'root' => (int) $option->id];
+    }
+
+    /**
+     * 주문 합계 적립을 실제 기준으로 셉니다 (교환품 적립과 같은 기준).
+     *
+     * 저장 목표액(`orders.total_earned_points_amount`)은 줄 목표액 합이라 클레임 뒤에도 반품 줄·교환 원 행·교환품 줄을 모두
+     * 세었다(주문 B: 470P, 실제 335P). 「적립 완료」 는 그 주문의 구매 적립 거래 합, 「남은 적립 예정」 은 줄마다
+     * 남은 적립(`EarnFamilyCalculator`)의 합이다 — 구매확정이 끝난 주문은 예정이 0 이 된다.
+     *
+     * @param  Order  $order  주문
+     * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
+     */
+    public function orderEarnSummary(Order $order): array
+    {
+        $options = $order->relationLoaded('options') ? $order->options : $order->options()->get();
+        $earnedByOption = $order->id ? $this->ledger->sumPurchaseEarnedByOptionForOrder((int) $order->id) : [];
+
+        return $this->summarizeEarn($options, $earnedByOption);
+    }
+
+    /**
+     * 여러 주문의 합계 적립을 한 번에 셉니다 — 주문 목록이 행마다 원장·상품 줄을 읽지 않게(Q13, 목록 N+1 방지).
+     *
+     * 원장 2회(지급 합·순액) + 상품 줄 1회로 끝난다.
+     *
+     * @param  iterable<Order>  $orders  주문들
+     * @return array<int, array{done: float, remaining: float}> 주문 ID → 적립 완료 · 남은 적립 예정
+     */
+    public function orderEarnSummaries(iterable $orders): array
+    {
+        $ids = [];
+        foreach ($orders as $order) {
+            if ($order instanceof Order && $order->id) {
+                $ids[] = (int) $order->id;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $earned = $this->ledger->sumPurchaseEarnedByOptionForOrders($ids);
+        $options = $this->orderOptionRepository->getByOrderIds($ids);
+        $net = $this->netEarnedOf($options);
+        $optionsByOrder = $options->groupBy('order_id');
+
+        $result = [];
+        foreach ($ids as $id) {
+            $result[$id] = $this->summarizeEarn($optionsByOrder->get($id, collect()), $earned[$id] ?? [], $net);
+        }
+
+        return $result;
+    }
+
+    /**
+     * 상품 줄과 줄별 구매 적립으로 합계 적립을 만듭니다.
+     *
+     * @param  iterable<OrderOption>  $options  주문 상품 줄
+     * @param  array<int, float>  $earnedByOption  주문옵션 ID → 구매 적립 총액
+     * @param  array<int, float>|null  $netByOption  주문옵션 ID → 구매 적립 순액 (null 이면 조회)
+     * @return array{done: float, remaining: float} 적립 완료 · 남은 적립 예정
+     */
+    private function summarizeEarn(iterable $options, array $earnedByOption, ?array $netByOption = null): array
+    {
+        $remaining = (float) array_sum(array_column(EarnFamilyCalculator::evaluate($options, $netByOption ?? $this->netEarnedOf($options)), 'allocated'));
+
+        return ['done' => (float) array_sum($earnedByOption), 'remaining' => $remaining];
+    }
+
+    /**
+     * 교환 후속 행의 원 행 사슬이 이미 받은 구매 적립 합을 화면용으로 돌려줍니다. (D22)
+     *
+     * 적립 계산(`earnForOrderOption`)과 같은 기준으로 「적립 예정」을 말해야 한다 — 표시만 목표액을 읽으면
+     * 확정해도 적립되지 않는 교환품 줄에 「적립 예정」이 남는다.
+     *
+     * @param  OrderOption  $option  주문상품 행
+     * @return float 원 행 사슬의 기적립 합 (교환 후속 행이 아니면 0)
+     */
+    public function exchangeChainEarnedPoints(OrderOption $option): float
+    {
+        return $option->isExchanged() ? $this->earnedByExchangeSource($option) : 0.0;
     }
 
     /**

@@ -33,12 +33,6 @@
     "product_review": {
       "$partial": "partial/admin/product_review.json"
     },
-    "payment_failure_history": {
-      "$partial": "partial/admin/payment_failure_history.json"
-    },
-    "excel_download": {
-      "$partial": "partial/admin/excel_download.json"
-    },
     "personal_payment": {
       "$partial": "partial/admin/personal_payment.json"
     },
@@ -50,12 +44,6 @@
     },
     "product_notice_template": {
       "$partial": "partial/admin/product_notice_template.json"
-    },
-    "deposit": {
-      "$partial": "partial/admin/deposit.json"
-    },
-    "sample": {
-      "$partial": "partial/admin/sample.json"
     },
     "common_info": {
       "$partial": "partial/admin/common_info.json"
@@ -126,7 +114,8 @@
       },
       "actions": {
         "delete": "削除",
-        "view_member": "会員情報"
+        "view_member": "会員情報",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}個選択されました",
@@ -188,7 +177,8 @@
       },
       "actions": {
         "delete": "削除",
-        "view_member": "会員情報"
+        "view_member": "会員情報",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}個選択されました",
@@ -325,7 +315,8 @@
       "actions": {
         "delete": "削除",
         "view_member": "会員情報",
-        "reply": "回答"
+        "reply": "回答",
+        "search_member": "この会員で検索"
       },
       "bulk": {
         "selected_count": "{{count}}件選択されました",
@@ -383,6 +374,27 @@
     },
     "export": {
       "$partial": "partial/admin/export.json"
+    },
+    "exhibition": {
+      "$partial": "partial/admin/exhibition.json"
+    },
+    "product_picker": {
+      "$partial": "partial/admin/product_picker.json"
+    },
+    "product_label": {
+      "$partial": "partial/admin/product_label.json"
+    },
+    "member_grade": {
+      "$partial": "partial/admin/member_grade.json"
+    },
+    "time_sale": {
+      "$partial": "partial/admin/time_sale.json"
+    },
+    "order_statement": {
+      "$partial": "partial/admin/order_statement.json"
+    },
+    "discount_conditions": {
+      "$partial": "partial/admin/discount_conditions.json"
     }
   },
   "user": {
@@ -420,6 +432,7 @@
       "brands": "ブランド一覧",
       "carriers": "配送業者一覧",
       "checkoutFieldDefs": "注文書項目定義",
+      "categoryFieldDefs": "カテゴリ追加項目定義",
       "categories": "カテゴリー一覧",
       "commonInfos": "共通情報一覧",
       "common_infos": "共通情報一覧",
@@ -467,13 +480,32 @@
       "claim_reasons": "キャンセル·返品·交換理由",
       "claims": "キャンセル·返品·交換一覧",
       "orderClaims": "注文クレーム履歴",
+      "orderPersonalPayments": "連携個人決済",
       "claim_settings": "配送ポリシークレーム設定",
       "claimRequestContext": "職権受付文脈",
       "exports": "エクスポート一覧",
       "ecommerceExportCatalog": "エクスポート設定(カタログ)",
       "exportDownloads": "エクスポートダウンロード履歴",
       "ecommerceExportEstimateSource": "エクスポート予想件数",
-      "identityCheckpoints": "本人認証の拡張ポイント"
+      "identityCheckpoints": "本人認証の拡張ポイント",
+      "exhibitions": "特集一覧",
+      "exhibition": "特集",
+      "exhibition_abilities": "特集権限",
+      "exhibitionCategories": "特集カテゴリ",
+      "productPickerProducts": "商品検索結果",
+      "productPickerCategories": "商品検索カテゴリ",
+      "productPickerBrands": "商品検索ブランド",
+      "product_labels_admin": "商品ラベル管理一覧",
+      "label_products": "ラベル商品の陳列",
+      "memberGrades": "会員ランク一覧",
+      "orderStatement": "取引明細書",
+      "timeSales": "タイムセール一覧",
+      "timeSale": "タイムセール",
+      "timeSaleAbilities": "タイムセールの権限",
+      "discountConditionCategories": "割引条件のカテゴリ選択肢",
+      "discountConditionBrands": "割引条件のブランド選択肢",
+      "discountConditionLabels": "割引条件のラベル選択肢",
+      "discountConditionSettings": "割引条件の決済方法・国の選択肢"
     },
     "action": {
       "request_pg_payment": {
@@ -485,6 +517,18 @@
     "action_chip": {
       "response_pg_handler": "決済ハンドラー(レスポンス)",
       "response_pg_data": "決済データ(レスポンス)"
+    },
+    "palette": {
+      "group": "ショップ",
+      "label_products": {
+        "label": "ラベル商品の陳列"
+      }
+    },
+    "props": {
+      "label_products": {
+        "label": "ラベル情報",
+        "products": "商品一覧"
+      }
     }
   },
   "user_address_card": {
@@ -514,5 +558,12 @@
       "purpose_help": "所得控除用は年末調整に、支出証明用は事業者の仕入税額控除に使用されます。",
       "immutable_help": "発行後は用途を変更することはできません。"
     }
+  },
+  "label_products": {
+    "more": "もっと見る",
+    "empty": "表示する商品がありません",
+    "prev": "前の商品",
+    "next": "次の商品",
+    "placeholder": "データソースでラベルのアドレス名を指定してください"
   }
 }

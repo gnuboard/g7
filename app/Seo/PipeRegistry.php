@@ -156,6 +156,15 @@ class PipeRegistry
                 continue;
             }
 
+            // 백틱 문자열은 통째로 건너뛴다 — 안의 `|` 는 파이프가 아니다(7.2.3)
+            if ($char === '`') {
+                $end = ExpressionScanner::templateEnd($expr, $i) ?? $len - 1;
+                $current .= substr($expr, $i, $end - $i + 1);
+                $i = $end;
+
+                continue;
+            }
+
             // 중첩 괄호
             if (in_array($char, ['(', '[', '{'])) {
                 $depth++;
@@ -225,6 +234,13 @@ class PipeRegistry
             }
 
             if ($inString !== null) {
+                continue;
+            }
+
+            // 백틱 문자열은 통째로 건너뛴다 — 안의 `|` 는 파이프가 아니다(7.2.3)
+            if ($char === '`') {
+                $i = ExpressionScanner::templateEnd($expr, $i) ?? $len;
+
                 continue;
             }
 

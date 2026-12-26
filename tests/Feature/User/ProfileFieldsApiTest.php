@@ -45,6 +45,7 @@ class ProfileFieldsApiTest extends TestCase
      */
     protected function tearDown(): void
     {
+        HookManager::clearFilter('core.field.filter_definitions');
         HookManager::clearFilter('core.user.locked_fields');
         HookManager::clearFilter('core.user.locked_field_reasons');
         parent::tearDown();
@@ -106,6 +107,43 @@ class ProfileFieldsApiTest extends TestCase
         $this->assertSame([], array_keys(array_filter($fields, fn (array $field) => $field['readonly'])));
         $this->assertSame('홍길동', $fields['name']['display_value']);
         $this->assertSame(['zipcode' => 'zipcode', 'address' => 'address', 'address_detail' => 'address_detail'], $fields['address']['parts']);
+    }
+
+    /**
+     * 국가 값은 국기를 그릴 두 글자 코드(`display_country`)를, 확장이 선택지에 그림을 실은 항목은 선택지와 고른 값의 그림 클래스를 함께 준다.
+     *
+     * @scenario case=flags
+     *
+     * @effects profile_schema_carries_country_code_and_option_icons
+     *
+     * @return void 반환값 없음
+     */
+    public function test_country_value_and_option_icons_are_carried(): void
+    {
+        $this->member->forceFill(['country' => 'us', 'language' => 'ko'])->save();
+        HookManager::addFilter('core.field.filter_definitions', function ($definitions) {
+            foreach ($definitions as $definition) {
+                if ($definition->key === 'language') {
+                    $definition->options = [
+                        ['value' => 'ko', 'label' => '한국어', 'iconClass' => 'shop-flag shop-flag-kr'],
+                        ['value' => 'en', 'label' => 'English', 'iconClass' => '"><script>'],
+                    ];
+                }
+            }
+
+            return $definitions;
+        });
+
+        $fields = $this->fields();
+
+        $this->assertSame('US', $fields['country']['display_country']);
+        $this->assertNull($fields['country']['display_icon_class']);
+        $this->assertSame('shop-flag shop-flag-kr', $fields['language']['options'][0]['iconClass']);
+        // 클래스 이름으로 쓸 수 없는 글자는 내보내지 않는다
+        $this->assertArrayNotHasKey('iconClass', $fields['language']['options'][1]);
+        $this->assertSame('shop-flag shop-flag-kr', $fields['language']['display_icon_class']);
+        $this->assertNull($fields['language']['display_country']);
+        $this->assertNull($fields['name']['display_country']);
     }
 
     /**
@@ -211,5 +249,32 @@ class ProfileFieldsApiTest extends TestCase
         app(FieldDefinitionRepositoryInterface::class)->forgetMemo();
 
         $this->assertArrayNotHasKey('homepage', $this->fields());
+    }
+
+    /**
+     * 답하지 않은 예/아니오를 설정의 처음 값으로 켜진 것처럼 주지 않고, 지난 날짜가 있어도 다른 칸을 고칠 수 있다.
+     *
+     * @scenario case=stored_values
+     *
+     * @effects stored_screens_do_not_show_setting_default, passed_relative_date_does_not_block_update
+     *
+     * @return void 반환값 없음
+     */
+    public function test_unanswered_default_and_passed_date_on_self_update(): void
+    {
+        $this->custom('newsletter', 'boolean', ['constraints' => ['default' => true], 'show_on_signup' => true]);
+        $this->custom('visit_day', 'date', ['constraints' => ['min' => 'today']]);
+        app(FieldValueService::class)->write($this->member, 'core.user', ['visit_day' => '2020-01-01'], FieldContext::for(FieldContext::SURFACE_SELF_UPDATE, $this->member, $this->member));
+
+        $fields = $this->fields();
+        $this->assertNull($fields['newsletter']['default']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $fields['visit_day']['constraints']['min'], '상대 기준이 실제 날짜로 풀리지 않았다');
+        $signup = array_column($this->getJson('/api/auth/register/fields')->assertOk()->json('data.fields'), null, 'key');
+        $this->assertTrue($signup['newsletter']['default'], '가입 화면의 처음 값이 사라졌다');
+
+        $this->actingAs($this->member, 'sanctum')
+            ->putJson('/api/me', ['email' => $this->member->email, 'name' => '김새롬', 'nickname' => $this->member->nickname, 'custom_fields' => ['visit_day' => '2020-01-01']])
+            ->assertOk();
+        $this->assertSame('김새롬', $this->member->fresh()->name);
     }
 }

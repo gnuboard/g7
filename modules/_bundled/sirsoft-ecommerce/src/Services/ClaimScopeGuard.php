@@ -2,6 +2,7 @@
 
 namespace Modules\Sirsoft\Ecommerce\Services;
 
+use App\Helpers\PermissionHelper;
 use Modules\Sirsoft\Ecommerce\Enums\ClaimTypeEnum;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderCancel;
@@ -103,6 +104,55 @@ class ClaimScopeGuard
         foreach (ClaimScopePermissions::for($permission) as $identifier) {
             $this->assertWithinScope($order, $identifier);
         }
+    }
+
+    /**
+     * 이 신청서에 대해 현재 운영자가 그 클레임 권한을 실제로 쓸 수 있는지 판정합니다. (화면 단추 잠금용)
+     *
+     * 권한 보유만 보면 범위 밖 주문에서도 단추가 눌리고 요청이 403 으로 끝난다. 요청을 막는 판정
+     * (`assertAccessible()`)을 그대로 불러 단추와 서버가 갈리지 않게 한다.
+     *
+     * @param  OrderExchange|OrderReturn|OrderRefund|OrderCancel  $claim  신청서
+     * @param  string  $permission  클레임 권한 식별자
+     * @return bool 쓸 수 있으면 true
+     */
+    public function canAccess(OrderExchange|OrderReturn|OrderRefund|OrderCancel $claim, string $permission): bool
+    {
+        return $this->allows($permission, fn () => $this->assertAccessible($claim, $permission));
+    }
+
+    /**
+     * 이 주문에 대해 현재 운영자가 그 클레임 권한을 실제로 쓸 수 있는지 판정합니다. (화면 단추 잠금용)
+     *
+     * @param  Order  $order  주문
+     * @param  string  $permission  클레임 권한 식별자
+     * @return bool 쓸 수 있으면 true
+     */
+    public function canAccessOrder(Order $order, string $permission): bool
+    {
+        return $this->allows($permission, fn () => $this->assertOrderAccessible($order, $permission));
+    }
+
+    /**
+     * 권한을 보유하고 범위 검사도 통과하는지 돌려줍니다.
+     *
+     * @param  string  $permission  권한 식별자
+     * @param  \Closure  $assert  범위 밖이면 예외를 던지는 검사
+     * @return bool 쓸 수 있으면 true
+     */
+    private function allows(string $permission, \Closure $assert): bool
+    {
+        if (! PermissionHelper::check($permission)) {
+            return false;
+        }
+
+        try {
+            $assert();
+        } catch (AccessDeniedHttpException) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

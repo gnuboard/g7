@@ -22,7 +22,7 @@
            내린 채 저장해도 보인다. -->
       <div data-ref="template_save_warnings" data-if="{{(_global.notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="flex-shrink-0 mb-3 p-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 text-sm">
         <div class="flex gap-3">
-          <icon name="triangle-exclamation" size="sm" class="flex-shrink-0 mt-0.5"/>
+          <icon name="triangle-exclamation" class="text-xs flex-shrink-0 mt-1"/>
           <div class="min-w-0">
             <h3 class="font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -35,7 +35,7 @@
       <div class="flex-1 overflow-y-auto space-y-5 pr-1">
         <div data-ref="template_validation_error" data-if="{{_global.notification_template_form_modal?.errors}}" class="alert-danger">
           <div class="flex gap-3">
-            <icon name="triangle-exclamation" size="sm" class="text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"/>
+            <icon name="triangle-exclamation" class="text-xs text-red-600 dark:text-red-400 flex-shrink-0 mt-1"/>
             <div>
               <h3 class="text-error-strong">$t:admin.settings.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="mt-2 list-disc list-inside space-y-1">
@@ -144,7 +144,7 @@
                   <!-- 고른 회원 칩 — 하나씩 뺄 수 있다. 드롭다운 위에 둔다 — 펼친 목록은 트리거 아래로 떠서 그 아래를 덮고, 여러 개를 고르는 칸은 고른 뒤에도 목록이 열려 있어 칩이 아래에 있으면 방금 고른 칩과 빼기 단추가 가려졌다(7.1.0 실측). -->
                   <div data-ref="rcpt_user_chips_{{rcptIdx}}" data-if="{{(rcpt.value ?? []).length > 0}}" class="flex flex-wrap gap-1.5">
                     <div data-each="uid, uidIdx in {{rcpt.value ?? []}}" class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300">
-                      <span>{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
+                      <span>{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
                       <button type="button" class="inline-flex items-center hover:text-purple-900 dark:hover:text-purple-200" aria-label="$t:admin.settings.notification_definitions.recipients.remove_selected|name={{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}">
                         <on type="click">
                           <!-- 이 회원 한 명을 규칙 줄에서 뺀다 — 검색어로 걸러져 목록에 안 보이는 회원도 여기서 풀 수 있다.
@@ -155,7 +155,7 @@
                       </button>
                     </div>
                   </div>
-                  <searchable-dropdown data-type="composite" data-ref="rcpt_users_{{rcptIdx}}" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="w-full">
+                  <searchable-dropdown data-type="composite" data-ref="rcpt_users_{{rcptIdx}}" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="w-full">
                     <on event="onSearch">
                       <!-- 회원 검색 — 역할 검색과 같은 형태다. 이쪽은 여러 명을 고를 수 있어(`multiple`)
                            이미 고른 회원을 목록 **앞쪽**에 두고 검색 결과에서 그들을 걸러 낸다.
@@ -221,7 +221,7 @@
               <span>$t:admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="text-required">*</span>
             </label>
-            <input type="text" value="{{_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.notification_template_form_modal?.template?.subject?.[_global.notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목(언어별) — 기존 객체를 복사해 지금 탭의 로케일 키만 갈아 끼운다. -->
                 <set-state target="global" notification_template_form_modal.template.subject="{{Object.assign({}, _global.notification_template_form_modal?.template?.subject, {[_global.notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -280,7 +280,7 @@
           <div data-ref="template_variables_own" data-if="{{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="flex flex-wrap gap-2">
             <span data-each="v in {{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="inline-flex items-center gap-1 text-xs px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded text-gray-700 dark:text-gray-300">
               <span class="font-mono">{</span>
-              <span class="font-mono">{{v.key}}</span>
+              <span class="font-mono wrap-anywhere">{{v.key}}</span>
               <span class="font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -301,7 +301,7 @@
             <div data-ref="template_variables_member_list" data-if="{{_global.notification_template_form_modal?.memberVariablesOpen === true}}" class="flex flex-wrap gap-2">
               <span data-each="mv in {{(_global.notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="inline-flex items-center gap-1 text-xs px-2 py-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded text-gray-700 dark:text-gray-300">
                 <span class="font-mono">{</span>
-                <span class="font-mono">{{mv.key}}</span>
+                <span class="font-mono wrap-anywhere">{{mv.key}}</span>
                 <span class="font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

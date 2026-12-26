@@ -71,9 +71,11 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | localized_description | string | `관리자 로그인` | `description` 의 현재 로케일 해석 값 (다국어 필드를 표시용 문자열로 해석) |
 | description_key | string | `activity_log.description.auth_login` | 다국어 번역 키 (예: activity_log.description.user_create) |
 | properties | object | `{"result_count":82}` | 변경 상세 데이터 (old/new 값) |
-| changes | array | `[{"field":"stock_quantity","label_key":"sirsoft-ecommerce…` | 구조화된 변경 이력 (필드별 label_key, old, new, type) |
+| changes | array | `[{"field":"stock_quantity","label_key":"sirsoft-ecommerce…` | 구조화된 변경 이력 (필드별 label_key, old, new, type). 표시 라벨 `old_label`·`new_label` 은 type 이 enum(번역 라벨)·boolean(예/아니오)·datetime(보는 사람 시간대 `Y-m-d H:i:s`, 해석할 수 없는 값이면 null)일 때 채워지고, old/new 원값은 그대로 둔다 — 화면은 `new_label ?? new` 로 그린다 |
 | bulk_changes | null | `null` | 일괄 수정 로그의 모델별 변경 이력 배열 (원소: model_id + changes[]). 단일 수정 로그이면 null이고 대신 changes 필드가 채워짐 |
 | has_changes | boolean | `false` | changes 여부 |
+| snapshot | null | `null` | 삭제 직전 기록(레이아웃·조각·번역 등 삭제 전 보관 로그)일 때 화면용 요약 `{target, reason, reason_label, content_preview(앞 2000자), content_truncated, version_count, versions_truncated, has_operator_overrides}`. 삭제 직전 기록이 아니면 null |
+| has_details | boolean | `false` | details 여부 |
 | actor_name | string | `최고관리자` | 행위를 수행한 주체의 이름(회원이면 관리자 화면 영역의 표시 이름). 회원이 없으면 "시스템", 그중 Artisan 커맨드·스케줄러(CLI)에서 남은 로그(`properties.via` = `cli`)는 "시스템(CLI)" |
 | user | object | `{"uuid":"a26219fc-94a0-4f63-9404-04c2a6ac99e4","name":"최고…` | 행위를 수행한 사용자 정보 (uuid/name/email, 조건부 real_name). `name` 은 관리자 화면 영역의 표시 이름이고, 회원 조회 권한이 있는 관리자에게만 실명이 표시 이름과 다를 때 `real_name` 이 더해진다. 회원이 없는 로그(시스템·CLI)는 `uuid` 가 `null` 이고 name 에 `actor_name` 과 같은 라벨("시스템" 또는 "시스템(CLI)")이 담긴다 — 화면은 `uuid` 유무로 회원 메뉴 노출을 가른다 |
 | ip_address | string | `127.0.0.1` | IP 주소 (IPv6 대응) |
@@ -198,7 +200,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.activities.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -265,7 +267,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.activities.delete`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -320,7 +322,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.activities.delete`)이 없는 경우 |
 | 404 | Not Found | path 파라미터에 해당하는 리소스가 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

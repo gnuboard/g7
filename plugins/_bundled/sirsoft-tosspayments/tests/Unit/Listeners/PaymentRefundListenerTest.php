@@ -361,6 +361,51 @@ class PaymentRefundListenerTest extends PluginTestCase
     }
 
     /**
+     * R2: 환불 기록에 취소 전후 세금 값이 있으면 그 차이로 면세분을 정한다 — 잔여 주문 비율로 나누면 과세 상품만 취소해도
+     * 면세분이 섞여 나가고, 마지막 면세 상품을 취소하면(잔여 면세 0) 면세분이 빠진다(KCP P-D8 과 같은 규칙).
+     *
+     * 주문(취소 전): 과세 6,000·면세 4,000.
+     *   과세 상품 3,000 취소 → 취소 후 과세 3,000·면세 4,000. 종전: 3000×4000/7000 = 1,714 → 이제 생략(면세 0).
+     *   면세 상품 4,000 취소 → 취소 후 과세 6,000·면세 0. 종전: 잔여 면세 0 이라 생략 → 이제 4,000.
+     *
+     * @effects refund_tax_free_follows_refund_snapshot_difference
+     *
+     * @return void 반환값 없음
+     */
+    public function test_r2_tax_free_follows_refund_snapshot_difference(): void
+    {
+        $this->fakeCancelApi();
+        $snapshot = fn (int $tax, int $free) => [
+            'total_tax_amount' => $tax,
+            'total_vat_amount' => (int) round($tax / 11),
+            'total_tax_free_amount' => $free,
+            'total_zero_rated_amount' => 0,
+        ];
+
+        $taxable = $this->createTossOrder(['paid_amount_local' => 10000]);
+        $taxable->update(['total_tax_amount' => 3000, 'total_tax_free_amount' => 4000]);
+        $taxable = $taxable->fresh(['payment']);
+        $refund = $this->createRefund($taxable, 3000);
+        $refund->forceFill(['original_calculation_snapshot' => $snapshot(6000, 4000), 'recalculated_snapshot' => $snapshot(3000, 4000)])->save();
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $taxable, $taxable->payment, 3000.0, null, $refund);
+
+        Http::assertSent(fn ($request) => ($request->data()['cancelAmount'] ?? null) === 3000
+            && ! array_key_exists('taxFreeAmount', $request->data()));
+
+        $free = $this->createTossOrder(['paid_amount_local' => 10000, 'transaction_id' => 'test_payment_key_free']);
+        $free->update(['total_tax_amount' => 6000, 'total_tax_free_amount' => 0]);
+        $free = $free->fresh(['payment']);
+        $freeRefund = $this->createRefund($free, 4000);
+        $freeRefund->forceFill(['original_calculation_snapshot' => $snapshot(6000, 4000), 'recalculated_snapshot' => $snapshot(6000, 0)])->save();
+
+        app(PaymentRefundListener::class)->processRefund(['success' => false], $free, $free->payment, 4000.0, null, $freeRefund);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'test_payment_key_free')
+            && ($request->data()['taxFreeAmount'] ?? null) === 4000);
+    }
+
+    /**
      * S1-D14: 순차 부분취소에서 누적 taxFreeAmount 가 승인 면세액을 넘지 않는다
      *
      * `resolveTaxFreeAmount()` 는 주문의 `total_tax_free_amount` / `total_tax_amount` 를

@@ -6,7 +6,7 @@
     "meta": {
         "leave_guard": "{{_local.hasChanges === true}}",
         "title": "{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}",
-        "description": "{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"
+        "description": "{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"
     },
     "data_sources": [
         {
@@ -312,7 +312,7 @@
                         "name": "PageHeader",
                         "props": {
                             "title": "{{route?.id ? '$t:admin.users.form.page_title_edit' : '$t:admin.users.form.page_title_create'}}",
-                            "description": "{{route?.id ? '$t:admin.users.form.page_description_edit|name=' + (user?.data?.name ?? '') + '|email=' + (user?.data?.email ?? '') : '$t:admin.users.form.page_description_create'}}"
+                            "description": "{{raw:route?.id ? $t('admin.users.form.page_description_edit', { name: user?.data?.name ?? '', email: user?.data?.email ?? '' }) : $t('admin.users.form.page_description_create')}}"
                         }
                     },
                     {
@@ -444,8 +444,7 @@
                                                 "name": "Icon",
                                                 "props": {
                                                     "name": "triangle-exclamation",
-                                                    "size": "md",
-                                                    "className": "text-red-600 dark:text-red-400 flex-shrink-0"
+                                                    "className": "text-sm text-red-600 dark:text-red-400 flex-shrink-0 self-start mt-[3px]"
                                                 }
                                             },
                                             {
@@ -710,7 +709,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-site"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name ?? '-'}}"
                                                                     }
                                                                 ]
                                                             },
@@ -735,7 +734,7 @@
                                                                         "props": {
                                                                             "data-testid": "member-status-display-name-admin"
                                                                         },
-                                                                        "text": "{{memberFields?.data?.member?.display_name_admin ?? '-'}}"
+                                                                        "text": "{{raw:memberFields?.data?.member?.display_name_admin ?? '-'}}"
                                                                     }
                                                                 ]
                                                             }
@@ -1107,7 +1106,7 @@
                                                             "autoBinding": false,
                                                             "checked": "{{_local.form?.create_without_password === true}}",
                                                             "aria-label": "$t:admin.users.form.fields.create_without_password",
-                                                            "className": "mt-0.5"
+                                                            "className": "checkbox-aligned"
                                                         }
                                                     },
                                                     {
@@ -2751,7 +2750,7 @@
                                                                         "props": {
                                                                             "className": "text-muted text-sm break-all"
                                                                         },
-                                                                        "text": "{{history.keyword}}"
+                                                                        "text": "{{raw:history.keyword}}"
                                                                     },
                                                                     {
                                                                         "type": "basic",
@@ -2796,9 +2795,11 @@
                                 "name": "Button",
                                 "actions": [
                                     {
+                                        "comment": "취소는 이탈 확인 없이 직전 화면으로 — 새 탭·북마크로 바로 연 화면이라 앱 안에 돌아갈 곳이 없으면 회원 목록으로 간다",
                                         "type": "click",
                                         "handler": "navigateBack",
                                         "params": {
+                                            "fallbackPath": "/admin/users",
                                             "bypassLeaveGuard": true
                                         }
                                     }
@@ -2854,7 +2855,7 @@
                                                             "auth_required": true,
                                                             "params": {
                                                                 "method": "{{route?.id ? 'PUT' : 'POST'}}",
-                                                                "body": "{{Object.assign({}, _local.form, memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}"
+                                                                "body": "{{Object.assign({}, Object.assign({}, _local.form, (route?.id ? [] : (memberFields?.data?.fields ?? [])).filter(function(f) { return f.owner === 'custom' && f.deferred !== true && f.default !== null && f.default !== undefined && typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.form?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.form?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.form?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}"
                                                             },
                                                             "onSuccess": [
                                                                 {
@@ -2939,7 +2940,7 @@
                                                                             "handler": "toast",
                                                                             "params": {
                                                                                 "type": "error",
-                                                                                "message": "$t:errors.server_error"
+                                                                                "message": "{{error.message ?? '$t:errors.server_error'}}"
                                                                             }
                                                                         }
                                                                     ]
@@ -2953,6 +2954,7 @@
                                     }
                                 ],
                                 "props": {
+                                    "lockRepeatClick": true,
                                     "type": "button",
                                     "disabled": "{{_global.isSaving || (route?.id && !_local.form?.email)}}",
                                     "className": "flex-center btn btn-primary"
@@ -3059,7 +3061,7 @@
                                             "auth_required": true,
                                             "params": {
                                                 "method": "{{route?.id ? 'PUT' : 'POST'}}",
-                                                "body": "{{Object.assign({}, _local.form, memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}"
+                                                "body": "{{Object.assign({}, Object.assign({}, _local.form, (route?.id ? [] : (memberFields?.data?.fields ?? [])).filter(function(f) { return f.owner === 'custom' && f.deferred !== true && f.default !== null && f.default !== undefined && typeof f.name === 'string'; }).reduce(function(acc, f) { return f.name.indexOf('custom_fields.') === 0 ? (((acc.custom_fields ?? _local.form?.custom_fields ?? {})[f.key] ?? null) !== null ? acc : Object.assign({}, acc, { custom_fields: Object.assign({}, acc.custom_fields ?? _local.form?.custom_fields ?? {}, Object.fromEntries([[f.key, f.default]])) })) : (f.name.indexOf('.') !== -1 || (_local.form?.[f.name] ?? null) !== null ? acc : Object.assign({}, acc, Object.fromEntries([[f.name, f.default]]))); }, {})), memberFields?.data?.fields_version ? { fields_version: memberFields.data.fields_version } : {})}}"
                                             },
                                             "onSuccess": [
                                                 {
@@ -3144,7 +3146,7 @@
                                                             "handler": "toast",
                                                             "params": {
                                                                 "type": "error",
-                                                                "message": "$t:errors.server_error"
+                                                                "message": "{{error.message ?? '$t:errors.server_error'}}"
                                                             }
                                                         }
                                                     ]
@@ -3155,6 +3157,7 @@
                                 }
                             ],
                             "props": {
+                                "lockRepeatClick": true,
                                 "type": "button",
                                 "disabled": "{{_global.isSaving}}",
                                 "className": "flex-center gap-2 px-4 py-2 bg-red-600 dark:bg-red-600 text-white rounded-lg hover:bg-red-700 dark:hover:bg-red-700 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"

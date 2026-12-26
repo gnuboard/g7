@@ -26,6 +26,7 @@ effects:
   - settings_reason_add_button_aligned_right         # [사유 추가] 버튼이 카드 오른쪽 끝에 붙고 제목과 떨어진다
   - settings_payment_method_rows_are_spaced          # 결제수단 행 사이 간격 ≥ 8px
   - settings_payment_method_list_scrolls_within_bound  # 목록 높이 상한 500px + 세로 스크롤
+  - settings_personal_payment_method_list_scrolls_within_bound  # 개인결제 카드 후보 수단 목록도 같은 500px 상한·세로 스크롤, 버튼·유효 기간은 밖
   - settings_business_address_rows_are_spaced        # 주소 입력 줄 사이 간격 ≥ 8px
 
 test_files:

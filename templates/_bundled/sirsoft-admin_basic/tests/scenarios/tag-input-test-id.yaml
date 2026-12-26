@@ -1,0 +1,15 @@
+feature: TagInput 은 받은 data-testid 를 바깥 상자에 단다
+
+description: |
+  레이아웃이 TagInput 에 `data-testid` 를 주어도 컴포넌트가 버려 DOM 에 없었다. 네 갈래(읽기 전용·생성 가능·
+  서버 검색·기본) 바깥 상자 모두에 단다. 주지 않으면 달지 않는다.
+
+axes:
+  area: [with_test_id, without_test_id]
+
+effects:
+  - tag_input_forwards_test_id # 받은 data-testid 가 바깥 상자에 있다
+  - tag_input_omits_absent_test_id # 주지 않으면 속성이 없다
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/src/components/composite/__tests__/TagInput.testId.test.tsx

@@ -8,6 +8,7 @@ use Modules\Sirsoft\Ecommerce\Enums\CouponDiscountType;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueCondition;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Services\BirthdayFieldResolver;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
 use Modules\Sirsoft\Ecommerce\Support\MemberDisplayName;
 
 /**
@@ -117,6 +118,13 @@ class CouponResource extends BaseApiResource
 
             // 기타 설정
             'is_combinable' => $this->is_combinable,
+            // 대상 등급·공통 조건·판매가 할인 상품 허용·정기 주기
+            'target_grade_ids' => $this->target_grade_ids ?? [],
+            'target_grade_badges' => app(MemberGradeService::class)->badgesOf($this->target_grade_ids),
+            'conditions' => $this->conditions,
+            'allow_on_sale_discounted' => (bool) ($this->allow_on_sale_discounted ?? true),
+            'show_in_product_price' => (bool) ($this->show_in_product_price ?? true),
+            'periodic_cycle' => $this->periodic_cycle,
             'target_scope' => $this->target_scope?->value,
             'target_scope_label' => $this->target_scope?->label(),
 
@@ -209,6 +217,7 @@ class CouponResource extends BaseApiResource
             'can_create' => 'sirsoft-ecommerce.promotion-coupon.create',
             'can_update' => 'sirsoft-ecommerce.promotion-coupon.update',
             'can_delete' => 'sirsoft-ecommerce.promotion-coupon.delete',
+            'can_auto_apply' => 'sirsoft-ecommerce.promotion-coupon.auto-apply',
         ];
     }
 }

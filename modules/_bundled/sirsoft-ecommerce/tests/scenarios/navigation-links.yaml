@@ -33,6 +33,8 @@ effects:
   - row_menu_items_are_links   # 행 메뉴·메뉴 항목·탭 항목(onTabChange 가 주소를 바꾸면) 중 다른 화면·주소로 옮기는 항목은 href
   - page_numbers_are_links   # 쪽 번호 이동이 있는 DataGrid·Pagination 은 pageHref
   - panel_item_links_open_item_on_direct_entry   # 목록-편집 패널 화면(브랜드·카테고리·공통정보·고시)은 ?id&mode 주소 직접 진입·새 탭에서 그 항목을 고르고 패널을 연다
+  - panel_direct_entry_keeps_newer_operator_choice   # 주소의 항목을 받는 동안 다른 항목을 고르거나 등록을 누르거나 화면을 떠나면 늦게 온 항목이 그 선택을 덮지 않는다
+  - panel_item_outside_first_page_opens_on_direct_entry   # 첫 쪽(20건)에 없는 항목도 주소로 열면 단건으로 받아 패널을 연다
 
 validation:
   audit_rule: frontend-change-requires-e2e

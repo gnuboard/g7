@@ -405,7 +405,7 @@ export const UserInfo: React.FC<UserInfoProps> = ({
     return (
       <Div className={containerClass} id={id} {...editorAttrs}>
         <Div className="flex items-center gap-1.5 min-w-0 text-muted">
-          <Span className="min-w-0 truncate max-w-32" title={actualName}>{actualName}</Span>
+          {actualName && <Span className="min-w-0 truncate max-w-32" title={actualName}>{actualName}</Span>}
           <Span className="shrink-0 whitespace-nowrap text-xs px-1.5 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded">
             {t('userinfo.guest_badge')}
           </Span>

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 // @ts-ignore - DOMPurify 타입 정의 없음
 import DOMPurify from 'dompurify';
+import { apiUrl, sitePath } from '../../apiUrl';
 
 /**
  * 문구를 현재 언어로 풉니다 — 번역이 없거나 엔진 밖이면 대체 문구를 씁니다.
@@ -13,18 +14,6 @@ const tOr = (key: string, fallback: string): string => {
   const translated = (window as any).G7Core?.t?.(key);
 
   return typeof translated === 'string' && translated !== '' && translated !== key ? translated : fallback;
-};
-
-/**
- * 사이트가 하위 폴더에 놓였을 때의 주소 접두를 붙입니다.
- *
- * @param path `/` 로 시작하는 경로
- * @returns 접두가 붙은 경로
- */
-const withSitePrefix = (path: string): string => {
-  const api = (window as any).G7Core?.url?.api;
-
-  return typeof api === 'function' ? api(path) : path;
 };
 
 /** 이 폭(px) 미만이면 좁은 화면 모양(안쪽 여백 16px)으로 그린다 — 엔진 반응형의 휴대폰 경계와 같다 */
@@ -219,7 +208,7 @@ async function fetchPage(slug: string): Promise<FetchedPage | null> {
     if (typeof api?.get === 'function') {
       body = await api.get(path);
     } else {
-      const response = await fetch(withSitePrefix(path), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      const response = await fetch(apiUrl(path), { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
       if (!response.ok) {
         return null;
       }
@@ -407,7 +396,7 @@ export const PageSection: React.FC<PageSectionProps> = ({
   }
 
   const clamped = limit !== null && overflowing && !expanded;
-  const linkUrl = (moreUrl ?? '') !== '' ? String(moreUrl) : (normalizedSlug !== '' ? withSitePrefix(`/page/${encodeURIComponent(normalizedSlug)}`) : '');
+  const linkUrl = (moreUrl ?? '') !== '' ? String(moreUrl) : (normalizedSlug !== '' ? sitePath(`/page/${encodeURIComponent(normalizedSlug)}`) : '');
   const showLink = showMore && linkUrl !== '';
   const showToggle = limit !== null && overflowing;
   const bodyId = id ? `${id}__body` : undefined;

@@ -24,6 +24,10 @@ import {
 } from './optionSelection';
 import { generateCopyProductCodeHandler } from './generateCopyProductCode';
 import { copyProductHandler } from './copyProduct';
+// 기획전 관리자 화면 — 주소 복사 · 분류 관리 창 저장
+import { copyToClipboardHandler } from './copyToClipboard';
+import { printPageHandler } from './printPage';
+import { saveExhibitionCategoriesHandler } from './exhibitionCategoryHandlers';
 
 // 목록 확장 행 옵션 지연 로딩
 import {
@@ -129,6 +133,7 @@ import {
     deleteLabelHandler,
     updateLabelPeriodInlineHandler,
     setLabelDatePresetInlineHandler,
+    setBulkLabelPeriodHandler,
     confirmUncheckLabelHandler,
 } from './labelHandlers';
 
@@ -202,6 +207,7 @@ import {
     saveClaimAmountsHandler,
     openClaimRefundExecuteHandler,
     executeClaimRefundHandler,
+    resolveClaimPaymentRefundResultHandler,
     formatRefundInputTotalHandler,
 } from './claimHandlers';
 
@@ -305,6 +311,9 @@ import {
     withdrawClaimHandler,
     payClaimOutstandingHandler,
 } from './claimListHandlers';
+
+// 개인결제 결제 링크 화면 (로그인 불필요 — 링크 토큰이 권한)
+import { payPersonalPaymentHandler } from './personalPaymentHandlers';
 
 // 배송정책 폼 핸들러
 import {
@@ -474,6 +483,7 @@ export const handlerMap = {
     deleteLabel: deleteLabelHandler,
     updateLabelPeriodInline: updateLabelPeriodInlineHandler,
     setLabelDatePresetInline: setLabelDatePresetInlineHandler,
+    setBulkLabelPeriod: setBulkLabelPeriodHandler,
     confirmUncheckLabel: confirmUncheckLabelHandler,
 
     // ===== 상세설명 다국어 =====
@@ -539,6 +549,7 @@ export const handlerMap = {
     saveClaimAmounts: saveClaimAmountsHandler,
     openClaimRefundExecute: openClaimRefundExecuteHandler,
     executeClaimRefund: executeClaimRefundHandler,
+    resolveClaimPaymentRefundResult: resolveClaimPaymentRefundResultHandler,
     formatRefundInputTotal: formatRefundInputTotalHandler,
 
     // ===== 상품 목록 =====
@@ -652,6 +663,9 @@ export const handlerMap = {
     withdrawClaim: withdrawClaimHandler,
     payClaimOutstanding: payClaimOutstandingHandler,
 
+    // ===== 개인결제 결제 링크 (로그인 불필요) =====
+    payPersonalPayment: payPersonalPaymentHandler,
+
     // ===== 회원 목록 확장 필터 (관리자 회원 목록 필터 확장점) =====
     setUserFilterExt: setUserFilterExtHandler,
 
@@ -660,4 +674,14 @@ export const handlerMap = {
     initBrandFromUrl: initBrandFromUrlHandler,
     initCommonInfoFromUrl: initCommonInfoFromUrlHandler,
     initNoticeFromUrl: initNoticeFromUrlHandler,
+
+    // ===== 기획전 관리자 화면 =====
+    // 목록 [주소 복사] — 복사 성공 여부를 돌려준다(레이아웃이 안내를 가른다)
+    copyToClipboard: copyToClipboardHandler,
+    // [분류 관리] 창 [저장] — 삭제·고침·추가·순서를 차례로 보낸다
+    saveExhibitionCategories: saveExhibitionCategoriesHandler,
+
+    // ===== 거래명세서 =====
+    // [인쇄] — 브라우저 인쇄 창을 연다
+    printPage: printPageHandler,
 } as const;

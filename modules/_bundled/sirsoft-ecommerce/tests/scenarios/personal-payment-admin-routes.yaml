@@ -1,0 +1,20 @@
+feature: 개인결제 관리자 화면 라우트
+
+description: |
+  관리자 개인결제 목록·작성·수정·상세 네 주소가 각각 자기 레이아웃을 열고, 새 권한 묶음
+  `sirsoft-ecommerce.personal-payments.*` 로 잠긴다(D7). 수정 주소는 작성 레이아웃을 같이 쓰고
+  `route.id` 로 수정 모드가 된다.
+
+  조용히 깨지는 지점:
+    - 수정 주소(`:id/edit`)가 상세 주소(`:id`)보다 뒤에 있으면 상세 화면이 먼저 잡힌다 — 선언 순서를 잠근다.
+    - 옛 주문 권한(`orders.*`)이 남으면 개인결제 권한만 받은 운영자가 화면을 못 연다.
+
+axes:
+  route: [list, create, edit, detail]
+
+effects:
+  - personal_payment_admin_routes_point_to_layouts   # 네 주소가 각자 레이아웃을 가리킨다
+  - personal_payment_admin_routes_use_new_permissions # 읽기는 personal-payments.read, 작성·수정은 personal-payments.update
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/personalPaymentRoutes.test.ts

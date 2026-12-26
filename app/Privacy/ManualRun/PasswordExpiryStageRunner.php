@@ -2,6 +2,7 @@
 
 namespace App\Privacy\ManualRun;
 
+use App\Privacy\Contracts\PrivacyManualRunBatchedInterface;
 use App\Privacy\Contracts\PrivacyManualRunnerInterface;
 use App\Privacy\Contracts\PrivacyManualRunReadableInterface;
 use App\Privacy\Contracts\PrivacyManualRunRequiresEnabledInterface;
@@ -19,7 +20,7 @@ use App\Services\PasswordExpiryService;
  *
  * @since 7.1.0
  */
-class PasswordExpiryStageRunner implements PrivacyManualRunnerInterface, PrivacyManualRunReadableInterface, PrivacyManualRunRequiresEnabledInterface
+class PasswordExpiryStageRunner implements PrivacyManualRunBatchedInterface, PrivacyManualRunnerInterface, PrivacyManualRunReadableInterface, PrivacyManualRunRequiresEnabledInterface
 {
     /** 대상 키 접두사 */
     public const PREFIX = 'password_expiry:';
@@ -100,6 +101,27 @@ class PasswordExpiryStageRunner implements PrivacyManualRunnerInterface, Privacy
     public function count(bool $skipWaiting = false): int
     {
         return $this->service->runCount($this->stage);
+    }
+
+    /**
+     * 상한을 적용하기 전 이 단계의 전체 대상 수를 셉니다.
+     *
+     * @param  bool  $skipWaiting  대기기간 생략 (지원하지 않음 — 무시)
+     * @return int 전체 대상 수
+     */
+    public function total(bool $skipWaiting = false): int
+    {
+        return $this->service->stageTotal($this->stage);
+    }
+
+    /**
+     * 한 번 실행의 처리 상한을 돌려줍니다.
+     *
+     * @return int 상한 (0 = 상한 없음)
+     */
+    public function batchSize(): int
+    {
+        return $this->service->batchSize();
     }
 
     /**

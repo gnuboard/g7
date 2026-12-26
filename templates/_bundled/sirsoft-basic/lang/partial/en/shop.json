@@ -14,6 +14,8 @@
     "processing": "Adding items to the cart…",
     "partial_title": "Some items were added",
     "partial_message": "The items below could not be added to the cart. The rest were added successfully.",
+    "none_title": "No items were added",
+    "none_message": "The items below cannot be added to the cart right now.",
     "go_cart": "Go to Cart",
     "back_to_orders": "Back to Orders",
     "error_title": "Reorder failed",
@@ -57,6 +59,9 @@
   "buy_now": "Buy Now",
   "add_to_cart": "Add to Cart",
   "cart_added": "Added to cart.",
+  "label": {
+    "empty": "There are no products with this label."
+  },
   "no_products": "No products found.",
   "no_search_results": "No search results.",
   "no_image": "No image available.",
@@ -145,7 +150,9 @@
     "admin_delete_modal_message_pending": "You are about to delete an unanswered inquiry. The inquiry will be permanently deleted and cannot be recovered.",
     "admin_delete_modal_message_answered": "You are about to delete an answered inquiry. Both the inquiry and its reply will be permanently deleted and cannot be recovered.",
     "updated": "Your inquiry has been updated.",
-    "update_failed": "Failed to update the inquiry."
+    "update_failed": "Failed to update the inquiry.",
+    "list_denied": "You do not have permission to view inquiries",
+    "content_hidden": "You do not have permission to view this inquiry"
   },
   "tabs": {
     "detail_info": "Product Info",
@@ -173,13 +180,16 @@
     "reset": "Reset"
   },
   "sort": {
+    "default": "Default",
     "latest": "Latest",
     "sales": "Best Selling",
     "reviews": "Most Reviews",
     "price_asc": "Price: Low to High",
-    "price_desc": "Price: High to Low"
+    "price_desc": "Price: High to Low",
+    "views": "Most Viewed"
   },
   "product": {
+    "label_link": "View {{name}} products",
     "new": "NEW",
     "discount": "{{percent}}% OFF",
     "original_price": "Regular Price",
@@ -236,6 +246,9 @@
     "free_shipping_threshold": "Free Shipping",
     "free_shipping_over": "Free shipping over {{amount}}",
     "brand": "Brand",
+    "manufacturer": "Manufacturer",
+    "origin": "Origin",
+    "model_name": "Model",
     "notice_title": "Product Information Notice",
     "expand_detail": "Show Full Details",
     "collapse_detail": "Collapse Details",
@@ -259,6 +272,8 @@
     "filter_rating_1": "⭐ 1 star",
     "filter_reset": "Reset Filters",
     "category_path": "Category path",
+    "view_count": "{{count}} views",
+    "view_count_one": "{{count}} view",
     "buy_sheet_title": "Choose options"
   },
   "cart": {
@@ -334,7 +349,8 @@
     "restricted_item": "This item is not available for your account to purchase.",
     "sold_out": "Sold Out",
     "go_to_cart": "Go to Cart",
-    "checkout_with_count": "Checkout ({{count}})"
+    "checkout_with_count": "Checkout ({{count}})",
+    "grade_locked": "Available from {{grade}} members — it will be left out of the order"
   },
   "checkout": {
     "title": "Checkout",
@@ -466,7 +482,10 @@
     "product_coupon_1": "Product Coupon 1",
     "product_coupon_2": "Product Coupon 2",
     "coupon_already_used": "Already applied to another item",
+    "coupon_blocked_line": "Coupons can’t be used with the discount on this item.",
+    "amount_raised": "The product price went up and the amount to pay changed ({{from}} → {{to}})",
     "coupon_not_applied": "Some coupons could not be applied and were excluded. Please check the minimum order amount, usage limit, and combination rules.",
+    "coupon_unusable_selected": "Coupon that cannot be applied (choose another option to remove it)",
     "order_coupon": "Order Discount Coupon",
     "shipping_coupon": "Shipping Discount Coupon",
     "coupon_disabled_exclusive": "Cannot use with other coupons",
@@ -514,7 +533,12 @@
     "refund_bank_account_placeholder": "Account number (no hyphens)",
     "refund_bank_holder_placeholder": "Account holder",
     "refund_bank_partial_notice": "If you fill in any one of the three fields, the others are required.",
-    "mileage_min_product_total": "Mileage can be used when the product total is {{amount}} or more."
+    "mileage_min_product_total": "Mileage can be used when the product total is {{amount}} or more.",
+    "mileage_min_use": "Mileage can be used from {{amount}} points.",
+    "desired_delivery_date": "Preferred delivery date",
+    "desired_delivery_date_range": "Choose a date between {{min}} and {{max}}.",
+    "guest_privacy_agree": "(Required) I agree to the collection and use of my personal information",
+    "guest_privacy_view": "View details"
   },
   "checkout_fields": {
     "orderer_extra": "Additional orderer information",
@@ -592,6 +616,7 @@
     "currency_unit": "",
     "off": "OFF",
     "min_order_amount": "Min. order",
+    "max_discount": "Up to {{amount}}",
     "valid_until": "Valid until:",
     "no_expiry": "No expiry",
     "already_downloaded": "Downloaded",
@@ -607,7 +632,14 @@
     "confirm_title": "Download Coupon",
     "confirm_message": "Would you like to download this coupon?",
     "fetch_failed": "Failed to load coupon list.",
-    "download_all": "Download all"
+    "download_all": "Download all",
+    "grade_only": "{{grades}} grade only",
+    "kind_product": "Product discount",
+    "kind_order": "Order discount",
+    "kind_shipping": "Shipping discount",
+    "type_rate": "Percentage",
+    "per_item": "Per item",
+    "type_fixed": "Fixed amount"
   },
   "wishlist": {
     "title": "Wishlist",
@@ -677,7 +709,12 @@
     "total_count_one": "{{count}} review"
   },
   "exclude_sold_out": "Hide sold out",
+  "label_filter": {
+    "group": "Filter by label",
+    "all": "All"
+  },
   "product_card": {
+    "label_link": "View {{name}} products",
     "add_to_cart": "Add to cart: {{name}}",
     "wishlist": "Add to wishlist: {{name}}"
   },
@@ -690,5 +727,225 @@
     "login_hint": "Log in to get coupons",
     "count": "{{count}} coupons available",
     "count_one": "{{count}} coupon available"
+  },
+  "exhibitions": {
+    "title": "Exhibitions",
+    "category_all": "All",
+    "category_tabs_label": "Exhibition categories",
+    "empty": "There are no exhibitions right now",
+    "always_on": "Always on",
+    "back_to_list": "Back to exhibitions",
+    "view_count": "Views {{views}}",
+    "ended_notice": "This exhibition has ended. Product prices and benefits may differ now.",
+    "preparing": "This exhibition is being prepared",
+    "nav_label": "Exhibition navigation",
+    "load_more": "Load more",
+    "load_more_failed": "Couldn't load more products. Please try again shortly.",
+    "discount_badge": "Exhibition discount up to {{rate}}%",
+    "section_discount": "{{rate}}% off in this collection",
+    "discount_badge_amount": "Exhibition discount up to {{amount}}",
+    "section_discount_amount": "{{amount}} off per item in this collection"
+  },
+  "guest_purchase": {
+    "login_title": "Login required",
+    "login_message": "Please log in to continue.",
+    "go_login": "Log in",
+    "cart_login_message": "Log in to use your cart."
+  },
+  "phone_inquiry": {
+    "label": "Call for price",
+    "guide": "Please contact us by phone",
+    "call": "Call",
+    "cart_item": "Phone inquiry only",
+    "not_addable": "This product is available by phone inquiry only and cannot be added to the cart.",
+    "exchange_blocked": "This product is now phone inquiry only, so it cannot be exchanged."
+  },
+  "personal_payment": {
+    "page_title": "Payment request",
+    "heading": "Payment request",
+    "won": " KRW",
+    "recipient": "Recipient",
+    "payment_number": "Request no.",
+    "amount": "Amount",
+    "due": "Pay by",
+    "amount_changed": "The payment amount has changed. Please check the new amount and pay again.",
+    "consent": "I have checked the payment details above and agree to pay.",
+    "pay_button": "Pay {{amount}}",
+    "pay_with_mileage": "Pay with mileage",
+    "paying": "Processing payment…",
+    "result": {
+      "success": "Payment completed.",
+      "success_pending": "We are confirming your payment. Please refresh in a moment.",
+      "success_waiting_deposit": "Your virtual account has been issued. The payment completes once you deposit to the account below by the due date.",
+      "failed": "The payment was not completed.",
+      "cancelled": "You cancelled the payment. You can pay again.",
+      "error_code": "Error code {{code}}",
+      "retry_hint": "You can pay again below. If it keeps failing, please try another payment method."
+    },
+    "summary": {
+      "title": "Payment Amount",
+      "request_amount": "Requested amount",
+      "mileage_used": "Mileage used",
+      "charge": "Total",
+      "earn": "Mileage to be earned"
+    },
+    "mileage": {
+      "title": "Mileage",
+      "balance": "Available",
+      "login_required": "Log in to use your mileage.",
+      "login": "Log in",
+      "other_account": "You need to log in with the recipient's account to use mileage.",
+      "max_usable": "Up to {{amount}}P usable",
+      "min_use": "minimum {{amount}}P",
+      "use_unit": "in units of {{unit}}P",
+      "input_label": "Mileage to use",
+      "input_placeholder": "Mileage to use",
+      "use_all": "Use all",
+      "apply": "Apply",
+      "empty": "You have no mileage to use.",
+      "summary": "Mileage used −{{used}}P · Amount to pay {{charge}} · Mileage to be earned {{earn}}P",
+      "full_notice": "The full amount will be paid with mileage. No payment method is needed."
+    },
+    "method": {
+      "title": "Payment method",
+      "none": "No payment method is available right now. Please contact the shop.",
+      "vbank_info": "A virtual account will be issued when you click Pay. Please deposit by the payment due date."
+    },
+    "dbank": {
+      "info": "Choose an account and enter the depositor name. The payment will not proceed unless you deposit by the due date.",
+      "select_account": "Deposit account",
+      "depositor_name": "Depositor name",
+      "depositor_placeholder": "Leave blank to use the recipient's name"
+    },
+    "cash_receipt": {
+      "request": "Request a cash receipt",
+      "purpose": "Purpose",
+      "income": "Income deduction",
+      "expense": "Proof of expense",
+      "identifier_type": "Issue with",
+      "phone": "Mobile number",
+      "business": "Business registration number",
+      "card": "Cash receipt card",
+      "identifier": "Number",
+      "identifier_placeholder": "Digits only",
+      "issued_title": "Cash receipt",
+      "amount": "Issued amount",
+      "issue_number": "Approval no.",
+      "view": "View cash receipt",
+      "submit": "Request",
+      "submitting": "Requesting…",
+      "issued_toast": "The cash receipt has been issued.",
+      "failed": "Could not issue the cash receipt."
+    },
+    "deposit": {
+      "title": "Waiting for your deposit",
+      "bank": "Bank",
+      "account_number": "Account number",
+      "holder": "Account holder",
+      "depositor": "Depositor",
+      "amount": "Amount to deposit",
+      "due": "Deposit by",
+      "copy": "Copy account",
+      "copied": "Account number copied.",
+      "notice": "The payment completes once your deposit is confirmed. Deposits are not accepted after the due date."
+    },
+    "paid": {
+      "title": "Payment completed",
+      "title_partial": "Partially refunded",
+      "title_refunded": "Refund completed",
+      "paid_at": "Paid at",
+      "method": "Payment method",
+      "method_mileage": "Mileage",
+      "installment": "{{months}}-month installment",
+      "lump_sum": "Single payment",
+      "mileage_used": "Mileage used",
+      "pg_amount": "Paid by payment method",
+      "mileage_earned": "Mileage earned",
+      "refunded_amount": "Refunded",
+      "receipt": "View receipt"
+    },
+    "expired": {
+      "title": "This payment request has expired",
+      "body": "Please contact the shop to pay again."
+    },
+    "cancelled": {
+      "title": "This payment request was cancelled",
+      "body": "Please contact the shop if you have any questions."
+    }
+  },
+  "sale": {
+    "countdown_days": "{{days}}d",
+    "badge_timesale": "Time sale",
+    "badge_exhibition": "Promotion",
+    "badge_grade": "Member price",
+    "ended_short": "Ended",
+    "ends_in": "Ends in",
+    "grade_locked": "Available from {{grade}} members",
+    "grade_locked_generic": "Your membership grade cannot purchase this item",
+    "grade_hidden": "This item is for {{grade}} members only",
+    "grade_hidden_desc": "Meet the grade requirement to see details and buy.",
+    "timesale_ends_in": "Time sale ends in",
+    "timesale_ended": "The time sale has ended",
+    "timesale_ended_notice": "The time sale ended and the price changed. The latest price is shown.",
+    "grade_price_note": "{{label}} member price applied",
+    "timesale_starts_at": "Time sale starts at {{at}}",
+    "notify_subscribe": "Notify me",
+    "notify_subscribed": "Cancel notification",
+    "view_grade_benefits": "View grade benefits",
+    "login_to_check_grade": "Log in to check your grade",
+    "cannot_purchase": "Not available for purchase",
+    "total_before_sale_note": "The total is before sale discounts. Discounts apply in the cart and checkout.",
+    "total_before_sale_short": "Before discount",
+    "cart_price_changed": "The sale ended and the price changed ({{from}} → {{to}})",
+    "summary_sale_discount": "Sale discount",
+    "summary_timesale": "Time sale",
+    "summary_exhibition": "Promotion discount",
+    "summary_grade": "Grade discount",
+    "summary_grade_shipping": "Grade shipping benefit",
+    "auto_coupons_title": "Automatically applied discounts",
+    "auto_coupons_hint": "Applied automatically when conditions are met — no download needed.",
+    "auto_coupon_replaced": "We applied the larger discount \"{{name}}\" instead and released the coupon you selected.",
+    "auto_coupon_use": "Use {{name}}",
+    "auto_coupon_off": "Not used",
+    "auto_coupon_mark": "Auto",
+    "payment_affects_price": "The discount may change depending on the payment method.",
+    "recalculating": "Recalculating discounts…",
+    "amount_changed": "The order amount has changed. Please check the new amount and pay again.",
+    "limit_quota": "The time sale quantity has sold out.",
+    "limit_per_user": "You can buy up to {{limit}} per person in this time sale.",
+    "timesale_sold_out": "The sale quantity has sold out",
+    "timesale_remaining": "{{count}} left",
+    "payment_method_discount": "Extra {{amount}} off when paying with {{method}}",
+    "amount_off": "{{amount}} off",
+    "coupon_price": "Price with coupons",
+    "coupon_price_badge": "With coupons {{price}}",
+    "coupon_applied_auto": "Automatic",
+    "coupon_price_note": "For one item. Coupon limits and discount conditions are checked again at checkout.",
+    "coupon_price_payment_note": "The price may differ by payment method.",
+    "points_earning": "Points to earn",
+    "payment_price": "Pay with {{method}}",
+    "quantity_price": "Buy {{count}}",
+    "quantity_price_value": "{{unit}} each ({{total}} total)",
+    "coupons_preselected": "We selected the coupons with the largest discount. You can change them.",
+    "badge_grade_named": "{{grade}} price",
+    "grade_price_named": "{{grade}} member price {{price}}",
+    "line_grade": "{{grade}} grade",
+    "summary_grade_named": "{{grade}} grade discount",
+    "summary_grade_shipping_named": "{{grade}} shipping benefit",
+    "discount_lines_title": "Applied discounts"
+  },
+  "time_sales": {
+    "title": "Time Sales",
+    "tabs_label": "Time sale tabs",
+    "tab_ongoing": "Ongoing",
+    "tab_upcoming": "Upcoming",
+    "ends_at": "Ends {{at}}",
+    "starts_at": "Starts {{at}}",
+    "remaining": "Time left",
+    "starts_in": "Starts in",
+    "started": "Started",
+    "empty_ongoing": "No time sales are running now",
+    "empty_ongoing_hint": "Check the Upcoming tab for sales starting soon.",
+    "empty_upcoming": "No upcoming time sales"
   }
 }

@@ -39,4 +39,16 @@ interface EcommerceStatRepositoryInterface
      * @return EcommerceStat|null 집계 행 또는 null
      */
     public function findByDate(string $date): ?EcommerceStat;
+
+    /**
+     * 날짜 행의 개인결제 칸을 갱신합니다. (없으면 행을 만든다 — 주문 칸은 그대로 둔다)
+     *
+     * @param  string  $date  집계 날짜 (Y-m-d, 사이트 시간대)
+     * @param  int  $count  결제 완료 건수
+     * @param  float  $amount  결제액 (마일리지 포함)
+     * @param  float  $refundAmount  환불액
+     * @param  float  $mileageUsed  마일리지 결제분
+     * @return void
+     */
+    public function upsertPersonalPaymentForDate(string $date, int $count, float $amount, float $refundAmount, float $mileageUsed): void;
 }

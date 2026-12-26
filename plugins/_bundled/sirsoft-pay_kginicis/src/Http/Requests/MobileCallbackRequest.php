@@ -33,8 +33,12 @@ class MobileCallbackRequest extends FormRequest
             // 인증 결과 코드: '00' = 성공
             'P_STATUS' => ['required', 'string'],
             'P_RMESG1' => ['nullable', 'string'],
+            // INIpay PRO 결과 메시지
+            'P_RMESG' => ['nullable', 'string'],
             // 거래번호
             'P_TID' => ['nullable', 'string'],
+            // INIpay PRO 인증 거래번호 — 있으면 PRO 승인 흐름으로 처리한다
+            'P_AUTH_TID' => ['nullable', 'string', 'max:40'],
             // 서버 승인 URL (IDC 화이트리스트 검증 대상)
             'P_REQ_URL' => ['nullable', 'string'],
             // 결제 금액
@@ -43,6 +47,25 @@ class MobileCallbackRequest extends FormRequest
             'P_OID' => ['nullable', 'string'],
             // IDC 센터 코드 (fc/ks/stg)
             'idc_name' => ['nullable', 'string'],
+            // INIpay PRO IDC 센터 코드 (fc/ks/stg)
+            'P_IDCNAME' => ['nullable', 'string'],
+        ];
+    }
+
+    /**
+     * INIpay PRO 필드의 검증 라벨을 반환합니다.
+     *
+     * 검증 실패는 문구 없이 실패 화면으로 보내므로 구매자에게 보이지 않는다 — 로그에서 매뉴얼과 대조할 수 있게
+     * 매뉴얼의 필드명을 그대로 쓴다.
+     *
+     * @return array<string, string> 필드별 라벨
+     */
+    public function attributes(): array
+    {
+        return [
+            'P_RMESG' => 'P_RMESG',
+            'P_AUTH_TID' => 'P_AUTH_TID',
+            'P_IDCNAME' => 'P_IDCNAME',
         ];
     }
 

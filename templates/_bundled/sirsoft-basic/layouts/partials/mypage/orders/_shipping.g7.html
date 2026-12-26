@@ -44,9 +44,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.shipping_name
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.recipient_name ?? ''}}
+          {{raw:order.data.shipping_address?.recipient_name ?? ''}}
         </span>
       </div>
       <!-- 배송국가 (D9 — 항상 표시, KR 포함) -->
@@ -55,9 +55,10 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:shop.checkout.shipping_country
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}
+          <span class="{{'fi fi-' + (order.data.shipping_address?.recipient_country_code || 'KR').toLowerCase() + ' mr-1.5'}}"/>
+          <span>{{$localized(order.data.shipping_address?.recipient_country_name) || order.data.shipping_address?.recipient_country_code || 'KR'}}</span>
         </span>
       </div>
       <!-- 연락처 -->
@@ -66,9 +67,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.shipping_phone
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.recipient_phone ?? ''}}
+          {{raw:order.data.shipping_address?.recipient_phone ?? ''}}
         </span>
       </div>
       <!-- 주소 -->
@@ -77,9 +78,9 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.shipping_address
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.full_address ?? ''}}
+          {{raw:order.data.shipping_address?.full_address ?? ''}}
         </span>
       </div>
       <!-- 배송 메모 (있는 경우만 표시) -->
@@ -88,9 +89,20 @@
           <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
           $t:mypage.order_detail.shipping_memo
         </span>
-        <span class="text-gray-900 dark:text-white">
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
           <responsive on="portable" class-merge="text-sm"/>
-          {{order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}
+          {{raw:order.data.shipping_address?.delivery_memo_label ?? order.data.shipping_address?.delivery_memo ?? ''}}
+        </span>
+      </div>
+      <!-- 희망배송일 (고른 주문만) -->
+      <div data-if="{{!!order.data.desired_delivery_date_label}}" data-ref="order_detail_desired_delivery_date" class="flex items-start">
+        <span class="w-28 flex-shrink-0 text-muted">
+          <responsive on="portable" class="w-20 flex-shrink-0 text-muted text-sm"/>
+          $t:shop.checkout.desired_delivery_date
+        </span>
+        <span class="min-w-0 text-gray-900 dark:text-white wrap-anywhere">
+          <responsive on="portable" class-merge="text-sm"/>
+          {{order.data.desired_delivery_date_label}}
         </span>
       </div>
       <!-- 배송 추가 정보 — 운영자가 주문서에 더한 항목 가운데 배송지 구획에서 받은 값(값이 있는 것만 서버가 준다). 없으면 그리지 않는다 -->
@@ -102,7 +114,7 @@
           </span>
           <span class="min-w-0 text-gray-900 dark:text-white break-words">
             <responsive on="portable" class-merge="text-sm"/>
-            {{extraField.display_value}}
+            {{raw:extraField.display_value}}
           </span>
         </div>
       </div>
@@ -121,7 +133,7 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
               <span class="text-sm font-medium {{shipping.shipping_status_variant === 'success' ? 'text-green-700 dark:text-green-400' : shipping.shipping_status_variant === 'warning' ? 'text-yellow-700 dark:text-yellow-400' : shipping.shipping_status_variant === 'danger' ? 'text-red-600 dark:text-red-300' : 'text-blue-600 dark:text-blue-400'}}">{{shipping.shipping_status_label ?? ''}}</span>
-              <span data-if="{{shipping.delivery_policy_snapshot?.policy_name}}" class="text-xs text-muted">({{shipping.delivery_policy_snapshot?.policy_name ?? ''}})</span>
+              <span data-if="{{shipping.delivery_policy_snapshot?.policy_name}}" class="text-xs text-muted">({{raw:shipping.delivery_policy_snapshot?.policy_name ?? ''}})</span>
             </div>
             <!-- 배송비 금액 — 0원이면 '무료' 라벨(녹색), 그 외 금액 포맷. Number() 캐스팅으로 decimal:2 문자열도 안전 비교 (_payment.json 와 동일 패턴). 표기 통화는 주문 스냅샷 기준통화를 먼저 키잉한다(_items.json 와 동일) — 주문은 결제된 기록이므로 보는 사람의 표시통화를 따라가면 기준통화 줄이 통째로 사라진다. -->
             <span class="text-sm font-medium {{Number(shipping.total_shipping_amount ?? 0) === 0 ? 'text-green-700 dark:text-green-400' : 'text-gray-900 dark:text-white'}}">{{Number(shipping.total_shipping_amount ?? 0) === 0 ? '$t:mypage.order_detail.free_shipping' : (shipping.mc_total_shipping_amount?.[order.data.base_currency ?? _global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? shipping.total_shipping_amount_formatted ?? '')}}</span>
@@ -134,7 +146,7 @@
           </div>
           <!-- 택배사/운송장 (있을 때) -->
           <div data-if="{{shipping.carrier_name || shipping.tracking_number}}" class="flex items-center gap-2 text-sm">
-            <span data-if="{{shipping.carrier_name}}" class="text-muted">{{shipping.carrier_name ?? ''}}</span>
+            <span data-if="{{shipping.carrier_name}}" class="text-muted">{{raw:shipping.carrier_name ?? ''}}</span>
             <!-- 운송장 번호 — tracking_url 있으면 택배사 배송조회 링크 -->
             <a data-if="{{shipping.tracking_url}}" href="{{shipping.tracking_url}}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 font-medium underline hover:text-blue-800 dark:hover:text-blue-300">{{shipping.tracking_number ?? ''}} ($t:mypage.order_detail.track_shipment)</a>
             <!-- 운송장 번호 폴백 — tracking_url 없을 때 텍스트만 -->

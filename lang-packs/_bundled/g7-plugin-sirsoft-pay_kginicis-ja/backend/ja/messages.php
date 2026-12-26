@@ -4,12 +4,14 @@ return [
     'vbank_close_reason' => '入金前の注文キャンセル',
     'errors' => [
         'cash_receipt_issue_failed' => '現金領収書の発行に失敗しました。',
+        'cash_receipt_buyer_email_required' => '現金領収書を発行するにはメールアドレスが必要です。受取人のメールアドレス、またはショップ基本情報のメールアドレスを入力してください。',
         'order_not_found' => '注文が見つかりません。',
         'cbt_failed' => '海外決済の処理に失敗しました。',
         'payment_failed' => '決済処理に失敗しました。しばらく後にもう一度お試しください。',
         'escrow_in_progress' => 'この注文のエスクロー要求は別の場所で処理中です。しばらく後にもう一度お試しください。',
         'escrow_delivery_already_registered' => 'エスクロー配送登録はすでに完了しています。画面を再読み込みしてから変更として登録してください。',
         'escrow_deny_already_confirmed' => '購入拒否確認はすでに完了しています。',
+        'callback_locked' => '決済処理が進行中です。しばらく後に注文内容で決済結果をご確認ください。',
     ],
     'refund' => [
         'missing_tid' => 'トランザクション ID（TID）がないため、返金を進めることができません。',
@@ -34,6 +36,7 @@ return [
         'good_name' => '商品',
     ],
     'settings_validation' => [
+        'live_mid_required' => '本番モードでは本番の加盟店ID(MID)を入力してください。',
         'test_japan_sign_key_required' => '日本決済(CBT)を使用するにはテスト日本 CBT ハッシュキーが必要です。',
         'live_japan_mid_required' => 'ライブモードで日本決済(CBT)を使用するにはライブ日本 MID が必要です。',
         'live_japan_sign_key_required' => 'ライブモードで日本決済(CBT)を使用するにはライブ日本 CBT ハッシュキーが必要です。',
@@ -163,6 +166,8 @@ return [
         'cbt_not_configured' => '日本向け海外決済(CBT)の設定が完了していません。',
         'cbt_token_invalid' => '海外決済リクエストを確認できませんでした。決済をやり直してください。',
         'claim_amount_mismatch' => '決済金額が請求決済の金額と一致しません。',
+        'personal_payment_not_found' => '個人決済が見つかりません。',
+        'personal_payment_not_payable' => '決済待ちの個人決済ではないため、決済を進められません。',
         'claim_payment_not_found' => '請求決済が見つかりません。',
         'claim_payment_not_payable' => 'この請求決済は決済できません。',
         'credentials_not_configured' => 'KGイニシスの決済設定が完了していません。',
@@ -173,5 +178,8 @@ return [
         'ownership_verification_failed' => '注文の所有者確認に失敗しました。',
         'timestamp_stale' => 'リクエスト時刻が期限切れか正しくありません。決済をやり直してください。',
         'too_many_requests' => 'リクエストが多すぎます。しばらくしてから再度お試しください。',
+    ],
+    'personal_payment' => [
+        'cbt_not_supported' => '海外(円建て)決済は個人決済では使えません。',
     ],
 ];

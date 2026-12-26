@@ -1,0 +1,140 @@
+{
+    "meta": {
+        "is_partial": true,
+        "description": "Board Group Form - Main URL Card"
+    },
+    "comment": "「그룹 메인 주소」 카드(D6) — 그룹 메인은 메뉴에 자동으로 붙지 않는다. 운영자가 이 주소를 복사해 테마 설정 → 메뉴의 「링크」 항목에 넣어 연결한다. 새 그룹은 저장해야 주소가 생기므로 미리 보기 경로만 보이고 복사 버튼은 없다. 소속 게시판은 아래 「소속 게시판」 카드가 보이고 고친다",
+    "id": "group_main_url_card",
+    "type": "basic",
+    "name": "Div",
+    "props": {
+        "className": "board-admin-card"
+    },
+    "children": [
+        {
+            "type": "basic",
+            "name": "H3",
+            "props": {
+                "className": "board-card-title"
+            },
+            "text": "$t:sirsoft-board.admin.groups.form.cards.main_url"
+        },
+        {
+            "type": "basic",
+            "name": "Div",
+            "props": {
+                "className": "board-row-stack"
+            },
+            "children": [
+                {
+                    "id": "group_main_url_row",
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-flex-center board:gap-2"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Input",
+                            "props": {
+                                "data-testid": "board-group-main-url",
+                                "type": "text",
+                                "readOnly": true,
+                                "autoBinding": false,
+                                "aria-label": "$t:sirsoft-board.admin.groups.form.cards.main_url",
+                                "value": "{{route?.id ? (_local.form?.main_absolute_url ?? '') : '/boards/group/' + (_local.form?.slug || '…')}}",
+                                "className": "board-input board-input-readonly board:flex-1 board:min-w-0 board:font-mono"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Button",
+                            "if": "{{!!route?.id}}",
+                            "actions": [
+                                {
+                                    "comment": "복사가 됐는지로 안내를 가른다 — 보안 컨텍스트가 아니면 핸들러가 false 를 돌려준다",
+                                    "type": "click",
+                                    "handler": "sirsoft-board.copyToClipboard",
+                                    "params": {
+                                        "text": "{{_local.form?.main_absolute_url ?? ''}}"
+                                    },
+                                    "onSuccess": {
+                                        "handler": "conditions",
+                                        "conditions": [
+                                            {
+                                                "if": "{{result === true}}",
+                                                "then": {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "success",
+                                                        "message": "$t:sirsoft-board.admin.groups.messages.url_copied"
+                                                    }
+                                                }
+                                            },
+                                            {
+                                                "then": {
+                                                    "handler": "toast",
+                                                    "params": {
+                                                        "type": "error",
+                                                        "message": "$t:sirsoft-board.admin.groups.messages.url_copy_failed"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ],
+                            "props": {
+                                "data-testid": "board-group-main-url-copy",
+                                "type": "button",
+                                "className": "board-btn board-btn-secondary board-flex-center board:gap-1 board:flex-shrink-0"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Icon",
+                                    "props": {
+                                        "name": "copy",
+                                        "iconStyle": "regular",
+                                        "className": "board:text-sm board:leading-none"
+                                    }
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Span",
+                                    "text": "$t:sirsoft-board.admin.groups.actions.copy_url"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "type": "basic",
+                    "name": "Div",
+                    "props": {
+                        "className": "board-alert-info board:text-xs"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "fa-solid fa-circle-info",
+                                "className": "board:mt-1 board:self-start board:shrink-0"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "board:leading-relaxed"
+                            },
+                            "text": "$t:sirsoft-board.admin.groups.form.main_url_hint"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

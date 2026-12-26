@@ -247,7 +247,7 @@
                                                         "thumbPreset": "sm",
                                                         "loading": "lazy",
                                                         "decoding": "async",
-                                                        "alt": "{{claimItem.product_name ?? ''}}",
+                                                        "alt": "{{raw:claimItem.product_name ?? ''}}",
                                                         "className": "w-full h-full object-cover"
                                                     }
                                                 },
@@ -287,7 +287,7 @@
                                                         "htmlFor": "claim_item_check_{{claimItem.order_option_id}}",
                                                         "className": "block font-medium text-gray-900 dark:text-white truncate cursor-pointer"
                                                     },
-                                                    "text": "{{claimItem.product_name ?? ''}}"
+                                                    "text": "{{raw:claimItem.product_name ?? ''}}"
                                                 },
                                                 {
                                                     "type": "basic",
@@ -296,7 +296,7 @@
                                                     "props": {
                                                         "className": "text-sm text-muted mt-0.5 truncate"
                                                     },
-                                                    "text": "{{claimItem.product_option_name ?? ''}}"
+                                                    "text": "{{raw:claimItem.product_option_name ?? ''}}"
                                                 },
                                                 {
                                                     "comment": "이 상품이 어느 분기인지 — 배송 전이면 즉시 취소, 배송준비 이후면 환불 신청이다. 두 분기가 섞인 주문에서 무엇을 나눠 신청해야 하는지 이 배지가 알려 준다. 분기는 서버가 상품 상태로 판정해 내려준 값(refund_branch)이며 화면이 상태 코드로 재현하지 않는다 — 운영자가 신청 가능 상태 설정을 바꾸면 판정이 갈린다.",
@@ -469,7 +469,7 @@
                                                             "props": {
                                                                 "className": "block text-xs mt-0.5 text-muted truncate"
                                                             },
-                                                            "text": "+ {{(claimItem.new_additional_labels ?? []).join(', ')}}"
+                                                            "text": "+ {{raw:(claimItem.new_additional_labels ?? []).join(', ')}}"
                                                         },
                                                         {
                                                             "comment": "옵션 차액은 서버 미리보기가 준 값을 그 줄에 되붙인 것이다 — 화면이 스스로 곱셈하면 요약과 근거가 갈린다.",

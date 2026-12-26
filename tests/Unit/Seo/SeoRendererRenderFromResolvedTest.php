@@ -345,4 +345,95 @@ class SeoRendererRenderFromResolvedTest extends TestCase
 
         $this->assertSame('<delegated/>', $result);
     }
+
+    /**
+     * 실제 평가기·매퍼·메타 해석기로 공통 파이프라인을 그리는 렌더러를 만듭니다 (공개 #168 회귀용).
+     *
+     * @return SeoRenderer 렌더러
+     */
+    private function realRenderer(): SeoRenderer
+    {
+        $seoConfigMerger = Mockery::mock(SeoConfigMerger::class);
+        $seoConfigMerger->shouldReceive('getMergedConfig')->andReturn(
+            json_decode((string) file_get_contents(base_path('templates/_bundled/sirsoft-basic/seo-config.json')), true)
+        );
+        $templateService = Mockery::mock(TemplateService::class);
+        $templateService->shouldReceive('getLanguageDataWithModules')->andReturn(['success' => true, 'data' => [], 'error' => null]);
+        $settingsService = Mockery::mock(SettingsService::class);
+        $settingsService->shouldReceive('getFrontendSettings')->andReturn([]);
+        $pluginSettingsService = Mockery::mock(PluginSettingsService::class);
+        $pluginSettingsService->shouldReceive('getAllActiveSettings')->andReturn([]);
+        $moduleManager = Mockery::mock(ModuleManagerInterface::class);
+        $moduleManager->shouldReceive('getActiveModules')->andReturn([]);
+        $pluginManager = Mockery::mock(PluginManagerInterface::class);
+        $pluginManager->shouldReceive('getActivePlugins')->andReturn([]);
+
+        return new SeoRenderer(
+            $this->routeResolver, $this->layoutService, $templateService, $this->dataSourceResolver,
+            app(SeoMetaResolver::class), new ComponentHtmlMapper, app(ExpressionEvaluator::class), $seoConfigMerger,
+            $settingsService, $pluginSettingsService, $moduleManager, $pluginManager,
+        );
+    }
+
+    /**
+     * 모바일 서랍 「정보·정책」 묶음과 같은 조건식(`(a ?? []).length + (b ?? []).length > 0`)의 묶음이 봇 화면에 그려집니다.
+     *
+     * 번들 `_user_base` 의 `mobile_drawer_info_section` 조건이다. 종전에는 값 경로가 `(…).length` 를 null 로 돌려줘
+     * 이 조건이 봇 화면에서 늘 거짓 — 묶음이 통째로 빠졌다(공개 #168).
+     *
+     * @scenario entry=render_from_resolved
+     *
+     * @effects renderer_grouped_length_condition_renders_section
+     *
+     * @return void 없음
+     */
+    public function test_grouped_length_sum_condition_renders_section(): void
+    {
+        $condition = "{{(_global.activeModules?.includes('sirsoft-page') ?? true) && ((_computed.documentLinks?.info ?? []).length + (_computed.documentLinks?.policy ?? []).length) > 0}}";
+        $layout = [
+            'layout_name' => 'probe/drawer',
+            'meta' => ['seo' => ['enabled' => true, 'title' => '서랍']],
+            'components' => [['type' => 'basic', 'name' => 'Div', 'if' => $condition, 'children' => [['type' => 'basic', 'name' => 'Span', 'text' => '정보-묶음']]]],
+        ];
+        $context = [
+            'route' => ['path' => '/'],
+            'query' => [],
+            '_global' => ['activeModules' => ['sirsoft-page']],
+            '_computed' => ['documentLinks' => ['info' => [['slug' => 'about']], 'policy' => []]],
+        ];
+
+        $html = $this->realRenderer()->renderFromResolved($layout, [], '/', 'ko', 'sirsoft-basic', 'probe/drawer', null, null, $context);
+
+        $this->assertStringContainsString('정보-묶음', (string) $html);
+    }
+
+    /**
+     * 편집기 「자동 계산 → n번째 항목」이 만드는 식(`(목록 ?? [])[n]?.속성`)이 computed 에서 값을 냅니다.
+     *
+     * @scenario entry=render_request
+     *
+     * @effects renderer_nth_item_computed_resolves
+     *
+     * @return void 없음
+     */
+    public function test_nth_item_computed_resolves_value(): void
+    {
+        $this->routeResolver->shouldReceive('resolve')->andReturn([
+            'templateIdentifier' => 'sirsoft-basic', 'layoutName' => 'probe/nth', 'routeParams' => [], 'moduleIdentifier' => null, 'routeMeta' => [],
+        ]);
+        $this->layoutService->shouldReceive('getLayout')->andReturn([
+            'layout_name' => 'probe/nth',
+            'meta' => ['seo' => ['enabled' => true, 'title' => 'n번째', 'data_sources' => ['boards']]],
+            'data_sources' => [['id' => 'boards', 'type' => 'api', 'endpoint' => '/api/probe']],
+            'computed' => ['firstName' => '{{(boards.data ?? [])[0]?.name}}', 'count' => '{{(boards.data ?? []).length}}'],
+            'components' => [['type' => 'basic', 'name' => 'P', 'text' => 'first={{_computed.firstName}} count={{_computed.count}}']],
+        ]);
+        $this->dataSourceResolver->shouldReceive('resolve')->andReturn(['boards' => ['data' => [['name' => 'Free'], ['name' => 'QnA']]]]);
+        $this->dataSourceResolver->shouldReceive('degradedDataSources')->andReturn([]);
+        $this->dataSourceResolver->shouldReceive('missingContent')->andReturn(null);
+
+        $html = $this->realRenderer()->render(Request::create('/probe/nth'));
+
+        $this->assertStringContainsString('first=Free count=2', (string) $html);
+    }
 }

@@ -64,7 +64,7 @@
                   <set-state searchField="{{$event.target.value}}"/>
                 </on>
               </select>
-              <input data-ref="mobile_search_input" type="text" placeholder="$t:sirsoft-board.admin.reports.search_placeholder" value="{{_local.searchQuery || ''}}" class="board-input board:flex-1 board:min-w-[120px]">
+              <input data-ref="mobile_search_input" type="text" placeholder="$t:sirsoft-board.admin.reports.search_placeholder" value="{{raw:_local.searchQuery || ''}}" class="board-input board:flex-1 board:min-w-[120px]">
                 <on type="change">
                   <set-state searchQuery="{{$event.target.value}}"/>
                 </on>
@@ -122,7 +122,7 @@
               <set-state searchField="{{$event.target.value}}"/>
             </on>
           </select>
-          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-board.admin.reports.search_placeholder" value="{{_local.searchQuery || ''}}" class="board-input board:flex-1 board:min-w-[200px]">
+          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-board.admin.reports.search_placeholder" value="{{raw:_local.searchQuery || ''}}" class="board-input board:flex-1 board:min-w-[200px]">
             <on type="change">
               <set-state searchQuery="{{$event.target.value}}"/>
             </on>
@@ -167,11 +167,11 @@
         </div>
         <div>
           <div data-ref="advanced_filters" data-if="{{_global.showAdvancedSearch}}" class="board-row-stack board:mt-4">
-            <div data-ref="status_filter_row" class="board-flex-center board:gap-3">
+            <div data-ref="status_filter_row" class="board:flex board:items-start board:gap-3">
               <responsive on="portable" class="board-row-stack"/>
               <span class="board-text-tertiary board:font-medium board:w-20 board:shrink-0">$t:sirsoft-board.admin.reports.filters.status_label</span>
-              <div class="board:flex board:flex-wrap board:gap-3">
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+              <div class="board-filter-options">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.statusFilter ?? query['status[]']) || []).includes('pending')}}">
                     <on type="change">
                       <!-- 「대기」를 골랐다 뺐다 한다. 열 개 체크박스가 공유하는 짜임이 여기 다 있다 — 출발점은 `_global` 이되 아직 손대지 않았으면 URL 값이고(`??`), 이미 들어 있으면 빼고 없으면 더한다. 담아만 두고 목록은 검색 버튼에서 한 번에 다시 읽는다 -->
@@ -180,7 +180,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.status_pending</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.statusFilter ?? query['status[]']) || []).includes('review')}}">
                     <on type="change">
                       <!-- 신고 처리 상태 「검토중」을 켜고 끈다 -->
@@ -189,7 +189,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.status_review</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.statusFilter ?? query['status[]']) || []).includes('rejected')}}">
                     <on type="change">
                       <!-- 신고 처리 상태 「기각」을 켜고 끈다 -->
@@ -198,7 +198,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.status_rejected</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.statusFilter ?? query['status[]']) || []).includes('suspended')}}">
                     <on type="change">
                       <!-- 신고 처리 상태 「정지」를 켜고 끈다 -->
@@ -207,7 +207,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.status_suspended</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.statusFilter ?? query['status[]']) || []).includes('deleted')}}">
                     <on type="change">
                       <!-- 신고 처리 상태 「삭제」를 켜고 끈다 — 아래 «대상 상태» 의 삭제와 이름은 같지만 다른 축이다(이쪽은 신고 건의 처리 결과) -->
@@ -218,11 +218,11 @@
                 </label>
               </div>
             </div>
-            <div data-ref="type_filter_row" class="board-flex-center board:gap-3">
+            <div data-ref="type_filter_row" class="board:flex board:items-start board:gap-3">
               <responsive on="portable" class="board-row-stack"/>
               <span class="board-text-tertiary board:font-medium board:w-20 board:shrink-0">$t:sirsoft-board.admin.reports.filters.type_label</span>
-              <div class="board:flex board:flex-wrap board:gap-3">
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+              <div class="board-filter-options">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.typeFilter ?? query['type[]']) || []).includes('post')}}">
                     <on type="change">
                       <!-- 신고 대상이 「글」인 건만 보기 -->
@@ -231,7 +231,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.type_post</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.typeFilter ?? query['type[]']) || []).includes('comment')}}">
                     <on type="change">
                       <!-- 신고 대상이 「댓글」인 건만 보기 -->
@@ -242,11 +242,11 @@
                 </label>
               </div>
             </div>
-            <div data-ref="target_status_filter_row" class="board-flex-center board:gap-3">
+            <div data-ref="target_status_filter_row" class="board:flex board:items-start board:gap-3">
               <responsive on="portable" class="board-row-stack"/>
               <span class="board-text-tertiary board:font-medium board:w-20 board:shrink-0">$t:sirsoft-board.admin.reports.filters.target_status_label</span>
-              <div class="board:flex board:flex-wrap board:gap-3">
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+              <div class="board-filter-options">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.targetStatusFilter ?? query['target_status[]']) || []).includes('published')}}">
                     <on type="change">
                       <!-- 신고당한 글·댓글이 아직 「공개」 상태인 건 — 조치가 안 된 자리를 찾을 때 쓴다 -->
@@ -255,7 +255,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.target_status_published</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.targetStatusFilter ?? query['target_status[]']) || []).includes('blinded')}}">
                     <on type="change">
                       <!-- 신고당한 글·댓글이 이미 「가려진」 건 -->
@@ -264,7 +264,7 @@
                   </input>
                   <span>$t:sirsoft-board.admin.reports.filters.target_status_blinded</span>
                 </label>
-                <label class="board-flex-center board:gap-1.5 board:cursor-pointer board-text-label">
+                <label class="board-filter-option board-text-label">
                   <input type="checkbox" class="board-checkbox" checked="{{((_global.targetStatusFilter ?? query['target_status[]']) || []).includes('deleted')}}">
                     <on type="change">
                       <!-- 신고당한 글·댓글이 이미 「삭제된」 건 — 원본이 없어 되돌릴 수 없는 자리라 위 «신고 처리 상태» 의 삭제와 구분해 본다 -->
@@ -523,7 +523,28 @@
           </button>
         </div>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/reports?page={page}" data-type="composite" data-ref="reports_data_grid" rowLabelField="board.title" :data-blur-until-loaded="true" data="{{reports?.data?.data}}" :sortable="true" sortField="created_at" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{reports?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{reports?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{reports?.data?.pagination?.has_more_pages ?? false}}" selectable="{{reports?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" visibleColumns="{{_global.visibleColumns_reports}}" :responsiveBreakpoint="768" :showFirstLast="true" columnSelectorText="$t:common.column_selector" emptyMessage="{{reports === undefined ? '' : (reports === null ? $t('sirsoft-board.common.list_load_failed') : $t('common.no_data'))}}" actionsColumnHeader="$t:common.actions" requiredText="$t:common.required" selectedCountText="">
+      <!-- 건수·쪽당 개수 줄 — 형제 관리자 목록과 같은 자리 -->
+      <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
+        <span data-ref="total_count" class="board-text-label"><blur-until-loaded sources="reports"/>$t:sirsoft-board.admin.posts.total_count|count={{reports?.data?.pagination?.total ?? 0}}</span>
+        <select name="per_page" data-ref="per_page_select" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '15'}}">
+          <options>
+            <option value="15">$t:sirsoft-board.admin.posts.per_page.15</option>
+            <option value="30">$t:sirsoft-board.admin.posts.per_page.30</option>
+            <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+            <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다 -->
+            <sequence>
+              <set-state target="global" :selectedIds="[]"/>
+              <navigate path="/admin/boards/reports" :mergeQuery="true" :replace="true" transition_overlay_target="reports_data_grid__body">
+                <query per_page="{{$event.target.value}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+        </select>
+      </div>
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/reports?page={page}" data-type="composite" data-ref="reports_data_grid" rowLabelField="board.title" :data-blur-until-loaded="true" data="{{raw:reports?.data?.data}}" :sortable="true" sortField="created_at" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{reports?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{reports?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{reports?.data?.pagination?.has_more_pages ?? false}}" selectable="{{reports?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" visibleColumns="{{_global.visibleColumns_reports}}" :responsiveBreakpoint="768" :showFirstLast="true" columnSelectorText="$t:common.column_selector" emptyMessage="{{reports === undefined ? '' : (reports === null ? $t('sirsoft-board.common.list_load_failed') : $t('common.no_data'))}}" actionsColumnHeader="$t:common.actions" requiredText="$t:common.required" selectedCountText="">
         <column field="created_at" header="$t:sirsoft-board.admin.reports.columns.reported_at" :sortable="true">
           <cell>
             <!-- 큰 글자는 서버 정렬 기준인 마지막 신고 시각이다(ReportRepository — 재신고된 건이 위로 올라오고 기간 필터도 같은 열). 처음 신고 시각을 크게 그리면 재신고된 건이 큰 날짜 순서와 어긋난 자리에 섞여 보였다. 여러 번 신고된 건만 처음 신고 시각을 보조 줄로 보인다 -->
@@ -538,22 +559,22 @@
         </column>
         <column field="status" header="$t:sirsoft-board.admin.reports.columns.status" :sortable="false">
           <cell>
-            <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.status === 'pending' ? 'board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-200' : row.status === 'review' ? 'board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : row.status === 'rejected' ? 'board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200' : row.status === 'suspended' ? 'board:bg-red-100 board:text-red-800 board:dark:bg-red-900 board:dark:text-red-200' : row.status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.status_label}}</span>
+            <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.status === 'pending' ? 'board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-200' : row.status === 'review' ? 'board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : row.status === 'rejected' ? 'board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200' : row.status === 'suspended' ? 'board:bg-red-100 board:text-red-800 board:dark:bg-red-900 board:dark:text-red-200' : row.status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.status_label}}</span>
           </cell>
         </column>
         <column field="target_status" :sortable="false" header="$t:sirsoft-board.admin.reports.columns.target_status">
           <cell>
-            <span data-if="{{row.target_status}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.target_status_label}}</span>
+            <span data-if="{{row.target_status}}" class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.target_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.target_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.target_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.target_status_label}}</span>
           </cell>
         </column>
         <column field="target_type" header="$t:sirsoft-board.admin.reports.columns.type" :sortable="false" :required="true">
           <cell>
-            <span class="{{row.target_type === 'post' ? 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200'}}">{{row.target_type_label}}</span>
+            <span class="{{row.target_type === 'post' ? 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-200' : 'board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-200'}}">{{row.target_type_label}}</span>
           </cell>
         </column>
         <column field="snapshot_board_name" header="$t:sirsoft-board.admin.reports.columns.board_name" :sortable="false" :required="true">
           <cell>
-            <span class="board:text-sm">{{row.board?.name}}</span>
+            <span class="board:text-sm">{{raw:row.board?.name}}</span>
           </cell>
         </column>
         <column field="snapshot_target_title" header="$t:sirsoft-board.admin.reports.columns.post_title" :sortable="false" :required="true" cellClassName="board:max-w-xs">
@@ -564,9 +585,9 @@
                   <!-- 반응·스크랩 목록 제목과 같은 링크 — 보통 클릭은 화면 이동, 가운데 클릭·Ctrl+클릭은 새 탭(행 메뉴 「신고글 바로가기」와 같은 주소). 게시판이 지워진 행은 갈 곳이 없어 글자로 둔다 -->
                   <navigate/>
                 </on>
-                {{row.board?.title}}
+                {{raw:row.board?.title}}
               </a>
-              <span data-if="{{!row.board?.slug || !row.post_id}}" class="board:font-medium board:truncate">{{row.board?.title}}</span>
+              <span data-if="{{!row.board?.slug || !row.post_id}}" class="board:font-medium board:truncate">{{raw:row.board?.title}}</span>
               <span data-if="{{row.report_count &amp;&amp; row.report_count > 1}}" class="board:text-xs board:text-red-600 board:dark:text-red-400">[{{row.report_count}}]</span>
             </div>
           </cell>
@@ -580,12 +601,12 @@
                 <prop name="items">
                   <item href="/admin/users/{{row.author?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.reports.cell.view_member" iconName="user"/>
                 </prop>
-                <span title="{{row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author?.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+                <span title="{{raw:row.author?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author?.real_name }) + ' · ' + (row.author?.email ?? '') : (row.author?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
               </action-menu>
-              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board-text-heading">{{row.author?.name ?? '$t:sirsoft-board.admin.posts.unknown_author'}}</span>
+              <span data-if="{{row.author?.is_guest || !row.author?.uuid}}" class="board-text-heading">{{raw:row.author?.name ?? $t('sirsoft-board.admin.posts.unknown_author')}}</span>
               <badge data-type="composite" data-if="{{row.author?.is_guest}}" color="yellow" size="sm">$t:sirsoft-board.admin.reports.guest_badge</badge>
               <!-- 실명 보조 — 눈으로는 풍선이 맡고 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다 -->
-              <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}">{{row.author?.real_name}}</span>
+              <span data-testid="author-real-name" data-if="{{!!row.author?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author?.real_name })}}">{{raw:row.author?.real_name}}</span>
             </div>
           </cell>
         </column>
@@ -597,10 +618,10 @@
                 <prop name="items">
                   <item href="/admin/users/{{row.reporter?.uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.reports.cell.view_member" iconName="user"/>
                 </prop>
-                <span title="{{row.reporter?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name }) + ' · ' + (row.reporter?.email ?? '') : (row.reporter?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{row.reporter?.name}}</span>
+                <span title="{{raw:row.reporter?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name }) + ' · ' + (row.reporter?.email ?? '') : (row.reporter?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{raw:row.reporter?.name}}</span>
               </action-menu>
-              <span data-if="{{!row.reporter?.uuid}}" class="board-text-heading">{{row.reporter?.name}}</span>
-              <span data-testid="author-real-name" data-if="{{!!row.reporter?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}">{{row.reporter?.real_name}}</span>
+              <span data-if="{{!row.reporter?.uuid}}" class="board-text-heading">{{raw:row.reporter?.name}}</span>
+              <span data-testid="author-real-name" data-if="{{!!row.reporter?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.reporter?.real_name })}}">{{raw:row.reporter?.real_name}}</span>
             </div>
           </cell>
         </column>
@@ -688,14 +709,14 @@
         <div data-if="{{!_global.statusCountsLoading &amp;&amp; _global.statusCountsData &amp;&amp; _global.statusCountsData.changeable_count > 0}}" class="board:mb-4">
           <label class="board:block board:text-xs board:font-medium board:text-gray-700 board:dark:text-gray-400 board:mb-2">$t:sirsoft-board.admin.reports.modals.selected_status_title</label>
           <div class="board:flex board:flex-wrap board:gap-2">
-            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.pending}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-300">{{_global.statusCountsData?.changeable_status_counts?.pending?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.pending?.count}}</span>
-            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.review}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-300">{{_global.statusCountsData?.changeable_status_counts?.review?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.review?.count}}</span>
-            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.rejected}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-300">{{_global.statusCountsData?.changeable_status_counts?.rejected?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.rejected?.count}}</span>
-            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.suspended}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-300">{{_global.statusCountsData?.changeable_status_counts?.suspended?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.suspended?.count}}</span>
+            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.pending}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-yellow-100 board:text-yellow-800 board:dark:bg-yellow-900 board:dark:text-yellow-300">{{_global.statusCountsData?.changeable_status_counts?.pending?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.pending?.count}}</span>
+            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.review}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-blue-100 board:text-blue-800 board:dark:bg-blue-900 board:dark:text-blue-300">{{_global.statusCountsData?.changeable_status_counts?.review?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.review?.count}}</span>
+            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.rejected}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-purple-100 board:text-purple-800 board:dark:bg-purple-900 board:dark:text-purple-300">{{_global.statusCountsData?.changeable_status_counts?.rejected?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.rejected?.count}}</span>
+            <span data-if="{{_global.statusCountsData?.changeable_status_counts?.suspended}}" class="board:inline-flex board:items-center board:px-2 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-300">{{_global.statusCountsData?.changeable_status_counts?.suspended?.label}} $t:sirsoft-board.admin.reports.modals.count_unit|count={{_global.statusCountsData?.changeable_status_counts?.suspended?.count}}</span>
           </div>
         </div>
         <label class="board-form-label">$t:sirsoft-board.admin.reports.modals.reason_label</label>
-        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="3" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{_global.bulkActionReason || ''}}">
+        <textarea class="board:w-full board:px-3 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:rounded-lg board:bg-white board:dark:bg-gray-800" :rows="3" placeholder="$t:sirsoft-board.admin.reports.modals.reason_placeholder" value="{{raw:_global.bulkActionReason || ''}}">
           <on type="change">
             <!-- 처리 사유를 담는다 — 고른 건 «전부»에 같은 문장이 처리 이력으로 남는다 -->
             <set-state target="global" bulkActionReason="{{$event.target.value}}"/>

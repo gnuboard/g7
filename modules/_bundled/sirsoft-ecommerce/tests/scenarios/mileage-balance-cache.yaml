@@ -1,0 +1,22 @@
+feature: 마일리지 잔액 캐시
+
+description: |
+  화면이 읽는 잔액 표는 원장(적립 묶음)과 주문상품에서 다시 계산한 값이다. 어긋나면 전체 재계산이 바로잡는다.
+  소멸 예정 알림 대상도 여기서 고르며, 이미 알린 묶음은 빠진다.
+
+axes:
+  case: [available, pending, heal, expiring, multi_currency, expiring_targets]
+
+effects:
+  - balance_available_matches_ledger
+  - balance_pending_comes_from_order_options
+  - balance_drift_is_healed
+  - balance_expiring_window_is_counted
+  - balance_is_grouped_by_currency
+  - expiring_targets_are_unnotified_lots
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Repositories/MileageBalanceRepositoryTest.php
+
+validation:
+  browser_check: 마이페이지 마일리지의 사용 가능·적립 예정 금액이 내역 합과 같다

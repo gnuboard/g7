@@ -27,7 +27,7 @@
            내린 채 저장해도 보인다. 문구는 코어 알림 템플릿 창과 같은 키를 쓴다. -->
       <div data-ref="koreaexim_template_save_warnings" data-if="{{(_global.koreaexim_notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="koreaexim:flex-shrink-0 koreaexim:mb-3 koreaexim:p-3 koreaexim:rounded-lg koreaexim:border koreaexim:border-amber-300 koreaexim:dark:border-amber-700 koreaexim:bg-amber-50 koreaexim:dark:bg-amber-900/30 koreaexim:text-amber-800 koreaexim:dark:text-amber-300 koreaexim:text-sm">
         <div class="koreaexim:flex koreaexim:gap-3">
-          <icon name="triangle-exclamation" size="sm" class="koreaexim:flex-shrink-0 koreaexim:mt-0.5"/>
+          <icon name="triangle-exclamation" class="koreaexim:text-xs koreaexim:flex-shrink-0 koreaexim:mt-1"/>
           <div class="koreaexim:min-w-0">
             <h3 class="koreaexim:font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="koreaexim:mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -40,7 +40,7 @@
       <div class="koreaexim:flex-1 koreaexim:overflow-y-auto koreaexim:space-y-5 koreaexim:pr-1">
         <div data-ref="koreaexim_template_validation_error" data-if="{{_global.koreaexim_notification_template_form_modal?.errors}}" class="koreaexim-alert-danger">
           <div class="koreaexim:flex koreaexim:gap-3">
-            <icon name="triangle-exclamation" size="sm" class="koreaexim:text-red-600 koreaexim:dark:text-red-400 koreaexim:flex-shrink-0 koreaexim:mt-0.5"/>
+            <icon name="triangle-exclamation" class="koreaexim:text-xs koreaexim:text-red-600 koreaexim:dark:text-red-400 koreaexim:flex-shrink-0 koreaexim:mt-1"/>
             <div>
               <h3 class="koreaexim-text-error-strong">$t:sirsoft-koreaexim.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.koreaexim_notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.koreaexim_notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.koreaexim_notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="koreaexim:mt-2 koreaexim:list-disc koreaexim:list-inside koreaexim:space-y-1">
@@ -147,7 +147,7 @@
                   <!-- 고른 회원 칩 — 하나씩 뺄 수 있다. 드롭다운 위에 둔다 — 펼친 목록은 트리거 아래로 떠서 그 아래를 덮고, 여러 개를 고르는 칸은 고른 뒤에도 목록이 열려 있어 칩이 아래에 있으면 방금 고른 칩과 빼기 단추가 가려졌다(7.1.0 실측). -->
                   <div data-ref="koreaexim_rcpt_user_chips_{{rcptIdx}}" data-if="{{(rcpt.value ?? []).length > 0}}" class="koreaexim:flex koreaexim:flex-wrap koreaexim:gap-1.5">
                     <div data-each="uid, uidIdx in {{rcpt.value ?? []}}" class="koreaexim:inline-flex koreaexim:items-center koreaexim:gap-1 koreaexim:text-xs koreaexim:font-medium koreaexim:px-2 koreaexim:py-0.5 koreaexim:rounded-full koreaexim:bg-purple-100 koreaexim:text-purple-800 koreaexim:dark:bg-purple-900/40 koreaexim:dark:text-purple-300">
-                      <span>{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
+                      <span>{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
                       <button type="button" class="koreaexim:inline-flex koreaexim:items-center koreaexim:hover:text-purple-900 koreaexim:dark:hover:text-purple-200" aria-label="$t:admin.settings.notification_definitions.recipients.remove_selected|name={{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}">
                         <on type="click">
                           <!-- 이 회원 한 명을 규칙 줄에서 뺀다 — 검색어로 걸러져 목록에 안 보이는 회원도 여기서 풀 수 있다.
@@ -158,7 +158,7 @@
                       </button>
                     </div>
                   </div>
-                  <searchable-dropdown data-type="composite" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" data-ref="koreaexim_rcpt_users_{{rcptIdx}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.koreaexim_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="koreaexim:w-full">
+                  <searchable-dropdown data-type="composite" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" data-ref="koreaexim_rcpt_users_{{rcptIdx}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.koreaexim_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="koreaexim:w-full">
                     <on event="onSearch">
                       <!-- 회원 검색 — 역할 검색과 같은 형태다. 이쪽은 여러 명을 고를 수 있어(`multiple`)
                            이미 고른 회원을 목록 **앞쪽**에 두고 검색 결과에서 그들을 걸러 낸다. 검색칸을 비우면 드롭다운이 빈 검색어로 부르는데, 코어 회원 검색은 keyword 가 비면(공백뿐이어도) 422 로 거절하므로 그때는 요청하지 않는다.
@@ -283,7 +283,7 @@
           <div data-ref="koreaexim_template_variables_own" data-if="{{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="koreaexim:flex koreaexim:flex-wrap koreaexim:gap-2">
             <span data-each="v in {{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="koreaexim:inline-flex koreaexim:items-center koreaexim:gap-1 koreaexim:text-xs koreaexim:px-2 koreaexim:py-1 koreaexim:bg-white koreaexim:dark:bg-gray-800 koreaexim:border koreaexim:border-gray-200 koreaexim:dark:border-gray-600 koreaexim:rounded koreaexim:text-gray-700 koreaexim:dark:text-gray-300">
               <span class="koreaexim:font-mono">{</span>
-              <span class="koreaexim:font-mono">{{v.key}}</span>
+              <span class="koreaexim:font-mono koreaexim:wrap-anywhere">{{v.key}}</span>
               <span class="koreaexim:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -303,7 +303,7 @@
             <div data-ref="koreaexim_template_variables_member_list" data-if="{{_global.koreaexim_notification_template_form_modal?.memberVariablesOpen === true}}" class="koreaexim:flex koreaexim:flex-wrap koreaexim:gap-2">
               <span data-each="mv in {{(_global.koreaexim_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="koreaexim:inline-flex koreaexim:items-center koreaexim:gap-1 koreaexim:text-xs koreaexim:px-2 koreaexim:py-1 koreaexim:bg-white koreaexim:dark:bg-gray-800 koreaexim:border koreaexim:border-gray-200 koreaexim:dark:border-gray-600 koreaexim:rounded koreaexim:text-gray-700 koreaexim:dark:text-gray-300">
                 <span class="koreaexim:font-mono">{</span>
-                <span class="koreaexim:font-mono">{{mv.key}}</span>
+                <span class="koreaexim:font-mono koreaexim:wrap-anywhere">{{mv.key}}</span>
                 <span class="koreaexim:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

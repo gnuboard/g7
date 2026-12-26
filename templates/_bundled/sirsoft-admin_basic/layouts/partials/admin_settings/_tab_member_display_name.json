@@ -92,7 +92,8 @@
                                                         "data-testid": "{{'member-display-name-selectable-' + kind.key}}",
                                                         "checked": "{{(_local.form?.member?.display_name_selectable_kinds ?? []).includes(kind.key)}}",
                                                         "disabled": "{{_computed.isReadOnly || ((_local.form?.member?.display_name_selectable_kinds ?? []).includes(kind.key) && _local.form?.member?.display_name_member_default_kind === kind.key)}}",
-                                                        "title": "{{(_local.form?.member?.display_name_selectable_kinds ?? []).includes(kind.key) && _local.form?.member?.display_name_member_default_kind === kind.key ? $t('admin.settings.member.display_name.selectable_default_locked') : ''}}"
+                                                        "title": "{{(_local.form?.member?.display_name_selectable_kinds ?? []).includes(kind.key) && _local.form?.member?.display_name_member_default_kind === kind.key ? $t('admin.settings.member.display_name.selectable_default_locked') : ''}}",
+                                                        "className": "checkbox-aligned"
                                                     }
                                                 },
                                                 {
@@ -634,7 +635,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "triangle-exclamation",
-                                        "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"
+                                        "className": "text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"
                                     }
                                 },
                                 {
@@ -693,7 +694,8 @@
                                                     "props": {
                                                         "data-testid": "member-display-name-require-existing",
                                                         "checked": "{{_local.form?.member?.nickname_require_existing_members === true}}",
-                                                        "disabled": "{{_computed.isReadOnly}}"
+                                                        "disabled": "{{_computed.isReadOnly}}",
+                                                        "className": "checkbox-aligned"
                                                     }
                                                 },
                                                 {

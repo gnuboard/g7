@@ -5,7 +5,7 @@
       <!-- 안내 배너 -->
       <div class="p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
         <div class="flex items-start gap-3">
-          <icon name="info-circle" size="lg" class="text-yellow-700 dark:text-yellow-500 flex-shrink-0 mt-0.5"/>
+          <icon name="info-circle" class="text-xl text-yellow-700 dark:text-yellow-500 flex-shrink-0"/>
           <div>
             <p class="text-sm font-medium text-yellow-800 dark:text-yellow-200 mb-1">$t:board.post.report_notice_title</p>
             <p class="text-sm text-yellow-700 dark:text-yellow-300">$t:board.post.report_notice_content</p>
@@ -16,11 +16,11 @@
       <div data-if="{{_global.reportModal.type === 'comment' &amp;&amp; _global.reportModal.comment_content}}" class="p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <p class="text-xs font-medium text-muted mb-2">$t:board.post.report_target_comment</p>
         <div data-if="{{_global.reportModal.comment_author_name}}" class="flex items-center gap-2 mb-2">
-          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{_global.reportModal.comment_author_name}}" avatar="{{_global.reportModal.comment_author_avatar}}" size="xs"/>
-          <span class="text-xs font-medium text-gray-600 dark:text-gray-400">{{_global.reportModal.comment_author_name}}</span>
+          <avatar data-if="{{_global.settings?.member?.avatar_icon_enabled !== false}}" data-type="composite" name="{{raw:_global.reportModal.comment_author_name}}" avatar="{{_global.reportModal.comment_author_avatar}}" size="xs"/>
+          <span class="text-xs font-medium text-gray-600 dark:text-gray-400">{{raw:_global.reportModal.comment_author_name}}</span>
           <span class="text-xs text-gray-500 dark:text-gray-400/80">{{_global.reportModal.comment_created_at}}</span>
         </div>
-        <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3">{{_global.reportModal.comment_content}}</p>
+        <p class="text-sm text-gray-700 dark:text-gray-300 line-clamp-3">{{raw:_global.reportModal.comment_content}}</p>
       </div>
       <!-- 신고 사유 선택 (Label + 목록형 Select) -->
       <div class="space-y-2">
@@ -42,7 +42,7 @@
       <!-- 상세 내용 입력 (Label + Textarea) -->
       <div class="space-y-2">
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">$t:board.post.report_detail</label>
-        <textarea aria-label="$t:board.post.report_detail" placeholder="$t:board.post.report_detail_placeholder" value="{{_global.reportForm?.reason_detail ?? ''}}" :rows="4" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :minLength="3" :maxLength="1000">
+        <textarea aria-label="$t:board.post.report_detail" placeholder="$t:board.post.report_detail_placeholder" value="{{raw:_global.reportForm?.reason_detail ?? ''}}" :rows="4" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none" :minLength="3" :maxLength="1000">
           <on type="change">
             <!-- 상세 사유 입력 — 사유 선택과 같은 전역 묶음에 쌓인다. 입력 자체는 막지 않고 비어 있는지는 보낼 때 본다. -->
             <set-state target="global">

@@ -91,7 +91,7 @@
                                                 "className": "w-full",
                                                 "aria-label": "$t:admin.settings.privacy.consent_provider.label",
                                                 "error": "{{_local.errors?.['privacy.consent_provider']?.[0] ?? ''}}",
-                                                "options": "{{[{ value: '', label: _local.form?._meta?.consent_selection?.state === 'auto' && _local.form?._meta?.consent_selection?.provider_label ? '$t:admin.settings.privacy.consent_provider.auto_current|provider=' + _local.form._meta.consent_selection.provider_label : '$t:admin.settings.privacy.consent_provider.auto' }].concat((_local.form?._meta?.consent_providers ?? []).map(p => ({ value: p.id, label: p.label }))).concat(_local.form?._meta?.consent_selection?.state === 'missing' && _local.form?.privacy?.consent_provider ? [{ value: _local.form.privacy.consent_provider, label: _local.form.privacy.consent_provider }] : [])}}"
+                                                "options": "{{[{ value: '', label: _local.form?._meta?.consent_selection?.state === 'auto' && _local.form?._meta?.consent_selection?.provider_label ? $t('admin.settings.privacy.consent_provider.auto_current', { provider: _local.form._meta.consent_selection.provider_label }) : '$t:admin.settings.privacy.consent_provider.auto' }].concat((_local.form?._meta?.consent_providers ?? []).map(p => ({ value: p.id, label: p.label }))).concat(_local.form?._meta?.consent_selection?.state === 'missing' && _local.form?.privacy?.consent_provider ? [{ value: _local.form.privacy.consent_provider, label: _local.form.privacy.consent_provider }] : [])}}"
                                             }
                                         }
                                     ]
@@ -120,7 +120,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0",
+                                                "className": "text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0",
                                                 "aria-hidden": "true"
                                             }
                                         },
@@ -158,7 +158,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "triangle-exclamation",
-                                                "className": "text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0",
+                                                "className": "text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0",
                                                 "aria-hidden": "true"
                                             }
                                         },
@@ -236,7 +236,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "className": "text-xl flex-shrink-0 mt-0.5"
+                                "className": "text-xl flex-shrink-0"
                             }
                         },
                         {
@@ -395,7 +395,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "text-xl flex-shrink-0 mt-0.5"
+                                                "className": "text-xl flex-shrink-0"
                                             }
                                         },
                                         {

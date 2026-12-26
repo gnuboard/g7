@@ -4,8 +4,10 @@ namespace Modules\Sirsoft\Board\Http\Requests\User;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\FallsBackUnknownSearchField;
 use Modules\Sirsoft\Board\Http\Requests\Concerns\ProvidesFallbackRuleMessages;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 
 /**
  * 사용자 게시글 목록 조회 요청
@@ -27,7 +29,7 @@ class PostIndexRequest extends FormRequest
     use ProvidesFallbackRuleMessages;
 
     /**
-     * 허용하는 검색 대상 값
+     * 모든 게시판에서 허용하는 검색 대상 값 (글 추가 항목은 게시판마다 달라 allowedSearchFields() 가 더한다)
      *
      * @var array<int, string>
      */
@@ -50,7 +52,7 @@ class PostIndexRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->fallBackUnknownSearchField(self::SEARCH_FIELDS, 'title_content');
+        $this->fallBackUnknownSearchField($this->allowedSearchFields(), 'title_content');
     }
 
     /**
@@ -61,8 +63,30 @@ class PostIndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'search_field' => ['nullable', 'string', Rule::in(self::SEARCH_FIELDS)],
+            'search_field' => ['nullable', 'string', Rule::in($this->allowedSearchFields())],
         ];
+    }
+
+    /**
+     * 이 게시판에서 고를 수 있는 검색 대상을 반환합니다.
+     *
+     * 고정 대상에 게시판이 검색 대상으로 켠 글 추가 항목(`field:{항목 키}`)을 더한다. 항목을 고르지 않은 요청은 게시판을
+     * 조회하지 않는다.
+     *
+     * @return array<int, string> 허용하는 검색 대상 값
+     */
+    private function allowedSearchFields(): array
+    {
+        $requested = $this->input('search_field');
+        if (PostFields::queryKey($requested) === null) {
+            return self::SEARCH_FIELDS;
+        }
+
+        $board = app(BoardRepositoryInterface::class)->findBySlug((string) $this->route('slug'));
+
+        return $board !== null && app(PostFields::class)->searchDefinition($board, $requested) !== null
+            ? [...self::SEARCH_FIELDS, $requested]
+            : self::SEARCH_FIELDS;
     }
 
     /**

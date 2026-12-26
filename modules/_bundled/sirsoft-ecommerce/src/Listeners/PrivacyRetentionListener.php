@@ -4,6 +4,7 @@ namespace Modules\Sirsoft\Ecommerce\Listeners;
 
 use App\Contracts\Extension\HookListenerInterface;
 use Modules\Sirsoft\Ecommerce\Privacy\OrderRetentionHandler;
+use Modules\Sirsoft\Ecommerce\Privacy\PersonalPaymentRetentionHandler;
 
 /**
  * 이커머스 개인정보 보유기간 기여 리스너
@@ -62,6 +63,7 @@ class PrivacyRetentionListener implements HookListenerInterface
     public function addOrderHandler(array $handlers): array
     {
         $handlers[] = OrderRetentionHandler::class;
+        $handlers[] = PersonalPaymentRetentionHandler::class;
 
         return $handlers;
     }

@@ -6,7 +6,12 @@
       <icon name="lock" class="sl:text-xl sl:leading-none sl:text-amber-600 sl:dark:text-amber-400 sl:flex-shrink-0"/>
       <span class="sl:text-sm sl:text-amber-800 sl:dark:text-amber-200">$t:sirsoft-social_login.plugin_read_only</span>
     </div>
-    <div data-ref="policy_section" class="sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700">
+    <div data-ref="policy_super_only_notice" data-if="{{!_computed.isPluginReadOnly &amp;&amp; !!providers?.data &amp;&amp; !_computed.isSuperAdmin}}" role="status" class="sl-alert-info">
+      <icon name="lock" class="sl:text-blue-600 sl:dark:text-blue-400 sl:flex-shrink-0"/>
+      <span class="sl:text-sm sl:text-blue-800 sl:dark:text-blue-200">$t:sirsoft-social_login.admin.policy_super_only_notice</span>
+    </div>
+    <!-- 저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+    <div data-ref="policy_section" inert="{{_local.isSaving === true}}" class="sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700">
       <div data-ref="policy_section_header" class="sl:px-6 sl:pt-6">
         <h2 class="sl:text-lg sl:font-semibold sl:text-gray-900 sl:dark:text-white">$t:sirsoft-social_login.settings.sections.policy</h2>
       </div>
@@ -20,7 +25,7 @@
           </div>
           <div>
             <responsive on="desktop" class="sl:col-span-2"/>
-            <select name="email_conflict_policy" class="sl:focus:border-transparent" disabled="{{_computed.isPluginReadOnly}}">
+            <select name="email_conflict_policy" class="sl:focus:border-transparent" disabled="{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}">
               <option value="verify_link">$t:sirsoft-social_login.settings.fields.email_conflict_policy.options.verify_link</option>
               <option value="auto_link_verified">$t:sirsoft-social_login.settings.fields.email_conflict_policy.options.auto_link_verified</option>
               <option value="never_link">$t:sirsoft-social_login.settings.fields.email_conflict_policy.options.never_link</option>
@@ -62,7 +67,7 @@
           </div>
         </div>
         <div data-ref="field_two_factor_enabled" class="sl-flex-start sl:gap-3">
-          <input type="checkbox" name="two_factor_enabled" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
+          <input type="checkbox" name="two_factor_enabled" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600 sl:disabled:opacity-50 sl:disabled:cursor-not-allowed" disabled="{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}"/>
           <div>
             <label class="sl-form-label">$t:sirsoft-social_login.settings.fields.two_factor_enabled.label</label>
             <p class="sl-form-hint">$t:sirsoft-social_login.settings.fields.two_factor_enabled.hint</p>
@@ -71,7 +76,7 @@
           </div>
         </div>
         <div data-ref="field_allow_admin_social_login" class="sl-flex-start sl:gap-3">
-          <input type="checkbox" name="allow_admin_social_login" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
+          <input type="checkbox" name="allow_admin_social_login" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600 sl:disabled:opacity-50 sl:disabled:cursor-not-allowed" disabled="{{_computed.isPluginReadOnly || !_computed.isSuperAdmin}}"/>
           <div>
             <label class="sl-form-label">$t:sirsoft-social_login.settings.fields.allow_admin_social_login.label</label>
             <p class="sl-form-hint">$t:sirsoft-social_login.settings.fields.allow_admin_social_login.hint</p>
@@ -79,7 +84,7 @@
           </div>
         </div>
         <div data-ref="field_allow_unlink_last_method" class="sl-flex-start sl:gap-3">
-          <input type="checkbox" name="allow_unlink_last_method" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
+          <input type="checkbox" name="allow_unlink_last_method" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
           <div>
             <label class="sl-form-label">$t:sirsoft-social_login.settings.fields.allow_unlink_last_method.label</label>
             <p class="sl-form-hint">$t:sirsoft-social_login.settings.fields.allow_unlink_last_method.hint</p>
@@ -87,7 +92,7 @@
           </div>
         </div>
         <div data-ref="field_revoke_on_unlink" class="sl-flex-start sl:gap-3">
-          <input type="checkbox" name="revoke_on_unlink" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
+          <input type="checkbox" name="revoke_on_unlink" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600" disabled="{{_computed.isPluginReadOnly}}"/>
           <div>
             <label class="sl-form-label">$t:sirsoft-social_login.settings.fields.revoke_on_unlink.label</label>
             <p class="sl-form-hint">$t:sirsoft-social_login.settings.fields.revoke_on_unlink.hint</p>
@@ -96,7 +101,7 @@
         </div>
       </div>
     </div>
-    <div data-ref="limits_section" class="sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700">
+    <div data-ref="limits_section" inert="{{_local.isSaving === true}}" class="sl:mt-6 sl:bg-white sl:dark:bg-gray-800 sl:rounded-lg sl:shadow-sm sl:border sl:border-gray-200 sl:dark:border-gray-700">
       <div data-ref="limits_section_header" class="sl:px-6 sl:pt-6">
         <h2 class="sl:text-lg sl:font-semibold sl:text-gray-900 sl:dark:text-white">$t:sirsoft-social_login.settings.sections.limits</h2>
       </div>
@@ -228,7 +233,8 @@
     <div data-ref="footer_buttons" class="sl-sticky-footer-buttons">
       <button data-ref="cancel_button" type="button" class="sl-btn sl-btn-secondary">
         <on type="click">
-          <navigate path="/admin/plugins"/>
+          <!-- 취소는 고친 것을 버리겠다는 뜻이라 나가기 확인을 다시 묻지 않는다 -->
+          <navigate path="/admin/plugins" :bypassLeaveGuard="true"/>
         </on>
         <span>$t:common.cancel</span>
       </button>
@@ -239,9 +245,11 @@
             <set-state target="local" :isSaving="true" :errors="null"/>
             <api-call :auth_required="true" target="/api/admin/plugins/{{route.identifier}}/settings" method="PUT" body="{{_local.form}}">
               <success>
-                <set-state target="local" :isSaving="false" :hasChanges="false"/>
+                <set-state target="local" :hasChanges="false"/>
                 <toast type="success" message="$t:admin.plugins.settings.save_success"/>
                 <refetch-data-source dataSourceId="settings"/>
+                <!-- 잠금은 설정을 다시 받은 뒤에 푼다 -->
+                <set-state target="local" :isSaving="false"/>
               </success>
               <fail>
                 <set-state target="local" :isSaving="false" errors="{{error.errors}}"/>

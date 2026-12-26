@@ -1,0 +1,47 @@
+feature: 상품 운영 항목 네 가지와 분류 항목 두 가지
+
+description: |
+  기본설명·전화 문의·판매자 이메일·상점 메모, 분류의 판매자 이메일·새 상품 기본 재고.
+  전화 문의 상품은 어느 경로로도 살 수 없고 사용자용 응답 어디에도 가격이 없다. 관리자 전용 값은 사용자용 응답에 실리지 않는다.
+
+axes:
+  case: [block, price, seo, admin_form]
+
+effects:
+  - phone_inquiry_cannot_be_added
+  - phone_inquiry_cart_line_unavailable
+  - phone_inquiry_checkout_rejected
+  - phone_inquiry_skipped_on_reorder
+  - phone_inquiry_price_absent_everywhere
+  - normal_product_response_unchanged   # 함께 있는 일반 상품의 상세·목록·통합검색 가격은 그대로
+  - phone_inquiry_price_absent_from_public_reviews
+  - phone_inquiry_price_absent_from_open_checkout
+  - phone_inquiry_open_checkout_lists_no_coupons   # 쓸 수 있는 쿠폰 목록으로 숨긴 가격대를 짐작할 수 없다
+  - phone_inquiry_price_not_derivable_from_other_lines
+  - phone_inquiry_open_checkout_cannot_be_ordered
+  - phone_inquiry_price_absent_from_checkout_errors
+  - inquiry_phone_exposed_on_detail
+  - admin_only_product_values_not_public
+  - phone_inquiry_excluded_from_price_filter
+  - phone_inquiry_last_in_price_sort
+  - admin_sees_phone_inquiry_price
+  - phone_inquiry_seo_has_no_price
+  - phone_inquiry_seo_keeps_rating
+  - structured_data_description_falls_back_to_detail
+  - operator_product_fields_saved_and_returned
+  - default_common_info_followed_after_default_changes   # 「기본값 따라가기」 상품은 기본 공통정보를 바꾸면 따라감 (D-6)
+  - maker_origin_model_saved_and_shown   # 제조사·원산지·모델명 저장·폼·복사·관리자·사용자 상세, 100자 제한
+  - maker_model_searchable   # 제조사·모델명으로 사용자·관리자 목록 검색
+  - maker_origin_model_in_structured_data   # 구조화 데이터 manufacturer·model·countryOfOrigin, 비면 뺀다
+  - operator_product_fields_validated
+  - operator_product_fields_follow_copy_groups
+  - category_fields_saved_and_validated
+  - category_private_fields_not_public
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Product/PhoneInquiryProductTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Seo/PhoneInquirySeoTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductStoreValidationTest.php
+
+notes: |
+  화면 표시는 사용자 템플릿의 레이아웃 렌더링 테스트(Vitest)가 잰다.

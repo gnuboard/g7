@@ -1,0 +1,38 @@
+feature: 주문 뒤의 주문서 추가 항목 — 수정과 주문 내보내기
+
+description: |
+  운영자가 주문서에 더한 항목의 값을 주문 뒤에 고친다. 관리자, 주문한 회원, 주문 조회로 본인을 확인한 비회원이 배송 전까지
+  고칠 수 있고, 검증은 주문서와 같다. 주문 내보내기에는 항목마다 개인정보 열이 하나씩 생긴다.
+
+  - 배송이 시작됐거나 취소된 주문은 누구도 고칠 수 없다(422).
+  - 활동 기록에는 바뀐 항목의 이름만 남고 값은 남지 않는다.
+  - 운영자가 지운 항목의 주문 기록(스냅숏)은 다른 항목을 고쳐도 남는다.
+
+# 축은 하나(case)로 편다 — 요청자와 주문 상태는 판정이 달라지는 곳만 나눈다.
+axes:
+  case:
+    - member_update    # 주문한 회원의 수정
+    - required         # 필수 항목을 비움
+    - other_member     # 남의 주문
+    - locked           # 배송이 시작됐거나 취소된 주문
+    - guest_update     # 주문 조회로 확인한 비회원
+    - admin_update     # 관리자의 수정과 활동 기록
+    - deleted_field    # 운영자가 지운 항목의 기록
+    - export           # 주문 내보내기 열
+    - admin_editor     # 관리자 주문 상세의 수정 칸
+
+effects:
+  - passed_relative_date_does_not_block_update
+  - order_extra_fields_updated
+  - order_extra_fields_validated
+  - order_extra_fields_denied
+  - order_extra_fields_locked_after_shipping
+  - order_extra_fields_logged_without_values
+  - deleted_field_snapshot_kept
+  - order_export_has_extra_field_columns
+  - order_export_unchanged_without_extra_fields
+  - admin_order_extra_fields_editor
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/OrderExtraFieldsUpdateTest.php
+  - modules/_bundled/sirsoft-ecommerce/resources/js/__tests__/layouts/admin-order-extra-fields-edit.test.ts

@@ -88,7 +88,8 @@
                                             "minShippingFee": "{{_global.savingPresetConditions.minShippingFee || ''}}",
                                             "maxShippingFee": "{{_global.savingPresetConditions.maxShippingFee || ''}}",
                                             "ordererUuid": "{{_global.savingPresetConditions.ordererUuid || ''}}",
-                                            "memberType": "{{_global.savingPresetConditions.memberType || ''}}"
+                                            "memberType": "{{_global.savingPresetConditions.memberType || ''}}",
+                                            "userGradeIds": "{{_global.savingPresetConditions.userGradeIds || []}}"
                                         }
                                     }
                                 },
@@ -145,6 +146,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_local.presetName || _local.presetName.trim() === '' || _global.isSaving}}"
@@ -187,7 +189,7 @@
                 "type": "text",
                 "placeholder": "$t:sirsoft-ecommerce.admin.order.modal.preset_save.placeholder",
                 "className": "ecommerce-input",
-                "value": "{{_local.presetName}}"
+                "value": "{{raw:_local.presetName}}"
             }
         }
     ]

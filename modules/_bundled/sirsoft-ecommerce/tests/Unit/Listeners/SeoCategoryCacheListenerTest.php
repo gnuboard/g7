@@ -84,7 +84,11 @@ class SeoCategoryCacheListenerTest extends ModuleTestCase
         $this->assertEquals('onCategoryDelete', $hooks['sirsoft-ecommerce.category.after_delete']['method']);
         $this->assertEquals(20, $hooks['sirsoft-ecommerce.category.after_delete']['priority']);
 
-        $this->assertCount(3, $hooks);
+        // 분류 상품 순서 저장은 목록 화면만 비우는 별도 메서드
+        $this->assertSame('onProductOrderChange', $hooks['sirsoft-ecommerce.category.after_update_product_order']['method'] ?? null);
+        $this->assertTrue($hooks['sirsoft-ecommerce.category.after_update_product_order']['sync'] ?? false);
+
+        $this->assertCount(4, $hooks);
     }
 
     // ========================================

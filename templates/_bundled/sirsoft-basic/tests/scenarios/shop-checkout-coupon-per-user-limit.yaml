@@ -12,6 +12,7 @@ exclusions: []
 
 effects:
   - coupon_per_user_limit_duplicate_disabled
+  - coupon_slots_disable_each_other   # 같은 상품의 두 칸은 서로 고른 발급분을 막고 자기 선택은 막지 않는다
   - coupon_already_used_label_shown
   - coupon_validation_errors_toast
   - coupon_limit_i18n_keys_defined

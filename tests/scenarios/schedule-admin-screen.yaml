@@ -10,11 +10,13 @@ description: |
   - 상태 카드는 하트비트(3분 이내 정상)와 큐 요약을 보인다.
 
 axes:
-  case: [filter_axes, keyword_search, owner_filter, row_fields, owners_api, create_label, overlap_bounds, prohibited_fields, owned_lock, duplicate_custom, run_branches, status_heartbeat, owned_delete, screen_filter_submit, screen_tabs, screen_render, form_modal, form_modal_save, command_normalize, bulk_delete_message, terminology, next_run_display, form_untouched, delete_blocked_reason]
+  case: [filter_axes, keyword_search, owner_filter, row_fields, owners_api, create_label, overlap_bounds, prohibited_fields, owned_lock, duplicate_custom, run_branches, status_heartbeat, owned_delete, screen_filter_submit, screen_tabs, screen_render, form_modal, form_modal_save, command_normalize, bulk_delete_message, terminology, next_run_display, form_untouched, delete_blocked_reason, cron_expression]
 
 effects:
   # 저장된 다음 실행이 지났으면 목록·상세가 주기로 다시 계산한 시각을 보인다(비활성 행은 저장값)
   - schedule_next_run_never_shows_past_time
+  # 해석할 수 없는 Cron 식은 등록도 수정도 422 로 막고 저장값을 바꾸지 않는다
+  - invalid_cron_expression_is_rejected_on_save
   # 목록의 모든 필터 축이 해당 값의 행만 남기고 「전체」는 조건을 걸지 않는다
   - schedule_list_filter_axes_narrow
   # 검색대상(명칭·식별자·명령·전체)별로 키워드가 정해진 칸만 보고, LIKE 와일드카드는 글자 그대로다

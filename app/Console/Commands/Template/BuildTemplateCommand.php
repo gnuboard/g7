@@ -6,6 +6,7 @@ use App\Console\Commands\Concerns\PrunesBuildOutput;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\TemplateManager;
 use App\Extension\Traits\ClearsTemplateCaches;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Process;
@@ -232,7 +233,7 @@ class BuildTemplateCommand extends Command
             // _bundled 빌드 시 활성 반영 안내
             if ($source === 'bundled') {
                 $this->line('');
-                $this->info('💡 '.__('templates.commands.build.apply_hint', ['identifier' => $identifier]));
+                $this->info('💡 '.__('templates.commands.build.apply_hint', ['command' => PhpBinaryResolver::artisanCommand('template:update '.$identifier)]));
             }
         }
 

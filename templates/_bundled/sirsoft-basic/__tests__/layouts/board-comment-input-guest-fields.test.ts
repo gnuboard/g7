@@ -18,6 +18,8 @@ import { actionsOf, initStateOf } from '@core/template-engine/__tests__/utils/la
 import showLayout from '../../layouts/board/show.json';
 import commentInput from '../../layouts/partials/board/show/_comment_input.json';
 import commentItem from '../../layouts/partials/board/show/_comment_item.json';
+import commentSection from '../../layouts/partials/board/show/_comment_section.json';
+import verifyModal from '../../layouts/partials/board/show/modals/_password_verify_modal.json';
 
 type Node = Record<string, any>;
 
@@ -26,7 +28,7 @@ const engine = new DataBindingEngine();
 /** 식({{ }})을 식 엔진으로 계산한다 */
 function evaluate(expression: string, context: Record<string, unknown>): any {
   expect(expression.startsWith('{{') && expression.endsWith('}}')).toBe(true);
-  return engine.evaluateExpression(expression.slice(2, -2), context);
+  return engine.evaluateExpression(expression.slice(2, -2).replace(/^raw:/, ''), context);
 }
 
 /** 자식 노드(children)만 따라 내려가며 모은다 */
@@ -187,7 +189,7 @@ describe('게시판 댓글과 답글 입력칸 — 비회원 칸', () => {
         expect(engine.resolveBindings(input(key).props.className, screen(undefined))).toContain('min-w-0 flex-1');
       }
       // 값을 담는 방식은 종전과 같다(입력할 때 손으로 담는다)
-      expect(input('author_name').props.value).toBe(`{{_local.${surface.nameKey} ?? ''}}`);
+      expect(input('author_name').props.value).toBe(`{{raw:_local.${surface.nameKey} ?? ''}}`);
       expect(input('password').props.value).toBe(`{{_local.${surface.passwordKey} ?? ''}}`);
       expect(actionsOf(input('author_name')).map((action) => [action.type, action.handler, Object.keys(action.params)])).toEqual([['input', 'setState', ['target', surface.nameKey]]]);
       expect(actionsOf(input('password')).map((action) => [action.type, action.handler, Object.keys(action.params)])).toEqual([['input', 'setState', ['target', surface.passwordKey]]]);
@@ -347,5 +349,76 @@ describe('게시판 댓글과 답글 입력칸 — 비회원 칸', () => {
     // 답글은 부모 댓글 번호를 함께 보낸다
     expect(reply.call.params.body.parent_id).toBe('{{_local.replyToCommentId}}');
     expect(comment.call.params.body.parent_id).toBeUndefined();
+  });
+
+  describe('비회원의 댓글 수정', () => {
+    const box = findAllDeep(commentItem, (n) => n.id === 'board_comment_edit_guest_fields')[0];
+    const group = findAllDeep(box, (n) => n.iteration?.item_var === 'boardGuestFieldGroup')[0];
+    const put = findAllDeep(commentItem, (n) => n.handler === 'apiCall' && n.params?.method === 'PUT')[0];
+    const fields = [{ key: 'email', name: 'guest_fields.email' }, { key: 'source', name: 'guest_fields.source', default: 'search' }];
+    const ctx = (over: Node = {}) => ({
+      comment: { id: 3, is_guest_comment: true },
+      post: { data: { board: { guest_fields: { comment: fields } } } },
+      _global: { commentEditGuestValues: { email: 'old@example.com' }, commentEdit: { editingCommentId: 3, editingCommentContent: '고침' }, verifiedGuestPassword: 'pw' },
+      _local: { commentEditGuestForm: { guest_fields: { email: 'new@example.com' } } },
+      ...over,
+    });
+
+    /**
+     * @scenario case=edit
+     * @effects verified_guest_comment_edit_draws_fields, manager_edit_has_no_guest_fields
+     */
+    it('비밀번호 확인 응답에 저장값이 실려 온 비회원 댓글만 항목을 그린다 (회원 댓글, 관리자, 항목 없는 게시판은 그리지 않는다)', () => {
+      expect(!!evaluate(box.if, ctx())).toBe(true);
+      expect(!!evaluate(box.if, ctx({ comment: { id: 3, is_guest_comment: false } }))).toBe(false);
+      expect(!!evaluate(box.if, ctx({ _global: { commentEditGuestValues: null } }))).toBe(false);
+      expect(!!evaluate(box.if, ctx({ post: { data: { board: { guest_fields: { comment: [] } } } } }))).toBe(false);
+      // 관리자가 곧바로 수정 모드로 들어가는 길은 앞서 받은 값을 비운다
+      const direct = findAllDeep(commentItem, (n) => n.handler === 'setState' && n.params?.commentEdit && 'replyToCommentId' in n.params)[0];
+      expect(direct.params.commentEditGuestValues).toBeNull();
+      const [drawn] = evaluate(group.iteration.source, ctx());
+      expect([drawn.key, drawn.formKey, drawn.fields.map((f: Node) => f.default)]).toEqual(['comment_edit', 'commentEditGuestForm', [null, null]]);
+      expect(box.dataKey).toBe('commentEditGuestForm');
+    });
+
+    /**
+     * @scenario case=edit
+     * @effects stored_values_handed_over_by_event, edit_values_do_not_leak_to_next_comment
+     */
+    it('저장값은 확인 창이 이벤트로 알리고 댓글 구역이 폼 상태를 통째로 바꾼다', () => {
+      const emit = findAllDeep(verifyModal, (n) => n.handler === 'emitEvent')[0];
+      expect(emit.params.event).toBe('sirsoft-basic:board-comment-verified');
+      expect(evaluate(emit.params.data.values, { response: { data: { guest_field_values: { email: 'old@example.com' } } } })).toEqual({ email: 'old@example.com' });
+      const onSuccess = findAllDeep(verifyModal, (n) => n.handler === 'apiCall')[0].onSuccess as Node[];
+      const at = (predicate: (n: Node) => boolean) => onSuccess.findIndex(predicate);
+      expect(at((n) => n.handler === 'emitEvent')).toBeLessThan(at((n) => 'commentEdit' in (n.params ?? {})));
+
+      const listener = findAllDeep(commentSection, (n) => n.event === 'sirsoft-basic:board-comment-verified' || n.listen === 'sirsoft-basic:board-comment-verified')[0];
+      const store = findAllDeep(listener, (n) => n.params?.commentEditGuestForm)[0];
+      expect(store.params.merge).toBe('shallow');
+      expect(evaluate(store.params.commentEditGuestForm, { _eventData: { values: { email: 'a@example.com' } } })).toEqual({ guest_fields: { email: 'a@example.com' } });
+      expect(evaluate(store.params.commentEditGuestForm, { _eventData: {} })).toEqual({ guest_fields: {} });
+      expect(store.params.commentEditErrors).toBeNull();
+    });
+
+    /**
+     * @scenario case=edit
+     * @effects comment_edit_body_carries_guest_fields, comment_edit_errors_under_fields, comment_edit_clears_values_after_use
+     */
+    it('수정 요청은 항목 값을 싣고(비운 칸은 null), 오류를 칸 아래로 넘기며, 끝나면 받은 값을 비운다', () => {
+      const guestFields = put.params.body.guest_fields;
+      expect(evaluate(guestFields, ctx())).toEqual({ email: 'new@example.com', source: null });
+      expect(evaluate(guestFields, ctx({ comment: { id: 3, is_guest_comment: false } }))).toBeUndefined();
+
+      const store = findAllDeep(put.onError, (n) => n.handler === 'setState' && 'commentEditErrors' in (n.params ?? {}))[0];
+      const errors = { 'guest_fields.email': ['이메일 형식이 아닙니다.'] };
+      expect(evaluate(store.params.commentEditErrors, { error: { errors } })).toEqual(errors);
+      expect(evaluate(group.iteration.source, ctx({ _local: { commentEditErrors: errors } }))[0].errors).toEqual(errors);
+
+      // 저장 성공, 취소, 폼이 내려갈 때 모두 확인으로 받은 비밀번호와 함께 비운다
+      const clears = findAllDeep(commentItem, (n) => n.handler === 'setState' && 'verifiedGuestPassword' in (n.params ?? {}));
+      expect(clears.length).toBeGreaterThanOrEqual(4);
+      for (const clear of clears) expect('commentEditGuestValues' in clear.params).toBe(true);
+    });
   });
 });

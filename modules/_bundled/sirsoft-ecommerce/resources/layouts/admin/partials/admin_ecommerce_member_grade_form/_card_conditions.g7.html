@@ -1,0 +1,72 @@
+<!-- 등급 폼 — 승급 조건 카드. 항목 다섯 개(구매금액·구매 횟수·가입 기간·리뷰 수·최근 구매)마다 스위치와 값.
+  켠 항목만 산정에 쓰이고, 묶음(모두 만족 AND / 하나라도 OR)으로 잇는다. 아무 항목도 켜지 않은 등급은 산정으로 들어올 수 없다.
+  전환 방식: 자동(산정 즉시 바뀜) / 승인(변경 대기 탭에서 운영자가 승인해야 바뀜).
+  초대 전용·가입 등급은 조건이 없다 — 카드 전체를 잠그고 이유를 적는다. 구매금액·횟수를 세는 기준(금액 정의·기간)은 등급 정책 탭이 정한다. -->
+<partial description="Member Grade Form - Conditions Card">
+  <section data-ref="member_grade_conditions_card" class="ecommerce-admin-card ecommerce:space-y-4">
+    <h2 class="ecommerce-section-heading">$t:sirsoft-ecommerce.admin.member_grade.form.conditions_title</h2>
+    <div data-if="{{_computed.conditionsLocked}}" role="note" class="ecommerce-alert-info">
+      <icon name="lock" class="ecommerce:shrink-0"/>
+      <span>{{_local.form?.is_invite_only === true ? $t('sirsoft-ecommerce.admin.member_grade.form.conditions_locked_invite') : $t('sirsoft-ecommerce.admin.member_grade.form.conditions_locked_signup')}}</span>
+    </div>
+    <p data-if="{{!_computed.conditionsLocked}}" class="ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.conditions_hint</p>
+    <div data-ref="member_grade_condition_rows" class="ecommerce:divide-y ecommerce:divide-gray-100 ecommerce:dark:divide-gray-800">
+      <!-- 구매금액 -->
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:py-3">
+        <toggle data-type="composite" name="conditions.purchase_amount.enabled" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.cond.purchase_amount" value="{{_local.form?.conditions?.purchase_amount?.enabled === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}"/>
+        <span class="ecommerce:w-40 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.cond.purchase_amount</span>
+        <!-- audit:allow layout-input-boundary-hardcoded 조건 하한 0 은 음수 금지 도메인 규칙 — 설정 한계값이 아니다 -->
+        <input type="number" name="conditions.purchase_amount.min" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.purchase_amount_min" value="{{_local.form?.conditions?.purchase_amount?.min ?? 0}}" class="ecommerce-input ecommerce:w-40" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.purchase_amount?.enabled !== true}}"/>
+        <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.cond.or_more</span>
+      </div>
+      <!-- 구매 횟수 -->
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:py-3">
+        <toggle data-type="composite" name="conditions.order_count.enabled" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.cond.order_count" value="{{_local.form?.conditions?.order_count?.enabled === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}"/>
+        <span class="ecommerce:w-40 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.cond.order_count</span>
+        <!-- audit:allow layout-input-boundary-hardcoded 조건 하한 0 은 음수 금지 도메인 규칙 — 설정 한계값이 아니다 -->
+        <input type="number" name="conditions.order_count.min" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.order_count_min" value="{{_local.form?.conditions?.order_count?.min ?? 0}}" class="ecommerce-input ecommerce:w-28" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.order_count?.enabled !== true}}"/>
+        <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.cond.times_or_more</span>
+      </div>
+      <!-- 가입 기간 -->
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:py-3">
+        <toggle data-type="composite" name="conditions.membership_days.enabled" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.cond.membership_days" value="{{_local.form?.conditions?.membership_days?.enabled === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}"/>
+        <span class="ecommerce:w-40 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.cond.membership_days</span>
+        <!-- audit:allow layout-input-boundary-hardcoded 조건 하한 0 은 음수 금지 도메인 규칙 — 설정 한계값이 아니다 -->
+        <input type="number" name="conditions.membership_days.min" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.membership_days_min" value="{{_local.form?.conditions?.membership_days?.min ?? 0}}" class="ecommerce-input ecommerce:w-28" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.membership_days?.enabled !== true}}"/>
+        <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.cond.days_or_more</span>
+      </div>
+      <!-- 리뷰 수 (사진 리뷰만) -->
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:py-3">
+        <toggle data-type="composite" name="conditions.review_count.enabled" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.cond.review_count" value="{{_local.form?.conditions?.review_count?.enabled === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}"/>
+        <span class="ecommerce:w-40 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.cond.review_count</span>
+        <!-- audit:allow layout-input-boundary-hardcoded 조건 하한 0 은 음수 금지 도메인 규칙 — 설정 한계값이 아니다 -->
+        <input type="number" name="conditions.review_count.min" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.review_count_min" value="{{_local.form?.conditions?.review_count?.min ?? 0}}" class="ecommerce-input ecommerce:w-28" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.review_count?.enabled !== true}}"/>
+        <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.cond.count_or_more</span>
+        <label class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:cursor-pointer">
+          <input type="checkbox" name="conditions.review_count.photo_only" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.photo_only" checked="{{_local.form?.conditions?.review_count?.photo_only === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.review_count?.enabled !== true}}"/>
+          <span class="ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300">$t:sirsoft-ecommerce.admin.member_grade.form.cond.photo_only</span>
+        </label>
+      </div>
+      <!-- 최근 구매 -->
+      <div class="ecommerce:flex ecommerce:flex-wrap ecommerce:items-center ecommerce:gap-3 ecommerce:py-3">
+        <toggle data-type="composite" name="conditions.last_purchase_within_days.enabled" ariaLabel="$t:sirsoft-ecommerce.admin.member_grade.form.cond.last_purchase" value="{{_local.form?.conditions?.last_purchase_within_days?.enabled === true}}" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}"/>
+        <span class="ecommerce:w-40 ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">$t:sirsoft-ecommerce.admin.member_grade.form.cond.last_purchase</span>
+        <!-- audit:allow layout-input-boundary-hardcoded 조건 하한 0 은 음수 금지 도메인 규칙 — 설정 한계값이 아니다 -->
+        <input type="number" name="conditions.last_purchase_within_days.days" min="0" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.cond.last_purchase_days" value="{{_local.form?.conditions?.last_purchase_within_days?.days ?? 0}}" class="ecommerce-input ecommerce:w-28" disabled="{{_computed.isReadOnly || _computed.conditionsLocked || _local.form?.conditions?.last_purchase_within_days?.enabled !== true}}"/>
+        <span class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.cond.within_days</span>
+      </div>
+    </div>
+    <div class="ecommerce:grid ecommerce:grid-cols-1 ecommerce:gap-4">
+      <responsive on="768-" class="ecommerce:grid ecommerce:grid-cols-2 ecommerce:gap-4"/>
+      <div>
+        <label for="mg_form_condition_logic" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.condition_logic</label>
+        <select id="mg_form_condition_logic" name="condition_logic" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.condition_logic" value="{{_local.form?.condition_logic ?? 'and'}}" class="ecommerce-input ecommerce:w-full" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}" options="{{[{ value: 'and', label: $t('sirsoft-ecommerce.admin.member_grade.form.logic.and') }, { value: 'or', label: $t('sirsoft-ecommerce.admin.member_grade.form.logic.or') }]}}"/>
+      </div>
+      <div>
+        <label for="mg_form_transition_mode" class="ecommerce-form-label">$t:sirsoft-ecommerce.admin.member_grade.form.transition_mode</label>
+        <select id="mg_form_transition_mode" name="transition_mode" aria-label="$t:sirsoft-ecommerce.admin.member_grade.form.transition_mode" value="{{_local.form?.transition_mode ?? 'auto'}}" class="ecommerce-input ecommerce:w-full" disabled="{{_computed.isReadOnly || _computed.conditionsLocked}}" options="{{[{ value: 'auto', label: $t('sirsoft-ecommerce.admin.member_grade.transition.auto') }, { value: 'approval', label: $t('sirsoft-ecommerce.admin.member_grade.transition.approval') }]}}"/>
+        <p class="ecommerce:mt-1 ecommerce:text-xs ecommerce-text-muted">$t:sirsoft-ecommerce.admin.member_grade.form.transition_mode_hint</p>
+      </div>
+    </div>
+  </section>
+</partial>

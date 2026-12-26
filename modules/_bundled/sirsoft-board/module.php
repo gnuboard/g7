@@ -11,19 +11,28 @@ use App\Services\AttachmentService;
 use App\Support\AssetUrl;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
+use Modules\Sirsoft\Board\Database\Seeders\BoardPermissionNameSeeder;
 use Modules\Sirsoft\Board\Database\Seeders\BoardReactionTypeSeeder;
 use Modules\Sirsoft\Board\Database\Seeders\BoardTypeSeeder;
 use Modules\Sirsoft\Board\DisplayName\BoardDisplayNames;
 use Modules\Sirsoft\Board\Fields\GuestAuthorFields;
+use Modules\Sirsoft\Board\Fields\PostFields;
 use Modules\Sirsoft\Board\Fields\UserNotificationFieldHandler;
+use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardActive;
 use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardExists;
+use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupAccess;
+use Modules\Sirsoft\Board\Http\Middleware\EnsureBoardGroupActorAbility;
+use Modules\Sirsoft\Board\Http\Middleware\EnsurePostWriteOrReply;
+use Modules\Sirsoft\Board\Http\Middleware\RewriteBoardReadDenial;
 use Modules\Sirsoft\Board\Listeners\ActivityLogDescriptionResolver;
 use Modules\Sirsoft\Board\Listeners\BoardActivityLogListener;
 use Modules\Sirsoft\Board\Listeners\BoardCommentsCountSyncListener;
+use Modules\Sirsoft\Board\Listeners\BoardFeedHeadLinkListener;
+use Modules\Sirsoft\Board\Listeners\BoardGroupLifecycleListener;
+use Modules\Sirsoft\Board\Listeners\BoardGroupScopeListener;
+use Modules\Sirsoft\Board\Listeners\BoardNewSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationChannelListener;
 use Modules\Sirsoft\Board\Listeners\BoardNotificationDataListener;
-use Modules\Sirsoft\Board\Listeners\BoardNewSyncListener;
-use Modules\Sirsoft\Board\Listeners\BoardFeedHeadLinkListener;
 use Modules\Sirsoft\Board\Listeners\BoardPostsCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\BoardScopeLedgerListener;
 use Modules\Sirsoft\Board\Listeners\Ckeditor5ReferenceSourcesListener;
@@ -33,6 +42,7 @@ use Modules\Sirsoft\Board\Listeners\ExemptRequiredFieldsRoutesListener;
 use Modules\Sirsoft\Board\Listeners\GuestAuthorFieldDefinitionListener;
 use Modules\Sirsoft\Board\Listeners\PostAttachmentCountSyncListener;
 use Modules\Sirsoft\Board\Listeners\PostCountSyncListener;
+use Modules\Sirsoft\Board\Listeners\PostFieldSetListener;
 use Modules\Sirsoft\Board\Listeners\PostReplySyncListener;
 use Modules\Sirsoft\Board\Listeners\PrivacyRetentionHandlerListener;
 use Modules\Sirsoft\Board\Listeners\ProvideNecessaryStorageKeysListener;
@@ -46,6 +56,7 @@ use Modules\Sirsoft\Board\Listeners\UserNotificationSettingsListener;
 use Modules\Sirsoft\Board\Listeners\UserReactionInfoListener;
 use Modules\Sirsoft\Board\Listeners\UserScrapInfoListener;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardGroup;
 
 class Module extends AbstractModule
 {
@@ -76,6 +87,12 @@ class Module extends AbstractModule
         // 대상이 아니므로(정리 대상은 source_identifier 가 NULL 인 행뿐) 여기서 지우지
         // 않으면 모듈을 지운 뒤에도 파일과 attachments 행이 남는다.
         app(AttachmentService::class)->deleteBySourceIdentifier('sirsoft-board');
+
+        // 「데이터도 삭제」 제거에서는 이 시점에 게시판 표가 이미 없다. 글 추가 항목 집합은 게시판 ID 로 이름이 붙으므로, 정의를
+        // 남기면 다시 설치한 뒤 같은 ID 를 받은 새 게시판이 옛 게시판의 항목을 물려받는다
+        if (! Schema::hasTable('boards') && Schema::hasTable('field_definitions')) {
+            app(PostFields::class)->deleteAllDefinitions();
+        }
 
         return parent::uninstall();
     }
@@ -138,6 +155,7 @@ class Module extends AbstractModule
      *   `{slug}` 가 없는 같은 서브트리 라우트(`boards.posts.recent`)는 미들웨어가 그대로 통과시킨다.
      *   `boards.show`·`admin.boards.show-by-slug` 는 컨트롤러가 이미 404 를 돌려줘 대상에서 뺀다.
      *   정합성은 `MissingBoardNotFoundTest` 가 라우트 테이블 전수(게시판별 권한을 보는 라우트)로 강제한다.
+     * - EnsureBoardActive: 비활성 게시판의 사용자 쓰기 요청을 404 로 끝낸다(관리자 API 제외).
      *
      * @return array<int, array{class: class-string, groups: array<int, string>, timing?: string, targets: array<int, string>}> 미들웨어 선언
      */
@@ -157,6 +175,82 @@ class Module extends AbstractModule
                     'api.modules.sirsoft-board.boards.content-media.*',
                     'api.modules.sirsoft-board.admin.board.*',
                 ],
+            ],
+            [
+                // 비활성 게시판의 사용자 쓰기 차단(1.3.3) — 관리자 API 와 읽기 라우트는 대상이 아니다. 스스로 활성 검사를 하는
+                // 라우트와 관리 권한자 전용 라우트는 `Security/InactiveBoardWriteLedgerTest` 에 사유와 함께 예외로 적는다
+                'class' => EnsureBoardActive::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.store',
+                    'api.modules.sirsoft-board.boards.posts.update',
+                    'api.modules.sirsoft-board.boards.posts.destroy',
+                    'api.modules.sirsoft-board.boards.posts.comments.store',
+                    'api.modules.sirsoft-board.boards.posts.comments.update',
+                    'api.modules.sirsoft-board.boards.posts.comments.destroy',
+                    'api.modules.sirsoft-board.boards.comments.verify-password',
+                    'api.modules.sirsoft-board.boards.posts.react',
+                    'api.modules.sirsoft-board.boards.comments.react',
+                    'api.modules.sirsoft-board.boards.posts.reports.store',
+                    'api.modules.sirsoft-board.boards.comments.reports.store',
+                    'api.modules.sirsoft-board.boards.posts.scrap.toggle',
+                    'api.modules.sirsoft-board.boards.attachments.upload',
+                    'api.modules.sirsoft-board.boards.attachments.reorder',
+                    'api.modules.sirsoft-board.boards.attachments.destroy',
+                    'api.modules.sirsoft-board.boards.content-media.upload',
+                    'api.modules.sirsoft-board.boards.content-media.target',
+                ],
+            ],
+            [
+                // 목록 보기·글 읽기 분리(1.3.3) — 목록·상세의 회원 403 응답에 게시판 문구(「글을 읽을 권한이 없습니다」)와
+                // 목록만 볼 수 있다는 표식(errors.list_only)을 싣는다(계획 D18·S7). 라우트 권한 미들웨어 바깥에서 응답만 고친다.
+                // 그룹 접근 제한의 거부에도 같은 문구가 실리도록 EnsureBoardGroupAccess «앞»에 둔다(선언 순서 = 실행 순서)
+                'class' => RewriteBoardReadDenial::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.index',
+                    'api.modules.sirsoft-board.boards.posts.show',
+                ],
+            ],
+            [
+                // 게시판 그룹의 접근 제한(계획 B-3) — 사용자 API 의 `{slug}` 라우트 전부. EnsureBoardExists 뒤에 돈다.
+                // 첨부 미리보기(`boards.attachment.preview`)만 뺀다(S15) — `<img>` 요청이라 토큰이 실리지 않는다.
+                // 새 `{slug}` 라우트가 빠지지 않게 `Security/BoardGroupGateLedgerTest` 가 라우트 테이블 전수로 막는다.
+                'class' => EnsureBoardGroupAccess::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.show',
+                    'api.modules.sirsoft-board.boards.posts.*',
+                    'api.modules.sirsoft-board.boards.comments.*',
+                    'api.modules.sirsoft-board.boards.attachments.*',
+                    'api.modules.sirsoft-board.boards.attachment.download',
+                    'api.modules.sirsoft-board.boards.content-media.*',
+                ],
+            ],
+            [
+                // 사용자 글 저장·수정·삭제의 글쓰기·답변 권한(1.3.3 D4·S12) — 새 글은 posts.write, 답변은 posts.write-reply 또는 회원인
+                // 원글 작성자 예외. 쓴 답변의 수정·삭제도 같은 권한으로 연다. 작성자 예외는 권한 식별자로 나타낼 수 없어 라우트 `permission:` 대신 이 미들웨어가 판정한다.
+                // 그룹 접근 제한 뒤에 돈다(같은 after_core, 선언 순서)
+                'class' => EnsurePostWriteOrReply::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => [
+                    'api.modules.sirsoft-board.boards.posts.store',
+                    'api.modules.sirsoft-board.boards.posts.update',
+                    'api.modules.sirsoft-board.boards.posts.destroy',
+                    'api.modules.sirsoft-board.boards.posts.verify-password-for-modify',
+                ],
+            ],
+            [
+                // 그룹 쓰기의 액터 능력(D3) — 그룹 관리자 지정·접근 명단 저장·게시판 소속 그룹 변경. 판정이 요청 본문에 따라
+                // 달라 권한 식별자로 나타낼 수 없다. 대상 라우트와 능력의 짝은 미들웨어의 ABILITIES 가 SSoT 다
+                'class' => EnsureBoardGroupActorAbility::class,
+                'groups' => ['api'],
+                'timing' => 'after_core',
+                'targets' => array_keys(EnsureBoardGroupActorAbility::ABILITIES),
             ],
         ];
     }
@@ -249,6 +343,75 @@ class Module extends AbstractModule
                             'description' => [
                                 'ko' => '게시판 삭제',
                                 'en' => 'Delete board',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin'],
+                        ],
+                    ],
+                ],
+                // 게시판 그룹 관리 권한 (type: admin) — 1.3.3. 범위 메타는 게시판과 같다(route key board_group, 소유 created_by).
+                // 그룹 관리자 역할은 read 를 「본인만」 범위로 받고 BoardGroupScopeListener 가 자기 그룹까지 넓힌다(S7)
+                [
+                    'identifier' => 'board_groups',
+                    'resource_route_key' => 'board_group',
+                    'owner_key' => 'created_by',
+                    'name' => [
+                        'ko' => '게시판 그룹 관리',
+                        'en' => 'Board Group Management',
+                    ],
+                    'description' => [
+                        'ko' => '게시판 그룹 관리 권한',
+                        'en' => 'Board group management permissions',
+                    ],
+                    'permissions' => [
+                        [
+                            'action' => 'read',
+                            'name' => [
+                                'ko' => '게시판 그룹 조회',
+                                'en' => 'View Board Groups',
+                            ],
+                            'description' => [
+                                'ko' => '게시판 그룹 목록 및 상세 조회',
+                                'en' => 'View board group list and details',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin', 'manager'],
+                        ],
+                        [
+                            'action' => 'create',
+                            'name' => [
+                                'ko' => '게시판 그룹 생성',
+                                'en' => 'Create Board Group',
+                            ],
+                            'description' => [
+                                'ko' => '새 게시판 그룹 생성',
+                                'en' => 'Create new board group',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin'],
+                        ],
+                        [
+                            'action' => 'update',
+                            'name' => [
+                                'ko' => '게시판 그룹 수정',
+                                'en' => 'Update Board Group',
+                            ],
+                            'description' => [
+                                'ko' => '게시판 그룹 정보·접근 명단·그룹 관리자 수정',
+                                'en' => 'Update board group details, access list and group admins',
+                            ],
+                            'type' => 'admin',
+                            'roles' => ['admin'],
+                        ],
+                        [
+                            'action' => 'delete',
+                            'name' => [
+                                'ko' => '게시판 그룹 삭제',
+                                'en' => 'Delete Board Group',
+                            ],
+                            'description' => [
+                                'ko' => '게시판 그룹 삭제',
+                                'en' => 'Delete board group',
                             ],
                             'type' => 'admin',
                             'roles' => ['admin'],
@@ -602,6 +765,13 @@ class Module extends AbstractModule
             $ids[] = $module.'.'.$board->slug.'.step';
         }
 
+        // 게시판 그룹의 그룹 관리자 역할(1.3.3) — 여기에 넣지 않으면 모듈 정리가 지운다(계획 C-1·⑤)
+        if (Schema::hasTable('board_groups')) {
+            foreach (BoardGroup::query()->select('slug')->get() as $group) {
+                $ids[] = BoardGroup::roleIdentifierFor((string) $group->slug);
+            }
+        }
+
         return $ids;
     }
 
@@ -645,6 +815,7 @@ class Module extends AbstractModule
         return [
             BoardTypeSeeder::class,
             BoardReactionTypeSeeder::class,
+            BoardPermissionNameSeeder::class,
         ];
     }
 
@@ -817,10 +988,16 @@ class Module extends AbstractModule
             ThumbnailServingListener::class,
             // 비회원 작성자 항목에 게시판별 사용, 필수 설정을 입힌다
             GuestAuthorFieldDefinitionListener::class,
+            // 게시판마다 글 추가 항목 집합을 등록하고 항목 관리 요청에 게시판의 상한을 더한다
+            PostFieldSetListener::class,
             // 추가 정보를 입력하지 않은 회원에게도 비밀번호 확인 라우트를 열어 둔다
             ExemptRequiredFieldsRoutesListener::class,
             // 회원 삭제 직전 게시판 알림 설정·반응·스크랩을 명시적으로 지우고 집계를 다시 맞춘다
             UserDeleteCleanupListener::class,
+            // 그룹 관리자의 「본인만」 범위를 자기 그룹 게시판·그룹으로 넓힌다(1.3.3, S7)
+            BoardGroupScopeListener::class,
+            // 그룹 접근 명단의 회원·역할 삭제 정리, 그룹 활동 로그(1.3.3, D-5·D-6)
+            BoardGroupLifecycleListener::class,
         ];
     }
 
@@ -842,6 +1019,18 @@ class Module extends AbstractModule
                 ],
             ],
             'boards' => [],
+            // 게시판 그룹 메인 (1.3.3) — `/boards/group/{slug}`
+            'board_group' => [
+                'group_name' => [
+                    'description' => '그룹 이름',
+                    'source' => 'data',
+                    'required' => true,
+                ],
+                'group_description' => [
+                    'description' => '그룹 설명',
+                    'source' => 'data',
+                ],
+            ],
             'board' => [
                 'board_name' => [
                     'description' => '게시판명',
@@ -1026,7 +1215,7 @@ class Module extends AbstractModule
         if ($pageType === 'post') {
             return [
                 'image' => ['expr' => '{{post.data.thumbnail}}', 'label' => 'sirsoft-board::seo.auto_value.post_image'],
-                'image_alt' => ['expr' => '{{post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
+                'image_alt' => ['expr' => '{{raw:post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
             ];
         }
 
@@ -1049,7 +1238,7 @@ class Module extends AbstractModule
         }
 
         return [
-            'headline' => ['expr' => '{{post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
+            'headline' => ['expr' => '{{raw:post.data.subject}}', 'label' => 'sirsoft-board::seo.auto_value.post_title'],
             'image' => ['expr' => '{{post.data.thumbnail}}', 'label' => 'sirsoft-board::seo.auto_value.post_image'],
         ];
     }
@@ -1121,6 +1310,18 @@ class Module extends AbstractModule
                         'order' => 2,
                         'permission' => 'sirsoft-board.boards.read',
                     ],
+                    // 게시판 그룹 (1.3.3) — 게시판 목록 바로 뒤. 그룹 관리자는 「본인만」 범위로 자기 그룹만 본다
+                    [
+                        'name' => [
+                            'ko' => '게시판 그룹',
+                            'en' => 'Board Groups',
+                        ],
+                        'slug' => 'sirsoft-board-groups',
+                        'url' => '/admin/boards/groups',
+                        'icon' => 'fas fa-folder',
+                        'order' => 3,
+                        'permission' => 'sirsoft-board.board_groups.read',
+                    ],
                     [
                         'name' => [
                             'ko' => '게시판 신고현황',
@@ -1129,7 +1330,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-board-reports',
                         'url' => '/admin/boards/reports',
                         'icon' => 'fas fa-flag',
-                        'order' => 3,
+                        'order' => 4,
                         'permission' => 'sirsoft-board.reports.view',
                     ],
                     [
@@ -1140,7 +1341,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-board-new',
                         'url' => '/admin/boards/new',
                         'icon' => 'fas fa-newspaper',
-                        'order' => 4,
+                        'order' => 5,
                         'permission' => 'sirsoft-board.new.view',
                     ],
                     [
@@ -1151,7 +1352,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-board-scraps',
                         'url' => '/admin/boards/scraps',
                         'icon' => 'fas fa-bookmark',
-                        'order' => 5,
+                        'order' => 6,
                         'permission' => 'sirsoft-board.scraps.view',
                     ],
                     [
@@ -1162,7 +1363,7 @@ class Module extends AbstractModule
                         'slug' => 'sirsoft-board-reactions',
                         'url' => '/admin/boards/reactions',
                         'icon' => 'fas fa-thumbs-up',
-                        'order' => 6,
+                        'order' => 7,
                         'permission' => 'sirsoft-board.reactions.view',
                     ],
                 ],
@@ -1215,6 +1416,18 @@ class Module extends AbstractModule
                 'grace_minutes' => 5,
                 'enabled' => false,
                 'applies_to' => 'admin',
+                'fail_mode' => 'block',
+            ],
+            // 게시글 이동·복사 (관리자 민감 작업) — 요청당 한 번, 아무 글도 건드리기 전에 발화하는 훅이 대상이다.
+            // 사용자 화면의 게시판 관리 권한자(관리자 계정이 아닌 회원)도 쓰므로 both 로 둔다.
+            [
+                'key' => 'sirsoft-board.post.relocate',
+                'scope' => 'hook',
+                'target' => 'sirsoft-board.post.before_relocate',
+                'purpose' => 'sensitive_action',
+                'grace_minutes' => 5,
+                'enabled' => false,
+                'applies_to' => 'both',
                 'fail_mode' => 'block',
             ],
             // 신고 일괄 처리 (관리자 민감 작업)
@@ -1447,12 +1660,12 @@ class Module extends AbstractModule
                     ],
                     'body' => [
                         'ko' => '<h1>{name}님, 안녕하세요.</h1>'
-                            .'<p><strong>{board_name}</strong> 게시판의 게시글에 <strong>{comment_author}</strong>님이 댓글을 남겼습니다.</p>'
+                            .'<p><strong>{board_name}</strong> 게시판의 게시글 "<strong>{post_title}</strong>"에 <strong>{comment_author}</strong>님이 댓글을 남겼습니다.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('게시글 보기', '{post_url}')
                             .'<p>감사합니다,<br><a href="{site_url}">{app_name}</a></p>',
                         'en' => '<h1>Hello, {name}.</h1>'
-                            .'<p><strong>{comment_author}</strong> commented on your post in <strong>{board_name}</strong>.</p>'
+                            .'<p><strong>{comment_author}</strong> commented on your post "<strong>{post_title}</strong>" in <strong>{board_name}</strong>.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('View Post', '{post_url}')
                             .'<p>Thank you,<br><a href="{site_url}">{app_name}</a></p>',
@@ -1504,12 +1717,12 @@ class Module extends AbstractModule
                     ],
                     'body' => [
                         'ko' => '<h1>{name}님, 안녕하세요.</h1>'
-                            .'<p><strong>{board_name}</strong> 게시판에서 <strong>{comment_author}</strong>님이 댓글에 답글을 남겼습니다.</p>'
+                            .'<p><strong>{board_name}</strong> 게시판의 게시글 "<strong>{post_title}</strong>"에서 <strong>{comment_author}</strong>님이 댓글에 답글을 남겼습니다.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('게시글 보기', '{post_url}')
                             .'<p>감사합니다,<br><a href="{site_url}">{app_name}</a></p>',
                         'en' => '<h1>Hello, {name}.</h1>'
-                            .'<p><strong>{comment_author}</strong> replied to your comment in <strong>{board_name}</strong>.</p>'
+                            .'<p><strong>{comment_author}</strong> replied to your comment on "<strong>{post_title}</strong>" in <strong>{board_name}</strong>.</p>'
                             .'<blockquote style="border-left: 3px solid #cbd5e0; padding-left: 12px; color: #718096;">{comment_content}</blockquote>'
                             .$this->notificationButton('View Post', '{post_url}')
                             .'<p>Thank you,<br><a href="{site_url}">{app_name}</a></p>',
@@ -1647,6 +1860,9 @@ class Module extends AbstractModule
             'type' => 'new_post_admin',
             'hook_prefix' => 'sirsoft-board',
             'audience' => 'staff',
+            // 받는 사람 관계(1.3.3, D5): 기본 템플릿은 게시판 관리자만 받는다. 「그룹 관리자」는 운영자가 알림 관리에서
+            // 고를 수 있는 항목으로만 연다(기본 꺼짐 — 기존 사이트·신규 설치 모두 동작이 그대로다)
+            'relations' => ['board_managers', 'board_group_managers'],
             'name' => ['ko' => '새 게시글 관리자 알림', 'en' => 'New Post Admin Notification'],
             'description' => ['ko' => '새 게시글 작성 시 관리자에게 발송', 'en' => 'Sent to admin when a new post is created'],
             'channels' => ['mail', 'database'],

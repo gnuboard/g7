@@ -1,0 +1,50 @@
+# 시나리오 매니페스트 — 상품 라벨의 주소 이름과 순서
+# 참조: docs/testing-guide.md "기능 단위 시나리오 매트릭스"
+
+feature: product_label_slug
+
+description: >-
+  라벨마다 고유한 주소 이름(slug)을 가진다. 비우면 label-번호 로 정해지고 형식·중복은 거부된다. 업그레이드는 비어 있는
+  기존 라벨만 채운다. 라벨 순서를 한 번에 저장한다.
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Http/Controllers/Admin/ProductLabelControllerSlugTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Upgrade/Upgrade143LabelSlugTest.php
+  - modules/_bundled/sirsoft-ecommerce/tests/Unit/Database/Seeders/ProductLabelSeederSlugTest.php
+
+axes:
+  case:
+    - slug_given        # 주소 이름 지정
+    - slug_blank        # 비움
+    - slug_invalid      # 형식 위반
+    - slug_duplicate    # 중복
+    - slug_update       # 수정(자기 제외·빈 값 유지)
+    - products_count    # 붙은 상품 수
+    - reorder           # 순서 저장
+    - reorder_denied    # 권한 없음·잘못된 목록
+    - order_ties        # 순서 값이 같은 라벨
+    - order_new_label_last  # 새 라벨의 자리
+    - upgrade_backfill  # 1.4.3 업그레이드
+    - sample_seed       # 표본 데이터
+
+coverage_strategy: pairwise
+
+exclusions:
+  - { case: slug_given, reason: "제외 없음 — 단일 축" }
+
+effects:
+  - label_slug_saved                  # 지정한 주소 이름 저장·화면 주소 응답
+  - label_slug_defaulted              # label-번호 로 채움
+  - label_slug_rejected               # 형식·중복 422
+  - label_products_count_in_response  # 응답의 products_count
+  - label_order_saved                 # sort_order 0..n
+  - label_order_guarded               # 순서 저장 거부
+  - label_order_same_in_admin_and_public  # 관리 목록과 사용자 화면의 순서가 같음
+  - new_label_goes_last               # 새 라벨은 맨 끝
+  - upgrade_backfills_null_slugs      # 빈 slug 만 채우고 다시 실행해도 같음
+  - sample_labels_have_slugs          # 표본 라벨 전부 고유한 주소 이름
+
+validation:
+  audit_rule: test-scenario-reverse-mapping
+  note: |
+    업그레이드와 신규 설치는 실제 설치본에서도 확인한다.

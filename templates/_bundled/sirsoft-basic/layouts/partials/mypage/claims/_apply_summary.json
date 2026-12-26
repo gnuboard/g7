@@ -75,7 +75,7 @@
                     "name": "Icon",
                     "props": {
                         "name": "circle-exclamation",
-                        "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0"
+                        "className": "text-base text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5"
                     }
                 },
                 {
@@ -309,7 +309,7 @@
                                     "props": {
                                         "className": "text-muted truncate pr-2"
                                     },
-                                    "text": "{{(summaryItem.product_name ?? '') + ' → ' + (summaryItem.exchange_mode === 'change' ? (summaryItem.new_option_label ?? '') : $t('claim.apply.exchange_same_option'))}}"
+                                    "text": "{{raw:(summaryItem.product_name ?? '') + ' → ' + (summaryItem.exchange_mode === 'change' ? (summaryItem.new_option_label ?? '') : $t('claim.apply.exchange_same_option'))}}"
                                 },
                                 {
                                     "type": "basic",
@@ -708,10 +708,10 @@
             ]
         },
         {
-            "comment": "축1 청구 방식 — 취소·환불은 회수 배송이 없어 청구가 발생하지 않으므로 미노출이다. 수정 화면도 미노출이다(§6-3 — 승인 전에 바꿀 수 있는 것은 사유·상세 사유·첨부와 재발송지뿐이다). 대신 접수 때 고른 방식을 아래 읽기 전용 줄이 보여 준다.",
+            "comment": "축1 청구 방식 — 취소·환불은 회수 배송이 없어 청구가 발생하지 않으므로 미노출이다. 수정 화면도 미노출이다(§6-3 — 승인 전에 바꿀 수 있는 것은 사유·상세 사유·첨부와 재발송지뿐이다). 대신 접수 때 고른 방식을 아래 읽기 전용 줄이 보여 준다. 단 접수 때 청구가 0원이라 고른 방식이 없는 신청서는, 사유를 바꿔 청구가 새로 생기면 여기서 고르게 한다 — 서버가 청구 방식 없는 저장을 거절하므로 칸이 없으면 그 사유로는 고칠 수 없다.",
             "type": "basic",
             "name": "Div",
-            "if": "{{_local.claimEditMode !== true && _local.claimType !== 'refund' && ((_local.claimableSnapshot ?? claimable?.data)?.settings?.allowed_charge_methods ?? []).length > 0}}",
+            "if": "{{(_local.claimEditMode !== true || (!_local.claimEditSnapshot?.charge_method && !_local.claimEditSnapshot?.charge_method_label && (_local.claimEstimate?.total_charge_amount ?? 0) > 0)) && _local.claimType !== 'refund' && ((_local.claimableSnapshot ?? claimable?.data)?.settings?.allowed_charge_methods ?? []).length > 0}}",
             "props": {
                 "className": "pt-3 border-t border-gray-200 dark:border-gray-700"
             },

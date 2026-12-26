@@ -459,9 +459,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_product_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "shrink-0 text-xs text-teal-600 dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_product_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -535,9 +549,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_order_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "shrink-0 text-xs text-blue-600 dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_order_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -591,9 +619,10 @@
                             ]
                         },
                         {
-                            "comment": "row_code_discount — total_code_discount_amount",
+                            "comment": "row_code_discount — total_code_discount_amount. 할인코드는 주문서에서 받지 않는다(Q7) — 비교 전·후가 모두 0 이면 「0 → 0」 줄을 그리지 않는다",
                             "type": "basic",
                             "name": "Div",
+                            "if": "{{(claim.data?.claim?.calculation_comparison?.original?.total_code_discount_amount ?? 0) > 0 || (claim.data?.claim?.calculation_comparison?.recalculated?.total_code_discount_amount ?? 0) > 0}}",
                             "responsive": {
                                 "portable": {
                                     "props": {
@@ -687,9 +716,23 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "text-sm text-muted break-keep"
+                                        "className": "flex min-w-0 items-center gap-1 text-sm text-muted break-keep"
                                     },
-                                    "text": "$t:claim.detail.comparison.row_shipping_coupon"
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "shrink-0 text-xs text-orange-600 dark:text-orange-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "text": "$t:claim.detail.comparison.row_shipping_coupon"
+                                        }
+                                    ]
                                 },
                                 {
                                     "type": "basic",
@@ -2036,7 +2079,7 @@
                             "props": {
                                 "className": "text-sm text-gray-900 dark:text-white text-right break-all"
                             },
-                            "text": "{{claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{claim.data?.claim?.refund_bank_account ?? ''}} {{claim.data?.claim?.refund_bank_holder ?? ''}}"
+                            "text": "{{raw:claim.data?.claim?.refund_bank_name ?? claim.data?.claim?.refund_bank_code}} {{raw:claim.data?.claim?.refund_bank_account ?? ''}} {{raw:claim.data?.claim?.refund_bank_holder ?? ''}}"
                         }
                     ]
                 },

@@ -124,7 +124,7 @@
   </init-local>
   <computed name="availableCountries">{{(ecommerce_settings?.data?.shipping?.available_countries ?? []).filter(c => c.is_active)}}</computed>
   <computed name="addableCountries">{{(ecommerce_settings?.data?.shipping?.available_countries ?? []).filter(c => c.is_active &amp;&amp; !(_local.form?.country_settings ?? []).some(cs => cs.country_code === c.code))}}</computed>
-  <computed name="addableCountryOptions">{{(_computed.addableCountries ?? []).map(c => ({ value: c.code, label: $localized(c.name) + ' (' + c.code + ')' }))}}</computed>
+  <computed name="addableCountryOptions">{{(_computed.addableCountries ?? []).map(c => ({ value: c.code, label: $localized(c.name) + ' (' + c.code + ')', iconClass: 'ecommerce-flag ecommerce-flag-' + (c.code ?? '').toLowerCase() }))}}</computed>
   <computed name="shippingMethodOptions">{{(ecommerce_settings?.data?.shipping?.types ?? []).filter(t => t.is_active).map(t => ({value: t.code, label: $localized(t.name) || t.code}))}}</computed>
   <computed name="chargePolicyOptions">{{[{value: 'free', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.free')}, {value: 'fixed', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.fixed')}, {value: 'conditional_free', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.conditional_free')}, {value: 'range_amount', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.range_amount')}, {value: 'range_quantity', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.range_quantity')}, {value: 'range_weight', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.range_weight')}, {value: 'range_volume', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.range_volume')}, {value: 'range_volume_weight', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.range_volume_weight')}, {value: 'per_quantity', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.per_quantity')}, {value: 'per_weight', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.per_weight')}, {value: 'per_volume', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.per_volume')}, {value: 'per_volume_weight', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.per_volume_weight')}, {value: 'per_amount', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.per_amount')}, {value: 'api', label: $t('sirsoft-ecommerce.admin.shipping_policy.enums.charge_policy.api')}]}}</computed>
   <computed name="currencyOptions">{{(ecommerce_settings?.data?.language_currency?.currencies ?? []).map(c => ({ value: c.code, label: $localized(c.name) }))}}</computed>
@@ -184,7 +184,7 @@
           <p class="ecommerce-page-description">$t:sirsoft-ecommerce.admin.shipping_policy.form.description</p>
         </div>
       </div>
-      <div data-ref="validation_error_banner" data-if="{{_local.errors}}" class="ecommerce-alert-danger">
+      <div data-ref="validation_error_banner" data-if="{{_local.errors}}" class="ecommerce-alert-danger ecommerce:items-start">
         <icon name="triangle-exclamation" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5" size="md"/>
         <div>
           <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.common.validation_error</h3>
@@ -213,7 +213,7 @@
             </on>
             <span>$t:common.list</span>
           </a>
-          <button data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5">
+          <button :lockRepeatClick="true" data-ref="footer_save_button" type="button" disabled="{{_local.isSaving || _computed.isReadOnly}}" class="ecommerce-btn ecommerce-btn-primary ecommerce-flex-center ecommerce:gap-1.5">
             <on type="click">
               <!-- 저장 — 등록/수정 구분은 `route.id` 유무 하나로 엔드포인트와 메서드를 함께 가른다. 성공하면 목록으로 돌아가므로 폼을 되받아 채울 필요가 없고, 실패하면 서버 오류를 폼 위 배너로 넘긴다 -->
               <sequence>

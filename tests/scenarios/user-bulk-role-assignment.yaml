@@ -17,12 +17,12 @@ description: |
 
 axes:
   mode: [add, remove]
-  target: [normal, super_admin, out_of_scope, self_last_admin]
+  target: [normal, super_admin, out_of_scope, self_last_admin, self_admin]
   role: [within_ceiling, above_ceiling]
 
 exclusions:
-  - { role: above_ceiling, target: [super_admin, out_of_scope, self_last_admin], reason: "상한 위반은 대상 판정 전에 요청 전체를 403 으로 막는다 — 대상 모양과 무관" }
-  - { mode: add, target: self_last_admin, reason: "마지막 admin 자기 잠금은 역할을 빼는 경우에만 생긴다" }
+  - { role: above_ceiling, target: [super_admin, out_of_scope, self_last_admin, self_admin], reason: "상한 위반은 대상 판정 전에 요청 전체를 403 으로 막는다 — 대상 모양과 무관" }
+  - { mode: add, target: [self_last_admin, self_admin], reason: "admin 자기 잠금은 역할을 빼는 경우에만 생긴다" }
 
 effects:
   - ceiling_violation_rejects_request
@@ -41,6 +41,7 @@ effects:
   - bulk_role_result_hides_zero_count_desc
   # 이미 원하는 상태라 바뀌지 않은 회원(추가: 이미 가짐·제거: 가지지 않음)을 unchanged 로 따로 세어 결과 창·문구에 보인다 — 고른 수 = 변경 + 제외 + 변경 없음
   - unchanged_reported
+  - self_admin_role_kept
 
 test_files:
   - tests/Feature/Api/Admin/UserBulkRolesTest.php

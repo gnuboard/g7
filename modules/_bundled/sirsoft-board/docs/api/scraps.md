@@ -161,6 +161,7 @@ HTTP/1.1 200
 - `author_name` 은 회원 글이면 회원명, 비회원 글이면 작성자명입니다. 원글 자체를 찾지 못한 경우에만 `null` 이고, 탈퇴한 회원의 글은 다른 게시판 API 와 같은 익명화 문구로 바꿉니다.
 - `scrapped_at` 은 표시용 문자열입니다. 게시판 게시글 목록과 같은 표시 설정(`display.date_display_format`)과 요청 로케일을 따라, 1시간 미만은 분 단위, 24시간 미만은 시간 단위, 그 이상은 설정에 따라 상대 표기(일, 개월, 년 전) 또는 표준 표기(MM-DD, YY-MM-DD)로 냅니다. 정렬은 이 표시값과 무관하게 실제 스크랩 생성 시각으로 합니다.
 - `search` 가 있으면 원글이 삭제된 스크랩은 검색 대상에서 빠집니다(제목이 노출되지 않는 것과 같은 이유). 검색 중에는 스크랩이 중지된 게시판(비활성이거나 `use_scrap=false`)의 행도 빠집니다.
+- 볼 수 없는 비밀글·블라인드 글은 제목으로만 걸리고 본문으로는 걸리지 않습니다(1.3.3). 담은 뒤 글이 비밀글이나 블라인드로 바뀔 수 있기 때문입니다. 처음부터 볼 수 없는 글은 담을 수 없습니다(등록 403). 내가 쓴 글, 비밀글 전체 열람·게시판 관리 권한이 있는 게시판의 글은 본문으로도 걸립니다.
 
 ### DELETE /api/modules/sirsoft-board/me/scraps/{id}
 <!-- @generated:start:api.modules.sirsoft-board.me.scraps.destroy -->
@@ -267,7 +268,7 @@ HTTP/1.1 200
 | 상태코드 | 의미 | 발생 조건 |
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복된 값이 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 실패 (`스크랩 삭제에 실패했습니다.`) |
 
 <!-- @generated:end -->
@@ -341,6 +342,7 @@ _목록 응답: `data.data[]` 배열 항목의 필드 + `data.pagination`._
 | post_status_label | string | `게시됨` | 상태 표시 문자열 |
 | is_deleted | boolean | `false` | 원글 삭제 여부 |
 | author_name | string | `스크랩회원B` | 원글 작성자 (스크랩한 회원과 다를 수 있습니다) |
+| author_uuid | string\|null | `a21d03b4-…` | 원글 작성 회원의 UUID. 비회원 글·탈퇴한 회원이면 null |
 | scrapped_at | string | `방금 전` | 스크랩 시각 — 모듈 표시 설정(`display.date_display_format`)을 따르므로 「방금 전」 같은 상대 표기일 수 있습니다 |
 | created_at | string | `2026-09-14 15:05:31` | 스크랩 시각의 절대 표기(초 단위). 저장은 UTC 이고 이 값은 회원 표시 시간대로 환산됩니다 — 관리 목록은 선후를 가려야 하므로 이 필드를 씁니다 |
 | abilities.can_delete | boolean | `true` | 삭제 권한 — 화면의 체크 칸이 이 값으로 열립니다 |
@@ -361,83 +363,105 @@ HTTP/1.1 200
     "data": {
         "data": [
             {
-                "id": 718,
-                "post_id": 3224,
-                "board_id": 2,
+                "id": 27,
+                "post_id": 102,
+                "board_id": 5,
                 "member": {
-                    "uuid": "a2edf080-d821-4faf-96e9-6ac094fde724",
-                    "name": "user",
-                    "email": "user@example.com",
+                    "uuid": "a37b1f46-03d2-4314-9b99-aec5d6d54168",
+                    "name": "지후 Jones",
+                    "email": "david.moore73@example.com",
                     "is_withdrawn": false
                 },
                 "board": {
-                    "slug": "free",
-                    "name": "자유게시판",
+                    "slug": "qna",
+                    "name": "Q&A",
                     "is_active": true,
                     "use_scrap": true
                 },
-                "post_title": "평범 둘째글",
+                "post_title": "Re: 포인트 사용 방법",
                 "post_status": "published",
                 "post_status_label": "게시됨",
                 "is_deleted": false,
-                "author_name": "user",
-                "scrapped_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
+                "author_name": "관리자",
+                "author_uuid": "a37b1328-4bf5-42d3-83c9-517a1dd2096f",
+                "scrapped_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
                 "abilities": {
                     "can_delete": true
                 }
             },
             {
-                "id": 717,
-                "post_id": 3223,
-                "board_id": 2,
+                "id": 24,
+                "post_id": 101,
+                "board_id": 5,
                 "member": {
-                    "uuid": "a2edf080-d821-4faf-96e9-6ac094fde724",
-                    "name": "user",
+                    "uuid": "a37b1328-4bf5-42d3-83c9-517a1dd2096f",
+                    "name": "관리자",
                     "email": "user@example.com",
                     "is_withdrawn": false
                 },
                 "board": {
-                    "slug": "free",
-                    "name": "자유게시판",
+                    "slug": "qna",
+                    "name": "Q&A",
                     "is_active": true,
                     "use_scrap": true
                 },
-                "post_title": "평범 제목글",
+                "post_title": "포인트 사용 방법",
                 "post_status": "published",
                 "post_status_label": "게시됨",
                 "is_deleted": false,
-                "author_name": "user",
-                "scrapped_at": "10-08",
-                "created_at": "2026-10-08 11:57:39",
+                "author_name": "주원 최",
+                "author_uuid": "a37b1f45-0e43-40fd-9c8a-c2a11482a33e",
+                "scrapped_at": "12-17",
+                "created_at": "2026-12-17 16:20:18",
                 "abilities": {
                     "can_delete": true
                 }
             },
-            "... (총 11건 중 2건 표시)"
+            "... (총 25건 중 2건 표시)"
         ],
         "pagination": {
             "current_page": 1,
             "per_page": 25,
             "from": 1,
-            "to": 11,
-            "has_more_pages": false,
-            "last_page": 1,
-            "total": 11,
+            "to": 25,
+            "has_more_pages": true,
+            "last_page": 2,
+            "total": 30,
             "total_relation": "exact",
             "total_is_exact": true,
             "result_cap": 10000
         },
         "boards": [
             {
-                "id": 1008,
+                "id": 9,
                 "slug": "product-inquiry",
                 "name": "상품 문의"
+            },
+            {
+                "id": 8,
+                "slug": "archive",
+                "name": "아카이브"
+            },
+            {
+                "id": 7,
+                "slug": "inquiry",
+                "name": "1:1 문의"
+            },
+            {
+                "id": 6,
+                "slug": "members",
+                "name": "회원전용"
             },
             {
                 "id": 5,
                 "slug": "qna",
                 "name": "Q&A"
+            },
+            {
+                "id": 4,
+                "slug": "event",
+                "name": "이벤트"
             },
             {
                 "id": 3,
@@ -453,8 +477,7 @@ HTTP/1.1 200
                 "id": 1,
                 "slug": "notice",
                 "name": "공지사항"
-            },
-            "... (총 38건 중 5건 표시)"
+            }
         ],
         "abilities": {
             "can_view": true,
@@ -517,6 +540,8 @@ HTTP/1.1 200
 **응답 메타**: `data.abilities{can_view,can_manage}` + `data.boards[]`(게시판 필터 선택지 — `id`·`slug`·`name`, 비활성 게시판 포함, 최근 생성 순) + `data.pagination`.
 게시판 선택지를 목록 응답에 싣는 이유는 게시판 목록 API 가 게시판 관리 권한이 있어야 열려,
 `scraps.view` 만 가진 매니저가 그 API 로는 게시판을 고를 수 없기 때문입니다.
+본문 검색(`post_content`·`all`)은 그 관리자가 볼 수 있는 본문으로만 걸립니다(1.3.3). 비밀글은 그 게시판의
+`admin.posts.read-secret`(전체 범위) 또는 `admin.manage`, 블라인드·삭제된 글은 `admin.manage` 가 있어야 하고, 없으면 제목으로만 걸립니다. 그 게시판의 `admin.posts.read` 가 없으면 공개 글도 제목으로만 걸립니다.
 권한 범위가 「본인만」·「소유역할」이면 그 범위의 글(항목)만 담깁니다(1.2.1+).
 
 ### DELETE /api/modules/sirsoft-board/admin/scraps/{id}
@@ -631,7 +656,7 @@ HTTP/1.1 200
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-board.scraps.manage`)이 없는 경우 |
 | 403 | Forbidden | 범위 밖 스크랩이 하나라도 섞인 경우. 아무것도 지우지 않습니다 (`auth.scope_denied`) |
-| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 스크랩 ID 가 있는 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | `ids` 가 비었거나 100개를 넘거나, 정수가 아니거나 중복되었거나 없는 스크랩 ID 가 있는 경우 (`errors` 에 필드별 메시지) |
 | 500 | Internal Server Error | 삭제 실패 (`스크랩 일괄 삭제에 실패했습니다.`) |
 
 <!-- @generated:end -->

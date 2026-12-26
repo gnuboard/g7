@@ -78,7 +78,7 @@ BaseApiController (최상위)
 
 - BaseApiController 상속
 - 인증 불필요한 공개 API
-- 미들웨어: `['throttle:60,1']` (속도 제한)
+- 속도 제한: 컨트롤러가 아니라 라우트의 `throttle` 이 담당. 화면 요청보다 좁은 제한은 접두사가 필수(`throttle:60,1,{확장}.{이름}`) — 없으면 같은 회원·IP 의 모든 요청과 횟수를 함께 세어 정상 사용이 429 로 막힌다
 - 캐싱: `cached()`
 - API 사용량 추적: `logApiUsage()`, `getClientInfo()`
 

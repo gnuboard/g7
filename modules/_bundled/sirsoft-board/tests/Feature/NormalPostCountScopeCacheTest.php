@@ -89,6 +89,9 @@ class NormalPostCountScopeCacheTest extends BoardTestCase
             };
             $this->createTestPost(['title' => "글 {$i}", 'user_id' => $owner]);
         }
+
+        // 서비스를 바로 부르는 시험이라 HTTP 요청 전 비추기가 돌지 않는다 — 1.3.3 목록 보기(posts.list)에 같은 범위를 옮긴다
+        $this->mirrorSplitBoardPermissions();
     }
 
     /**

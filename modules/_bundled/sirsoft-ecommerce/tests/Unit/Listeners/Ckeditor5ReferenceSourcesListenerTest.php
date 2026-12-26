@@ -48,6 +48,7 @@ class Ckeditor5ReferenceSourcesListenerTest extends PureTestCase
         $this->assertContains($existing[0], $result);
         $this->assertContains(['table' => 'ecommerce_products', 'columns' => ['description']], $result);
         $this->assertContains(['table' => 'ecommerce_product_common_infos', 'columns' => ['content']], $result);
+        $this->assertContains(['table' => 'ecommerce_exhibition_sections', 'columns' => ['content', 'content_css']], $result);
     }
 
     /**

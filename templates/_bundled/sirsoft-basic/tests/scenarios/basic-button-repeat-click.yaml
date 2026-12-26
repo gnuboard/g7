@@ -1,0 +1,22 @@
+feature: basic 기본 버튼(Button) — 연타 잠금
+
+description: |
+  `lockRepeatClick` 을 켠 버튼은 첫 클릭 즉시 스스로 잠가, 처리 중 표시(`disabled`)가 화면에 그려지기 전의 두 번째 클릭
+  (더블클릭)을 무시한다. 화면이 `disabled` 를 그리면 그 판정에 넘기고, 끝내 오지 않으면 잠시 뒤 풀린다. 켜지 않은 버튼은
+  종전과 같다(게시글 복사·이동 창의 이중 접수).
+
+axes:
+  lock: [on, off]
+  rerender: [none, disabled_then_enabled]
+
+exclusions:
+  - { lock: off, rerender: disabled_then_enabled, reason: "잠금을 켜지 않은 버튼에는 넘기거나 풀 잠금이 없어 disabled 전환이 결과를 바꾸지 않는다 — 종전 동작은 lock=off, rerender=none 칸이 잰다" }
+
+effects:
+  - repeat_click_ignored_before_disabled_renders
+  - lock_hands_over_to_disabled_and_reopens
+  - lock_released_by_fallback_timer
+  - default_button_unchanged
+
+test_files:
+  - templates/_bundled/sirsoft-basic/src/components/basic/__tests__/Button.repeatClick.test.tsx

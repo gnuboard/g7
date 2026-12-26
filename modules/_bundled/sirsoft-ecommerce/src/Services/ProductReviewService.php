@@ -181,7 +181,10 @@ class ProductReviewService
                 'content' => $data['content'],
                 'content_mode' => $data['content_mode'] ?? 'text',
                 'option_snapshot' => $optionSnapshot,
-                'status' => ReviewStatus::VISIBLE->value,
+                // 「관리자 승인 뒤 노출」을 켠 상점이면 승인 대기로 시작한다
+                'status' => ((bool) $this->settingsService->getSetting('review_settings.require_approval', false)
+                    ? ReviewStatus::PENDING
+                    : ReviewStatus::VISIBLE)->value,
             ]);
         } catch (UniqueConstraintViolationException) {
             // canWrite 는 조회로만 중복을 확인하므로, 같은 주문옵션의 작성이 동시에 겹치거나 작성 훅 안에서
@@ -396,17 +399,86 @@ class ProductReviewService
     }
 
     /**
-     * 리뷰 상태 변경
+     * 리뷰 상태 변경 (노출 승인·숨김·반려)
      *
      * @param  ProductReview  $review  리뷰 모델
      * @param  string  $status  변경할 상태값
+     * @param  string|null  $rejectReason  반려 사유 (반려가 아니면 저장하지 않는다)
      * @return ProductReview 변경된 리뷰 모델
      */
-    public function updateStatus(ProductReview $review, string $status): ProductReview
+    public function updateStatus(ProductReview $review, string $status, ?string $rejectReason = null): ProductReview
     {
         $this->assertWithinScope($review, 'sirsoft-ecommerce.reviews.update');
 
-        return $this->repository->update($review, ['status' => $status]);
+        $oldStatus = $review->status->value;
+        $updated = $this->repository->update($review, $this->keepRejectReason($this->moderationAttributes($status, $rejectReason), $oldStatus));
+
+        $this->fireStatusChange($updated, $oldStatus, $status);
+
+        return $updated;
+    }
+
+    /**
+     * 관리자 상태 변경이 함께 저장할 값을 만듭니다.
+     *
+     * 반려 사유는 반려일 때만 남는다 — 다른 상태로 바꾸면 지난 사유가 비워진다.
+     *
+     * @param  string  $status  변경할 상태값
+     * @param  string|null  $rejectReason  반려 사유
+     * @return array{status: string, reject_reason: string|null, moderated_at: Carbon} 저장할 값
+     */
+    private function moderationAttributes(string $status, ?string $rejectReason): array
+    {
+        $reason = trim((string) $rejectReason);
+
+        return [
+            'status' => $status,
+            'reject_reason' => $status === ReviewStatus::REJECTED->value && $reason !== '' ? $reason : null,
+            'moderated_at' => Carbon::now(),
+        ];
+    }
+
+    /**
+     * 이미 반려된 후기를 사유 없이 다시 반려하면 앞 사유를 지우지 않습니다.
+     *
+     * 작성자는 마이페이지에서 그 사유를 보고 고쳐 쓴다 — 사유를 비우고 다시 반려하면 왜 반려됐는지 알 길이 없어진다.
+     *
+     * @param  array{status: string, reject_reason: string|null, moderated_at: Carbon}  $attributes  저장할 값
+     * @param  string  $oldStatus  지금 상태값
+     * @return array<string, mixed> 저장할 값 (앞 사유를 남길 때는 reject_reason 키가 빠진다)
+     */
+    private function keepRejectReason(array $attributes, string $oldStatus): array
+    {
+        if ($oldStatus === ReviewStatus::REJECTED->value && $attributes['status'] === ReviewStatus::REJECTED->value && $attributes['reject_reason'] === null) {
+            unset($attributes['reject_reason']);
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * 상태가 실제로 바뀌었으면 상태 변경 훅을 발화합니다.
+     *
+     * @param  ProductReview  $review  상태를 바꾼 리뷰
+     * @param  string  $oldStatus  이전 상태값
+     * @param  string  $newStatus  새 상태값
+     * @return void 반환값 없음
+     */
+    private function fireStatusChange(ProductReview $review, string $oldStatus, string $newStatus): void
+    {
+        if ($oldStatus !== $newStatus) {
+            HookManager::doAction('sirsoft-ecommerce.review.after_status_change', $review, $oldStatus, $newStatus, ['source' => 'admin']);
+        }
+    }
+
+    /**
+     * 승인을 기다리는 리뷰 수를 조회합니다 (지금 관리자의 리뷰 조회 범위 안).
+     *
+     * @return int 승인 대기 건수
+     */
+    public function countPending(): int
+    {
+        return $this->repository->countPending();
     }
 
     /**
@@ -595,13 +667,30 @@ class ProductReviewService
      *
      * @param  array  $ids  리뷰 ID 배열
      * @param  string  $status  변경할 상태값
+     * @param  string|null  $rejectReason  반려 사유 (반려가 아니면 저장하지 않는다)
      * @return int 변경된 건수
      */
-    public function bulkUpdateStatus(array $ids, string $status): int
+    public function bulkUpdateStatus(array $ids, string $status, ?string $rejectReason = null): int
     {
-        $this->assertAllWithinScope($this->repository->getByIdsWithImages($ids), 'sirsoft-ecommerce.reviews.update');
+        $reviews = $this->repository->getByIdsWithImages($ids);
+        $this->assertAllWithinScope($reviews, 'sirsoft-ecommerce.reviews.update');
 
-        return $this->repository->bulkUpdateStatus($ids, $status);
+        $attributes = $this->moderationAttributes($status, $rejectReason);
+        // 사유 없이 반려하면 이미 반려된 후기의 앞 사유는 남긴다 — 그 후기들만 사유를 빼고 따로 저장한다
+        $keepReason = $reviews->filter(fn (ProductReview $review) => $this->keepRejectReason($attributes, $review->status->value) !== $attributes)
+            ->pluck('id')->all();
+        $count = $this->repository->bulkUpdateStatus(array_values(array_diff($ids, $keepReason)), $attributes);
+        if ($keepReason !== []) {
+            $count += $this->repository->bulkUpdateStatus($keepReason, $this->keepRejectReason($attributes, ReviewStatus::REJECTED->value));
+        }
+
+        foreach ($reviews as $review) {
+            $oldStatus = $review->status->value;
+            $review->forceFill($this->keepRejectReason($attributes, $oldStatus))->syncOriginal();
+            $this->fireStatusChange($review, $oldStatus, $status);
+        }
+
+        return $count;
     }
 
     /**

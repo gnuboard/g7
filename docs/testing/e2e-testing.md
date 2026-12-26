@@ -205,8 +205,15 @@ Firefox/WebKit 프로젝트를 상시 스위트에 넣지 않은 이유:
 진입이 함께 느려진다.
 
 ```powershell
+# Windows (PowerShell)
 $env:G7_PLAYWRIGHT_BYPASS='1'; php artisan playwright:cleanup --dry-run      # 대상만 센다
 $env:G7_PLAYWRIGHT_BYPASS='1'; php artisan playwright:cleanup --keep-hours=2 # 최근 2시간분은 남긴다
+```
+
+```bash
+# Linux·macOS
+G7_PLAYWRIGHT_BYPASS=1 php artisan playwright:cleanup --dry-run
+G7_PLAYWRIGHT_BYPASS=1 php artisan playwright:cleanup --keep-hours=2
 ```
 
 회수 대상은 `playwright_test_` 로 시작하는 역할과, 그 역할 외에 `admin` 밖에 갖지 않은 계정
@@ -488,6 +495,8 @@ $env:G7_E2E_TOKEN='<일회용 관리자 토큰>'
 $env:G7_E2E_ENGINE_BUNDLE='<수정 전 엔진 번들 경로>'   # 수정 전 대조가 필요할 때만
 npx playwright test --config=templates/_bundled/sirsoft-basic/tests/Playwright/playwright.config.ts <spec 파일>
 ```
+
+Linux·macOS 에서는 `$env:이름='값'` 대신 `export 이름='값'` 으로 지정합니다.
 
 ## §6. 도메인 매트릭스 (4 카테고리)
 

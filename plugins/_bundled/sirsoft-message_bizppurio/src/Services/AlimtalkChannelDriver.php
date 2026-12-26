@@ -7,6 +7,7 @@ namespace Plugins\Sirsoft\MessageBizppurio\Services;
 use App\Models\User;
 use App\Notifications\BaseNotification;
 use App\Notifications\GenericNotification;
+use App\Notifications\GuestNotifiable;
 use App\Notifications\RecipientDisplayName;
 use App\Services\NotificationDefinitionService;
 use App\Services\PluginSettingsService;
@@ -256,8 +257,9 @@ class AlimtalkChannelDriver
      */
     private function resolvePhone(object $notifiable, array $data): ?string
     {
+        // 비회원은 알림 data 의 번호가 먼저, 없으면 코어 비회원 수신자가 들고 온 휴대폰(7.2.3 — 이메일 없이 휴대폰만 있는 비회원)
         $raw = $notifiable->mobile
-            ?? ($data[self::RECIPIENT_PHONE_KEY] ?? null);
+            ?? ($data[self::RECIPIENT_PHONE_KEY] ?? ($notifiable instanceof GuestNotifiable ? $notifiable->phone : null));
 
         $normalized = preg_replace('/[^0-9]/', '', (string) $raw);
 

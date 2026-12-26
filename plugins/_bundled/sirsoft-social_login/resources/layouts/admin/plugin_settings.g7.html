@@ -3,7 +3,7 @@
      알림은 코어 알림 정의·템플릿 API 로 저장한다.
      파일명이 계약이다 — `plugin_settings` 라야 코어 「플러그인 관리 → 설정」(/admin/plugins/sirsoft-social_login/settings)이 띄운다. -->
 <layout name="plugin_settings" version="1.0.0" extends="_admin_base">
-  <meta title="$t:sirsoft-social_login.settings.title" description="$t:sirsoft-social_login.settings.description"/>
+  <meta leave_guard="{{_local.hasChanges === true || (!!_local.editingKey &amp;&amp; JSON.stringify(_local.providerForm) !== JSON.stringify(_local.providerFormOrigin)) || (_local.showAddForm === true &amp;&amp; [_local.newProvider?.key, _local.newProvider?.client_id, _local.newProvider?.client_secret, _local.newProvider?.discovery_url].some(v => !!v))}}" title="$t:sirsoft-social_login.settings.title" description="$t:sirsoft-social_login.settings.description"/>
   <!-- 정책 설정값 — 들어올 때마다 다시 받아 정책 폼 초기값으로 넣는다(저장 뒤 돌아왔을 때 낡은 값이 남지 않게) -->
   <data-source id="settings" label_key="$t:sirsoft-social_login.editor.data_source.settings" type="api" endpoint="/api/admin/plugins/{{route.identifier}}/settings" method="GET" :auto_fetch="true" :auth_required="true" initLocal="form" :refetchOnMount="true">
     <error-handling>
@@ -53,6 +53,7 @@
   <computed name="isPluginReadOnly">{{settings?.data?.abilities?.can_update !== true}}</computed>
   <computed name="isNotificationReadOnly">{{slNotificationDefinitions?.data?.abilities?.can_update !== true}}</computed>
   <computed name="canEditProviders">{{providers?.data?.abilities?.can_update === true}}</computed>
+  <computed name="isSuperAdmin">{{providers?.data?.abilities?.is_super === true}}</computed>
   <computed name="sortableKeys">{{(providers?.data?.providers ?? []).filter(p => !p.read_only).map(p => p.key)}}</computed>
   <init-local>
     <field name="editingKey" :value="null"/>
@@ -202,12 +203,12 @@
             <ul data-ref="provider_notes_{{provider.key}}" data-if="{{(provider.notes?.length ?? 0) > 0}}" class="sl-alert-info sl:flex-col sl:items-start sl:gap-1 sl:list-disc sl:pl-8">
               <li data-each="note in provider.notes" class="sl:text-xs sl:text-blue-800 sl:dark:text-blue-200">{{$t(note)}}</li>
             </ul>
-            <p data-ref="provider_last_status_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:text-xs sl-text-muted">{{$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}</p>
+            <p data-ref="provider_last_status_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:text-xs sl-text-muted">{{raw:$t('sirsoft-social_login.admin.providers.last_success') + ': ' + (provider.last_success_at ?? '-') + ' · ' + $t('sirsoft-social_login.admin.providers.last_error') + ': ' + (provider.last_error_at ? provider.last_error_at + ' (' + (provider.last_error_code ?? '') + ')' : '-')}}</p>
             <div data-ref="provider_test_result_{{provider.key}}" data-if="{{_local.testResult?.key === provider.key}}" role="status" class="{{_local.testResult?.ok ? 'sl-alert-success' : 'sl-alert-warning'}}">
-              <icon name="{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}" class="sl:flex-shrink-0"/>
+              <icon name="{{_local.testResult?.ok ? 'circle-check' : 'triangle-exclamation'}}" class="sl:flex-shrink-0 sl:self-start sl:mt-[3px]"/>
               <div class="sl:text-sm">
                 <p class="sl:font-medium">{{$t('sirsoft-social_login.admin.providers.test_results.' + (_local.testResult?.result ?? 'unexpected'))}}</p>
-                <p data-if="{{!!_local.testResult?.provider_code}}" class="sl:text-xs">{{$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}</p>
+                <p data-if="{{!!_local.testResult?.provider_code}}" class="sl:text-xs">{{raw:$t('sirsoft-social_login.admin.providers.provider_code') + ': ' + _local.testResult?.provider_code}}</p>
               </div>
             </div>
             <div data-ref="provider_actions_{{provider.key}}" data-if="{{!provider.read_only}}" class="sl:flex sl:flex-wrap sl:gap-2 sl:pt-1">

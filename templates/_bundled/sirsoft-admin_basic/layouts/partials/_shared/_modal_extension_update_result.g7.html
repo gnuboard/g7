@@ -5,6 +5,7 @@
   - 깨진 조각 경고(layout_warnings — file·partial·reason), 의존 경고(dependency_warnings — message)
   - 검색 인덱스 결과(search_index), 멈춘 업데이트 정리 결과(recovered — 다시 켜는 명령 포함)
   - no_update 이면 성공이 아니라 정보 안내(「업데이트할 내용이 없습니다」)
+  - 새 판을 받았으면 템플릿 점검 안내 — 확장이 새 자리를 요구해도 복사해 만든 템플릿에는 그 자리가 없다(공개 #166)
   - 응답이 끊겼으면(disconnected) reconcileExtensionUpdate 가 서버에서 다시 확인한 결과(reconcile)를 보여 준다.
   필드가 없는 옛 서버 응답이면 해당 절만 빠지고 서버 문구(message)만 남는다. -->
 <partial description="확장 업데이트 결과 모달" editor_label="$t:admin.extension_update.result_title">
@@ -36,6 +37,7 @@
       <div data-ref="ext_result_layout_sync" data-if="{{(_global.extUpdateResult?.layout_sync?.entries ?? []).length &gt; 0}}" class="p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
         <p class="text-sm font-medium text-primary mb-2">$t:admin.extension_update.layout_sync_title|count={{(_global.extUpdateResult?.layout_sync?.entries ?? []).length}}</p>
         <table class="w-full text-xs">
+          <responsive on="mobile" class-merge="table-cards"/>
           <thead>
             <tr class="text-left text-muted">
               <th class="py-1 pr-2">$t:admin.extension_update.layout_sync_screen</th>
@@ -44,8 +46,8 @@
           </thead>
           <tbody>
             <tr data-each="syncEntry in _global.extUpdateResult?.layout_sync?.entries ?? []" class="border-t border-gray-200 dark:border-gray-700">
-              <td class="py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300">{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}</td>
-              <td class="py-1 text-gray-700 dark:text-gray-300">{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}</td>
+              <td data-label="$t:admin.extension_update.layout_sync_screen" class="py-1 pr-2 font-mono break-all text-gray-700 dark:text-gray-300">{{(syncEntry.template ? syncEntry.template + ' · ' : '') + (syncEntry.name ?? '')}}</td>
+              <td data-label="$t:admin.extension_update.layout_sync_verdict" class="py-1 text-gray-700 dark:text-gray-300">{{$t('admin.layout_sync_preview.verdict.' + syncEntry.verdict)}}</td>
             </tr>
           </tbody>
         </table>
@@ -74,7 +76,25 @@
         <div data-each="recoveredItem in _global.extUpdateResult?.recovered ?? []" class="mt-2">
           <p class="text-xs text-info-soft break-all">• {{recoveredItem?.type ? $t('admin.settings.core_update.selection.types.' + recoveredItem.type) + ' ' : ''}}{{recoveredItem?.identifier ?? ''}} — {{recoveredItem?.unfinished ? $t('admin.extension_update.recovered_unfinished') + ((recoveredItem.unfinished?.from || recoveredItem.unfinished?.to) ? ' (' + (recoveredItem.unfinished?.from ?? '-') + ' → ' + (recoveredItem.unfinished?.to ?? '-') + ')' : '') : $t('admin.extension_update.recovered_status', Object.fromEntries([['status', ['module', 'plugin', 'template'].includes(recoveredItem?.type) ? $t('admin.' + recoveredItem.type + 's.status.' + (recoveredItem?.status ?? '')) : (recoveredItem?.status ?? '')]]))}}</p>
           <pre data-if="{{!!recoveredItem?.activate_command}}" class="mt-1 rounded bg-gray-900 dark:bg-gray-950 text-gray-100 dark:text-gray-200 text-xs p-2 whitespace-pre-wrap break-all">{{recoveredItem.activate_command}}</pre>
+          <p data-if="{{!!recoveredItem?.php_note}}" class="mt-1 text-xs text-secondary">{{recoveredItem.php_note ?? ''}}</p>
         </div>
+      </div>
+      <!-- 템플릿 점검 안내 — 실제로 새 판이 깔린 모듈·플러그인 업데이트에만(업데이트할 내용이 없거나 적용되지 않았으면 빼고, 템플릿·언어팩 업데이트에도 빼고).
+           이동은 링크라 새 탭으로도 열린다. 이 창은 여러 관리 화면이 같이 쓰므로 누르면 창을 닫고 옮긴다. -->
+      <div data-ref="ext_result_template_compat_hint" data-if="{{['module', 'plugin'].includes(_global.extUpdateResult?.kind) &amp;&amp; _global.extUpdateResult?.no_update !== true &amp;&amp; (_global.extUpdateResult?.disconnected !== true || _global.extUpdateResult?.reconcile === 'completed')}}" class="flex flex-col gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700 rounded-lg" role="status">
+        <div class="flex gap-2.5">
+          <icon name="shield-halved" class="flex-shrink-0 mt-0.5 text-blue-900 dark:text-blue-100" aria-hidden="true"/>
+          <p class="text-sm text-blue-900 dark:text-blue-100 min-w-0">$t:admin.templates.compat.update_hint_extension</p>
+        </div>
+        <!-- 템플릿 관리로 가는 링크 — 결과 창을 닫고 옮긴다. 템플릿 호환성 점검은 그 화면의 템플릿 상세 창에서 한다 -->
+        <a data-ref="ext_result_template_compat_link" href="/admin/templates" class="btn btn-secondary w-full flex items-center justify-center whitespace-nowrap">
+          <responsive on="640-" class-merge="w-auto self-start ml-7"/>
+          <on type="click">
+            <close-modal/>
+            <navigate/>
+          </on>
+          $t:admin.templates.compat.go_templates
+        </a>
       </div>
     </div>
     <footer>

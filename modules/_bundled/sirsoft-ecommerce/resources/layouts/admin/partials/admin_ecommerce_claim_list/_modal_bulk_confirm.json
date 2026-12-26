@@ -78,6 +78,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "ecommerce-flex-center ecommerce-btn ecommerce-btn-primary",
                     "disabled": "{{!_global.claimBulkConfirmData?.status || (_global.claimBulkConfirmData?.ids ?? []).length === 0 || _global.isProcessing || (_global.claimBulkConfirmData?.trackings ?? []).some(r => !r.carrier_id || !(r.tracking_number ?? '').trim())}}"
@@ -278,7 +279,7 @@
                                             "props": {
                                                 "className": "ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-gray-100 ecommerce:flex-1 ecommerce:min-w-[8rem] ecommerce:truncate"
                                             },
-                                            "text": "{{[trackRow.claim_number, trackRow.requester_name].filter(Boolean).join(' · ')}}"
+                                            "text": "{{raw:[trackRow.claim_number, trackRow.requester_name].filter(Boolean).join(' · ')}}"
                                         },
                                         {
                                             "type": "basic",

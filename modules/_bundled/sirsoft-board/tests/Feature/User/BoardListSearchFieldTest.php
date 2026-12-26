@@ -152,7 +152,7 @@ class BoardListSearchFieldTest extends BoardTestCase
         );
         // 비밀글이 아닌 글은 복합 FULLTEXT 로 찾는다. 제목 LIKE 는 비밀글 분기(본문은 작성자 본인만)에만 있다.
         $this->assertMatchesRegularExpression(
-            '/`is_secret` = \? and match\(`title`, `content`\)/i',
+            '/`is_secret` = \?\) and \(`status` = \? and `deleted_at` is null\) and match\(`title`, `content`\)/i',
             $sql,
             'title_content 가 단일 컬럼 LIKE 로 떨어지면 복합 인덱스를 쓰지 못한다'
         );

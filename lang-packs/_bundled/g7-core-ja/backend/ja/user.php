@@ -140,6 +140,7 @@ return [
         'password_expiry_policy_invalid' => 'パスワード有効期限は「従う」「適用」「除外」のいずれかである必要があります。',
         'password_confirmation_required' => 'パスワード確認を入力してください。',
         'language_required' => '言語を選択してください。',
+        'language_string' => '言語の値の形式が正しくありません。',
         'language_invalid' => 'サポートされていない言語です。',
         'country_required' => '国を選択してください。',
         'country_size' => '国コードは2桁である必要があります。',

@@ -7,14 +7,14 @@
       <!-- 상품 정보 -->
       <div class="flex gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
         <div class="w-14 h-14 rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-700 flex-shrink-0">
-          <img data-if="{{$parent._local.reviewTarget?.thumbnail_url}}" src="{{$parent._local.reviewTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{$parent._local.reviewTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
+          <img data-if="{{$parent._local.reviewTarget?.thumbnail_url}}" src="{{$parent._local.reviewTarget?.thumbnail_url ?? ''}}" thumbPreset="sm" loading="lazy" decoding="async" alt="{{raw:$parent._local.reviewTarget?.product_name ?? ''}}" class="w-full h-full object-cover"/>
           <div data-if="{{!$parent._local.reviewTarget?.thumbnail_url}}" class="w-full h-full flex items-center justify-center">
             <icon name="image" size="lg" class="text-muted"/>
           </div>
         </div>
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-1">{{$parent._local.reviewTarget?.product_name ?? ''}}</p>
-          <p data-if="{{$parent._local.reviewTarget?.option_name}}" class="text-xs text-muted mt-0.5">{{$parent._local.reviewTarget?.option_name ?? ''}}</p>
+          <p class="text-sm font-medium text-gray-900 dark:text-white line-clamp-1">{{raw:$parent._local.reviewTarget?.product_name ?? ''}}</p>
+          <p data-if="{{$parent._local.reviewTarget?.option_name}}" class="text-xs text-muted mt-0.5">{{raw:$parent._local.reviewTarget?.option_name ?? ''}}</p>
         </div>
       </div>
       <!-- 별점 선택 — _local에 저장 (취소 모달 패턴과 동일) -->
@@ -61,7 +61,7 @@
       <!-- 리뷰 내용 — _local에 저장 (취소 모달 패턴과 동일) -->
       <div>
         <label class="form-label mb-2">$t:mypage.order_detail.review_modal.content_label</label>
-        <textarea aria-label="$t:mypage.order_detail.review_modal.content_label" value="{{_local.reviewContent ?? ''}}" placeholder="$t:mypage.order_detail.review_modal.content_placeholder" :rows="5" :maxLength="2000" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
+        <textarea aria-label="$t:mypage.order_detail.review_modal.content_label" value="{{raw:_local.reviewContent ?? ''}}" placeholder="$t:mypage.order_detail.review_modal.content_placeholder" :rows="5" :maxLength="2000" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none">
           <on type="input">
             <!-- 본문. 글자수 상한은 컴포넌트가 막고 아래 카운터가 남은 수를 보여 준다 -->
             <set-state target="_local" reviewContent="{{$event.target.value}}"/>
@@ -108,15 +108,28 @@
             <!-- 고른 파일을 담아만 둔다(기본 업로더의 change 와 같다) -->
             <set-state target="_local" reviewImages="{{$event.target.files ?? []}}"/>
           </callback>
+          <callback name="onUploadError">
+            <!-- 업로더가 거절한 파일의 사유를 알린다(기본 업로더와 같다) -->
+            <toast type="warning" message="{{$event}}"/>
+          </callback>
           <default>
             <file-uploader data-type="composite" :autoUpload="false" accept=".jpg,.jpeg,.png,.gif,.webp" maxFiles="{{reviewSettings?.data?.review_settings?.max_images ?? 5}}" maxSize="{{reviewSettings?.data?.review_settings?.max_image_size_mb ?? 10}}">
               <on type="change">
                 <!-- 고른 파일을 담아만 둔다 — 실제 업로드는 리뷰 등록 요청에 실려 함께 나간다 -->
                 <set-state target="_local" reviewImages="{{$event.target.files ?? []}}"/>
               </on>
+              <on type="change" event="onUploadError">
+                <!-- 장수·용량을 넘거나 빈 파일이라 거절된 사유 — 받지 않으면 고른 사진이 말없이 사라진다 -->
+                <toast type="warning" message="{{$args[0]}}"/>
+              </on>
             </file-uploader>
           </default>
         </extension-point>
+      </div>
+      <!-- 승인 안내 — 상점이 「관리자 승인 뒤 노출」을 켰으면(공개 리뷰 설정 require_approval) 쓴 후기가 바로 보이지 않는다고 미리 알린다 -->
+      <div data-if="{{reviewSettings?.data?.review_settings?.require_approval === true}}" data-testid="review-approval-notice" class="flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
+        <icon name="circle-info" class="text-blue-600 dark:text-blue-400 flex-shrink-0" size="sm"/>
+        <span class="text-sm text-blue-700 dark:text-blue-300">$t:mypage.order_detail.review_modal.approval_notice</span>
       </div>
       <!-- 에러 메시지 -->
       <div data-if="{{!!_local.reviewError}}" class="flex items-center gap-2 bg-red-50 dark:bg-red-900/20 rounded-lg p-3">

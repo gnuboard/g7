@@ -8,8 +8,7 @@
  * env 가드 — 대상 사이트가 정적 게시 미적용(비프로덕션/kill-switch/미게시)이면
  * staticBase 미주입으로 skip 된다 (첫 방문이 자가 치유를 예약하므로 워밍 1회 수행).
  *
- * @scenario publish_state=partial, artifact_integrity=intact, filesystem_writable=writable, environment=production, trigger=self_heal, process_user=web
- * @effects static_first_fetch_falls_back_to_api_on_miss, fallback_is_observable_via_console_warn
+ * 어느 조합·효과를 재는지는 각 test 바로 앞 주석에 적는다.
  */
 import { test, expect, type Page } from '@playwright/test';
 
@@ -59,6 +58,8 @@ test.describe('정적 게시 fast path + 폴백 (공개 #122)', () => {
     expect(staticUrls.some((u) => /\/templates\/[^/]+\/routes\.json/.test(u))).toBe(true);
   });
 
+  // @scenario publish_state=partial, artifact_integrity=intact, filesystem_writable=writable, environment=production, trigger=self_heal, process_user=web
+  // @effects static_first_fetch_falls_back_to_api_on_miss, fallback_is_observable_via_console_warn
   test('@smoke 정적 응답을 404 로 강제해도 legacy API 폴백으로 화면이 정상 렌더된다', async ({ page }) => {
     const base = await probeStaticBase(page);
     test.skip(base === null, '대상 사이트에 정적 게시 미적용 (staticBase 미주입)');

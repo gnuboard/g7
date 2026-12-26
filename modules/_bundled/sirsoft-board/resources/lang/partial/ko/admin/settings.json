@@ -164,7 +164,7 @@
     "date_display_format": "날짜 표시 방식",
     "date_display_format_hint": "게시글·댓글 목록에 날짜를 표시하는 방식을 선택합니다. 사용자 페이지의 게시판 전체에 즉시 적용됩니다.",
     "clear_cache": "캐시 초기화",
-    "clear_cache_description": "게시판 관련 캐시를 모두 초기화합니다",
+    "clear_cache_description": "게시판 목록과 집계(글 수·최근글·인기글 등) 캐시를 비웁니다. 조회수 중복 방지 기록은 남아 조회수가 다시 올라가지 않습니다.",
     "clear_cache_success": "캐시가 초기화되었습니다.",
     "clear_cache_error": "캐시 초기화에 실패했습니다.",
     "descriptions": {
@@ -202,9 +202,9 @@
       "link_count": "새 게시판의 글 하나에 넣을 수 있는 링크 수 ({{min}}~{{max}}개)",
       "show_download_count": "ON 으로 설정하면 새 게시판의 글 보기에 첨부 다운로드 횟수가 보입니다.",
       "use_file_description": "ON 으로 설정하면 새 게시판에서 첨부 파일마다 설명을 쓸 수 있습니다.",
-      "new_secret_visibility": "새 게시판이 물려받는 값입니다. 「제목 보이기」는 자물쇠와 제목만 보이고 본문 미리보기를 가립니다. 「목록에서 제외」는 작성자 본인에게도 행을 빼 사람마다 목록 건수가 달라지지 않게 합니다.",
+      "new_secret_visibility": "새 게시판이 물려받는 값입니다. 새글 모음과 홈 최근글에 함께 적용됩니다. 「제목 보이기」는 자물쇠와 제목만 보이고 본문 미리보기를 가립니다. 「목록에서 제외」는 작성자 본인에게도 행을 빼 사람마다 목록 건수가 달라지지 않게 합니다.",
       "new_retention_days": "새글 모음 목록이 거슬러 올라가는 기간입니다. 0 이면 영구 보존이고 정리 스케줄이 아무것도 지우지 않습니다. 게시판별로 나누지 않습니다 — 여러 게시판이 한 화면에 섞여 보이는 목록이라 기간이 게시판마다 다르면 「어제 글이 왜 없나」를 설명할 수 없습니다.",
-      "use_rss": "새 게시판이 물려받는 값입니다. 비회원이 읽을 수 없는 게시판은 켜도 피드가 열리지 않습니다.",
+      "use_rss": "새 게시판이 물려받는 값입니다. 비회원이 목록을 볼 수 없는 게시판은 켜도 피드가 열리지 않습니다.",
       "rss_include_content": "새 게시판이 물려받는 값입니다. 끄면 피드에 제목과 링크만 싣습니다.",
       "rss_item_count": "새 게시판이 물려받는 값입니다 (1~100).",
       "rss_content_length": "새 게시판이 물려받는 값입니다. 0 이면 전문 (0~5000).",
@@ -215,6 +215,7 @@
       "use_ip_view": "끄면 지금처럼 관리 권한자에게만 보입니다.",
       "ip_view_mask_octets": "일반 사용자에게 203.0.*.* 처럼 보입니다.",
       "ip_view_targets": "글·답변글·댓글 중 어디에 보일지 게시판마다 정합니다.",
+      "show_relocation_history": "켜면 옮겨지거나 복사된 글의 글 보기 화면에 「어디서 · 언제 · 누가」가 방문자에게도 보입니다. 꺼도 게시판 관리 권한자에게는 보입니다.",
       "use_search": "끄면 통합검색 결과와 게시판 선택 목록에서 빠집니다. 게시판 안 검색은 그대로 동작합니다.",
       "allow_post_template_choice": "꺼도 기본 양식은 깔립니다. 운영자는 항상 고를 수 있습니다.",
       "use_list_view": "글 아래에 같은 게시판 목록을 한 쪽 건수만큼 보입니다.",
@@ -242,6 +243,7 @@
     "use_ip_view": "글쓴이 IP 보이기",
     "ip_view_mask_octets": "IP 가릴 자리 수",
     "ip_view_targets": "IP 를 보여 줄 자리",
+    "show_relocation_history": "이동·복사 기록 표시",
     "use_search": "사이트 통합검색에 포함",
     "allow_post_template_choice": "회원 양식 고르기 허용",
     "use_list_view": "글 보기 아래에 목록 보이기",
@@ -329,27 +331,7 @@
     "header_user": "사용자",
     "header_guest": "비회원",
     "select_permissions": "권한을 선택하세요",
-    "select_roles": "역할을 선택하세요",
-    "permissions": {
-      "admin.posts.read": "게시글 조회",
-      "admin.posts.write": "게시글 작성/수정/삭제",
-      "admin.posts.read-secret": "비밀글 조회",
-      "admin.comments.read": "댓글 조회",
-      "admin.comments.write": "댓글 작성/수정/삭제",
-      "admin.attachments.upload": "파일 업로드/삭제",
-      "admin.attachments.download": "파일 다운로드",
-      "admin.manage": "게시판 관리",
-      "posts.read": "게시글 조회",
-      "posts.write": "게시글 작성/수정/삭제",
-      "posts.read-secret": "비밀글 조회",
-      "posts.write-notice": "공지 등록",
-      "comments.read": "댓글 조회",
-      "comments.write": "댓글 작성/수정/삭제",
-      "attachments.upload": "파일 업로드/삭제",
-      "attachments.download": "파일 다운로드",
-      "manager": "게시판 관리",
-      "posts.write-link": "링크 입력"
-    }
+    "select_roles": "역할을 선택하세요"
   },
   "notification_channels": {
     "channel_mail": "이메일",
@@ -422,13 +404,19 @@
       "use_ip_view": "글쓴이 IP 보이기",
       "ip_view_mask_octets": "IP 가릴 자리 수",
       "ip_view_targets": "IP 를 보여 줄 자리",
+      "show_relocation_history": "이동·복사 기록 표시",
       "use_search": "사이트 통합검색에 포함",
       "allow_post_template_choice": "회원 양식 고르기 허용",
       "use_list_view": "글 보기 아래에 목록 보이기",
       "reply_order": "답변 순서",
       "comment_lock_modify_count": "댓글 수 수정 잠금",
       "comment_lock_delete_count": "댓글 수 삭제 잠금"
-    }
+    },
+    "apply_groups": "고른 그룹의 게시판에 적용",
+    "select_groups_placeholder": "그룹 선택",
+    "group_targets": "대상 {{count}}개: {{names}}",
+    "scope_skip_notice": "내 권한 범위 밖의 게시판은 건너뜁니다(그룹 관리자는 자기 그룹 게시판만).",
+    "no_groups_selected": "적용할 그룹을 고르세요."
   },
   "bulk_apply_modal": {
     "title": "일괄 적용 확인",
@@ -452,7 +440,9 @@
     "aborted_message": "{{board}} 게시판의 권한 수정 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_message_suffix": " 게시판의 권한 수정 중 오류가 발생하여 전체 변경이 취소되었습니다.",
     "aborted_message_generic": "일괄 적용 중 오류가 발생하여 전체 변경이 취소되었습니다.",
-    "aborted_toast": "일괄 적용에 실패하여 전체 변경이 취소되었습니다."
+    "aborted_toast": "일괄 적용에 실패하여 전체 변경이 취소되었습니다.",
+    "skipped_copying": "{{count}}개 게시판은 글 데이터를 복사하는 중이라 건너뛰었습니다.",
+    "skipped_scope": "{{count}}개 게시판은 권한 범위 밖이라 건너뛰었습니다."
   },
   "seo": {
     "meta_settings": {
@@ -469,6 +459,10 @@
     "board_page": {
       "title": "게시판 글 목록 페이지",
       "title_placeholder": "{board_name}"
+    },
+    "board_group_page": {
+      "title": "게시판 그룹 메인 페이지",
+      "title_placeholder": "{group_name}"
     },
     "post_page": {
       "title": "게시글 상세 페이지",
@@ -708,6 +702,7 @@
     "reason_last_manager": "관리자가 0명이 됨",
     "reason_scope": "관리 권한 범위 밖",
     "reason_not_grantable": "관리자·스텝을 줄 수 없는 게시판(권한 부족)",
+    "reason_copying": "글 데이터를 복사하는 중",
     "reason_role_missing": "게시판 역할 정보가 없음(데이터 손상)",
     "no_permission": "게시판 수정 권한이 있어야 관리자·스텝을 일괄 지정할 수 있습니다.",
     "load_failed": "게시판 목록을 불러오지 못해 일괄 지정을 쓸 수 없습니다. 잠시 뒤 다시 열어 주세요.",

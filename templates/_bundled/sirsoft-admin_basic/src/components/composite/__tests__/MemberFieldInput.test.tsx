@@ -85,7 +85,7 @@ vi.mock('../SearchableDropdown', () => ({
   SearchableDropdown: ({ options = [], value, onChange, disabled, triggerLabel, searchPlaceholder, noResultsText, ...rest }: any) => (
     <div data-part="SearchableDropdown" data-value={value ?? ''} data-disabled={disabled ? 'true' : 'false'} data-trigger-label={triggerLabel} data-search-placeholder={searchPlaceholder} data-no-results={noResultsText} aria-label={rest['aria-label']}>
       {options.map((option: any) => (
-        <button key={option.value} type="button" data-country={option.value} onClick={() => onChange?.(option.value)}>
+        <button key={option.value} type="button" data-country={option.value} data-icon={option.iconClass} onClick={() => onChange?.(option.value)}>
           {option.label}
         </button>
       ))}
@@ -373,6 +373,8 @@ describe('MemberFieldInput (관리자 템플릿)', () => {
     expect(dropdown.getAttribute('data-no-results')).toBe('common.no_results');
     const buttons = Array.from(dropdown.querySelectorAll('[data-country]'));
     expect(buttons.map((button) => button.getAttribute('data-country'))).toEqual(MEMBER_FIELD_COUNTRY_CODES);
+    // 선택지마다 국기 그림을 싣는다
+    expect(buttons.map((button) => button.getAttribute('data-icon'))).toEqual(MEMBER_FIELD_COUNTRY_CODES.map((code) => `fi fi-${code.toLowerCase()}`));
     expect(buttons[0].textContent).toBe('대한민국');
     expect(buttons[1].textContent).toBe('미국');
     // 번역이 없는 국가는 코드로 보인다
@@ -496,5 +498,63 @@ describe('MemberFieldInput (관리자 템플릿)', () => {
   it('항목 계약이 없으면 아무것도 그리지 않는다', () => {
     const { container } = render(<MemberFieldInput field={undefined as any} value="" onChange={onChange} />);
     expect(container.innerHTML).toBe('');
+  });
+
+  /**
+   * @scenario case=date_bounds
+   * @effects passed_date_does_not_block_native_submit
+   */
+  it('날짜 제한: 저장된 값이 이미 벗어난 제한은 걸지 않고, 맞는 값과 빈 값에는 건다', () => {
+    const bounded = (type: string, value: any, constraints: Record<string, any>) => {
+      const { container, unmount } = render(<MemberFieldInput field={field({ type, constraints })} name="x" value={value} onChange={onChange} />);
+      const found = Array.from(container.querySelectorAll('input')).map((input) => [input.getAttribute('min'), input.getAttribute('max')]);
+      unmount();
+      return found;
+    };
+    const range = { min: '2026-12-17', max: '2026-12-31' };
+
+    expect(bounded('date', '', range)).toEqual([['2026-12-17', '2026-12-31']]);
+    expect(bounded('date', '2026-12-20', range)).toEqual([['2026-12-17', '2026-12-31']]);
+    expect(bounded('date', '2026-12-01', range)).toEqual([[null, '2026-12-31']]);
+    expect(bounded('date', '2027-01-01', range)).toEqual([['2026-12-17', null]]);
+    expect(bounded('datetime', '2026-12-31T18:00', range)).toEqual([['2026-12-17T00:00', '2026-12-31T23:59']]);
+    expect(bounded('date_range', { start: '2026-12-01', end: '2026-12-20' }, range)).toEqual([[null, '2026-12-20'], ['2026-12-01', '2026-12-31']]);
+  });
+
+  /**
+   * @scenario case=max_length
+   * @effects input_stops_at_server_limit
+   */
+  it('최대 길이를 정하지 않은 칸도 서버가 받는 길이에서 멈춘다', () => {
+    const maxLength = (overrides: Record<string, any>, value: any = '') => {
+      const { container, unmount } = render(<MemberFieldInput field={field(overrides)} name="x" value={value} onChange={onChange} />);
+      const found = container.querySelector('input[type="text"], input[type="tel"], input[type="email"], input[type="url"], textarea')?.getAttribute('maxlength');
+      unmount();
+      return found;
+    };
+
+    expect(maxLength({ type: 'text' })).toBe('255');
+    expect(maxLength({ type: 'text', constraints: { max_length: 10 } })).toBe('10');
+    expect(maxLength({ type: 'textarea' })).toBe('5000');
+    expect(maxLength({ type: 'phone' })).toBe('20');
+    expect(maxLength({ type: 'email' })).toBe('255');
+    expect(maxLength({ type: 'url' })).toBe('255');
+    expect(maxLength({ type: 'choice', constraints: { allow_other: true } }, { value: MEMBER_FIELD_OTHER, other: '' })).toBe('100');
+  });
+
+  /**
+   * @scenario case=boolean
+   * @effects untouched_empty_string_shows_default
+   */
+  it('폼 연결이 빈 글자를 넘겨도 손대기 전이면 처음 값을 보이고, 사용자가 끈 뒤에는 꺼진 채로 둔다', () => {
+    const bool = field({ type: 'boolean', default: true, constraints: { widget: 'checkbox' } });
+    const { container, rerender } = render(<MemberFieldInput field={bool} name="x" value="" onChange={onChange} />);
+    const box = () => container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(box().checked).toBe(true);
+
+    fireEvent.click(box());
+    expect(emitted).toEqual([false]);
+    rerender(<MemberFieldInput field={bool} name="x" value={false} onChange={onChange} />);
+    expect(box().checked).toBe(false);
   });
 });

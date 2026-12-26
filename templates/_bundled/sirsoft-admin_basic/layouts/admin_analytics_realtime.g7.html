@@ -9,6 +9,7 @@
   <data-source id="analytics_realtime" label_key="$t:editor.data_source.analytics_realtime" type="api" endpoint="/api/admin/analytics/realtime" method="GET" :auto_fetch="true" :auth_required="true" loading_strategy="progressive">
     <params minutes="{{query.minutes}}"/>
     <fallback>
+      <field name="unavailable" :value="true"/>
       <field name="data">
         <field name="count" :value="0"/>
         <field name="window_minutes" :value="5"/>
@@ -123,10 +124,23 @@
         <responsive on="desktop" class="grid grid-cols-3 gap-4"/>
         <div data-ref="realtime_pages_card" class="admin-card">
           <h2 class="section-heading mb-3">$t:admin.analytics.realtime.pages_title</h2>
-          <p data-if="{{analytics_realtime !== undefined &amp;&amp; (analytics_realtime?.data?.visitors ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.realtime.empty</p>
+          <!-- 불러오기 실패는 빈 기간이 아니다 — 개요·리포트 표와 같은 실패 카드로 말한다(변종 실측 2026-12-19) -->
+          <div data-ref="realtime_load_failed" data-if="{{analytics_realtime?.unavailable === true}}" class="alert-danger mb-4">
+            <div class="flex-center gap-3">
+              <icon name="triangle-exclamation" class="text-xl text-red-600 dark:text-red-400 flex-shrink-0"/>
+              <p class="text-error-soft flex-1">$t:admin.analytics.alerts.load_failed</p>
+              <button data-ref="realtime_retry_button" type="button" class="text-sm font-medium underline text-red-800 dark:text-red-200">
+                <on type="click">
+                  <refetch-data-source dataSourceId="analytics_realtime"/>
+                </on>
+                $t:admin.analytics.alerts.load_failed_retry
+              </button>
+            </div>
+          </div>
+          <p data-if="{{analytics_realtime !== undefined &amp;&amp; analytics_realtime?.unavailable !== true &amp;&amp; (analytics_realtime?.data?.visitors ?? []).length === 0}}" class="text-label-subtle py-4 text-center">$t:admin.analytics.realtime.empty</p>
           <div data-each="entry, $idx in {{Object.entries((analytics_realtime?.data?.visitors ?? []).reduce((acc, v) => ({ ...acc, [v.page || '-']: (acc[v.page || '-'] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1]).slice(0, 10)}}" class="py-1.5 border-b border-gray-100 dark:border-gray-700 last:border-0">
             <div class="flex-between gap-3">
-              <span class="text-body truncate" title="{{entry[0]}}">{{entry[0]}}</span>
+              <span class="text-body truncate" title="{{raw:entry[0]}}">{{raw:entry[0]}}</span>
               <span class="text-heading">{{entry[1]}}</span>
             </div>
             <div class="h-1.5 mt-1 rounded bg-gray-100 dark:bg-gray-700">
@@ -138,7 +152,7 @@
           <responsive on="desktop" class-merge="col-span-2"/>
           <h2 class="section-heading mb-3">$t:admin.analytics.realtime.visitors_title</h2>
           <div class="overflow-x-auto">
-            <data-grid data-type="composite" data-ref="realtime_visitors_grid" data="{{analytics_realtime?.data?.visitors ?? []}}" :pagination="false" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_realtime === undefined ? '' : $t('admin.analytics.realtime.empty')}}">
+            <data-grid data-type="composite" data-ref="realtime_visitors_grid" data="{{raw:analytics_realtime?.data?.visitors ?? []}}" :pagination="false" idField="visitor_key" :selectable="false" :sortable="false" emptyMessage="{{analytics_realtime === undefined || analytics_realtime?.unavailable === true ? '' : $t('admin.analytics.realtime.empty')}}">
               <blur-until-loaded sources="analytics_realtime"/>
               <column field="last_action_at" header="$t:admin.analytics.realtime.columns.time" width="150px">
                 <cell>
@@ -147,12 +161,12 @@
               </column>
               <column field="page" header="$t:admin.analytics.realtime.columns.page">
                 <cell>
-                  <span class="text-body break-all">{{row.page ?? '-'}}</span>
+                  <span class="text-body break-all">{{raw:row.page ?? '-'}}</span>
                 </cell>
               </column>
               <column field="country_code" header="$t:admin.analytics.realtime.columns.country" width="80px">
                 <cell>
-                  <span class="text-label">{{row.country_name ?? row.country_code ?? '-'}}</span>
+                  <span class="text-label"><span data-if="{{(row.country_code ?? '').length === 2}}" class="{{'fi fi-' + (row.country_code ?? '').toLowerCase() + ' mr-1.5'}}"/><span>{{row.country_name ?? row.country_code ?? '-'}}</span></span>
                 </cell>
               </column>
               <column field="device_type" header="$t:admin.analytics.realtime.columns.device" width="100px">
@@ -173,10 +187,16 @@
                        목록 화면과 같은 규율 — 목적지(/admin/users/{uuid})는 core.users.read 를 요구하므로
                        그 권한이 없으면 이름만 보인다. 가드 없이 그리면 눌러도 「권한 없음」뿐이다.
                        데이터소스 `current_user` 를 직접 읽는다 — 7.1.0 실측(E-D4) 때 표 셀이 `_computed` 를 받지 못해 이렇게 썼다(engine-v1.93.0 에서 셀도 부모 `_computed` 를 받게 고쳐졌고, 이 직접 읽기도 그대로 맞다). -->
-                  <span data-if="{{!!row.user?.name &amp;&amp; !(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.users.read')}}" class="text-hint block">{{row.user.name}}</span>
-                  <a data-ref="realtime_member_link_{{$idx}}" data-if="{{!!row.user?.uuid &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.users.read')}}" href="/admin/users/{{row.user.uuid}}" target="_blank" class="text-hint underline block text-left">{{row.user.name}}</a>
-                  <!-- 실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
-                  <span data-ref="realtime_member_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" title="$t:admin.common.real_name.label" class="text-hint block">{{row.user.real_name}}</span>
+                  <span data-if="{{!!row.user?.name &amp;&amp; !(current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.users.read')}}" class="text-hint block">{{raw:row.user.name}}</span>
+                  <action-menu data-type="composite" data-ref="realtime_member_menu_{{$idx}}" data-if="{{!!row.user?.uuid &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.users.read')}}" position="right">
+                    <prop name="items">
+                      <item id="view_member" label="$t:admin.analytics.visitors.action.view_member" iconName="user" href="/admin/users/{{row.user.uuid}}" target="_blank"/>
+                      <item id="timeline" label="$t:admin.analytics.visitors.timeline_button" iconName="clock-rotate-left" href="/admin/analytics/visitors/{{row.visitor_key}}" target="_blank" if="{{!!row.visitor_key &amp;&amp; (current_user?.data?.permissions ?? []).some(p =&gt; (p?.identifier ?? p) === 'core.analytics.privacy')}}"/>
+                    </prop>
+                    <!-- 이 화면은 조회 조건이 없는 실시간 현황이라 「이 회원으로 검색」 대신 그 방문자의 타임라인을 준다. 실명은 툴팁과 낭독기용 줄로만 알린다. -->
+                    <span title="{{raw:row.user.real_name ? $t('admin.common.real_name.label') + ': ' + row.user.real_name : ''}}" class="text-hint underline whitespace-nowrap cursor-pointer">{{raw:row.user.name}}</span>
+                  </action-menu>
+                  <span data-ref="realtime_member_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" class="sr-only">{{raw:$t('admin.common.real_name.label') + ': ' + row.user.real_name}}</span>
                 </cell>
               </column>
             </data-grid>

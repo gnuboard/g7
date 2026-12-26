@@ -126,6 +126,6 @@ return [
         'logout_sent' => ':key の SLS にログアウトリクエストを送信しました (HTTP :status)。',
         'notice' => '開発・検収用のモック SAML IdP です。応答のバリエーションを選択して承認してください。',
         'idp_seeded' => 'モック SAML IdP の行(:key)を整えました。',
-        'gate_off' => 'モック IdP が無効になっています。先に php artisan sirsoft-sso:mock --enable を実行してください。',
+        'gate_off' => 'モック IdP が無効になっています。先に :command を実行してください。',
     ],
 ];

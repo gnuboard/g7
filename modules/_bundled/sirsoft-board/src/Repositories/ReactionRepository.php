@@ -19,6 +19,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Reaction;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 반응 이력 Repository
@@ -250,15 +251,16 @@ class ReactionRepository implements ReactionRepositoryInterface
             ->withTrashed()
             ->with('user:'.User::displayColumns())
             ->whereIn('id', $commentIds)
-            ->get(['id', 'board_id', 'post_id', 'user_id', 'content', 'status', 'author_name', 'deleted_at'])
+            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'content', 'is_secret', 'status', 'author_name', 'deleted_at'])
             ->keyBy('id');
 
         // 댓글 대상은 부모 글의 제목·삭제 여부가 필요하다 (목록이 "어느 글의 댓글"인지 보여준다).
+        // 작성자·비밀·부모 글은 댓글 발췌를 보여도 되는지 판정할 때 쓴다.
         $parentPostIds = $comments->pluck('post_id')->unique()->all();
         $parentPosts = $parentPostIds === [] ? collect() : Post::query()
             ->withTrashed()
             ->whereIn('id', $parentPostIds)
-            ->get(['id', 'board_id', 'title', 'status', 'deleted_at'])
+            ->get(['id', 'board_id', 'parent_id', 'user_id', 'title', 'is_secret', 'status', 'deleted_at'])
             ->keyBy('id');
 
         foreach ($reactions as $reaction) {
@@ -278,12 +280,12 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateByUser(int $userId, array $filters, int $perPage): LengthAwarePaginator
+    public function paginateByUser(int $userId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator
     {
         $query = Reaction::query()
             ->where('user_id', $userId)
             ->with([
-                'board:id,slug,name,is_active,use_reaction,use_comment_reaction',
+                'board:id,slug,name,is_active,use_reaction,use_comment_reaction,secret_reply_visibility',
                 'reactionType.iconAttachment:id,hash,original_filename,mime_type,size',
             ]);
 
@@ -297,11 +299,21 @@ class ReactionRepository implements ReactionRepositoryInterface
             $query->whereHas('board', fn (Builder $b) => $b->where('slug', $filters['board_slug']));
         }
 
+        // 열람자가 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한, 서비스가 판정해 넘김)의 행은 빼고 센다 —
+        // 남의 글 제목이 마이페이지로 새지 않게 한다(계획 D7)
+        if (! empty($filters['exclude_board_ids'])) {
+            // 게시판이 지워진 행(board_id NULL)은 읽기 판정 대상이 아니라 그대로 둔다 — SQL 의 NULL NOT IN 은 거짓이다
+            $excluded = array_map('intval', (array) $filters['exclude_board_ids']);
+            $query->where(fn (Builder $q) => $q->whereNull('board_id')->orWhereNotIn('board_id', $excluded));
+        }
+
         $this->applyTargetSearch(
             $query,
             (string) ($filters['search_field'] ?? 'title_content'),
             $filters['search'] ?? null,
             excludeDeletedTargets: true,
+            // 반응을 남긴 뒤 글이 비밀·블라인드가 되면 본문으로 걸리지 않아야 한다(KVE-2026-3719)
+            bodyScope: $bodyScope ?? new PostBodySearchScope($userId),
         );
 
         $direction = ($filters['sort'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
@@ -322,7 +334,7 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateForAdmin(array $filters, int $perPage = 20): Paginator
+    public function paginateForAdmin(array $filters, int $perPage = 20, ?PostBodySearchScope $bodyScope = null): Paginator
     {
         $table = (new Reaction)->getTable();
         $query = Reaction::query();
@@ -355,6 +367,8 @@ class ReactionRepository implements ReactionRepositoryInterface
             (string) ($filters['search_field'] ?? 'all'),
             $filters['search'] ?? null,
             excludeDeletedTargets: false,
+            // 반응 조회 권한만으로 볼 수 없는 글·댓글이 본문으로 걸리지 않게 한다(KVE-2026-3719)
+            bodyScope: $bodyScope ?? new PostBodySearchScope(null),
         );
 
         // 반응 조회 권한의 스코프(본인만·소유역할)를 목록에 건다 — 라우트에 모델이 없어 미들웨어가 걸러 주지 않는다
@@ -369,7 +383,7 @@ class ReactionRepository implements ReactionRepositoryInterface
             perPage: $perPage,
             relations: [
                 'user:'.User::displayColumns(),
-                'board:id,slug,name,is_active,use_reaction,use_comment_reaction',
+                'board:id,slug,name,is_active,use_reaction,use_comment_reaction,secret_reply_visibility',
                 'reactionType.iconAttachment:id,hash,original_filename,mime_type,size',
             ],
             resultCap: PaginationLimits::resultCap('admin.reactions'),
@@ -507,10 +521,14 @@ class ReactionRepository implements ReactionRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function summaryByUser(int $userId): array
+    public function summaryByUser(int $userId, array $excludeBoardIds = []): array
     {
         $row = Reaction::query()
             ->where('user_id', $userId)
+            // 「내 반응」 목록(paginateByUser)과 같은 제외 — 게시판이 지워진 행(board_id NULL)은 남긴다(계획 D7)
+            ->when($excludeBoardIds !== [], fn (Builder $q) => $q->where(
+                fn (Builder $w) => $w->whereNull('board_id')->orWhereNotIn('board_id', array_map('intval', $excludeBoardIds))
+            ))
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN target_type = ? THEN 1 ELSE 0 END) as post_total', [ReactionService::TARGET_POST])
             ->selectRaw('SUM(CASE WHEN target_type = ? THEN 1 ELSE 0 END) as comment_total', [ReactionService::TARGET_COMMENT])
@@ -554,9 +572,10 @@ class ReactionRepository implements ReactionRepositoryInterface
      * @param  string  $field  검색 대상 필드
      * @param  string|null  $search  검색어
      * @param  bool  $excludeDeletedTargets  삭제된 대상을 결과에서 뺄지 여부 (마이페이지 true)
+     * @param  PostBodySearchScope  $bodyScope  본문으로 걸려도 되는 범위
      * @return void
      */
-    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets): void
+    private function applyTargetSearch(Builder $query, string $field, ?string $search, bool $excludeDeletedTargets, PostBodySearchScope $bodyScope): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -573,9 +592,9 @@ class ReactionRepository implements ReactionRepositoryInterface
         $searchesTitle = in_array($field, ['title', 'title_content', 'all', 'target_title'], true);
         $searchesContent = in_array($field, ['content', 'title_content', 'all', 'target_content'], true);
 
-        $query->where(function (Builder $outer) use ($like, $rawKeyword, $field, $searchesTitle, $searchesContent, $excludeDeletedTargets, $postsTable, $commentsTable, $reactionsTable) {
+        $query->where(function (Builder $outer) use ($like, $rawKeyword, $field, $searchesTitle, $searchesContent, $excludeDeletedTargets, $bodyScope, $postsTable, $commentsTable, $reactionsTable) {
             if ($searchesTitle || $searchesContent) {
-                $outer->orWhereExists(function ($sub) use ($like, $searchesTitle, $searchesContent, $excludeDeletedTargets, $postsTable, $reactionsTable) {
+                $outer->orWhereExists(function ($sub) use ($like, $searchesTitle, $searchesContent, $excludeDeletedTargets, $bodyScope, $postsTable, $reactionsTable) {
                     $sub->select(DB::raw(1))
                         ->from($postsTable)
                         ->whereColumn("{$postsTable}.id", "{$reactionsTable}.target_id")
@@ -585,12 +604,15 @@ class ReactionRepository implements ReactionRepositoryInterface
                         $sub->whereNull("{$postsTable}.deleted_at");
                     }
 
-                    $sub->where(function ($w) use ($like, $searchesTitle, $searchesContent, $postsTable) {
+                    $sub->where(function ($w) use ($like, $searchesTitle, $searchesContent, $bodyScope, $postsTable) {
                         if ($searchesTitle) {
                             $w->orWhere("{$postsTable}.title", 'like', $like);
                         }
                         if ($searchesContent) {
-                            $w->orWhere("{$postsTable}.content", 'like', $like);
+                            $w->orWhere(function ($body) use ($like, $bodyScope, $postsTable) {
+                                $body->where("{$postsTable}.content", 'like', $like);
+                                $bodyScope->whereReadable($body, "{$postsTable}.");
+                            });
                         }
                     });
                 });
@@ -598,7 +620,7 @@ class ReactionRepository implements ReactionRepositoryInterface
 
             // 댓글은 본문만 있다 — 제목 전용 검색에서는 댓글 분기를 켜지 않는다.
             if ($searchesContent) {
-                $outer->orWhereExists(function ($sub) use ($like, $excludeDeletedTargets, $commentsTable, $reactionsTable) {
+                $outer->orWhereExists(function ($sub) use ($like, $excludeDeletedTargets, $bodyScope, $postsTable, $commentsTable, $reactionsTable) {
                     $sub->select(DB::raw(1))
                         ->from($commentsTable)
                         ->whereColumn("{$commentsTable}.id", "{$reactionsTable}.target_id")
@@ -608,6 +630,9 @@ class ReactionRepository implements ReactionRepositoryInterface
                     if ($excludeDeletedTargets) {
                         $sub->whereNull("{$commentsTable}.deleted_at");
                     }
+
+                    // 댓글 본문은 댓글과 그 글을 모두 볼 수 있을 때만 걸린다
+                    $bodyScope->whereReadableComment($sub, $commentsTable, $postsTable);
                 });
             }
 
@@ -650,5 +675,23 @@ class ReactionRepository implements ReactionRepositoryInterface
                 });
             }
         });
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int
+    {
+        return $targetIds === []
+            ? 0
+            : Reaction::query()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteByBoardId(int $boardId): int
+    {
+        return Reaction::query()->where('board_id', $boardId)->delete();
     }
 }

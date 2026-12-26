@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\MissingValue;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Concerns\MasksPhoneInquiryPrice;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasSaleQuote;
+use Modules\Sirsoft\Ecommerce\Support\ProductViewCountVisibility;
 
 /**
  * 상품 목록 리소스
@@ -16,21 +19,25 @@ use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 class ProductListResource extends BaseApiResource
 {
     use HasMultiCurrencyPrices;
+    use HasSaleQuote;
+    use MasksPhoneInquiryPrice;
 
     /**
      * 리소스를 배열로 변환
      *
      * @param  Request  $request  요청
-     * @return array 상품 목록 리소스 배열 (다중 통화 가격 포함)
+     * @return array 상품 목록 리소스 배열 (다중 통화 가격 포함. 사용자 화면의 전화 문의 상품은 가격이 null)
      */
     public function toArray(Request $request): array
     {
-        return [
+        return $this->maskPhoneInquiryPrice([
             'id' => $this->id,
             'name' => $this->name,
             'name_localized' => $this->getLocalizedName(),
             'product_code' => $this->product_code,
             'sku' => $this->sku,
+            // 기본설명 — 보는 언어로 고른 문자열(검색 응답의 같은 키와 같은 모양). 저장값(언어별)은 상세 응답에 있다
+            'short_description' => LocalizedValue::pick($this->short_description ?? []),
             'thumbnail_url' => $this->getThumbnailUrl(),
 
             // 가격
@@ -43,6 +50,9 @@ class ProductListResource extends BaseApiResource
             // 다중 통화 가격
             'multi_currency_list_price' => $this->buildMultiCurrencyPrices($this->list_price),
             'multi_currency_selling_price' => $this->buildMultiCurrencyPrices($this->selling_price),
+
+            // 판매가 할인 견적·등급 제한 (견적을 붙인 공개 응답에만)
+            ...$this->saleQuoteFields(),
 
             // 재고
             'stock_quantity' => $this->stock_quantity,
@@ -57,6 +67,13 @@ class ProductListResource extends BaseApiResource
             'display_status' => $this->display_status->value,
             'display_status_label' => $this->display_status->label(),
             'display_status_variant' => $this->display_status->variant(),
+            // 전화 문의 상품 — 사용자 화면은 가격 자리에 「전화 문의」를 그리고 담기 단추를 내지 않는다
+            'is_phone_inquiry' => (bool) $this->is_phone_inquiry,
+            // 조회수 — 관리자 화면은 늘, 고객 화면은 「조회수 보이기」를 켠 상점만 (끄면 null)
+            'view_count' => ProductViewCountVisibility::visible() ? (int) $this->view_count : null,
+            // 관리자 목록에만 싣는다 — 이 리소스는 공개 목록도 함께 쓴다
+            'admin_memo' => $this->when($this->canExposeAdminNote($request), fn () => $this->admin_memo),
+            'seller_email' => $this->when($this->canExposeAdminNote($request), fn () => $this->seller_email),
 
             // 카테고리 (다대다)
             'categories' => $this->whenLoaded('categories', fn () => $this->categories->map(fn ($cat) => [
@@ -111,14 +128,9 @@ class ProductListResource extends BaseApiResource
             ),
 
             // 라벨
-            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->activeLabelAssignments
-                ->filter(fn ($a) => $a->label && $a->label->is_active)
-                ->sortBy(fn ($a) => $a->label->sort_order)
-                ->map(fn ($a) => [
-                    'name' => LocalizedValue::pick($a->label->name ?? []) ?? '',
-                    'color' => $a->label->color,
-                ])->values()
-            ),
+            'labels' => $this->whenLoaded('activeLabelAssignments', fn () => $this->resource->publicLabels()),
+            // 관리자 목록 — 붙은 라벨 전부와 그 상태(기간·사용 여부). 관리자 목록 조회만 `labelAssignments` 를 싣는다
+            'label_assignments' => $this->whenLoaded('labelAssignments', fn () => $this->resolveLabelAssignments()),
 
             // 리뷰 통계 — 조회 시 조인으로 붙는 집계다.
             // 값이 null 인지가 아니라 **집계 컬럼이 붙었는지**로 판정한다. 리뷰 0건이면 COUNT/AVG
@@ -134,7 +146,7 @@ class ProductListResource extends BaseApiResource
 
             // 권한 정보 (is_owner + abilities)
             ...$this->resourceMeta($request),
-        ];
+        ], $this->resource);
     }
 
     /**
@@ -305,5 +317,34 @@ class ProductListResource extends BaseApiResource
     protected function ownerField(): ?string
     {
         return 'created_by';
+    }
+
+    /**
+     * 관리자 목록 행에 보일 라벨 연결을 반환합니다.
+     *
+     * 라벨 관리 화면의 순서(순서 값 → 번호)대로 늘어놓고, 라벨이 지워진 연결은 뺍니다.
+     *
+     * @return array<int, array{label_id: int, slug: ?string, name: string, color: ?string, is_active: bool, period_status: string, start_date: ?string, end_date: ?string}> 라벨 연결 목록
+     */
+    private function resolveLabelAssignments(): array
+    {
+        return $this->resource->labelAssignments
+            ->filter(fn ($assignment) => $assignment->label !== null)
+            ->sortBy([
+                fn ($a, $b) => $a->label->sort_order <=> $b->label->sort_order,
+                fn ($a, $b) => $a->label->id <=> $b->label->id,
+            ])
+            ->map(fn ($assignment) => [
+                'label_id' => (int) $assignment->label_id,
+                'slug' => $assignment->label->slug,
+                'name' => $assignment->label->getLocalizedName(),
+                'color' => $assignment->label->color,
+                'is_active' => (bool) $assignment->label->is_active,
+                'period_status' => $assignment->periodStatus(),
+                'start_date' => $assignment->start_date?->toDateString(),
+                'end_date' => $assignment->end_date?->toDateString(),
+            ])
+            ->values()
+            ->all();
     }
 }

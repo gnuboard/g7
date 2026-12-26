@@ -116,34 +116,31 @@ class AdminTemplateAssetControllerTest extends TestCase
         $this->assertIsArray($data['css']);
         $this->assertIsBool($data['manifest_present']);
 
-        // 빌드되어 있고 **그 템플릿이 켜져 있으면** js 배열에 components.iife.js URL 이 들어 있어야 함.
-        // 꺼져 있거나 DB 행이 없으면 그 주소는 반드시 404 라 내주지 않는다(공개 #167 묶음 D3 —
-        // 전용 축은 test_get_editor_assets_omits_script_url_for_inactive_template).
-        $active = Template::where('identifier', 'sirsoft-basic')
-            ->where('status', ExtensionStatus::Active->value)
+        // 빌드되어 있고 **설치된 템플릿이면** js 배열에 components.iife.js URL 이 들어 있어야 함.
+        // DB 행이 없으면 받을 수 없는 주소라 내주지 않는다(꺼진 템플릿 축은 아래 전용 테스트).
+        $installed = Template::where('identifier', 'sirsoft-basic')
+            ->whereIn('status', [ExtensionStatus::Active->value, ExtensionStatus::Inactive->value])
             ->exists();
 
-        if ($data['manifest_present'] && $active) {
+        if ($data['manifest_present'] && $installed) {
             $this->assertNotEmpty($data['js']);
             $this->assertStringContainsString('components.iife.js', $data['js'][0]);
         } else {
-            $this->assertSame([], $data['js'], '켜지지 않은 템플릿에 404 날 주소를 내줬다');
+            $this->assertSame([], $data['js'], '설치되지 않은 템플릿에 404 날 주소를 내줬다');
         }
     }
 
     /**
-     * 꺼진 템플릿에는 부품 번들(JS) 주소를 내지 않는다 — 그 주소는 반드시 404 다 (공개 #167 묶음 D3).
+     * 꺼진 템플릿에도 부품 번들(JS) 주소와 그 템플릿만의 자원 허가 쿠키를 내준다 — 시각 편집기가 켜기 전 화면을 그린다.
      *
-     * 공개 자산 라우트는 꺼진 템플릿에 규약 2파일(`settings/settings.{css,iife.js}`)만 내주고
-     * `templates/{식별자}/dist/js/components.iife.js` 는 막는다. 그런데 이 매니페스트가 그 주소를 만들어 주어, 편집기가 받아
-     * `<script src>` 로 주입하고 404 로 실패했다 — 캔버스에 원인과 무관한 영문 네트워크 오류가 떴다.
-     * CSS 는 관리자 전용 엔드포인트라 꺼진 템플릿도 그대로 내준다(편집기 미리보기 색·여백이 유지된다).
+     * `<script src>` 는 인증 헤더를 실을 수 없어, 편집 권한을 확인한 매니페스트 응답이 서명 쿠키를 굽고 공개 자산 라우트가
+     * 그 쿠키로만 문을 연다. 종전에는 주소를 내지 않아 캔버스가 비었다(공개 #167 묶음 D3 를 대체, 7.2.3).
      *
-     * @effects editor_endpoints_respond_200_for_installed_template
+     * @effects editor_endpoints_respond_200_for_installed_template, inactive_template_editor_receives_bundle_grant
      *
      * @return void 반환값 없음
      */
-    public function test_get_editor_assets_omits_script_url_for_inactive_template(): void
+    public function test_get_editor_assets_grants_the_bundle_of_an_inactive_template(): void
     {
         // 매니페스트는 **DB 상태 + 설치본 빌드**로 갈린다. 설치본 빌드를 남의 템플릿(`sirsoft-basic`)에 기대면
         // 그 빌드가 없는 클론에서 이 축이 조용히 건너뛰어진다 — 초록이지만 아무것도 재지 않은 상태가 된다.
@@ -167,15 +164,37 @@ class AdminTemplateAssetControllerTest extends TestCase
         $this->assertTrue($active['manifest_present'], '이 테스트가 만든 빌드가 있으므로 매니페스트는 있다 — 건너뛰지 않는다');
         $this->assertNotEmpty($active['js'], '켜진 템플릿에는 부품 번들 주소를 낸다');
 
-        // 꺼진 상태 — JS 는 빈 목록, CSS 는 그대로, 매니페스트는 있다
+        // 꺼진 상태 — 같은 모양이고, 그 템플릿만의 자원 허가 쿠키를 함께 굽는다
         $template->update(['status' => ExtensionStatus::Inactive->value]);
         Cache::flush();
-        $inactive = $this->withHeaders($headers)->getJson("/api/admin/templates/{$identifier}/editor-assets")
-            ->assertStatus(200)->json('data');
+        $response = $this->withHeaders($headers)->getJson("/api/admin/templates/{$identifier}/editor-assets")->assertStatus(200);
+        $inactive = $response->json('data');
 
         $this->assertTrue($inactive['manifest_present'], '빌드가 있으면 매니페스트는 있다 — 「재업데이트」 안내로 바뀌지 않는다');
-        $this->assertSame([], $inactive['js'], '반드시 404 날 주소를 내줬다');
-        $this->assertSame($active['css'], $inactive['css'], 'CSS 는 관리자 전용 경로라 꺼진 템플릿도 그대로 내준다');
+        $this->assertCount(1, $inactive['js']);
+        $this->assertStringContainsString("/api/templates/assets/{$identifier}", $inactive['js'][0]);
+
+        $cookie = $response->getCookie('g7_template_editor_'.$identifier, false);
+        $this->assertNotNull($cookie);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('/api/templates', $cookie->getPath());
+
+        // 허가가 없으면 종전대로 막히고, 있으면 내주되 캐시에 남기지 않는다
+        $url = "/api/templates/assets/{$identifier}/js/components.iife.js";
+        $grant = fn (string $name, string $value) => $this->call('GET', $url, [], [$name => $value]);
+        $this->get($url)->assertNotFound();
+        $ok = $grant($cookie->getName(), $cookie->getValue())->assertOk();
+        $this->assertStringContainsString('no-store', (string) $ok->headers->get('Cache-Control'));
+
+        // 다른 템플릿의 허가·고친 만료 시각·만료된 허가는 받지 않는다
+        $grant('g7_template_editor_other', $cookie->getValue())->assertNotFound();
+        $grant($cookie->getName(), '9999999999.'.explode('.', $cookie->getValue())[1])->assertNotFound();
+        $this->travel(5)->hours();
+        $grant($cookie->getName(), $cookie->getValue())->assertNotFound();
+        $this->travelBack();
+        // 주소 끝의 판 번호(v)는 캐시를 비운 시각이라 비교에서 뺀다
+        $path = fn (array $urls): array => array_map(fn (string $css): string => strtok($css, '?'), $urls);
+        $this->assertSame($path($active['css']), $path($inactive['css']), 'CSS 는 관리자 전용 경로라 꺼진 템플릿도 그대로 내준다');
     }
 
     /**

@@ -10,6 +10,23 @@ return [
     'unsubscribe_invalid' => 'This link is invalid or has expired.',
     'unsubscribe_done' => 'You have been unsubscribed.',
     'unsubscribe_already' => 'You are already unsubscribed.',
+    // 활성 템플릿에 수신 거부 화면이 없을 때 쓰는 단독 화면
+    'unsubscribe_page' => [
+        'title' => 'Unsubscribe from marketing emails',
+        'confirm_body' => 'We will stop sending marketing emails to this address. Other consents, such as text messages, stay as they are.',
+        'address' => 'Email address',
+        'target' => 'Unsubscribing from',
+        'target_email' => 'Marketing emails',
+        'submit' => 'Unsubscribe',
+        'to_site' => 'Back to the site',
+        'resubscribe' => 'To receive them again, sign in and turn on marketing consent in My Page.',
+        'done_title' => 'You have been unsubscribed.',
+        'done_body' => 'As of :time, we no longer send marketing emails to this address.',
+        'already_title' => 'This address is already unsubscribed.',
+        'already_body' => 'There is nothing more to do. We do not send marketing emails to this address.',
+        'invalid_title' => 'This link is invalid or has expired.',
+        'invalid_body' => 'Please use the unsubscribe link in the email again. If the problem continues, contact the site.',
+    ],
     'unsubscribe_attributes' => [
         'u' => 'member identifier',
         'c' => 'channel',

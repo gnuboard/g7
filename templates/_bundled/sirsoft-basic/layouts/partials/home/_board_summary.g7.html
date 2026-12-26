@@ -7,7 +7,7 @@
         <on type="click">
           <navigate/>
         </on>
-        {{item.name}}
+        {{raw:item.name}}
       </a>
       <span class="shrink-0 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded">{{item.posts_count | number}}</span>
     </div>
@@ -17,7 +17,7 @@
           <!-- 왼쪽: 배지 + 제목 + 댓글 -->
           <div class="flex items-center gap-2 flex-1 min-w-0">
             <span data-if="{{post.is_notice}}" class="text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/30 px-1.5 py-0.5 rounded shrink-0">$t:board.notice</span>
-            <span data-if="{{post.category &amp;&amp; !post.is_notice}}" class="text-xs font-medium text-purple-600 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30 px-1.5 py-0.5 rounded shrink-0 truncate max-w-32">{{post.category}}</span>
+            <span data-if="{{post.category &amp;&amp; !post.is_notice}}" class="text-xs font-medium text-purple-600 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/30 px-1.5 py-0.5 rounded shrink-0 truncate max-w-32">{{raw:post.category}}</span>
             <icon data-if="{{post.is_secret}}" name="lock" class="text-sm text-muted shrink-0"/>
             <a href="/board/{{item.slug}}/{{post.id}}" class="justify-start min-w-0 wrap-anywhere text-sm text-gray-900 dark:text-white text-left line-clamp-1 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer">
               <on type="click">
@@ -40,12 +40,12 @@
       </div>
     </div>
     <!-- === 더보기 버튼 === -->
-    <a href="/board/{{item.slug}}" class="inline-block w-full px-4 py-3 text-center text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700">
+    <a href="/board/{{item.slug}}" class="flex items-center justify-center gap-1 w-full px-4 py-3 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors cursor-pointer border-t border-gray-100 dark:border-gray-700">
       <on type="click">
         <navigate/>
       </on>
       <span>$t:common.more</span>
-      <icon name="arrow-right" class="text-base inline-block ml-1"/>
+      <icon name="arrow-right" class="text-base"/>
     </a>
   </div>
 </partial>

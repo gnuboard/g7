@@ -378,5 +378,5 @@ describe('확장 팔레트 컴포넌트 — 번들 실물(Hello 모듈 + 관리�
       expect(screen.getByTestId(`g7le-palette-item-${MEMO}`)).toBeTruthy();
       unmount();
     }
-  });
+  }, 20_000); // 번들 실물 JSON 을 읽고 관리자 팔레트 전체를 두 번 그린다 — 단독 1초대, 전체 병렬 실행에서 기본 5초를 넘긴다
 });

@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Board\Http\Controllers\User;
 
 use App\Helpers\InlineMediaPolicy;
+use App\Helpers\PermissionHelper;
 use App\Http\Controllers\Api\Base\PublicBaseController;
 use App\Thumbnails\ThumbnailQuery;
 use App\Thumbnails\ThumbnailResponder;
@@ -18,6 +19,7 @@ use Modules\Sirsoft\Board\Exceptions\PostCommentLockedException;
 use Modules\Sirsoft\Board\Http\Controllers\Concerns\RespondsToExpiredSession;
 use Modules\Sirsoft\Board\Http\Requests\ReorderAttachmentsRequest;
 use Modules\Sirsoft\Board\Http\Requests\UploadAttachmentRequest;
+use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Services\AttachmentService;
 use Modules\Sirsoft\Board\Services\BoardService;
 use Modules\Sirsoft\Board\Services\PostService;
@@ -72,8 +74,11 @@ class AttachmentController extends PublicBaseController
     public function download(string $slug, string $hash): StreamedResponse|Response|JsonResponse
     {
         try {
-            // 게시판 존재 여부 확인
-            $this->boardService->getBoardBySlug($slug, checkScope: false);
+            // 「사용 안 함」으로 끈 게시판은 없는 게시판이다 — 관리자 화면의 내려받기는 관리자 권한으로 열린다
+            $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
+            if ($board !== null && ! $board->is_active && ! PermissionHelper::check("sirsoft-board.{$slug}.admin.attachments.download")) {
+                return $this->notFound('sirsoft-board::messages.boards.not_found');
+            }
 
             // 해시로 첨부파일 조회
             $attachment = $this->attachmentService->getByHash($slug, $hash);
@@ -261,7 +266,8 @@ class AttachmentController extends PublicBaseController
             $board = $this->boardService->getBoardBySlug($slug, checkScope: false);
 
             // 첨부파일 사용 설정 확인
-            if (! $board->use_file_upload) {
+            // 첨부파일 사용 설정은 일반 첨부의 스위치다 — 운영자가 따로 만든 글 추가 항목의 파일은 막지 않는다
+            if (! $board->use_file_upload && ! $request->filled('field_key')) {
                 return $this->forbidden('sirsoft-board::messages.attachment.upload_disabled');
             }
 
@@ -291,7 +297,8 @@ class AttachmentController extends PublicBaseController
                 postId: $postId,
                 collection: $validated['collection'] ?? 'attachments',
                 tempKey: $validated['temp_key'] ?? null,
-                guestOwnerHash: $guestToken !== null ? $this->guestOwnerCookie->hash($guestToken) : null
+                guestOwnerHash: $guestToken !== null ? $this->guestOwnerCookie->hash($guestToken) : null,
+                fieldKey: $validated['field_key'] ?? null
             );
 
             // FileUploader 컴포넌트가 response.data?.data 형식을 기대하므로
@@ -420,8 +427,10 @@ class AttachmentController extends PublicBaseController
             }
 
             // 권한 확인 (Service에서 처리) — 비회원은 업로드 때 받은 소유 쿠키로 연결 전 자기 임시 첨부만
+            // 글 추가 항목의 파일은 비밀번호를 확인한 비회원 글쓴이도 지운다
             $guestToken = $this->guestOwnerCookie->resolveToken($request);
-            if (! $this->attachmentService->canDelete($attachment, Auth::id(), $guestToken)) {
+            if (! $this->attachmentService->canDelete($attachment, Auth::id(), $guestToken)
+                && ! $this->isVerifiedGuestFieldFile($request, $slug, $attachment)) {
                 return $this->forbidden('sirsoft-board::messages.attachment.delete_forbidden');
             }
 
@@ -458,6 +467,31 @@ class AttachmentController extends PublicBaseController
     }
 
     /**
+     * 비밀번호를 확인한 비회원 글쓴이가 자기 글의 추가 항목 파일을 지우는 요청인지 판정합니다.
+     *
+     * 항목마다 파일 수가 정해져 있어(기본 1개) 지우지 못하면 잘못 올린 파일을 바꿀 길이 없다. 증명은 수정 화면이 이미 받은
+     * 확인 토큰으로만 한다 — 비밀번호를 직접 받으면 시도 횟수 제한이 없는 이 주소로 맞혀 볼 수 있다. 토큰은 저장에서 다시
+     * 쓰므로 소비하지 않는다.
+     *
+     * @param  Request  $request  HTTP 요청
+     * @param  string  $slug  게시판 슬러그
+     * @param  Attachment  $attachment  지울 첨부
+     * @return bool 지울 수 있으면 true
+     */
+    private function isVerifiedGuestFieldFile(Request $request, string $slug, Attachment $attachment): bool
+    {
+        if ($attachment->collection !== Attachment::COLLECTION_POST_FIELD || $attachment->post_id === null) {
+            return false;
+        }
+
+        return $this->postService->hasValidDeleteVerifyToken(
+            $slug,
+            (int) $attachment->post_id,
+            $this->postModifyGate->verificationTokenFrom($request),
+        );
+    }
+
+    /**
      * 대상 첨부가 붙은 글이 댓글 수 잠금에 걸렸으면 예외를 던집니다.
      *
      * 글에 붙기 전의 임시 첨부(`post_id` 없음)는 고칠 글이 없어 판정 대상이 아닙니다.
@@ -468,7 +502,7 @@ class AttachmentController extends PublicBaseController
      * @param  Request  $request  HTTP 요청 (비회원 검증 토큰)
      * @param  string  $slug  게시판 슬러그
      * @param  array<int, int|string>  $attachmentIds  대상 첨부 ID 목록
-     * @return void
+     * @return void 반환값 없음
      *
      * @throws PostCommentLockedException 대상 글이 수정 임계값의 댓글 수 잠금에 걸린 경우
      */

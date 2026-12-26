@@ -162,7 +162,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`sirsoft-ecommerce.orders.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | `tid` 가 검증 규칙(필수, 문자열, 최대 100자)을 위반한 경우 (`error.errors.tid` 에 표준 validation 메시지 — 배열 주입도 문자열 규칙이 차단) |
+| 422 | Unprocessable Entity | `tid` 가 검증 규칙(필수, 문자열, 최대 100자)을 위반한 경우 (`errors.tid` 에 표준 validation 메시지 — 배열 주입도 문자열 규칙이 차단) |
 | 502 | Bad Gateway | KG 이니시스 조회 API 호출 실패(HTTP 오류·타임아웃 등) 시 |
 
 <!-- @generated:end -->

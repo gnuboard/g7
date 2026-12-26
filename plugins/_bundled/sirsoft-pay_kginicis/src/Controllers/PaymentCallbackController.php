@@ -8,6 +8,7 @@ use App\Extension\HookManager;
 use App\Services\PluginSettingsService;
 use App\Support\ScreenUrl;
 use Carbon\Carbon;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -25,6 +26,7 @@ use Plugins\Sirsoft\PayKginicis\Concerns\BindsApprovalToOrder;
 use Plugins\Sirsoft\PayKginicis\Concerns\HandlesClaimPaymentCallbacks;
 use Plugins\Sirsoft\PayKginicis\Concerns\IssuesReceiptCookie;
 use Plugins\Sirsoft\PayKginicis\Concerns\PreventsReplayCallback;
+use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesBusyCallback;
 use Plugins\Sirsoft\PayKginicis\Concerns\ResolvesEasyPaySelection;
 use Plugins\Sirsoft\PayKginicis\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayKginicis\Concerns\SerializesPaymentCallbacks;
@@ -49,6 +51,7 @@ class PaymentCallbackController
     use HandlesClaimPaymentCallbacks;
     use IssuesReceiptCookie;
     use PreventsReplayCallback;
+    use ResolvesBusyCallback;
     use ResolvesEasyPaySelection;
     use SanitizesPgResponse;
     use SerializesPaymentCallbacks;
@@ -197,7 +200,15 @@ class PaymentCallbackController
                 'is_user_cancel' => $isUserCancel,
             ]);
 
-            // 클레임 추가결제(CP 채번)는 체크아웃이 아니라 신청서 상세로 돌려보낸다.
+            // 개인결제(PP 채번)는 결제 링크 화면으로, 클레임 추가결제(CP 채번)는 신청서 상세로 돌려보낸다(체크아웃이 아니다).
+            if ($this->bridge->isPersonalPaymentNumber($moid)) {
+                $personalRedirect = $this->redirectPersonalWindowFailure($moid, $isUserCancel ? null : $resultCode);
+
+                if ($personalRedirect !== null) {
+                    return $personalRedirect;
+                }
+            }
+
             if ($this->bridge->isClaimPaymentNumber($moid)) {
                 $claimRedirect = $this->redirectClaimWindowFailure($moid, $isUserCancel ? null : $resultCode);
 
@@ -215,7 +226,7 @@ class PaymentCallbackController
                 'error' => $resultCode,
                 // 결제 건을 못 찾은 CP 콜백이 여기까지 떨어질 수 있다. PG 원문은 상점 MID·내부 상태를
                 // 담고 이 경로는 비인증 브라우저 리다이렉트이므로, CP 번호일 때는 코드만 싣는다.
-                'message' => $this->bridge->isClaimPaymentNumber($moid) ? null : $resultMsg,
+                'message' => ($this->bridge->isClaimPaymentNumber($moid) || $this->bridge->isPersonalPaymentNumber($moid)) ? null : $resultMsg,
                 'orderId' => $moid,
             ]));
         }
@@ -258,6 +269,17 @@ class PaymentCallbackController
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         // 승인은 모듈 위임(필터 발화 → 이 플러그인의 승인 리스너)이고, 승인 금액 불일치는 KG
         // 승인이 확정된 뒤의 거절이므로 망취소로 보상한다.
+        // 개인결제(PP 채번) — 승인은 모듈 위임(PersonalPaymentCallback), 결제번호 단위 락으로 직렬화한다.
+        if ($this->bridge->isPersonalPaymentNumber($moid)) {
+            $personal = $this->findPersonalPaymentModel($moid);
+
+            if (! $personal) {
+                return redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found', 'orderId' => $moid]));
+            }
+
+            return $this->approvePersonalPaymentSerialized('authCallback', $personal, $validated);
+        }
+
         if ($this->bridge->isClaimPaymentNumber($moid)) {
             $payment = $this->findClaimPaymentModel($moid);
 
@@ -303,6 +325,13 @@ class PaymentCallbackController
                     'result_code' => $pgResultCode,
                     'result_msg' => $pgResponse['resultMsg'] ?? '',
                 ]);
+
+                // 결과 코드가 없는 응답은 거절이 아니라 승인 여부를 모르는 응답이다 — 승인이 남았을 수 있어 되돌린다.
+                if ($pgResultCode === '') {
+                    $this->apiService->sendNetCancel($netCancelUrl, $authToken);
+
+                    return redirect($this->resolveFailUrl(['error' => 'authorize_failed', 'orderId' => $moid]));
+                }
 
                 // 승인이 성립하지 않았다 — 실제로 결제된 것이 없으므로 주문 상태를 바꾸지 않는다.
                 // 이 엔드포인트는 PG 서명도 IP 증명도 없는 비인증 브라우저 POST 이고 주문번호(moid)도
@@ -456,6 +485,9 @@ class PaymentCallbackController
 
             return redirect($this->resolveSuccessUrl($moid));
 
+        } catch (LockTimeoutException) {
+            return redirect($this->resolveBusyCallbackUrl($moid));
+
         } catch (PaymentAmountMismatchException $e) {
             Log::error('KG Inicis: amount mismatch', [
                 'moid' => $moid,
@@ -518,6 +550,13 @@ class PaymentCallbackController
             'amt' => $amt,
             'bank' => $validated['nm_inputbank'] ?? null,
         ]);
+
+        // 개인결제(PP 채번) 입금 통보 — 발급 때 남긴 거래번호(tid)와 금액을 모듈이 대조해 반영한다(닫힌 건은 「기한 후 입금」 기록).
+        if ($this->bridge->isPersonalPaymentNumber($moid)) {
+            $this->bridge->recordPersonalPaymentDeposit($moid, 'kginicis', (float) $amt, $tid, isset($validated['nm_input']) ? (string) $validated['nm_input'] : null);
+
+            return response('OK', 200)->header('Content-Type', 'text/plain');
+        }
 
         $callbackLock = null;
 
@@ -622,6 +661,13 @@ class PaymentCallbackController
             'amt' => $amt,
             'bank' => $validated['P_FN_NM'] ?? null,
         ]);
+
+        // 개인결제(PP 채번) 입금 통보 — PC 노티와 같은 처리
+        if ($this->bridge->isPersonalPaymentNumber($moid)) {
+            $this->bridge->recordPersonalPaymentDeposit($moid, 'kginicis', (float) $amt, $tid, null);
+
+            return response('OK', 200)->header('Content-Type', 'text/plain');
+        }
 
         $callbackLock = null;
 

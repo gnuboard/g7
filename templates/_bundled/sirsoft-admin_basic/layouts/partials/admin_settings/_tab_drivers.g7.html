@@ -250,7 +250,7 @@
         </div>
         <!-- Apache 안내 — XSendFilePath 는 설치 위치 실경로(심볼릭 링크를 푼 값)다. 앱이 X-Sendfile 에 싣는 경로도 실경로라 둘이 같아야 한다. -->
         <div data-ref="file_delegation_apache_guide" data-if="{{_local.form?.drivers?.file_delegation === 'x-sendfile'}}" class="alert-info flex-start">
-          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0"/>
           <div class="min-w-0">
             <p class="text-info-soft">$t:admin.settings.drivers.file_delegation.apache_guide</p>
             <p class="font-mono text-xs mt-2 break-all">XSendFile On</p>
@@ -259,7 +259,7 @@
         </div>
         <!-- nginx 안내 — 앱이 X-Accel-Mapping 을 스스로 만들므로 fastcgi_param 은 필요 없다. internal 이 빠지면 설치 위치 전체가 바깥에 열린다. -->
         <div data-ref="file_delegation_nginx_guide" data-if="{{_local.form?.drivers?.file_delegation === 'x-accel-redirect'}}" class="alert-info flex-start">
-          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
+          <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0"/>
           <div class="min-w-0">
             <p class="text-info-soft">$t:admin.settings.drivers.file_delegation.nginx_guide</p>
             <p data-testid="file-delegation-nginx-location" class="font-mono text-xs mt-2 break-all">{{'location ' + (_local.form?.drivers?.file_delegation_accel_prefix || _local.form?._meta?.file_delegation?.accel_prefix || '/_g7_sendfile/') + ' {'}}</p>
@@ -543,7 +543,7 @@
           </div>
           <p class="text-hint mt-2">$t:admin.settings.drivers.search_engine.driver_desc</p>
         </div>
-        <div class="alert-info">
+        <div class="alert-info items-start">
           <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
           <p class="text-info-soft">$t:admin.settings.drivers.search_engine.plugin_notice</p>
         </div>
@@ -573,7 +573,7 @@
           </div>
           <p class="text-hint mt-2">$t:admin.settings.drivers.image.driver_desc</p>
         </div>
-        <div class="alert-info">
+        <div class="alert-info items-start">
           <icon name="circle-info" class="text-base text-blue-500 dark:text-blue-400 flex-shrink-0 mt-0.5"/>
           <p class="text-info-soft">$t:admin.settings.drivers.image.plugin_notice</p>
         </div>
@@ -719,7 +719,8 @@
                     <td class="px-3 py-2 font-mono text-xs text-gray-700 dark:text-gray-300">{{row.queue}}</td>
                     <td data-testid="queue-status-pending" class="px-3 py-2 text-right tabular-nums text-gray-700 dark:text-gray-300">{{row.pending_measurable ? String(row.pending ?? 0) : $t('admin.settings.drivers.queue.worker.status.not_measurable')}}</td>
                     <td data-testid="queue-status-heartbeat" class="px-3 py-2 text-gray-700 dark:text-gray-300">
-                      <span data-if="{{!!row.last_heartbeat_at}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale === 'ko'}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale !== 'ko'}}" title="{{row.last_heartbeat_at | datetime}}">{{row.last_heartbeat_at | relativeTime('en')}}</span>
                       <span data-if="{{!row.last_heartbeat_at}}">$t:admin.settings.drivers.queue.worker.status.no_heartbeat_yet</span>
                     </td>
                     <td class="px-3 py-2">
@@ -754,7 +755,8 @@
                   <span class="inline-flex gap-1">
                     <span>$t:admin.settings.drivers.queue.worker.status.col.last_heartbeat</span>
                     <span data-testid="queue-status-heartbeat" class="font-medium text-gray-800 dark:text-gray-200">
-                      <span data-if="{{!!row.last_heartbeat_at}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale === 'ko'}}">{{row.last_heartbeat_at | relativeTime}}</span>
+                      <span data-if="{{!!row.last_heartbeat_at &amp;&amp; $locale !== 'ko'}}">{{row.last_heartbeat_at | relativeTime('en')}}</span>
                       <span data-if="{{!row.last_heartbeat_at}}">$t:admin.settings.drivers.queue.worker.status.no_heartbeat_yet</span>
                     </span>
                   </span>
@@ -805,6 +807,7 @@
               <span class="text-sm font-medium text-gray-800 dark:text-gray-200">$t:admin.settings.drivers.queue.worker.supervisor.title</span>
               <p class="text-label-subtle">$t:admin.settings.drivers.queue.worker.supervisor.desc</p>
               <code data-each="cmd in queueStatus?.data?.commands ?? []" data-testid="queue-supervisor-command" class="block text-xs bg-gray-100 dark:bg-gray-900/50 text-gray-800 dark:text-gray-200 px-2 py-1 rounded font-mono break-all">{{cmd.command}}</code>
+              <p data-ref="queue_supervisor_php_note" data-testid="queue-supervisor-php-note" data-if="{{!!queueStatus?.data?.php_note}}" class="text-label-subtle">{{queueStatus?.data?.php_note ?? ''}}</p>
             </div>
           </div>
         </div>
@@ -832,7 +835,7 @@
           <!-- 처리 기록 보기 + 정리 스케줄 안내 — 기록을 보는 곳과 지우는 스케줄을 한 상자에 둔다(예전에는 같은 경로 문구가 토글 설명과 링크에 두 번 있었다). -->
           <div data-ref="queue_records_schedule_notice" class="alert-info">
             <div class="flex gap-3">
-              <icon name="circle-info" class="text-xl flex-shrink-0 mt-0.5"/>
+              <icon name="circle-info" class="text-xl flex-shrink-0"/>
               <div class="min-w-0 space-y-1">
                 <p class="text-label-subtle">$t:admin.settings.drivers.queue.records.schedule_managed</p>
                 <p data-ref="queue_records_schedule_notice_next_run" data-if="{{(coreSchedules?.data?.data ?? []).find(r => r.name === 'queue-prune-records')?.is_active !== false &amp;&amp; !!(coreSchedules?.data?.data ?? []).find(r => r.name === 'queue-prune-records')?.next_run_at}}" class="text-label-subtle flex-center flex-wrap gap-1">
@@ -980,8 +983,8 @@
               <span data-if="{{_local.errors?.['drivers.websocket_scheme']}}" class="form-error">{{_local.errors?.['drivers.websocket_scheme']?.[0] ?? ''}}</span>
             </div>
           </div>
-          <div data-ref="websocket_verify_ssl_field" class="flex-center gap-3 mt-4">
-            <input id="input_websocket_verify_ssl" type="checkbox" name="drivers.websocket_verify_ssl" disabled="{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}" class="h-4 w-4 text-blue-600 rounded"/>
+          <div data-ref="websocket_verify_ssl_field" class="flex-start gap-3 mt-4">
+            <input id="input_websocket_verify_ssl" type="checkbox" name="drivers.websocket_verify_ssl" disabled="{{_computed.isReadOnly || _computed.envLocked?.['drivers.websocket_verify_ssl'] === true}}" class="h-4 w-4 mt-0.5 flex-shrink-0 text-blue-600 rounded"/>
             <div>
               <label for="input_websocket_verify_ssl" class="text-body font-medium cursor-pointer">
                 <span>$t:admin.settings.drivers.websocket.verify_ssl</span>
@@ -1027,10 +1030,12 @@
           </div>
           <div class="alert-warning">
             <div class="flex-start gap-2">
-              <icon name="triangle-exclamation" class="text-base text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0"/>
+              <icon name="triangle-exclamation" class="text-base text-amber-600 dark:text-amber-400 flex-shrink-0"/>
               <div>
                 <p class="text-warning-soft">$t:admin.settings.drivers.websocket.reverb_notice</p>
-                <code class="block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft">php artisan reverb:start</code>
+                <code data-ref="drivers_reverb_start_cmd" class="block mt-1 text-xs bg-amber-50 dark:bg-amber-900/40 px-2 py-1 rounded font-mono text-warning-soft">{{systemInfo?.data?.artisan_commands?.reverb_start ?? 'php artisan reverb:start'}}</code>
+                <!-- 웹에서 실제 PHP 경로를 못 찾아 명령이 `php` 그대로면 서버가 꼬리표를 싣는다(7.2.3) — 명령 줄은 복사해 그대로 칠 수 있게 따로 둔다 -->
+                <p data-ref="drivers_reverb_php_note" data-if="{{!!systemInfo?.data?.artisan_commands?.php_note}}" class="mt-1 text-xs text-warning-soft">{{systemInfo?.data?.artisan_commands?.php_note ?? ''}}</p>
               </div>
             </div>
           </div>

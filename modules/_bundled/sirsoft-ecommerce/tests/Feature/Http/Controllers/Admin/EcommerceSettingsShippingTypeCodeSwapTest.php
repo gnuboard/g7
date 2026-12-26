@@ -25,6 +25,11 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
 
     private User $adminUser;
 
+    /**
+     * 설정 저장 권한만 가진 관리자를 준비한다.
+     *
+     * @return void 반환값 없음
+     */
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,9 +41,11 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
     }
 
     /**
+     * 저장 요청에 실을 배송유형 한 줄을 만든다.
+     *
      * @param  string  $code  배송유형 코드
      * @param  array<string, mixed>  $overrides  덮어쓸 값
-     * @return array<string, mixed>
+     * @return array<string, mixed> 배송유형 값
      */
     private function typeRow(string $code, array $overrides = []): array
     {
@@ -52,9 +59,13 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
     }
 
     /**
+     * 기존 배송유형 둘의 코드를 서로 바꾸는 저장은 파일에 쓰기 전에 거절한다.
+     *
      * @scenario resource=shipping_type, error_class=validation
      *
      * @effects settings_shipping_type_code_swap_is_rejected_before_the_write
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function swapping_codes_between_existing_shipping_types_is_rejected_before_the_file_write(): void
@@ -64,13 +75,13 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
 
         $settings = app(EcommerceSettingsService::class);
         $settings->clearCache();
-        $before = $settings->getSetting('shipping.free_shipping_threshold');
+        $before = $settings->getSetting('shipping.international_shipping_enabled');
 
         $response = $this->actingAs($this->adminUser)
             ->putJson($this->apiBase, [
                 '_tab' => 'shipping',
                 'shipping' => [
-                    'free_shipping_threshold' => 654321,
+                    'international_shipping_enabled' => ! $before,
                     'types' => [
                         $this->typeRow('s13_type_b', ['id' => $a->id]),
                         $this->typeRow('s13_type_a', ['id' => $b->id, 'sort_order' => 1]),
@@ -88,7 +99,7 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
         );
 
         $settings->clearCache();
-        $this->assertSame($before, $settings->getSetting('shipping.free_shipping_threshold'), '거절된 저장이 배송 설정을 파일에 남겼다');
+        $this->assertSame($before, $settings->getSetting('shipping.international_shipping_enabled'), '거절된 저장이 배송 설정을 파일에 남겼다');
         $this->assertDatabaseHas('ecommerce_shipping_types', ['id' => $a->id, 'code' => 's13_type_a']);
         $this->assertDatabaseHas('ecommerce_shipping_types', ['id' => $b->id, 'code' => 's13_type_b']);
     }
@@ -102,6 +113,8 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
      * @scenario resource=shipping_type, error_class=none
      *
      * @effects settings_shipping_type_code_takeover_from_a_deleted_row_is_allowed
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function taking_over_the_code_of_a_shipping_type_deleted_in_the_same_save_is_allowed(): void
@@ -136,6 +149,8 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
      * @scenario resource=shipping_type, error_class=domain
      *
      * @effects in_use_shipping_type_code_change_returns_400_with_reason
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function renaming_the_code_of_an_in_use_shipping_type_is_rejected_and_leaves_no_partial_write(): void
@@ -145,13 +160,13 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
 
         $settings = app(EcommerceSettingsService::class);
         $settings->clearCache();
-        $before = $settings->getSetting('shipping.free_shipping_threshold');
+        $before = $settings->getSetting('shipping.international_shipping_enabled');
 
         $this->actingAs($this->adminUser)
             ->putJson($this->apiBase, [
                 '_tab' => 'shipping',
                 'shipping' => [
-                    'free_shipping_threshold' => 777777,
+                    'international_shipping_enabled' => ! $before,
                     'types' => [$this->typeRow('s17_renamed', ['id' => $type->id])],
                 ],
             ])
@@ -159,7 +174,7 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
 
         // 가드가 쓰기보다 앞선다 — 거절된 저장이 설정 파일에도 DB 에도 흔적을 남기지 않는다.
         $settings->clearCache();
-        $this->assertSame($before, $settings->getSetting('shipping.free_shipping_threshold'), '거절된 저장이 배송 설정을 파일에 남겼다');
+        $this->assertSame($before, $settings->getSetting('shipping.international_shipping_enabled'), '거절된 저장이 배송 설정을 파일에 남겼다');
         $this->assertDatabaseHas('ecommerce_shipping_types', ['id' => $type->id, 'code' => 's17_in_use']);
     }
 
@@ -175,6 +190,8 @@ class EcommerceSettingsShippingTypeCodeSwapTest extends ModuleTestCase
      * @scenario resource=shipping_type, error_class=none
      *
      * @effects unused_shipping_type_code_change_is_allowed
+     *
+     * @return void 반환값 없음
      */
     #[Test]
     public function renaming_the_code_of_an_unused_shipping_type_is_allowed(): void

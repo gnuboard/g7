@@ -47,7 +47,7 @@ class CouponIssueResource extends BaseApiResource
 
             // 날짜
             'issued_at' => $this->formatDateTimeStringForUser($this->issued_at),
-            'expired_at' => $this->formatDateTimeStringForUser($this->expired_at),
+            'expired_at' => $this->formatDateTimeStringForUser($this->effectiveExpiresAt()),
             'used_at' => $this->formatDateTimeStringForUser($this->used_at),
 
             // 사용 정보

@@ -12,6 +12,7 @@ use App\Enums\ExtensionOwnerType;
 use App\Extension\ModuleManager;
 use App\Models\Menu;
 use App\Models\Permission;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -97,7 +98,7 @@ class UninstallModuleCommand extends Command
                 if (! $this->canAnswerConfirmation()) {
                     return $this->refuseUnanswerableConfirmation(
                         '❌ '.__('modules.commands.uninstall.confirm_unavailable', ['module' => $identifier]),
-                        __('modules.commands.uninstall.confirm_unavailable_hint', ['module' => $identifier]),
+                        __('modules.commands.uninstall.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('module:uninstall '.$identifier.' --yes')]),
                     );
                 }
 

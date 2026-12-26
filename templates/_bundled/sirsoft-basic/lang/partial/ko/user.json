@@ -33,6 +33,8 @@
     "mypage": "마이페이지",
     "reviews": "리뷰",
     "coupons": "쿠폰존",
+    "exhibitions": "기획전",
+    "time_sales": "타임세일",
     "new": "새글"
   },
   "footer": {
@@ -79,9 +81,13 @@
     "claim_detail_title": "신청 상세",
     "claim_detail_description": "신청서의 상품·배송·금액·사유를 확인합니다.",
     "claim_edit_title": "신청 내용 수정",
+    "personal_payments_title": "개인결제",
+    "personal_payments_description": "쇼핑몰이 보낸 결제 요청을 확인하고 결제합니다.",
     "coupons_title": "쿠폰함",
     "reviews_title": "내 리뷰",
-    "activity_title": "활동 기록"
+    "activity_title": "활동 기록",
+    "grade_title": "내 등급",
+    "order_statement_title": "거래명세서"
   },
   "identity": {
     "challenge": {
@@ -145,19 +151,25 @@
     "show_title": "게시글",
     "write_title": "글쓰기",
     "edit_title": "글 수정",
-    "new_title": "새글 모음"
+    "new_title": "새글 모음",
+    "group_title": "게시판 그룹"
   },
   "shop": {
     "list_title": "상품 목록",
     "show_title": "상품 상세",
     "category_title": "카테고리",
+    "label_title": "라벨 상품 목록",
     "cart_title": "장바구니",
     "checkout_title": "주문서 작성",
     "order_complete_title": "주문 완료",
     "guest_order_form_title": "비회원 주문 조회",
     "guest_order_show_title": "비회원 주문 상세",
+    "personal_payment_title": "결제 요청",
     "reviews_title": "리뷰 모아보기",
-    "coupons_title": "쿠폰존"
+    "coupons_title": "쿠폰존",
+    "exhibitions_title": "기획전",
+    "exhibition_title": "기획전 상세",
+    "time_sales_title": "타임세일"
   },
   "search": {
     "page_title": "검색"
@@ -205,7 +217,8 @@
       "cart_unavailable_modal": "구매불가 상품 안내",
       "coupon_download_modal": "쿠폰 다운로드",
       "tempOrderNotFoundModal": "주문 정보 없음 안내",
-      "quick_option_modal": "상품 카드 옵션 선택"
+      "quick_option_modal": "상품 카드 옵션 선택",
+      "guest_purchase_login_modal": "비회원 구매 로그인 안내"
     },
     "mypage_orders": {
       "changeAddressModal": "배송지 변경",
@@ -239,6 +252,9 @@
       "detail_progress": "진행 단계",
       "detail_reason": "신청 사유",
       "image_viewer_modal": "첨부 사진 보기"
+    },
+    "mypage_personal_payments": {
+      "list": "개인결제 목록"
     },
     "mypage_reviews": {
       "reviewDeleteModal": "리뷰 삭제 확인"

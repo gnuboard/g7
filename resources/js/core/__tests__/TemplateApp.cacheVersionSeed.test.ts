@@ -11,7 +11,7 @@
  *  - A-2: 핸드셰이크 가드 기준 — "이번 burst 가 실제 사용한 버전" 과 비교
  *  - 기존 시맨틱 보존: 주입 부재 시 localStorage 폴백, 렌더~부트 사이 bump 복구
  *
- * @effects no_duplicate_boot_requests, handshake_reload_preserved_on_version_mismatch
+ * 어느 효과를 재는지는 각 테스트 바로 앞 주석에 적는다.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -156,6 +156,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         delete (window as any).G7Config;
     });
 
+    // @effects no_duplicate_boot_requests, versioned_boot_urls
     it('blade 주입값이 stale localStorage 보다 우선한다 — 첫 routes 요청이 주입 버전으로 나간다', async () => {
         (window as any).G7Config = { cache_version: 7 };
         localStorage.setItem('g7_cache_version', '3');
@@ -170,6 +171,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         expect(routesCalls[0]).not.toContain('v=3');
     });
 
+    // @effects no_duplicate_boot_requests
     it('주입 버전과 config 응답 버전이 일치하면 routes 재로드도 `_=` 버스터 재로드도 없다', async () => {
         (window as any).G7Config = { cache_version: 7 };
         localStorage.setItem('g7_cache_version', '3');
@@ -191,6 +193,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         expect(localStorage.getItem('g7_cache_version')).toBe('7');
     });
 
+    // @effects handshake_reload_preserved_on_version_mismatch
     it('렌더~부트 사이 bump(주입 7 → config 9)는 핸드셰이크로 여전히 복구된다 (기존 시맨틱 보존)', async () => {
         (window as any).G7Config = { cache_version: 7 };
         localStorage.setItem('g7_cache_version', '3');
@@ -208,6 +211,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         expect(localStorage.getItem('g7_cache_version')).toBe('9');
     });
 
+    // @effects versioned_boot_urls
     it('blade 주입이 없으면 localStorage 로 폴백한다 (기존 시맨틱 보존)', async () => {
         (window as any).G7Config = {};
         localStorage.setItem('g7_cache_version', '5');
@@ -221,6 +225,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         expect(routesCalls[0]).toContain('v=5');
     });
 
+    // @effects no_duplicate_boot_requests
     it('최초 방문(주입 0/부재 + localStorage 없음)은 무버전 요청 + 재로드 없음 (기존 시맨틱 보존)', async () => {
         (window as any).G7Config = {};
         const fetchMock = stubFetch(7);
@@ -237,6 +242,7 @@ describe('TemplateApp 캐시 버전 시드 (공개 #122)', () => {
         expect(localStorage.getItem('g7_cache_version')).toBe('7');
     });
 
+    // @effects versioned_boot_urls
     it('initTemplateEngine 과 loadComponents 에 같은 시드 버전이 전달된다', async () => {
         (window as any).G7Config = { cache_version: 7 };
         localStorage.setItem('g7_cache_version', '3');

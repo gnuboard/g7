@@ -23,7 +23,7 @@
            내린 채 저장해도 보인다. 문구는 코어 알림 템플릿 창과 같은 키를 쓴다. -->
       <div data-ref="ecommerce_template_save_warnings" data-if="{{(_global.ecommerce_notification_template_form_modal?.warnings ?? []).length > 0}}" role="alert" class="ecommerce:flex-shrink-0 ecommerce:mb-3 ecommerce:p-3 ecommerce:rounded-lg ecommerce:border ecommerce:border-amber-300 ecommerce:dark:border-amber-700 ecommerce:bg-amber-50 ecommerce:dark:bg-amber-900/30 ecommerce:text-amber-800 ecommerce:dark:text-amber-300 ecommerce:text-sm">
         <div class="ecommerce:flex ecommerce:gap-3">
-          <icon name="triangle-exclamation" size="sm" class="ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+          <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:flex-shrink-0 ecommerce:mt-1"/>
           <div class="ecommerce:min-w-0">
             <h3 class="ecommerce:font-medium">$t:admin.settings.notification_definitions.edit_modal.warnings_title</h3>
             <p class="ecommerce:mt-1">$t:admin.settings.notification_definitions.edit_modal.warnings_description</p>
@@ -36,7 +36,7 @@
       <div class="ecommerce:flex-1 ecommerce:overflow-y-auto ecommerce:space-y-5 ecommerce:pr-1">
         <div data-ref="ecommerce_template_validation_error" data-if="{{_global.ecommerce_notification_template_form_modal?.errors}}" class="ecommerce-alert-danger">
           <div class="ecommerce:flex ecommerce:gap-3">
-            <icon name="triangle-exclamation" size="sm" class="ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-0.5"/>
+            <icon name="triangle-exclamation" class="ecommerce:text-xs ecommerce:text-red-600 ecommerce:dark:text-red-400 ecommerce:flex-shrink-0 ecommerce:mt-1"/>
             <div>
               <h3 class="ecommerce-tone-error-strong ecommerce:text-sm ecommerce:font-medium">$t:sirsoft-ecommerce.admin.settings.notification_definitions.edit_modal.validation_error</h3>
               <ul data-if="{{typeof _global.ecommerce_notification_template_form_modal?.errors === 'object' &amp;&amp; Object.keys(_global.ecommerce_notification_template_form_modal.errors).length > 0}}" data-each="errMsg in Object.entries(_global.ecommerce_notification_template_form_modal?.errors ?? {}).flatMap(([field, messages]) => Array.isArray(messages) ? messages : [messages])" class="ecommerce:mt-2 ecommerce:list-disc ecommerce:list-inside ecommerce:space-y-1">
@@ -145,7 +145,7 @@
                     <!-- 고른 회원 칩 — 하나씩 뺄 수 있다. 드롭다운 위에 둔다 — 펼친 목록은 트리거 아래로 떠서 그 아래를 덮고, 여러 개를 고르는 칸은 고른 뒤에도 목록이 열려 있어 칩이 아래에 있으면 방금 고른 칩과 빼기 단추가 가려졌다(7.1.0 실측). -->
                     <div data-ref="ecommerce_rcpt_user_chips_{{rcptIdx}}" data-if="{{(rcpt.value ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-1.5 ecommerce:mb-2">
                       <div data-each="uid, uidIdx in {{rcpt.value ?? []}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:font-medium ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:bg-purple-100 ecommerce:text-purple-800 ecommerce:dark:bg-purple-900/40 ecommerce:dark:text-purple-300">
-                        <span>{{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
+                        <span>{{raw:String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}</span>
                         <button type="button" class="ecommerce:inline-flex ecommerce:items-center ecommerce:hover:text-purple-900 ecommerce:dark:hover:text-purple-200" aria-label="$t:admin.settings.notification_definitions.recipients.remove_selected|name={{String((rcpt.display_names ?? [])[uidIdx] ?? uid)}}">
                           <on type="click">
                             <!-- 이 회원 한 명을 규칙 줄에서 뺀다 — 검색어로 걸러져 목록에 안 보이는 회원도 여기서 풀 수 있다.
@@ -156,7 +156,7 @@
                         </button>
                       </div>
                     </div>
-                    <searchable-dropdown data-type="composite" data-ref="ecommerce_rcpt_users_{{rcptIdx}}" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.ecommerce_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="ecommerce:w-full">
+                    <searchable-dropdown data-type="composite" data-ref="ecommerce_rcpt_users_{{rcptIdx}}" aria-label="$t:common.row_cell|row={{$t('admin.settings.notification_definitions.recipients.rule_label', {index: rcptIdx + 1})}}|column={{$t('admin.settings.notification_definitions.recipients.users_label')}}" :multiple="true" value="{{rcpt.value ?? []}}" options="{{raw:[...((rcpt.value ?? []).length > 0 ? (rcpt.value ?? []).map((uid, i) => ({ value: uid, label: String((rcpt.display_names ?? [])[i] ?? uid) })) : []), ...(_global.ecommerce_notification_template_form_modal?.userSearchResults ?? []).filter(o => !(rcpt.value ?? []).map(String).includes(String(o.value)))]}}" searchPlaceholder="$t:admin.settings.notification_definitions.recipients.users_placeholder" noResultsText="$t:admin.settings.notification_definitions.recipients.users_no_options" initialText="$t:admin.settings.notification_definitions.recipients.users_placeholder" triggerLabel="$t:admin.settings.notification_definitions.recipients.users_label" selectedCountLabel="$t:admin.settings.notification_definitions.recipients.users_selected_count|count={{(rcpt.value ?? []).length}}" class="ecommerce:w-full">
                       <on event="onSearch">
                         <!-- 회원 검색. 역할 쪽과 같은 관용구이고, 이쪽은 여러 명을 고를 수 있어 값이 배열이다.
                           검색칸을 지우거나 공백만 적으면 부르지 않는다 — 회원 검색은 빈 검색어를 422 로 거절한다(역할 목록은 빈 검색어면 전체를 주므로 조건이 없다).
@@ -222,7 +222,7 @@
               <span>$t:sirsoft-ecommerce.admin.settings.notification_definitions.edit_modal.subject</span>
               <span class="ecommerce-text-required">*</span>
             </label>
-            <input type="text" value="{{_global.ecommerce_notification_template_form_modal?.template?.subject?.[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
+            <input type="text" value="{{raw:_global.ecommerce_notification_template_form_modal?.template?.subject?.[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale] ?? ''}}">
               <on type="change">
                 <!-- 제목(현재 언어). 언어 묶음을 새 객체로 만들어 담는다 — 제자리에서 고치면 변경이 감지되지 않는다. -->
                 <set-state target="global" ecommerce_notification_template_form_modal.template.subject="{{Object.assign({}, _global.ecommerce_notification_template_form_modal?.template?.subject, {[_global.ecommerce_notification_template_form_modal?.editLang ?? $locale]: $event.target.value})}}"/>
@@ -279,7 +279,7 @@
           <div data-ref="ecommerce_template_variables_own" data-if="{{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member').length > 0}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
             <span data-each="v in {{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group !== 'member')}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:px-2 ecommerce:py-1 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
               <span class="ecommerce:font-mono">{</span>
-              <span class="ecommerce:font-mono">{{v.key}}</span>
+              <span class="ecommerce:font-mono ecommerce:wrap-anywhere">{{v.key}}</span>
               <span class="ecommerce:font-mono">}</span>
               <span> — {{v.description ?? ''}}</span>
             </span>
@@ -299,7 +299,7 @@
             <div data-ref="ecommerce_template_variables_member_list" data-if="{{_global.ecommerce_notification_template_form_modal?.memberVariablesOpen === true}}" class="ecommerce:flex ecommerce:flex-wrap ecommerce:gap-2">
               <span data-each="mv in {{(_global.ecommerce_notification_template_form_modal?.definition?.variables ?? []).filter(v => v.group === 'member')}}" class="ecommerce:inline-flex ecommerce:items-center ecommerce:gap-1 ecommerce:text-xs ecommerce:px-2 ecommerce:py-1 ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:border ecommerce:border-gray-200 ecommerce:dark:border-gray-600 ecommerce:rounded ecommerce:text-gray-700 ecommerce:dark:text-gray-300">
                 <span class="ecommerce:font-mono">{</span>
-                <span class="ecommerce:font-mono">{{mv.key}}</span>
+                <span class="ecommerce:font-mono ecommerce:wrap-anywhere">{{mv.key}}</span>
                 <span class="ecommerce:font-mono">}</span>
                 <span> — {{mv.description ?? ''}}</span>
               </span>

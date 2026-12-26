@@ -26,6 +26,7 @@ use Plugins\Sirsoft\SocialLogin\Enums\EmailTrust;
 use Plugins\Sirsoft\SocialLogin\Enums\ExtraInfoMode;
 use Plugins\Sirsoft\SocialLogin\Exceptions\SocialFlowException;
 use Plugins\Sirsoft\SocialLogin\Services\Concerns\EnsuresCodeDelivered;
+use Plugins\Sirsoft\SocialLogin\Support\PrivilegedAccount;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
@@ -127,12 +128,13 @@ class SignupFlowService
 
             if ($policy === EmailConflictPolicy::AutoLinkVerified
                 && $this->settings->emailTrust($key) === EmailTrust::Flag
-                && $profile->emailVerified === true) {
+                && $profile->emailVerified === true
+                && ! PrivilegedAccount::is($existing)) {
                 return $this->autoLink($existing, $state, $profile, $tokens);
             }
 
             if ($policy !== EmailConflictPolicy::NeverLink) {
-                // 확인 뒤 연결(기본) — 자동 연결 정책이라도 검증 표시가 없으면 여기로 온다.
+                // 확인 뒤 연결(기본) — 자동 연결 정책이라도 검증 표시가 없거나 관리자 계정이면 여기로 온다.
                 $token = $this->pending->create($this->pendingPayload($state, $profile, $tokens) + [
                     'step' => self::STEP_EXISTING,
                     'existing_user_id' => (int) $existing->getKey(),

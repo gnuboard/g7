@@ -1,0 +1,19 @@
+feature: 확장 문서 생성기의 발행 훅 표가 같은 파일의 문자열 상수로 넘긴 훅 이름을 푼다
+
+description: |
+  `HookManager::doAction(self::HOOK, …)` 처럼 훅 이름을 같은 클래스의 문자열 상수로 넘기는 발행 호출이 있다.
+  생성기가 리터럴 첫 인자만 읽으면 그 훅을 「동적 호출」로만 세어 자동 생성 발행 훅 표에서 빠뜨린다
+  (쇼핑몰 판매자 주문 알림 훅). 같은 파일의 `self::`·`static::` 상수는 이름을 풀어 표에 싣고, 다른 클래스의
+  상수·없는 상수·변수는 종전대로 동적 호출로 센다.
+
+axes:
+  name_source: [same_file_constant]
+
+effects:
+  - same_file_constant_hook_names_are_listed
+  - unresolvable_names_stay_dynamic
+
+test_files:
+  - tests/Unit/Support/ExtensionDoc/HookInventoryConstantTest.php
+
+# E2E axis 없음: 생성기 판정(정적 분석). 실제 확장 문서의 반영은 ext:docgen --check 가 본다.

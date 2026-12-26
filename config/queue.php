@@ -109,6 +109,7 @@ return [
     | heartbeat_stale_seconds: 이 시간 넘게 신호가 없으면 화면에 「신호 없음」 경고
     | timeout_margin_seconds: 리스너 timeout 이 연결 retry_after 이상이면 retry_after − 이 값으로 줄인다
     | long_connection_suffix·long_queue: 긴 작업 배치 대상 — 「{기본 연결}{접미사}」 연결의 이 큐
+    | worker_memory_mb: 화면이 안내하는 워커 명령의 --memory 값(MB). 이 값을 넘긴 워커는 하던 작업을 마치고 내려간다
     |
     */
 
@@ -118,6 +119,7 @@ return [
         'timeout_margin_seconds' => 10,
         'long_connection_suffix' => '-long',
         'long_queue' => 'long',
+        'worker_memory_mb' => 512,
     ],
 
     /*

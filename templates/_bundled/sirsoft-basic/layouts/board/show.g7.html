@@ -9,8 +9,8 @@
         <item>post</item>
         <item>navigation</item>
       </data-sources>
-      <vars site_name="$core_settings:general.site_name" board_name="{{post.data.board.name ?? ''}}" post_title="{{post.data.title ?? ''}}"/>
-      <og type="article" title="{{_seo.post.title ?? post.data.title ?? ''}}" description="{{_seo.post.description ?? post.data.content ?? ''}}"/>
+      <vars site_name="$core_settings:general.site_name" board_name="{{post.data.board.name ?? ''}}" post_title="{{raw:post.data.title ?? ''}}"/>
+      <og type="article" title="{{raw:_seo.post.title ?? post.data.title ?? ''}}" description="{{raw:_seo.post.description ?? post.data.content ?? ''}}"/>
     </seo>
   </meta>
   <!-- 글 본문과 댓글 — 한 응답에 함께 실려 온다(댓글용 별도 데이터소스가 없는 이유). 삭제된 댓글까지 볼지는 URL 질의(del_cmt)가 정한다. 없는 글·못 보는 글은 404/403 으로 본문 자리에 오류 화면을 세운다. -->
@@ -22,10 +22,12 @@
         켠 게시판에서도 요청이 0건이었다). 그래서 스스로 부르지 않게 두고(auto_fetch false) 여기서 부른다
         — 선례는 마이페이지 클레임 상세의 `order` 체인이다. -->
       <conditions>
-        <when if="{{response.data.data.board?.use_list_view === true}}">
+        <!-- 글 보기 아래 목록은 목록 보기 권한(can_list)이 있을 때만 부른다 — 글 읽기만 있는 회원은 목록 API 가 403 이다 -->
+        <when if="{{response.data.data.board?.use_list_view === true &amp;&amp; response.data.data.abilities?.can_list !== false}}">
           <refetch-data-source dataSourceId="siblingPosts"/>
         </when>
       </conditions>
+      <set-state target="local" :boardDenied="null"/>
     </success>
     <error-handling>
       <on-code code="401">
@@ -33,16 +35,42 @@
         <action handler="redirectToLoginWithReturn"/>
       </on-code>
       <on-code code="403">
-        <show-error-page target="content"/>
+        <!-- 서버 문구(「글을 읽을 권한이 없습니다」)와 목록만 볼 수 있는 회원의 둘째 줄을 게시판 거부 조각에 싣는다 — 공통 오류 화면은 문구를 받지 않는다 -->
+        <set-state target="local" boardDenied="{{({message: error?.message ?? null, list_only: error?.errors?.list_only === true})}}"/>
       </on-code>
       <on-code code="404">
-        <show-error-page target="content"/>
+        <!-- 다른 게시판으로 옮겨진 글이면 서버가 새 주소를 알려 준다 — 이력을 바꿔 치우며 넘어간다(뒤로 가기가 옛 주소에 갇히지 않게). 검색봇은 서버가 301 로 답한다 -->
+        <conditions>
+          <when if="{{!!error?.errors?.redirect_to}}">
+            <action handler="redirect" url="{{error.errors.redirect_to}}" :replace="true"/>
+          </when>
+          <else>
+            <show-error-page target="content"/>
+          </else>
+        </conditions>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리) -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <!-- 이전글·다음글 — 본문과 따로 받는다. 목록에서 삭제글을 보고 있었다면(del) 그 조건이 이어져야 앞뒤 순서가 목록과 어긋나지 않는다. -->
   <data-source id="navigation" label_key="$t:editor.data_source.navigation" type="api" endpoint="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/{{route.id}}/navigation" method="GET" :auto_fetch="true" auth_mode="optional" :refetchOnMount="true">
     <params del="{{query.del ?? ''}}"/>
+    <error-handling>
+      <default>
+        <!-- 이전글·다음글을 받지 못해도(글 읽기 거부 등) 화면은 그대로 둔다 — 단추만 빠진다. 공통 오류 처리(토스트·오류 화면)로 번지지 않게 조용히 받는다 -->
+        <set-state target="local" :navigationFailed="true"/>
+      </default>
+    </error-handling>
   </data-source>
   <!-- 글 보기 아래 목록 — 게시판 설정 「글 보기 아래에 목록 보이기」를 켠 게시판에서만 받는다.
     목록 화면이 쓰는 목록 API 를 그대로 다시 부르므로 새 쿼리가 없고, 질의 인자도 목록 화면과 같게
@@ -50,6 +78,12 @@
     실린 게시판 설정값을 쓴다(상세 묶음에 per_page 를 함께 싣는 이유). -->
   <data-source id="siblingPosts" label_key="$t:editor.data_source.siblingPosts" type="api" endpoint="/api/modules/sirsoft-board/boards/{{route.slug}}/posts" method="GET" :auto_fetch="false" auth_mode="optional">
     <params page="{{query.page ?? ''}}" search="{{query.search ?? ''}}" search_field="{{query.search_field ?? ''}}" category="{{query.category ?? ''}}" sort_by="{{query.sort_by ?? ''}}" sort_order="{{query.sort_order ?? ''}}" del="{{query.del ?? ''}}" per_page="{{post?.data?.board?.per_page ?? ''}}"/>
+    <error-handling>
+      <default>
+        <!-- 글 보기 아래 목록을 받지 못해도(목록 보기 거부 등) 본문 화면은 그대로 둔다 — 아래 목록만 빠진다. 공통 오류 처리(토스트·오류 화면)로 번지지 않게 조용히 받는다 -->
+        <set-state target="local" :siblingPostsFailed="true"/>
+      </default>
+    </error-handling>
   </data-source>
   <init-local>
     <field name="commentGuestForm">
@@ -59,11 +93,21 @@
       <field name="guest_fields" :value="{}"/>
     </field>
   </init-local>
+  <init>
+    <!-- 같은 레이아웃의 다른 글로 화면 안 이동하면 엔진이 `_local` 을 남긴다 — 앞 글의 거부 문구가 받는 동안 보이지 않게 들어올 때마다 비운다 -->
+    <set-state target="local" :boardDenied="null"/>
+  </init>
   <computed name="commentRootMap">{{(post?.data?.comments ?? []).reduce((map, c) => ({...map, [c.id]: c.depth === 0 ? c.id : (map[c.parent_id] ?? c.parent_id)}), {})}}</computed>
   <permissions/>
   <slot name="content">
     <container data-type="layout" class="py-8 max-w-4xl mx-auto">
-      <include src="partials/board/show/_type_renderer.g7.html"/>
+      <!-- 글 읽기 거부(403) — 본문 대신 게시판 거부 조각을 그린다 -->
+      <div data-if="{{!!_local.boardDenied}}">
+        <include src="partials/board/_access_denied.g7.html"/>
+      </div>
+      <div data-if="{{!_local.boardDenied}}">
+        <include src="partials/board/show/_type_renderer.g7.html"/>
+      </div>
     </container>
   </slot>
   <!-- 삭제 확인 창 — 글과 댓글이 같은 창을 쓰고, 무엇을 지우는지는 창을 열 때 넘긴 대상이 정한다. -->

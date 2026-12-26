@@ -1,0 +1,126 @@
+<!-- 호환성 점검 구획 — 템플릿 상세 창 안에서, 지금 설치된 코어·확장과 이 템플릿이 맞는지 서버에 묻고 결과를 수준별로 보여 준다(공개 #166).
+  읽기 전용 점검이라 저장하는 것이 없다. 결과는 전역 `templateCompat` 하나에 두고 창을 열 때마다 비운다 — 다른 템플릿의 결과가 남지 않게
+  점검한 식별자도 함께 담아 지금 보는 템플릿과 같을 때만 그린다(늦게 도착한 앞 템플릿의 응답이 섞이지 않는다).
+  templateCompat: { identifier, status: loading|done|error|missing, result, message, openLevels, openItems } -->
+<partial description="템플릿 호환성 점검 구획">
+  <div data-ref="compat_check_section" data-if="{{_global.selectedTemplate?.status !== 'uninstalled'}}" aria-busy="{{_global.templateCompat?.identifier === _global.selectedTemplate?.identifier &amp;&amp; _global.templateCompat?.status === 'loading'}}">
+    <on event="mount">
+      <!-- 창을 열 때마다 처음 상태로 — 점검 결과는 저장하지 않는다 -->
+      <set-state target="global" :templateCompat="null"/>
+    </on>
+    <div data-ref="compat_check_header" class="flex flex-col gap-3">
+      <responsive on="640-" class-merge="flex-row items-start justify-between"/>
+      <div class="min-w-0">
+        <div class="flex-center gap-2 mb-1">
+          <icon name="shield-halved" class="text-xl text-gray-500" aria-hidden="true"/>
+          <span class="text-primary font-semibold">$t:admin.templates.compat.title</span>
+        </div>
+        <p class="text-xs text-gray-600 dark:text-gray-300">$t:admin.templates.compat.description</p>
+      </div>
+      <!-- 진행 중에는 스스로 잠근다(lockRepeatClick) — 빠르게 여러 번 눌러도 요청이 겹치지 않는다.
+        checkTarget 은 누른 때의 템플릿이다 — 전역 상태와 달리 응답이 올 때까지 바뀌지 않아, 늦게 온 앞 템플릿의 응답을 거르는 기준이 된다 -->
+      <button data-each="checkTarget, checkIdx in {{[_global.selectedTemplate?.identifier ?? '']}}" data-ref="compat_check_run_{{checkIdx}}" type="button" :lockRepeatClick="true" disabled="{{_global.templateCompat?.identifier === _global.selectedTemplate?.identifier &amp;&amp; _global.templateCompat?.status === 'loading'}}" class="btn btn-secondary w-full flex items-center justify-center gap-2 whitespace-nowrap flex-shrink-0">
+        <responsive on="640-" class-merge="w-auto"/>
+        <on type="click">
+          <sequence>
+            <set-state target="global" templateCompat="{{({ identifier: checkTarget, status: 'loading', result: null, message: null, openLevels: null, openItems: null })}}"/>
+            <api-call :auth_required="true" target="/api/admin/templates/{{checkTarget}}/compat-check" method="GET">
+              <success>
+                <!-- 기본 펼침 — 오류·경고 묶음과 첫 오류의 「고칠 곳」. 코어 하한을 모르면 확인 필요만 펼친다.
+                  식별자 대조는 if 가 아니라 값 안에서 한다 — if 는 클릭한 때의 전역 상태로 풀려 방금 바꾼 templateCompat 을 못 본다 -->
+                <set-state target="global" templateCompat="{{checkTarget === _global.templateCompat?.identifier ? { identifier: checkTarget, status: 'done', result: response.data, message: null, openLevels: response.data.template.base_core ? ['error', 'warning'] : ['review'], openItems: (response.data.summary?.error ?? 0) > 0 ? ['error-0'] : [] } : _global.templateCompat}}"/>
+              </success>
+              <fail>
+                <set-state target="global" templateCompat="{{checkTarget === _global.templateCompat?.identifier ? { identifier: checkTarget, status: error.status === 404 ? 'missing' : 'error', result: null, message: error.status === 422 ? error.message : null, openLevels: null, openItems: null } : _global.templateCompat}}"/>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <div data-if="{{_global.templateCompat?.identifier === _global.selectedTemplate?.identifier &amp;&amp; _global.templateCompat?.status === 'loading'}}" class="w-4 h-4 border-2 border-gray-300 border-t-gray-600 dark:border-gray-600 dark:border-t-gray-200 rounded-full animate-spin" aria-hidden="true"/>
+        <span>{{_global.templateCompat?.identifier !== _global.selectedTemplate?.identifier ? '$t:admin.templates.compat.run' : (_global.templateCompat?.status === 'loading' ? '$t:admin.templates.compat.running' : (_global.templateCompat?.status === 'done' ? '$t:admin.templates.compat.rerun' : '$t:admin.templates.compat.retry'))}}</span>
+      </button>
+    </div>
+    <div data-ref="compat_check_body" data-if="{{!!_global.templateCompat?.status &amp;&amp; _global.templateCompat?.identifier === _global.selectedTemplate?.identifier}}" class="mt-3 flex flex-col gap-3">
+      <div data-ref="compat_check_meta" data-if="{{_global.templateCompat?.status === 'done'}}" class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+        <span>{{$t('admin.templates.compat.checked_at') + ' '}}{{_global.templateCompat?.result?.checked_at | datetime}}</span>
+        <span>$t:admin.templates.compat.core|version={{_global.templateCompat?.result?.core_version ?? ''}}</span>
+        <span class="break-all">{{(_global.templateCompat?.result?.template?.identifier ?? '') + ' v' + (_global.templateCompat?.result?.template?.version ?? '')}}</span>
+        <span>{{_global.templateCompat?.result?.template?.base_core ? $t('admin.templates.compat.base_core', { version: _global.templateCompat.result.template.base_core }) : '$t:admin.templates.compat.base_core_unknown'}}</span>
+      </div>
+      <div data-ref="compat_check_loading" data-if="{{_global.templateCompat?.status === 'loading'}}" role="status" class="flex flex-col gap-2">
+        <span class="text-xs text-gray-600 dark:text-gray-300">$t:admin.templates.compat.loading</span>
+        <div class="h-14 rounded-lg bg-gray-100 dark:bg-gray-700 animate-pulse"/>
+        <div class="h-10 rounded-lg bg-gray-100 dark:bg-gray-700 animate-pulse"/>
+        <div class="h-10 rounded-lg bg-gray-100 dark:bg-gray-700 animate-pulse"/>
+      </div>
+      <div data-ref="compat_check_failed" data-if="{{['error', 'missing'].includes(_global.templateCompat?.status)}}" role="alert" class="alert-error">
+        <icon name="circle-exclamation" class="flex-shrink-0 self-start mt-[3px]" aria-hidden="true"/>
+        <div class="min-w-0">
+          <p class="font-medium">{{_global.templateCompat?.status === 'missing' ? '$t:admin.templates.compat.missing_title' : '$t:admin.templates.compat.failed_title'}}</p>
+          <p class="break-words">{{_global.templateCompat?.status === 'missing' ? '$t:admin.templates.compat.missing_body' : (_global.templateCompat?.message ?? '$t:admin.templates.compat.failed_body')}}</p>
+        </div>
+      </div>
+      <div data-ref="compat_check_clean" data-if="{{_global.templateCompat?.status === 'done' &amp;&amp; (_global.templateCompat?.result?.items ?? []).length === 0}}" role="status" class="flex gap-3 p-3 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/20 text-sm text-green-900 dark:text-green-100">
+        <icon name="circle-check" class="flex-shrink-0 mt-0.5" aria-hidden="true"/>
+        <div class="min-w-0">
+          <p class="font-medium">$t:admin.templates.compat.clean_title</p>
+          <p>$t:admin.templates.compat.clean_body|count={{_global.templateCompat?.result?.checked?.extensions ?? 0}}</p>
+        </div>
+      </div>
+      <div data-ref="compat_check_summary" data-if="{{_global.templateCompat?.status === 'done' &amp;&amp; (_global.templateCompat?.result?.items ?? []).length > 0}}" class="grid grid-cols-2 gap-2">
+        <responsive on="640-" class-merge="grid-cols-4"/>
+        <div data-each="summaryLevel in ['error', 'warning', 'notice', 'review']" data-ref="compat_summary_{{summaryLevel}}">
+          <class-map base="flex flex-col gap-0.5 px-3 py-2.5 rounded-lg border" key="{{summaryLevel}}" default="bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300"><variant when="error">bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100</variant><variant when="warning">bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100</variant><variant when="notice">bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100</variant></class-map>
+          <span class="text-xs font-medium">{{$t('admin.templates.compat.levels.' + summaryLevel)}}</span>
+          <span class="text-xl font-bold">{{_global.templateCompat?.result?.summary?.[summaryLevel] ?? 0}}</span>
+        </div>
+      </div>
+      <!-- 수준별 묶음 — 건수가 0 인 묶음은 그리지 않는다. 수준은 색만이 아니라 표시 글자와 이름으로도 구별한다 -->
+      <div data-each="level in _global.templateCompat?.status === 'done' ? ['error', 'warning', 'notice', 'review'].filter(name =&gt; (_global.templateCompat?.result?.summary?.[name] ?? 0) &gt; 0) : []" data-ref="compat_group_{{level}}" class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <button type="button" aria-expanded="{{(_global.templateCompat?.openLevels ?? []).includes(level)}}" class="w-full flex items-center justify-start flex-wrap gap-2 px-3 py-2.5 bg-gray-50 dark:bg-gray-800 text-left cursor-pointer">
+          <on type="click">
+            <!-- 수준 묶음 펼침·접기 — 펼친 수준 목록(openLevels)에 넣거나 뺀다. 점검 결과와 같은 전역 값에 있어 창을 다시 열면 함께 비워진다 -->
+            <set-state target="global" templateCompat="{{({ ..._global.templateCompat, openLevels: (_global.templateCompat?.openLevels ?? []).includes(level) ? _global.templateCompat.openLevels.filter(name =&gt; name !== level) : [...(_global.templateCompat?.openLevels ?? []), level] })}}"/>
+          </on>
+          <icon name="{{(_global.templateCompat?.openLevels ?? []).includes(level) ? 'chevron-down' : 'chevron-right'}}" class="text-xs text-muted" aria-hidden="true"/>
+          <span>
+            <class-map base="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium whitespace-nowrap" key="{{level}}" default="bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-600 dark:text-gray-300"><variant when="error">bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-900 dark:text-red-100</variant><variant when="warning">bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800 text-yellow-900 dark:text-yellow-100</variant><variant when="notice">bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-100</variant></class-map>
+            <span aria-hidden="true">{{level === 'error' ? '✕' : (level === 'warning' ? '!' : (level === 'notice' ? 'i' : '?'))}}</span>
+            <span>{{$t('admin.templates.compat.levels.' + level) + ' ' + (_global.templateCompat?.result?.summary?.[level] ?? 0)}}</span>
+          </span>
+          <span class="text-xs text-gray-600 dark:text-gray-300 min-w-0">{{level === 'review' ? (_global.templateCompat?.result?.template?.base_core ? $t('admin.templates.compat.hints.review', { version: _global.templateCompat.result.template.base_core }) : '$t:admin.templates.compat.hints.review_unknown') : $t('admin.templates.compat.hints.' + level)}}</span>
+        </button>
+        <div data-if="{{(_global.templateCompat?.openLevels ?? []).includes(level)}}">
+          <div data-ref="compat_base_unknown_{{level}}" data-if="{{level === 'review' &amp;&amp; !_global.templateCompat?.result?.template?.base_core}}" class="m-3 mb-0 px-3 py-2.5 rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-xs text-blue-900 dark:text-blue-100">$t:admin.templates.compat.base_unknown_notice|constraint={{_global.templateCompat?.result?.template?.g7_version || '-'}}</div>
+          <div data-each="item, itemIndex in (_global.templateCompat?.result?.items ?? []).filter(entry =&gt; entry.level === level)" data-key="{{level + '-' + itemIndex}}" data-ref="compat_item_{{level}}_{{itemIndex}}" class="flex flex-col gap-1.5 p-3 border-t border-gray-200 dark:border-gray-700">
+            <div class="flex flex-col items-start gap-1.5">
+              <responsive on="640-" class-merge="flex-row justify-between gap-3"/>
+              <span class="text-sm font-medium text-gray-900 dark:text-white min-w-0 break-words">{{item.title}}</span>
+              <code data-if="{{!!item.location?.label}}" class="text-xs px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 font-mono break-all"><responsive on="640-" class-merge="flex-shrink-0 max-w-[200px]"/>{{item.location.label}}</code>
+            </div>
+            <p class="text-sm text-gray-700 dark:text-gray-300 break-words">{{item.message}}</p>
+            <button type="button" aria-expanded="{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex)}}" class="self-start inline-flex items-center gap-1 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+              <on type="click">
+                <!-- 항목별 고치는 방법 펼침·접기 — 수준과 순번을 이은 키로 넣거나 뺀다(순번은 수준마다 0부터라 순번만으로는 겹친다) -->
+                <set-state target="global" templateCompat="{{({ ..._global.templateCompat, openItems: (_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex) ? _global.templateCompat.openItems.filter(key =&gt; key !== level + '-' + itemIndex) : [...(_global.templateCompat?.openItems ?? []), level + '-' + itemIndex] })}}"/>
+              </on>
+              <span>{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex) ? '$t:admin.templates.compat.hide_fix' : '$t:admin.templates.compat.show_fix'}}</span>
+              <icon name="{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex) ? 'chevron-up' : 'chevron-down'}}" class="text-xs" aria-hidden="true"/>
+            </button>
+            <div data-if="{{(_global.templateCompat?.openItems ?? []).includes(level + '-' + itemIndex)}}" data-ref="compat_fix_{{level}}_{{itemIndex}}" class="flex flex-col gap-1.5 p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
+              <span class="text-xs font-medium text-gray-600 dark:text-gray-300">$t:admin.templates.compat.fix_label</span>
+              <p class="text-sm text-gray-900 dark:text-white break-words">{{item.fix}}</p>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+                <code class="font-mono text-gray-600 dark:text-gray-300 break-all">{{item.code}}</code>
+                <a data-if="{{!!item.doc_url}}" href="{{item.doc_url}}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline">
+                  <span>$t:admin.templates.compat.doc|name={{item.doc_label}}</span>
+                  <icon name="arrow-up-right-from-square" class="text-xs" aria-hidden="true"/>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</partial>

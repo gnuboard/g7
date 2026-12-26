@@ -38,6 +38,7 @@
           <!-- 탭 전환 — 번호만 바꾸는 것이 아니라 그 나라의 부과 방식에 맞춰 아래 조건들(`_local.show*`)까지 다시 세워야 해서 핸들러가 맡는다. -->
           <action handler="sirsoft-ecommerce.switchCountryTab" index="{{tabItem._idx}}"/>
         </on>
+        <span class="ecommerce-flag ecommerce-flag-{{tabItem.country_code?.toLowerCase()}} ecommerce:mr-1.5"/>
         <span>{{tabItem.country_code}}</span>
       </button>
     </div>

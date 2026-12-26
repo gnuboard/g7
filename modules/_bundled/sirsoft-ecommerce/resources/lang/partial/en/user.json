@@ -23,6 +23,10 @@
     "description": "Enter order and payment information",
     "placeholder": "Checkout form will be displayed here"
   },
+  "confirm_purchase": {
+    "success": "Purchase has been confirmed.",
+    "failed": "Failed to confirm the purchase."
+  },
   "review": {
     "validation": {
       "rating_required": "Please select a rating.",
@@ -30,7 +34,8 @@
     },
     "image_upload_partial_fail": "Some images failed to upload.",
     "submit_success": "Review has been submitted.",
-    "submit_failed": "Failed to submit review."
+    "submit_failed": "Failed to submit review.",
+    "submit_pending": "Your review has been submitted and will appear after approval."
   },
   "claim": {
     "image": {
@@ -68,5 +73,12 @@
   },
   "guest_order": {
     "auth_required": "Guest order verification is required. Look up your order again and try once more."
+  },
+  "personal_payment": {
+    "pay": {
+      "failed": "Could not start the payment.",
+      "success": "Payment completed.",
+      "server_error": "Could not process the payment. Please try again in a moment."
+    }
   }
 }

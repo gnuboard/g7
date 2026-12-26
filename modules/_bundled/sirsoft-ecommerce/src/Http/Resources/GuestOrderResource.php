@@ -4,11 +4,16 @@ namespace Modules\Sirsoft\Ecommerce\Http\Resources;
 
 use App\Helpers\PermissionHelper;
 use App\Http\Resources\BaseApiResource;
+use App\Support\LocalizedValue;
 use Illuminate\Http\Request;
 use Modules\Sirsoft\Ecommerce\Fields\OrderContactFields;
+use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\ExposesOrderEarnSummary;
 use Modules\Sirsoft\Ecommerce\Http\Resources\Traits\HasMultiCurrencyPrices;
 use Modules\Sirsoft\Ecommerce\Models\OrderCashReceipt;
 use Modules\Sirsoft\Ecommerce\Services\ClaimPaymentService;
+use Modules\Sirsoft\Ecommerce\Services\MemberGradeService;
+use Modules\Sirsoft\Ecommerce\Services\UserMileageService;
+use Modules\Sirsoft\Ecommerce\Support\OrderPersonalPayments;
 use Modules\Sirsoft\Ecommerce\Support\OrderProgressSteps;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 
@@ -31,6 +36,7 @@ use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
  */
 class GuestOrderResource extends BaseApiResource
 {
+    use ExposesOrderEarnSummary;
     use HasMultiCurrencyPrices;
 
     /**
@@ -81,6 +87,20 @@ class GuestOrderResource extends BaseApiResource
             'subtotal_amount_formatted' => $this->formatOrderCurrency($this->subtotal_amount, $orderCurrency),
             'total_discount_amount' => $this->roundToOrderCurrency($this->total_discount_amount, $orderCurrency),
             'total_discount_amount_formatted' => $this->formatOrderCurrency($this->total_discount_amount, $orderCurrency),
+            // 판매가 할인 종류별·등급 배송비 혜택
+            ...collect(['total_timesale_discount_amount', 'total_exhibition_discount_amount', 'total_grade_discount_amount', 'total_sale_discount_amount', 'total_grade_shipping_discount_amount'])
+                ->flatMap(fn (string $key) => [
+                    $key => $this->roundToOrderCurrency((float) $this->{$key}, $orderCurrency),
+                    $key.'_formatted' => $this->formatOrderCurrency((float) $this->{$key}, $orderCurrency),
+                ])->all(),
+            // 주문 당시 등급 (스냅샷 — 등급 이름을 바꾸거나 지워도 주문 때 이름)
+            'user_grade' => is_array($this->user_grade_snapshot) ? [
+                'id' => $this->user_grade_snapshot['id'] ?? null,
+                'name' => LocalizedValue::pick($this->user_grade_snapshot['name'] ?? [], app()->getLocale()),
+                'color' => $this->user_grade_snapshot['badge_color'] ?? null,
+                // 아이콘은 스냅샷에 없다 — 지금 등급의 것을 쓰고, 지워진 등급이면 화면이 이름으로 그린다
+                'icon_spec' => app(MemberGradeService::class)->badgeOf($this->user_grade_snapshot['id'] ?? null)['badge_icon_spec'] ?? null,
+            ] : null,
             'total_shipping_amount' => $this->roundToOrderCurrency($this->total_shipping_amount, $orderCurrency),
             'total_shipping_amount_formatted' => $this->formatOrderCurrency($this->total_shipping_amount, $orderCurrency),
             'total_amount' => $this->roundToOrderCurrency($this->total_amount, $orderCurrency),
@@ -108,6 +128,8 @@ class GuestOrderResource extends BaseApiResource
             'total_deposit_used_amount_formatted' => $this->formatOrderCurrency($this->total_deposit_used_amount, $orderCurrency),
             'total_earned_points_amount' => $this->roundToOrderCurrency($this->total_earned_points_amount, $orderCurrency),
             'total_earned_points_amount_formatted' => $this->formatEarnedPoints($this->total_earned_points_amount),
+            // 클레임 뒤 실제 기준의 적립 완료·남은 예정(Q13) — 화면은 이 두 값을 그린다. 위 목표액은 호환을 위해 그대로 둔다.
+            ...$this->orderEarnSummaryFields($this->resource),
 
             // 다중 통화 금액 (주문 시점 스냅샷) — 회원 OrderResource 와 동일 노출.
             // 통화 선택 UI 가 추후 노출되어도 비회원 화면이 회원과 동등하게 다중 통화를 표시할 수 있도록 보강.
@@ -145,20 +167,27 @@ class GuestOrderResource extends BaseApiResource
             'recipient_detail_address' => $this->shippingAddress?->address_detail,
             'delivery_memo' => $this->shippingAddress?->delivery_memo,
             'delivery_memo_label' => $this->shippingAddress?->delivery_memo_label,
+            // 희망배송일 — 시각이 없는 달력 날짜. 라벨은 요일을 붙인 보기용 글자
+            'desired_delivery_date' => $this->desired_delivery_date,
+            'desired_delivery_date_label' => $this->desiredDeliveryDateLabel(),
 
             // 주문서 추가 항목 값 (운영자가 추가한 항목, 다른 확장이 기여한 항목). 값이 있는 것만 `{key, label, section, display_value}`
             'extra_fields' => app(OrderContactFields::class)->valuesFor($this->resource),
+            // 추가 항목의 수정 칸 (배송 전 주문에만 항목 계약과 저장값이 실린다)
+            'extra_fields_form' => app(OrderContactFields::class)->editForm($this->resource),
 
             // 주문 옵션 (품목) — 주문 시점 통화를 자식에 전파. 클레임 점유 수량은 옵션마다 구하면
             // 옵션 수 × 3 쿼리라 여기서 한 번에 구해 주입한다.
             // 비회원 주문 품목 표시 — 리뷰 작성 가능(can_write_review)을 끈다 (비회원 상세에는 리뷰 창이 없다)
             'options' => $this->whenLoaded('options', function () use ($orderCurrency, $currencySnapshot) {
                 $locked = OrderOptionResource::lockedQuantitiesFor($this->options);
+                $earnStates = $this->id ? app(UserMileageService::class)->earnStates([(int) $this->id]) : [];
 
                 return OrderOptionResource::collection($this->options)->each(
                     fn ($r) => $r->withOrderCurrency($orderCurrency)
                         ->withCurrencySnapshot($currencySnapshot)
                         ->withClaimLockedQuantity($locked[(int) $r->resource->id] ?? null)
+                        ->withEarnState($earnStates[(int) $r->resource->id] ?? null)
                         ->forGuestOrder()
                 );
             }),
@@ -201,6 +230,9 @@ class GuestOrderResource extends BaseApiResource
             'shipping_policy_applied_snapshot' => ShippingPolicySnapshot::forDisplay(
                 $this->shipping_policy_applied_snapshot
             ),
+
+            // 원 주문에 연결된 개인결제 — 주문 상세 「추가 결제」 칸. 주문 금액에는 합치지 않는다(D4).
+            'personal_payments' => OrderPersonalPayments::summaries($this->resource),
 
             // 상태 기반 허용 액션 (회원 권한이 아닌 주문 상태로만 판정)
             'abilities' => $this->guestAbilities(),

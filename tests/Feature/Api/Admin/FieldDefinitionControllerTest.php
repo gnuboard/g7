@@ -21,6 +21,7 @@ use Database\Seeders\CoreFieldDefinitionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -606,5 +607,80 @@ class FieldDefinitionControllerTest extends TestCase
         $this->assertSame('test-srclabel', $types['srclabel_text']['owner'] ?? null);
         $this->assertSame('시험 모듈', $types['srclabel_text']['owner_label'] ?? null);
         $this->assertNull($types['text']['owner_label'] ?? null);
+    }
+
+    /**
+     * 어떤 값도 넣을 수 없게 되는 제한 값 조합.
+     *
+     * @return array<string, array{0: string, 1: array<string, mixed>, 2: string}> 유형, 제한 값, 오류가 붙는 이름
+     */
+    public static function impossibleConstraints(): array
+    {
+        return [
+            '거꾸로 된 날짜' => ['date', ['min' => '2026-12-31', 'max' => '2026-01-01'], 'max'],
+            '오늘 ~ 어제까지' => ['date', ['min' => 'today', 'max' => 'after_today'], 'max'],
+            '날짜+시간' => ['datetime', ['min' => '2026-01-01T10:00', 'max' => '2026-01-01T09:00'], 'max'],
+            '기간' => ['date_range', ['min' => 'after_today', 'max' => 'today'], 'max'],
+            '숫자 거꾸로' => ['number', ['min' => 5, 'max' => 1], 'max'],
+            '사이에 정수 없음' => ['number', ['min' => 1.2, 'max' => 1.8], 'max'],
+            '사이에 소수 둘째 자리 없음' => ['number', ['min' => 0.001, 'max' => 0.009, 'decimals' => 2], 'max'],
+            '길이 거꾸로' => ['text', ['min_length' => 10, 'max_length' => 3], 'max_length'],
+            '여러 줄 길이 거꾸로' => ['textarea', ['min_length' => 10, 'max_length' => 3], 'max_length'],
+            '선택지보다 많은 최소 선택' => ['multi_choice', ['min_select' => 3], 'min_select'],
+            '막힌 확장자' => ['file', ['extensions' => ['pdf', 'exe']], 'extensions'],
+            '이미지가 아닌 확장자' => ['image', ['extensions' => ['pdf']], 'extensions'],
+        ];
+    }
+
+    /**
+     * 어떤 값도 넣을 수 없는 제한 값은 만들 때 거절한다.
+     *
+     * @scenario action=store
+     *
+     * @effects impossible_constraints_rejected
+     *
+     * @param  string  $type  유형
+     * @param  array<string, mixed>  $constraints  제한 값
+     * @param  string  $errorOn  오류가 붙는 제한 값 이름
+     * @return void 반환값 없음
+     */
+    #[DataProvider('impossibleConstraints')]
+    public function test_store_rejects_constraints_no_value_can_meet(string $type, array $constraints, string $errorOn): void
+    {
+        $options = $type === 'multi_choice'
+            ? ['options' => [['value' => 'a', 'label' => ['ko' => '가']], ['value' => 'b', 'label' => ['ko' => '나']]]]
+            : [];
+
+        $this->storeCustom(['key' => 'impossible', 'type' => $type, 'constraints' => $constraints] + $options)
+            ->assertStatus(422)->assertJsonValidationErrors(['constraints.'.$errorOn]);
+        $this->assertDatabaseMissing('field_definitions', ['key' => 'impossible']);
+    }
+
+    /**
+     * 가까스로 맞는 제한 값은 저장되고, 일부만 보낸 수정도 저장된 값과 합친 결과로 판정한다.
+     *
+     * @scenario action=update
+     *
+     * @effects possible_constraints_accepted, partial_update_checks_merged_constraints
+     *
+     * @return void 반환값 없음
+     */
+    public function test_constraint_conflicts_use_the_merged_result(): void
+    {
+        $this->storeCustom(['key' => 'edge_number', 'type' => 'number', 'constraints' => ['min' => 0.1, 'max' => 0.1, 'decimals' => 1]])->assertSuccessful();
+        $this->storeCustom(['key' => 'edge_day', 'type' => 'datetime', 'constraints' => ['min' => 'today', 'max' => 'today']])->assertSuccessful();
+        $this->storeCustom(['key' => 'picks', 'type' => 'multi_choice', 'constraints' => ['min_select' => 2],
+            'options' => [['value' => 'a', 'label' => ['ko' => '가']], ['value' => 'b', 'label' => ['ko' => '나']]]])->assertSuccessful();
+
+        // 최소 선택 2개인 항목에서 선택지를 하나로 줄이면 채울 수 없다
+        $this->withHeaders($this->auth())
+            ->putJson(self::BASE.'/'.$this->idOf('picks'), ['options' => [['value' => 'a', 'label' => ['ko' => '가']]]])
+            ->assertStatus(422)->assertJsonValidationErrors(['constraints.min_select']);
+        $this->withHeaders($this->auth())
+            ->putJson(self::BASE.'/'.$this->idOf('edge_day'), ['constraints' => ['max' => 'after_today']])
+            ->assertStatus(422)->assertJsonValidationErrors(['constraints.max']);
+        // 제한과 무관한 수정은 막지 않는다
+        $this->withHeaders($this->auth())
+            ->putJson(self::BASE.'/'.$this->idOf('edge_day'), ['required' => true])->assertOk();
     }
 }

@@ -45,12 +45,15 @@ test('"회원탈퇴" 체크 시 URL 쿼리에 반영되고, 해제하면 빠진�
   await gotoConsentLog(page);
 
   const checkbox = page.getByLabel(WITHDRAW_FILTER_LABEL);
+  // 체크는 담아 두기만 하고 검색 단추를 눌러야 적용된다(목록 화면 공통 조작)
   await checkbox.check();
+  await page.getByRole('button', { name: /^(검색|Search)$/ }).click();
 
   // searchConsentLogs 가 navigate(mergeQuery) 로 sources 배열을 쿼리에 싣는다.
   await expect(page).toHaveURL(/withdraw/, { timeout: 10_000 });
   await expect(checkbox).toBeChecked();
 
   await checkbox.uncheck();
+  await page.getByRole('button', { name: /^(검색|Search)$/ }).click();
   await expect(page).not.toHaveURL(/withdraw/, { timeout: 10_000 });
 });

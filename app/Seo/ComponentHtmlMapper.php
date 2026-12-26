@@ -409,6 +409,11 @@ class ComponentHtmlMapper
             return;
         }
 
+        $rawKeys = array_keys(array_filter(
+            $component['extensionPointProps'],
+            static fn ($value): bool => is_string($value) && preg_match('/^\s*\{\{\s*raw:/', $value) === 1
+        ));
+
         $context['extensionPointProps'] = $this->resolveAllProps(
             $component['extensionPointProps'],
             $context,
@@ -418,6 +423,34 @@ class ComponentHtmlMapper
         // iteration 재진입 시 항목별로 재해석되지 않도록 제거
         // (React는 바깥 컨텍스트 기준 1회 해석 후 상속)
         unset($component['extensionPointProps']);
+
+        if ($rawKeys !== []) {
+            $component = $this->keepRawExtensionPointBindings($component, $rawKeys);
+        }
+    }
+
+    /**
+     * 확장 자리가 `{{raw:…}}` 로 넘긴 값을 읽는 바인딩에 `raw:` 를 이어 붙입니다.
+     *
+     * 브라우저 엔진은 값에 번역 면제 표식을 달아 넘기므로 받는 쪽 식에 `raw:` 가 없어도 번역하지 않습니다. 서버에는 그
+     * 표식이 없어, 받는 쪽 식을 `raw:` 식으로 바꿔 같은 결과를 냅니다.
+     *
+     * @param  array  $node  주입 컴포넌트 정의(하위 포함)
+     * @param  array<int, string>  $rawKeys  `raw:` 로 넘어온 prop 이름
+     * @return array `raw:` 를 이어 붙인 정의
+     */
+    private function keepRawExtensionPointBindings(array $node, array $rawKeys): array
+    {
+        $names = implode('|', array_map(static fn (string $key): string => preg_quote($key, '/'), $rawKeys));
+        $pattern = '/^\s*\{\{\s*(extensionPointProps\??\.(?:'.$names.')\b(?:(?!\}\}).)*)\}\}\s*$/su';
+
+        array_walk_recursive($node, static function (&$value) use ($pattern): void {
+            if (is_string($value) && str_contains($value, 'extensionPointProps')) {
+                $value = preg_replace($pattern, '{{raw:$1}}', $value) ?? $value;
+            }
+        });
+
+        return $node;
     }
 
     /**
@@ -869,8 +902,8 @@ class ComponentHtmlMapper
         // 종전에는 fields 모드 `content` 축만 사본 정규식으로 풀었고(`$t:defer:` 누락), 그것도
         // fields 렌더가 잠시 채워 두는 평가기 상태가 있을 때만 동작했다(공개 #169).
         // 패턴은 바깥 문맥으로 번역한다 — 항목 값을 번역 인자로 쓰려면 데이터 축으로 넘긴다.
-        $modeConfig = $evaluator->resolveTranslationsDeep($modeConfig, $context);
-        $configEntry = $evaluator->resolveTranslationsDeep($configEntry, $context);
+        $modeConfig = $evaluator->resolveTranslationsDeep($modeConfig, $context, false, $modeConfig);
+        $configEntry = $evaluator->resolveTranslationsDeep($configEntry, $context, false, $configEntry);
 
         $props = $component['props'] ?? [];
         $attrs = $this->buildAttributes($props, $context, $evaluator, $tag);
@@ -969,8 +1002,7 @@ class ComponentHtmlMapper
             $data = $dataExpr;
         } else {
             // 표현식에서 배열 경로 추출
-            $normalizedPath = str_replace(['?.', '{{', '}}'], ['.', '', ''], (string) $dataExpr);
-            $normalizedPath = trim($normalizedPath);
+            $normalizedPath = $this->bindingPath((string) $dataExpr);
 
             if (str_contains($normalizedPath, '??')) {
                 $normalizedPath = trim(explode('??', $normalizedPath, 2)[0]);
@@ -986,7 +1018,11 @@ class ComponentHtmlMapper
         // 항목 값 번역 — 루프 **밖**에서 한 번에 푼다. 항목 값은 평가기를 받지 않는
         // `buildIterateItemAttributes()` 와 `e($item)` 직행 갈래로도 흘러가서, 같은 `<option>` 안에서
         // 내용은 번역되고 속성(`value`)은 원문이 나가는 비대칭이 있었다(공개 #169).
-        $data = $evaluator->resolveTranslationsDeep($data, $context, ExpressionEvaluator::isRawBinding($dataExpr));
+        // 레이아웃에 적힌 목록의 식도 여기서 함께 푼다. 아래에서는 항목 값을 식으로 다시 읽지 않는다 — 데이터에 든 식이
+        // 봇 화면에서만 계산됐다(7.2.3).
+        $data = is_array($dataExpr)
+            ? $this->resolveAllPropsRecursive($data, $context, $evaluator)
+            : $evaluator->resolveTranslationsDeep($data, $context, ExpressionEvaluator::isRawBinding($dataExpr));
 
         $itemTag = $modeConfig['item_tag'] ?? 'div';
         $itemAttrs = $modeConfig['item_attrs'] ?? [];
@@ -1001,10 +1037,9 @@ class ComponentHtmlMapper
                 // 콘텐츠 기반 렌더링 (탭 리스트, 선택 목록 등)
                 // item_attrs 가 함께 선언되면 속성과 라벨을 모두 그린다 — `<option value="x">라벨</option>`
                 // 처럼 둘이 다 필요한 요소를 표현하기 위함이다.
+                // 항목에서 꺼낸 값은 위에서 이미 풀었다. 설정에 글자로 적힌 패턴만 식으로 읽는다.
                 $content = $this->resolveFieldPattern($itemContent, $item);
-                $evaluatedContent = $content === ''
-                    ? ''
-                    : e($evaluator->evaluate((string) $content, $context));
+                $evaluatedContent = e($content === $itemContent ? $evaluator->evaluate($content, $context) : $content);
 
                 if ($evaluatedContent === '' && $attrStr === '') {
                     continue;
@@ -1012,7 +1047,9 @@ class ComponentHtmlMapper
 
                 $badge = '';
                 if ($badgeField && isset($item[$badgeField])) {
-                    $evaluatedBadge = $evaluator->evaluate((string) $item[$badgeField], $context);
+                    // 배지 값이 글자가 아니면(수·배열·참거짓) 식이 아니다 — 브라우저 글자 규칙으로 바꾼다(7.2.3, 종전 (string) 은 배열에서 예외)
+                    $badgeRaw = $item[$badgeField];
+                    $evaluatedBadge = is_string($badgeRaw) ? $badgeRaw : $evaluator->stringify($badgeRaw);
                     if ($evaluatedBadge !== '' && $evaluatedBadge !== '0') {
                         $badge = ' <span>('.e($evaluatedBadge).')</span>';
                     }
@@ -1103,13 +1140,15 @@ class ComponentHtmlMapper
             if (str_contains($key, '.')) {
                 [$rootKey, $subPath] = explode('.', $key, 2);
                 if (isset($props[$rootKey])) {
-                    $resolved = $evaluator->evaluateRaw((string) $props[$rootKey], $context);
+                    // 글자가 아닌 prop(객체·배열 리터럴)은 식이 아니라 값 그대로다 — 종전 (string) 은 배열에서 예외(7.2.3)
+                    $resolved = is_string($props[$rootKey]) ? $evaluator->evaluateRaw($props[$rootKey], $context) : $props[$rootKey];
                     if (is_array($resolved)) {
                         // 꺼낸 **그 한 값**만 번역한다 — 스칼라 갈래(`evaluate()`)와 대칭. 면제는 prop 원문으로 판정.
                         $value = $evaluator->resolveTranslationsDeep(
                             data_get($resolved, $subPath, ''),
                             $context,
-                            ExpressionEvaluator::isRawBinding($props[$rootKey])
+                            ExpressionEvaluator::isRawBinding($props[$rootKey]),
+                            $props[$rootKey]
                         );
 
                         return is_string($value) || is_numeric($value) ? e((string) $value) : '';
@@ -1121,7 +1160,8 @@ class ComponentHtmlMapper
 
             // 1. 컴포넌트 props (최우선)
             if (isset($props[$key])) {
-                $value = $evaluator->evaluate((string) $props[$key], $context);
+                // 글자가 아닌 prop(목록·객체·수·참거짓)은 식이 아니다 — 브라우저 글자 규칙으로 바꾼다. 종전 (string) 은 배열에서 예외(7.2.3)
+                $value = is_string($props[$key]) ? $evaluator->evaluate($props[$key], $context) : $evaluator->stringify($props[$key]);
                 if ($value !== '') {
                     return e($value);
                 }
@@ -1229,9 +1269,12 @@ class ComponentHtmlMapper
             $sourceKey = $this->resolveSourceKey($source, $configEntry);
             $dataExpr = $props[$sourceKey] ?? '';
             // 경로 조회(`data_get`)로 꺼낸 컨텍스트 객체도 번역 패스를 통과시킨다 — `{field}` 로
-            // 꺼낸 값이 하류 헬퍼에서 그대로 글자로 나가기 때문이다(공개 #169). 이 경로는 raw 바인딩을
-            // 경로로 조회해 애초에 값이 나오지 않으므로 면제 판정이 필요 없다.
-            $data = $evaluator->resolveTranslationsDeep($this->resolveObjectFromExpression($dataExpr, $context), $context);
+            // 꺼낸 값이 하류 헬퍼에서 그대로 글자로 나가기 때문이다(공개 #169). `raw:` 바인딩은 번역하지 않는다(7.2.3).
+            $data = $evaluator->resolveTranslationsDeep(
+                $this->resolveObjectFromExpression($dataExpr, $context),
+                $context,
+                ExpressionEvaluator::isRawBinding($dataExpr)
+            );
         }
 
         if (! is_array($data) || empty($data)) {
@@ -1533,7 +1576,7 @@ class ComponentHtmlMapper
                 $field = trim($field);
                 $value = data_get($data, $field);
                 if ($value !== null && $value !== '') {
-                    return (string) $value;
+                    return $this->fieldText($value);
                 }
             }
             $hasUnresolved = true;
@@ -1658,7 +1701,7 @@ class ComponentHtmlMapper
                 $field = trim($field);
                 $value = data_get($data, $field);
                 if ($value !== null && $value !== '') {
-                    return (string) $value;
+                    return $this->fieldText($value);
                 }
             }
 
@@ -1666,6 +1709,19 @@ class ComponentHtmlMapper
         }, $contentPattern);
 
         return $result ?? '';
+    }
+
+    /**
+     * 단일 바인딩 글자에서 데이터 경로만 꺼냅니다 — 중괄호·번역 면제 접두사(`raw:`)·`?.` 를 벗긴다.
+     *
+     * @param  string  $expr  `{{raw:post?.data.items}}` 같은 바인딩 글자
+     * @return string 점 경로 (예: `post.data.items`)
+     */
+    private function bindingPath(string $expr): string
+    {
+        $path = trim(str_replace(['?.', '{{', '}}'], ['.', '', ''], $expr));
+
+        return str_starts_with($path, 'raw:') ? trim(substr($path, 4)) : $path;
     }
 
     /**
@@ -1690,8 +1746,7 @@ class ComponentHtmlMapper
         }
 
         // {{path}} 형태에서 경로 추출
-        $normalizedPath = str_replace(['?.', '{{', '}}'], ['.', '', ''], $expr);
-        $normalizedPath = trim($normalizedPath);
+        $normalizedPath = $this->bindingPath($expr);
 
         // ?? 이후 제거
         if (str_contains($normalizedPath, '??')) {
@@ -1742,7 +1797,7 @@ class ComponentHtmlMapper
             if (is_string($value) && str_contains($value, '{{')) {
                 // 표현식 해석: 문자열/숫자는 evaluate, 배열/객체는 evaluateRaw — 그 결과를 번역 패스로
                 $resolved = $evaluator->evaluateRaw($value, $context);
-                $data[$key] = $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($value));
+                $data[$key] = $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($value), $value);
             } elseif ($this->isSwitchDefinition($value)) {
                 // $switch 선언적 분기 (React resolveObject 와 동일 위치에서 해석)
                 $data[$key] = $this->resolveSwitchValue($value, $context, $evaluator);
@@ -1776,7 +1831,7 @@ class ComponentHtmlMapper
             if (is_string($v) && str_contains($v, '{{')) {
                 $resolved = $evaluator->evaluateRaw($v, $context);
                 $result[$k] = $translate
-                    ? $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($v))
+                    ? $evaluator->resolveTranslationsDeep($resolved, $context, ExpressionEvaluator::isRawBinding($v), $v)
                     : $resolved;
             } elseif ($this->isSwitchDefinition($v)) {
                 $result[$k] = $this->resolveSwitchValue($v, $context, $evaluator);
@@ -1881,7 +1936,7 @@ class ComponentHtmlMapper
                     $field = trim($field);
                     $value = data_get($item, $field);
                     if ($value !== null && $value !== '') {
-                        return (string) $value;
+                        return $this->fieldText($value);
                     }
                 }
             }
@@ -1996,14 +2051,18 @@ class ComponentHtmlMapper
         $itemVar = $iteration['item_var'] ?? 'item';
         $indexVar = $iteration['index_var'] ?? 'index';
 
-        // 데이터 경로 평가
-        $dataStr = $evaluator->evaluate($dataPath, $context);
-        $data = is_string($dataStr) ? json_decode($dataStr, true) : null;
+        // 데이터 경로 평가 — 목록은 값 그대로 꺼낸다. 번역은 항목을 그리는 자리에서 한다(브라우저와 같음).
+        // 종전에는 목록 전체를 글자로 만들어 먼저 번역해, 항목 자리의 `{{raw:…}}` 가 소용없었다(7.2.3)
+        $data = $evaluator->evaluateRaw($dataPath, $context);
+        if (is_string($data)) {
+            $data = json_decode($data, true);
+        } elseif (is_object($data)) {
+            $data = json_decode((string) json_encode($data), true);
+        }
 
         // 직접 배열 경로 해석도 시도
         if ($data === null) {
-            $normalizedPath = str_replace(['?.', '{{', '}}'], ['.', '', ''], $dataPath);
-            $normalizedPath = trim($normalizedPath);
+            $normalizedPath = $this->bindingPath($dataPath);
             $data = data_get($context, $normalizedPath);
         }
 
@@ -2881,5 +2940,21 @@ class ComponentHtmlMapper
 
         // div, section, article 등 블록 요소 → <a>로 래핑
         return '<a href="'.$escapedHref.'"'.$targetAttr.'>'.$html.'</a>';
+    }
+
+    /**
+     * 필드 패턴(`{field}`)에서 읽은 값을 글자로 바꿉니다 — 브라우저가 글자 자리에 그리는 규칙과 같다.
+     *
+     * 배열·객체는 JSON(다국어 객체는 현재 로케일 값), 참거짓은 `true`/`false`, 수는 자바스크립트 표기.
+     * 종전 `(string)` 캐스팅은 API 가 배열 필드를 주면 예외를 내 봇 화면 본문이 통째로 비었다(7.2.3, 공개 #168).
+     *
+     * @param  mixed  $value  필드 값
+     * @return string 글자
+     *
+     * @since 7.2.3
+     */
+    private function fieldText(mixed $value): string
+    {
+        return is_string($value) ? $value : app(ExpressionEvaluator::class)->stringify($value);
     }
 }

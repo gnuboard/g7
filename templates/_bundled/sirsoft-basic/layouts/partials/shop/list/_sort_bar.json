@@ -36,10 +36,10 @@
                     "comment": "전체 초기화 버튼 (필터 적용 시에만 표시)",
                     "type": "basic",
                     "name": "Button",
-                    "if": "{{!!query.category || !!query.keyword || query.exclude_sold_out === '1'}}",
+                    "if": "{{!!query.category || !!query.keyword || query.exclude_sold_out === '1' || !!query.label}}",
                     "actions": [
                         {
-                            "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다",
+                            "comment": "audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색어·카테고리·라벨·품절 제외·정렬·페이지를 모두 비우는 의도적 리셋이므로 병합하지 않는다",
                             "type": "click",
                             "handler": "navigate",
                             "params": {
@@ -96,7 +96,7 @@
                     ]
                 },
                 {
-                    "comment": "정렬 Select",
+                    "comment": "정렬 Select — 맨 앞 「기본순」(default)은 주소에 정렬이 없을 때의 값이다. 운영자가 그 분류에 상품 순서를 정했으면 그 순서가 먼저,\n           나머지는 최신순으로 잇는다(순서를 정하지 않은 분류·전체 목록은 최신순과 같다 — 서버가 정한다)",
                     "type": "basic",
                     "name": "Select",
                     "actions": [
@@ -117,9 +117,13 @@
                     "props": {
                         "name": "sort",
                         "aria-label": "$t:common.sort_order",
-                        "value": "{{query.sort ?? 'latest'}}",
+                        "value": "{{query.sort ?? 'default'}}",
                         "className": "h-9 w-32",
                         "options": [
+                            {
+                                "value": "default",
+                                "label": "$t:shop.sort.default"
+                            },
                             {
                                 "value": "latest",
                                 "label": "$t:shop.sort.latest"
@@ -139,6 +143,10 @@
                             {
                                 "value": "price_desc",
                                 "label": "$t:shop.sort.price_desc"
+                            },
+                            {
+                                "value": "views",
+                                "label": "$t:shop.sort.views"
                             }
                         ]
                     }

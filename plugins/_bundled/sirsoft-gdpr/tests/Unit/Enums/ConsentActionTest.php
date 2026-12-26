@@ -60,11 +60,11 @@ class ConsentActionTest extends PureTestCase
     }
 
     /**
-     * 거부 신호 없이 동의 값만 false 이면 기존 동작대로 revoked(철회)로 판정되는지 검증한다.
+     * 거부 신호 없이 동의 값만 false 이면 열거형 판정은 revoked(철회)다 — 첫 결정의 미동의를 거부로 바꾸는 판단은 서비스(GdprConsentService)가 한다.
      *
      * @scenario entry=save_selection, subject=member, category=optional
      *
-     * @effects consent_action_from_decision_granted_revoked_rejected, without_rejection_intent_false_is_revoked_not_rejected
+     * @effects consent_action_from_decision_granted_revoked_rejected
      *
      * @return void 반환값 없음
      */

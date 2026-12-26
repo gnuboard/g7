@@ -27,7 +27,8 @@
     "latest": "最新順",
     "popular": "人気順",
     "price_asc": "低い価格順",
-    "price_desc": "高い価格順"
+    "price_desc": "高い価格順",
+    "views": "閲覧数が多い順"
   },
   "empty": {
     "all": "検索結果がありません。",

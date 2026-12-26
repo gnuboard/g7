@@ -17,6 +17,7 @@
  * @module ActionDispatcher
  */
 
+import { canGoBackInApp } from '../routing/historyDepth';
 import { DataBindingEngine } from './DataBindingEngine';
 import { extractSingleBinding } from './BindingShape';
 import { hasPipes } from './PipeRegistry';
@@ -31,11 +32,13 @@ import { getSearchHistoryRuntime } from '../searchHistory';
 import { getErrorHandlingResolver } from '../error';
 import type { ErrorHandlerConfig, ErrorContext } from '../types/ErrorHandling';
 import { createLogger } from '../utils/Logger';
+import { handlesLoginStep, LOGIN_STEP_NOTICES, pendingLoginStep } from './helpers/loginStepSupport';
 import type { G7DevToolsInterface } from './G7CoreGlobals';
 import { evaluateConditionBranches } from './helpers/ConditionEvaluator';
 import { addMissingLeafKeys, collectEmptyObjectNullTree, deepMergeState, isEmptyPlainObject } from './helpers/StateMerge';
 import { beginLoadingFlag, endLoadingFlag, makeLoadingFlagUpdater, pruneFinishedLoadingFlags } from './helpers/loadingFlags';
 import { isLayoutListenerResult } from './helpers/componentEventResult';
+import { isAuthoredTranslation, paramSourceOptions } from './helpers/translationParamSources';
 import { triggerModalParentUpdate } from './ParentContextProvider';
 import type { GlobalHeaderRule } from './LayoutLoader';
 import { IdentityGuardInterceptor } from '../identity/IdentityGuardInterceptor';
@@ -3050,7 +3053,7 @@ export class ActionDispatcher {
         }
 
         case 'navigateBack':
-          result = await this.handleNavigateBack(resolvedParams);
+          result = await this.handleNavigateBack(resolvedParams, context);
           break;
 
         case 'navigateForward':
@@ -3128,6 +3131,7 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'loginTwoFactor':
@@ -3136,6 +3140,7 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'loginTwoFactorResend':
@@ -3168,10 +3173,11 @@ export class ActionDispatcher {
             resolvedParams,
             context
           );
+          await this.notifyUnsupportedLoginStep(action, result, context);
           break;
 
         case 'logout':
-          result = await this.handleLogout(resolvedTarget!, context);
+          result = await this.handleLogout(resolvedTarget!, resolvedParams, context);
           break;
 
         case 'setState':
@@ -3185,7 +3191,7 @@ export class ActionDispatcher {
           break;
 
         case 'setError':
-          result = await this.handleSetError(resolvedTarget!, resolvedParams, context);
+          result = await this.handleSetError(resolvedTarget!, resolvedParams, context, action.target);
           break;
 
         case 'openModal':
@@ -3197,11 +3203,11 @@ export class ActionDispatcher {
           break;
 
         case 'showAlert':
-          result = await this.handleShowAlert(resolvedTarget!, context);
+          result = await this.handleShowAlert(resolvedTarget!, context, action.target);
           break;
 
         case 'toast':
-          result = await this.handleToast(resolvedParams, context);
+          result = await this.handleToast(resolvedParams, context, action.params?.message);
           break;
 
         case 'switch':
@@ -4250,10 +4256,20 @@ export class ActionDispatcher {
    *
    * 브라우저 히스토리에서 뒤로 이동합니다.
    *
-   * @param params `bypassLeaveGuard: true` 면 레이아웃 이탈 가드 확인 생략 (engine-v1.82.0)
+   * @param params `bypassLeaveGuard: true` 면 레이아웃 이탈 가드 확인 생략 (engine-v1.82.0).
+   *   `fallbackPath: '/경로'`(`navigate` 의 같은 이름 인자와 맞춤 — `fallback` 은 미등록 라우트 핸들러 이름이라 쓰지 않는다) 면 앱 안에 돌아갈 화면이 없을 때(바로 연 화면) 뒤로 가지 않고 그 경로로 이동한다 (engine-v1.102.0)
+   * @param context 액션 문맥 — fallback 이동에 쓴다
    */
-  private async handleNavigateBack(params: Record<string, any> = {}): Promise<void> {
+  private async handleNavigateBack(params: Record<string, any> = {}, context?: ActionContext): Promise<void> {
     logger.log('handleNavigateBack');
+    // fallbackPath: 북마크·메일 링크·새 탭으로 바로 연 화면의 「취소」「뒤로」가 사이트 밖으로 나가지 않게 한다 (engine-v1.102.0)
+    const fallback = typeof params?.fallbackPath === 'string' ? params.fallbackPath.trim() : '';
+    if (fallback !== '' && context && !canGoBackInApp()) {
+      const { fallbackPath: _fallbackPath, ...navigateParams } = params;
+      await this.handleNavigate(fallback, navigateParams, context);
+
+      return;
+    }
     // bypassLeaveGuard: 취소 단추 등은 레이아웃 이탈 가드를 묻지 않는다 — 뒤로 가기는 비동기라 다음 popstate(또는
     // 문서를 떠나면 beforeunload) 1회를 무장한다 (engine-v1.82.0)
     if (params?.bypassLeaveGuard === true) {
@@ -4323,8 +4339,9 @@ export class ActionDispatcher {
     const browserPath = withBasePrefix(finalPath);
     // 경로가 바뀌어도 같은 화면이다 — 디바운스 칸의 경로 가드가 다른 화면으로 보지 않게 기록한다 (engine-v1.81.2)
     registerUrlOnlyPathChange(browserPath, (window as any).__templateApp);
+    // 항목 state(앱 안 깊이 `g7Depth`)는 그대로 둔다 — 지우면 navigateBack fallback 이 바로 연 화면으로 오판한다 (engine-v1.102.0)
     // base-path:allow 바로 위에서 withBasePrefix() 로 만든 값이다.
-    window.history.replaceState(null, '', browserPath);
+    window.history.replaceState(window.history.state, '', browserPath);
     // 주소만 바꾸고 다시 그리지 않으므로 `:mergeQuery` 링크에 알린다 (engine-v1.82.1)
     notifyLocationReplaced();
 
@@ -4845,6 +4862,32 @@ export class ActionDispatcher {
   }
 
   /**
+   * 로그인 화면이 남은 단계(2단계 인증·비밀번호 변경)를 처리하지 않으면 회원에게 안내합니다.
+   *
+   * 그 화면은 단계 응답을 로그인 성공으로 다뤄 회원이 로그인되지 않은 채 홈으로 갑니다(공개 #166). 응답과 후속 동작은
+   * 그대로 두고 안내만 더합니다 — 후속 동작보다 먼저 띄우므로 그 안에서 실패하거나 화면을 옮겨도 안내가 남습니다.
+   *
+   * @param action 로그인 계열 액션 정의
+   * @param response 레이아웃에 넘길 로그인 응답
+   * @param context 액션 컨텍스트
+   * @returns 없음
+   * @since engine-v1.101.0
+   */
+  private async notifyUnsupportedLoginStep(
+    action: ActionDefinition,
+    response: Record<string, any>,
+    context: ActionContext
+  ): Promise<void> {
+    const step = pendingLoginStep(response);
+    if (!step || handlesLoginStep(action, step, this.namedActions)) {
+      return;
+    }
+
+    logger.warn(`[${action.handler}] 로그인 화면이 "${step}" 응답을 처리하지 않습니다 — php artisan template:check-compat 로 확인하세요.`);
+    await this.handleToast({ type: 'warning', message: `$t:${LOGIN_STEP_NOTICES[step]}`, duration: 10000 }, context);
+  }
+
+  /**
    * 로그인 첫 단계 결과(인증 완료 / 2단계 인증 / 비밀번호 변경)를 레이아웃이 읽는 응답 모양으로 바꿉니다.
    *
    * `login` 과 `loginHandoff` 가 같은 모양을 돌려주도록 단일 지점에 둔다 — 갈라지면 한쪽 경로에서만 로그인 화면의
@@ -5154,16 +5197,24 @@ export class ActionDispatcher {
    * logout 액션을 처리합니다.
    *
    * AuthManager를 통해 로그아웃하고 토큰을 삭제합니다.
+   * `params.redirectPath`(같은 출처 경로)를 주면 로그인 화면 대신 그 경로로 갑니다 — 서버가 경로를 주면 서버 쪽이 먼저입니다
+   * (engine-v1.102.0, 회원 탈퇴 뒤 홈 착지).
+   * `params.serverLoggedOut: true` 면 서버가 이미 세션을 끝낸 것으로 보고 로그아웃 API 를 부르지 않습니다(회원 탈퇴·모든 기기 로그아웃).
    *
    * @param target 사용하지 않음
+   * @param params 동작 인자(redirectPath, serverLoggedOut)
    * @param context 액션 컨텍스트
    */
   private async handleLogout(
     _target: string,
+    params: Record<string, any> | undefined,
     _context: ActionContext
   ): Promise<void> {
     const authManager = AuthManager.getInstance();
-    await authManager.logout();
+    const options: { redirectPath?: unknown; serverLoggedOut?: boolean } = {};
+    if (params?.redirectPath !== undefined) options.redirectPath = params.redirectPath;
+    if (params?.serverLoggedOut === true) options.serverLoggedOut = true;
+    await authManager.logout(Object.keys(options).length > 0 ? options : undefined);
   }
 
   /**
@@ -6333,23 +6384,24 @@ export class ActionDispatcher {
    * @param target 에러 메시지, 다국어 키, 또는 바인딩 표현식
    * @param params 추가 파라미터 (stateTarget: 'local' | 'global' | 'isolated')
    * @param context 액션 컨텍스트
+   * @param source 해석 전 target 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleSetError(
     target: string,
     params: any,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
+    // `{{}}` 는 executeAction 이 이미 값으로 바꿨다. 여기서 다시 풀면 값에 든 식(서버 메시지·사용자 입력)이 계산된다 (engine-v1.103.0)
     let errorMessage = target;
-
-    // {{}} 바인딩 처리 (예: {{error.message}}, {{response.error}})
-    errorMessage = this.resolveValue(errorMessage, context.data);
 
     // $t: 다국어 구문 처리
     if (this.translationEngine && this.translationContext && errorMessage.startsWith('$t:')) {
       errorMessage = this.translationEngine.resolveTranslations(
         errorMessage,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(errorMessage, source)
       );
     }
 
@@ -6649,10 +6701,12 @@ export class ActionDispatcher {
    *
    * @param target 알림 메시지
    * @param context 액션 컨텍스트
+   * @param source 해석 전 target 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleShowAlert(
     target: string,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
     let message = target;
 
@@ -6661,7 +6715,8 @@ export class ActionDispatcher {
       message = this.translationEngine.resolveTranslations(
         target,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(target, source)
       );
     }
 
@@ -6675,10 +6730,12 @@ export class ActionDispatcher {
    *
    * @param params 토스트 파라미터 (type, message, icon, duration)
    * @param context 액션 컨텍스트
+   * @param source 해석 전 message 원문 — 번역 인자 식은 여기 적힌 것만 계산한다 (engine-v1.103.0)
    */
   private async handleToast(
     params: Record<string, any>,
-    context: ActionContext
+    context: ActionContext,
+    source?: unknown
   ): Promise<void> {
     const { type = 'info', message, icon, duration } = params;
 
@@ -6709,7 +6766,8 @@ export class ActionDispatcher {
       resolvedMessage = this.translationEngine.resolveTranslations(
         message,
         this.translationContext,
-        context.data
+        context.data,
+        paramSourceOptions(message, source)
       );
     }
 
@@ -8628,7 +8686,7 @@ export class ActionDispatcher {
    * {{}} 표현식을 평가합니다.
    *
    * DataBindingEngine.evaluateExpression을 사용하여 $t: 토큰 등을 올바르게 처리합니다.
-   * 평가 결과가 $t:로 시작하는 문자열이면 번역을 수행합니다.
+   * 평가 결과가 식에 적힌 `$t:` 문구면 번역을 수행합니다. 데이터에서 온 `$t:` 글자는 번역하지 않습니다.
    *
    * @param expr 표현식 문자열
    * @param dataContext 데이터 컨텍스트
@@ -8736,12 +8794,17 @@ export class ActionDispatcher {
         logger.log('[evaluateExpression] result:', result);
       }
 
-      // 결과가 $t:로 시작하는 문자열이면 번역 수행
-      if (typeof result === 'string' && result.startsWith('$t:') && this.translationEngine && this.translationContext) {
+      // 결과가 식에 적힌 `$t:` 문구면 번역한다. 데이터에서 온 `$t:` 글자(회원 이름·입력 이벤트 값·검색어)는 그대로 둔다 —
+      // 번역하면 바뀐 값이 상태·요청 본문에 담겨 표시 자리의 `raw:` 로도 원문을 되살리지 못한다 (engine-v1.103.0)
+      if (
+        typeof result === 'string' && result.startsWith('$t:') && isAuthoredTranslation(result, expression)
+        && this.translationEngine && this.translationContext
+      ) {
         return this.translationEngine.resolveTranslations(
           result,
           this.translationContext,
-          dataContext
+          dataContext,
+          paramSourceOptions(result, `{{${expression}}}`)
         );
       }
 
@@ -8913,7 +8976,12 @@ export class ActionDispatcher {
     let message = String(this.resolveValue(confirmDef, data) ?? '');
     // $t: 다국어 구문 처리
     if (this.translationEngine && this.translationContext && message.startsWith('$t:')) {
-      message = this.translationEngine.resolveTranslations(message, this.translationContext, data);
+      message = this.translationEngine.resolveTranslations(
+        message,
+        this.translationContext,
+        data,
+        paramSourceOptions(message, confirmDef)
+      );
     }
 
     return message.trim() === '' ? null : message;

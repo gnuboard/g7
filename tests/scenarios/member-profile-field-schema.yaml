@@ -7,7 +7,7 @@ description: |
 coverage_strategy: full
 
 axes:
-  case: [defaults, edit_scope, extension_lock, nickname_interval, disabled]
+  case: [defaults, edit_scope, extension_lock, nickname_interval, disabled, stored_values, flags]
 
 effects:
   - profile_schema_lists_self_editable_core_fields
@@ -15,6 +15,9 @@ effects:
   - profile_schema_carries_lock_reasons
   - profile_schema_locks_nickname_within_change_interval
   - profile_schema_omits_disabled_fields
+  - stored_screens_do_not_show_setting_default
+  - passed_relative_date_does_not_block_update
+  - profile_schema_carries_country_code_and_option_icons
 
 test_files:
   - tests/Feature/User/ProfileFieldsApiTest.php

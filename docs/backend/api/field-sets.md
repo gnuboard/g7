@@ -39,6 +39,9 @@
 | 이름 | 위치 | 타입 | 필수 | 허용값 | 용도 |
 | --- | --- | --- | --- | --- | --- |
 | set | path | string | 예 | 영문·숫자·`.`·`_`·`-` | 집합 식별자 |
+| fields_version | query | string | 아니오 | max 64 | 정의 버전 — 읽기 요청이라 검증만 하고 판정에 쓰지 않는다(삭제와 같은 요청 클래스를 써서 받는 칸). 지금 값은 응답의 `fields_version` |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.show_validation_rules`).
 
 **요청 예시**
 
@@ -188,6 +191,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 집합의 조회 권한이 없는 경우 |
 | 404 | Not Found | 집합이 없거나 그 집합을 가진 확장이 꺼진 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -206,6 +210,9 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- | --- | --- | --- |
 | set | path | string | 예 | 영문·숫자·`.`·`_`·`-` | 집합 식별자 |
 | field | path | integer | 예 | 숫자 | 항목 ID |
+| fields_version | query | string | 아니오 | max 64 | 정의 버전 — 읽기 요청이라 검증만 하고 판정에 쓰지 않는다(삭제와 같은 요청 클래스를 써서 받는 칸). 지금 값은 응답의 `fields_version` |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.show_validation_rules`).
 
 **요청 예시**
 
@@ -267,6 +274,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 집합의 조회 권한이 없는 경우 |
 | 404 | Not Found | 집합이 없거나, 항목이 없거나, 항목이 다른 집합에 속한 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -309,6 +317,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | ui.width | body | string | 아니오 | `full`, `half` | 너비 |
 | fields_version | body | string | 아니오 | max 64 | 낡은 표 판정용 정의 버전 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.store_validation_rules`).
+
 유형별 `constraints`
 
 | 유형 | 키 |
@@ -317,10 +327,19 @@ Authorization: Bearer {YOUR_TOKEN}
 | textarea | `min_length`, `max_length`(1~5000), `rows`(2~20) |
 | number | `min`, `max`, `decimals`(0~6), `unit`(로케일 키 객체) |
 | boolean | `widget`(`toggle`, `checkbox`), `inline_label`(로케일 키 객체), `default` |
-| date, datetime, date_range | `min`, `max` — 날짜(`2026-01-31`) 또는 `today`(오늘 포함), `after_today`(오늘 제외). 「오늘」은 사이트 시간대 기준 |
+| date, datetime, date_range | `min`, `max` — 날짜(`2026-01-31`) 또는 `today`(오늘 포함), `after_today`(오늘 제외 — `min` 이면 내일부터, `max` 면 어제까지). 「오늘」은 사이트 시간대 기준. datetime 은 날짜만 적으면 그날 하루 전체로 본다 |
 | choice | `display`(`select`, `radio`), `allow_other` |
 | multi_choice | `display`(`checkbox`, `select`), `min_select`, `max_select`(1~50) |
 | file, image | `extensions`(확장자 목록), `max_count`(1~10), `max_size_mb`(1~50) |
+
+어떤 값도 넣을 수 없게 되는 조합은 422 로 거절한다. 수정 요청은 보낸 값과 저장된 값을 합친 결과로 판정한다.
+
+| 조합 | 오류가 붙는 키 |
+| --- | --- |
+| 최소가 최대보다 크다(길이, 숫자, 날짜) | `constraints.max_length`, `constraints.max` |
+| 범위 안에 `decimals` 자리에 맞는 수가 없다 | `constraints.max` |
+| `min_select` 가 `max_select` 나 선택지 수보다 크다 | `constraints.max_select`, `constraints.min_select` |
+| 받을 수 없는 확장자를 적었다(실행될 수 있는 확장자, image 는 그림이 아닌 확장자) | `constraints.extensions` |
 
 **요청 예시**
 
@@ -422,6 +441,27 @@ Authorization: Bearer {YOUR_TOKEN}
 | field | path | integer | 예 | 숫자 | 항목 ID |
 | (본문) | body | — | 아니오 | 추가 요청과 같은 필드에서 `key`·`type` 을 뺀 것. 모두 선택 | 보낸 속성만 바꿉니다 |
 | fields_version | body | string | 아니오 | max 64 | 낡은 표 판정용 정의 버전 |
+| name | body | string | 아니오 | — | 대상의 이름/명칭 |
+| description | body | string | 아니오 | — | 설명 |
+| placeholder | body | string | 아니오 | — | 예시 글 (로케일 키 객체, 값마다 max 255) |
+| constraints | body | array | 아니오 | — | 입력 제한과 표시 옵션 (유형마다 키가 다름 — 추가 요청의 표 참고). 보낸 키만 저장된 값에 합쳐 검증·저장하고, `null` 로 보낸 키는 빼서 「제한 없음」으로 저장한다 |
+| constraints.unique | body | boolean | 아니오 | — | 중복 금지 (지원하는 유형만). 휴대폰 항목에서 켤 때 이미 같은 번호를 쓰는 회원이 있으면 422 `constraints.unique` |
+| enabled | body | boolean | 아니오 | — | 사용 여부 |
+| required | body | boolean | 아니오 | — | 필수 |
+| show_on_signup | body | boolean | 아니오 | — | 가입 화면 표시 |
+| edit_scope | body | string | 아니오 | — | 범위 (`self`, `admin_edit`, `admin_only`) |
+| require_existing_members | body | boolean | 아니오 | — | 기존 회원에게도 입력 요구 |
+| public_profile | body | boolean | 아니오 | — | 공개 프로필 노출 |
+| admin_list_column | body | boolean | 아니오 | — | 회원 목록 열 |
+| admin_searchable | body | boolean | 아니오 | — | 회원 검색 대상 |
+| display_name_usable | body | boolean | 아니오 | — | 표시 이름 종류로 사용 가능 |
+| idv_claim | body | string | 아니오 | — | 본인인증 값 연결 (`name`, `mobile`, `birth_date`, `gender`) |
+| idv_lock | body | boolean | 아니오 | — | 인증 값으로 채우고 잠금 |
+| ui | body | array | 아니오 | — | 화면 배치 묶음 (`group`·`width`) |
+| ui.group | body | string | 아니오 | max 50 | 화면 묶음 (영문 소문자로 시작, 소문자·숫자·밑줄) |
+| ui.width | body | string | 아니오 | `full`, `half` | 너비 (`full`, `half`) |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.update_validation_rules`).
 
 **요청 예시**
 
@@ -434,7 +474,25 @@ Authorization: Bearer {YOUR_TOKEN}
 
 {
     "required": true,
-    "require_existing_members": true
+    "require_existing_members": true,
+    "admin_list_column": true,
+    "admin_searchable": true,
+    "constraints": [
+        "예시값"
+    ],
+    "description": "예시 내용입니다.",
+    "display_name_usable": true,
+    "edit_scope": "예시값",
+    "enabled": true,
+    "idv_claim": "예시값",
+    "idv_lock": true,
+    "name": "예시 이름",
+    "placeholder": "예시값",
+    "public_profile": true,
+    "show_on_signup": true,
+    "ui": [
+        "예시값"
+    ]
 }
 ```
 
@@ -505,6 +563,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | field | path | integer | 예 | 숫자 | 항목 ID |
 | fields_version | query | string | 아니오 | max 64 | 낡은 표 판정용 정의 버전 |
 
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.show_validation_rules`).
+
 **요청 예시**
 
 ```http
@@ -562,6 +622,8 @@ Authorization: Bearer {YOUR_TOKEN}
 | order | body | array | 예 | 1~500개 | 새 순서의 항목 ID 목록 |
 | order[] | body | integer | 예 | 이 집합의 항목 ID, 겹치지 않음 | 항목 ID |
 | fields_version | body | string | 아니오 | max 64 | 낡은 표 판정용 정의 버전 |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.reorder_validation_rules`).
 
 **요청 예시**
 
@@ -632,6 +694,9 @@ Authorization: Bearer {YOUR_TOKEN}
 | --- | --- | --- | --- | --- | --- |
 | set | path | string | 예 | 영문·숫자·`.`·`_`·`-` | 집합 식별자 |
 | field | path | integer | 예 | 숫자 | 항목 ID |
+| fields_version | query | string | 아니오 | max 64 | 정의 버전 — 읽기 요청이라 검증만 하고 판정에 쓰지 않는다(삭제와 같은 요청 클래스를 써서 받는 칸). 지금 값은 응답의 `fields_version` |
+
+> 이 엔드포인트는 확장이 파라미터를 추가할 수 있습니다 (`core.field_definition.show_validation_rules`).
 
 **요청 예시**
 
@@ -667,6 +732,7 @@ Authorization: Bearer {YOUR_TOKEN}
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 집합의 조회 권한이 없는 경우 |
 | 404 | Not Found | 집합이나 항목이 없는 경우 |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 

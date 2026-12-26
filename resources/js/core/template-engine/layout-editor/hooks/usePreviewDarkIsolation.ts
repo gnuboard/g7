@@ -14,13 +14,28 @@
  * 어드민 테마 초기화가 편집기 React 마운트보다 늦게 `dark` 를 (재)부착할 수 있어(단발 제거로는
  * 이후 재부착을 놓침), MutationObserver 로 편집기 생존 동안 `dark` 를 계속 제거한다.
  *
+ * 제거할 클래스는 활성 관리자 템플릿의 다크 선언(`features.color_scheme`)이 정한다 — ancestor-class 이고 선택자가
+ * 클래스 하나(`.theme-dark`)면 그 클래스, 아니면(시스템 설정·복합 선택자·선언 없음) `.dark` 다 (engine-v1.101.0).
+ *
  * @since engine-v1.50.0
  */
 
 import { useEffect } from 'react';
+import { getColorSchemeSignal } from '../../../theme/ColorSchemeSignal';
 
 /**
- * 편집기 마운트 동안 `documentElement` 의 `dark` 클래스를 격리(제거 유지)하고 언마운트 시 복원.
+ * 격리할 다크 클래스 이름을 고른다.
+ *
+ * @returns 클래스 이름(점 없음)
+ */
+function darkClassName(): string {
+  const declaration = getColorSchemeSignal().getDeclaration();
+  const match = declaration.strategy === 'ancestor-class' ? /^\.([A-Za-z0-9_-]+)$/.exec(declaration.selector ?? '') : null;
+  return match ? match[1] : 'dark';
+}
+
+/**
+ * 편집기 마운트 동안 `documentElement` 의 다크 클래스(기본 `dark`)를 격리(제거 유지)하고 언마운트 시 복원.
  *
  * 테스트/SSR 안전: `document` 부재 시 no-op. `MutationObserver` 부재 시 1회 제거만 수행.
  *
@@ -30,12 +45,13 @@ export function usePreviewDarkIsolation(): void {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    let everHadDark = root.classList.contains('dark');
+    const darkClass = darkClassName();
+    let everHadDark = root.classList.contains(darkClass);
 
     const strip = (): void => {
-      if (root.classList.contains('dark')) {
+      if (root.classList.contains(darkClass)) {
         everHadDark = true;
-        root.classList.remove('dark');
+        root.classList.remove(darkClass);
       }
     };
 
@@ -49,7 +65,7 @@ export function usePreviewDarkIsolation(): void {
 
     return () => {
       obs?.disconnect();
-      if (everHadDark) root.classList.add('dark');
+      if (everHadDark) root.classList.add(darkClass);
     };
   }, []);
 }

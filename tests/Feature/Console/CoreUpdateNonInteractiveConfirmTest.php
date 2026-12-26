@@ -3,7 +3,9 @@
 namespace Tests\Feature\Console;
 
 use App\Console\Commands\Core\CoreUpdateCommand;
+use App\Extension\Integrity\PackageVerification;
 use App\Services\CoreUpdateService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\File;
@@ -81,7 +83,7 @@ class CoreUpdateNonInteractiveConfirmTest extends TestCase
 
         $this->artisan('core:update', ['--no-interaction' => true])
             ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable'))
-            ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable_hint'))
+            ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('core:update --yes')]))
             ->assertExitCode(1);
     }
 
@@ -102,7 +104,7 @@ class CoreUpdateNonInteractiveConfirmTest extends TestCase
 
         $this->artisan('core:update')
             ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable'))
-            ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable_hint'))
+            ->expectsOutputToContain(__('settings.core_update.console.confirm_unavailable_hint', ['command' => PhpBinaryResolver::artisanCommand('core:update --yes')]))
             ->assertExitCode(1);
     }
 
@@ -203,7 +205,7 @@ class CoreUpdateNonInteractiveConfirmTest extends TestCase
         $service->shouldReceive('checkForUpdates')->andReturn(['latest_version' => '7.9.9', 'update_available' => true]);
         // 패키지 서명 검증(7.2.0)은 이 시험의 관심사가 아니다 — 통과(미서명 확인됨)로 둔다
         $service->shouldReceive('preflightReleaseIntegrity')->byDefault();
-        $service->shouldReceive('verifyCoreZipIntegrity')->andReturn(\App\Extension\Integrity\PackageVerification::unsigned())->byDefault();
+        $service->shouldReceive('verifyCoreZipIntegrity')->andReturn(PackageVerification::unsigned())->byDefault();
         $service->shouldReceive('confirmCoreIntegrity')->andReturnUsing(fn ($verification) => $verification)->byDefault();
         $this->app->instance(CoreUpdateService::class, $service);
 

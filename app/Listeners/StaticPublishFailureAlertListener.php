@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Contracts\Extension\HookListenerInterface;
 use App\Helpers\TimezoneHelper;
 use App\Services\ExtensionStaticCacheService;
+use App\Support\PhpBinaryResolver;
 use Carbon\Carbon;
 
 /**
@@ -49,7 +50,6 @@ class StaticPublishFailureAlertListener implements HookListenerInterface
      * 훅 이벤트 처리 (기본 핸들러).
      *
      * @param  mixed  ...$args  훅에서 전달된 인수들
-     *
      * @return void 반환값 없음
      */
     public function handle(...$args): void
@@ -88,6 +88,8 @@ class StaticPublishFailureAlertListener implements HookListenerInterface
             'title' => __('extensions.alerts.static_publish_failed_title'),
             'message' => __('extensions.alerts.static_publish_failed_'.$this->messageKeySuffix($reason), [
                 'count' => $count,
+                // 폴더 쓰기 실패 안내의 확인 명령 — 이 사이트의 PHP 로 실행되게 경로째 싣는다(다른 사유 문구는 쓰지 않는다)
+                'command' => PhpBinaryResolver::artisanCommand('ext-static:status'),
             ]),
             'time' => isset($marker['at'])
                 ? TimezoneHelper::toUserCarbon(Carbon::parse($marker['at']))?->diffForHumans()

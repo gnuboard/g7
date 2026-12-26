@@ -15,7 +15,7 @@
         <item>qna</item>
       </data-sources>
       <vars product_name="{{$localized(product.data.meta_title) || $localized(product.data.name) || ''}}" product_description="{{$localized(product.data.meta_description) || $localized(product.data.short_description) || $localized(product.data.description) || ''}}" site_name="$core_settings:general.site_name" shopBase="$module_settings:sirsoft-ecommerce:basic_info.route_path"/>
-      <og type="product" title="{{_seo.product.title || $localized(product.data.meta_title) || $localized(product.data.name) || ''}}" description="{{_seo.product.description || $localized(product.data.meta_description) || $localized(product.data.description) || ''}}"/>
+      <og type="product" title="{{raw:_seo.product.title || $localized(product.data.meta_title) || $localized(product.data.name) || ''}}" description="{{raw:_seo.product.description || $localized(product.data.meta_description) || $localized(product.data.description) || ''}}"/>
     </seo>
   </meta>
   <!-- 상품 본체(옵션 조합·재고·가격 포함). 없거나 볼 수 없는 상품이면 토스트가 아니라 본문 자리를
@@ -35,6 +35,17 @@
       <on-code code="404">
         <show-error-page :errorCode="404" target="content"/>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·네트워크 끊김) — 처음 받기는 본문 오류 화면, 다시 받기 실패는 받아 둔 화면을 두고 알린다(회원 주문 상세와 같은 처리) -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
   </data-source>
   <!-- 리뷰 탭. 조건(쪽수·정렬·사진만·별점·옵션)이 전부 `_local` 에 있어 URL 에 남지 않는다 —
@@ -121,8 +132,19 @@
     </fallback>
   </data-source>
   <computed name="optionChoices">{{(product.data?.option_groups ?? []).map((g, gi) => (g.values_localized ?? []).map(v => { const combos = (product.data?.options ?? []).filter(o => o.option_values_localized?.[g.name_localized] === v &amp;&amp; (product.data?.option_groups ?? []).slice(0, gi).every(ug => !_local.currentSelection?.[ug.name_localized] || o.option_values_localized?.[ug.name_localized] === _local.currentSelection[ug.name_localized])); const soldOut = combos.length > 0 &amp;&amp; combos.every(o => o.is_sold_out || (o.stock_quantity ?? 0) &lt;= 0 || !o.is_active); return { value: v, label: soldOut ? v + ' ' + $t('shop.product.sold_out_suffix') : v, disabled: soldOut }; }))}}</computed>
+  <computed name="purchaseSoldOut">{{(product.data?.options ?? []).length > 0 &amp;&amp; (product.data?.options ?? []).every(o => o.is_sold_out === true || (o.stock_quantity != null &amp;&amp; o.stock_quantity &lt;= 0) || o.is_active === false)}}</computed>
   <computed name="purchaseNeedsSelection">{{(product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1 &amp;&amp; (_local.selectedOptionItems ?? []).length === 0) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !item.additionalOptionSelections?.[g.id])) || (_local.selectedOptionItems ?? []).some(item => (product.data?.additional_options ?? []).some(g => { const sel = item.additionalOptionSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required &amp;&amp; v?.allow_custom_text === true &amp;&amp; (item.additionalOptionCustomTexts?.[g.id] ?? '').trim() === ''; })) || (!(product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; (product.data?.additional_options ?? []).filter(g => g.is_required).some(g => !_local.noOptionAdditionalSelections?.[g.id])) || (!(product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; (product.data?.additional_options ?? []).some(g => { const sel = _local.noOptionAdditionalSelections?.[g.id]; const v = (g.values ?? []).find(x => x.id === sel); return g.is_required &amp;&amp; v?.allow_custom_text === true &amp;&amp; (_local.noOptionAdditionalCustomTexts?.[g.id] ?? '').trim() === ''; })) || ((product.data?.additional_options ?? []).length > 0 &amp;&amp; !_local.buySheetSeen)}}</computed>
   <computed name="purchaseQuantityOutOfRange">{{((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) &lt; (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}</computed>
+  <computed name="isPhoneInquiry">{{product.data?.is_phone_inquiry === true}}</computed>
+  <computed name="regularPrice">{{Number(product.data?.base_price ?? product.data?.selling_price ?? 0)}}</computed>
+  <computed name="regularPriceText">{{product.data?.multi_currency_base_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.base_price_formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}</computed>
+  <computed name="listRate">{{((list, regular) => (product.data?.discount_rate ?? 0) > 0 &amp;&amp; regular !== Number(product.data?.selling_price ?? 0) ? (list > regular ? Math.round((list - regular) / list * 100) : 0) : (product.data?.discount_rate ?? 0))(Number(product.data?.list_price ?? 0), Number(product.data?.base_price ?? product.data?.selling_price ?? 0))}}</computed>
+  <computed name="saleActive">{{product.data?.is_phone_inquiry !== true &amp;&amp; typeof product.data?.sale_price === 'number' &amp;&amp; product.data.sale_price &lt; Number(product.data?.base_price ?? product.data?.selling_price ?? 0) &amp;&amp; !(product.data?.grade_restriction?.mode === 'hidden' &amp;&amp; product.data?.grade_restriction?.purchasable === false)}}</computed>
+  <computed name="buyBarShowsUnitSale">{{(product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) ? (_local.selectedOptionItems ?? []).length === 0 : ((_local.noOptionQuantity ?? 1) === 1 &amp;&amp; Object.values(_local.noOptionAdditionalSelections ?? []).filter(v => !!v).length === 0)}}</computed>
+  <computed name="saleRate">{{((base) => base > 0 ? Math.round((base - Number(product.data?.sale_price ?? base)) / base * 100) : 0)((product.data?.discount_rate ?? 0) > 0 &amp;&amp; Number(product.data?.list_price ?? 0) > Number(product.data?.base_price ?? product.data?.selling_price ?? 0) ? Number(product.data?.list_price) : Number(product.data?.base_price ?? product.data?.selling_price ?? 0))}}</computed>
+  <computed name="timesaleBadge">{{(product.data?.sale_badges ?? []).find(b => b?.type === 'timesale' &amp;&amp; !!b?.ends_at) ?? null}}</computed>
+  <computed name="gradeLocked">{{product.data?.grade_restriction?.purchasable === false}}</computed>
+  <computed name="gradeHidden">{{product.data?.grade_restriction?.mode === 'hidden' &amp;&amp; product.data?.grade_restriction?.purchasable === false}}</computed>
   <permissions/>
   <error-handling>
     <on-code code="401">
@@ -137,6 +159,10 @@
   <!-- 장바구니 담기 — 본문 구매 카드·바텀시트·하단 구매바가 같이 부른다. 고르지 않은 것이 있으면 안내하고, 다 골랐으면 담는다 -->
   <action name="purchaseAddToCart">
     <conditions>
+      <!-- 비회원 장바구니를 끈 상점의 비회원 — 요청을 보내지 않고 로그인 안내 창을 연다 -->
+      <when if="{{_computed.guestCartBlocked}}">
+        <open-modal target="guest_purchase_login_modal"/>
+      </when>
       <!-- 배송 불가 차단 (B8 클라 가드 — 선택 배송국가로 배송 불가, 서버도 422 재검증) -->
       <when if="{{product.data?.is_shippable_to_selected_country === false}}">
         <toast type="warning" message="$t:shop.shippability.not_shippable"/>
@@ -177,8 +203,10 @@
             <fail>
               <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
               <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
+              <!-- 비회원 구매를 방금 끈 상점이 거부한 요청 — 화면 판정을 지나쳤어도 같은 로그인 안내로 받는다 -->
+              <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
               <set-state target="local" :isAddingToCart="false"/>
-              <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
+              <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
             </fail>
           </api-call>
         </sequence>
@@ -188,6 +216,10 @@
   <!-- 바로구매 — 장바구니를 거치지 않고 주문서로 간다. 본문 구매 카드·바텀시트·하단 구매바가 같이 부른다 -->
   <action name="purchaseBuyNow">
     <conditions>
+      <!-- 비회원 구매를 끈 상점의 비회원 — 요청을 보내지 않고 로그인 안내 창을 연다 -->
+      <when if="{{_computed.guestCheckoutBlocked}}">
+        <open-modal target="guest_purchase_login_modal"/>
+      </when>
       <!-- 배송 불가 차단 (B8 클라 가드 — 선택 배송국가로 배송 불가, 서버도 422 재검증) -->
       <when if="{{product.data?.is_shippable_to_selected_country === false}}">
         <toast type="warning" message="$t:shop.shippability.not_shippable"/>
@@ -235,8 +267,10 @@
             <fail>
               <!-- 추가 정보가 비어 있어 거부된 요청(403, error_code 가 required_fields_pending)이면 일반 오류 알림 대신 「추가 정보 필요」 안내 창을 연다 -->
               <open-modal if="{{error.error_code === 'required_fields_pending'}}" target="required_info_pending_modal"/>
+              <!-- 비회원 구매를 방금 끈 상점이 거부한 요청 — 화면 판정을 지나쳤어도 같은 로그인 안내로 받는다 -->
+              <open-modal if="{{['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" target="guest_purchase_login_modal"/>
               <set-state target="local" :isOrdering="false"/>
-              <toast if="{{error.error_code !== 'required_fields_pending'}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
+              <toast if="{{error.error_code !== 'required_fields_pending' &amp;&amp; !['guest_cart_disabled', 'guest_checkout_disabled'].includes(error.errors?.code)}}" type="error" message="{{error.errors?.message ?? error.message}}"/>
             </fail>
           </api-call>
         </sequence>
@@ -336,10 +370,18 @@
           </div>
           <!-- 구매 카드 -->
           <include src="partials/shop/detail/_purchase_card.g7.html"/>
-          <!-- 판매상태 안내 (품절/판매중지/출시예정) -->
-          <div data-if="{{product.data?.sales_status !== 'on_sale'}}" class="flex items-center gap-3 px-4 py-3 rounded-lg border {{product.data?.sales_status === 'sold_out' ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' : product.data?.sales_status === 'suspended' ? 'bg-gray-100 border-gray-300 dark:bg-gray-700/50 dark:border-gray-600' : 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800'}}">
-            <icon name="{{product.data?.sales_status === 'sold_out' ? 'box-open' : product.data?.sales_status === 'suspended' ? 'ban' : 'clock'}}" size="lg" class="{{product.data?.sales_status === 'sold_out' ? 'text-red-500 dark:text-red-400' : product.data?.sales_status === 'suspended' ? 'text-muted' : 'text-blue-500 dark:text-blue-400'}} shrink-0"/>
-            <span class="text-sm font-medium {{product.data?.sales_status === 'sold_out' ? 'text-red-700 dark:text-red-300' : product.data?.sales_status === 'suspended' ? 'text-gray-700 dark:text-gray-300' : 'text-blue-700 dark:text-blue-300'}}">{{product.data?.sales_status === 'sold_out' ? $t('shop.product.status_message_sold_out') : product.data?.sales_status === 'suspended' ? $t('shop.product.status_message_suspended') : $t('shop.product.status_message_coming_soon')}}</span>
+          <!-- 전화 문의 상품 — 온라인으로 살 수 없으므로 구매 카드 자리에 안내와 상점 전화번호를 둔다. 번호를 정하지 않은 상점이면 안내만 -->
+          <div data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; _computed.isPhoneInquiry}}" data-testid="phone-inquiry-box" class="card-plain p-5">
+            <p class="font-medium text-gray-900 dark:text-white">$t:shop.phone_inquiry.guide</p>
+            <a data-if="{{!!product.data?.inquiry_phone}}" href="tel:{{product.data?.inquiry_phone}}" class="mt-2 inline-flex items-center gap-2 text-lg font-bold text-blue-600 dark:text-blue-400 hover:underline">
+              <icon name="phone" size="sm"/>
+              <span>{{product.data?.inquiry_phone}}</span>
+            </a>
+          </div>
+          <!-- 판매상태 안내 (품절/판매중지/출시예정) — 상품을 받기 전에는 상태를 모르므로 그리지 않는다 -->
+          <div data-if="{{!!product.data?.id &amp;&amp; (product.data?.sales_status !== 'on_sale' || $computed.purchaseSoldOut)}}" class="flex items-center gap-3 px-4 py-3 rounded-lg border {{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' &amp;&amp; $computed.purchaseSoldOut) ? 'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-800' : product.data?.sales_status === 'suspended' ? 'bg-gray-100 border-gray-300 dark:bg-gray-700/50 dark:border-gray-600' : 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800'}}">
+            <icon name="{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' &amp;&amp; $computed.purchaseSoldOut) ? 'box-open' : product.data?.sales_status === 'suspended' ? 'ban' : 'clock'}}" size="lg" class="{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' &amp;&amp; $computed.purchaseSoldOut) ? 'text-red-500 dark:text-red-400' : product.data?.sales_status === 'suspended' ? 'text-muted' : 'text-blue-500 dark:text-blue-400'}} shrink-0"/>
+            <span class="text-sm font-medium {{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' &amp;&amp; $computed.purchaseSoldOut) ? 'text-red-700 dark:text-red-300' : product.data?.sales_status === 'suspended' ? 'text-gray-700 dark:text-gray-300' : 'text-blue-700 dark:text-blue-300'}}">{{product.data?.sales_status === 'sold_out' || (product.data?.sales_status === 'on_sale' &amp;&amp; $computed.purchaseSoldOut) ? $t('shop.product.status_message_sold_out') : product.data?.sales_status === 'suspended' ? $t('shop.product.status_message_suspended') : $t('shop.product.status_message_coming_soon')}}</span>
           </div>
         </div>
       </div>
@@ -368,13 +410,15 @@
       </div>
       <!-- === 좁은 화면 바텀시트 — 하단 구매바에서 아직 다 고르지 않았을 때 올라온다. 화면 안에 그대로 두는 컨테이너라
            안쪽 옵션 영역이 본문 구매 카드와 같은 화면 상태를 쓴다(창 조각으로 두면 다시 열 때 앞 값이 남는다). 넓은 화면에서는 보이지 않는다 === -->
-      <bottom-sheet data-type="composite" data-ref="buy_sheet" data-if="{{product.data?.sales_status === 'on_sale'}}" open="{{!!_local.buySheetOpen}}" title="$t:shop.product.buy_sheet_title">
+      <bottom-sheet data-type="composite" data-ref="buy_sheet" data-if="{{product.data?.sales_status === 'on_sale' &amp;&amp; !_computed.isPhoneInquiry &amp;&amp; !_computed.gradeLocked}}" open="{{!!_local.buySheetOpen}}" title="$t:shop.product.buy_sheet_title">
         <on event="onClose">
           <set-state target="local" :buySheetOpen="false"/>
         </on>
         <include src="partials/shop/detail/_purchase_options.g7.html"/>
         <!-- 합계와 단추는 시트 바닥에 붙여 둔다 — 옵션이 길어도 스크롤하지 않고 담을 수 있게. 시트 본문의 안쪽 여백(16px)만큼 바깥으로 넓혀 바닥·좌우에 틈이 없게 한다 -->
         <div data-testid="sheet-footer" class="sticky -bottom-4 z-10 -mx-4 -mb-4 px-4 pb-4 pt-4 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700">
+          <!-- 판매가 할인 상품 — 합계는 할인 전 금액이다(본문 구매 카드와 같은 안내) -->
+          <p data-if="{{_computed.saleActive}}" data-testid="sheet-sale-note" class="mb-2 text-xs text-red-700 dark:text-red-300">$t:shop.sale.total_before_sale_note</p>
           <!-- 총 금액 (옵션 선택형 상품 - 2개 이상) -->
           <div data-if="{{product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1}}" class="flex justify-between items-center mb-4">
             <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.total_amount ({{(_local.selectedOptionItems ?? []).reduce((sum, item) => sum + item.quantity, 0)}}$t:shop.count_unit)</span>
@@ -383,11 +427,11 @@
           <!-- 총 금액 (옵션 없거나 기본 옵션 1개뿐인 상품) -->
           <div data-if="{{!product.data?.has_options || (product.data?.options?.length ?? 0) <= 1}}" class="flex justify-between items-center mb-4">
             <span class="text-sm text-gray-600 dark:text-gray-400">$t:shop.product.total_amount ({{_local.noOptionQuantity ?? 1}}$t:shop.product.count_unit)</span>
-            <span data-testid="sheet-purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? ''}}</span>
+            <span data-testid="sheet-purchase-total" class="text-xl font-bold text-gray-900 dark:text-white">{{_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''}}</span>
           </div>
           <!-- 누른 단추(장바구니·바로구매)를 주 단추로 보인다. 잠금 식은 본문 구매 카드의 두 단추와 같다 -->
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" data-testid="sheet-add-to-cart" class="{{_local.buySheetMode === 'buy' ? 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}" disabled="{{_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}">
+            <button type="button" data-testid="sheet-add-to-cart" class="{{_local.buySheetMode === 'buy' ? 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}" disabled="{{_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))}}">
               <on type="click">
                 <action-ref name="purchaseAddToCart"/>
               </on>
@@ -395,7 +439,7 @@
               <icon data-if="{{_local.isAddingToCart}}" name="spinner" size="lg" class="animate-spin"/>
               <span>$t:shop.product.add_to_cart</span>
             </button>
-            <button type="button" data-testid="sheet-buy-now" class="{{_local.buySheetMode === 'buy' ? 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}" disabled="{{(_local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || product.data?.abilities?.can_order !== true}}">
+            <button type="button" data-testid="sheet-buy-now" class="{{_local.buySheetMode === 'buy' ? 'w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed' : 'w-full py-3 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'}}" disabled="{{(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || ((product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) &amp;&amp; ((_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) < (product.data?.min_purchase_qty ?? 1) || (product.data?.max_purchase_qty > 0 &amp;&amp; (_local.selectedOptionItems ?? []).reduce((s, i) => s + i.quantity, 0) > product.data.max_purchase_qty)))) || (product.data?.abilities?.can_order !== true &amp;&amp; !_computed.guestCheckoutBlocked)}}">
               <on type="click">
                 <action-ref name="purchaseBuyNow"/>
               </on>
@@ -411,7 +455,7 @@
            「아직 다 고르지 않음」(계산 purchaseNeedsSelection): ① 옵션을 골라야 하는데 줄이 없음 ② 필수 추가옵션이 빈 줄 ③ 직접 입력이 빈 줄
            ④ 추가옵션이 있는데 시트를 한 번도 열지 않음(고를 기회를 준다 — 옵션 하나 상품도 같다). ②③ 은 옵션 하나 상품이면 상품 하나의 선택(noOptionAdditional*)으로 판정한다. 「수량이 한도 밖」(계산 purchaseQuantityOutOfRange)은
            구매 카드 단추를 잠그는 것과 같은 판정이다 === -->
-      <mobile-buy-bar data-type="composite" data-ref="mobile_buy_bar" data-if="{{!!product.data?.id}}" variant="product" priceText="{{(product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? (product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '') : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.selling_price_formatted ?? '')}}" wished="{{!!(_local.isWishlisted ?? product.data?.is_wishlisted)}}" soldOutLabel="{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ''}}" cartDisabled="{{!!(_local.isAddingToCart || _local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false)}}" buyDisabled="{{!!(_local.isOrdering || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || product.data?.abilities?.can_order !== true)}}" busy="{{!!_local.isOrdering}}">
+      <mobile-buy-bar data-type="composite" data-ref="mobile_buy_bar" data-if="{{!!product.data?.id &amp;&amp; !_computed.gradeLocked}}" variant="product" phoneInquiry="{{_computed.isPhoneInquiry}}" phoneNumber="{{product.data?.inquiry_phone ?? ''}}" priceText="{{_computed.isPhoneInquiry ? $t('shop.phone_inquiry.label') : (product.data?.has_options &amp;&amp; (product.data?.options?.length ?? 0) > 1) ? ((_local.selectedOptionItems ?? []).length === 0 ? ((_computed.saleActive ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : _computed.regularPriceText)) : (_local.selectedTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.multiCurrencyTotalPrice?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? _local.selectedOptionItems[0]?.totalPriceFormatted ?? '')) : ((_computed.saleActive &amp;&amp; _computed.buyBarShowsUnitSale) ? (product.data?.multi_currency_sale_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? product.data?.sale_price_formatted ?? '') : (_local.noOptionTotalMultiCurrency?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.multi_currency_selling_price?.[_global.preferredCurrency ?? _global.defaultCurrency]?.formatted ?? (product.data?.options?.[0] ?? product.data)?.selling_price_formatted ?? ''))}}" captionText="{{(_computed.saleActive &amp;&amp; !_computed.buyBarShowsUnitSale) ? $t('shop.sale.total_before_sale_short') : ''}}" wished="{{!!(_local.isWishlisted ?? product.data?.is_wishlisted)}}" soldOutLabel="{{product.data?.sales_status !== 'on_sale' ? (product.data?.sales_status_label ?? '') : ($computed.purchaseSoldOut ? $t('shop.product.sold_out') : '')}}" cartDisabled="{{!!(_local.isAddingToCart || _local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false)}}" buyDisabled="{{!!(_local.isOrdering || $computed.purchaseSoldOut || (Array.isArray(product.data?.options) &amp;&amp; product.data.options.length === 0) || product.data?.is_shippable_to_selected_country === false || (product.data?.abilities?.can_order !== true &amp;&amp; !_computed.guestCheckoutBlocked))}}" busy="{{!!_local.isOrdering}}">
         <on event="onWish">
           <action-ref name="toggleProductWishlist"/>
         </on>

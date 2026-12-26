@@ -35,7 +35,7 @@
                         }
                     },
                     "props": {
-                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                        "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                     },
                     "children": [
                         {
@@ -55,7 +55,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.target_type",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('targetType')}}"
                             }
                         },
@@ -78,14 +78,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -125,7 +125,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -153,6 +153,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "tag",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-teal-600 ecommerce:dark:text-teal-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -165,7 +173,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -193,6 +201,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "receipt",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-blue-600 ecommerce:dark:text-blue-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -205,7 +221,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -233,6 +249,14 @@
                                         },
                                         {
                                             "type": "basic",
+                                            "name": "Icon",
+                                            "props": {
+                                                "name": "truck",
+                                                "className": "ecommerce:shrink-0 ecommerce:text-xs ecommerce:text-orange-600 ecommerce:dark:text-orange-400"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
                                             "name": "Span",
                                             "props": {
                                                 "className": "ecommerce-text-body"
@@ -254,7 +278,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -279,7 +303,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_status",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueStatus')}}"
                             }
                         },
@@ -302,14 +326,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -349,7 +373,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -389,7 +413,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -493,7 +517,7 @@
                                     "type": "basic",
                                     "name": "Div",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-2"
+                                        "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                                     },
                                     "children": [
                                         {
@@ -524,7 +548,7 @@
                                                 "type": "date",
                                                 "name": "createdStartDate",
                                                 "value": "{{_local.filter.createdStartDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         },
                                         {
@@ -555,7 +579,7 @@
                                                 "type": "date",
                                                 "name": "createdEndDate",
                                                 "value": "{{_local.filter.createdEndDate || ''}}",
-                                                "className": "ecommerce-input ecommerce:w-36"
+                                                "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                             }
                                         }
                                     ]
@@ -911,7 +935,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -936,7 +960,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_method",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueMethod')}}"
                             }
                         },
@@ -959,14 +983,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1006,7 +1030,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1046,7 +1070,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1086,7 +1110,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1118,7 +1142,47 @@
                                             "props": {
                                                 "className": "ecommerce-text-body"
                                             },
-                                            "text": "$t:sirsoft-ecommerce.enums.coupon_issue_method.auto"
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "자동 적용. 발급 없이 주문서에 저절로 붙는 쿠폰 — 발급조건은 늘 수동이다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueMethod": "auto_apply"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueMethod",
+                                                "value": "auto_apply",
+                                                "checked": "{{_local.filter.issueMethod === 'auto_apply'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_method.auto_apply"
                                         }
                                     ]
                                 }
@@ -1135,7 +1199,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-center"
+                                "className": "ecommerce:flex ecommerce:flex-row ecommerce:gap-2 ecommerce:items-start"
                             }
                         }
                     },
@@ -1160,7 +1224,7 @@
                             "props": {
                                 "type": "checkbox",
                                 "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.issue_condition",
-                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2' : 'ecommerce:hidden ecommerce-hidden'}}",
+                                "className": "{{_local.isEditMode ? 'ecommerce-checkbox ecommerce:mr-2 ecommerce:mt-0.5' : 'ecommerce:hidden ecommerce-hidden'}}",
                                 "checked": "{{(_local.visibleFilters || []).includes('issueCondition')}}"
                             }
                         },
@@ -1183,14 +1247,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:flex-wrap ecommerce:gap-2"
+                                "className": "ecommerce-filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1230,7 +1294,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1270,7 +1334,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1310,7 +1374,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1350,7 +1414,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "ecommerce-flex-center ecommerce:gap-1 ecommerce:cursor-pointer"
+                                        "className": "ecommerce-filter-option"
                                     },
                                     "children": [
                                         {
@@ -1383,6 +1447,86 @@
                                                 "className": "ecommerce-text-body"
                                             },
                                             "text": "$t:sirsoft-ecommerce.enums.coupon_issue_condition.birthday"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "등급 정기 지급. 주기일마다 대상 등급 회원에게 나간다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueCondition": "grade_periodic"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueCondition",
+                                                "value": "grade_periodic",
+                                                "checked": "{{_local.filter.issueCondition === 'grade_periodic'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_periodic"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "basic",
+                                    "name": "Label",
+                                    "props": {
+                                        "className": "ecommerce-filter-option"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "Input",
+                                            "actions": [
+                                                {
+                                                    "comment": "승급 축하. 그 등급에 처음 오른 회원에게 한 번 나간다.",
+                                                    "type": "change",
+                                                    "handler": "setState",
+                                                    "params": {
+                                                        "target": "_local",
+                                                        "filter.issueCondition": "grade_promotion"
+                                                    }
+                                                }
+                                            ],
+                                            "props": {
+                                                "type": "radio",
+                                                "autoBinding": false,
+                                                "name": "issueCondition",
+                                                "value": "grade_promotion",
+                                                "checked": "{{_local.filter.issueCondition === 'grade_promotion'}}",
+                                                "className": "ecommerce-radio"
+                                            }
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "Span",
+                                            "props": {
+                                                "className": "ecommerce-text-body"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.promotion_coupon.issue_condition.grade_promotion"
                                         }
                                     ]
                                 }
@@ -1541,7 +1685,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -1571,7 +1715,7 @@
                                         "type": "date",
                                         "name": "validStartDate",
                                         "value": "{{_local.filter.validStartDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -1601,7 +1745,7 @@
                                         "type": "date",
                                         "name": "validEndDate",
                                         "value": "{{_local.filter.validEndDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -1665,7 +1809,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "ecommerce-flex-center ecommerce:gap-2"
+                                "className": "ecommerce-flex-center ecommerce:gap-2 ecommerce:min-w-0 ecommerce:max-w-full"
                             },
                             "children": [
                                 {
@@ -1695,7 +1839,7 @@
                                         "type": "date",
                                         "name": "issueStartDate",
                                         "value": "{{_local.filter.issueStartDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 },
                                 {
@@ -1725,7 +1869,7 @@
                                         "type": "date",
                                         "name": "issueEndDate",
                                         "value": "{{_local.filter.issueEndDate || ''}}",
-                                        "className": "ecommerce-input ecommerce:w-36"
+                                        "className": "ecommerce-input ecommerce:w-36 ecommerce:min-w-0"
                                     }
                                 }
                             ]
@@ -1838,7 +1982,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator",
-                                        "options": "{{_local.creatorSearchResults ?? []}}",
+                                        "options": "{{raw:_local.creatorSearchResults ?? []}}",
                                         "value": "{{_local.filter.createdBy || ''}}",
                                         "triggerLabel": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_select",
                                         "searchPlaceholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.filter.creator_search_placeholder",
@@ -1988,7 +2132,7 @@
                                 "name": "searchKeyword",
                                 "className": "ecommerce-input ecommerce:flex-1 ecommerce:min-w-[200px]",
                                 "placeholder": "$t:sirsoft-ecommerce.admin.promotion_coupon.search.placeholder",
-                                "value": "{{_local.filter.searchKeyword || ''}}"
+                                "value": "{{raw:_local.filter.searchKeyword || ''}}"
                             }
                         }
                     ]

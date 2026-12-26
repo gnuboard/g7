@@ -26,7 +26,7 @@
             "name": "Div",
             "if": "{{_global.packageIntegrity?.status === 'unsigned' || _global.packageIntegrity?.status === 'unverifiable'}}",
             "props": {
-                "className": "alert-warning mb-3",
+                "className": "alert-warning mb-3 items-start",
                 "role": "alert"
             },
             "children": [
@@ -102,13 +102,34 @@
                             "text": "$t:admin.package_integrity.continue_hint"
                         },
                         {
+                            "comment": "막혔을 때의 안내는 상태별로 나눈다(F14, 7.2.3) — 검증 불가면 「sodium 확장을 켜거나 차단을 잠시 끄세요」",
                             "type": "basic",
                             "name": "P",
-                            "if": "{{_global.packageIntegrity?.can_continue !== true}}",
+                            "if": "{{_global.packageIntegrity?.can_continue !== true && _global.packageIntegrity?.status !== 'unverifiable'}}",
                             "props": {
                                 "className": "text-warning-soft"
                             },
                             "text": "$t:admin.package_integrity.blocked_hint"
+                        },
+                        {
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.packageIntegrity?.can_continue !== true && _global.packageIntegrity?.status === 'unverifiable' && _global.packageIntegrity?.reason !== 'verification_disabled'}}",
+                            "props": {
+                                "className": "text-warning-soft"
+                            },
+                            "text": "$t:admin.package_integrity.blocked_hint_unverifiable"
+                        },
+                        {
+                            "comment": "확인을 설정으로 끈 서버(G7_SIGNATURE_BACKEND=none)는 sodium 확장을 켜도 소용없다 — 설정을 되돌리는 길을 알린다",
+                            "id": "package_integrity_blocked_disabled_hint",
+                            "type": "basic",
+                            "name": "P",
+                            "if": "{{_global.packageIntegrity?.can_continue !== true && _global.packageIntegrity?.status === 'unverifiable' && _global.packageIntegrity?.reason === 'verification_disabled'}}",
+                            "props": {
+                                "className": "text-warning-soft"
+                            },
+                            "text": "$t:admin.package_integrity.blocked_hint_unverifiable_disabled"
                         }
                     ]
                 }

@@ -25,6 +25,10 @@
 | `plugin_settings` | `admin` | 화면 | `_admin_base` |
 <!-- @generated:layouts END -->
 
+### 안내 문구 앞 아이콘
+
+여러 줄이 될 수 있는 안내 줄의 아이콘은 `size` 대신 `gdpr:text-*` 크기와 첫 줄 가운데 여백을 쓴다(`text-sm` 문구에 `text-xs` 아이콘이면 `mt-1`, `text-base` 아이콘이면 `mt-0.5`). 새 크기를 쓰면 `resources/css/g7-extension.generated.css` 를 변환기로 다시 만든 뒤 빌드한다. 전체 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」 에 있다.
+
 <!-- @intent START -->
 관리자 화면 4개뿐이고 **쿠키 배너·마이페이지 동의 탭은 이 표에 없습니다** — 그 둘은
 "레이아웃"이 아니라 "레이아웃 확장 조각"(`resources/extensions/cookie_banner.g7.html`,
@@ -37,7 +41,7 @@
 동의를 마친 방문자에게도 배너가 잠깐 보입니다.
 - 받는 중(undefined): 띄우지 않습니다.
 - 받기 실패(null): 동의 여부를 모르므로 띄워 동의를 다시 받습니다.
-- 신원 불일치: 동의 상태의 `is_member` 가 지금 로그인 여부(`_global.currentUser?.uuid`)와 다르면 판정하지 않습니다 — 로그인 직후 앞 게스트의 값을 이어 쓰는 동안, 사용자 정보를 받는 동안 숨깁니다.
+- 신원 불일치: 동의 상태의 `is_member` 가 지금 로그인 여부(`_global.currentUser?.uuid`)와 다르면 판정하지 않습니다 — 로그인 직후 앞 게스트의 값을 이어 쓰는 동안, 사용자 정보를 받는 동안 숨깁니다. 레이아웃 편집기의 표본은 로그인한 회원이라 `is_member` 도 `true` 로 둡니다.
 
 설정 화면(`plugin_settings`)이 스스로 받는 소스는 모두 403 을 소스의 `error-handling` 에서 받아 끊습니다 — 기본 오류 알림을 띄우지 않습니다.
 설정(`gdprSettings`)은 `privacy.view` 또는 「플러그인 보기」(`core.plugins.read`)로 열려 보기 권한만 있으면 읽기 전용(`abilities.can_update=false`)으로 보이고, 그래도 403 이면 본문을 권한 오류 화면으로 바꿉니다. 연간 통지 건수·현재 방침 판·알림 발송 수단은 `suppress` 로

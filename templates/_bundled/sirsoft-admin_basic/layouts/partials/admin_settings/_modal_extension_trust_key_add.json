@@ -123,6 +123,7 @@
                     }
                 ],
                 "props": {
+                    "lockRepeatClick": true,
                     "type": "button",
                     "className": "btn btn-primary",
                     "disabled": "{{_global.isSavingTrustKey || !(_global.trustKeyForm?.public_key ?? '').trim() || !(_global.trustKeyForm?.label ?? '').trim() || !(_global.trustKeyForm?.vendor_scope ?? '').trim() || (current_user?.data?.has_password !== false && !_global.trustKeyPassword)}}"
@@ -295,7 +296,7 @@
                             ],
                             "props": {
                                 "type": "text",
-                                "value": "{{_global.trustKeyForm?.label ?? ''}}",
+                                "value": "{{raw:_global.trustKeyForm?.label ?? ''}}",
                                 "maxLength": "32",
                                 "placeholder": "$t:admin.settings.extension_trust_key_modal.label_placeholder",
                                 "className": "{{_global.trustKeyErrors?.label ? 'input font-mono input-error' : 'input font-mono'}}"
@@ -384,7 +385,7 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "alert-warning"
+                                "className": "alert-warning items-start"
                             },
                             "children": [
                                 {

@@ -4,6 +4,7 @@ namespace Tests\Feature\Console;
 
 use App\Console\Commands\Core\CoreUpdateCommand;
 use App\Support\HookCacheFreshProcess;
+use App\Support\PhpBinaryResolver;
 use ReflectionClass;
 use Tests\TestCase;
 
@@ -64,7 +65,7 @@ class CoreUpdateHookCacheFreshProcessTest extends TestCase
         $this->assertLessThan($prompt, $hook, '훅 캐시는 모든 파일이 안착하고 라우트 캐시까지 되살린 뒤, 일괄 업데이트 질문 전에 굽는다');
         $this->assertStringContainsString("HookCacheFreshProcess::run(['hooks:cache'])", $code, '재굽기 헬퍼가 새 프로세스 실행기를 쓰지 않는다');
         $this->assertStringContainsString("__('settings.core_update.console.hook_cache_failed'", $code, '실패 시 수동 명령 안내가 없다');
-        $this->assertStringContainsString('php artisan hooks:cache', __('settings.core_update.console.hook_cache_failed', ['output' => '']), '실패 시 수동 명령 안내가 없다');
+        $this->assertStringContainsString(PhpBinaryResolver::artisanCommand('hooks:cache'), __('settings.core_update.console.hook_cache_failed', ['output' => '', 'command' => PhpBinaryResolver::artisanCommand('hooks:cache')]), '실패 시 수동 명령 안내가 없다');
     }
 
     /**

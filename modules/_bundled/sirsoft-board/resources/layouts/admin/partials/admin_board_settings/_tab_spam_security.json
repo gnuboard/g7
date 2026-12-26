@@ -266,8 +266,7 @@
                                             "name": "Icon",
                                             "props": {
                                                 "name": "circle-info",
-                                                "className": "board:text-blue-600 board:dark:text-blue-400 board:flex-shrink-0",
-                                                "size": "sm"
+                                                "className": "board:text-blue-600 board:dark:text-blue-400 board:flex-shrink-0 board:self-start board:text-xs board:mt-0.5"
                                             }
                                         },
                                         {

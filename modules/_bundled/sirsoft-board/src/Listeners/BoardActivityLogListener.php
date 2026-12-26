@@ -5,16 +5,21 @@ namespace Modules\Sirsoft\Board\Listeners;
 use App\ActivityLog\ChangeDetector;
 use App\ActivityLog\Traits\ResolvesActivityLogType;
 use App\Contracts\Extension\HookListenerInterface;
+use App\Enums\ActivityLogType;
 use App\Models\Menu;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Sirsoft\Board\Enums\ReportStatus;
 use Modules\Sirsoft\Board\Models\Attachment;
 use Modules\Sirsoft\Board\Models\Board;
+use Modules\Sirsoft\Board\Models\BoardCopyJob;
 use Modules\Sirsoft\Board\Models\BoardType;
 use Modules\Sirsoft\Board\Models\Comment;
 use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
+use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReactionTypeRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
 use Modules\Sirsoft\Board\Services\ReactionService;
@@ -56,6 +61,8 @@ class BoardActivityLogListener implements HookListenerInterface
             'sirsoft-board.board.after_add_to_menu' => ['method' => 'handleBoardAfterAddToMenu', 'priority' => 20],
             'sirsoft-board.board.after_remove_from_menu' => ['method' => 'handleBoardAfterRemoveFromMenu', 'priority' => 20],
             'sirsoft-board.board.after_reorder' => ['method' => 'handleBoardAfterReorder', 'priority' => 20],
+            'sirsoft-board.board.after_copy' => ['method' => 'handleBoardAfterCopy', 'priority' => 20],
+            'sirsoft-board.board.copy_failed' => ['method' => 'handleBoardCopyFailed', 'priority' => 20],
             'sirsoft-board.settings.after_bulk_apply' => ['method' => 'handleSettingsAfterBulkApply', 'priority' => 20],
             'sirsoft-board.settings.after_bulk_apply_aborted' => ['method' => 'handleSettingsAfterBulkApplyAborted', 'priority' => 20],
 
@@ -70,6 +77,8 @@ class BoardActivityLogListener implements HookListenerInterface
             'sirsoft-board.post.after_delete' => ['method' => 'handlePostAfterDelete', 'priority' => 20],
             'sirsoft-board.post.after_blind' => ['method' => 'handlePostAfterBlind', 'priority' => 20],
             'sirsoft-board.post.after_restore' => ['method' => 'handlePostAfterRestore', 'priority' => 20],
+            'sirsoft-board.post.after_move' => ['method' => 'handlePostAfterMove', 'priority' => 20],
+            'sirsoft-board.post.after_copy' => ['method' => 'handlePostAfterCopy', 'priority' => 20],
 
             // ─── Comment ───
             'sirsoft-board.comment.after_create' => ['method' => 'handleCommentAfterCreate', 'priority' => 20],
@@ -129,6 +138,69 @@ class BoardActivityLogListener implements HookListenerInterface
             'description_key' => 'sirsoft-board::activity_log.description.board_create',
             'description_params' => ['board_name' => $board->name ?? ''],
             'properties' => ['name' => $board->name, 'slug' => $board->slug ?? ''],
+        ]);
+    }
+
+    /**
+     * 게시판 복사 후 로그 기록 (1.3.3, S23 — 설정만·설정과 글 데이터 모두 한 줄)
+     *
+     * @param  Board  $source  원본 게시판
+     * @param  Board  $target  복사본 게시판
+     * @param  string  $mode  복사 범위 (settings·with_posts)
+     * @param  array  $counts  복사한 수 (posts·comments·attachments·skipped — 설정만이면 빈 배열)
+     * @param  int|null  $actorId  복사를 시작한 관리자 ID (글 포함 복사는 큐 작업에서 끝나 로그인 회원이 없다)
+     * @return void
+     */
+    public function handleBoardAfterCopy(Board $source, Board $target, string $mode, array $counts = [], ?int $actorId = null): void
+    {
+        $this->logActivity('board.copy', [
+            'log_type' => ActivityLogType::Admin,
+            'user_id' => $actorId ?? Auth::id(),
+            'loggable' => $target,
+            // 한 줄로 「원본 → 복사본, 글 N건」(D7). 설정만 복사는 글 수 대신 「설정만」. 1.3.2 까지의 `board_copy`(복사본 이름만)
+            // 문구는 이미 남은 로그 행이 그대로 읽히도록 바꾸지 않고 새 키를 쓴다
+            'description_key' => $mode === 'with_posts'
+                ? 'sirsoft-board::activity_log.description.board_copy_with_posts'
+                : 'sirsoft-board::activity_log.description.board_copy_settings',
+            'description_params' => [
+                'source_name' => $source->name ?? '',
+                'board_name' => $target->name ?? '',
+                'posts' => (int) ($counts['posts'] ?? 0),
+            ],
+            'properties' => [
+                'source_board_id' => $source->id,
+                'source_slug' => $source->slug,
+                'target_slug' => $target->slug,
+                'mode' => $mode,
+                'counts' => $counts,
+                'result' => 'completed',
+            ],
+        ]);
+    }
+
+    /**
+     * 글 포함 복사 실패 로그 기록 (1.3.3, S23)
+     *
+     * @param  BoardCopyJob  $job  실패한 복사 작업
+     * @return void
+     */
+    public function handleBoardCopyFailed(BoardCopyJob $job): void
+    {
+        $this->logActivity('board.copy_failed', [
+            'log_type' => ActivityLogType::Admin,
+            'user_id' => $job->started_by,
+            'description_key' => 'sirsoft-board::activity_log.description.board_copy_failed',
+            'description_params' => ['board_name' => $job->localizedTargetName(), 'reason' => (string) $job->error_code],
+            'properties' => [
+                'copy_job_id' => $job->id,
+                'source_board_id' => $job->source_board_id,
+                'source_slug' => $job->source_board_slug,
+                'target_slug' => $job->target_board_slug,
+                'mode' => 'with_posts',
+                'counts' => $job->counts ?? [],
+                'error_code' => $job->error_code,
+                'result' => 'failed',
+            ],
         ]);
     }
 
@@ -462,6 +534,74 @@ class BoardActivityLogListener implements HookListenerInterface
         ]);
     }
 
+    /**
+     * 게시글 이동을 원글마다 한 건씩 기록합니다.
+     *
+     * @param  Post  $post  옮겨진 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  이동 문맥
+     * @return void 반환값 없음
+     */
+    public function handlePostAfterMove(Post $post, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->logRelocation('move', $post, $sourceSlug, $targetSlug, ['bundle_posts' => count($context['post_ids'] ?? [])]);
+    }
+
+    /**
+     * 게시글 복사를 복사본 원글마다 한 건씩 기록합니다.
+     *
+     * @param  Post  $newPost  복사본 원글
+     * @param  Post  $sourcePost  원본 원글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $context  복사 문맥
+     * @return void 반환값 없음
+     */
+    public function handlePostAfterCopy(Post $newPost, Post $sourcePost, string $sourceSlug, string $targetSlug, array $context = []): void
+    {
+        $this->logRelocation('copy', $newPost, $sourceSlug, $targetSlug, [
+            'source_post_id' => $sourcePost->id,
+            'bundle_posts' => count($context['post_id_map'] ?? []),
+        ]);
+    }
+
+    /**
+     * 이동·복사 활동 로그를 남깁니다.
+     *
+     * @param  string  $action  처리 종류 (move | copy)
+     * @param  Post  $post  기록 대상 글
+     * @param  string  $sourceSlug  원 게시판 slug
+     * @param  string  $targetSlug  대상 게시판 slug
+     * @param  array<string, mixed>  $extra  더 남길 속성
+     * @return void 반환값 없음
+     */
+    private function logRelocation(string $action, Post $post, string $sourceSlug, string $targetSlug, array $extra): void
+    {
+        $boards = app(BoardRepositoryInterface::class);
+        $sourceName = $boards->findBySlug($sourceSlug)?->name ?? $sourceSlug;
+        $targetName = $boards->findBySlug($targetSlug)?->name ?? $targetSlug;
+
+        // audit:allow activity-log-listener-i18n-coverage reason: 값은 move·copy 둘뿐이고 두 벌의 문구가 ko/en 에 있다
+        $this->logActivity("post.{$action}", [
+            'loggable' => $post,
+            'description_key' => "sirsoft-board::activity_log.description.post_{$action}",
+            'description_params' => [
+                'post_id' => $post->id,
+                'board_name' => $sourceName,
+                'target_board_name' => $targetName,
+            ],
+            'properties' => [
+                'title' => $post->title,
+                'slug' => $targetSlug,
+                'board_name' => $targetName,
+                'source_slug' => $sourceSlug,
+                'source_board_name' => $sourceName,
+                ...$extra,
+            ],
+        ]);
+    }
+
     // ═══════════════════════════════════════════
     // Comment 핸들러
     // ═══════════════════════════════════════════
@@ -717,6 +857,14 @@ class BoardActivityLogListener implements HookListenerInterface
                     }
 
                     $snapshot = $snapshots[$reportId] ?? null;
+
+                    // 서비스가 건너뛴 신고(영구 삭제·이미 그 상태)는 바뀐 것이 없다 — 변경 기록을 남기지 않는다
+                    $before = $snapshot['status'] ?? null;
+                    $before = $before instanceof \BackedEnum ? $before->value : $before;
+                    if ($before !== null && in_array($before, [ReportStatus::Deleted->value, $data['status'] ?? null], true)) {
+                        continue;
+                    }
+
                     $changes = $snapshot ? ChangeDetector::detect($report, $snapshot) : null;
 
                     $this->logActivity('report.bulk_update_status', [

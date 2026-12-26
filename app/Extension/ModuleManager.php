@@ -56,7 +56,9 @@ use App\Extension\Helpers\StuckUpdateRecovery;
 use App\Extension\Integrity\ExtensionIntegrityRecorder;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Integrity\PackageVerification;
+use App\Extension\Layout\BundledLayoutSourceAutoSwitch;
 use App\Extension\Layout\DTO\LayoutSyncEntry;
+use App\Extension\Layout\LayoutCompileScope;
 use App\Extension\Layout\LayoutRowSynchronizer;
 use App\Extension\Layout\LayoutSyncOptions;
 use App\Extension\Layout\LayoutSyncReport;
@@ -90,8 +92,10 @@ use App\Services\Layout\LayoutDeletionService;
 use App\Services\LayoutExtensionService;
 use App\Services\ModuleSettingsService;
 use App\Support\AssetUrl;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\ExtensionStoragePath;
 use App\Support\LocalizedValue;
+use App\Support\PhpBinaryResolver;
 use App\Support\PublicApiManifest;
 use App\Support\RouteCacheHelper;
 use App\Support\RuntimeRole;
@@ -264,7 +268,7 @@ class ModuleManager implements ModuleManagerInterface
                     'directory' => $directory,
                     'module_php' => File::exists($moduleFile),
                     'module_json' => File::exists($moduleJson),
-                    'hint' => "복구: php artisan module:install {$moduleName} --force",
+                    'hint' => __('extensions.incomplete_directory_recovery_hint', ['command' => PhpBinaryResolver::artisanCommand("module:install {$moduleName} --force")]),
                 ]);
             }
 
@@ -825,7 +829,9 @@ class ModuleManager implements ModuleManagerInterface
         // 돈다(공개 #138). 설치 롤백 try 밖에서 발화해, 리스너 예외가 방금 끝난 설치를 되돌리지 않게 한다.
         app(ExtensionIntegrityRecorder::class)->recordInstallSource('module', $moduleName, $integritySource);
 
-        HookManager::doAction('core.modules.after_install', $moduleName, $this->getModuleInfo($moduleName) ?? []);
+        // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 설치 소스와 전환 내역을 함께 싣는다 — 활동 로그가 큐로 돌아도 실행 당시 값을 기록한다.
+        // 잠금을 쥔 동안(작업 범위 안)이라 이 작업의 전환 기록이 남아 있다. 전환이 없으면 두 칸이 비어 있다.
+        HookManager::doAction('core.modules.after_install', $moduleName, ($this->getModuleInfo($moduleName) ?? []) + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
 
         // 기존 레코드 위 재설치(--force) — 판·상태가 manifest 값으로 바뀌어 이 확장을 요구하던 활성 의존자가 깨질 수 있다.
         // 막지 않고 깨지는 의존자를 안내로 남긴다(공개 #152 D6)
@@ -2126,7 +2132,9 @@ class ModuleManager implements ModuleManagerInterface
         $unmetDependencies = $this->unmetDependencyMessages($module->getDependencies(), 'modules');
 
         if (! empty($unmetDependencies)) {
-            throw new \Exception(implode("\n", $unmetDependencies));
+            // 사용자가 고칠 수 있는 설치 거절이다 — \RuntimeException 이라야 서비스가 도메인 실패(422)로 승격한다.
+            // 맨 \Exception 은 「수동 설치」 응답을 서버 오류(500)로 만들었다(2차 브라우저 실측 D28).
+            throw new \RuntimeException(implode("\n", $unmetDependencies));
         }
     }
 
@@ -4191,6 +4199,13 @@ class ModuleManager implements ModuleManagerInterface
      */
     public function refreshModuleLayouts(string $moduleName, bool|LayoutSyncMode $preserveModified = LayoutSyncMode::Keep, ?string $backupPath = null, ?LayoutSyncReport $report = null): array
     {
+        // 레이아웃 갱신은 작업 잠금을 잡지 않는다 — 갱신 한 번을 작업 범위로 열어 검증·확장점 등록이 컴파일 산출과 설치 소스 판정을
+        // 나눠 쓰게 하고, 번들 자동 전환(7.2.3)이 있었으면 그 기록을 결과에 싣는다(활동 로그·결과 창). 이미 범위 안(업데이트)이면 그대로 간다.
+        if (! LayoutCompileScope::active()) {
+            return LayoutCompileScope::run(fn (): array => $this->refreshModuleLayouts($moduleName, $preserveModified, $backupPath, $report)
+                + BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))));
+        }
+
         // 업데이트 미리보기는 새 판 디렉토리를 읽는다 — 그 동안 마크업 컴파일의 소유 확장을 이 모듈로 고정한다.
         if (LayoutSyncOptions::current()->sourceRoot !== null && $this->compileContextOverride === null) {
             return $this->withLayoutSourceContext($moduleName, fn () => $this->refreshModuleLayouts($moduleName, $preserveModified, $backupPath, $report));
@@ -4582,6 +4597,8 @@ class ModuleManager implements ModuleManagerInterface
         // _bundled 확인
         if (ExtensionPendingHelper::isBundled($this->modulesPath, $moduleName)) {
             $sourcePath = ExtensionPendingHelper::getBundledPath($this->modulesPath, $moduleName);
+            // 번들 설치는 받는 단계가 없어 복사 전에 공간을 잰다 — ZIP 설치와 같은 판정·같은 문장(P6, 7.2.3 계획 대조 3회차)
+            app(DiskSpaceGuard::class)->assertForDirectory($sourcePath, null, $this->modulesPath);
             $carried = ExtensionPendingHelper::copyToActive($sourcePath, $activePath, $onProgress, retainRemovedClassFiles: $force);
             Log::info('모듈을 _bundled에서 활성 디렉토리로 복사', ['module' => $moduleName, 'force' => $force]);
 
@@ -5348,6 +5365,16 @@ class ModuleManager implements ModuleManagerInterface
             $integrityVerification = $acquired['verification'];
         }
 
+        // 번들 소스는 받는 단계가 없다 — 백업(지금 폴더)과 새 파일(번들 폴더) 몫을 상태를 바꾸기 전에 잰다
+        // (P6 「설치와 업데이트에도 코어와 같은 검사」, 7.2.3 계획 대조 3회차). 코어 업데이트 뒤 가장 흔한 경로다
+        if ($updateSource === 'bundled') {
+            app(DiskSpaceGuard::class)->assertForDirectory(
+                ExtensionPendingHelper::getBundledPath($this->modulesPath, $identifier),
+                $this->modulesPath.DIRECTORY_SEPARATOR.$identifier,
+                $this->modulesPath,
+            );
+        }
+
         $backupPath = null;
         $layoutSync = null;
         $settingsSync = null;
@@ -5655,7 +5682,8 @@ class ModuleManager implements ModuleManagerInterface
                 'integrity' => $integrityVerification->toArray(),
                 'layout_strategy' => $layoutStrategy,
                 // 이번 실행의 레이아웃 설치 소스 — 활동 로그 리스너가 큐로 돌아도 실행 당시 값을 기록하게 결과에 싣는다.
-                'layout_source' => self::normalizeLayoutInstallSource(config('template.layout_markup.install_source')),
+                // 번들 자동 전환(7.2.3)이 있었으면 실제로 쓴 json 과 전환 내역(layout_source_auto)을 싣는다.
+                ...BundledLayoutSourceAutoSwitch::resultFields(self::normalizeLayoutInstallSource(config('template.layout_markup.install_source'))),
                 'layout_sync' => $layoutSync,
                 'settings_sync' => $settingsSync,
                 'layout_warnings' => $layoutWarnings,

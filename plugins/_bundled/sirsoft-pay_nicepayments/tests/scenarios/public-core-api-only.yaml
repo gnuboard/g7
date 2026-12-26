@@ -41,6 +41,7 @@ effects:
   - payment_method_from_action_argument_only        # 결제수단은 액션 인자로만 — 화면 상태·card 기본값 추측 없음
   - mobile_pay_method_mapped                        # 결제수단 → PayMethod·간편결제 지시 필드 매핑
   - sign_data_via_core_api                          # SignData 는 G7Core.api 로, 비회원은 조회 토큰 헤더
+  - sign_data_retry_blocked_shows_server_guidance   # 재결제가 할인 한도 소진으로 막히면(retry_blocked) 서버 안내 문구를 보인다
   - sdk_host_gated                                  # SDK 주입 직전 신뢰 호스트 확인
 
 test_files:

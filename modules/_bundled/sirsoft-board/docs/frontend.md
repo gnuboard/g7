@@ -5,15 +5,17 @@
 ## 레이아웃
 
 <!-- @generated:layouts START — ext:docgen 이 갱신. 이 블록 안은 직접 수정하지 않는다 -->
-레이아웃 69개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
+레이아웃 83개 (루트: `resources/layouts` — 작성 지점은 `.g7.html`, 짝 `.json` 은 `php artisan layout:decompile <경로> --sync` 굽기 산출).
 
 | 그룹 | 개수 |
 |---|---|
-| `admin` | 69개 |
+| `admin` | 83개 |
 
 | 레이아웃 | 그룹 | 종류 | extends |
 |---|---|---|---|
 | `admin_board_form` | `admin` | 화면 | `_admin_base` |
+| `admin_board_group_form` | `admin` | 화면 | `_admin_base` |
+| `admin_board_groups_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_new_index` | `admin` | 화면 | `_admin_base` |
 | `admin_board_post_detail` | `admin` | 화면 | `_admin_base` |
@@ -27,8 +29,10 @@
 | `_board_new_rss` | `admin` | partial | - |
 | `_board_type_manage_modal` | `admin` | partial | - |
 | `_content_media_policy` | `admin` | partial | - |
-| `_guest_author_field_add_modal` | `admin` | partial | - |
+| `_guest_author_field_form_modal` | `admin` | partial | - |
 | `_modal_board_thumbnail_purge` | `admin` | partial | - |
+| `_post_field_delete_modal` | `admin` | partial | - |
+| `_post_field_form_modal` | `admin` | partial | - |
 | `_post_template_delete_modal` | `admin` | partial | - |
 | `_post_template_modal` | `admin` | partial | - |
 | `_tab_basic` | `admin` | partial | - |
@@ -36,7 +40,16 @@
 | `_tab_notification` | `admin` | partial | - |
 | `_tab_permissions` | `admin` | partial | - |
 | `_tab_post` | `admin` | partial | - |
+| `_tab_post_fields` | `admin` | partial | - |
 | `_tab_post_templates` | `admin` | partial | - |
+| `_card_access` | `admin` | partial | - |
+| `_card_admins` | `admin` | partial | - |
+| `_card_basic` | `admin` | partial | - |
+| `_card_boards` | `admin` | partial | - |
+| `_card_main_url` | `admin` | partial | - |
+| `_modal_board_group_delete` | `admin` | partial | - |
+| `_modal_board_group_reorder` | `admin` | partial | - |
+| `_board_card_body` | `admin` | partial | - |
 | `_modal_bulk_delete` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_comment` | `admin` | partial | - |
@@ -46,6 +59,7 @@
 | `_attachments` | `admin` | partial | - |
 | `_form_fields` | `admin` | partial | - |
 | `_parent_post` | `admin` | partial | - |
+| `_relocate_modal` | `admin` | partial | - |
 | `_partial_filter` | `admin` | partial | - |
 | `_alert_status` | `admin` | partial | - |
 | `_card_history` | `admin` | partial | - |
@@ -83,6 +97,10 @@
 | `_tab_seo` | `admin` | partial | - |
 | `_tab_spam_security` | `admin` | partial | - |
 <!-- @generated:layouts END -->
+
+### 안내 문구 앞 아이콘
+
+여러 줄이 될 수 있는 안내 줄의 아이콘은 `size` 대신 `board:text-*` 크기와 첫 줄 가운데 여백을 쓴다(`text-sm` 문구에 `text-xs` 아이콘이면 `mt-1`, `text-base` 아이콘이면 `mt-0.5`). 새 크기를 쓰면 `resources/css/g7-extension.generated.css` 를 변환기로 다시 만든 뒤 빌드한다. 전체 표는 `docs/rules/frontend-actions-binding.md` 「안내 문구 앞 아이콘」 에 있다.
 
 <!-- @intent START -->
 56개 레이아웃이 **전부** `admin` 그룹입니다 — 이것은 이 모듈이 방문자 화면을 그리지 않는다는
@@ -134,6 +152,11 @@ partial 파일이므로 한쪽만 고치면 다른 화면은 그대로입니다 
 전체 회원을 돌려주므로, 다른 회원 검색 칸과 같이 검색어 없는 조회를 보내지 않도록 두 칸의 호출에 `if="{{String($event.target.value ?? '').trim() !== ''}}"` 가 걸려 있습니다 — 태그
 입력은 검색칸을 지울 때 빈 문자열로 `onInputChange` 를 부르기 때문입니다. 두 칸의 결과는
 `managerSearchResults`·`stepSearchResults` 로 나눠 담습니다.
+
+관리 목록은 코어 [목록 화면 공통 조작](../../../../docs/frontend/admin-list-filter-convention.md)을 따릅니다. 필터는 `_local` 에 담아 두었다가
+[검색]·Enter 에서 한 번에 쿼리로 싣고, [초기화]가 함께 비웁니다. 즉시 바뀌는 것은 정렬·쪽당 개수·쪽 번호뿐입니다. 회원 칸은 표시 이름 한 줄이고
+이름을 누르면 회원 메뉴가 열리며, 실명·이메일은 이름의 `title` 과 화면 낭독기용 줄(`sr-only`)에만 둡니다. 스크랩 목록의 글 작성자 이름은
+「회원정보 보기」만 둡니다(이 목록의 회원 조건은 스크랩한 회원입니다).
 
 신고·반응·스크랩 관리 목록의 빠른 기간 버튼은 날짜 식에서 「오늘」을 **계정 시간대**(`current_user?.data?.timezone`
 → 없으면 `_global.settings?.general?.timezone`)로 만들고, 그 달력 날짜에서 UTC 셈으로 날·달을 빼 브라우저 시간대가
@@ -279,3 +302,24 @@ JS 번들 `dist/js/module.iife.js` 는 액션 핸들러만 담은 경량 IIFE �
   에서 `use_list_view` 를 보고 `refetch-data-source` 로 부른다(선례: 마이페이지 클레임 상세의 `order` 체인).
 - 서명·IP·하단 내용은 **서버가 보일지 말지를 정하고** 화면은 값의 유무만 본다(`data-if="{{!!…}}"`) — 화면이 조건을 다시 판정하면
   서버와 어긋날 수 있다.
+
+### 글 추가 항목 조각 (1.3.3)
+
+관리자(모듈 소유 레이아웃)
+
+- `resources/layouts/admin/partials/admin_board_form/_tab_post_fields.g7.html` — 게시판 수정 「추가 항목」 탭. 위는 글 추가 항목 표(넓은 화면은 표, 좁은 화면은 카드),
+  아래는 「게시글 설정」 탭에서 옮겨 온 비회원 작성자 항목 표다. 위 표는 누르는 즉시 코어 항목 API 로 저장하고, 아래 표는 화면의 「저장」으로 저장한다.
+- `_post_field_form_modal.g7.html`·`_guest_author_field_form_modal.g7.html`(추가·수정 창)은 관리자 템플릿의 회원 항목 창에서 만든 파일이다. 직접 고치지 않고 `scripts/field-modal` 에서 다시 만든다([안내](../../../../scripts/field-modal/README.md)).
+- `_post_field_delete_modal.g7.html` — 삭제 확인 창. 등록된 창은 화면의 `_local` 을 보지 못하므로
+  집합 이름과 정의 버전을 여는 쪽이 `_global.postFieldForm`·`_global.postFieldDelete` 에 담아 준다.
+- 요청마다 정의 버전(`fields_version`)을 싣고, 성공하면 다시 받기 전에 응답의 새 버전을 먼저 표에 싣는다. 빼면 이어지는 조작이 자기 자신의 앞선 저장 때문에 409 로 거부된다.
+- 데이터소스 `post_field_defs` 는 집합 이름이 필요해 스스로 부르지 않는다(`:auto_fetch="false"`). `boards` 의 성공 처리에서 부른다.
+- 관리자 글쓰기(`admin_board_post_form`)는 저장 단추가 위아래 두 곳이다. 본문 식을 고칠 때 둘을 함께 고친다.
+
+사용자(템플릿 `sirsoft-basic`)
+
+- `templates/_bundled/sirsoft-basic/layouts/partials/board/_post_fields.g7.html`(글쓰기 칸), `templates/_bundled/sirsoft-basic/layouts/partials/board/show/_post_extra_fields.g7.html`(글 보기 표).
+- 파일·이미지 항목은 입력 컴포넌트 대신 업로더를 그린다. 저장 단추가 쏘는 `upload:board_attachments` 신호로 첨부와 함께 올라가고, 저장 본문의 `post_fields` 에서는 뺀다.
+- 글쓰기 화면은 저장값(`post_field_values`·`guest_field_values`)을 데이터소스 `form_data` 의 초기화(`init-local`)에서 입력칸이 읽는 자리로 옮긴다.
+  성공 액션에만 두면 화면 전환으로 들어올 때 초기화가 나중에 적용돼 칸이 빈다.
+- 댓글 수정의 비회원 작성자 항목은 비밀번호 확인 창이 이벤트 `sirsoft-basic:board-comment-verified` 로 저장값을 알리고 댓글 구역이 받는다.

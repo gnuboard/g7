@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -87,9 +88,9 @@ return new class extends Migration
             $table->index('requested_by', 'ecommerce_order_exchanges_requested_by_index');
             $table->index('created_at', 'ecommerce_order_exchanges_created_at_index');
 
-            $table->foreign('collection_carrier_id', 'fk_ex_collection_carrier_id')
+            $table->foreign('collection_carrier_id', DB::getTablePrefix().'fk_ex_collection_carrier_id')
                 ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
-            $table->foreign('redelivery_carrier_id', 'fk_ex_redelivery_carrier_id')
+            $table->foreign('redelivery_carrier_id', DB::getTablePrefix().'fk_ex_redelivery_carrier_id')
                 ->references('id')->on('ecommerce_shipping_carriers')->nullOnDelete();
 
             $table->comment('교환 신청서');

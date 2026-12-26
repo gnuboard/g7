@@ -22,6 +22,7 @@ use Modules\Sirsoft\Board\Repositories\Contracts\BoardNewRepositoryInterface;
 use Modules\Sirsoft\Board\Repositories\Contracts\BoardRepositoryInterface;
 use Modules\Sirsoft\Board\Support\BoardFeedUrl;
 use Modules\Sirsoft\Board\Support\BoardManageScope;
+use Modules\Sirsoft\Board\Support\BoardReadGate;
 use Modules\Sirsoft\Board\Support\BoardReadScope;
 use Modules\Sirsoft\Board\Support\BoardScreenUrl;
 use Modules\Sirsoft\Board\Support\PostContentGate;
@@ -83,8 +84,9 @@ class BoardNewService
         $requestedView = (string) ($input['view'] ?? 'all');
         $view = in_array($requestedView, ['all', 'posts', 'comments'], true) ? $requestedView : 'all';
 
-        // 열람 가능한 활성 게시판 — 권한 판정의 출발점이다(비회원은 guest 역할 기준)
-        $boards = $this->boardService->getReadableActiveBoards();
+        // 목록을 볼 수 있는 활성 게시판 — 권한 판정의 출발점이다(비회원은 guest 역할 기준). 행은 목록 판정이고,
+        // 미리보기는 행마다 글 읽기로 다시 판정한다(1.3.3 B-3)
+        $boards = $this->boardService->getListableActiveBoards();
         $boardIds = $boards->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
 
         $requestedBoard = trim((string) ($input['board'] ?? ''));
@@ -124,7 +126,7 @@ class BoardNewService
             default => $boardIds,
         };
 
-        $readScope = BoardReadScope::resolve($boards, $viewer);
+        $readScope = BoardReadScope::resolve($boards, $viewer, 'posts.list');
         $secretHiddenBoardIds = $this->secretHiddenBoardIds($boards);
         $extensions = PostQueryExtensions::collect(['board_new'], ['audience' => 'user']);
 
@@ -363,9 +365,17 @@ class BoardNewService
     private function canSeeBody(Post|Comment $target, ?Post $parentPost, ?string $slug): bool
     {
         $request = request();
+        $post = $target instanceof Comment ? $parentPost : $target;
+        $board = $post?->board;
+
+        // 글 읽기 권한과 그 범위(1.3.3) — 목록 보기만 있는 열람자에게는 제목만 보인다
+        if ($post === null || $board === null || ! BoardReadGate::canOpen($board, $post)) {
+            return false;
+        }
 
         if ($target instanceof Comment) {
-            if ($parentPost === null) {
+            // 댓글 행의 본문은 댓글 조회 권한과 그 범위(본인 댓글만 등)도 통과해야 한다(결함 ③)
+            if (! BoardReadGate::canOpenComment($board, $post, $target)) {
                 return false;
             }
 
@@ -429,7 +439,8 @@ class BoardNewService
     private function author(Post|Comment $target, ?Board $board): array
     {
         $isGuest = $target->user_id === null;
-        $name = (string) ($this->displayNames->authorOf($target, $this->displayNames->areaFor(), $board) ?? '');
+        // 이름이 없으면 글 목록과 같이 null — 빈 문자열로 바꾸면 화면의 「알 수 없음」 대체 문구가 걸리지 않는다
+        $name = $this->displayNames->authorOf($target, $this->displayNames->areaFor(), $board);
         $user = $target->relationLoaded('user') ? $target->getRelation('user') : null;
 
         // 비회원이거나 계정이 지워진 회원 — 비회원 여부는 글쓴이 자리가 아니라 `user_id` 로 가른다

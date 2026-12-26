@@ -17,6 +17,12 @@ export type { NotificationCenterProps, NotificationItem } from './NotificationCe
 export { default as ProductCard } from './ProductCard';
 export { BrandMark } from './BrandMark';
 export type { BrandMarkProps, BrandMarkData } from './BrandMark';
+// 타임세일 카운트다운 — 서버 시각(server_time)으로 시차를 보정해 1초마다 센다
+export { SaleCountdown } from './SaleCountdown';
+export type { SaleCountdownProps } from './SaleCountdown';
+// 회원등급 엠블럼 — 배지 아이콘을 크게, 아이콘이 없으면 등급 문구를 같은 원판에 그린다
+export { GradeEmblem } from './GradeEmblem';
+export type { GradeEmblemProps, GradeEmblemSize, GradeIconSpec } from './GradeEmblem';
 export { default as ImageGallery } from './ImageGallery';
 export { default as ProductImageViewer } from './ProductImageViewer';
 export { default as QuantitySelector } from './QuantitySelector';
@@ -26,6 +32,9 @@ export type { ProductRailProps } from './ProductRail';
 // 분류 칩 줄 컨테이너 — 자식 칩의 폭을 재서 한 줄·두 줄 배치를 정한다
 export { ChipRows } from './ChipRows';
 export type { ChipRowsProps } from './ChipRows';
+// 기획전 상세의 따라오는 이동 줄 — 탭과 상품 묶음 이동 단추, 사이트 헤더 아래에 붙는다
+export { ExhibitionNav } from './ExhibitionNav';
+export type { ExhibitionNavProps, ExhibitionNavTab, ExhibitionNavItem } from './ExhibitionNav';
 // 좁은 화면 하단 구매바 — 가격과 구매 단추를 화면 아래에 고정한다
 export { MobileBuyBar } from './MobileBuyBar';
 export type { MobileBuyBarProps } from './MobileBuyBar';
@@ -102,6 +111,9 @@ export const compositeComponents = {
   ProductCard: () => import('./ProductCard'),
   // 결제 브랜드 마크(배지/SVG) — 카탈로그 _cached_brand_mark 를 데이터 기반 렌더
   BrandMark: () => import('./BrandMark'),
+  // 타임세일 카운트다운 — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다
+  SaleCountdown: () => import('./SaleCountdown'),
+  GradeEmblem: () => import('./GradeEmblem'),
   ImageGallery: () => import('./ImageGallery'),
   ProductImageViewer: () => import('./ProductImageViewer'),
   QuantitySelector: () => import('./QuantitySelector'),
@@ -146,6 +158,8 @@ export const compositeComponents = {
   // 최신글 위젯(게시판 모듈 컴포넌트의 템플릿 대체본) — 등록맵에 없으면 편집기 캔버스 번들에서 빠진다.
   // 좌표는 레지스트리 키와 같은 `sirsoft-board.LatestPosts` 다.
   'sirsoft-board.LatestPosts': () => import('../overrides/sirsoft-board/LatestPosts'),
+  // 라벨 상품 진열(이커머스 모듈 컴포넌트의 템플릿 대체본) — 위와 같은 까닭으로 등재한다
+  'sirsoft-ecommerce.LabelProducts': () => import('../overrides/sirsoft-ecommerce/LabelProducts'),
   // AddressSearch는 sirsoft-daum_postcode 플러그인의 extension_point 방식 사용
 };
 

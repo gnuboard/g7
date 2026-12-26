@@ -47,7 +47,36 @@ class SeoCategoryCacheListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 분류 화면 「기본순」 상품 순서가 바뀌면 분류·쇼핑몰 목록 화면의 봇 캐시가 옛 순서로 남지 않게 한다
+            'sirsoft-ecommerce.category.after_update_product_order' => [
+                'method' => 'onProductOrderChange',
+                'priority' => 20,
+                'sync' => true,
+            ],
         ];
+    }
+
+    /**
+     * 분류 상품 순서 변경 시 분류·쇼핑몰 목록 화면 캐시를 무효화합니다.
+     *
+     * @param  mixed  ...$args  훅 인자 (첫 번째: Category 모델)
+     * @return void 반환값 없음
+     */
+    public function onProductOrderChange(...$args): void
+    {
+        DB::afterCommit(function () use ($args) {
+            try {
+                $cache = app(SeoCacheManagerInterface::class);
+                $cache->invalidateByLayout('shop/category');
+                $cache->invalidateByLayout('shop/index');
+
+                Log::debug('[SEO] Category product order cache invalidated', [
+                    'category_id' => is_object($args[0] ?? null) ? ($args[0]->id ?? null) : null,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('[SEO] Category product order cache invalidation failed', ['error' => $e->getMessage()]);
+            }
+        });
     }
 
     /**

@@ -7,6 +7,17 @@
       <on-code code="403">
         <show-error-page target="content"/>
       </on-code>
+      <default>
+        <!-- 그 밖의 받기 실패(500·끊김) — 처음 받기는 본문 오류 화면(빈 목록 문구로 보이지 않게), 다시 받기 실패는 받아 둔 목록을 두고 알린다 -->
+        <conditions>
+          <when if="{{error.refetch}}">
+            <toast type="error" message="$t:core.errors.refresh_failed"/>
+          </when>
+          <else>
+            <show-error-page errorCode="{{error.status}}" target="content"/>
+          </else>
+        </conditions>
+      </default>
     </error-handling>
     <params page="{{query.page}}" per_page="{{query.per_page}}" published="{{query.published}}" filters[0][field]="{{query['filters[0][field]'] || 'all'}}" filters[0][value]="{{query['filters[0][value]']}}" filters[0][operator]="{{query['filters[0][operator]']}}" sort_by="{{query.sort_by}}" sort_order="{{query.sort_order}}"/>
     <fallback>
@@ -22,9 +33,37 @@
     </fallback>
   </data-source>
   <init-local>
-    <field name="searchField" value="all"/>
-    <field name="searchQuery" value=""/>
+    <field name="filter">
+      <field name="searchField" value="all"/>
+      <field name="searchKeyword" value=""/>
+      <field name="published" value=""/>
+    </field>
   </init-local>
+  <!-- 검색 — 넓은 화면·좁은 화면의 검색 버튼과 Enter 가 함께 쓴다. 담아 둔 조건을 한 번에 주소로 옮기고 1페이지부터 다시 본다. 정렬·쪽당 개수는 건드리지 않는다 -->
+  <action name="searchPages">
+    <sequence>
+      <!-- 다른 행 집합이 되므로 고른 페이지를 먼저 비운다 -->
+      <set-state target="global" :selectedIds_admin_pages="[]"/>
+      <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
+        <query filters[0][field]="{{_local.filter.searchField || 'all'}}" filters[0][value]="{{_local.filter.searchKeyword || ''}}" filters[0][operator]="like" published="{{_local.filter.published ?? ''}}" page=""/>
+      </navigate>
+    </sequence>
+  </action>
+  <!-- 초기화 — 입력값과 주소를 함께 비운다 -->
+  <action name="resetPageFilters">
+    <sequence>
+      <set-state target="_local">
+        <field name="filter">
+          <field name="searchField" value="all"/>
+          <field name="searchKeyword" value=""/>
+          <field name="published" value=""/>
+        </field>
+      </set-state>
+      <set-state target="global" :selectedIds_admin_pages="[]"/>
+      <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 걸려 있던 조건을 전부 비우는 것이 이 버튼의 목적이므로 병합하지 않는다. -->
+      <navigate path="/admin/pages" :mergeQuery="false" :replace="true"/>
+    </sequence>
+  </action>
   <permissions>
     <permission>sirsoft-page.pages.read</permission>
   </permissions>
@@ -34,8 +73,11 @@
   <init>
     <set-state target="global" :selectedIds_admin_pages="[]" :isBulkPublishing="false">
       <field name="_local">
-        <field name="searchField" value="{{query['filters[0][field]'] || 'all'}}"/>
-        <field name="searchQuery" value="{{query['filters[0][value]'] || ''}}"/>
+        <field name="filter">
+          <field name="searchField" value="{{query['filters[0][field]'] || 'all'}}"/>
+          <field name="searchKeyword" value="{{query['filters[0][value]'] || ''}}"/>
+          <field name="published" value="{{query.published ?? ''}}"/>
+        </field>
       </field>
     </set-state>
   </init>
@@ -90,87 +132,102 @@
           <responsive on="portable" class="page-row-stack">
             <div class="page-row-stack">
               <div data-ref="mobile_search_row" class="page:flex page:flex-row page:gap-2 page:items-center">
-                <select data-ref="mobile_search_field_select" aria-label="$t:common.search_field" value="{{_local.searchField || 'all'}}" class="page:w-24 page:px-3 page:py-2 page:bg-gray-100 page:dark:bg-gray-700 page:border-0 page:rounded-lg page:text-gray-700 page:dark:text-gray-200 page:text-sm page:font-medium page:focus:ring-2 page:focus:ring-blue-500 page:dark:focus:ring-blue-400">
+                <select data-ref="mobile_search_field_select" aria-label="$t:common.search_field" value="{{_local.filter.searchField || 'all'}}" class="page:w-24 page:px-3 page:py-2 page:bg-gray-100 page:dark:bg-gray-700 page:border-0 page:rounded-lg page:text-gray-700 page:dark:text-gray-200 page:text-sm page:font-medium page:focus:ring-2 page:focus:ring-blue-500 page:dark:focus:ring-blue-400">
                   <options>
                     <option value="all">$t:sirsoft-page.admin.page.search_fields.all</option>
                     <option value="title">$t:sirsoft-page.admin.page.search_fields.title</option>
                     <option value="slug">$t:sirsoft-page.admin.page.search_fields.slug</option>
                   </options>
                   <on type="change">
-                    <set-state searchField="{{$event.target.value}}"/>
+                    <!-- 모바일 검색 대상도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
+                    <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
                   </on>
                 </select>
-                <input data-ref="mobile_search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{_local.searchQuery || ''}}" class="page-input page:flex-1 page:min-w-[120px]">
+                <input data-ref="mobile_search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{raw:_local.filter.searchKeyword || ''}}" class="page-input page:flex-1 page:min-w-[120px]">
                   <on type="change">
-                    <set-state searchQuery="{{$event.target.value}}"/>
+                    <!-- 모바일 검색어도 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
+                    <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
                   </on>
                   <on type="keypress" key="Enter">
-                    <!-- 모바일 검색 — Enter 로 실행. 입력값을 상태가 아니라 이벤트에서 직접 읽어 마지막 글자가 빠지는 것을 막는다 -->
-                    <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
-                      <query filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{$event.target.value}}" filters[0][operator]="like" :page="1"/>
-                    </navigate>
+                    <action-ref name="searchPages"/>
                   </on>
                 </input>
               </div>
+              <select data-ref="mobile_published_filter_select" aria-label="$t:sirsoft-page.admin.page.columns.published" value="{{_local.filter.published ?? ''}}" class="page:w-full page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
+                <options>
+                  <option value="">$t:sirsoft-page.admin.page.published_filter.all</option>
+                  <option value="1">$t:sirsoft-page.admin.page.published_filter.published</option>
+                  <option value="0">$t:sirsoft-page.admin.page.published_filter.unpublished</option>
+                </options>
+                <on type="change">
+                  <!-- 게시 상태 — 담아만 두고 검색 버튼이 검색어와 함께 적용한다 -->
+                  <set-state target="_local" filter.published="{{$event.target.value}}"/>
+                </on>
+              </select>
+              <div class="page:grid page:grid-cols-2 page:gap-2">
               <button type="button" data-ref="mobile_search_button" class="page-btn page-btn-primary page:w-full">
                 <on type="click">
-                  <!-- 모바일 검색 버튼 — 이쪽은 이미 상태에 쌓인 입력값을 쓴다 -->
-                  <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
-                    <query filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{_local.searchQuery || ''}}" filters[0][operator]="like" :page="1"/>
-                  </navigate>
+                  <action-ref name="searchPages"/>
                 </on>
                 <span>$t:sirsoft-page.admin.page.search</span>
               </button>
+                <button type="button" data-ref="mobile_reset_button" class="page-btn page-btn-outline page:w-full">
+                  <on type="click">
+                    <action-ref name="resetPageFilters"/>
+                  </on>
+                  <span>$t:sirsoft-page.admin.page.reset</span>
+                </button>
+              </div>
             </div>
           </responsive>
-          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.searchField || 'all'}}" class="page:h-9 page:w-28">
+          <select data-ref="search_field_select" aria-label="$t:common.search_field" value="{{_local.filter.searchField || 'all'}}" class="page:h-9 page:w-28">
             <options>
               <option value="all">$t:sirsoft-page.admin.page.search_fields.all</option>
               <option value="title">$t:sirsoft-page.admin.page.search_fields.title</option>
               <option value="slug">$t:sirsoft-page.admin.page.search_fields.slug</option>
             </options>
             <on type="change">
-              <set-state searchField="{{$event.target.value}}"/>
+              <!-- 검색 대상은 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
+              <set-state target="_local" filter.searchField="{{$event.target.value}}"/>
             </on>
           </select>
-          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{_local.searchQuery || ''}}" class="page-input page:flex-1 page:min-w-[200px]">
-            <on type="change">
-              <set-state searchQuery="{{$event.target.value}}"/>
-            </on>
-            <on type="keypress" key="Enter">
-              <!-- 검색 — Enter 로 실행. 입력값은 이벤트에서 직접 읽는다 -->
-              <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
-                <query filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{$event.target.value}}" filters[0][operator]="like" :page="1"/>
-              </navigate>
-            </on>
-          </input>
-          <button type="button" data-ref="search_button" class="page-btn page-btn-primary">
-            <on type="click">
-              <!-- 검색 버튼 — 상태에 쌓인 입력값으로 1페이지부터 다시 조회한다 -->
-              <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
-                <query filters[0][field]="{{_local.searchField || 'all'}}" filters[0][value]="{{_local.searchQuery || ''}}" filters[0][operator]="like" :page="1"/>
-              </navigate>
-            </on>
-            <span>$t:sirsoft-page.admin.page.search</span>
-          </button>
-        </div>
-      </div>
-      <div data-ref="list_toolbar" class="page-flex-between page:mb-4">
-        <span data-ref="total_count" class="page-text-secondary page:text-sm"><blur-until-loaded sources="pages"/>$t:sirsoft-page.admin.page.total_count|count={{pages?.data?.meta?.total ?? 0}}</span>
-        <div data-ref="list_options" class="page-flex-center page:gap-3">
-          <select data-ref="published_filter_select" aria-label="$t:sirsoft-page.admin.page.columns.published" value="{{query.published ?? ''}}" class="page:w-32 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
+          <select data-ref="published_filter_select" aria-label="$t:sirsoft-page.admin.page.columns.published" value="{{_local.filter.published ?? ''}}" class="page:w-32 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
             <options>
               <option value="">$t:sirsoft-page.admin.page.published_filter.all</option>
               <option value="1">$t:sirsoft-page.admin.page.published_filter.published</option>
               <option value="0">$t:sirsoft-page.admin.page.published_filter.unpublished</option>
             </options>
             <on type="change">
-              <!-- 게시 상태 필터 — 조건이 바뀌면 페이지를 1로 되돌린다(현재 페이지를 유지하면 빈 목록이 나올 수 있다) -->
-              <navigate path="/admin/pages" :mergeQuery="true" :replace="true" transition_overlay_target="pages_data_grid__body">
-                <query published="{{$event.target.value}}" :page="1"/>
-              </navigate>
+              <!-- 게시 상태 — 담아만 두고 검색 버튼이 검색어와 함께 적용한다 -->
+              <set-state target="_local" filter.published="{{$event.target.value}}"/>
             </on>
           </select>
+          <input data-ref="search_input" type="text" placeholder="$t:sirsoft-page.admin.page.search_placeholder" value="{{raw:_local.filter.searchKeyword || ''}}" class="page-input page:flex-1 page:min-w-[200px]">
+            <on type="change">
+              <!-- 검색어는 담기만 한다 — [검색]·Enter 가 한 번에 적용한다 -->
+              <set-state target="_local" filter.searchKeyword="{{$event.target.value}}"/>
+            </on>
+            <on type="keypress" key="Enter">
+              <action-ref name="searchPages"/>
+            </on>
+          </input>
+          <button type="button" data-ref="search_button" class="page-btn page-btn-primary">
+            <on type="click">
+              <action-ref name="searchPages"/>
+            </on>
+            <span>$t:sirsoft-page.admin.page.search</span>
+          </button>
+          <button type="button" data-ref="reset_button" class="page-btn page-btn-outline">
+            <on type="click">
+              <action-ref name="resetPageFilters"/>
+            </on>
+            <span>$t:sirsoft-page.admin.page.reset</span>
+          </button>
+        </div>
+      </div>
+      <div data-ref="list_toolbar" class="page-flex-between page:mb-4">
+        <span data-ref="total_count" class="page-text-secondary page:text-sm"><blur-until-loaded sources="pages"/>$t:sirsoft-page.admin.page.total_count|count={{pages?.data?.meta?.total ?? 0}}</span>
+        <div data-ref="list_options" class="page-flex-center page:gap-3">
           <select data-ref="sort_select" aria-label="$t:common.sort_order" value="{{query.sort_by ? (query.sort_by + '_' + (query.sort_order || 'desc')) : 'created_at_desc'}}" class="page:w-32 page:px-3 page:py-2 page:bg-white page:dark:bg-gray-700 page:border page:border-gray-300 page:dark:border-gray-600 page:rounded-lg page:text-sm">
             <options>
               <option value="created_at_desc">$t:sirsoft-page.admin.page.sort.created_at_desc</option>
@@ -223,7 +280,15 @@
         <column field="title" header="$t:sirsoft-page.admin.page.columns.title" :sortable="false" :required="true">
           <cell>
             <div class="page-stack-flush page:gap-0.5">
-              <span class="page:font-medium page:text-gray-900 page:dark:text-white">{{raw:row.title ?? ''}}</span>
+              <a href="/admin/pages/{{row.id}}" :mergeQuery="true" class="page:font-medium page:text-gray-900 page:dark:text-white page:hover:underline page:hover:text-blue-600 page:dark:hover:text-blue-400">
+                <on type="click">
+                  <!-- 제목을 누르면 상세로 — 돌아올 때 보던 목록이 유지되도록 조건을 싣는다 -->
+                  <navigate :mergeQuery="true">
+                    <query/>
+                  </navigate>
+                </on>
+                {{raw:row.title ?? ''}}
+              </a>
               <a href="/page/{{row.slug ?? ''}}" target="_blank" class="page:text-xs page-text-muted page:hover:text-blue-600 page:dark:hover:text-blue-400 page:hover:underline">/page/{{row.slug ?? ''}}</a>
             </div>
           </cell>

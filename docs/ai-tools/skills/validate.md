@@ -54,7 +54,7 @@ engine·plan·harness·version-sync 는 인자 없는 호출에서도 켜진다 
 
    ```bash
    php artisan test --filter=<변경 클래스명>
-   powershell -Command "npm run test:run -- <변경 영역>"
+   npm run test:run -- <변경 영역>
    ```
 
    실패는 「작성 → red → 수정 → green」으로 닫는다. 실행 규율과 명령 상세는 `/run-tests`.
@@ -248,7 +248,7 @@ SKILL.md 자동 선택 표의 카테고리 처리 방법이다. engine·plan·ha
 | 트리거 | 스크립트 |
 | --- | --- |
 
-5. **테스트** — 변경 클래스별 `php artisan test --filter=<클래스명>`, 프론트 `powershell -Command "npm run test:run -- <영역>"`. 통과는 완료의 필요조건이고, 의미 검토·필수 산출물·적용 범위의 미완료도 함께 판정한다. 실패는 「작성 → red → 수정 → green」으로 닫는다.
+5. **테스트** — 변경 클래스별 `php artisan test --filter=<클래스명>`, 프론트 `npm run test:run -- <영역>`. 통과는 완료의 필요조건이고, 의미 검토·필수 산출물·적용 범위의 미완료도 함께 판정한다. 실패는 「작성 → red → 수정 → green」으로 닫는다.
 6. **통합 보고** — SKILL.md 5단계 표에 카테고리 행(backend/frontend/migration/i18n/hook/engine/plan/harness/보조 스크립트/테스트)을 채우고 audit 룰별 위반 건수를 붙이고, 각 영역의 미커버 영역과 부수의무 결과를 종합한다. 이번 브랜치가 도입한 위반과 변경 파일 밖의 기존 위반을 분리해 사용자가 회귀 차단과 별도 이슈를 결정하게 한다 — 단, 변경 파일 안의 위반은 선행이라도 이 세션에서 고친다. 마지막 줄은 최종 판정 3단(`✅ 커밋/PR 가능` · `⚠️ 조건부` · `❌ 차단`)과 사유·후속 조치다.
 
 ### 부수의무 (branch)
@@ -311,7 +311,7 @@ A 에만 있는 키와 그 B 소비자를 함께 본다(A 전용 키). 관련 �
 
 | 항목 | 확인 위치 |
 | --- | --- |
-| DevTools 추적 | `resources/js/core/template-engine/devtools/G7DevToolsCore.ts` |
+| DevTools 추적 | `resources/js/core/devtools/G7DevToolsCore.ts` |
 | WYSIWYG 편집 | `resources/js/core/template-engine/wysiwyg/components/PropertyPanel/*.tsx` — 위젯 규칙은 editor-widgets.md |
 | 규정 문서 | `docs/frontend/*.md` 에 새 기능 문서화 |
 
@@ -322,12 +322,12 @@ A 에만 있는 키와 그 B 소비자를 함께 본다(A 전용 키). 관련 �
 ### 테스트
 
 ```bash
-powershell -Command "npm run test:run -- ComponentName"
-cd templates/sirsoft-admin_basic && powershell -Command "npm run test:run"
-cd modules/_bundled/sirsoft-ecommerce && powershell -Command "npm run test:run"
+npm run test:run -- ComponentName
+cd templates/_bundled/sirsoft-admin_basic; npm run test:run -- <패턴>
+cd modules/_bundled/sirsoft-ecommerce; npm run test:run -- <패턴>
 ```
 
-Windows 에서는 PowerShell 래퍼로 돌린다. 레이아웃 렌더 테스트의 false green 주의(fragment).
+Windows 에서만 PowerShell 래퍼로 감싼다. 레이아웃 렌더 테스트의 false green 주의(fragment).
 
 ### 부수의무 (frontend)
 

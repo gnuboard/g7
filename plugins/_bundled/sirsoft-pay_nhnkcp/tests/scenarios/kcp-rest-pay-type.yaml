@@ -1,0 +1,18 @@
+# e2e:allow 화면 변경 없음 — 서버가 저장 결제수단으로 승인 pay_type 을 정하는 변환만 다룬다.
+feature: NHN KCP REST 승인 pay_type 변환
+
+description: |
+  KCP REST 승인 요청의 pay_type 은 「실제 결제수단」이고 KCP 가 결제창에서 인증된 수단과 대조한다.
+  KcpPayType 은 주문·클레임에 저장된 결제수단만으로 pay_type 을 정한다 — 요청의 use_pay_method 는 쓰지 않는다.
+  승인 응답의 pay_method 는 카드 계열이면 머니·포인트 수단(PAKM·PANP 등)으로 올 수 있다.
+
+axes:
+  method: [card, easy_pay, bank, vbank, phone, unknown]
+
+effects:
+  - kcp_pay_type_maps_stored_payment_methods                     # card·nhnkcp_*→PACA, bank→PABK, vbank→PAVC, phone→PAMC
+  - kcp_pay_type_rejects_unknown_payment_methods                 # 그 밖(dbank·point 등)·빈 값 → 예외
+  - kcp_pay_type_card_family_accepts_money_and_point_responses   # PACA 요청에 PAKM·PANP 응답은 같은 계열, PABK 요청엔 아님
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Support/KcpPayTypeTest.php

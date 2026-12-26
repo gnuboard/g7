@@ -19,7 +19,7 @@
       <!-- 입금자명 (선택) -->
       <div>
         <label class="ecommerce-form-label-block">$t:sirsoft-ecommerce.admin.order.detail.modal.confirm_deposit.depositor_name</label>
-        <input type="text" name="depositor_name" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.confirm_deposit.depositor_name_placeholder" class="ecommerce-text-primary ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500 ecommerce:dark:focus:ring-blue-400 ecommerce:focus:border-blue-500 ecommerce:dark:focus:border-blue-400" value="{{_local.depositorName ?? ''}}">
+        <input type="text" name="depositor_name" placeholder="$t:sirsoft-ecommerce.admin.order.detail.modal.confirm_deposit.depositor_name_placeholder" class="ecommerce-text-primary ecommerce:w-full ecommerce:px-3 ecommerce:py-2 ecommerce:border ecommerce:border-gray-300 ecommerce:dark:border-gray-600 ecommerce:rounded-lg ecommerce:bg-white ecommerce:dark:bg-gray-800 ecommerce:text-sm ecommerce:focus:ring-2 ecommerce:focus:ring-blue-500 ecommerce:dark:focus:ring-blue-400 ecommerce:focus:border-blue-500 ecommerce:dark:focus:border-blue-400" value="{{raw:_local.depositorName ?? ''}}">
           <on type="input">
             <!-- 입금자명 — 선택 항목이다(통장 표기가 주문자와 달라 남겨 두려는 자리). 비어도 실행 버튼이 잠기지 않는다. -->
             <set-state target="local" depositorName="{{$event.target.value}}"/>
@@ -67,7 +67,7 @@
         </on>
         <span>$t:sirsoft-ecommerce.admin.order.detail.modal.confirm_deposit.cancel</span>
       </button>
-      <button type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_local.isConfirmingDeposit || order?.data?.abilities?.can_update !== true}}">
+      <button :lockRepeatClick="true" type="button" class="ecommerce-flex-center ecommerce-btn ecommerce-btn-primary" disabled="{{_local.isConfirmingDeposit || order?.data?.abilities?.can_update !== true}}">
         <on type="click">
           <!-- 입금확인 실행 — 화면 값 넷을 그대로 핸들러에 넘긴다. 잠금·오류 표시·창 닫기·목록 갱신이 모두 그 핸들러 안에서 일어나므로 여기에는 성공·실패 갈래가 없다. -->
           <action handler="sirsoft-ecommerce.confirmDeposit" orderId="{{route.orderNumber}}" amount="{{_local.depositAmount}}" depositorName="{{_local.depositorName ?? ''}}" markOrderComplete="{{_local.markOrderComplete ?? false}}"/>

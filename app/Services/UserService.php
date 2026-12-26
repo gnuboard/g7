@@ -1555,8 +1555,8 @@ class UserService
             $skipped[] = ['uuid' => $user->uuid, 'reason' => 'scope'];
         }
 
-        // ④ 자기 잠금: 이번 제거로 admin 이 한 명도 남지 않게 되면 액터 자신은 빼 둔다
-        // (단건 수정의 「마지막 admin 은 자기 admin 을 못 뗀다」 와 같은 규칙).
+        // ④ 자기 잠금: 액터는 자기 admin 역할을 일괄 작업으로 뗄 수 없다 — 다른 관리자가 있어도 여러 명을 고르다
+        // 자기까지 고른 실수로 관리자 화면에서 쫓겨난다. 혼자뿐이면 사유를 last_admin 으로, 아니면 self_admin 으로 알린다.
         $actor = Auth::user();
         $adminRole = $this->roleRepository->findByIdentifier('admin');
         if ($mode === 'remove' && $actor instanceof User && $adminRole && in_array((int) $adminRole->id, $roleIds, true)) {
@@ -1564,9 +1564,9 @@ class UserService
             $actorTargeted = in_array($actor->id, $targetIds, true);
             $remainingAdmins = $adminRole->users()->whereNotIn('users.id', $targetIds)->count();
 
-            if ($actorTargeted && $remainingAdmins === 0 && $actor->roles()->where('roles.id', $adminRole->id)->exists()) {
+            if ($actorTargeted && $actor->roles()->where('roles.id', $adminRole->id)->exists()) {
                 $modifiable = array_values(array_filter($modifiable, static fn (User $u): bool => $u->id !== $actor->id));
-                $skipped[] = ['uuid' => $actor->uuid, 'reason' => 'last_admin'];
+                $skipped[] = ['uuid' => $actor->uuid, 'reason' => $remainingAdmins === 0 ? 'last_admin' : 'self_admin'];
             }
         }
 

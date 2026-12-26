@@ -1,0 +1,23 @@
+feature: 취소·환불 상세의 상품 금액에 추가옵션 포함
+
+description: |
+  유료 추가옵션이 붙은 상품을 취소·반품하면 신청 상세의 상품 줄이 추가옵션을 뺀 금액을 보였다.
+  상품 줄의 단가·소계를 (단가 + 추가옵션)으로 적고 보조 통화도 같은 금액으로 맞춘다. 실제 환불액은 바뀌지 않는다.
+
+axes:
+  case:
+    - cancel_rows_include_additional_option
+    - return_rows_include_additional_option
+    - exchanged_item_uses_accounting_additional_option
+    - rows_filed_before_keep_their_amount
+
+effects:
+  - cancel_and_refund_rows_include_additional_option # 취소·환불 행 단가에 추가옵션 포함
+  - refund_total_unchanged # 환불 합계는 그대로
+  - secondary_currency_matches_base_amount # 보조 통화도 같은 금액
+  - return_rows_include_additional_option # 반품 행도 같은 규칙
+  - exchanged_item_uses_accounting_additional_option # 교환품은 오간 차액을 반영한 값
+  - rows_filed_before_keep_their_amount # 이미 접수된 행은 저장된 단가대로
+
+test_files:
+  - modules/_bundled/sirsoft-ecommerce/tests/Feature/Claims/ClaimItemAdditionalOptionAmountTest.php

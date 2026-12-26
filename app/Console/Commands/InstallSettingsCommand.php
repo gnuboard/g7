@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Contracts\Repositories\ConfigRepositoryInterface;
 use App\Services\SettingsService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
@@ -135,7 +136,7 @@ class InstallSettingsCommand extends Command
             try {
                 app(SettingsService::class)->invalidateSettingsCache();
             } catch (\Throwable $e) {
-                $this->warn(__('settings.console.install.cache_refresh_failed', ['error' => $e->getMessage()]));
+                $this->warn(__('settings.console.install.cache_refresh_failed', ['error' => $e->getMessage(), 'command' => PhpBinaryResolver::artisanCommand('config:cache')]));
             }
         }
 

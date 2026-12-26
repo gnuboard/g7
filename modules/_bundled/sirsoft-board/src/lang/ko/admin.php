@@ -22,4 +22,7 @@ return [
     'guest_author_fields' => [
         'set_label' => '게시판 비회원 작성자 항목',
     ],
+    'post_fields' => [
+        'set_label' => '글 추가 항목',
+    ],
 ];

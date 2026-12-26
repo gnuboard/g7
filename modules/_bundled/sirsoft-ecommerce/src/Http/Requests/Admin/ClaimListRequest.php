@@ -66,6 +66,8 @@ class ClaimListRequest extends FormRequest
             'charge_methods.*' => ['string', Rule::in(ClaimChargeMethodEnum::values())],
             'reason_code' => ['nullable', 'string', 'max:50'],
             'requester_type' => ['nullable', 'in:member,guest'],
+            // 회원 한 사람의 신청서만 — 목록의 신청자 메뉴 「이 회원으로 검색」이 싣는다. 없는 회원이면 빈 목록이다.
+            'requester_uuid' => ['nullable', 'string', 'uuid'],
             // 접수 출처 (D8 — 판매자 접수 / 고객 접수). 취소는 그 축이 없어 받지 않는다.
             'request_source' => $type === ClaimTypeEnum::CANCEL ? ['prohibited'] : ['nullable', 'in:admin,customer'],
             // 선교환 반송 기한 경과 (교환 전용)
@@ -159,6 +161,7 @@ class ClaimListRequest extends FormRequest
             'charge_methods.*' => __('sirsoft-ecommerce::validation.request_attributes.charge_method'),
             'reason_code' => __('sirsoft-ecommerce::validation.request_attributes.reason_code'),
             'requester_type' => __('sirsoft-ecommerce::validation.request_attributes.requester_type'),
+            'requester_uuid' => __('sirsoft-ecommerce::validation.request_attributes.claim_requester_uuid'),
             'request_source' => __('sirsoft-ecommerce::validation.request_attributes.request_source'),
             'collection_overdue' => __('sirsoft-ecommerce::validation.request_attributes.collection_overdue'),
             'pending_refund' => __('sirsoft-ecommerce::validation.request_attributes.pending_refund'),
@@ -357,6 +360,7 @@ class ClaimListRequest extends FormRequest
             'charge_methods' => $validated['charge_methods'] ?? null,
             'reason_code' => $validated['reason_code'] ?? null,
             'requester_type' => $validated['requester_type'] ?? null,
+            'requester_uuid' => $validated['requester_uuid'] ?? null,
             'min_amount' => $validated['min_amount'] ?? null,
             'max_amount' => $validated['max_amount'] ?? null,
             'currency_code' => $validated['currency_code'] ?? null,
@@ -384,6 +388,7 @@ class ClaimListRequest extends FormRequest
             'search_field' => $validated['search_field'] ?? null,
             'search_keyword' => $validated['search_keyword'] ?? null,
             'requester_type' => $validated['requester_type'] ?? null,
+            'requester_uuid' => $validated['requester_uuid'] ?? null,
             // 금액·통화는 유형마다 근거 컬럼이 다르지만 "그 행의 금액" 이라는 한 축이라
             // 다른 탭 건수에도 같은 뜻으로 적용된다. 청구 결제수단은 교환·반품에만 있는
             // 축이라 뺀다 — 넣으면 환불·취소 탭 건수가 항상 0 이 된다.

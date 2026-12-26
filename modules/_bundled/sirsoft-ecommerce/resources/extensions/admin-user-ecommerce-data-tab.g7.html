@@ -63,12 +63,12 @@
           <div data-if="{{(user?.data?.ecommerce_data?.addresses ?? []).length > 0}}" class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
             <div data-each="address, addressIndex in {{user?.data?.ecommerce_data?.addresses ?? []}}" class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg">
               <div class="ecommerce:flex ecommerce:items-center ecommerce:gap-2 ecommerce:flex-wrap">
-                <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{address.recipient_name}}</span>
+                <span class="ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-white">{{raw:address.recipient_name}}</span>
                 <badge data-type="composite" data-if="{{address.is_default}}" color="blue" size="sm">$t:sirsoft-ecommerce.admin.user_ecommerce_data.address_default</badge>
-                <span data-if="{{address.label}}" class="ecommerce:text-xs ecommerce-text-muted">{{address.label}}</span>
+                <span data-if="{{address.label}}" class="ecommerce:text-xs ecommerce-text-muted">{{raw:address.label}}</span>
               </div>
-              <span class="ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:mt-1">{{address.address_summary}}</span>
-              <span data-if="{{address.recipient_phone}}" class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">{{address.recipient_phone}}</span>
+              <span class="ecommerce:block ecommerce:text-sm ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:mt-1">{{raw:address.address_summary}}</span>
+              <span data-if="{{address.recipient_phone}}" class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-0.5">{{raw:address.recipient_phone}}</span>
             </div>
           </div>
           <span data-if="{{(user?.data?.ecommerce_data?.address_count ?? 0) > (user?.data?.ecommerce_data?.addresses ?? []).length}}" class="ecommerce:block ecommerce:text-xs ecommerce-text-muted ecommerce:mt-2">$t:sirsoft-ecommerce.admin.user_ecommerce_data.address_more|count={{(user?.data?.ecommerce_data?.address_count ?? 0) - (user?.data?.ecommerce_data?.addresses ?? []).length}}</span>
@@ -81,7 +81,7 @@
           <span data-ref="ecommerce_search_history_empty" data-if="{{((user?.data?.search_history?.scopes ?? {})['sirsoft-ecommerce.products']?.items ?? []).length === 0}}" class="ecommerce:block ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.user_ecommerce_data.search_history_empty</span>
           <ul data-ref="ecommerce_search_history_list" data-if="{{((user?.data?.search_history?.scopes ?? {})['sirsoft-ecommerce.products']?.items ?? []).length > 0}}" class="ecommerce:p-3 ecommerce:bg-gray-50 ecommerce:dark:bg-gray-900 ecommerce:rounded-lg ecommerce:divide-y ecommerce:divide-gray-200 ecommerce:dark:divide-gray-700">
             <li data-each="history in (user?.data?.search_history?.scopes ?? {})['sirsoft-ecommerce.products']?.items ?? []" class="ecommerce:flex ecommerce:items-center ecommerce:justify-between ecommerce:gap-3 ecommerce:py-1.5">
-              <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:break-all ecommerce-break-all">{{history.keyword}}</span>
+              <span class="ecommerce:text-sm ecommerce:text-gray-900 ecommerce:dark:text-white ecommerce:break-all ecommerce-break-all">{{raw:history.keyword}}</span>
               <span class="ecommerce:text-xs ecommerce-text-muted ecommerce:whitespace-nowrap">{{history.searched_at ?? '-'}}</span>
             </li>
           </ul>

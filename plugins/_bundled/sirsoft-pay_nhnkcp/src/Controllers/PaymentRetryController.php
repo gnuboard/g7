@@ -88,6 +88,13 @@ class PaymentRetryController
             ]);
         }
 
+        // 쿠폰 사용 불가·할인 한도 소진이면 이커머스가 준 안내(새로 주문)를 응답 문구로 싣는다 — 결제 화면이 그 문구를 보인다
+        if ($this->kcpRetryBlockedMessage !== null) {
+            return ResponseHelper::pluginError('sirsoft-pay_nhnkcp', 'messages.responses.retry_blocked', 409, [
+                'message' => [$this->kcpRetryBlockedMessage],
+            ], ['message' => $this->kcpRetryBlockedMessage]);
+        }
+
         return ResponseHelper::error('common.failed', 409, [
             'message' => [__('sirsoft-pay_nhnkcp::messages.responses.order_not_retryable')],
         ]);

@@ -20,6 +20,7 @@ use Modules\Sirsoft\Ecommerce\DTO\ReactivationRestorationPlan;
 use Modules\Sirsoft\Ecommerce\DTO\ShippingAddress;
 use Modules\Sirsoft\Ecommerce\Enums\CashReceiptIdentifierType;
 use Modules\Sirsoft\Ecommerce\Enums\CouponIssueRecordStatus;
+use Modules\Sirsoft\Ecommerce\Enums\CouponIssueSource;
 use Modules\Sirsoft\Ecommerce\Enums\DeliveryMemoPresetEnum;
 use Modules\Sirsoft\Ecommerce\Enums\DeviceTypeEnum;
 use Modules\Sirsoft\Ecommerce\Enums\OrderStatusEnum;
@@ -48,15 +49,21 @@ use Modules\Sirsoft\Ecommerce\Models\ProductOption;
 use Modules\Sirsoft\Ecommerce\Models\TempOrder;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CartRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponIssueRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Repositories\Contracts\CouponRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\EcommerceUserProfileRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRefundRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\OrderRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductOptionRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ProductRepositoryInterface;
 use Modules\Sirsoft\Ecommerce\Repositories\Contracts\ShippingTypeRepositoryInterface;
+use Modules\Sirsoft\Ecommerce\Services\Calculation\LineAmountAllocator;
+use Modules\Sirsoft\Ecommerce\Services\SaleDiscount\DiscountContext;
 use Modules\Sirsoft\Ecommerce\Services\Stock\StockChangeContext;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 use Modules\Sirsoft\Ecommerce\Support\ConcurrencyErrors;
 use Modules\Sirsoft\Ecommerce\Support\LocalizedText;
+use Modules\Sirsoft\Ecommerce\Support\MileageRounding;
+use Modules\Sirsoft\Ecommerce\Support\SaleDiscountMultiCurrency;
 use Modules\Sirsoft\Ecommerce\Support\ShippingPolicySnapshot;
 use Modules\Sirsoft\Ecommerce\Support\VatCalculator;
 
@@ -135,6 +142,9 @@ class OrderProcessingService
      * @param  array|null  $cashReceiptInfo  현금영수증 신청 정보 (type/identifier_type/identifier, 미신청 시 null)
      * @param  array|null  $refundBankInfo  환불 계좌 정보 (bank_code/account_number/holder, 미입력 시 null)
      * @param  array<string, mixed>  $extraFields  주문서 추가 항목 값 (항목 키 => 값. 운영자가 추가한 항목과 다른 확장이 기여한 항목)
+     * @param  string|null  $desiredDeliveryDate  희망배송일 (Y-m-d, 고르지 않았거나 항목이 꺼졌으면 null)
+     * @param  array{agreed_at: string, text_hash: string}|null  $guestPrivacyConsent  비회원 개인정보 동의 기록 (동의를 받지 않는 주문이면 null)
+     * @param  string|null  $selectedPaymentMethod  구매자가 고른 결제수단 id (적립 제외 판정용. 플러그인 수단은 `$paymentMethod` 가 코어 수단이라 다르다. 생략하면 `$paymentMethod`)
      * @return Order 생성된 주문
      *
      * @throws OrderAmountChangedException 재계산 금액 변동 시
@@ -153,7 +163,10 @@ class OrderProcessingService
         ?string $guestLookupPassword = null,
         ?array $cashReceiptInfo = null,
         ?array $refundBankInfo = null,
-        array $extraFields = []
+        array $extraFields = [],
+        ?string $desiredDeliveryDate = null,
+        ?array $guestPrivacyConsent = null,
+        ?string $selectedPaymentMethod = null
     ): Order {
         // 생성 전 훅
         HookManager::doAction('sirsoft-ecommerce.order.before_create', $tempOrder, $ordererInfo, $shippingInfo, $paymentMethod);
@@ -164,8 +177,11 @@ class OrderProcessingService
         // 배송국가 미지원 최종 차단 (D1 — 혼재 시 전체 차단, 프론트 우회 불가 방어선)
         $this->validateShippingCountrySupported($tempOrder, $shippingInfo['country_code'] ?? null);
 
+        // 적립 제외는 구매자가 고른 수단으로 판정한다 — 아래에서 0원 주문의 수단이 「무료」로 바뀌기 전에 잡아 둔다
+        $selectedPaymentMethod ??= $paymentMethod;
+
         // 저장된 파라미터로 재계산 수행
-        $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder);
+        $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder, $selectedPaymentMethod);
         $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
         // 재계산 검증 오류 확인 (쿠폰 만료, 재고 변동 등)
@@ -193,7 +209,7 @@ class OrderProcessingService
         $alignedTempOrder = $this->alignTempOrderShippingCountry($tempOrder, $shippingInfo);
         if ($alignedTempOrder !== null) {
             $tempOrder = $alignedTempOrder;
-            $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder);
+            $calculationInput = $this->buildCalculationInputFromTempOrder($tempOrder, $selectedPaymentMethod);
             $calculationResult = $this->orderCalculationService->calculate($calculationInput);
 
             if ($calculationResult->hasValidationErrors()) {
@@ -214,7 +230,7 @@ class OrderProcessingService
         // 초기 주문 상태 결정.
         // 결제할 금액(finalAmount)이 0원이면 비현금 수단(마일리지/예치금 등)으로 전액 충당된 것이므로
         // PG/입금 절차 없이 즉시 결제완료. 판정 기준은 결제수단·충당 수단 종류와 무관한 "잔여 결제액 0".
-        $finalAmount = (int) ($calculationResult->summary->finalAmount ?? 0);
+        $finalAmount = BaseMoney::tidy($calculationResult->summary->finalAmount ?? 0);
         $isZeroPayable = $finalAmount <= 0;
         // 결제할 것이 없고 적립금으로 충당한 것도 없는 주문(0원 상품·전액 할인)은 결제수단을 「무료」로 남긴다.
         // 주문서는 기본 선택(카드 등)을 그대로 보내므로, 그대로 두면 PG 가 붙은 것처럼 「신용카드」로 보인다.
@@ -250,13 +266,39 @@ class OrderProcessingService
             $cashReceiptInfo,
             $refundBankInfo,
             $extraFields,
+            $desiredDeliveryDate,
+            $guestPrivacyConsent,
+            $selectedPaymentMethod,
             &$zeroAmountSnapshot
         ) {
-            // 주문 생성
-            $order = $this->createOrder($tempOrder, $calculationResult, $initialStatus, $currencySnapshot, $guestLookupPassword, $shippingInfo, $paymentMethod);
+            // 자동 적용 쿠폰을 실제 발급 행으로 만든다 — 스냅샷이 실제 발급 ID 를 담도록 주문 생성 전에.
+            $autoIssueIds = $this->materializeAutoCoupons($calculationResult, $tempOrder->user_id !== null ? (int) $tempOrder->user_id : null);
 
-            // 주문 옵션 생성 (배송 정보 연결을 위해 옵션 ID 매핑 반환)
-            $createdOptions = $this->createOrderOptions($order, $tempOrder, $calculationResult, $currencySnapshot, $paymentMethod);
+            // 주문 생성
+            $order = $this->createOrder($tempOrder, $calculationResult, $initialStatus, $currencySnapshot, $guestLookupPassword, $shippingInfo, $paymentMethod, $desiredDeliveryDate, $guestPrivacyConsent, $selectedPaymentMethod);
+            if ($autoIssueIds !== []) {
+                app(CouponIssueRepositoryInterface::class)->assignOrder($autoIssueIds, (int) $order->id);
+            }
+
+            // 계산 결과의 줄은 옵션 합계를 들고 있다 — 저장은 줄 몫으로 한다(같은 옵션이 여러 줄인 주문)
+            $lineResult = clone $calculationResult;
+            $lineResult->items = LineAmountAllocator::forResult(
+                $calculationResult,
+                BaseMoney::forOrder($order),
+                MileageRounding::fromOrderSnapshot($order->mileage_policy_snapshot),
+            );
+
+            // 주문 옵션 생성 (배송 정보·할인 원장 연결을 위해 줄 순서의 주문 행을 받는다)
+            $createdOptions = $this->createOrderOptions($order, $tempOrder, $lineResult, $currencySnapshot, $paymentMethod);
+
+            // 판매가 할인 사용 원장 — 타임세일 한정 수량·1인 한도 재확인(잠금), 회원별 월 한도
+            app(DiscountUsageService::class)->recordForOrder(
+                (int) $order->id,
+                $lineResult,
+                $createdOptions,
+                $tempOrder->user_id !== null ? (int) $tempOrder->user_id : null,
+                $ordererInfo['email'] ?? null,
+            );
 
             // 주문 주소 생성 (주문자 + 배송지)
             $this->createOrderAddresses($order, $ordererInfo, $shippingInfo, $shippingMemo);
@@ -271,7 +313,7 @@ class OrderProcessingService
             $this->createOrderPayment($order, $paymentMethod, $depositorName, $dbankInfo, $calculationResult, $currencySnapshot, $ordererInfo, $cashReceiptInfo, $refundBankInfo);
 
             // 배송 정보 생성 (주문 옵션과 연결)
-            $this->createOrderShippings($order, $tempOrder, $calculationResult, $currencySnapshot, $createdOptions);
+            $this->createOrderShippings($order, $tempOrder, $lineResult, $currencySnapshot, $createdOptions);
 
             // 쿠폰 사용 처리 (재계산 결과에서 적용된 쿠폰 ID 추출)
             $appliedCouponIds = $calculationResult->getAppliedCouponIds();
@@ -439,10 +481,10 @@ class OrderProcessingService
      * 초기 주문 상태 결정
      *
      * @param  string  $paymentMethod  결제 수단
-     * @param  int  $finalAmount  최종 결제액(마일리지 차감 후). 0 이면 전액 마일리지 결제.
+     * @param  int|float  $finalAmount  최종 결제액(마일리지 차감 후). 0 이면 전액 마일리지 결제.
      * @return OrderStatusEnum 반환값
      */
-    protected function determineInitialStatus(string $paymentMethod, int $finalAmount = 0): OrderStatusEnum
+    protected function determineInitialStatus(string $paymentMethod, int|float $finalAmount = 0): OrderStatusEnum
     {
         // 전액 마일리지 결제(결제액 0원)는 PG/입금 절차가 없으므로 즉시 결제완료로 시작.
         // 결제수단 선택은 유지하되(주문서에 기록), 외부 결제 콜백을 기다리지 않는다.
@@ -657,6 +699,9 @@ class OrderProcessingService
      * @param  string|null  $guestLookupPassword  비회원 조회 비밀번호
      * @param  array  $shippingInfo  배송 정보
      * @param  string|null  $paymentMethod  결제수단 (현금성 금액 산정용)
+     * @param  string|null  $desiredDeliveryDate  희망배송일 (Y-m-d)
+     * @param  array{agreed_at: string, text_hash: string}|null  $guestPrivacyConsent  비회원 개인정보 동의 기록
+     * @param  string|null  $selectedPaymentMethod  구매자가 고른 결제수단 id (적립 제외 판정의 근거. 0원 주문은 `$paymentMethod` 가 「무료」로 바뀌어 다를 수 있다)
      * @return Order 생성된 주문
      */
     protected function createOrder(
@@ -666,13 +711,16 @@ class OrderProcessingService
         array $currencySnapshot,
         ?string $guestLookupPassword = null,
         array $shippingInfo = [],
-        ?string $paymentMethod = null
+        ?string $paymentMethod = null,
+        ?string $desiredDeliveryDate = null,
+        ?array $guestPrivacyConsent = null,
+        ?string $selectedPaymentMethod = null
     ): Order {
         $summary = $calculationResult->summary;
-        $cashEquivalent = $this->resolveCashEquivalentAmount($paymentMethod, (int) ($summary->finalAmount ?? 0));
+        $cashEquivalent = $this->resolveCashEquivalentAmount($paymentMethod, BaseMoney::tidy($summary->finalAmount ?? 0));
 
         // 다중 통화 변환
-        $mcAmounts = $this->buildOrderMultiCurrency($summary, $currencySnapshot);
+        $mcAmounts = $this->buildOrderMultiCurrency($summary, $currencySnapshot, $calculationResult->items, (array) ($calculationResult->metadata['sale_discount_rules'] ?? []));
 
         $orderData = [
             'user_id' => $tempOrder->user_id,
@@ -693,6 +741,15 @@ class OrderProcessingService
             'total_order_coupon_discount_amount' => $summary->orderCouponDiscount ?? 0,
             'total_coupon_discount_amount' => ($summary->productCouponDiscount ?? 0) + ($summary->orderCouponDiscount ?? 0),
             'total_code_discount_amount' => $summary->codeDiscount ?? 0,
+            // 판매가 할인·등급 배송비 할인 합계
+            'total_timesale_discount_amount' => $summary->timesaleDiscount ?? 0,
+            'total_exhibition_discount_amount' => $summary->exhibitionDiscount ?? 0,
+            'total_grade_discount_amount' => $summary->gradeDiscount ?? 0,
+            'total_sale_discount_amount' => $summary->saleDiscount ?? 0,
+            'total_grade_shipping_discount_amount' => $summary->gradeShippingDiscount ?? 0,
+            // 주문 순간의 회원 등급 (주문 뒤 등급·혜택이 바뀌어도 이 주문은 이 값으로 다시 계산한다)
+            'user_grade_id' => $calculationResult->metadata['user_grade_snapshot']['id'] ?? null,
+            'user_grade_snapshot' => $calculationResult->metadata['user_grade_snapshot'] ?? null,
             'base_shipping_amount' => $summary->baseShippingTotal ?? 0,
             'extra_shipping_amount' => $summary->extraShippingTotal ?? 0,
             'shipping_discount_amount' => $summary->shippingDiscount ?? 0,
@@ -724,14 +781,20 @@ class OrderProcessingService
             'total_weight' => 0,
             'total_volume' => 0,
             'ordered_at' => Carbon::now(),
+            'desired_delivery_date' => $desiredDeliveryDate,
             'promotions_applied_snapshot' => $this->buildPromotionsAppliedSnapshot($calculationResult),
             'shipping_policy_applied_snapshot' => $this->buildShippingPolicyAppliedSnapshot($calculationResult, $shippingInfo),
             // 주문 시점 마일리지 사용 정책 고정 — 이후 관리자가 한도를 바꿔도 이 주문의 판정 근거는 불변
             'mileage_policy_snapshot' => $this->userMileageService->buildUsagePolicySnapshot(
                 (int) ($summary->paymentAmount ?? 0),
-                (int) ($summary->pointsUsed ?? 0)
+                (int) ($summary->pointsUsed ?? 0),
+                paymentMethod: $selectedPaymentMethod
             ),
-            'order_meta' => $this->buildOrderMeta($tempOrder) + $this->shippingFallbackMeta($calculationResult),
+            'order_meta' => $this->buildOrderMeta($tempOrder)
+                // 계산 판 — 부분취소·교환·반품 재계산이 이 값으로 v1·v2 규칙을 고른다
+                + ['calculation_version' => (int) ($calculationResult->metadata['calculation_version'] ?? 2)]
+                + $this->shippingFallbackMeta($calculationResult)
+                + ($guestPrivacyConsent !== null ? ['guest_privacy_consent' => $guestPrivacyConsent] : []),
             // 다중 통화 필드
             'mc_subtotal_amount' => $mcAmounts['mc_subtotal_amount'],
             'mc_total_discount_amount' => $mcAmounts['mc_total_discount_amount'],
@@ -739,6 +802,11 @@ class OrderProcessingService
             'mc_total_order_coupon_discount_amount' => $mcAmounts['mc_total_order_coupon_discount_amount'],
             'mc_total_coupon_discount_amount' => $mcAmounts['mc_total_coupon_discount_amount'],
             'mc_total_code_discount_amount' => $mcAmounts['mc_total_code_discount_amount'],
+            'mc_total_timesale_discount_amount' => $mcAmounts['mc_total_timesale_discount_amount'],
+            'mc_total_exhibition_discount_amount' => $mcAmounts['mc_total_exhibition_discount_amount'],
+            'mc_total_grade_discount_amount' => $mcAmounts['mc_total_grade_discount_amount'],
+            'mc_total_sale_discount_amount' => $mcAmounts['mc_total_sale_discount_amount'],
+            'mc_total_grade_shipping_discount_amount' => $mcAmounts['mc_total_grade_shipping_discount_amount'],
             'mc_base_shipping_amount' => $mcAmounts['mc_base_shipping_amount'],
             'mc_extra_shipping_amount' => $mcAmounts['mc_extra_shipping_amount'],
             'mc_shipping_discount_amount' => $mcAmounts['mc_shipping_discount_amount'],
@@ -766,9 +834,11 @@ class OrderProcessingService
      *
      * @param  object  $summary  계산 결과 요약
      * @param  array  $currencySnapshot  통화 스냅샷
+     * @param  array  $items  계산 결과 줄 (판매가 할인 규칙의 통화별 끝자리)
+     * @param  array  $saleRules  판매가 할인 규칙 원본 (sale_discount_rules)
      * @return array 다중 통화 데이터
      */
-    protected function buildOrderMultiCurrency(object $summary, array $currencySnapshot): array
+    protected function buildOrderMultiCurrency(object $summary, array $currencySnapshot, array $items = [], array $saleRules = []): array
     {
         $amounts = [
             'subtotal' => $summary->subtotal ?? 0,
@@ -777,6 +847,11 @@ class OrderProcessingService
             'orderCouponDiscount' => $summary->orderCouponDiscount ?? 0,
             'couponDiscount' => ($summary->productCouponDiscount ?? 0) + ($summary->orderCouponDiscount ?? 0),
             'codeDiscount' => $summary->codeDiscount ?? 0,
+            'timesaleDiscount' => $summary->timesaleDiscount ?? 0,
+            'exhibitionDiscount' => $summary->exhibitionDiscount ?? 0,
+            'gradeDiscount' => $summary->gradeDiscount ?? 0,
+            'saleDiscount' => $summary->saleDiscount ?? 0,
+            'gradeShippingDiscount' => $summary->gradeShippingDiscount ?? 0,
             'baseShipping' => $summary->baseShippingTotal ?? 0,
             'extraShipping' => $summary->extraShippingTotal ?? 0,
             'shippingDiscount' => $summary->shippingDiscount ?? 0,
@@ -790,13 +865,18 @@ class OrderProcessingService
 
         $convertAmount = $this->buildAllCurrencyConverter($currencySnapshot);
 
-        return [
+        $mc = [
             'mc_subtotal_amount' => $convertAmount($amounts['subtotal']),
             'mc_total_discount_amount' => $convertAmount($amounts['totalDiscount']),
             'mc_total_product_coupon_discount_amount' => $convertAmount($amounts['productCouponDiscount']),
             'mc_total_order_coupon_discount_amount' => $convertAmount($amounts['orderCouponDiscount']),
             'mc_total_coupon_discount_amount' => $convertAmount($amounts['couponDiscount']),
             'mc_total_code_discount_amount' => $convertAmount($amounts['codeDiscount']),
+            'mc_total_timesale_discount_amount' => $convertAmount($amounts['timesaleDiscount']),
+            'mc_total_exhibition_discount_amount' => $convertAmount($amounts['exhibitionDiscount']),
+            'mc_total_grade_discount_amount' => $convertAmount($amounts['gradeDiscount']),
+            'mc_total_sale_discount_amount' => $convertAmount($amounts['saleDiscount']),
+            'mc_total_grade_shipping_discount_amount' => $convertAmount($amounts['gradeShippingDiscount']),
             'mc_base_shipping_amount' => $convertAmount($amounts['baseShipping']),
             'mc_extra_shipping_amount' => $convertAmount($amounts['extraShipping']),
             'mc_shipping_discount_amount' => $convertAmount($amounts['shippingDiscount']),
@@ -809,6 +889,35 @@ class OrderProcessingService
             'mc_total_amount' => $convertAmount($amounts['finalAmount']),
             'mc_total_paid_amount' => $convertAmount(0),
         ];
+
+        // 판매가 할인 규칙에 통화별 끝자리가 있으면 줄마다 끝자리를 적용한 값의 합으로
+        $lineTotals = null;
+        $perLine = [];
+        foreach ($items as $item) {
+            $line = SaleDiscountMultiCurrency::convertLine((array) ($item->saleDiscounts ?? []), $saleRules, $currencySnapshot, $this->currencyConversionService);
+            $lineTotals ??= $line !== null ? [] : null;
+            $perLine[] = $line ?? [
+                'timesale' => $convertAmount($item->timesaleDiscountAmount ?? 0),
+                'exhibition' => $convertAmount($item->exhibitionDiscountAmount ?? 0),
+                'grade' => $convertAmount($item->gradeDiscountAmount ?? 0),
+                'sale' => $convertAmount($item->saleDiscountAmount ?? 0),
+            ];
+        }
+        if ($lineTotals !== null) {
+            foreach ($perLine as $line) {
+                foreach ($line as $kind => $byCode) {
+                    foreach ($byCode as $code => $amount) {
+                        $lineTotals[$kind][$code] = round(($lineTotals[$kind][$code] ?? 0) + $amount, 4);
+                    }
+                }
+            }
+            $mc['mc_total_timesale_discount_amount'] = $lineTotals['timesale'] ?? $mc['mc_total_timesale_discount_amount'];
+            $mc['mc_total_exhibition_discount_amount'] = $lineTotals['exhibition'] ?? $mc['mc_total_exhibition_discount_amount'];
+            $mc['mc_total_grade_discount_amount'] = $lineTotals['grade'] ?? $mc['mc_total_grade_discount_amount'];
+            $mc['mc_total_sale_discount_amount'] = $lineTotals['sale'] ?? $mc['mc_total_sale_discount_amount'];
+        }
+
+        return $mc;
     }
 
     /**
@@ -827,10 +936,10 @@ class OrderProcessingService
      * 취소 재계산(OrderAdjustmentService)도 같은 규칙을 써야 부분환불 후 재발급액이 맞는다.
      *
      * @param  string|null  $paymentMethod  결제수단 식별자
-     * @param  int  $finalAmount  마일리지/예치금 차감 후 실결제액
-     * @return int 현금성 금액
+     * @param  int|float  $finalAmount  마일리지/예치금 차감 후 실결제액
+     * @return int|float 현금성 금액
      */
-    protected function resolveCashEquivalentAmount(?string $paymentMethod, int $finalAmount): int
+    protected function resolveCashEquivalentAmount(?string $paymentMethod, int|float $finalAmount): int|float
     {
         // 카탈로그 선언이 있으면 그것이 먼저다(P16). 확장 간편결제는 enum case 가 없어
         // 아래 규칙이 구조적으로 0 을 돌려주고, 현금으로 결제되는 수단이어도 현금영수증
@@ -853,10 +962,10 @@ class OrderProcessingService
      *
      * @param  Order  $order  주문
      * @param  TempOrder  $tempOrder  임시 주문
-     * @param  OrderCalculationResult  $calculationResult  계산 결과
+     * @param  OrderCalculationResult  $calculationResult  줄 몫으로 나눈 계산 결과
      * @param  array  $currencySnapshot  통화 스냅샷
      * @param  string|null  $paymentMethod  결제수단 (현금영수증 동기화 판정에 쓴다)
-     * @return array<int, OrderOption> productOptionId => OrderOption 매핑
+     * @return array<int, OrderOption> 줄 순서의 주문 행
      */
     protected function createOrderOptions(
         Order $order,
@@ -876,7 +985,7 @@ class OrderProcessingService
             $optionSnapshot = $productOption ? $productOption->toSnapshotArray() : [];
 
             // 다중 통화 변환
-            $mcAmounts = $this->buildOptionMultiCurrency($item, $currencySnapshot);
+            $mcAmounts = $this->buildOptionMultiCurrency($item, $currencySnapshot, (array) ($calculationResult->metadata['sale_discount_rules'] ?? []));
 
             // product_name: JSON 형식 (다국어 지원)
             $productName = $product ? $product->name : ($item->productName ?? '');
@@ -884,6 +993,13 @@ class OrderProcessingService
 
             // 적용 프로모션 스냅샷 (toArray()로 snake_case 변환 필수)
             $appliedPromotions = $item->appliedPromotions?->toArray() ?? [];
+            // 판매가 할인 줄·등급 추가 적립 — 부분취소가 이 값으로 다시 계산·회수한다
+            if (($item->saleDiscounts ?? []) !== []) {
+                $appliedPromotions['sale_discounts'] = $item->saleDiscounts;
+            }
+            if (isset($item->metadata['grade_earn_bonus'])) {
+                $appliedPromotions['grade_earn_bonus'] = $item->metadata['grade_earn_bonus'];
+            }
 
             $orderOption = $order->options()->create([
                 'product_id' => $item->productId,
@@ -907,6 +1023,11 @@ class OrderProcessingService
                 'order_coupon_discount_amount' => $item->orderCouponDiscountShare ?? 0,
                 'coupon_discount_amount' => $item->productCouponDiscountAmount ?? 0,
                 'code_discount_amount' => $item->codeDiscountAmount ?? 0,
+                'timesale_discount_amount' => $item->timesaleDiscountAmount ?? 0,
+                'exhibition_discount_amount' => $item->exhibitionDiscountAmount ?? 0,
+                'grade_discount_amount' => $item->gradeDiscountAmount ?? 0,
+                'sale_discount_amount' => $item->saleDiscountAmount ?? 0,
+                'subtotal_zero_rated_amount' => $item->zeroRatedAmount ?? 0,
                 'subtotal_points_used_amount' => $item->pointsUsedShare ?? 0,
                 'subtotal_deposit_used_amount' => $item->depositUsedShare ?? 0,
                 'subtotal_paid_amount' => $item->finalAmount ?? 0,
@@ -914,7 +1035,7 @@ class OrderProcessingService
                 // 안분 잔차 없이 합계가 그대로 보존된다.
                 'subtotal_cash_equivalent_amount' => $this->resolveCashEquivalentAmount(
                     $paymentMethod,
-                    (int) ($item->finalAmount ?? 0),
+                    BaseMoney::tidy($item->finalAmount ?? 0),
                 ),
                 'subtotal_tax_amount' => $item->taxableAmount ?? 0,
                 'subtotal_tax_free_amount' => $item->taxFreeAmount ?? 0,
@@ -936,6 +1057,11 @@ class OrderProcessingService
                 'mc_order_coupon_discount_amount' => $mcAmounts['mc_order_coupon_discount_amount'],
                 'mc_coupon_discount_amount' => $mcAmounts['mc_coupon_discount_amount'],
                 'mc_code_discount_amount' => $mcAmounts['mc_code_discount_amount'],
+                'mc_timesale_discount_amount' => $mcAmounts['mc_timesale_discount_amount'],
+                'mc_exhibition_discount_amount' => $mcAmounts['mc_exhibition_discount_amount'],
+                'mc_grade_discount_amount' => $mcAmounts['mc_grade_discount_amount'],
+                'mc_sale_discount_amount' => $mcAmounts['mc_sale_discount_amount'],
+                'mc_subtotal_zero_rated_amount' => $mcAmounts['mc_subtotal_zero_rated_amount'],
                 'mc_subtotal_points_used_amount' => $mcAmounts['mc_subtotal_points_used_amount'],
                 'mc_subtotal_earned_points_amount' => $mcAmounts['mc_subtotal_earned_points_amount'],
                 'mc_subtotal_deposit_used_amount' => $mcAmounts['mc_subtotal_deposit_used_amount'],
@@ -943,12 +1069,12 @@ class OrderProcessingService
                 'mc_subtotal_tax_free_amount' => $mcAmounts['mc_subtotal_tax_free_amount'],
                 'mc_final_amount' => $mcAmounts['mc_final_amount'],
                 'mc_subtotal_cash_equivalent_amount' => $this->buildAllCurrencyConverter($currencySnapshot)(
-                    $this->resolveCashEquivalentAmount($paymentMethod, (int) ($item->finalAmount ?? 0)),
+                    $this->resolveCashEquivalentAmount($paymentMethod, BaseMoney::tidy($item->finalAmount ?? 0)),
                 ),
             ]);
 
-            // productOptionId → OrderOption 매핑 저장
-            $createdOptions[$item->productOptionId] = $orderOption;
+            // 줄 순서로 돌려준다 — 옵션 ID 로 묶으면 같은 옵션의 마지막 줄만 남는다
+            $createdOptions[] = $orderOption;
         }
 
         // 주문 합계 무게/부피는 옵션 소계의 합이다.
@@ -1025,13 +1151,14 @@ class OrderProcessingService
      *
      * @param  object  $item  계산 결과 아이템
      * @param  array  $currencySnapshot  통화 스냅샷
+     * @param  array  $saleRules  판매가 할인 규칙 원본 (규칙의 통화별 끝자리)
      * @return array 다중 통화 데이터
      */
-    protected function buildOptionMultiCurrency(object $item, array $currencySnapshot): array
+    protected function buildOptionMultiCurrency(object $item, array $currencySnapshot, array $saleRules = []): array
     {
         $convertAmount = $this->buildAllCurrencyConverter($currencySnapshot);
 
-        return [
+        $mc = [
             'mc_unit_price' => $convertAmount($item->unitPrice ?? 0),
             'mc_additional_options_total' => $convertAmount($item->additionalOptionsTotal ?? 0),
             'mc_subtotal_price' => $convertAmount($item->subtotal ?? 0),
@@ -1039,6 +1166,11 @@ class OrderProcessingService
             'mc_order_coupon_discount_amount' => $convertAmount($item->orderCouponDiscountShare ?? 0),
             'mc_coupon_discount_amount' => $convertAmount($item->productCouponDiscountAmount ?? 0),
             'mc_code_discount_amount' => $convertAmount($item->codeDiscountAmount ?? 0),
+            'mc_timesale_discount_amount' => $convertAmount($item->timesaleDiscountAmount ?? 0),
+            'mc_exhibition_discount_amount' => $convertAmount($item->exhibitionDiscountAmount ?? 0),
+            'mc_grade_discount_amount' => $convertAmount($item->gradeDiscountAmount ?? 0),
+            'mc_sale_discount_amount' => $convertAmount($item->saleDiscountAmount ?? 0),
+            'mc_subtotal_zero_rated_amount' => $convertAmount($item->zeroRatedAmount ?? 0),
             'mc_subtotal_points_used_amount' => $convertAmount($item->pointsUsedShare ?? 0),
             'mc_subtotal_earned_points_amount' => $convertAmount($item->pointsEarning ?? 0),
             'mc_subtotal_deposit_used_amount' => $convertAmount(0),
@@ -1046,6 +1178,17 @@ class OrderProcessingService
             'mc_subtotal_tax_free_amount' => $convertAmount($item->taxFreeAmount ?? 0),
             'mc_final_amount' => $convertAmount($item->finalAmount ?? 0),
         ];
+
+        // 판매가 할인 규칙에 통화별 끝자리가 있으면 변환된 할인액에 그 통화 단위·방식을 한 번 더
+        $line = SaleDiscountMultiCurrency::convertLine((array) ($item->saleDiscounts ?? []), $saleRules, $currencySnapshot, $this->currencyConversionService);
+        if ($line !== null) {
+            $mc['mc_timesale_discount_amount'] = $line['timesale'];
+            $mc['mc_exhibition_discount_amount'] = $line['exhibition'];
+            $mc['mc_grade_discount_amount'] = $line['grade'];
+            $mc['mc_sale_discount_amount'] = $line['sale'];
+        }
+
+        return $mc;
     }
 
     /**
@@ -1120,7 +1263,7 @@ class OrderProcessingService
     ): void {
         $paymentAmount = $calculationResult->summary->paymentAmount ?? $calculationResult->summary->finalAmount ?? 0;
         // 결제액 0원(전액 비현금 충당: 마일리지/예치금 등) → 결제 레코드도 즉시 PAID, PG/현금 결제액 0.
-        $isZeroPayable = (int) ($calculationResult->summary->finalAmount ?? 0) <= 0;
+        $isZeroPayable = ($calculationResult->summary->finalAmount ?? 0) <= 0;
 
         // 다중 통화 변환
         $mcPaidAmount = $this->buildMultiCurrencyAmount(0, $currencySnapshot);
@@ -1349,7 +1492,7 @@ class OrderProcessingService
     {
         return function (float $amount) use ($currencySnapshot): array {
             return $this->currencyConversionService->convertToMultiCurrencyWithSnapshot(
-                (int) $amount,
+                BaseMoney::tidy($amount),
                 $currencySnapshot
             );
         };
@@ -1360,9 +1503,9 @@ class OrderProcessingService
      *
      * @param  Order  $order  주문
      * @param  TempOrder  $tempOrder  임시 주문
-     * @param  OrderCalculationResult  $calculationResult  계산 결과
+     * @param  OrderCalculationResult  $calculationResult  줄 몫으로 나눈 계산 결과
      * @param  array  $currencySnapshot  통화 스냅샷
-     * @param  array  $createdOptions  productOptionId => OrderOption 매핑
+     * @param  array<int, OrderOption>  $createdOptions  줄 순서의 주문 행
      * @return void 반환값 없음
      */
     protected function createOrderShippings(
@@ -1372,9 +1515,9 @@ class OrderProcessingService
         array $currencySnapshot,
         array $createdOptions = []
     ): void {
-        foreach ($calculationResult->items as $item) {
-            // 해당 아이템의 OrderOption 찾기
-            $orderOption = $createdOptions[$item->productOptionId] ?? null;
+        foreach (array_values($calculationResult->items) as $line => $item) {
+            // 같은 순서로 만든 주문 행
+            $orderOption = $createdOptions[$line] ?? null;
 
             if ($orderOption === null) {
                 continue; // 주문 옵션이 없으면 배송 정보 생성 불가
@@ -1472,10 +1615,14 @@ class OrderProcessingService
      * 주문 생성 직전 서버에서 다시 검사합니다. 회원/비회원 공통 적용하며,
      * 비회원은 코어 guest 역할로 판정합니다.
      *
+     * 주문서를 연 뒤 전화 문의로 바뀐 상품도 여기서 막습니다 — 금액 대조보다 먼저라 거절 문구로 숨긴 가격이 나가지 않습니다.
+     * 주문서를 연 뒤 판매중지·품절·출시예정·숨김으로 바뀐 상품과 판매 중지한 옵션도 같은 자리에서 막습니다 — 주문서 화면은
+     * 열린 순간의 상품으로 그려져 있어, 여기서 다시 보지 않으면 지금 팔지 않는 상품이 주문됩니다.
+     *
      * @param  TempOrder  $tempOrder  임시 주문
      * @return void 반환값 없음
      *
-     * @throws CartUnavailableException 구매 권한이 없는 상품이 있는 경우
+     * @throws CartUnavailableException 판매 중이 아닌 상품·옵션, 구매 권한이 없는 상품, 전화 문의 상품이 있는 경우
      */
     protected function validatePurchaseEligibility(TempOrder $tempOrder): void
     {
@@ -1489,23 +1636,37 @@ class OrderProcessingService
         $products = $this->productRepository->findByIdsKeyed($productIds);
         $userRoleIds = $this->purchaseEligibilityService->resolveRoleIds(Auth::user());
 
+        // 판매·전시 상태가 먼저다 — 판매중지된 전화 문의 상품에 「전화로 문의하라」고 안내하지 않는다(Product::purchaseBlockReason 과 같은 순서).
+        $optionIds = array_values(array_unique(array_filter(array_column($items, 'product_option_id'))));
+        $inactiveOptionProductIds = $this->productOptionRepository->findByIdsKeyed($optionIds)
+            ->filter(fn ($option): bool => ! $option->is_active)
+            ->pluck('product_id')
+            ->all();
+        $notOnSale = $products->filter(
+            fn ($product): bool => $product->purchaseBlockReason() === 'status' || in_array($product->id, $inactiveOptionProductIds, false)
+        );
         $restricted = $this->purchaseEligibilityService->filterRestrictedProducts($products, $userRoleIds);
-
-        if (empty($restricted)) {
-            return;
-        }
+        // 등급 전용 상품
+        $gradeRestricted = $this->purchaseEligibilityService->filterGradeRestrictedProducts($products, Auth::id() !== null ? (int) Auth::id() : null);
+        $phoneInquiry = $products->where('is_phone_inquiry', true);
 
         // 차단 상품을 CartUnavailableException 의 unavailable_items 형식으로 구성
         $unavailableItems = [];
-        foreach ($restricted as $product) {
-            $unavailableItems[] = [
-                'product_id' => $product->id,
-                'name' => $product->getLocalizedName(),
-                'reason' => 'restricted',
-            ];
+        foreach (['status' => $notOnSale, 'restricted' => $restricted, 'grade_restricted' => $gradeRestricted, 'phone_inquiry' => $phoneInquiry] as $reason => $blocked) {
+            foreach ($blocked as $product) {
+                $unavailableItems[$product->id] ??= [
+                    'product_id' => $product->id,
+                    'name' => $product->getLocalizedName(),
+                    'reason' => $reason,
+                ];
+            }
         }
 
-        throw CartUnavailableException::fromItems($unavailableItems);
+        if ($unavailableItems === []) {
+            return;
+        }
+
+        throw CartUnavailableException::fromItems(array_values($unavailableItems));
     }
 
     /**
@@ -1588,20 +1749,20 @@ class OrderProcessingService
      * 적용해 채웁니다(기존 주문 백필과 동일한 기준).
      *
      * @param  OrderCalculationResult  $calculationResult  주문 계산 결과
-     * @return int 부가세 금액
+     * @return int|float 부가세 금액
      */
-    protected function resolveVatAmount(OrderCalculationResult $calculationResult): int
+    protected function resolveVatAmount(OrderCalculationResult $calculationResult): int|float
     {
         $summary = $calculationResult->summary;
 
         if ($summary->vatAmountKnown) {
-            return (int) $summary->vatAmount;
+            return $summary->vatAmount;
         }
 
-        $vatBase = (int) ($summary->taxableAmount ?? 0) - (int) ($summary->zeroRatedAmount ?? 0);
+        $vatBase = ($summary->taxableAmount ?? 0) - ($summary->zeroRatedAmount ?? 0);
 
         return $vatBase > 0
-            ? VatCalculator::fromTaxableAmount($vatBase, VatCalculator::DEFAULT_RATE)
+            ? VatCalculator::fromTaxableAmount($vatBase, VatCalculator::DEFAULT_RATE, BaseMoney::forBaseCurrency())
             : 0;
     }
 
@@ -1674,9 +1835,10 @@ class OrderProcessingService
      * TempOrderService::getTempOrderWithCalculation()의 패턴을 따릅니다.
      *
      * @param  TempOrder  $tempOrder  임시 주문
-     * @return CalculationInput 반환값
+     * @param  string|null  $paymentMethod  구매자가 고른 결제수단 id (적립 제외 판정용)
+     * @return CalculationInput 계산 입력
      */
-    protected function buildCalculationInputFromTempOrder(TempOrder $tempOrder): CalculationInput
+    protected function buildCalculationInputFromTempOrder(TempOrder $tempOrder, ?string $paymentMethod = null): CalculationInput
     {
         // 저장된 아이템으로 CalculationItem 배열 생성
         $items = $tempOrder->items ?? [];
@@ -1705,7 +1867,21 @@ class OrderProcessingService
             usePoints: $tempOrder->getUsedPoints(),
             shippingAddress: $shippingAddress,
             userId: $tempOrder->user_id,
+            paymentMethod: $paymentMethod ?? ($tempOrder->calculation_input['payment_method'] ?? null),
+            device: $this->resolveDiscountDevice(),
+            autoCouponOptOuts: array_map('intval', (array) ($tempOrder->calculation_input['auto_coupon_opt_outs'] ?? [])),
+            saleDiscountContext: ['mode' => 'order'],
         );
+    }
+
+    /**
+     * 판매가 할인 기기 조건 판정용 기기 값을 정합니다 (주문 생성 요청의 UA).
+     *
+     * @return string|null desktop·mobile·tablet (판정 불가 null)
+     */
+    protected function resolveDiscountDevice(): ?string
+    {
+        return DiscountContext::requestDevice();
     }
 
     /**
@@ -1717,6 +1893,14 @@ class OrderProcessingService
     protected function buildPromotionsAppliedSnapshot(OrderCalculationResult $result): array
     {
         $snapshot = $result->promotions->toArray();
+
+        // 판매가 할인 규칙 원본·중복 정책 동결 — 부분취소는 현재 규칙을 읽지 않고 이 값만 쓴다
+        if (! empty($result->metadata['sale_discount_rules'])) {
+            $snapshot['sale_discount_rules'] = array_values($result->metadata['sale_discount_rules']);
+        }
+        if (isset($result->metadata['sale_discount_stack_policy'])) {
+            $snapshot['stack_policy'] = $result->metadata['sale_discount_stack_policy'];
+        }
 
         // 플러그인이 스냅샷에 자체 할인 데이터를 추가할 수 있는 훅
         // 예: 유입할인 플러그인이 { "referral_discount": { "amount": 3000 } } 추가
@@ -2262,6 +2446,9 @@ class OrderProcessingService
             - $order->total_product_coupon_discount_amount
             - $order->total_order_coupon_discount_amount
             - $order->total_code_discount_amount
+            // 판매가 할인·등급 배송비 할인 — 1.5.0 이전 주문은 0
+            - ($order->total_sale_discount_amount ?? 0)
+            - ($order->total_grade_shipping_discount_amount ?? 0)
             + $order->base_shipping_amount
             + $order->extra_shipping_amount
             - $order->shipping_discount_amount
@@ -2397,6 +2584,10 @@ class OrderProcessingService
             if ($couponIssueIds !== []) {
                 HookManager::doAction('sirsoft-ecommerce.coupon.restore', $order, $couponIssueIds);
             }
+
+            // 주문 때 잡은 판매가 할인 사용 원장(한정 수량·1인·월 한도)도 푼다 — 결제 실패 주문은 이미
+            // 취소라 결제대기 자동취소가 집지 않아, 여기서 풀지 않으면 영구히 쓴 것으로 남는다. 재결제 복구 때 다시 잡는다.
+            app(DiscountUsageService::class)->release((int) $order->id);
         });
 
         // 변경 전 스냅샷 — 활동 로그 화면은 `changes` 에 실린 항목만 "변경 전 → 변경 후" 표로
@@ -3304,7 +3495,9 @@ class OrderProcessingService
      * @param  OrderPayment  $payment  잠긴 결제 행
      *                                 결제 실패 때 돌려준 쿠폰을 다시 쓸 수 없으면(만료·회수·다른 주문이 사용) 복구를 막는다(`coupon_unavailable`, 1.4.2) —
      *                                 쿠폰 할인이 든 금액 그대로 재결제가 승인된 뒤에 쿠폰 예외로 돈만 빠지는 상태를 막는다.
-     * @return string|null 막는 사유(paid_history, partial_cancel_history, coupon_unavailable), 없으면 null
+     *                                 결제 실패가 푼 판매가 할인 원장(한정 수량·1인·월 한도)을 한도가 모자라 다 다시 잡지 못하면 복구를 막는다
+     *                                 (`discount_limit_exhausted`) — 한도 밖에서 할인가로 결제되는 것을 막고 일반가 재주문을 안내한다.
+     * @return string|null 막는 사유(paid_history, partial_cancel_history, coupon_unavailable, discount_limit_exhausted), 없으면 null
      */
     public function retryRestoreBlocker(Order $order, OrderPayment $payment): ?string
     {
@@ -3322,6 +3515,15 @@ class OrderProcessingService
 
         if ($this->couponsBlockingRetry($order) !== []) {
             return 'coupon_unavailable';
+        }
+
+        // 복구가 되살릴 상품(결제 실패가 취소로 바꾼 행)의 풀린 원장을 재활성과 같은 규칙으로 다시 잡을 수 있는지 미리 본다
+        $retryOptionIds = $order->options()
+            ->where('option_status', OrderStatusEnum::CANCELLED->value)
+            ->where(fn ($q) => $q->whereNull('cancelled_quantity')->orWhere('cancelled_quantity', 0))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($retryOptionIds !== [] && app(DiscountUsageService::class)->reactivationShortfall($order, $retryOptionIds, $this->snapshotCouponIssueIds($order))) {
+            return 'discount_limit_exhausted';
         }
 
         return null;
@@ -3375,6 +3577,9 @@ class OrderProcessingService
             $usable = $issue !== null && (
                 $issue->isUsable()
                 || ($issue->status === CouponIssueRecordStatus::USED && (int) $issue->order_id === (int) $order->id)
+                || ($issue->status === CouponIssueRecordStatus::CANCELLED
+                    && $issue->issue_source === CouponIssueSource::AUTO_APPLY->value
+                    && (int) $issue->order_id === (int) $order->id)
             );
             if (! $usable) {
                 $blocking[] = $id;
@@ -3496,6 +3701,16 @@ class OrderProcessingService
             HookManager::doAction('sirsoft-ecommerce.coupon.use', $couponIssueIds, $order);
         }
 
+        // 결제 실패가 푼 판매가 할인 원장을 다시 잡는다(결제 대기 주문도 수량을 잡는다). 판정은 재활성과 같은 규칙이다
+        // (계획 9-5 P15). 한도가 모자라면 retryRestoreBlocker 가 먼저 막으므로(같은 잠금 트랜잭션) 여기서는 전량 다시 잡힌다.
+        if ($optionChanges !== []) {
+            app(DiscountUsageService::class)->reactivateForOrder(
+                $order,
+                array_map(fn (array $change): int => $change['order_option_id'], $optionChanges),
+                $couponIssueIds,
+            );
+        }
+
         return [
             'retry_count' => $orderMeta[$metaPrefix.'_retry_count'],
             'option_changes' => $optionChanges,
@@ -3559,5 +3774,79 @@ class OrderProcessingService
         $result = $cancellationService->cancelOrder($order, $reason, null, $cancelledBy);
 
         return $result->order;
+    }
+
+    /**
+     * 자동 적용 쿠폰을 사용 완료 발급 행으로 만들고 계산 결과의 임시 키를 실제 발급 ID 로 바꿉니다.
+     *
+     * 쿠폰 행을 잠가 전체 한도·회원별 한도를 다시 센다. 그 사이 한도가 찼으면 422 `amount_changed` 로 막는다 — 고객은
+     * 주문서를 다시 불러 바뀐 금액을 본다.
+     *
+     * @param  OrderCalculationResult  $result  계산 결과 (쿠폰 적용 항목의 couponIssueId 를 고친다)
+     * @param  int|null  $userId  회원 ID (비회원 null)
+     * @return array<int, int> 만든 발급 ID
+     */
+    protected function materializeAutoCoupons(OrderCalculationResult $result, ?int $userId): array
+    {
+        $applications = [];
+        foreach ($result->promotions?->getAllCoupons() ?? [] as $application) {
+            if ($application->autoApplied) {
+                $applications[] = $application;
+            }
+        }
+        foreach ($result->items as $item) {
+            foreach ($item->appliedPromotions?->coupons ?? [] as $application) {
+                if ($application->autoApplied) {
+                    $applications[] = $application;
+                }
+            }
+        }
+        if ($applications === []) {
+            return [];
+        }
+
+        $discountByCoupon = [];
+        foreach ($result->promotions?->getAllCoupons() ?? [] as $application) {
+            if ($application->autoApplied) {
+                $discountByCoupon[$application->couponId] = ($discountByCoupon[$application->couponId] ?? 0) + $application->totalDiscount;
+            }
+        }
+
+        $couponRepository = app(CouponRepositoryInterface::class);
+        $issueRepository = app(CouponIssueRepositoryInterface::class);
+        $issueIds = [];
+        foreach ($discountByCoupon as $couponId => $discount) {
+            $coupon = $couponRepository->lockForAutoApply((int) $couponId);
+            // 전체 한도는 기존 쿠폰과 같이 null = 무제한
+            $perUser = (int) ($coupon?->per_user_limit ?? 0);
+            $exhausted = $coupon === null
+                || ($coupon->total_quantity !== null && (int) $coupon->issued_count >= (int) $coupon->total_quantity)
+                || ($perUser > 0 && $userId !== null && $issueRepository->getUserUsedCountForCoupon($userId, (int) $couponId) >= $perUser);
+            if ($exhausted) {
+                // 이 쿠폰을 빼면 결제 금액이 그만큼 오른다 — 금액 변동(422 amount_changed)으로 알린다
+                $stored = $result->summary->finalAmount ?? 0;
+                throw new OrderAmountChangedException($stored, BaseMoney::tidy($stored + (float) $discount));
+            }
+
+            $issue = $issueRepository->create([
+                'coupon_id' => (int) $couponId,
+                'user_id' => $userId,
+                'issue_source' => CouponIssueSource::AUTO_APPLY->value,
+                'status' => CouponIssueRecordStatus::USED,
+                'issued_at' => now(),
+                'used_at' => now(),
+                'discount_amount' => $discount,
+            ]);
+            $couponRepository->incrementIssuedCount((int) $couponId);
+            $issueIds[(int) $couponId] = (int) $issue->id;
+        }
+
+        foreach ($applications as $application) {
+            if (isset($issueIds[$application->couponId])) {
+                $application->couponIssueId = $issueIds[$application->couponId];
+            }
+        }
+
+        return array_values($issueIds);
     }
 }

@@ -44,6 +44,7 @@ import scrapsIndex from '../../../layouts/admin/admin_board_scraps_index.json';
 import boardIndex from '../../../layouts/admin/admin_board_index.json';
 import settingsSchedulesTab from '../../../layouts/admin/partials/admin_board_settings/_tab_schedules.json';
 import newIndex from '../../../layouts/admin/admin_board_new_index.json';
+import groupsIndex from '../../../layouts/admin/admin_board_groups_index.json';
 
 type Node = Record<string, any>;
 
@@ -67,6 +68,8 @@ const CASES: GridCase[] = [
   { screen: '환경설정 스케줄 탭', layout: settingsSchedulesTab, source: 'boardSchedules', emptyKey: 'sirsoft-board.admin.settings.schedules.empty' },
   // 새글 모음(7.2.2) — 전체 게시판의 새 글·댓글을 한 표로 본다
   { screen: '새글 모음', layout: newIndex, source: 'adminNewList', emptyKey: 'sirsoft-board.admin.new.table_empty' },
+  // 게시판 그룹(1.3.3) — 그룹 목록 표
+  { screen: '게시판 그룹 목록', layout: groupsIndex, source: 'board_groups', emptyKey: 'sirsoft-board.admin.groups.index.empty' },
 ];
 
 /** 처음 받기에 실패했을 때 빈 문구 자리에 보일 문구 */

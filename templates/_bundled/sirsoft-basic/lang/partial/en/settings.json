@@ -78,6 +78,14 @@
           "label": "Coupon Zone",
           "hint": "Coupons members can get (shown only when the shop module is on)"
         },
+        "exhibitions": {
+          "label": "Exhibitions",
+          "hint": "Goes to the list of exhibitions (shown only when the shop module is on). To link a single exhibition, add a link item with that exhibition's address."
+        },
+        "time_sales": {
+          "label": "Time Sales",
+          "hint": "Goes to the list of live and upcoming time sales (shown only when the shop module is on)."
+        },
         "new": {
           "label": "New Posts",
           "hint": "Links to the screen that gathers new posts and comments from every board. Hidden when the board module is off."
@@ -175,7 +183,8 @@
       "label": "Menu name",
       "auto_label_hint": "Leave empty to use the default name.",
       "url": "Link",
-      "url_hint": "A site path (/board/notice) or a full address (https://…). A parent menu with sub-menus may leave it empty.",
+      "url_hint": "A site path (/board/notice; a board group main page is /boards/group/community) or a full address (https://…). A parent menu with sub-menus may leave it empty.",
+      "url_group_notice": "To link a board group main page, paste the URL from \"Copy URL\" in the admin \"Board Groups\" screen.",
       "new_tab": "Open in a new tab",
       "visibility": "Visible to",
       "visibility_all": "Everyone",

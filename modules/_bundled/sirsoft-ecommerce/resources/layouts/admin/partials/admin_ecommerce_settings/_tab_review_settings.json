@@ -221,6 +221,61 @@
                             ]
                         },
                         {
+                            "comment": "관리자 승인 뒤 노출. 켠 뒤에 새로 쓴 후기만 승인 대기로 들어간다(이미 보이는 후기는 그대로다).",
+                            "id": "review_require_approval",
+                            "type": "basic",
+                            "name": "Div",
+                            "props": {
+                                "className": "ecommerce-flex-between ecommerce:gap-4"
+                            },
+                            "children": [
+                                {
+                                    "type": "basic",
+                                    "name": "Div",
+                                    "props": {
+                                        "className": "ecommerce:min-w-0"
+                                    },
+                                    "children": [
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce:text-sm ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.review_settings.require_approval_label"
+                                        },
+                                        {
+                                            "type": "basic",
+                                            "name": "P",
+                                            "props": {
+                                                "className": "ecommerce-form-hint"
+                                            },
+                                            "text": "$t:sirsoft-ecommerce.admin.settings.review_settings.require_approval_hint"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "type": "composite",
+                                    "name": "Toggle",
+                                    "props": {
+                                        "name": "review_settings.require_approval",
+                                        "ariaLabel": "$t:sirsoft-ecommerce.admin.settings.review_settings.require_approval_label",
+                                        "value": "{{_local.form?.review_settings?.require_approval ?? false}}",
+                                        "disabled": "{{_computed.isReadOnly}}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "if": "{{_local.errors?.['review_settings.require_approval']}}",
+                            "props": {
+                                "className": "ecommerce-form-error-xs"
+                            },
+                            "text": "{{_local.errors?.['review_settings.require_approval']?.[0] ?? ''}}"
+                        },
+                        {
                             "comment": "공개 후기 작성자 이름 가림",
                             "type": "basic",
                             "name": "Div",

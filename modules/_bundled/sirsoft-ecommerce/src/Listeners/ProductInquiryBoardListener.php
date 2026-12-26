@@ -15,7 +15,10 @@ use Modules\Sirsoft\Ecommerce\Services\ProductInquiryService;
  * 게시판 Post 삭제/복원 이벤트를 수신하여 문의 피벗 데이터를 관리합니다.
  * - sirsoft-board.post.after_delete → 질문 글 삭제 시 피벗 소프트 삭제, 답변 글 삭제 시 답변완료 재계산
  * - sirsoft-board.post.after_restore → 질문 글 복원 시 피벗 복원, 답변 글 복원 시 답변완료 재마킹
+ * - sirsoft-board.post.before_update_commit → 문의의 비밀 여부가 바뀌면 답변도 맞추도록 게시판에 요청
  * - sirsoft-board.board.posts.before_force_delete → 게시판 삭제 시 삭제될 글의 피벗 일괄 정리
+ * - sirsoft-board.post.filter_relocate_block_reason → 상품 문의 글을 다른 게시판으로 옮기지 못하게 막음
+ * - sirsoft-board.group.filter_restriction_block_reason → 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음
  * - sirsoft-ecommerce.inquiry.store_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  * - sirsoft-ecommerce.inquiry.update_validation_rules → 게시판 설정 기반 동적 검증 규칙 주입
  */
@@ -53,12 +56,31 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'priority' => 20,
                 'sync' => true,
             ],
+            // 글 수정 트랜잭션 안 — 상품 문의 화면과 게시판 글 수정 화면을 모두 덮는다 (Action 훅)
+            'sirsoft-board.post.before_update_commit' => [
+                'method' => 'handlePostUpdating',
+                'priority' => 20,
+                'sync' => true,
+            ],
             // 게시판 삭제 시 삭제될 글 ID 벌크 통지 → 피벗 정리 (Action 훅, board 1.0.4+)
             // 트랜잭션 내부에서 chunk 당 1회 다회 발화 — 멱등 처리 의무
             'sirsoft-board.board.posts.before_force_delete' => [
                 'method' => 'handleBoardPostsForceDeleting',
                 'priority' => 20,
                 'sync' => true,
+            ],
+            // 상품 문의 글의 게시판 이동 차단 (Filter 훅, board 1.3.3+)
+            'sirsoft-board.post.filter_relocate_block_reason' => [
+                'method' => 'blockInquiryRelocation',
+                'priority' => 10,
+                'type' => 'filter',
+            ],
+            // 상품 문의 게시판을 접근 제한 그룹에 넣지 못하게 막음 (Filter 훅, board 1.3.3+) —
+            // 상품 화면의 문의 목록은 게시판 읽기 판정을 거치지 않아 제한 그룹에 들어가면 그대로 노출된다
+            'sirsoft-board.group.filter_restriction_block_reason' => [
+                'method' => 'blockInquiryBoardRestriction',
+                'priority' => 10,
+                'type' => 'filter',
             ],
             // 문의 작성 폼 검증 규칙에 게시판 설정 기반 동적 규칙 주입 (Filter 훅)
             'sirsoft-ecommerce.inquiry.store_validation_rules' => [
@@ -206,6 +228,91 @@ class ProductInquiryBoardListener implements HookListenerInterface
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * 상품 문의의 비밀 여부가 바뀌면 답변도 맞추도록 게시판에 요청합니다.
+     *
+     * 글 수정 트랜잭션 안에서 불린다. 답변을 맞추지 못하면 비밀 문의의 답변이 공개로 남으므로, 예외를 삼키지 않고 문의
+     * 수정까지 되돌리게 한다.
+     *
+     * @param  object|null  $post  수정된 글
+     * @param  string  $slug  게시판 슬러그
+     * @param  array<string, mixed>  $data  수정 데이터
+     * @param  array<string, mixed>  $snapshot  수정 전 글
+     * @return void 반환값 없음
+     */
+    public function handlePostUpdating(?object $post, string $slug = '', array $data = [], array $snapshot = []): void
+    {
+        if ($post === null || ! empty($post->parent_id) || ! array_key_exists('is_secret', $snapshot)
+            || (bool) $snapshot['is_secret'] === (bool) $post->is_secret
+            || $this->repository->findByInquirable(get_class($post), (int) $post->id) === null) {
+            return;
+        }
+
+        HookManager::applyFilters(
+            'sirsoft-ecommerce.inquiry.sync_secret',
+            null,
+            (int) $post->id,
+            (bool) $post->is_secret,
+            isset($snapshot['title']) ? (string) $snapshot['title'] : null
+        );
+    }
+
+    /**
+     * 상품 문의와 연결된 글은 다른 게시판으로 옮기지 못하게 합니다.
+     *
+     * 문의 답변은 설정된 문의 게시판에 만들어지므로, 문의 글만 다른 게시판으로 가면 답변이 게시판을 가로질러 달린다.
+     * 복사는 막지 않는다 — 복사본은 상품과 연결되지 않은 일반 글이다.
+     *
+     * @param  array{code: string, label: string}|null  $reason  앞선 구독자가 정한 사유
+     * @param  object|null  $post  옮길 원글
+     * @param  string  $action  처리 종류 (move | copy)
+     * @param  object|null  $sourceBoard  원 게시판
+     * @param  object|null  $targetBoard  대상 게시판
+     * @return array{code: string, label: string}|null 막는 사유 (막지 않으면 받은 값 그대로)
+     */
+    public function blockInquiryRelocation(?array $reason, ?object $post = null, string $action = '', ?object $sourceBoard = null, ?object $targetBoard = null): ?array
+    {
+        if ($reason !== null || $action !== 'move' || $post === null || ! isset($post->id)) {
+            return $reason;
+        }
+
+        // 글을 휴지통에 넣으면 연결도 함께 휴지통에 간다 — 옮긴 뒤 복원하면 되살아나므로 휴지통의 연결도 막는다
+        return $this->repository->findByInquirable(get_class($post), (int) $post->id, withTrashed: true) === null
+            ? null
+            : ['code' => 'ecommerce_inquiry_linked', 'label' => __('sirsoft-ecommerce::messages.product_inquiry.relocate_blocked')];
+    }
+
+    /**
+     * 상품 문의 게시판을 접근 제한 그룹에 넣거나, 문의 게시판이 든 그룹의 제한을 켜지 못하게 막습니다 (board 1.3.3+).
+     *
+     * 상품 화면의 문의 목록(`EcommerceInquiryHookListener::getByIds`)은 게시판 읽기 판정을 거치지 않는다 — 문의
+     * 게시판이 접근 제한 그룹에 들어가면 명단 밖 회원에게 상품 화면으로 보인다. 그래서 들어가는 것 자체를 막는다.
+     *
+     * @param  array{code: string, label: string}|null  $reason  앞선 리스너가 정한 사유 (있으면 그대로 돌려준다)
+     * @param  iterable<object>|null  $boards  대상 게시판 목록 (slug 를 가진 객체)
+     * @return array{code: string, label: string}|null 막는 사유 (막지 않으면 받은 값 그대로)
+     */
+    public function blockInquiryBoardRestriction(?array $reason, ?iterable $boards = null): ?array
+    {
+        if ($reason !== null || $boards === null) {
+            return $reason;
+        }
+
+        $inquirySlug = $this->inquiryService->getInquiryBoardSlug();
+
+        if (! is_string($inquirySlug) || $inquirySlug === '') {
+            return null;
+        }
+
+        foreach ($boards as $board) {
+            if (is_object($board) && (string) ($board->slug ?? '') === $inquirySlug) {
+                return ['code' => 'ecommerce_inquiry_board', 'label' => __('sirsoft-ecommerce::messages.product_inquiry.group_restriction_blocked')];
+            }
+        }
+
+        return null;
     }
 
     /**

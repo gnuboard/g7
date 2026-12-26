@@ -2,37 +2,44 @@
      제공자 반복(provider) 안에 인라인된다. -->
 <partial name="partials/plugin_settings/_provider_editor" description="제공자 편집 칸">
   <div data-ref="provider_editor_{{provider.key}}" data-if="{{_local.editingKey === provider.key}}" data-key="providerForm" class="sl:mt-2 sl:pt-4 sl:border-t sl:border-gray-200 sl:dark:border-gray-700 sl:space-y-4">
-    <div data-ref="editor_enabled_row_{{provider.key}}" class="sl-flex-start sl:gap-3">
-      <input type="checkbox" name="enabled" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
+    <!-- 관리자 계정이 연결된 제공자의 신원 칸은 최고관리자만 바꾼다. 잠긴 칸 이름은 그 제공자 화면에 실제로 있는 칸의 라벨을 그대로 이어 쓴다 -->
+    <div data-ref="identity_locked_notice_{{provider.key}}" data-if="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}" role="status" class="sl-alert-info">
+      <icon name="lock" class="sl:text-blue-600 sl:dark:text-blue-400 sl:flex-shrink-0"/>
+      <span class="sl:text-sm sl:text-blue-800 sl:dark:text-blue-200">{{$t('sirsoft-social_login.admin.providers.identity_locked') + ' ' + ['client_id_' + provider.driver, 'client_secret_' + provider.driver].concat(provider.driver === 'kakao' ? ['admin_key', 'webhook_app_id'] : []).concat(provider.type === 'custom' ? ['discovery_url', 'issuer', 'authorize_url', 'token_url', 'userinfo_url', 'jwks_url'] : []).map(f => $t('sirsoft-social_login.admin.providers.fields.' + f)).concat(provider.type === 'custom' ? [$t('sirsoft-social_login.admin.providers.discover')] : []).join(', ')}}</span>
+    </div>
+    <!-- 저장 요청이 도는 동안 입력 구획을 잠근다(inert) — 응답이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다 -->
+    <div data-ref="editor_enabled_row_{{provider.key}}" inert="{{_local.isSavingProvider === true}}" class="sl-flex-start sl:gap-3">
+      <input type="checkbox" name="enabled" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
       <div>
         <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.enabled</label>
         <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.enabled</p>
         <p data-if="{{!!_local.providerErrors?.enabled}}" class="sl-form-error">{{_local.providerErrors?.enabled?.[0] ?? ''}}</p>
       </div>
     </div>
-    <div data-ref="editor_label_row_{{provider.key}}">
+    <div data-ref="editor_label_row_{{provider.key}}" inert="{{_local.isSavingProvider === true}}">
       <!-- 표시 이름 — 사이트가 쓰는 언어마다 칸이 나온다. 값은 _local.providerForm.label 객체 -->
       <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.label</label>
       <multilingual-input data-type="composite" name="label" :maxLength="100"/>
       <p data-if="{{!!_local.providerErrors &amp;&amp; Object.keys(_local.providerErrors).some((k) => k === 'label' || k.startsWith('label.'))}}" class="sl-form-error">{{_local.providerErrors ? Object.entries(_local.providerErrors).find(([k]) => k === 'label' || k.startsWith('label.'))?.[1]?.[0] : ''}}</p>
     </div>
-    <div data-ref="editor_credentials_{{provider.key}}" class="sl:grid sl:grid-cols-1 sl:gap-4">
+    <div data-ref="editor_credentials_{{provider.key}}" inert="{{_local.isSavingProvider === true}}" class="sl:grid sl:grid-cols-1 sl:gap-4">
       <responsive on="768-" class="sl:grid sl:grid-cols-2 sl:gap-4"/>
       <div>
         <label class="sl-form-label">{{$t('sirsoft-social_login.admin.providers.fields.client_id_' + provider.driver)}}</label>
-        <input type="text" name="client_id" class="sl-input" autoComplete="off"/>
+        <input type="text" name="client_id" class="sl-input" autoComplete="off" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
         <p data-if="{{!!_local.providerErrors?.client_id}}" class="sl-form-error">{{_local.providerErrors?.client_id?.[0] ?? ''}}</p>
       </div>
       <div>
         <label class="sl-form-label">{{$t('sirsoft-social_login.admin.providers.fields.client_secret_' + provider.driver)}}</label>
-        <input type="password" name="client_secret" class="sl-input" autoComplete="new-password"/>
+        <input type="password" name="client_secret" class="sl-input" autoComplete="new-password" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
         <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.secret</p>
         <p data-if="{{!!_local.providerErrors?.client_secret}}" class="sl-form-error">{{_local.providerErrors?.client_secret?.[0] ?? ''}}</p>
       </div>
       <div data-if="{{provider.driver === 'kakao'}}">
         <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.admin_key</label>
-        <input type="password" name="admin_key" class="sl-input" autoComplete="new-password"/>
+        <input type="password" name="admin_key" class="sl-input" autoComplete="new-password" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
         <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.admin_key</p>
+        <p data-if="{{!!_local.providerErrors?.admin_key}}" class="sl-form-error">{{_local.providerErrors?.admin_key?.[0] ?? ''}}</p>
       </div>
       <div data-if="{{provider.driver === 'facebook'}}">
         <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.graph_api_version</label>
@@ -45,15 +52,15 @@
         <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.scopes</p>
       </div>
     </div>
-    <div data-ref="editor_custom_endpoints_{{provider.key}}" data-if="{{provider.type === 'custom'}}" class="sl:space-y-3">
+    <div data-ref="editor_custom_endpoints_{{provider.key}}" inert="{{_local.isSavingProvider === true}}" data-if="{{provider.type === 'custom'}}" class="sl:space-y-3">
       <div class="sl:flex sl:flex-col sl:gap-2">
         <responsive on="640-" class="sl:flex sl:flex-row sl:items-end sl:gap-2"/>
         <div class="sl:flex-1">
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.discovery_url</label>
-          <input type="url" name="discovery_url" class="sl-input" placeholder="https://"/>
+          <input type="url" name="discovery_url" class="sl-input" placeholder="https://" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
           <p data-if="{{!!_local.providerErrors?.discovery_url}}" class="sl-form-error">{{_local.providerErrors?.discovery_url?.[0] ?? ''}}</p>
         </div>
-        <button data-ref="editor_discover_button_{{provider.key}}" type="button" class="sl-btn sl-btn-secondary sl:text-sm">
+        <button data-ref="editor_discover_button_{{provider.key}}" type="button" class="sl-btn sl-btn-secondary sl:text-sm" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}">
           <on type="click">
             <!-- discovery 문서를 읽어 아래 주소 칸을 채운다(저장은 [저장] 으로) -->
             <api-call :auth_required="true" target="/api/plugins/sirsoft-social_login/admin/providers/discover" method="POST">
@@ -74,23 +81,28 @@
         <responsive on="768-" class="sl:grid sl:grid-cols-2 sl:gap-4"/>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.issuer</label>
-          <input type="text" name="issuer" class="sl-input"/>
+          <input type="text" name="issuer" class="sl-input" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
+          <p data-if="{{!!_local.providerErrors?.issuer}}" class="sl-form-error">{{_local.providerErrors?.issuer?.[0] ?? ''}}</p>
         </div>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.authorize_url</label>
-          <input type="url" name="authorize_url" class="sl-input"/>
+          <input type="url" name="authorize_url" class="sl-input" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
+          <p data-if="{{!!_local.providerErrors?.authorize_url}}" class="sl-form-error">{{_local.providerErrors?.authorize_url?.[0] ?? ''}}</p>
         </div>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.token_url</label>
-          <input type="url" name="token_url" class="sl-input"/>
+          <input type="url" name="token_url" class="sl-input" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
+          <p data-if="{{!!_local.providerErrors?.token_url}}" class="sl-form-error">{{_local.providerErrors?.token_url?.[0] ?? ''}}</p>
         </div>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.userinfo_url</label>
-          <input type="url" name="userinfo_url" class="sl-input"/>
+          <input type="url" name="userinfo_url" class="sl-input" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
+          <p data-if="{{!!_local.providerErrors?.userinfo_url}}" class="sl-form-error">{{_local.providerErrors?.userinfo_url?.[0] ?? ''}}</p>
         </div>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.jwks_url</label>
-          <input type="url" name="jwks_url" class="sl-input"/>
+          <input type="url" name="jwks_url" class="sl-input" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
+          <p data-if="{{!!_local.providerErrors?.jwks_url}}" class="sl-form-error">{{_local.providerErrors?.jwks_url?.[0] ?? ''}}</p>
         </div>
       </div>
       <div class="sl:grid sl:grid-cols-3 sl:gap-3">
@@ -123,17 +135,17 @@
         </div>
       </div>
     </div>
-    <div data-ref="editor_signup_policy_{{provider.key}}" class="sl:grid sl:grid-cols-1 sl:gap-4">
+    <div data-ref="editor_signup_policy_{{provider.key}}" inert="{{_local.isSavingProvider === true}}" class="sl:grid sl:grid-cols-1 sl:gap-4">
       <responsive on="768-" class="sl:grid sl:grid-cols-2 sl:gap-4"/>
       <div class="sl-flex-start sl:gap-3">
-        <input type="checkbox" name="signup_allowed" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
+        <input type="checkbox" name="signup_allowed" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.signup_allowed</label>
           <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.signup_allowed</p>
         </div>
       </div>
       <div data-if="{{provider.driver === 'kakao'}}" class="sl-flex-start sl:gap-3">
-        <input type="checkbox" name="webhook_ip_allowlist_enabled" class="sl:mt-1 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
+        <input type="checkbox" name="webhook_ip_allowlist_enabled" class="sl:mt-0.5 sl:flex-shrink-0 sl:h-4 sl:w-4 sl:rounded sl:text-blue-600"/>
         <div>
           <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.webhook_ip_allowlist_enabled</label>
           <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.webhook_ip_allowlist_enabled</p>
@@ -141,7 +153,7 @@
       </div>
       <div data-if="{{provider.driver === 'kakao'}}">
         <label class="sl-form-label">$t:sirsoft-social_login.admin.providers.fields.webhook_app_id</label>
-        <input type="text" name="webhook_app_id" class="sl-input" inputMode="numeric" autoComplete="off"/>
+        <input type="text" name="webhook_app_id" class="sl-input" inputMode="numeric" autoComplete="off" disabled="{{provider.identity_locked === true &amp;&amp; !_computed.isSuperAdmin}}"/>
         <p class="sl-form-hint">$t:sirsoft-social_login.admin.providers.hints.webhook_app_id</p>
         <p data-if="{{!!_local.providerErrors?.webhook_app_id}}" class="sl-form-error">{{_local.providerErrors?.webhook_app_id?.[0] ?? ''}}</p>
       </div>

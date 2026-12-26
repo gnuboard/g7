@@ -30,11 +30,16 @@
             <set-state target="global" :checkout_field_form_modal="null"/>
             <set-state target="global">
               <field name="checkout_field_form_modal">
+                <field name="step" value="type"/>
+                <field name="readOnly" :value="false"/>
+                <field name="loading" :value="false"/>
+                <field name="dirty" :value="false"/>
+                <field name="confirmClose" :value="false"/>
                 <field name="isNew" :value="true"/>
                 <field name="errors" :value="null"/>
                 <field name="isSaving" :value="false"/>
                 <field name="fieldsVersion" value="{{_computed.checkoutFieldsVersion}}"/>
-                <field name="form" value="{{({ id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, options: [], enabled: true, required: false })}}"/>
+                <field name="form" value="{{({ id: null, key: '', type: '', group: 'shipping', name: {}, description: {}, placeholder: {}, options: [], constraints: null, enabled: true, required: false })}}"/>
               </field>
             </set-state>
             <open-modal target="checkout_field_form_modal"/>
@@ -46,7 +51,7 @@
     </div>
     <!-- 항목 조회 권한이 없으면(403) 빈 표 대신 이유를 보인다. 표지는 데이터소스 오류 처리가 남긴다. -->
     <div data-ref="checkout_fields_no_permission" data-if="{{_computed.checkoutFieldsNoReadPermission}}" class="ecommerce:flex ecommerce:gap-2 ecommerce-text-tertiary">
-      <icon name="lock" size="sm" class="ecommerce:mt-0.5 ecommerce:flex-shrink-0"/>
+      <icon name="lock" class="ecommerce:text-[10px] ecommerce:flex-shrink-0 ecommerce:mt-[3px]"/>
       <span>$t:sirsoft-ecommerce.admin.settings.checkout_fields.no_read_permission</span>
     </div>
     <!-- 항목 정의를 받는 동안에는 표를 흐린 채 그린다(받기 전 빈 표·켜짐 스위치가 확정값처럼 보이지 않게). 받은 뒤 0건 안내는 아래 checkout_fields_empty 가 맡는다. -->
@@ -74,7 +79,7 @@
               <td class="ecommerce:px-3 ecommerce:py-2 ecommerce:text-gray-700 ecommerce:dark:text-gray-300 ecommerce:whitespace-nowrap">{{$t('sirsoft-ecommerce.admin.settings.checkout_fields.group.' + (row.ui?.group === 'orderer' ? 'orderer' : 'shipping'))}}</td>
               <td class="ecommerce:px-3 ecommerce:py-2">
                 <div class="ecommerce-text-primary ecommerce:font-medium ecommerce-break-all">{{row.label ?? row.key}}</div>
-                <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{$localized(row.description ?? {})}}</p>
+                <p data-if="{{!!$localized(row.description ?? {})}}" class="ecommerce-form-hint ecommerce-break-all">{{raw:$localized(row.description ?? {})}}</p>
               </td>
               <td class="ecommerce:px-3 ecommerce:py-2">
                 <span data-if="{{row.is_custom === true}}" class="ecommerce:inline-block ecommerce:whitespace-nowrap ecommerce:px-2 ecommerce:py-0.5 ecommerce:rounded-full ecommerce:text-xs ecommerce:font-medium ecommerce:bg-blue-100 ecommerce:dark:bg-blue-900 ecommerce-tone-info-soft">$t:sirsoft-ecommerce.admin.settings.checkout_fields.source.custom</span>
@@ -150,6 +155,11 @@
                       <set-state target="global" :checkout_field_form_modal="null"/>
                       <set-state target="global">
                         <field name="checkout_field_form_modal">
+                          <field name="step" value="form"/>
+                          <field name="readOnly" :value="false"/>
+                          <field name="loading" :value="true"/>
+                          <field name="dirty" :value="false"/>
+                          <field name="confirmClose" :value="false"/>
                           <field name="isNew" :value="false"/>
                           <field name="errors" :value="null"/>
                           <field name="isSaving" :value="false"/>
@@ -158,6 +168,17 @@
                         </field>
                       </set-state>
                       <open-modal target="checkout_field_form_modal"/>
+                      <!-- 선택지별 사용 수가 든 상세를 받아 덮는다. 받지 못한 채 저장하면 제한 값이 비워지므로 실패하면 창을 닫는다 -->
+                      <api-call :auth_required="true" target="{{'/api/admin/field-sets/sirsoft-ecommerce.order_contact/fields/' + row.id}}" method="GET">
+                        <success>
+                          <set-state target="global" checkout_field_form_modal.form="{{({ ...(response?.data?.field ?? {}), group: response?.data?.field?.ui?.group === 'orderer' ? 'orderer' : 'shipping' })}}" checkout_field_form_modal.fieldsVersion="{{response?.data?.fields_version ?? _computed.checkoutFieldsVersion}}" :checkout_field_form_modal.loading="false"/>
+                        </success>
+                        <fail>
+                          <close-modal target="checkout_field_form_modal"/>
+                          <set-state target="global" :checkout_field_form_modal="null"/>
+                          <toast type="error" message="{{error.message ?? '$t:sirsoft-ecommerce.admin.settings.checkout_fields.load_failed'}}"/>
+                        </fail>
+                      </api-call>
                     </sequence>
                   </on>
                   <span>$t:common.edit</span>

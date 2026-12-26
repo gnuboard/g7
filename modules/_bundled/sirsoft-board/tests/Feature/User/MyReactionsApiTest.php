@@ -53,7 +53,7 @@ class MyReactionsApiTest extends BoardTestCase
         ]);
 
         // 반응 남기기 엔드포인트는 그 게시판 글 읽기 권한을 요구한다 — 회원 역할에 부여해 둔다 (ReactionApiTest 와 같은 준비)
-        $this->grantUserRolePermissions(['posts.read']);
+        $this->grantUserRolePermissions(['posts.read', 'comments.read']); // 1.3.3 — 남의 댓글 발췌는 댓글 조회도 본다
     }
 
     /**
@@ -321,7 +321,7 @@ class MyReactionsApiTest extends BoardTestCase
     public function test_destroy_own_only_and_recalculates_counts(): void
     {
         // 반응 등록 라우트는 회원에게도 게시글 열람 권한을 요구한다 — 공용 픽스처는 비회원 권한만 준다
-        $this->grantUserRolePermissions(['posts.read']);
+        $this->grantUserRolePermissions(['posts.read', 'comments.read']); // 1.3.3 — 남의 댓글 발췌는 댓글 조회도 본다
         $author = $this->createUser();
         $other = $this->createUser();
         $postId = $this->createTestPost(['user_id' => $author->id]);

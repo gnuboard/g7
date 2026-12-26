@@ -1,0 +1,21 @@
+# e2e:allow 화면 변경 없음 — 업데이트 때 저장 설정 파일 한 키를 보정하는 업그레이드 스텝만 다룬다.
+feature: NHN KCP 1.3.0 업그레이드 — 기존 설치의 연동 방식을 기존 방식으로 고정
+
+description: |
+  1.3.0 은 KCP 연동 방식 설정(api_mode)을 새로 두고 기본값을 rest 로 한다. 설정 조회는 기본값 위에 저장 파일을
+  덮으므로, 키가 없는 기존 설치는 업데이트만으로 REST 로 읽혀 서비스 인증서 없이 결제가 멈춘다.
+  업그레이드 스텝이 키가 없을 때만 legacy 를 기록한다(파일이 없으면 그 키만 담아 만든다).
+  이미 고른 값과 깨진 JSON 은 건드리지 않는다.
+
+axes:
+  stored: [without_key, with_key, missing_file, malformed]
+
+effects:
+  - existing_install_without_api_mode_is_pinned_to_legacy   # 키가 없거나 파일이 없으면 api_mode=legacy 기록
+  - other_settings_are_preserved                            # 다른 설정 키는 그대로
+  - chosen_api_mode_is_preserved                            # 이미 있는 api_mode 는 바꾸지 않음
+  - legacy_pin_is_idempotent                                # 재실행해도 파일이 바뀌지 않음
+  - malformed_settings_are_left_untouched                   # 깨진 JSON 은 덮어쓰지 않음
+
+test_files:
+  - plugins/_bundled/sirsoft-pay_nhnkcp/tests/Unit/Upgrades/KeepLegacyApiModeForExistingInstallTest.php

@@ -341,6 +341,22 @@ foreach ($config['categories'] as $cat) { ... }
 복원한다. 복원하지 않으면 active 였던 팩이 installed 로 방치되어 해당 로케일의 백엔드 번역이
 안내 없이 기본 로케일로 폴백된다.
 
+### 실패 응답의 `outcome`·`retry_command` (7.2.3)
+
+관리자 업데이트 요청(`POST …/language-packs/{id}/update`)이 예상하지 못한 오류(500)로 실패하면 응답 `data` 에 실패 뒤 상태
+`outcome` 과 다시 시도할 명령 `retry_command` 를 싣는다. 낱말은 확장 업데이트와 같다.
+
+| `outcome` | 뜻 | `retry_command` |
+| --- | --- | --- |
+| `unchanged` | 파일을 건드리기 전 실패 — 아무것도 바뀌지 않음 | 같은 명령 |
+| `restored` | 백업으로 되돌림 | 같은 명령 |
+| `restore_failed` | 되돌리기 실패 | `--force` 를 붙인 명령 |
+| `null` | 판정하지 못함 | `null`(지어내지 않음) |
+
+안내성 실패(이미 최신·보호 팩 등, 422)는 `outcome`·`retry_command` 가 `null` 이다. 명령줄 `language-pack:update` 가 미서명 확인에서
+「예」로 다시 시도할 때는 DB 에서 다시 읽은 팩으로 돈다 — 첫 시도의 사본이 가드에 걸리지 않는다. 공간이 모자라면 설치·업데이트 모두
+풀기 전에 「공간이 부족합니다 — …」로 멈춘다(`G7_UPDATE_DISK_BUDGET` — [extension-update-system.md](extension-update-system.md)).
+
 ### 검수 서버의 업데이트
 
 검수 서버(`G7_RUNTIME_ROLE=stage`)의 `language-pack:update` 는 공유 DB 의 팩 상태를 바꾸지 않는다 — `updating` 기록도,
@@ -455,15 +471,15 @@ wrap 이 필요한 이유: TemplateService 가 모듈/플러그인 자체 ko 데
 
 ## 패키지 서명
 
-외부 언어팩도 모듈·플러그인·템플릿과 같은 서명 파일(`{zip}.sig.json`, `package.type` 은 `language_pack`)과 같은 정책을 씁니다.
+외부 언어팩도 모듈·플러그인·템플릿과 같은 서명 파일(ZIP 옆 `<ZIP이름>.sig.json`, 없으면 `.zip` 을 뺀 `<이름>.sig.json` — 뒤 이름은 7.2.1+, `package.type` 은 `language_pack`)과 같은 정책을 씁니다.
 서명 형식·제작자 서명 절차·신뢰 키 등록은 [패키지 서명](package-signing.md) 에 있고, 여기서는 언어팩에서 다른 점만 적습니다.
 
 | 설치 경로 | 서명 파일 |
 | --- | --- |
 | ZIP 업로드 (`install-from-file`) | 선택 칸 「서명 파일」(`signature`, 64KB 이하). 업로드 ZIP 은 옆 파일을 자동으로 찾지 않는다 |
 | URL (`install-from-url`, `language-pack:install {url} --source=url`) | 선택 칸 서명 파일 주소(`signature_url`, 명령은 `--signature={주소}`). 공개 http·https 주소만 받고, 주소를 주었는데 받지 못하면 설치하지 않는다. 주소를 추측해 따로 요청하지 않으므로 비우면 미서명 |
-| GitHub (`install-from-github`, `language-pack:install {GitHub 주소} --source=github`) | 최신 태그 릴리스의 ZIP·`.sig.json` 자산 짝. 릴리스가 없으면 브랜치를 받지 않고 실패 |
-| 업데이트 (`{id}/update`, `language-pack:update`) | GitHub 에서 받을 때 그 태그 릴리스의 자산 짝. bundled 출처는 검증하지 않음 |
+| GitHub (`install-from-github`, `language-pack:install {GitHub 주소} --source=github`) | 최신 태그 릴리스의 ZIP·`.sig.json` 자산 짝 — `{base}.zip` 옆의 `{base}.sig.json`(릴리스 자산 이름, 7.2.1+), 없으면 옛 이름 `{base}.zip.sig.json`. 릴리스가 없으면 브랜치를 받지 않고 실패 |
+| 업데이트 (`{id}/update`, `language-pack:update`) | GitHub 에서 받을 때 그 태그 릴리스의 자산 짝(위와 같은 이름 순서). 받기·서명 검증·공간 검사를 「업데이트 중」 기록과 백업 **전에** 한다(7.2.3) — 409·422 로 멈추면 백업도 상태 변경도 남지 않는다. bundled 출처는 검증하지 않음 |
 
 - URL 설치의 `checksum`(SHA-256)과 서명은 서로 다른 확인입니다. 체크섬은 받은 파일이 운영자가 기대한 그 파일인지(전송 확인),
   서명은 그 파일을 누가 만들었는지(제작자 확인)를 봅니다. 둘 다 주면 체크섬을 먼저 보고 서명을 봅니다.

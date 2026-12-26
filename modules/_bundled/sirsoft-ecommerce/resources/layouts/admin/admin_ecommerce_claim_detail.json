@@ -367,7 +367,7 @@
                                                             "href": "/admin/users/{{claim?.data?.claim?.requester_user_uuid}}",
                                                             "className": "ecommerce:font-medium ecommerce:text-blue-600 ecommerce:dark:text-blue-400 ecommerce:hover:underline ecommerce:cursor-pointer"
                                                         },
-                                                        "text": "{{claim?.data?.claim?.requester_name ?? '-'}}"
+                                                        "text": "{{raw:claim?.data?.claim?.requester_name ?? '-'}}"
                                                     },
                                                     {
                                                         "id": "cd_008_requester_plain",
@@ -377,7 +377,7 @@
                                                         "props": {
                                                             "className": "ecommerce:font-medium ecommerce:text-gray-900 ecommerce:dark:text-gray-100"
                                                         },
-                                                        "text": "{{claim?.data?.claim?.requester_name ?? '-'}}"
+                                                        "text": "{{raw:claim?.data?.claim?.requester_name ?? '-'}}"
                                                     },
                                                     {
                                                         "comment": "e2e:allow 출처 뱃지는 서버 필드(`request_source`) 하나를 그대로 그리는 표시 전용 노드다 — 판정 로직이 화면에 없다. 그 필드의 3분류(고객·비회원·운영자 접수)는 PHPUnit 이 조합 전건을 덮고(ClaimResourceRequestSourceTest), 렌더는 Vitest 3건이 잠근다(adminClaimDetailRender.test.tsx 「신청자 출처 뱃지·요청자 링크」 — 재검토에서 해소). 2026-09-16 브라우저로 3종 전건도 확인했다(RF20260915-1707536717 운영자 접수 · RT20260916-0302483148 고객 신청 · RT20260915-1425436901 비회원 신청). 출처 뱃지(계획 676) — 고객 신청·비회원 신청·운영자 접수. 운영자는 셋을 다르게 대한다: 고객 건은 연락처가 계정에 있고, 비회원 건은 주문서 연락처뿐이며, 대리 접수 건은 고객이 철회·수정할 수 없다. 라벨은 서버가 로케일로 풀어 내려준다(`request_source_label`) — 화면이 코드를 매핑하면 3로케일 사본이 하나 더 생긴다.",
@@ -528,6 +528,7 @@
                                             }
                                         ],
                                         "props": {
+                                            "lockRepeatClick": true,
                                             "type": "button",
                                             "className": "ecommerce-btn ecommerce-btn-outline",
                                             "disabled": "{{claim?.data?.abilities?.can_update_status !== true}}"
@@ -748,15 +749,25 @@
                         ]
                     },
                     {
-                        "comment": "탭 배열과 섹션 존재는 **같은 조건**으로 분기한다 (D17-①) — 탭만 남기면 스크롤 대상이 없어 클릭이 무반응이 되고, 섹션만 남기면 scrollSpy 가 없는 탭 id 를 활성화하려다 무시된다. 배송 축의 조건식은 `_partial_claim_shipping.json` 의 `if` 와 문자 그대로 같다. 결제 정보·환불 실행 탭은 그 섹션을 만드는 세션(S9b)이 **탭과 함께** 더한다 — 지금 탭만 세워 두면 그 사이 클릭이 아무 일도 하지 않는다. 모바일 대응 코드는 없다: 컴포넌트가 768px 미만에서 Select 로 자체 전환한다. 탭 클릭은 컴포넌트가 제 상태로 처리한다 — `onChange` 는 TabNavigationScroll 에 없는 이벤트라 걸어도 돌지 않고, `onTabChange` 를 걸면 컴포넌트가 내부 활성 탭 갱신을 넘겨 버려(`activeTabId` 는 초기값 전용) 누른 탭 표시가 따라오지 않는다. 형제 선례(상품·게시판 폼)처럼 핸들러를 두지 않는다. 탭 막대는 헤더 묶음 **밖**에 두고 `sticky-tab-nav` 로 스크롤 영역 위에 붙인다(상품 폼과 같은 형태) — 헤더 묶음 안에 두면 sticky 가 부모 경계에 막혀 스크롤과 함께 사라지고, 네 구역이 길어(신청 정보 약 1,300px·결제 정보 약 1,500px) 운영자가 탭으로 돌아가려면 다시 끝까지 올려야 했다(운영 지적).",
+                        "comment": "탭 배열과 섹션 존재는 **같은 조건**으로 분기한다 (D17-①) — 탭만 남기면 스크롤 대상이 없어 클릭이 무반응이 되고, 섹션만 남기면 scrollSpy 가 없는 탭 id 를 활성화하려다 무시된다. 배송 축의 조건식은 `_partial_claim_shipping.json` 의 `if` 와 문자 그대로 같다. 결제 정보·환불 실행 탭은 그 섹션을 만드는 세션(S9b)이 **탭과 함께** 더한다 — 지금 탭만 세워 두면 그 사이 클릭이 아무 일도 하지 않는다. 모바일 대응 코드는 없다: 컴포넌트가 768px 미만에서 Select 로 자체 전환한다. 탭 클릭은 컴포넌트가 제 상태로 처리한다 — `onChange` 는 TabNavigationScroll 에 없는 이벤트라 걸어도 돌지 않고, `onTabChange` 를 걸면 컴포넌트가 내부 활성 탭 갱신을 넘겨 버려(`activeTabId` 는 초기값 전용) 누른 탭 표시가 따라오지 않는다. 형제 선례(상품·게시판 폼)처럼 핸들러를 두지 않는다. 탭 막대는 헤더 묶음 **밖**에 두고 `sticky-tab-nav` 로 스크롤 영역 위에 붙인다(상품 폼과 같은 형태) — 헤더 묶음 안에 두면 sticky 가 부모 경계에 막혀 스크롤과 함께 사라지고, 네 구역이 길어(신청 정보 약 1,300px·결제 정보 약 1,500px) 운영자가 탭으로 돌아가려면 다시 끝까지 올려야 했다(운영 지적).\n        스크롤 영역(right_content_area — 관리자 상단 바 바로 아래)을 `scrollContainerId` 로 알리고, 클릭 이동 오프셋은 고정 탭 높이(넓은 화면 탭 줄 약 40px, 좁은 화면 「섹션 이동」 상자 약 66px) + 여백으로 맞춘다(주문·개인결제 상세와 같은 값) — 종전 120 은 고정 탭 아래 약 80px 빈 틈을 남겼다.",
                         "id": "claim_tab_navigation",
                         "type": "composite",
                         "name": "TabNavigationScroll",
+                        "responsive": {
+                            "-767": {
+                                "props": {
+                                    "scrollOffset": 84,
+                                    "scrollSpyOffset": 80
+                                }
+                            }
+                        },
                         "props": {
                             "className": "ecommerce-sticky-tab-nav ecommerce-tab-nav-default ecommerce:mb-6",
                             "activeTabId": "{{_local.activeClaimTab ?? 'claim_info'}}",
                             "enableScrollSpy": true,
-                            "scrollSpyOffset": 120,
+                            "scrollContainerId": "right_content_area",
+                            "scrollOffset": 56,
+                            "scrollSpyOffset": 56,
                             "sectionIdPrefix": "section_",
                             "tabs": "{{_computed.claimDetailTabs ?? []}}"
                         }

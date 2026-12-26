@@ -9,6 +9,7 @@ use App\Rules\TranslatableField;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode;
 use Modules\Sirsoft\Ecommerce\Enums\ProductDisplayStatus;
 use Modules\Sirsoft\Ecommerce\Enums\ProductImageCollection;
 use Modules\Sirsoft\Ecommerce\Enums\ProductSalesStatus;
@@ -66,6 +67,8 @@ class StoreProductRequest extends FormRequest
         $rules = [
             // 기본 정보
             'name' => ['required', 'array', new LocaleRequiredTranslatable(maxLength: 200)],
+            // 기본설명 — 한 줄 요약 (다국어, 언어마다 255자)
+            'short_description' => ['nullable', 'array', new TranslatableField(maxLength: 255)],
             'product_code' => ['required', 'string', 'max:50', 'regex:'.self::PRODUCT_CODE_PATTERN, Rule::unique(Product::class, 'product_code')],
             'sales_product_code' => ['nullable', 'string', 'max:50'],
             'sku' => ['nullable', 'string', 'max:100'],
@@ -92,12 +95,21 @@ class StoreProductRequest extends FormRequest
             'display_status' => ['required', Rule::in(ProductDisplayStatus::values())],
             'tax_status' => ['required', Rule::in(ProductTaxStatus::values())],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            // 전화 문의 상품 — 켜도 판매가는 필수로 받는다(끄면 바로 팔 수 있다).
+            // 보내지 않으면 종전 값(새 상품은 꺼짐)이고, null 은 받지 않는다 — 컬럼이 NOT NULL 이라 저장에서 500 이 났다
+            'is_phone_inquiry' => ['sometimes', 'boolean'],
+
+            // 판매자 주문 알림 수신 주소(1개)와 상점 메모 (관리자 전용)
+            'seller_email' => ['nullable', 'email:rfc,filter', 'max:255'], // filter: 발송(SellerOrderNotifier)이 걸러 내는 형식(한글 주소 등)은 저장 때 막는다
+            'admin_memo' => ['nullable', 'string', 'max:5000'],
 
             // 배송
             'shipping_policy_id' => ['nullable', 'integer', Rule::exists(ShippingPolicy::class, 'id')],
 
             // 공통정보
             'common_info_id' => ['nullable', 'integer', Rule::exists(ProductCommonInfo::class, 'id')],
+            // 켜면 상품은 그때그때의 기본 공통정보를 보인다 (저장된 번호는 켠 때의 기본값 기록)
+            'use_default_common_info' => ['sometimes', 'boolean'],
 
             // 설명 (다국어)
             'description' => ['nullable', 'array', new TranslatableField(maxLength: 65535)],
@@ -181,6 +193,11 @@ class StoreProductRequest extends FormRequest
             'label_assignments.*.start_date' => ['nullable', 'date'],
             'label_assignments.*.end_date' => ['nullable', 'date', 'after_or_equal:label_assignments.*.start_date'],
 
+            // 관련상품 직접 지정 — 배열 순서가 진열 순서, 상품당 최대 20개
+            'related_products' => ['sometimes', 'array', 'max:20'],
+            'related_products.*.product_id' => ['required', 'integer', 'distinct', Rule::exists(Product::class, 'id')->whereNull('deleted_at')],
+            'related_products.*.is_mutual' => ['nullable', 'boolean'],
+
             // 구매 제한
             'min_purchase_qty' => ['nullable', 'integer', 'min:1'],
             'max_purchase_qty' => ['nullable', 'integer', 'min:0'],
@@ -190,7 +207,16 @@ class StoreProductRequest extends FormRequest
 
             // 식별코드
             'barcode' => ['nullable', 'string', 'max:50'],
+            // 회원등급 — 등급할인 제외, 구매 가능 최소 등급과 제한 방식(보이되 구매 불가 / 숨김)
+            'exclude_grade_discount' => ['sometimes', 'boolean'],
+            'min_grade_id' => ['nullable', 'integer', Rule::exists(\Modules\Sirsoft\Ecommerce\Models\MemberGrade::class, 'id')],
+            'grade_restriction_mode' => ['nullable', 'required_with:min_grade_id', Rule::enum(\Modules\Sirsoft\Ecommerce\Enums\GradeRestrictionMode::class)],
             'hs_code' => ['nullable', 'string', 'max:20'],
+
+            // 제조사·원산지·모델명 — 상세·검색·구조화 데이터에 쓰는 구조화된 값
+            'manufacturer' => ['nullable', 'string', 'max:100'],
+            'origin' => ['nullable', 'string', 'max:100'],
+            'model_name' => ['nullable', 'string', 'max:100'],
         ];
 
         // 훅을 통한 validation rules 확장
@@ -258,6 +284,14 @@ class StoreProductRequest extends FormRequest
             'label_assignments.*.label_id.required' => __('sirsoft-ecommerce::validation.product.label_assignments.label_id.required'),
             'label_assignments.*.label_id.exists' => __('sirsoft-ecommerce::validation.product.label_assignments.label_id.exists'),
             'label_assignments.*.end_date.after_or_equal' => __('sirsoft-ecommerce::validation.product.label_assignments.end_date.after_or_equal'),
+            'related_products.max' => __('sirsoft-ecommerce::validation.product.related_products.max'),
+            'related_products.*.product_id.required' => __('sirsoft-ecommerce::validation.product.related_products.product_id.required'),
+            'related_products.*.product_id.distinct' => __('sirsoft-ecommerce::validation.product.related_products.product_id.distinct'),
+            'related_products.*.product_id.exists' => __('sirsoft-ecommerce::validation.product.related_products.product_id.exists'),
+            'related_products.*.product_id.not_in' => __('sirsoft-ecommerce::validation.product.related_products.product_id.not_self'),
+
+            // 판매자 이메일
+            'seller_email.email' => __('sirsoft-ecommerce::validation.product.seller_email.email'),
 
             // 배송정책
             'shipping_policy_id.exists' => __('sirsoft-ecommerce::validation.product.shipping_policy_id.exists'),
@@ -334,6 +368,16 @@ class StoreProductRequest extends FormRequest
             'content_media_temp_key' => __('sirsoft-ecommerce::validation.attributes.content_media_temp_key'),
             'name' => __('sirsoft-ecommerce::validation.product.attributes.name'),
             'product_code' => __('sirsoft-ecommerce::validation.product.attributes.product_code'),
+            'exclude_grade_discount' => __('sirsoft-ecommerce::validation.product.attributes.exclude_grade_discount'),
+            'min_grade_id' => __('sirsoft-ecommerce::validation.product.attributes.min_grade_id'),
+            'grade_restriction_mode' => __('sirsoft-ecommerce::validation.product.attributes.grade_restriction_mode'),
+            'short_description' => __('sirsoft-ecommerce::validation.product.attributes.short_description'),
+            'is_phone_inquiry' => __('sirsoft-ecommerce::validation.product.attributes.is_phone_inquiry'),
+            'seller_email' => __('sirsoft-ecommerce::validation.product.attributes.seller_email'),
+            'admin_memo' => __('sirsoft-ecommerce::validation.product.attributes.admin_memo'),
+            'manufacturer' => __('sirsoft-ecommerce::validation.product.attributes.manufacturer'),
+            'origin' => __('sirsoft-ecommerce::validation.product.attributes.origin'),
+            'model_name' => __('sirsoft-ecommerce::validation.product.attributes.model_name'),
             'list_price' => __('sirsoft-ecommerce::validation.product.attributes.list_price'),
             'selling_price' => __('sirsoft-ecommerce::validation.product.attributes.selling_price'),
             'stock_quantity' => __('sirsoft-ecommerce::validation.product.attributes.stock_quantity'),
@@ -360,6 +404,12 @@ class StoreProductRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
+        // 등급 제한 방식 — 상품 폼은 최소 등급을 「제한 없음」으로 되돌릴 때 방식을 null 로 보낸다. 열은 NOT NULL(기본 visible_locked)이라
+        // 그대로 저장하면 500 이었다. 최소 등급이 없으면 방식은 쓰이지 않으므로 열 기본값으로 둔다(최소 등급이 있으면 아래 required_with 가 잡는다).
+        if ($this->exists('grade_restriction_mode') && $this->input('grade_restriction_mode') === null && $this->input('min_grade_id') === null) {
+            $this->merge(['grade_restriction_mode' => GradeRestrictionMode::VISIBLE_LOCKED->value]);
+        }
+
         // 옵션명이 비어있는 옵션 제거
         if ($this->has('options')) {
             $options = collect($this->options)

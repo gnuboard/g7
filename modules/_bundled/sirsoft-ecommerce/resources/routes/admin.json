@@ -100,52 +100,6 @@
       }
     },
     {
-      "path": "*/admin/ecommerce/manage-excel-download",
-      "layout": "admin_ecommerce_excel_download_index",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "comment": "엑셀 다운로드 미제공 - 진입 버튼 숨김 처리됨",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.excel_download.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/payment-failure-history",
-      "layout": "admin_ecommerce_payment_failure_history",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.payment_failure_history.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/personal-payment",
-      "layout": "admin_ecommerce_personal_payment",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/personal-payment-create",
-      "layout": "admin_ecommerce_personal_payment_create",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.update",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/personal-payment/:id",
-      "layout": "admin_ecommerce_personal_payment_detail",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.orders.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title"
-      }
-    },
-    {
       "path": "*/admin/ecommerce/product-notices",
       "layout": "admin_ecommerce_product_notice_index",
       "auth_required": true,
@@ -161,15 +115,6 @@
       "permission": "sirsoft-ecommerce.product-common-infos.read",
       "meta": {
         "title": "$t:sirsoft-ecommerce.admin.common_info.title"
-      }
-    },
-    {
-      "path": "*/admin/ecommerce/deposits",
-      "layout": "admin_ecommerce_deposit_index",
-      "auth_required": true,
-      "permission": "sirsoft-ecommerce.mileage.read",
-      "meta": {
-        "title": "$t:sirsoft-ecommerce.admin.deposit.title"
       }
     },
     {
@@ -200,6 +145,42 @@
       }
     },
     {
+      "path": "*/admin/ecommerce/exhibitions",
+      "layout": "admin_ecommerce_exhibition_list",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/exhibition-create",
+      "layout": "admin_ecommerce_exhibition_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.create",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/exhibitions/:id/edit",
+      "layout": "admin_ecommerce_exhibition_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.exhibitions.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.exhibition.form.title_edit"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/product-labels",
+      "layout": "admin_ecommerce_product_label_index",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.product-labels.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.product_label.title"
+      }
+    },
+    {
       "path": "*/admin/ecommerce/orders",
       "layout": "admin_ecommerce_order_list",
       "auth_required": true,
@@ -209,12 +190,76 @@
       }
     },
     {
+      "path": "*/admin/ecommerce/orders/:orderNumber/statement",
+      "layout": "admin_ecommerce_order_statement",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.orders.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.order_statement.title"
+      }
+    },
+    {
       "path": "*/admin/ecommerce/orders/:orderNumber",
       "layout": "admin_ecommerce_order_detail",
       "auth_required": true,
       "permission": "sirsoft-ecommerce.orders.read",
       "meta": {
         "title": "$t:sirsoft-ecommerce.admin.order.detail.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/personal-payment",
+      "layout": "admin_ecommerce_personal_payment",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.personal-payments.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment.title",
+        "breadcrumb": [
+          { "label": "$t:sirsoft-ecommerce.common.module_name", "path": "/admin/ecommerce" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment.title" }
+        ]
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/personal-payment-create",
+      "layout": "admin_ecommerce_personal_payment_create",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.personal-payments.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.title",
+        "breadcrumb": [
+          { "label": "$t:sirsoft-ecommerce.common.module_name", "path": "/admin/ecommerce" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment.title", "path": "/admin/ecommerce/personal-payment" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment_create.title" }
+        ]
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/personal-payment/:id/edit",
+      "layout": "admin_ecommerce_personal_payment_create",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.personal-payments.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_create.edit_title",
+        "breadcrumb": [
+          { "label": "$t:sirsoft-ecommerce.common.module_name", "path": "/admin/ecommerce" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment.title", "path": "/admin/ecommerce/personal-payment" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment_create.edit_title" }
+        ]
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/personal-payment/:id",
+      "layout": "admin_ecommerce_personal_payment_detail",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.personal-payments.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title",
+        "breadcrumb": [
+          { "label": "$t:sirsoft-ecommerce.common.module_name", "path": "/admin/ecommerce" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment.title", "path": "/admin/ecommerce/personal-payment" },
+          { "label": "$t:sirsoft-ecommerce.admin.personal_payment_detail.title" }
+        ]
       }
     },
     {
@@ -356,6 +401,60 @@
       "permission": "sirsoft-ecommerce.inquiries.read",
       "meta": {
         "title": "$t:sirsoft-ecommerce.admin.inquiries.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grades",
+      "layout": "admin_ecommerce_member_grade_index",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grade-create",
+      "layout": "admin_ecommerce_member_grade_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/member-grades/:id/edit",
+      "layout": "admin_ecommerce_member_grade_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.member-grades.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.member_grade.form.title_edit"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sales",
+      "layout": "admin_ecommerce_time_sale_list",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.read",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.title"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sale-create",
+      "layout": "admin_ecommerce_time_sale_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.create",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.form.title_create"
+      }
+    },
+    {
+      "path": "*/admin/ecommerce/time-sales/:id/edit",
+      "layout": "admin_ecommerce_time_sale_form",
+      "auth_required": true,
+      "permission": "sirsoft-ecommerce.time-sales.update",
+      "meta": {
+        "title": "$t:sirsoft-ecommerce.admin.time_sale.form.title_edit"
       }
     }
   ]

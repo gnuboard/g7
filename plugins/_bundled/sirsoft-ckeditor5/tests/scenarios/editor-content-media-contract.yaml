@@ -22,6 +22,7 @@ axes:
     - helpers
     - policy_embed_providers
     - policy_embed_off
+    - policy_allow_tags          # 화면이 넘긴 허용 태그(allowTags)만 금지 목록에서 빠짐(기획전 본문의 <style>)
     - policy_preview_html
 
 effects:

@@ -31,6 +31,7 @@ use App\Support\ExecutionEnvironment;
 use App\Support\ExtensionSettingsMirror;
 use App\Support\Favicon\FaviconPolicy;
 use App\Support\OpcacheStatus;
+use App\Support\PhpBinaryResolver;
 use App\Support\PhpExtensionProbe;
 use App\Support\PhpExtensionRequirements;
 use App\Support\PrivateAttachmentDisk;
@@ -989,7 +990,7 @@ class SettingsService
             $tabSettings = $settings[$tab] ?? $settings;
 
             // frontend_key를 원본 키로 역변환
-            $tabSettings = $this->reverseFrontendKeys($tabSettings);
+            $tabSettings = $this->reverseFrontendKeys($tab, $tabSettings);
 
             // 응답에 실려 나간 화면용 계산 값이 되돌아와도 저장하지 않는다
             $tabSettings = $this->rejectComputedForSave($tab, $tabSettings);
@@ -1243,12 +1244,19 @@ class SettingsService
     /**
      * frontend_key를 원본 저장소 키로 역변환합니다.
      *
+     * 여러 카테고리를 한 화면에 모은 고급 탭만 전체 변환표를 쓴다. 다른 탭은 자기 카테고리의 변환만 쓴다 —
+     * 전체를 쓰면 SEO 탭의 `cache_enabled` 가 고급 탭 규칙(`cache_enabled` → `enabled`)에 걸려 다른 칸에 저장된다.
+     *
+     * @param  string  $tab  저장하는 탭(카테고리)
      * @param  array  $settings  프론트엔드 키 기반 설정
      * @return array 원본 키 기반 설정
      */
-    private function reverseFrontendKeys(array $settings): array
+    private function reverseFrontendKeys(string $tab, array $settings): array
     {
         $schema = $this->configRepository->getFrontendSchema();
+        if ($tab !== 'advanced') {
+            $schema = array_intersect_key($schema, [$tab => true]);
+        }
         $reverseMap = $this->buildReverseKeyMap($schema);
 
         $result = [];
@@ -1742,11 +1750,7 @@ class SettingsService
             // `.env` 로 잠긴 키는 저장값·요청값이 아니라 `.env` 유효값으로 보낸다 — 잠긴 민감 키는
             // 화면에 값이 실리지 않아 요청이 빈 칸으로 오고, 저장값은 적용되지 않는 옛 값이다.
             // 아래에서 config 를 덮기 **전에** 읽어야 런타임 유효값(=`.env`)을 얻는다.
-            foreach (array_keys(EnvPriority::lockedKeys()) as $storageKey) {
-                if (str_starts_with($storageKey, 'mail.')) {
-                    $mailSettings[substr($storageKey, 5)] = EnvPriority::effectiveValue($storageKey);
-                }
-            }
+            $mailSettings = EnvPriority::overlayEffective('mail', $mailSettings);
 
             // 메일 설정 임시 적용 (드라이버별)
             $mailer = $mailSettings['mailer'] ?? 'smtp';
@@ -1901,6 +1905,12 @@ class SettingsService
 
         // 확장 카드 — 캐시된 응답에서도 매 요청 새로 계산한다. 리스너 하나가 던져도 이 응답은 계속 200 이다.
         $info['extra_sections'] = app(SystemInfoSectionService::class)->collect();
+
+        // 화면이 보여 줄 `php artisan …` 안내 명령 (7.2.3) — 이 서버의 실제 PHP 경로. 캐시하지 않는다(PHP_BINARY 설정을 바로 따른다)
+        $info['artisan_commands'] = [
+            'reverb_start' => PhpBinaryResolver::artisanCommand('reverb:start'),
+            'php_note' => PhpBinaryResolver::artisanCommandNote(),
+        ];
 
         return $info;
     }

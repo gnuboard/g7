@@ -1,0 +1,19 @@
+feature: 상품 상세 — 살 수 있는 옵션이 모두 재고 0 이면 품절 안내 + 담기·바로 구매 잠김
+
+description: |
+  옵션이 하나뿐인 상품의 재고가 주문으로 0 이 되어도 상세가 수량·총 금액·바로 구매·장바구니 담기를 그대로 보였고(회원·비회원),
+  누르면 서버가 「구매할 수 없는 상품이 있습니다.」 로 거절했다(2차 브라우저 실측 2026-12-19 D23). 옵션이 여럿이면 품절 조합을
+  「(품절)」 로 잠그지만 옵션 하나 경로는 재고를 보지 않았고, 판매상태 안내는 운영자가 고른 sales_status 만 봤다.
+  계산 purchaseSoldOut(모든 옵션이 품절 표시·재고 0·비활성)을 두고 구매 카드·하단 구매바·바텀시트 단추와 판매상태 안내가 함께 읽는다.
+  재고·품절 값이 응답에 없으면(옛 응답) 품절로 보지 않는다.
+
+axes:
+  check: [computed, card_buttons, mobile_bar, notice]
+
+effects:
+  - detail_locks_purchase_when_every_option_is_out_of_stock
+  - detail_shows_sold_out_notice_on_stock_out
+  - mobile_bar_shows_sold_out_label_on_stock_out
+
+test_files:
+  - templates/_bundled/sirsoft-basic/__tests__/layouts/shop-detail-stock-sold-out.test.ts

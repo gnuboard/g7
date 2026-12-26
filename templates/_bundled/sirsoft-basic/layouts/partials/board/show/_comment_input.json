@@ -23,7 +23,7 @@
                     "type": "composite",
                     "name": "Avatar",
                     "props": {
-                        "name": "{{_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}",
+                        "name": "{{raw:_global.currentUser?.display_name ?? _global.currentUser?.name ?? _local.guest_comment_author_name ?? ''}}",
                         "avatar": "{{_global.currentUser?.avatar}}",
                         "size": "sm"
                     }
@@ -81,7 +81,7 @@
                                                         "required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-required": "{{post?.data?.board?.guest_fields?.fixed?.author_name?.required ?? true}}",
                                                         "aria-invalid": "{{!!_local.commentErrors?.author_name}}",
-                                                        "value": "{{_local.guest_comment_author_name ?? ''}}",
+                                                        "value": "{{raw:_local.guest_comment_author_name ?? ''}}",
                                                         "placeholder": "$t:board.guest_author_name",
                                                         "className": "min-w-0 flex-1 px-4 py-2 border rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm focus:ring-2 {{_local.commentErrors?.author_name ? 'border-red-500 dark:border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-gray-300 dark:border-gray-600 focus:ring-blue-500 focus:border-blue-500'}}"
                                                     }

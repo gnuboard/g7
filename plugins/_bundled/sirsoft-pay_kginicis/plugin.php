@@ -259,6 +259,12 @@ class Plugin extends AbstractPlugin
                 'default' => false,
                 'label' => ['ko' => '신용카드 포인트 사용', 'en' => 'Use Credit Card Points'],
             ],
+            // 신규 설치는 켜고, 1.4.0 으로 올리는 기존 상점은 업그레이드 스텝이 끔으로 기록한다(지금 결제창 유지).
+            'use_inipay_pro' => [
+                'type' => 'boolean',
+                'default' => true,
+                'label' => ['ko' => 'INIpay PRO 결제창 사용', 'en' => 'Use INIpay PRO Payment Window'],
+            ],
         ];
     }
 
@@ -299,6 +305,7 @@ class Plugin extends AbstractPlugin
             'easy_pay_lpay' => false,
             'easy_pay_kakaopay' => false,
             'use_credit_point' => false,
+            'use_inipay_pro' => true,
         ];
 
         return array_merge($defaults, $this->getJsonConfigDefaults());
@@ -361,11 +368,15 @@ class Plugin extends AbstractPlugin
     {
         return [
             Listeners\ValidateRedirectUrlSettingsListener::class,
+            Listeners\RequireLiveMerchantIdListener::class,
             Listeners\RegisterPgProviderListener::class,
             Listeners\RegisterCashReceiptProviderListener::class,
             Listeners\PaymentRefundListener::class,
             Listeners\ClaimPaymentApproveListener::class,
             Listeners\ClaimPaymentRefundListener::class,
+            // 개인결제(PP) 승인·이중 승인 취소 / 환불·가상계좌 닫기·부분 취소 판정
+            Listeners\PersonalPaymentApproveListener::class,
+            Listeners\PersonalPaymentListener::class,
             Listeners\CancelActivityLogListener::class,
             Listeners\ScrubEscrowRecipientOnOrderAnonymizeListener::class,
             Listeners\RegisterEasyPayMethodsListener::class,

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Console\Commands\Traits\ParsesDaysOption;
 use App\Services\StorageLeftoverPruneService;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use Illuminate\Console\Command;
 
 /**
@@ -26,7 +27,8 @@ class PruneStorageLeftoversCommand extends Command
     protected $signature = 'storage:prune-leftovers
                             {--days=3 : 임시 산출물 보존일 (mtime 기준, 경과분 삭제)}
                             {--backup-days=30 : 백업 보존일 (identifier 별 최신 1개는 나이와 무관하게 보존)}
-                            {--dry-run : 실제 삭제 없이 대상 목록만 확인}';
+                            {--dry-run : 실제 삭제 없이 대상 목록만 확인}
+                            {--json : 묶음별 경로·용량·합계를 JSON 으로 출력}';
 
     /**
      * 대상군 키 → 출력 라벨.
@@ -74,7 +76,25 @@ class PruneStorageLeftoversCommand extends Command
         $backupDays ??= 30;
         $dryRun = (bool) $this->option('dry-run');
 
-        $result = $service->prune($days, $backupDays, $dryRun);
+        // 묶음별 바이트 합을 함께 받는다(F27, 7.2.3) — 공간이 모자라 멈춘 운영자가 무엇을 지우면 얼마가 생기는지 먼저 본다
+        $sized = $service->pruneWithSizes($days, $backupDays, $dryRun);
+        $result = $sized['groups'];
+
+        if ((bool) $this->option('json')) {
+            $groups = [];
+            foreach (array_keys(self::GROUP_LABELS) as $key) {
+                $groups[$key] = ['count' => count($result[$key] ?? []), 'bytes' => (int) ($sized['bytes'][$key] ?? 0), 'paths' => array_values($result[$key] ?? [])];
+            }
+            $this->line((string) json_encode([
+                'dry_run' => $dryRun,
+                'groups' => $groups,
+                'total_count' => array_sum(array_column($groups, 'count')),
+                'total_bytes' => $sized['total_bytes'],
+                'latest_core_backup' => $sized['latest_core_backup'],
+            ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+
+            return self::SUCCESS;
+        }
 
         $total = 0;
 
@@ -83,7 +103,11 @@ class PruneStorageLeftoversCommand extends Command
             $count = count($paths);
             $total += $count;
 
-            $this->line(__('common.console.storage_prune_leftovers.group_count', ['label' => __($label), 'count' => $count]));
+            $this->line(__('common.console.storage_prune_leftovers.group_count', [
+                'label' => __($label),
+                'count' => $count,
+                'size' => DiskSpaceGuard::humanBytes((int) ($sized['bytes'][$key] ?? 0)),
+            ]));
 
             if ($dryRun) {
                 foreach ($paths as $path) {
@@ -95,6 +119,16 @@ class PruneStorageLeftoversCommand extends Command
         $this->info($dryRun
             ? __('common.console.storage_prune_leftovers.dry_run_total', ['count' => $total])
             : __('common.console.storage_prune_leftovers.done', ['count' => $total, 'days' => $days, 'backup_days' => $backupDays]));
+        $this->line(__($dryRun ? 'common.console.storage_prune_leftovers.dry_run_total_bytes' : 'common.console.storage_prune_leftovers.done_total_bytes', [
+            'size' => DiskSpaceGuard::humanBytes($sized['total_bytes']),
+        ]));
+
+        if (is_array($sized['latest_core_backup'])) {
+            $this->line(__('common.console.storage_prune_leftovers.latest_core_backup', [
+                'path' => $sized['latest_core_backup']['path'],
+                'size' => DiskSpaceGuard::humanBytes($sized['latest_core_backup']['bytes']),
+            ]));
+        }
 
         return self::SUCCESS;
     }

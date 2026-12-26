@@ -1,0 +1,102 @@
+<!-- 게시판 그룹 삭제 창(5-3·5-0 시안). 여는 쪽(목록 행의 휴지통)이 delete-preview 를 받아 `_global.groupDelete` 한 객체에 싣는다 — {id, preview:{group, boards, targets}, action, target, saving, error}. 소속 게시판이 있으면 「그룹 해제」/「다른 그룹으로 옮기기」 두 장 중 하나를 고르고, 없으면 라디오 없이 확인만 받는다. 제한 중인 그룹을 「해제」하면 게시판이 명단 밖 회원에게 보일 수 있어(D4) 그 장 안에 경고를 둔다. 게시판과 글은 어느 쪽이든 지우지 않는다 -->
+<partial description="Board Group Delete Modal">
+  <modal data-type="composite" data-ref="board_group_delete_modal" data-testid="board-group-delete-modal" title="$t:sirsoft-board.admin.groups.delete.title" width="520px">
+    <div data-ref="group_delete_content" class="board:flex board:flex-col board:gap-4">
+      <p data-ref="group_delete_heading" class="board-text-primary board:font-semibold">$t:sirsoft-board.admin.groups.delete.confirm|name={{_global.groupDelete?.preview?.group?.name ?? ''}}</p>
+      <div data-ref="group_delete_boards" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0}}" class="board:rounded-lg board:border board:border-gray-200 board:dark:border-gray-700 board:bg-gray-50 board:dark:bg-gray-800 board:px-4 board:py-3">
+        <p class="board-text-label board:mb-1">$t:sirsoft-board.admin.groups.delete.boards_count|count={{(_global.groupDelete?.preview?.boards ?? []).length}}</p>
+        <p data-testid="board-group-delete-board-names" class="board:text-sm board:text-gray-800 board:dark:text-gray-200">{{raw:(_global.groupDelete?.preview?.boards ?? []).map(b =&gt; b.name).join(', ')}}</p>
+      </div>
+      <p data-ref="group_delete_no_boards" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length === 0}}" class="board-text-label">$t:sirsoft-board.admin.groups.delete.no_boards</p>
+      <div data-ref="group_delete_choices" data-if="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0}}" role="radiogroup" class="board:flex board:flex-col board:gap-3">
+        <div data-ref="group_delete_choice_release" data-testid="board-group-delete-release" class="{{_global.groupDelete?.action === 'release' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}">
+          <on type="click">
+            <!-- 「그룹 해제」 장을 고른다 — 장 어디를 눌러도 고르게 한다 -->
+            <set-state target="global" groupDelete.action="release" :groupDelete.error="null" :preventDefault="false"/>
+          </on>
+          <div class="board-flex-center board:gap-2">
+            <input type="radio" :autoBinding="false" name="_groupDeleteAction" aria-label="$t:sirsoft-board.admin.groups.delete.release" class="board-radio" checked="{{_global.groupDelete?.action === 'release'}}">
+              <on type="change">
+                <!-- 라디오 자체를 눌러도 같은 값 -->
+                <set-state target="global" groupDelete.action="release" :groupDelete.error="null"/>
+              </on>
+            </input>
+            <span class="board-text-primary board:text-sm board:font-semibold">$t:sirsoft-board.admin.groups.delete.release</span>
+          </div>
+          <p class="board-text-tertiary board:mt-1 board:ml-6">$t:sirsoft-board.admin.groups.delete.release_hint</p>
+          <!-- D4 — 제한이 풀리면 게시판 권한만으로 판정된다. 제한 중인 그룹일 때만 보인다 -->
+          <div data-ref="group_delete_release_warning" data-testid="board-group-delete-release-warning" data-if="{{_global.groupDelete?.preview?.group?.use_access_restriction === true}}" class="board-alert-warning board:mt-2 board:ml-6">
+            <icon name="triangle-exclamation" class="board:text-amber-600 board:dark:text-amber-400 board:flex-shrink-0" size="sm"/>
+            <span class="board:text-xs board-tone-warning">$t:sirsoft-board.admin.groups.delete.release_warning</span>
+          </div>
+        </div>
+        <div data-ref="group_delete_choice_move" data-testid="board-group-delete-move" class="{{_global.groupDelete?.action === 'move' ? 'board:p-3 board:rounded-lg board:border-2 board:border-blue-500 board:bg-blue-50 board:dark:bg-blue-900/20 board:cursor-pointer' : 'board:p-3 board:rounded-lg board:border-2 board:border-gray-200 board:dark:border-gray-700 board:bg-white board:dark:bg-gray-800 board:cursor-pointer board:hover:border-gray-300 board:dark:hover:border-gray-600'}}">
+          <on type="click">
+            <!-- 「다른 그룹으로 옮기기」 장. 옮길 그룹이 하나도 없으면 고를 수 없다 -->
+            <set-state if="{{(_global.groupDelete?.preview?.targets ?? []).length &gt; 0}}" target="global" groupDelete.action="move" :groupDelete.error="null" :preventDefault="false"/>
+          </on>
+          <div class="board-flex-center board:gap-2">
+            <input type="radio" :autoBinding="false" name="_groupDeleteAction" aria-label="$t:sirsoft-board.admin.groups.delete.move" class="board-radio" disabled="{{(_global.groupDelete?.preview?.targets ?? []).length === 0}}" checked="{{_global.groupDelete?.action === 'move'}}">
+              <on type="change">
+                <!-- 라디오 자체를 눌러도 같은 값 -->
+                <set-state target="global" groupDelete.action="move" :groupDelete.error="null"/>
+              </on>
+            </input>
+            <span class="board-text-primary board:text-sm board:font-semibold">$t:sirsoft-board.admin.groups.delete.move</span>
+          </div>
+          <p data-if="{{(_global.groupDelete?.preview?.targets ?? []).length === 0}}" class="board-text-tertiary board:mt-1 board:ml-6">$t:sirsoft-board.admin.groups.delete.no_targets</p>
+          <select data-ref="group_delete_target_select" data-testid="board-group-delete-target" data-if="{{(_global.groupDelete?.preview?.targets ?? []).length &gt; 0}}" aria-label="$t:sirsoft-board.admin.groups.delete.target_label" :autoBinding="false" value="{{String(_global.groupDelete?.target ?? '')}}" options="{{(_global.groupDelete?.preview?.targets ?? []).map(t =&gt; ({value: String(t.id), label: t.use_access_restriction ? t.name + ' (' + $t('sirsoft-board.admin.groups.badges.restricted') + ')' : t.name}))}}" disabled="{{_global.groupDelete?.action !== 'move'}}" class="board:mt-2 board:ml-6 board:w-60">
+            <on type="change">
+              <!-- 옮길 그룹 — 접근 제한 그룹이면 이름 뒤에 표시해, 옮긴 게시판이 명단 밖 회원에게 가려진다는 것을 고르기 전에 안다 -->
+              <set-state target="global" groupDelete.target="{{Number($event.target.value)}}" :groupDelete.error="null"/>
+            </on>
+          </select>
+        </div>
+      </div>
+      <p data-ref="group_delete_keep_notice" class="board-text-label">$t:sirsoft-board.admin.groups.delete.keep_notice</p>
+      <div data-ref="group_delete_error" data-testid="board-group-delete-error" data-if="{{!!_global.groupDelete?.error}}" role="alert" class="board:rounded-lg board:border board:border-red-200 board:dark:border-red-800 board:bg-red-50 board:dark:bg-red-900/20 board:px-4 board:py-3 board:text-sm board:text-red-700 board:dark:text-red-300">{{_global.groupDelete?.error}}</div>
+    </div>
+    <footer>
+      <button type="button" data-testid="board-group-delete-cancel" class="board-btn board-btn-secondary" disabled="{{_global.groupDelete?.saving === true}}">
+        <on type="click">
+          <!-- 취소 — 상태를 비우고 닫는다 -->
+          <sequence>
+            <close-modal target="board_group_delete_modal"/>
+            <set-state target="global" :groupDelete="null"/>
+          </sequence>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button type="button" data-testid="board-group-delete-confirm" :lockRepeatClick="true" class="board-flex-center board:gap-2 board:px-4 board:py-2 board:bg-red-600 board:dark:bg-red-700 board:text-white board:rounded-lg board:hover:bg-red-700 board:dark:hover:bg-red-600 board:disabled:opacity-50 board:disabled:cursor-not-allowed" disabled="{{_global.groupDelete?.saving === true || ((_global.groupDelete?.preview?.boards ?? []).length &gt; 0 &amp;&amp; _global.groupDelete?.action === 'move' &amp;&amp; !_global.groupDelete?.target)}}">
+        <on type="click">
+          <!-- 삭제 실행 — 소속 게시판이 없으면 처리 방법은 「해제」로 보낸다(서버는 옮길 게시판이 없으면 대상을 보지 않는다). 422(옮길 그룹이 제한 그룹인데 문의 게시판이 섞임 등)는 창 안에 사유를 남겨 다른 선택을 하게 하고, 그 밖의 실패는 토스트로 알린다. 성공하면 그룹 목록과 관리자 메뉴를 다시 받는다 -->
+          <sequence>
+            <set-state target="global" :groupDelete.saving="true" :groupDelete.error="null"/>
+            <api-call :auth_required="true" target="/api/modules/sirsoft-board/admin/board-groups/{{_global.groupDelete?.id}}" method="DELETE">
+              <body boards_action="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0 ? _global.groupDelete?.action : 'release'}}" target_group_id="{{(_global.groupDelete?.preview?.boards ?? []).length &gt; 0 &amp;&amp; _global.groupDelete?.action === 'move' ? _global.groupDelete?.target : null}}"/>
+              <success>
+                <close-modal target="board_group_delete_modal"/>
+                <set-state target="global" :groupDelete="null"/>
+                <refetch-data-source dataSourceId="board_groups" :sync="true"/>
+                <toast type="success" message="{{response.message}}"/>
+              </success>
+              <fail>
+                <conditions>
+                  <when if="{{error.status === 422}}">
+                    <set-state target="global" :groupDelete.saving="false" groupDelete.error="{{error.errors ? Object.values(error.errors).flat()[0] : error.message}}"/>
+                  </when>
+                  <else>
+                    <set-state target="global" :groupDelete.saving="false"/>
+                    <toast type="error" message="{{error.message}}"/>
+                  </else>
+                </conditions>
+              </fail>
+            </api-call>
+          </sequence>
+        </on>
+        <icon data-if="{{_global.groupDelete?.saving === true}}" name="spinner" class="board-spinner-sm"/>
+        <span>{{_global.groupDelete?.saving === true ? '$t:sirsoft-board.common.deleting' : '$t:sirsoft-board.common.delete'}}</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

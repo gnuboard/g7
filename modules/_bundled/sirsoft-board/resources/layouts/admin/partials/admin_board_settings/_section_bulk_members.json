@@ -48,8 +48,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "lock",
-                                "size": "sm",
-                                "className": "board:mt-0.5 board:flex-shrink-0"
+                                "className": "board:text-[10px] board:flex-shrink-0 board:mt-[3px]"
                             }
                         },
                         {
@@ -74,8 +73,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "triangle-exclamation",
-                                "size": "sm",
-                                "className": "board:mt-0.5 board:flex-shrink-0"
+                                "className": "board:text-[10px] board:flex-shrink-0 board:mt-[3px]"
                             }
                         },
                         {
@@ -162,7 +160,7 @@
                                     ],
                                     "props": {
                                         "value": "{{_global.boardBulkMembers?.boardIds ?? []}}",
-                                        "options": "{{_computed.boardOptions ?? []}}",
+                                        "options": "{{raw:_computed.boardOptions ?? []}}",
                                         "placeholder": "$t:sirsoft-board.admin.settings.bulk_apply.select_boards_placeholder",
                                         "className": "board:w-full board:mt-2",
                                         "defaultVariant": "blue",
@@ -286,7 +284,7 @@
                                     "props": {
                                         "searchResultsFor": "{{_global.boardBulkMembers?.searchTerm ?? ''}}",
                                         "value": "{{_global.boardBulkMembers?.userUuids ?? []}}",
-                                        "options": "{{ [...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: u.name + ' (' + u.email + ')' })) }}",
+                                        "options": "{{raw:[...(_global.boardBulkMembers?.users ?? []), ...(_global.boardBulkMembers?.searchResults ?? [])].filter((u, i, a) => a.findIndex(x => x.uuid === u.uuid) === i).map(u => ({ value: u.uuid, label: (u.email ? u.name + ' (' + u.email + ')' : u.name) })) }}",
                                         "placeholder": "$t:sirsoft-board.admin.form.permissions.search_placeholder",
                                         "noOptionsMessage": "$t:sirsoft-board.admin.form.permissions.no_search_results",
                                         "className": "board:w-full",
@@ -359,8 +357,7 @@
                             "name": "Icon",
                             "props": {
                                 "name": "circle-info",
-                                "size": "sm",
-                                "className": "board:mt-0.5 board:flex-shrink-0"
+                                "className": "board:text-[10px] board:flex-shrink-0 board:mt-[3px]"
                             }
                         },
                         {
@@ -413,7 +410,7 @@
                                             "props": {
                                                 "className": "board:truncate"
                                             },
-                                            "text": "{{skip.board_name || (_computed.boardOptions ?? []).find(o => o.value == skip.board_id)?.label || skip.board_id}}"
+                                            "text": "{{raw:skip.board_name || (_computed.boardOptions ?? []).find(o => o.value == skip.board_id)?.label || skip.board_id}}"
                                         },
                                         {
                                             "type": "basic",
@@ -421,7 +418,7 @@
                                             "props": {
                                                 "className": "board:flex-shrink-0"
                                             },
-                                            "text": "{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : $t:sirsoft-board.admin.settings.bulk_members.reason_scope))}}"
+                                            "text": "{{skip.reason === 'not_grantable' ? $t:sirsoft-board.admin.settings.bulk_members.reason_not_grantable : (skip.reason === 'last_manager' ? $t:sirsoft-board.admin.settings.bulk_members.reason_last_manager : (skip.reason === 'role_missing' ? $t:sirsoft-board.admin.settings.bulk_members.reason_role_missing : (skip.reason === 'copying' ? $t:sirsoft-board.admin.settings.bulk_members.reason_copying : $t:sirsoft-board.admin.settings.bulk_members.reason_scope)))}}"
                                         }
                                     ]
                                 }

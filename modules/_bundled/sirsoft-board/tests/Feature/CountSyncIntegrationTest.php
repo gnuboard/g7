@@ -378,6 +378,45 @@ class CountSyncIntegrationTest extends ModuleTestCase
      * @param  array<string, mixed>  $overrides  덮어쓸 컬럼
      * @return int 넣은 게시글 ID
      */
+    /**
+     * 답글이 달려 부모 글의 replies_count 를 다시 셀 때 부모 글의 수정 시각(updated_at)은 그대로여야 합니다.
+     *
+     * 개수 칸은 내용이 아니다 — 시각이 같이 오르면 상품 문의처럼 원글 시각으로 「수정됨」을 가리는 화면이
+     * 답변만으로 「수정됨」을 붙인다(브라우저 실측: 답변 뒤 원글 updated_at +3초).
+     *
+     * @scenario concern=count_sync, condition=post_change
+     *
+     * @effects post_reply_count_sync_keeps_parent_updated_at
+     *
+     * @return void 반환값 없음
+     */
+    public function test_post_reply_count_sync_keeps_parent_updated_at(): void
+    {
+        $old = now()->subDay()->startOfSecond();
+        $parentId = $this->insertPost(['created_at' => $old, 'updated_at' => $old]);
+
+        app(PostService::class)->createPost($this->slug, [
+            'parent_id' => $parentId,
+            'title' => 'Re: 테스트글',
+            'content' => '답글',
+            'content_mode' => 'text',
+            'author_name' => '익명',
+            'ip_address' => '127.0.0.1',
+            'is_notice' => false,
+            'is_secret' => false,
+        ]);
+
+        $parent = DB::table('board_posts')->where('id', $parentId)->first(['replies_count', 'updated_at']);
+        $this->assertEquals(1, $parent->replies_count, '답글 수는 즉시 1 이어야 합니다.');
+        $this->assertSame($old->format('Y-m-d H:i:s'), (string) $parent->updated_at, '답글 수 갱신이 부모 글의 수정 시각을 올리면 안 됩니다.');
+    }
+
+    /**
+     * 시험용 게시글 행을 모델 이벤트 없이 직접 넣습니다 (수정 시각을 원하는 값으로 고정하기 위함).
+     *
+     * @param  array<string, mixed>  $overrides  기본값을 덮어쓸 칸
+     * @return int 넣은 게시글 ID
+     */
     private function insertPost(array $overrides = []): int
     {
         $defaults = [

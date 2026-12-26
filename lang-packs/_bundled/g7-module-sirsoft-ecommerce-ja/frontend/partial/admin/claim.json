@@ -197,6 +197,9 @@
       "deducted_shipping_fee": "回収配送料差引",
       "earn_recovery": "積立予定",
       "earn_recovery_yes": "完了時に差引",
+      "restored_coupons_label": "復元されるクーポン",
+      "restored_coupons_none": "なし",
+      "restored_coupons_notice": "上記のクーポンはクーポンボックスに復元されます。",
       "refund_method": "返金方法",
       "refund_amount": "現金返金額",
       "refund_points_amount": "使用マイレージ返還額",
@@ -212,6 +215,9 @@
       "file_refund_error": "返金申請書の受付に失敗しました。",
       "pending_title": "受け付ける返金額",
       "void_failed": "決済代行会社で承認を取り消せませんでした。決済代行会社の管理画面でこの決済を直接取り消してください。",
+      "refund_result_unknown": "PGからこの追加決済の返金結果が返ってきませんでした。PG管理画面で取消の有無を確認した後、取消済みなら[台帳のみ確定]、取消されていなければ[再返金]を選択してください。選択するまで、この決済の返金でPGを再度呼び出すことはありません。",
+      "refund_result_resolved": "追加決済の返金結果を処理しました。",
+      "refund_result_resolve_error": "追加決済の返金結果を処理できませんでした。",
       "paid_transition_failed": "決済は完了しましたが、申請を次のステップへ進められませんでした。ステータスを直接変更してください。",
       "payment_refunded": "返金 {{amount}}"
     },
@@ -233,9 +239,13 @@
       "exceeds": "キャンセル可能金額を超えました。",
       "save": "金額を保存",
       "execute": "返金する",
+      "no_permission": "この注文の返金を実行する権限がありません。",
       "manual_transfer_notice": "この決済手段のPG連携が見つからないため、口座返金に切り替わりました。担当者が直接送金した後、[返金する]で完了を記録してください。PGプラグインを再インストールすると自動返金に戻ります。",
       "points_cash_credit_notice": "「マイレージで返金」を選ぶと、現金返金額も会員のマイレージとして付与されます(有効期限なし)。カード取消・口座振込は行われず、決済状態は決済完了のままです。",
       "pg_settled_pending_ledger_notice": "PG返金はすでに処理されましたが、台帳への反映に失敗しました。[返金する]を押すとPGを再度呼び出さず台帳のみ確定します。",
+      "pg_result_unknown_notice": "PGからこの返金の結果が返ってきませんでした。お金が出金されたかPG管理画面でまず確認した後、取消済みなら[台帳のみ確定]、取消されていなければ[再返金]を押してください。",
+      "resolve_settled": "台帳のみ確定",
+      "resolve_not_refunded": "再返金",
       "executed": "返金を実行しました。",
       "error": "返金を実行できませんでした。",
       "conflict": "既に実行されたか実行中です。更新後もう一度ご確認ください。",
@@ -244,7 +254,9 @@
         "description": "{{number}}申請書の返金を実行します。",
         "warning": "返金は取り消すことができません。金額と返金方法をご確認ください。",
         "points_cash_credit": "現金返金額は会員マイレージとして付与されます。",
-        "confirm": "返金する"
+        "confirm": "返金する",
+        "resolution_settled": "PGを再度呼び出さず、台帳のみ確定します。PG管理画面でこの金額がすでに取り消されていることを確認した場合にのみ進めてください。",
+        "resolution_not_refunded": "PGに返金を再度リクエストします。PG管理画面でこの取引が取り消されていないことを確認した場合にのみ進めてください。"
       },
       "method_limit_hint": "{{method}} 残高 {{amount}}",
       "refund_bank_name": "返金銀行",
@@ -319,6 +331,7 @@
       "description": "理由と詳細理由を修正します。販売者責任理由も選択できます。",
       "detail_placeholder": "詳細理由",
       "fee_hint": "理由の責任が変わると送料が再計算され、支払い待機案件・支払済み金額がその値に合わせられます。",
+      "charge_method_hint": "この理由で送料が請求される場合、選択した方法で受け取ります。請求がなければ保存されません。",
       "save": "保存",
       "success": "申請内容を編集しました。",
       "error": "申請内容を編集できませんでした。"
@@ -380,7 +393,9 @@
       "customer": "顧客申請"
     },
     "collection_overdue": "回収遅延のみ",
-    "pending_refund": "返金未受付のみ"
+    "pending_refund": "返金未受付のみ",
+    "member_filter_notice": "1人の会員の申請だけを表示しています。",
+    "member_filter_clear": "会員フィルターを解除"
   },
   "search": {
     "placeholder": "検索ワードを入力してください...",
@@ -426,7 +441,9 @@
     "cancel": "キャンセル",
     "edit": "編集",
     "delete": "削除",
-    "view_detail": "詳細を見る"
+    "view_detail": "詳細を見る",
+    "view_member": "会員情報を表示",
+    "search_by_requester": "申請者で検索"
   },
   "column": {
     "refund_progress_more": "ほか{{count}}件",
@@ -513,7 +530,7 @@
     "summary_earn": "付与予定ポイントの控除",
     "summary_coupon": "クーポン復元",
     "summary_none": "同時に実行される処理はありません。",
-    "skipped_notice": "{{count}}件は照会できないため対象から除外されます。",
+    "skipped_notice": "{{count}}件は対象から除外されます — {{reasons}}",
     "no_target": "完了処理できる申請書がありません。",
     "cancel": "キャンセル",
     "submit": "{{count}}件を完了処理",

@@ -1,4 +1,4 @@
-// e2e:allow커스텀 드롭다운 루트 props spread 타입 안전 캐스팅(admin 동기)·키보드 항목 선택(포털 목록 초점 이동). 단위 회귀는 Select.test.tsx·Select.keyboard.test.tsx, 키보드 선택은 상품 상세 실제 키 실측.
+// e2e:allow목록 폭(트리거 폭 하한·내용 폭·오른쪽 끝 트리거는 오른쪽 맞춤 — 단위 Select.dropdownWidth.test.tsx, 마이페이지 개인결제·상품 목록 정렬·리뷰·게시판 검색 구분 데스크톱/390px·라이트/다크 실측)·커스텀 드롭다운 루트 props spread 타입 안전 캐스팅(admin 동기)·키보드 항목 선택(포털 목록 초점 이동). 단위 회귀는 Select.test.tsx·Select.keyboard.test.tsx, 키보드 선택은 상품 상세 실제 키 실측.
 import React, { useMemo, useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { Div } from './Div';
@@ -34,11 +34,28 @@ const logger = ((window as any).G7Core?.createLogger?.('Comp:Select')) ?? {
     error: (...args: unknown[]) => console.error('[Comp:Select]', ...args),
 };
 
+/** 드롭다운 패널 폭 상한(px). 트리거가 이보다 넓으면 트리거 폭이 상한이 된다(관리자 템플릿과 같은 값). */
+const DROPDOWN_MAX_WIDTH = 320;
+/** 패널과 뷰포트 가장자리 사이 최소 여유(px) */
+const DROPDOWN_VIEWPORT_MARGIN = 8;
+
+/** 포털 패널의 위치·폭 — 가로는 트리거 왼쪽 끝(left) 또는 오른쪽 끝(right) 한쪽에만 맞춘다 */
+interface DropdownPos {
+  top?: number;
+  bottom?: number;
+  left?: number;
+  right?: number;
+  minWidth: number;
+  maxWidth: number;
+}
+
 export interface SelectOption {
   value: string | number;
   label: string;
   /** 드롭다운 목록에서 라벨 아래 작은 글자로 보이는 설명 (트리거 버튼에는 보이지 않는다) */
   description?: string;
+  /** 라벨 앞에 그릴 장식 그림의 클래스(국기 등) — 목록과 고른 값 양쪽에 보인다. 이모지 국기는 Windows 에서 글자로 보여 쓰지 않는다 */
+  iconClass?: string;
   disabled?: boolean;
 }
 
@@ -58,6 +75,23 @@ export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectE
    */
   editorAttrs?: Record<string, unknown>;
 }
+
+/**
+ * 글자 앞에 장식 그림(국기 등)을 붙인다 — 그림이 없으면 글자 요소를 그대로 돌려준다(종전 구조 유지).
+ *
+ * @param iconClass 그림 클래스
+ * @param text 글자 요소
+ * @returns 그림과 글자를 나란히 둔 요소
+ */
+const withIcon = (iconClass: string | undefined, text: React.ReactElement): React.ReactElement =>
+  iconClass ? (
+    <Span className="flex items-center gap-2 min-w-0">
+      <Span className={`${iconClass} flex-shrink-0`} aria-hidden="true" />
+      {text}
+    </Span>
+  ) : (
+    text
+  );
 
 /**
  * 로케일 코드를 사람이 읽을 수 있는 이름으로 변환
@@ -91,7 +125,7 @@ export const Select: React.FC<SelectProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [dropdownPos, setDropdownPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<DropdownPos | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +217,12 @@ export const Select: React.FC<SelectProps> = ({
   /**
    * 드롭다운 위치 계산 (버튼 기준 fixed positioning)
    * Modal 등 overflow:hidden 컨테이너 내부에서도 정상 표시
+   *
+   * 패널 폭은 트리거 폭을 **하한**으로 두고 내용(max-content)만큼 넓어진다. 종전에는 트리거 폭에 고정해서,
+   * 폭을 정하지 않은 트리거(`w-auto` 상태 고르기 등)가 고른 값 글자폭으로 줄면 목록 항목이 「입금 / 대기」처럼
+   * 꺾였다(마이페이지 개인결제). 상한은 max(트리거 폭, DROPDOWN_MAX_WIDTH) 과 펼치는 쪽 화면 여유 중 작은 값이다.
+   * 트리거 왼쪽 끝에서 오른쪽으로 펼칠 여유가 상한보다 좁고 반대쪽이 더 넓으면(오른쪽 정렬된 상태 고르기 등)
+   * 트리거 오른쪽 끝에 맞춰 왼쪽으로 펼친다 — 오른쪽 여유만 쓰면 모바일에서 다시 트리거 폭에 갇힌다.
    */
   const updateDropdownPos = useCallback(() => {
     if (!buttonRef.current) return;
@@ -191,19 +231,16 @@ export const Select: React.FC<SelectProps> = ({
     const dropdownMaxH = 280; // max-h-60(240px) + search(~40px)
     // 아래 공간 부족 시 위로 열기
     const openUpward = spaceBelow < dropdownMaxH && rect.top > spaceBelow;
-    if (openUpward) {
-      setDropdownPos({
-        bottom: window.innerHeight - rect.top + 4,
-        left: rect.left,
-        width: rect.width,
-      });
-    } else {
-      setDropdownPos({
-        top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
-      });
-    }
+    // fixed 의 right 는 스크롤 막대를 뺀 뷰포트 폭 기준이다(jsdom 은 clientWidth 가 0 이라 innerWidth 로 대신한다)
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+    const cap = Math.max(rect.width, DROPDOWN_MAX_WIDTH);
+    const roomRight = viewportWidth - rect.left - DROPDOWN_VIEWPORT_MARGIN;
+    const roomLeft = rect.right - DROPDOWN_VIEWPORT_MARGIN;
+    const alignRight = roomRight < cap && roomLeft > roomRight;
+    const maxWidth = Math.max(rect.width, Math.min(cap, alignRight ? roomLeft : roomRight));
+    const horizontal = alignRight ? { right: viewportWidth - rect.right } : { left: rect.left };
+    const vertical = openUpward ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 };
+    setDropdownPos({ ...vertical, ...horizontal, minWidth: rect.width, maxWidth });
   }, []);
 
   // 드롭다운 열릴 때 위치 계산 + 스크롤/리사이즈 추적
@@ -407,7 +444,7 @@ export const Select: React.FC<SelectProps> = ({
         aria-controls={isOpen && dropdownPos ? listboxId : undefined}
         aria-labelledby={buttonLabelledBy}
       >
-        <Span id={valueId} className="truncate">{selectedLabel || '\u00A0'}</Span>
+        {withIcon(selectedLabel ? selectedOption?.iconClass : undefined, <Span id={valueId} className="truncate">{selectedLabel || '\u00A0'}</Span>)}
         <Svg
           className={`w-4 h-4 flex-shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
           fill="none"
@@ -422,7 +459,15 @@ export const Select: React.FC<SelectProps> = ({
         <Div
           ref={dropdownRef}
           className="fixed z-[9999] bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-600 overflow-hidden"
-          style={{ top: dropdownPos.top, bottom: dropdownPos.bottom, left: dropdownPos.left, width: dropdownPos.width }}
+          style={{
+            top: dropdownPos.top,
+            bottom: dropdownPos.bottom,
+            left: dropdownPos.left,
+            right: dropdownPos.right,
+            width: 'max-content',
+            minWidth: dropdownPos.minWidth,
+            maxWidth: dropdownPos.maxWidth,
+          }}
           id={listboxId}
           role="listbox"
           onKeyDown={handleListboxKeyDown}
@@ -464,11 +509,11 @@ export const Select: React.FC<SelectProps> = ({
                 >
                   {option.description ? (
                     <Div className="flex flex-col gap-0.5 min-w-0">
-                      <Span>{option.label}</Span>
+                      {withIcon(option.iconClass, <Span>{option.label}</Span>)}
                       <Span className="text-xs font-normal text-gray-500 dark:text-gray-300 whitespace-normal">{option.description}</Span>
                     </Div>
                   ) : (
-                    <Span>{option.label}</Span>
+                    withIcon(option.iconClass, <Span>{option.label}</Span>)
                   )}
                   {isSelected && (
                     <Svg

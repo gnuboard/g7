@@ -9,6 +9,8 @@ enum ReviewStatus: string
 {
     case VISIBLE = 'visible';   // 전시중
     case HIDDEN = 'hidden';     // 숨김
+    case PENDING = 'pending';   // 승인 대기 (작성·사진 추가가 만든다 — 관리자가 고르는 값이 아니다)
+    case REJECTED = 'rejected'; // 반려
 
     /**
      * 다국어 라벨을 반환합니다.
@@ -30,6 +32,8 @@ enum ReviewStatus: string
         return match ($this) {
             self::VISIBLE => 'success',
             self::HIDDEN => 'secondary',
+            self::PENDING => 'warning',
+            self::REJECTED => 'danger',
         };
     }
 
@@ -43,6 +47,8 @@ enum ReviewStatus: string
         return match ($this) {
             self::VISIBLE => 'blue',
             self::HIDDEN => 'gray',
+            self::PENDING => 'yellow',
+            self::REJECTED => 'red',
         };
     }
 
@@ -54,6 +60,16 @@ enum ReviewStatus: string
     public static function values(): array
     {
         return array_column(self::cases(), 'value');
+    }
+
+    /**
+     * 관리자가 후기에 지정할 수 있는 값을 반환합니다 (승인 대기로 되돌리는 것은 없다).
+     *
+     * @return array<int, string> 상태 값 목록
+     */
+    public static function adminAssignableValues(): array
+    {
+        return [self::VISIBLE->value, self::HIDDEN->value, self::REJECTED->value];
     }
 
     /**

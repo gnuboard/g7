@@ -13,7 +13,7 @@
     <div class="space-y-2">
       <div data-ref="post_link_row_{{link.id}}" data-each="link in {{post?.data?.links ?? []}}" data-testid="post-link-row" class="flex items-center gap-3 p-3 card-plain min-w-0">
         <icon name="link" size="sm" class="flex-shrink-0 text-muted"/>
-        <a href="{{link.url}}" target="_blank" rel="noopener noreferrer nofollow ugc" data-testid="post-link-anchor" title="{{link.url}}" class="flex-1 min-w-0 truncate text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">
+        <a href="{{link.url}}" target="_blank" rel="noopener noreferrer nofollow ugc" data-testid="post-link-anchor" title="{{raw:link.url}}" class="flex-1 min-w-0 truncate text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">
           <on type="click">
             <!-- 집계만 한다 — 이동은 브라우저가 새 탭으로 한다(진입 액션의 preventDefault: false). 실패해도 이동은 이미 일어났으므로 알리지 않는다 -->
             <api-call target="/api/modules/sirsoft-board/boards/{{route.slug}}/posts/{{route.id}}/links/{{link.id}}/click" auth_mode="optional" method="POST" :preventDefault="false">
@@ -26,7 +26,7 @@
               </success>
             </api-call>
           </on>
-          {{link.display_text}}
+          {{raw:link.display_text}}
         </a>
         <span data-testid="post-link-click-count" class="flex-shrink-0 text-xs text-muted">$t:board.links.click_count|count={{(_local.linkClicks ?? {})[String(link.id)] ?? link.click_count ?? 0}}</span>
       </div>

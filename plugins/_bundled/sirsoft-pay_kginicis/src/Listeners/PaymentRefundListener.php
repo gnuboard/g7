@@ -9,12 +9,15 @@ use Illuminate\Support\Facades\Log;
 use Modules\Sirsoft\Ecommerce\Contracts\Payment\PaymentGatewayBridge;
 use Modules\Sirsoft\Ecommerce\Models\Order;
 use Modules\Sirsoft\Ecommerce\Models\OrderPayment;
+use Modules\Sirsoft\Ecommerce\Models\OrderRefund;
+use Plugins\Sirsoft\PayKginicis\Concerns\DecidesPartialCancel;
 use Plugins\Sirsoft\PayKginicis\Concerns\DescribesRefundFailure;
 use Plugins\Sirsoft\PayKginicis\Concerns\SplitsInicisTax;
 use Plugins\Sirsoft\PayKginicis\Services\KgInicisApiService;
 
 class PaymentRefundListener implements HookListenerInterface
 {
+    use DecidesPartialCancel;
     use DescribesRefundFailure;
     use SplitsInicisTax;
 
@@ -81,20 +84,10 @@ class PaymentRefundListener implements HookListenerInterface
             return $supported;
         }
 
-        if ((bool) $payment->is_escrow) {
-            return false;
-        }
-
         $method = $payment->payment_method instanceof \BackedEnum ? $payment->payment_method->value : (string) $payment->payment_method;
-        if ($method === 'phone' && $payment->paid_at !== null) {
-            // 휴대폰 결제 환불의 「같은 달」은 PG·통신사 정산 월 규칙이라 사이트·보는 사람 시간대가 아니라 한국 시간으로 판정한다(D4).
-            // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-            return $payment->paid_at->copy()->timezone('Asia/Seoul')->format('Y-m')
-                // audit:allow datetime-display-user-timezone reason: PG·통신사 정산 월 — Asia/Seoul 고정(D4)
-                === now()->copy()->timezone('Asia/Seoul')->format('Y-m');
-        }
 
-        return true;
+        // 판정 본문은 개인결제 판정과 공유한다(`DecidesPartialCancel`).
+        return $this->partialCancelAllowed($method, $payment->paid_at, false, (bool) $payment->is_escrow);
     }
 
     /**
@@ -105,6 +98,7 @@ class PaymentRefundListener implements HookListenerInterface
      * @param  OrderPayment  $payment  결제 정보
      * @param  float  $refundAmount  환불 금액 (결제 통화 order_currency 기준)
      * @param  string|null  $reason  환불 사유
+     * @param  OrderRefund|null  $refund  이번 환불 기록 (부분취소 과세 구분의 취소 전후 세금 값)
      * @return array 환불 결과 {success, error_code, error_message, transaction_id}
      */
     public function processRefund(
@@ -113,6 +107,7 @@ class PaymentRefundListener implements HookListenerInterface
         OrderPayment $payment,
         float $refundAmount,
         ?string $reason = null,
+        ?OrderRefund $refund = null,
     ): array {
         if ($payment->pg_provider !== self::PG_PROVIDER_ID) {
             return $result;
@@ -151,7 +146,7 @@ class PaymentRefundListener implements HookListenerInterface
             // 판정 메서드는 훅 인자 Model 이 아니라 계약의 DTO 로 읽는다(읽기 전용 Model 은 속성 읽기만).
             $isVirtualAccount = $this->bridge->describePayment($payment)->isVirtualAccount;
             $taxSplit = $isPartial && ! $isCbt && ! $isVirtualAccount
-                ? $this->resolvePartialTaxSplit($order, $payment, $cancelAmt)
+                ? $this->resolvePartialTaxSplit($order, $payment, $cancelAmt, $refund)
                 : null;
             if ($isCbt) {
                 $this->useStoredCbtCredentials($apiService, $payment);

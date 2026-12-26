@@ -8,7 +8,7 @@ use App\Enums\ExtensionStatus;
 use App\Enums\LayoutSyncMode;
 use App\Exceptions\ExtensionOperationLockException;
 use App\Exceptions\ExtensionUpdateRequestFailedException;
-use App\Extension\Support\ExtensionUpdateReport;
+use App\Exceptions\InsufficientDiskSpaceException;
 use App\Exceptions\PackageIntegrityException;
 use App\Exceptions\PluginOperationException;
 use App\Extension\Helpers\ChangelogParser;
@@ -22,11 +22,13 @@ use App\Extension\Integrity\PackageAcquirer;
 use App\Extension\Integrity\PackageExpectation;
 use App\Extension\Integrity\PackageIntegrityOptions;
 use App\Extension\Layout\LayoutSyncOptions;
+use App\Extension\Support\ExtensionUpdateReport;
 use App\Extension\Vendor\VendorMode;
 use App\Rules\AllowedPluginFileType;
 use App\Services\Concerns\ResolvesExtensionAssetType;
 use App\Services\Concerns\SecuresExtensionAssetPath;
 use App\Services\Extension\ExtensionIconResolver;
+use App\Support\DiskSpace\DiskSpaceGuard;
 use App\Support\LocalizedValue;
 use App\Support\SafeExceptionMessage;
 use App\Support\UploadedFileName;
@@ -639,7 +641,10 @@ class PluginService
         } catch (\Exception $e) {
             // Manager의 RuntimeException은 이미 번역된 메시지를 포함하므로
             // getPrevious()로 원본 에러를 추출하여 이중 래핑 방지
-            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) ? $e : ($e->getPrevious() ?? $e));
+            // 공간 부족 예외는 그 문장(필요·여유·정리 명령)이 사용자용이다 — 벗기면 원문 쓰기 경고가 나간다(7.2.3 계획 대조 3회차, F26)
+            $rawError = SafeExceptionMessage::for(SafeExceptionMessage::isInternal($e) || $e instanceof InsufficientDiskSpaceException
+                ? $e
+                : ($e->getPrevious() ?? $e));
 
             // 실패 뒤 상태(outcome)·경고·재실행 명령을 함께 싣는다 — 같은 422 검증 오류라 기존 응답 모양은 그대로다(7.2.1 출시 전)
             throw ExtensionUpdateRequestFailedException::make(
@@ -995,7 +1000,7 @@ class PluginService
         $icon = null;
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             $result = ZipInstallHelper::extractAndValidate(
                 $file->getRealPath(), $extractPath, 'plugin.json', 'plugins', UploadedFileName::original($file)
@@ -1047,7 +1052,7 @@ class PluginService
         $extractPath = $tempPath.'/'.uniqid('plugin_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             // 서명 검증(해제 전 바이트) — 업로드 임시 파일은 옆 서명 파일을 자동으로 찾지 않는다(서명 파일 칸으로만, 7.2.0)
             $acquirer = app(PackageAcquirer::class);
@@ -1059,6 +1064,7 @@ class PluginService
 
             // 해제 뒤·복사 전 manifest 대조 — 서명된 식별자·버전과 실제 manifest 가 같아야 한다
             $verification = $acquirer->confirmManifest($verification, $result['config'], $integrity);
+            ZipInstallHelper::assertEntryFile($result['sourcePath'], 'plugin.php', 'plugins');
 
             // _pending 이동부터 설치까지 같은 확장의 다른 작업과 겹치지 않게 잠근다 — 동시 업로드가 `_pending/{id}` 를 덮거나,
             // 409 를 받은 쪽 정리가 남의 pending 을 지우지 않게 한다. 안쪽 매니저 설치는 이 잠금에 합류한다(공개 #161).
@@ -1122,7 +1128,7 @@ class PluginService
         $downloadDir = $tempPath.'/'.uniqid('download_');
 
         try {
-            File::ensureDirectoryExists($tempPath);
+            DiskSpaceGuard::ensureDirectory($tempPath);
 
             [$owner, $repo] = GithubHelper::parseUrl($githubUrl);
 
@@ -1145,6 +1151,7 @@ class PluginService
 
             // 해제 뒤·복사 전 manifest 대조 — 서명된 식별자·버전과 실제 manifest 가 같아야 한다
             $verification = $acquirer->confirmManifest($acquired->verification, $result['config'], $integrity);
+            ZipInstallHelper::assertEntryFile($result['sourcePath'], 'plugin.php', 'plugins');
 
             // _pending 이동부터 설치까지 같은 확장의 다른 작업과 겹치지 않게 잠근다 — 동시 업로드가 `_pending/{id}` 를 덮거나,
             // 409 를 받은 쪽 정리가 남의 pending 을 지우지 않게 한다. 안쪽 매니저 설치는 이 잠금에 합류한다(공개 #161).

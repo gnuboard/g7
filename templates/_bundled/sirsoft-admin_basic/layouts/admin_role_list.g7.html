@@ -6,7 +6,7 @@
   <!-- 역할 목록. 어떤 실패든 화면을 에러로 갈아끼운다 — 역할이 안 보이는 상태에서 "역할 없음" 으로
        읽히면 새로 만들려 들기 때문이다. -->
   <data-source id="roles" label_key="$t:editor.data_source.roles" type="api" endpoint="/api/admin/roles" method="GET" :auto_fetch="true" auth_mode="required">
-    <params search="{{query.search}}" extension_type="{{query.extension_type}}" page="{{query.page ?? 1}}" :per_page="20"/>
+    <params search="{{query.search}}" extension_type="{{query.extension_type}}" page="{{query.page ?? 1}}" per_page="{{query.per_page || 20}}"/>
     <error-handling>
       <on-code code="403">
         <show-error-page target="content"/>
@@ -28,7 +28,10 @@
     </fallback>
   </data-source>
   <init-local>
-    <field name="searchQuery" value=""/>
+    <field name="filter">
+      <field name="search" value=""/>
+      <field name="extensionType" value=""/>
+    </field>
   </init-local>
   <permissions>
     <permission>core.permissions.read</permission>
@@ -36,10 +39,30 @@
   <transition-overlay>
     <wait-for>roles</wait-for>
   </transition-overlay>
+  <!-- 검색 — 검색 버튼과 Enter 가 함께 부른다. 빈 조건은 쿼리에서 빼고 쪽은 1로 되돌린다.
+       대기 표시는 표 본문에만 걸어 검색창이 가려지지 않게 한다. -->
+  <action name="searchRoles">
+    <navigate path="/admin/roles" :mergeQuery="true" :replace="true" transition_overlay_target="roles_data_grid__body">
+      <query search="{{_local.filter.search || undefined}}" extension_type="{{_local.filter.extensionType || undefined}}" page=""/>
+    </navigate>
+  </action>
+  <!-- 조건 초기화 — 칸과 주소의 조건·쪽을 함께 비운다 -->
+  <action name="resetRoleFilters">
+    <sequence>
+      <set-state target="local" filter.search="" filter.extensionType=""/>
+      <!-- audit:allow layout-list-context-navigate-merge-query 필터 초기화 — 검색·소유 구분과 쪽을 모두 비우는 의도적 리셋이므로 병합하지 않는다 -->
+      <navigate path="/admin/roles" :replace="true">
+        <query/>
+      </navigate>
+    </sequence>
+  </action>
   <init>
     <set-state target="global">
       <field name="_local">
-        <field name="searchQuery" value="{{query.search || ''}}"/>
+        <field name="filter">
+          <field name="search" value="{{query.search || ''}}"/>
+          <field name="extensionType" value="{{query.extension_type || ''}}"/>
+        </field>
       </field>
     </set-state>
   </init>
@@ -68,7 +91,7 @@
       <p data-ref="protected_roles_hint" class="text-xs text-muted mb-2">$t:admin.roles.protected_roles_hint</p>
       <div data-ref="search_bar_wrapper" class="flex justify-end gap-2 mb-6">
         <responsive on="portable" class="flex flex-col gap-2 mb-6"/>
-        <select data-ref="extension_type_filter" name="extension_type" class="w-40" value="{{query.extension_type || ''}}" aria-label="$t:admin.roles.filters.extension_type">
+        <select data-ref="extension_type_filter" name="extension_type" class="w-40" value="{{_local.filter.extensionType || ''}}" aria-label="$t:admin.roles.filters.extension_type">
           <responsive on="portable" class="w-full"/>
           <options>
             <option value="">$t:admin.roles.filters.extension_type_all</option>
@@ -78,40 +101,58 @@
             <option value="custom">$t:admin.roles.filters.extension_type_custom</option>
           </options>
           <on type="change">
-            <!-- 소유 구분 — 시스템(코어)·모듈·플러그인이 만든 역할과 직접 만든 역할을 나눠 본다. 검색어는 잇고 쪽은 1로 되돌린다 -->
+            <!-- 소유 구분 — 시스템(코어)·모듈·플러그인이 만든 역할과 직접 만든 역할을 나눠 본다. 담아만 두고 검색 버튼·Enter 때 함께 적용한다 -->
+            <set-state target="local" filter.extensionType="{{$event.target.value}}"/>
+          </on>
+        </select>
+        <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.roles.search_placeholder" value="{{raw:_local.filter.search || ''}}" :showButton="true" class="w-64">
+          <responsive on="portable" class="w-full"/>
+          <on type="change">
+            <!-- 검색어는 담기만 한다 — 검색 단추·Enter(submit)가 한 번에 적용한다 -->
+            <set-state target="local" filter.search="{{$event.target.value}}"/>
+          </on>
+          <on type="submit">
+            <action-ref name="searchRoles"/>
+          </on>
+        </search-bar>
+        <button data-ref="reset_button" type="button" class="btn btn-outline whitespace-nowrap">
+          <on type="click">
+            <action-ref name="resetRoleFilters"/>
+          </on>
+          <span>$t:common.reset</span>
+        </button>
+      </div>
+      <div data-ref="list_toolbar" class="flex-between flex-wrap gap-3 mb-4">
+        <span data-ref="total_count" class="text-label"><blur-until-loaded sources="roles"/>$t:admin.users.total_count|count={{roles?.data?.pagination?.total ?? 0}}</span>
+        <select data-ref="per_page_select" aria-label="$t:common.per_page" value="{{query.per_page || '20'}}" class="px-3 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 text-sm focus:ring-2 focus:ring-blue-500">
+          <options>
+            <option value="10">$t:admin.users.per_page|count=10</option>
+            <option value="20">$t:admin.users.per_page|count=20</option>
+            <option value="50">$t:admin.users.per_page|count=50</option>
+            <option value="100">$t:admin.users.per_page|count=100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 담는 수가 달라지면 보던 쪽 번호는 뜻을 잃으므로 1쪽으로 되돌린다 -->
             <navigate path="/admin/roles" :mergeQuery="true" :replace="true" transition_overlay_target="roles_data_grid__body">
-              <query extension_type="{{$event.target.value || undefined}}" :page="1"/>
+              <query per_page="{{$event.target.value}}" :page="1"/>
             </navigate>
           </on>
         </select>
-        <search-bar data-type="composite" data-ref="search_bar" placeholder="$t:admin.roles.search_placeholder" value="{{_local.searchQuery || ''}}" class="w-64">
-          <responsive on="portable" class="w-full"/>
-          <on type="change">
-            <set-state searchQuery="{{$event.target.value}}"/>
-          </on>
-          <on type="submit">
-            <!-- 검색 실행. 검색어가 비면 `undefined` 로 쿼리에서 빼고(빈 문자열 검색 방지),
-                 페이지는 1로 되돌린다. 대기 표시는 표 본문에만 걸어 검색창이 가려지지 않게 한다. -->
-            <navigate path="/admin/roles" :mergeQuery="true" :replace="true" transition_overlay_target="roles_data_grid__body">
-              <query search="{{_local.searchQuery || undefined}}" :page="1"/>
-            </navigate>
-          </on>
-        </search-bar>
       </div>
       <data-grid pageHref="/admin/roles?page={page}" :pageHrefMergeQuery="true" data-type="composite" data-ref="roles_data_grid" :data-blur-until-loaded="true" data="{{roles?.data?.data}}" :pagination="true" :serverSidePagination="true" serverCurrentPage="{{roles?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{roles?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{roles?.data?.pagination?.has_more_pages ?? false}}" :pageSize="20" :alwaysShowPagination="true" idField="id" :responsiveBreakpoint="768" emptyMessage="{{roles === undefined ? '' : $t('common.no_data')}}" actionsColumnHeader="$t:common.actions">
         <column field="name" header="$t:admin.roles.columns.name" :sortable="false">
           <cell>
             <div class="flex-center gap-2">
               <span class="font-medium text-gray-900 dark:text-white">{{row.name}}</span>
-              <div data-if="{{row.extension_type === 'core'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+              <div data-if="{{row.extension_type === 'core'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded whitespace-nowrap text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">
                 <icon name="shield" size="sm"/>
                 <span>$t:admin.roles.badges.core</span>
               </div>
-              <div data-if="{{row.extension_type === 'module'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+              <div data-if="{{row.extension_type === 'module'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded whitespace-nowrap text-xs font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300">
                 <icon name="cube" size="sm"/>
                 <span>{{row.extension_name ?? '$t:admin.roles.badges.module'}}</span>
               </div>
-              <div data-if="{{row.extension_type === 'plugin'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+              <div data-if="{{row.extension_type === 'plugin'}}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded whitespace-nowrap text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
                 <icon name="plug" size="sm"/>
                 <span>{{row.extension_name ?? '$t:admin.roles.badges.plugin'}}</span>
               </div>

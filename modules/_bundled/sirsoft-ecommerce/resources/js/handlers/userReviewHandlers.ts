@@ -9,6 +9,7 @@
  */
 
 import type { ActionContext } from '../types';
+import { thrownMessage } from '../utils/thrownMessage';
 
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Review')) ?? {
     log: (...args: unknown[]) => console.log('[Ecom:Review]', ...args),
@@ -142,8 +143,11 @@ export async function submitReviewHandler(
         });
         G7Core.modal?.close?.('modal_write_review');
         G7Core.dispatch?.({ handler: 'refetchDataSource', params: { dataSourceId: 'order' } });
+        // 관리자 승인을 거치는 상점이면 바로 보이지 않는다고 알린다
+        const pendingMessage = response.data?.status === 'pending' ? G7Core.t?.('sirsoft-ecommerce.user.review.submit_pending') : undefined;
         G7Core.toast?.success?.(
-            response.message
+            pendingMessage
+            ?? response.message
             ?? G7Core.t?.('sirsoft-ecommerce.user.review.submit_success')
             ?? '리뷰가 등록되었습니다.'
         );
@@ -152,7 +156,7 @@ export async function submitReviewHandler(
 
         const errorData = error?.response?.data || error?.data;
         const httpStatus = error?.response?.status || error?.status;
-        const errorMessage = errorData?.message || error?.message
+        const errorMessage = errorData?.message || thrownMessage(error)
             || G7Core.t?.('sirsoft-ecommerce.user.review.submit_failed')
             || '리뷰 등록에 실패했습니다.';
 

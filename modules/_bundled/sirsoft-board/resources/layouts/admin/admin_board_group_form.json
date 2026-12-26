@@ -1,0 +1,566 @@
+{
+    "comment": "게시판 그룹 만들기·수정 화면(1.3.3). 한 레이아웃이 두 갈래를 겸한다 — 새 그룹(`route.id` 없음)과 수정. PC 는 2열이다: 왼쪽 「기본 정보」·「그룹 메인 주소」·「소속 게시판」, 오른쪽 「접근 제한」·「그룹 관리자」(5-0 시안에 「소속 게시판」 카드를 더했다). 카드마다 편집 가능 여부가 다르다 — 그룹 관리자는 같은 화면에서 접근 제한 카드만 고치고 나머지는 읽기 전용이다(응답의 abilities). 저장은 아래 버튼 하나이고, 전체 권한 관리자는 그룹 수정 API 한 번에 정보·명단·관리자·소속 게시판을 함께 보내며(한 트랜잭션), 그룹 관리자는 명단 전용 API 를 쓴다",
+    "version": "1.0.0",
+    "layout_name": "admin_board_group_form",
+    "extends": "_admin_base",
+    "meta": {
+        "leave_guard": "{{_local.hasChanges === true}}",
+        "title": "{{route?.id ? '$t:sirsoft-board.admin.groups.form.title_edit' : '$t:sirsoft-board.admin.groups.form.title_create'}}",
+        "description": "$t:sirsoft-board.admin.groups.form.description"
+    },
+    "data_sources": [
+        {
+            "id": "group_form_meta",
+            "label_key": "$t:sirsoft-board.editor.data_source.group_form_meta",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/board-groups/form-data",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "cache": false,
+            "loading_strategy": "blocking",
+            "params": {
+                "mode": "{{route?.id ? 'edit' : 'create'}}"
+            },
+            "onSuccess": [
+                {
+                    "comment": "새 그룹이면 서버 기본값으로 폼을 세운다. 수정 화면은 defaults 가 null 이라 건드리지 않는다 — 그룹 상세가 폼을 채운다",
+                    "handler": "setState",
+                    "if": "{{!!response.data.data?.defaults}}",
+                    "params": {
+                        "target": "local",
+                        "form": "{{response.data.data?.defaults ?? {} }}",
+                        "hasChanges": false
+                    }
+                }
+            ],
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                }
+            },
+            "comment": "폼 메타 — 접근 명단의 역할 선택지(사용 중 역할, 비회원 제외)와 새 그룹 기본값, 「그룹 관리자를 지정할 수 있는가」. 새 그룹일 때는 받은 기본값으로 폼을 채운다. 성공 처리 문맥에는 response 만 있고 route 가 없어 화면 갈래를 `mode` 로 서버에 넘기고, 서버는 수정 화면이면 defaults 를 null 로 준다(다시 받아도 수정 폼을 덮지 않는다)"
+        },
+        {
+            "id": "board_group",
+            "label_key": "$t:sirsoft-board.editor.data_source.board_group",
+            "type": "api",
+            "endpoint": "/api/modules/sirsoft-board/admin/board-groups/{{route.id}}",
+            "method": "GET",
+            "auto_fetch": true,
+            "auth_required": true,
+            "cache": false,
+            "refetchOnMount": true,
+            "loading_strategy": "blocking",
+            "if": "{{!!route?.id}}",
+            "initLocal": {
+                "_merge": "replace",
+                "form": "{{data}}"
+            },
+            "errorHandling": {
+                "403": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "404": {
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                },
+                "default": {
+                    "comment": "그 밖의 받기 실패 — 빈 폼이 저장되지 않게 오류 화면으로 막는다",
+                    "handler": "showErrorPage",
+                    "params": {
+                        "target": "content"
+                    }
+                }
+            },
+            "comment": "그룹 상세 — 수정 화면에서만 받는다. 명단(회원·역할)·그룹 관리자·소속 게시판·abilities 를 함께 싣는다. 다른 그룹의 수정 화면으로 SPA 이동하면 같은 레이아웃이라 `_local` 이 남으므로 replace 로 통째로 갈아 끼운다(앞 그룹의 명단이 남지 않게)"
+        }
+    ],
+    "initLocal": {
+        "isSaving": false,
+        "hasChanges": false,
+        "accessSearchResults": [],
+        "adminSearchResults": []
+    },
+    "computed": {
+        "basicLocked": "{{!!route?.id && board_group?.data?.abilities?.can_update !== true}}",
+        "accessLocked": "{{!!route?.id && board_group?.data?.abilities?.can_manage_access !== true}}",
+        "boardsLocked": "{{(route?.id ? board_group?.data?.abilities?.can_change_boards : group_form_meta?.data?.abilities?.can_change_boards) !== true}}",
+        "adminsLocked": "{{(route?.id ? board_group?.data?.abilities?.can_manage_admins : group_form_meta?.data?.abilities?.can_manage_admins) !== true}}",
+        "memberSearchDenied": "{{group_form_meta?.data?.abilities?.can_search_users === false}}"
+    },
+    "permissions": [
+        "sirsoft-board.board_groups.read"
+    ],
+    "transition_overlay": {
+        "wait_for": [
+            "group_form_meta"
+        ]
+    },
+    "init_actions": [
+        {
+            "comment": "카드별 잠금(computed basicLocked·accessLocked·adminsLocked·boardsLocked)은 수정 화면이면 그룹 상세의 abilities, 새 그룹이면 폼 메타의 그룹 관리자 지정·소속 게시판 변경 가능 여부를 따른다.\n    들어올 때마다 「고친 것 있음」과 검색 결과를 비운다 — 다른 그룹 화면에서 넘어와도 앞 화면의 검색 결과·이탈 확인이 남지 않게(T7)",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "hasChanges": false,
+                "accessSearchResults": [],
+                "adminSearchResults": [],
+                "accessSearchTerm": "",
+                "adminSearchTerm": "",
+                "errors": null
+            }
+        }
+    ],
+    "slots": {
+        "content": [
+            {
+                "id": "group_form_wrapper",
+                "type": "basic",
+                "name": "Div",
+                "dataKey": "form",
+                "trackChanges": true,
+                "props": {
+                    "className": "board-admin-page-content"
+                },
+                "children": [
+                    {
+                        "id": "group_admin_banner",
+                        "type": "basic",
+                        "name": "Div",
+                        "if": "{{!!route?.id && _computed.basicLocked && !_computed.accessLocked}}",
+                        "props": {
+                            "data-testid": "board-group-admin-banner",
+                            "className": "board-alert-info board:mb-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Icon",
+                                "props": {
+                                    "name": "fa-solid fa-circle-info",
+                                    "className": "board:text-xs board:mt-1 board:self-start board:shrink-0"
+                                }
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Span",
+                                "props": {
+                                    "className": "board:text-xs board:leading-relaxed"
+                                },
+                                "text": "$t:sirsoft-board.admin.groups.form.group_admin_banner"
+                            }
+                        ]
+                    },
+                    {
+                        "id": "page_header",
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "641-": {
+                                "props": {
+                                    "className": "board:flex board:items-center board:justify-between board:mb-6"
+                                }
+                            }
+                        },
+                        "props": {
+                            "className": "board:flex board:justify-between board:mb-6 board:flex-col board:items-start board:gap-4"
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "H1",
+                                        "responsive": {
+                                            "640-": {
+                                                "props": {
+                                                    "className": "board:text-2xl board:font-semibold board:text-gray-900 board:dark:text-white"
+                                                }
+                                            }
+                                        },
+                                        "props": {
+                                            "className": "board:text-xl board:font-semibold board:text-gray-900 board:dark:text-white"
+                                        },
+                                        "text": "{{route?.id ? '$t:sirsoft-board.admin.groups.form.title_edit' : '$t:sirsoft-board.admin.groups.form.title_create'}}"
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "P",
+                                        "props": {
+                                            "className": "board-page-description"
+                                        },
+                                        "text": "$t:sirsoft-board.admin.groups.form.description"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "group_form_grid",
+                        "type": "basic",
+                        "name": "Div",
+                        "responsive": {
+                            "769-": {
+                                "props": {
+                                    "className": "board:grid board:grid-cols-2 board:gap-6 board:items-start"
+                                }
+                            }
+                        },
+                        "props": {
+                            "className": "board:grid board:grid-cols-1 board:gap-6"
+                        },
+                        "children": [
+                            {
+                                "id": "group_form_left",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "board:flex board:flex-col board:gap-6"
+                                },
+                                "children": [
+                                    {
+                                        "partial": "partials/admin_board_group_form/_card_basic.json"
+                                    },
+                                    {
+                                        "partial": "partials/admin_board_group_form/_card_main_url.json"
+                                    },
+                                    {
+                                        "partial": "partials/admin_board_group_form/_card_boards.json"
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "group_form_right",
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "board:flex board:flex-col board:gap-6"
+                                },
+                                "children": [
+                                    {
+                                        "partial": "partials/admin_board_group_form/_card_access.json"
+                                    },
+                                    {
+                                        "partial": "partials/admin_board_group_form/_card_admins.json"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "footer_buttons",
+                        "type": "basic",
+                        "name": "Div",
+                        "props": {
+                            "className": "board-sticky-footer-buttons-between"
+                        },
+                        "children": [
+                            {
+                                "id": "footer_list_button",
+                                "type": "basic",
+                                "name": "A",
+                                "actions": [
+                                    {
+                                        "comment": "그룹 목록으로 — 목록에서 보던 쪽·쪽당 개수를 잇는다",
+                                        "type": "click",
+                                        "handler": "navigate",
+                                        "params": {
+                                            "mergeQuery": true,
+                                            "query": {}
+                                        }
+                                    }
+                                ],
+                                "props": {
+                                    "href": "/admin/boards/groups",
+                                    "mergeQuery": true,
+                                    "className": "board-button board-flex-center board:gap-2 board:px-4 board:py-2 board:border board:border-gray-300 board:dark:border-gray-600 board:text-gray-700 board:dark:text-gray-200 board:bg-white board:dark:bg-gray-800 board:rounded-lg board:hover:bg-gray-50 board:dark:hover:bg-gray-700 board:font-medium board:transition-colors"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Span",
+                                        "text": "$t:common.list"
+                                    }
+                                ]
+                            },
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "className": "board-flex-center board:gap-3"
+                                },
+                                "children": [
+                                    {
+                                        "id": "footer_cancel_button",
+                                        "type": "basic",
+                                        "name": "A",
+                                        "actions": [
+                                            {
+                                                "comment": "취소 — 고친 것을 버리고 목록으로(보던 쪽·쪽당 개수를 잇는다)",
+                                                "type": "click",
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "bypassLeaveGuard": true,
+                                                    "mergeQuery": true,
+                                                    "query": {}
+                                                }
+                                            }
+                                        ],
+                                        "props": {
+                                            "href": "/admin/boards/groups",
+                                            "mergeQuery": true,
+                                            "className": "board-button board-btn board-btn-secondary"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "$t:common.cancel"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "footer_save_button",
+                                        "type": "basic",
+                                        "name": "Button",
+                                        "actions": [
+                                            {
+                                                "comment": "저장 — 세 갈래. ① 새 그룹: POST 하고 만든 그룹의 수정 화면으로 갈아탄다(그래야 다음 저장이 수정이 된다 — 소속 게시판 편입이 막히면 그룹도 만들어지지 않는다). ② 그룹 수정 권한이 있으면 PUT 한 번에 정보·명단(+ 지정 권한이 있으면 그룹 관리자, 소속 변경 권한이 있으면 소속 게시판)을 보낸다. ③ 그룹 관리자(수정 권한 없음)는 명단 전용 API 로 제한 토글과 명단만 보낸다. 실패는 칸 아래 오류(422)와 토스트로 알리고 입력값은 그대로 둔다",
+                                                "type": "click",
+                                                "handler": "sequence",
+                                                "actions": [
+                                                    {
+                                                        "handler": "setState",
+                                                        "params": {
+                                                            "target": "local",
+                                                            "isSaving": true,
+                                                            "errors": null
+                                                        }
+                                                    },
+                                                    {
+                                                        "handler": "conditions",
+                                                        "conditions": [
+                                                            {
+                                                                "if": "{{!route?.id}}",
+                                                                "then": {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-board/admin/board-groups",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "POST",
+                                                                        "body": "{{(function() { const f = _local.form ?? {}; const b = {slug: f.slug ?? '', name: f.name ?? {}, description: f.description ?? {}, is_active: f.is_active !== false, use_access_restriction: f.use_access_restriction === true, access_user_uuids: f.access_user_uuids ?? [], access_role_ids: f.access_role_ids ?? []}; const hasOrder = f.display_order !== undefined && f.display_order !== null && f.display_order !== ''; return {...b, ...(hasOrder ? {display_order: Number(f.display_order)} : {}), ...(_computed.adminsLocked ? {} : {admin_uuids: f.admin_uuids ?? []}), ...(_computed.boardsLocked ? {} : {board_ids: (f.board_ids ?? []).map(Number)})}; })()}}"
+                                                                    },
+                                                                    "onSuccess": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "hasChanges": false
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "success",
+                                                                                "message": "{{response.message}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "openWindow",
+                                                                            "params": {
+                                                                                "bypassLeaveGuard": true,
+                                                                                "path": "{{'/admin/boards/groups/' + result.data.id + '/edit'}}",
+                                                                                "target": "_self"
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "onError": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "errors": "{{error.errors ?? null}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "error",
+                                                                                "message": "{{error.message}}"
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "if": "{{!_computed.basicLocked}}",
+                                                                "then": {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-board/admin/board-groups/{{route.id}}",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "PUT",
+                                                                        "body": "{{(function() { const f = _local.form ?? {}; const b = {name: f.name ?? {}, description: f.description ?? {}, is_active: f.is_active !== false, use_access_restriction: f.use_access_restriction === true, access_user_uuids: f.access_user_uuids ?? [], access_role_ids: f.access_role_ids ?? []}; const hasOrder = f.display_order !== undefined && f.display_order !== null && f.display_order !== ''; return {...b, ...(hasOrder ? {display_order: Number(f.display_order)} : {}), ...(_computed.adminsLocked ? {} : {admin_uuids: f.admin_uuids ?? []}), ...(_computed.boardsLocked ? {} : {board_ids: (f.board_ids ?? []).map(Number)})}; })()}}"
+                                                                    },
+                                                                    "onSuccess": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "hasChanges": false,
+                                                                                "accessSearchResults": [],
+                                                                                "adminSearchResults": [],
+                                                                                "accessSearchTerm": "",
+                                                                                "adminSearchTerm": ""
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "success",
+                                                                                "message": "{{response.message}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "refetchDataSource",
+                                                                            "params": {
+                                                                                "dataSourceId": "board_group",
+                                                                                "sync": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "onError": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "errors": "{{error.errors ?? null}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "error",
+                                                                                "message": "{{error.message}}"
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "if": "{{!_computed.accessLocked}}",
+                                                                "then": {
+                                                                    "handler": "apiCall",
+                                                                    "target": "/api/modules/sirsoft-board/admin/board-groups/{{route.id}}/access",
+                                                                    "auth_required": true,
+                                                                    "params": {
+                                                                        "method": "PUT",
+                                                                        "body": "{{({use_access_restriction: _local.form?.use_access_restriction === true, access_user_uuids: _local.form?.access_user_uuids ?? [], access_role_ids: _local.form?.access_role_ids ?? []})}}"
+                                                                    },
+                                                                    "onSuccess": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "hasChanges": false,
+                                                                                "accessSearchResults": [],
+                                                                                "accessSearchTerm": ""
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "success",
+                                                                                "message": "{{response.message}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "refetchDataSource",
+                                                                            "params": {
+                                                                                "dataSourceId": "board_group",
+                                                                                "sync": true
+                                                                            }
+                                                                        }
+                                                                    ],
+                                                                    "onError": [
+                                                                        {
+                                                                            "handler": "setState",
+                                                                            "params": {
+                                                                                "target": "local",
+                                                                                "isSaving": false,
+                                                                                "errors": "{{error.errors ?? null}}"
+                                                                            }
+                                                                        },
+                                                                        {
+                                                                            "handler": "toast",
+                                                                            "params": {
+                                                                                "type": "error",
+                                                                                "message": "{{error.message}}"
+                                                                            }
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            },
+                                                            {
+                                                                "then": {
+                                                                    "handler": "setState",
+                                                                    "params": {
+                                                                        "target": "local",
+                                                                        "isSaving": false
+                                                                    }
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ],
+                                        "props": {
+                                            "data-testid": "board-group-save",
+                                            "type": "button",
+                                            "lockRepeatClick": true,
+                                            "disabled": "{{_local.isSaving || (_computed.basicLocked && _computed.accessLocked) || (!!route?.id && !_local.hasChanges)}}",
+                                            "className": "board-btn board-btn-primary board-flex-center board:gap-1.5"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Icon",
+                                                "if": "{{_local.isSaving}}",
+                                                "props": {
+                                                    "name": "spinner",
+                                                    "className": "board-spinner-sm"
+                                                }
+                                            },
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "text": "{{_local.isSaving ? '$t:sirsoft-board.common.saving' : '$t:sirsoft-board.common.save'}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

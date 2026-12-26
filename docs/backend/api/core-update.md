@@ -67,7 +67,7 @@ HTTP/1.1 200
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -106,7 +106,9 @@ _단건 응답: `data` 객체의 필드._
 | latest_version | string | `7.0.3` | GitHub 릴리스에서 조회한 최신 코어 버전 (조회 값이 없으면 현재 버전과 동일) |
 | github_url | string | `https://github.com/gnuboard/g7` | 업데이트 조회 대상 GitHub 저장소 URL (`config('app.update.github_url')`) |
 | custom_preflight | object\|null | `null` | 직전 `core:update` 가 개발자 custom 자리 사전 검사로 시작 전에 멈췄고 그 대상 버전이 `latest_version` 과 같을 때만 실린다 (7.2.0). `to_version`·`checked_at`·`reserved_files`(릴리스에 들어 있던 예약 경로 파일)·`conflicts`(`package`·`installed`·`type`(`constraint`\|`duplicate`)·`core_package`·`core_version`). 그 밖에는 `null` |
-| signature_available | boolean\|null | `true` | 최신 릴리스에 서명 자산 짝(`g7-{version}.zip` + `g7-{version}.zip.sig.json`)이 있는지 (7.2.0). 릴리스를 읽지 못하면 `null`. `false` 면 업데이트 착수가 미서명 확인(409)을 요구한다. 확인 화면의 「릴리스 서명」 표시가 읽는다 |
+| signature_available | boolean\|null | `true` | 최신 릴리스에 서명 자산 짝(`g7-{version}.zip` + `g7-{version}.sig.json`, 없으면 `g7-{version}.zip.sig.json` — 앞 이름은 7.2.1+)이 있는지 (7.2.0). 릴리스를 읽지 못하면 `null`. `false` 면 업데이트 착수가 미서명 확인(409)을 요구한다. 확인 화면의 「릴리스 서명」 표시가 읽는다 |
+| signature_verifiable | boolean | `true` | 이 서버가 Ed25519 서명을 확인할 수 있는지 (7.2.3). `false` 면 서명된 릴리스도 착수 때 「확인 불가」 확인(409)을 요구한다 |
+| signature_backend | string | `compat` | 서명 확인 방식 (7.2.3) — `native`(sodium 확장)·`compat`(순수 PHP `sodium_compat`)·`none`(확인 불가: `.env` `G7_SIGNATURE_BACKEND=none` 또는 `native` 인데 확장 없음) |
 
 > 조회 실패 시(GitHub 접속 불가 등)에는 422 응답이 반환되며, `error` 객체에 `reason`(실패 사유) · `current_version` · `github_url` 이 담깁니다.
 
@@ -122,7 +124,9 @@ _단건 응답: `data` 객체의 필드._
         "latest_version": "7.0.3",
         "github_url": "https://github.com/gnuboard/g7",
         "custom_preflight": null,
-        "signature_available": true
+        "signature_available": true,
+        "signature_verifiable": true,
+        "signature_backend": "native"
     }
 }
 ```
@@ -133,7 +137,7 @@ _단건 응답: `data` 객체의 필드._
 | --- | --- | --- |
 | 401 | Unauthenticated | 유효한 Bearer 토큰이 없거나 만료된 경우 |
 | 403 | Forbidden | 요구 권한(`core.settings.read`)이 없는 경우 |
-| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`error.errors` 에 필드별 메시지) |
+| 422 | Unprocessable Entity | 요청 파라미터가 검증 규칙을 위반한 경우 (`errors` 에 필드별 메시지) |
 
 <!-- @generated:end -->
 
@@ -244,8 +248,8 @@ Accept: application/json
 | run.log_file | string\|null | 실행이 끝날 때(완료·되돌림 끝) 실행 기록 전체를 남긴 업데이트 보고서 파일의 사이트 루트 기준 상대 경로 (7.2.1, `storage/logs/core_update_{success\|failed}_{시각}.log` — 터미널과 같은 위치·형식). [기록 정리] 뒤에도 파일은 남는다 |
 | run.started_at | string\|null | 착수 시각 (ISO 8601) |
 | run.updated_at | string\|null | 마지막 갱신 시각 (ISO 8601) |
-| run.error | object\|null | 실패 단계·사유·실패 기록 경로 |
-| run.rollback | object\|null | 되돌리기 결과 (`restored`·`files_were_applied`·`failed_targets`·`backup_path`) |
+| run.error | object\|null | 실패 단계·사유·실패 기록 경로 (`step`·`step_label`·`message`·`report_path`). 내려받기 단계의 서명 거절이면 `integrity`(7.2.3) — `PackageIntegrityException::getPayload()`(판정 `status`·`reason`·`backend`·`signature_file` 등 + `code`·`can_continue`·`blocked_by_policy`)를 싣고, `message` 는 `extension_integrity.errors.package_{unverifiable\|unsigned\|blocked\|rejected}_update_failed` 문구다. 화면은 `can_continue` 면 「미서명으로 계속해 다시 시작」(기록 정리 뒤 `allow_unsigned: true` 로 착수), 차단이면 보안 설정 링크를 보인다 |
+| run.rollback | object\|null | 되돌리기 결과 (`restored`·`files_were_applied`·`failed_targets`·`backup_path`). 파일 적용 전 실패(서명 거절 포함)는 `files_were_applied: false` |
 | steps | object[] | 전체 단계 목록 (`key`·`label`·`position`) |
 | total_steps | int | 단계 수 |
 | manual_sources | object[] | 운영자가 올려 둔 ZIP 목록 (`name`·`size`·`modified_at`) |
@@ -254,8 +258,9 @@ Accept: application/json
 | preflight.ok | bool | 지금 착수할 수 있는지 |
 | preflight.blocked | string[] | 쓰기 불가로 판정된 경로 |
 | preflight.checked | int | 검사한 경로 수 |
-| preflight.disk | object | 여유 공간 (`measurable`·`free_bytes`·`required_bytes`·`ok`) |
+| preflight.disk | object | 여유 공간 (`measurable`·`free_bytes`·`required_bytes`·`ok`·`source`(`disk`\|`budget` — `.env` `G7_UPDATE_DISK_BUDGET` 이 있으면 「예산 − 사이트 사용량」, 7.2.3)·`estimated`) |
 | preflight.errors | string[] | 운영자에게 보여 줄 사유 (화면이 그대로 그린다) |
+| commands | object | 화면이 보일 안내 명령 (7.2.3) — `update`·`manual_update`·`up`·`check_compat`(각각 `<PHP> artisan …` 완성 문자열)·`php_note`(실행 파일이 `php` 그대로일 때 붙일 꼬리표, 실제 경로를 알면 `null`). 실행 파일은 웹이 자동 탐지한 CLI 경로 → `.env` `PHP_BINARY` → `php` 순. `run` 유무와 관계없이 실린다 |
 | search_index_rebuild_available | bool | 검색 엔진이 인덱스 다시 만들기(점검)를 제공하는지 — 화면은 `false` 면 「검색 인덱스 다시 만들기」 선택지를 숨긴다(터미널이 묻는 조건과 같다). 진행 중에는 생략 |
 
 > **진단의 깊이** — 이 응답의 `preflight` 는 **얕은** 판정이다(각 대상 경로의 쓰기 비트 + 여유 공간).
@@ -277,7 +282,14 @@ Accept: application/json
         "total_steps": 12,
         "manual_sources": [],
         "modified_layouts": { "has_modified": false, "count": 0, "extensions": [] },
-        "search_index_rebuild_available": true
+        "search_index_rebuild_available": true,
+        "commands": {
+            "update": "/usr/local/php84/bin/php artisan core:update",
+            "manual_update": "/usr/local/php84/bin/php artisan core:update --source=/path/to/extracted",
+            "up": "/usr/local/php84/bin/php artisan up",
+            "check_compat": "/usr/local/php84/bin/php artisan template:check-compat",
+            "php_note": null
+        }
     }
 }
 ```
@@ -309,7 +321,7 @@ Accept: application/json
 | update_bundled_extensions | body | boolean | 아니오 | | 번들 확장·언어팩을 함께 업데이트할지 (기본 `true`) |
 | rebuild_search_index | body | boolean | 아니오 | | 일괄 업데이트 후 검색 인덱스를 재생성할지 (기본 `false`, 그 실행에만 적용) |
 | layout_strategy | body | string | 아니오 | `overwrite`, `keep` | 전역 레이아웃 처리 (기본 `overwrite` — 명령행 기본과 동일) |
-| zip_file | body | string | 아니오 | `<이름>.zip` | 운영자가 `storage/app/core_pending` 에 올려 둔 파일 **이름**. 경로 성분은 허용하지 않는다. 같은 자리에 `<이름>.zip.sig.json` 이 있으면 그 서명 파일로 검증한다 (7.2.0) |
+| zip_file | body | string | 아니오 | `<이름>.zip` | 운영자가 `storage/app/core_pending` 에 올려 둔 파일 **이름**. 경로 성분은 허용하지 않는다. 같은 자리에 `<이름>.zip.sig.json`, 없으면 `<이름>.sig.json`(7.2.1+)이 있으면 그 서명 파일로 검증한다 (7.2.0) |
 | allow_unsigned | body | boolean | 아니오 | | 서명 자산이 없는 릴리스·서명 파일이 없는 ZIP(또는 이 서버에서 서명을 검증할 수 없는 배포본)을 확인하고 계속 (7.2.0, 기본 `false`). 409 경고 창의 「미서명으로 계속」이 같은 요청을 `true` 로 다시 보낸다. 「미서명 패키지 차단」이 켜져 있으면 무시 |
 | ask_bundled_selection | body | boolean | 아니오 | | 진행 중에 번들 선택을 묻는 관리자 화면의 표식 (7.2.1, 기본 `false`). `true` 면 명령줄 `core:update` 와 같은 자리에서 멈춰 묻는다 — 적용 대상 산출 전에 새로 들어온 미배치 공식 번들(있을 때만), 번들 단계에서 올릴 확장·언어팩과 확장별 레이아웃 전략. 이 칸이 없는 착수(7.2.0 화면에서 시작한 업데이트)는 묻지 않고 종전대로 진행한다 |
 | integrity_aware | body | boolean | 아니오 | | 패키지 서명 확인을 아는 관리자 화면의 표식 (7.2.0). 7.2.0 관리자 화면은 늘 `true` 를 보낸다. 이 칸이 없는 착수는 「미서명으로 계속」을 보여 줄 수 없는 옛 관리자 화면(7.1.x 템플릿을 복사해 쓰는 화면)으로 보고, 미서명·검증 불가 배포본을 확인 없이 진행한다(서버 경고 로그). 「미서명 패키지 차단」·서명 불일치·신뢰하지 않는 키는 이 칸과 관계없이 거절한다 |
@@ -340,6 +352,7 @@ Accept: application/json
 | 422 | Unprocessable Entity | 이미 실행 중 · 새 버전 없음 · 지정한 ZIP 부재 · 파라미터 검증 실패 |
 | 409 | Conflict | 미서명·검증 불가 배포본 (7.2.0) — `errors.package_unsigned: true` 와 `errors.integrity`. `errors.integrity.can_continue` 가 true 면 같은 요청을 `allow_unsigned: true` 로 다시 보내 계속하고, 「미서명 패키지 차단」이 켜져 있으면 false ([오류 응답](../../extension/package-signing.md#오류-응답)) |
 | 422 | Unprocessable Entity | 서명 불일치(`errors.package_signature_invalid: true`)·신뢰하지 않는 키(`errors.package_signer_untrusted: true`) — 코어 배포본은 코어 내장 공식 키로만 검증하므로 제작자 키로 서명한 배포본도 여기에 해당한다(`errors.integrity.reason` = `core_requires_builtin_key`) (7.2.0) |
+| 422 | Unprocessable Entity | 공간 부족 (7.2.3) — 실행 상태를 만들기 전에 콘솔과 같은 깊은 검사(`CoreUpdatePreflight::checkDiskSpace(true)`)를 한다. 문장은 `common.errors.disk_space_insufficient`(필요·여유·정리 가능 용량·`storage:prune-leftovers --dry-run --days=0` 명령), `errors.disk` 에 `required_bytes`·`free_bytes`. 잴 수 없으면 막지 않는다 |
 | 500 | Server Error | 착수 처리 중 예기치 못한 오류 |
 
 **설명** 실행을 등록만 하고 **어떤 단계도 수행하지 않는다.** 실제 진행은 이어지는
@@ -349,6 +362,8 @@ Accept: application/json
 **패키지 서명(7.2.0)** 착수할 때 자동 경로는 대상 판의 태그 릴리스에 서명 자산 짝이 있는지, 수동 ZIP 경로는 ZIP 과 옆 서명
 파일을 검증해 미서명·불일치를 점검 모드 전에 알린다. `download` 단계는 받은(또는 올려 둔) ZIP 을 풀기 전에 다시 검증하고,
 다 푼 뒤 배포본 `config/app.php` 의 버전을 서명된 버전과 대조한다. 그 단계에서 걸리면 실행이 실패로 멈추고 되돌린다.
+7.2.3 부터 자동 경로는 서명 자산 짝의 유무만이 아니라 서명 문서를 받아 `inspectDocument()` 로 형식·기대 패키지·키 신뢰·이 서버의 확인 능력까지 판정한다 —
+서버가 서명을 확인할 수 없으면(`signature_backend: none`) 409 `can_continue`(차단이면 `false`), 불일치·미신뢰 키는 422 로 점검 모드 전에 멈춘다. 서명 문서를 받지 못하면 착수는 막지 않고 `download` 단계가 다시 판정한다(그때의 거절은 `run.error.integrity`).
 착수 선택 `run.options` 에 `allow_unsigned`·`integrity_aware` 가 함께 기록된다(웹 단계가 요청을 건너 이어져도 옛 화면 판정이 유지된다). 상세: [패키지 서명](../../extension/package-signing.md)
 
 ---

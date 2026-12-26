@@ -1,0 +1,16 @@
+feature: 방문자 통계 화면 — 불러오기 실패를 빈 기간으로 말하지 않는다 (D16, 변종 실측 2026-12-19)
+
+description: |
+  개요 화면은 데이터 소스 fallback 의 unavailable 표시로 「불러오지 못했습니다·다시 시도」 카드를 띄우는데,
+  리포트 표 6화면(페이지·행동·봇·환경·유입·지역)과 봇·방문자·실시간·요일 화면의 자체 소스는 그 표시가 없어
+  API 실패가 「선택 기간에 기록이 없습니다」로 보였다. fallback 에 unavailable 을 싣고, 빈 안내는 실패가 아닐 때만,
+  실패면 같은 카드를 띄운다. 방문자 상세·수집 진단·정보주체 요청(detail)도 같다(2026-12-25 실측).
+
+axes:
+  area: [report, detail]
+
+effects:
+  - analytics_report_failure_is_not_shown_as_empty
+
+test_files:
+  - templates/_bundled/sirsoft-admin_basic/__tests__/layouts/admin-analytics-report-load-failed.test.ts

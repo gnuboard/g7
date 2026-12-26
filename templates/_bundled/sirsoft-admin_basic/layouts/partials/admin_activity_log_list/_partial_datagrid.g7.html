@@ -78,7 +78,7 @@
     </column>
     <column field="log_type" header="$t:admin.activity_log.table.column.log_type" width="90px">
       <cell>
-        <span class="{{row.log_type === 'admin' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : row.log_type === 'user' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}}">{{row.log_type_label}}</span>
+        <span class="{{row.log_type === 'admin' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' : row.log_type === 'user' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'}}">{{row.log_type_label}}</span>
       </cell>
     </column>
     <column field="action" header="$t:admin.activity_log.table.column.action" width="100px">
@@ -88,7 +88,7 @@
     </column>
     <column field="description" header="$t:admin.activity_log.table.column.description" width="250px">
       <cell>
-        <span class="text-body line-clamp-1">{{row.localized_description ?? '-'}}</span>
+        <span class="text-body line-clamp-1">{{raw:row.localized_description ?? '-'}}</span>
       </cell>
     </column>
     <column field="target" header="$t:admin.activity_log.table.column.target" width="100px">
@@ -101,7 +101,7 @@
         <!-- 회원이 없는 로그(시스템·CLI)도 API 는 user 객체를 준다({uuid: null, name: "시스템(CLI)" 등}).
           그래서 user 유무가 아니라 uuid 유무로 가른다 — user 유무로 가르면 시스템 로그에도 회원 메뉴가
           그려지고 「회원 정보 보기」가 /admin/users/undefined 로 이동한다. -->
-        <span data-if="{{!row.user?.uuid}}" class="text-muted">{{row.actor_name ?? row.user?.name ?? '-'}}</span>
+        <span data-if="{{!row.user?.uuid}}" class="text-muted">{{raw:row.actor_name ?? row.user?.name ?? '-'}}</span>
         <action-menu data-type="composite" data-if="{{!!row.user?.uuid}}" position="right">
           <prop name="items">
             <item id="view_member" label="$t:admin.activity_log.action.view_member" iconName="user" href="/admin/users/{{row.user.uuid}}" target="_blank" if="{{!!row.user?.uuid}}"/>
@@ -120,13 +120,12 @@
               </case>
             </switch>
           </on>
-          <div class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
+          <div title="{{raw:[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}" class="flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors">
             <icon name="fa-regular fa-user" class="text-muted flex-shrink-0"/>
             <div class="min-w-0 flex-1">
-              <span class="font-medium text-gray-900 dark:text-gray-100 truncate block">{{row.user.name}}</span>
-              <!-- 실명 보조 줄. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
-              <span data-ref="activity_log_actor_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" title="$t:admin.common.real_name.label" class="text-tertiary truncate block">{{row.user.real_name}}</span>
-              <span data-if="{{!!row.user.email}}" class="text-tertiary truncate block">({{row.user.email}})</span>
+              <span class="font-medium text-gray-900 dark:text-gray-100 truncate block">{{raw:row.user.name}}</span>
+              <!-- 이름은 한 줄만 보인다 — 실명·이메일은 툴팁과 낭독기용 줄로 알린다. 서버는 회원 조회 권한이 있는 관리자에게, 실명이 표시 이름과 다를 때만 real_name 을 싣는다. -->
+              <span data-ref="activity_log_actor_real_name_{{$rowNumber}}" data-if="{{!!row.user?.real_name}}" class="sr-only">{{raw:$t('admin.common.real_name.with_label', { name: row.user.real_name })}}</span>
             </div>
           </div>
         </action-menu>

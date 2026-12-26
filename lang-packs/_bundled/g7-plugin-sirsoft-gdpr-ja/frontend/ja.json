@@ -245,9 +245,7 @@
       "description": "会員·ゲストの同意／取消の変更履歴を照会します。IP·User-Agent など監査情報も併せて表示されます。",
       "refresh": "更新",
       "empty": "照会された同意履歴がありません。",
-      "clear_filters": "フィルターを初期化",
       "guest_label": "ゲスト",
-      "view_member_tooltip": "会員詳細ページへ移動",
       "search_placeholder": "メールアドレスまたはセッションID で検索",
       "search_button": "検索",
       "search_type": {
@@ -290,6 +288,15 @@
         "snapshot_granted": "同意",
         "snapshot_revoked": "未同意"
       }
+    },
+    "list_tools": {
+      "total_count": "合計 {{count}}件",
+      "per_page": "{{count}}件",
+      "view_member": "会員情報を見る",
+      "search_member": "この会員で検索",
+      "member_filter_notice": "会員1名の記録のみ表示しています。",
+      "member_filter_clear": "会員フィルターを解除",
+      "real_name": "実名 {{name}}"
     }
   },
   "mypage": {
@@ -384,10 +391,9 @@
     "save_before_test": "設定を先に保存してください。テスト配信は定期通知周期に影響を与えません。",
     "log_title": "個人情報通知履歴",
     "log_description": "受付とチャネル別の成功・失敗をそれぞれ記録します。受付状態は配信完了を意味しません。",
-    "total": "全 {count} 件",
     "empty": "通知履歴がありません。",
     "created_at": "記録時刻",
-    "user_id": "会員番号",
+    "member": "会員",
     "status": "ステータス",
     "kind": "区分",
     "test": "テスト",

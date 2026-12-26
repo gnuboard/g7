@@ -239,15 +239,18 @@ Schema::table($table, function (Blueprint $blueprint) use ($table) {
         $blueprint->index(['source_type', 'source_id'], 'orders_source_index');
     }
     if (! $this->hasForeignKey($table, 'fk_orders_requested_by')) {
-        $blueprint->foreign('requested_by', 'fk_orders_requested_by')
+        $blueprint->foreign('requested_by', DB::getTablePrefix().'fk_orders_requested_by')
             ->references('id')->on('users')->nullOnDelete();
     }
 });
 
 private function hasForeignKey(string $table, string $name): bool
 {
+    // 이미 설치한 사이트에는 접두사 없이 만든 이름이 남아 있을 수 있어 두 이름을 모두 찾는다
+    $names = [DB::getTablePrefix().$name, $name];
+
     foreach (Schema::getForeignKeys($table) as $foreignKey) {
-        if (($foreignKey['name'] ?? null) === $name) {
+        if (in_array($foreignKey['name'] ?? null, $names, true)) {
             return true;
         }
     }
@@ -257,6 +260,23 @@ private function hasForeignKey(string $table, string $name): bool
 ```
 
 외래키에 이름을 명시하는 이유도 여기에 있다 — 자동 생성 이름에 의존하면 존재 확인의 기준이 사라진다.
+
+#### 외래키 이름에는 DB 접두사를 붙인다
+
+MySQL 의 인덱스 이름은 테이블 안에서만 유일하면 되지만, 외래키 이름은 **데이터베이스 전체**에서 유일해야 한다. 접두사 없는 고정 이름을 주면 같은 DB 에 다른 접두사로 설치한 두 번째 사이트의 마이그레이션이 `1826 Duplicate foreign key constraint name` 으로 멈춘다. 첫 설치에서는 드러나지 않는다.
+
+```php
+// ❌ 같은 DB 의 두 번째 설치가 멈춘다
+$table->foreign('requested_by', 'fk_orders_requested_by');
+$table->foreignId('user_id')->constrained('users', 'id', 'fk_orders_user');
+
+// ✅ 접두사를 붙인다
+$table->foreign('requested_by', DB::getTablePrefix().'fk_orders_requested_by');
+$table->foreignId('user_id')->constrained('users', 'id', DB::getTablePrefix().'fk_orders_user');
+```
+
+- 이름을 생략하면 `{접두사}{테이블}_{컬럼}_foreign` 이 자동으로 붙는다. 다만 접두사를 뺀 길이가 58자를 넘으면 안 된다 — 설치 화면이 허용하는 최대 접두사(6자)를 더하면 식별자 한도 64자를 넘어 설치가 멈춘다. 넘으면 짧은 이름을 직접 준다.
+- 이미 출시한 마이그레이션의 이름을 고칠 때는 새로 만드는 이름만 바꾸고, 존재 확인과 삭제(`dropForeign`)는 접두사 없는 옛 이름도 함께 찾는다. 기존 사이트의 외래키 이름은 그대로 두어도 된다.
 
 #### 정렬을 덮는 복합 인덱스의 선행 컬럼
 

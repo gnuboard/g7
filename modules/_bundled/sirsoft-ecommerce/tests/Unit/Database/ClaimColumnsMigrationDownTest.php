@@ -81,12 +81,12 @@ class ClaimColumnsMigrationDownTest extends ModuleTestCase
     private function simulatePartialUp(): void
     {
         Schema::table('ecommerce_mileage_transactions', function (Blueprint $table) {
-            $table->dropForeign('fk_mt_claim_payment_id');
+            $table->dropForeign(DB::getTablePrefix().'fk_mt_claim_payment_id');
             $table->dropIndex('ecommerce_mileage_trx_claim_payment_index');
         });
 
         Schema::table('ecommerce_order_refunds', function (Blueprint $table) {
-            $table->dropForeign('fk_rf_requested_by');
+            $table->dropForeign(DB::getTablePrefix().'fk_rf_requested_by');
             $table->dropIndex('ecommerce_order_refunds_requested_by_index');
         });
     }
@@ -131,6 +131,42 @@ class ClaimColumnsMigrationDownTest extends ModuleTestCase
 
         $this->assertFalse(Schema::hasColumn('ecommerce_mileage_transactions', 'claim_payment_id'));
         $this->assertFalse(Schema::hasColumn('ecommerce_mileage_transactions', 'order_refund_id'));
+        $this->assertFalse(Schema::hasColumn('ecommerce_order_refunds', 'requested_by'));
+    }
+
+    /**
+     * 외래키 이름에 DB 접두사를 붙이기 전에 설치한 사이트(접두사 없는 이름)에서도 up() 재실행이 외래키를 하나 더 만들지 않고 down() 이 통과한다.
+     *
+     * @scenario case=legacy_foreign_key_names
+     *
+     * @effects legacy_foreign_key_names_are_recognized, down_drops_claim_columns
+     *
+     * @return void 반환값 없음
+     */
+    #[Test]
+    public function down_survives_foreign_keys_named_without_prefix(): void
+    {
+        $legacy = [
+            ['ecommerce_mileage_transactions', 'claim_payment_id', 'ecommerce_claim_payments', 'fk_mt_claim_payment_id'],
+            ['ecommerce_mileage_transactions', 'order_refund_id', 'ecommerce_order_refunds', 'fk_mt_order_refund_id'],
+            ['ecommerce_order_refunds', 'requested_by', 'users', 'fk_rf_requested_by'],
+        ];
+
+        foreach ($legacy as [$table, $column, $parent, $name]) {
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign(DB::getTablePrefix().$name));
+            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->foreign($column, $name)->references('id')->on($parent)->nullOnDelete());
+        }
+
+        $this->migration()->up();
+
+        foreach ($legacy as [$table, $column, , $name]) {
+            $names = collect(Schema::getForeignKeys($table))->filter(fn (array $key): bool => $key['columns'] === [$column])->pluck('name')->all();
+            $this->assertSame([$name], $names, '이전 이름의 외래키가 있는데 하나 더 만들었습니다');
+        }
+
+        $this->migration()->down();
+
+        $this->assertFalse(Schema::hasColumn('ecommerce_mileage_transactions', 'claim_payment_id'));
         $this->assertFalse(Schema::hasColumn('ecommerce_order_refunds', 'requested_by'));
     }
 }

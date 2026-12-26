@@ -515,8 +515,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {
@@ -632,8 +631,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {
@@ -844,7 +842,7 @@
                                     ],
                                     "props": {
                                         "type": "url",
-                                        "placeholder": "https://example.com/language-pack.zip.sig.json",
+                                        "placeholder": "https://example.com/language-pack.sig.json",
                                         "value": "{{_global.languagePackSignatureUrl ?? ''}}",
                                         "className": "{{_global.languagePackInstallErrors?.signature_url ? 'input-error' : ''}}"
                                     }
@@ -889,8 +887,7 @@
                                     "name": "Icon",
                                     "props": {
                                         "name": "info-circle",
-                                        "className": "text-blue-500 mt-0.5",
-                                        "size": "sm"
+                                        "className": "text-xs text-blue-500 mt-0.5"
                                     }
                                 },
                                 {

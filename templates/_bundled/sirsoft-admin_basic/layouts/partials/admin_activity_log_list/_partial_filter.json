@@ -104,7 +104,7 @@
                                         "type": "text",
                                         "placeholder": "$t:admin.activity_log.filter.search_placeholder",
                                         "className": "input pl-10",
-                                        "value": "{{_local.filter.search || ''}}"
+                                        "value": "{{raw:_local.filter.search || ''}}"
                                     }
                                 }
                             ]
@@ -128,7 +128,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "flex flex-row gap-2 items-center"
+                                "className": "flex flex-row gap-2 items-start"
                             }
                         }
                     },
@@ -153,14 +153,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -197,7 +197,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -234,7 +234,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -271,7 +271,7 @@
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable"
+                                        "className": "filter-option"
                                     },
                                     "children": [
                                         {
@@ -389,7 +389,7 @@
                                     ],
                                     "props": {
                                         "aria-label": "$t:admin.activity_log.filter.actor_label",
-                                        "options": "{{_local.actorSearchResults ?? []}}",
+                                        "options": "{{raw:_local.actorSearchResults ?? []}}",
                                         "value": "{{_local.filter.createdBy || ''}}",
                                         "triggerLabel": "$t:admin.activity_log.filter.actor_select",
                                         "searchPlaceholder": "$t:admin.activity_log.filter.actor_search_placeholder",
@@ -744,7 +744,7 @@
                     "responsive": {
                         "768-": {
                             "props": {
-                                "className": "flex flex-row gap-2 items-center"
+                                "className": "flex flex-row gap-2 items-start"
                             }
                         }
                     },
@@ -769,14 +769,14 @@
                             "type": "basic",
                             "name": "Div",
                             "props": {
-                                "className": "flex-center flex-wrap gap-2"
+                                "className": "filter-options"
                             },
                             "children": [
                                 {
                                     "type": "basic",
                                     "name": "Label",
                                     "props": {
-                                        "className": "inline-clickable",
+                                        "className": "filter-option",
                                         "title": "$t:admin.activity_log.filter.deletion_snapshot_hint"
                                     },
                                     "children": [
@@ -814,7 +814,7 @@
                                     "type": "basic",
                                     "name": "Span",
                                     "props": {
-                                        "className": "form-hint"
+                                        "className": "filter-hint"
                                     },
                                     "text": "$t:admin.activity_log.filter.deletion_snapshot_hint"
                                 }

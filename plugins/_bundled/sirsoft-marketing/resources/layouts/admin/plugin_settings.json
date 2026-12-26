@@ -205,10 +205,12 @@
                         ]
                     },
                     {
+                        "comment": "저장이 끝나고 설정을 다시 받을 때까지 입력 구획을 잠근다(inert) — 응답과 다시 받은 값이 폼을 덮어, 그 사이 고친 칸이 조용히 옛값으로 돌아간다",
                         "id": "section_channels_card",
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "marketing:mt-6 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700"
                         },
                         "children": [
@@ -695,6 +697,7 @@
                                                                                 ],
                                                                                 "props": {
                                                                                     "checked": "{{channel.enabled}}",
+                                                                                    "ariaLabel": "{{channel.is_system ? $localized(channel.label, 'sirsoft-marketing.' + channel.key) : ($localized(channel.label) || channel.key)}}",
                                                                                     "size": "sm",
                                                                                     "disabled": "{{_computed.isPluginReadOnly}}"
                                                                                 }
@@ -828,6 +831,7 @@
                         "type": "basic",
                         "name": "Div",
                         "props": {
+                            "inert": "{{_local.isSaving === true}}",
                             "className": "marketing:mt-4 marketing:bg-white marketing:dark:bg-gray-800 marketing:rounded-lg marketing:shadow-sm marketing:border marketing:border-gray-200 marketing:dark:border-gray-700"
                         },
                         "children": [
@@ -1201,7 +1205,6 @@
                                                             "handler": "setState",
                                                             "params": {
                                                                 "target": "local",
-                                                                "isSaving": false,
                                                                 "hasChanges": false
                                                             }
                                                         },
@@ -1209,6 +1212,14 @@
                                                             "handler": "refetchDataSource",
                                                             "params": {
                                                                 "dataSourceId": "settings"
+                                                            }
+                                                        },
+                                                        {
+                                                            "comment": "잠금은 설정을 다시 받은 뒤에 푼다",
+                                                            "handler": "setState",
+                                                            "params": {
+                                                                "target": "local",
+                                                                "isSaving": false
                                                             }
                                                         },
                                                         {
@@ -1561,7 +1572,7 @@
                                                 }
                                             ],
                                             "props": {
-                                                "value": "{{_global.editingChannel.label ?? {ko: '', en: ''}}}",
+                                                "value": "{{raw:_global.editingChannel.label ?? {ko: '', en: ''}}}",
                                                 "layout": "tabs",
                                                 "name": "channel_label",
                                                 "placeholder": "$t:sirsoft-marketing.settings.channel_modal.label_placeholder",

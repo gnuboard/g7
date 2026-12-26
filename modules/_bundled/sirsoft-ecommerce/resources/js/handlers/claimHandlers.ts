@@ -23,6 +23,7 @@
 
 import type { ActionContext } from '../types';
 import { formatAmountInCurrency } from './calculateCurrencyPrices';
+import { thrownMessage } from '../utils/thrownMessage';
 
 // Logger 설정 (G7Core 초기화 전에도 동작하도록 폴백 포함)
 const logger = ((window as any).G7Core?.createLogger?.('Ecom:Claim')) ?? {
@@ -282,10 +283,7 @@ function serverMessageOf(error: any): string | null {
     if (typeof detail === 'string' && detail !== '') return detail;
     if (typeof data?.message === 'string' && data.message !== '') return data.message;
 
-    const isTransportFailure = error?.isAxiosError === true && !error?.response;
-    if (isTransportFailure) return null;
-
-    return error?.message ?? null;
+    return thrownMessage(error) ?? null;
 }
 
 /**
@@ -2365,7 +2363,7 @@ export async function withdrawClaimOnBehalfHandler(
 /**
  * 신청 내용 수정 모달을 엽니다. (S15)
  *
- * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / reasonOptions)
+ * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / reasonOptions / chargeMethodOptions)
  * @param _context 액션 컨텍스트
  */
 export function openClaimRequestEditHandler(
@@ -2374,7 +2372,8 @@ export function openClaimRequestEditHandler(
         claimId?: number | string | null;
         reasonCode?: string | null;
         reasonDetail?: string | null;
-        reasonOptions?: Array<{ value: string; label: string }>;
+        reasonOptions?: Array<{ value: string; label: string; fault_type?: string | null }>;
+        chargeMethodOptions?: Array<{ value: string; label: string }>;
     }>,
     _context?: ActionContext,
 ): void {
@@ -2388,7 +2387,9 @@ export function openClaimRequestEditHandler(
             pathSegment: params.pathSegment ?? '',
             claimId: Number(params.claimId),
             reasonOptions: params.reasonOptions ?? [],
+            chargeMethodOptions: params.chargeMethodOptions,
         },
+        claimRequestEditChargeMethod: '',
         claimRequestEditReasonCode: params.reasonCode ?? '',
         claimRequestEditReasonDetail: params.reasonDetail ?? '',
     });
@@ -2398,7 +2399,7 @@ export function openClaimRequestEditHandler(
 /**
  * 신청 내용을 운영자가 고칩니다. (S15 — `PATCH admin/{세그먼트}/{id}`)
  *
- * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail)
+ * @param action 액션 객체 (params: pathSegment / claimId / reasonCode / reasonDetail / chargeMethod)
  * @param _context 액션 컨텍스트
  */
 export async function updateClaimRequestOnBehalfHandler(
@@ -2407,6 +2408,7 @@ export async function updateClaimRequestOnBehalfHandler(
         claimId?: number | string | null;
         reasonCode?: string | null;
         reasonDetail?: string | null;
+        chargeMethod?: string | null;
     }>,
     _context?: ActionContext,
 ): Promise<void> {
@@ -2429,6 +2431,8 @@ export async function updateClaimRequestOnBehalfHandler(
         const response = await G7Core.api.patch(base, {
             reason_code: params.reasonCode ?? null,
             reason_detail: params.reasonDetail ?? null,
+            // 청구가 새로 생길 때만 고른다 — 비었으면 보내지 않아 기록된 방식을 건드리지 않는다
+            ...(params.chargeMethod ? { charge_method: params.chargeMethod } : {}),
         });
 
         if (response?.success === false) {
@@ -2604,6 +2608,11 @@ interface ClaimRefundExecuteContext {
     refundAccountUsed: boolean;
     /** 사용 마일리지를 차감하지 않은 주문이라 반환액이 0 인가(Q15) — 창이 그 이유를 보인다 */
     pointsNotDeducted: boolean;
+    /**
+     * PG 환불 결과 불명 표식의 처리 — 운영자가 PG 관리 화면에서 확인해 고른 값이다.
+     * `settled` 는 PG 를 부르지 않고 장부만 확정, `not_refunded` 는 PG 를 다시 부른다. 표식 없는 신청서는 빈 값.
+     */
+    pgResultResolution: '' | 'settled' | 'not_refunded';
     /** 환불 계좌 은행명 (계좌 이체 환불일 때만) */
     refundBankName: string;
     /** 환불 계좌번호 (열람 권한이 없으면 마스킹된 값) */
@@ -2797,6 +2806,8 @@ export async function openClaimRefundExecuteHandler(
         exchangeDifferenceTotal?: string | number | null;
         exchangeDifferenceFormatted?: string | null;
         pointsNotDeducted?: boolean | string | null;
+        /** 결과 불명 표식의 처리 버튼이 넘기는 값 — 두 값 밖은 버린다 */
+        pgResultResolution?: string | null;
     }>,
     _context?: ActionContext,
 ): Promise<void> {
@@ -2805,6 +2816,10 @@ export async function openClaimRefundExecuteHandler(
 
     const params = action.params ?? {};
     const claimId = Number(params.claimId);
+    const pgResultResolution: ClaimRefundExecuteContext['pgResultResolution'] =
+        params.pgResultResolution === 'settled' || params.pgResultResolution === 'not_refunded'
+            ? params.pgResultResolution
+            : '';
 
     if (!Number.isFinite(claimId) || claimId <= 0) {
         logger.warn('[openClaimRefundExecute] 환불신청서 ID 가 없습니다.');
@@ -2852,13 +2867,15 @@ export async function openClaimRefundExecuteHandler(
         refundBankHolder: (params.refundBankHolder ?? '').trim(),
         // 실행 게이트는 본문의 현금액(지금 입력칸 값)으로 계좌를 요구한다 — 저장 현금으로 판정하면 현금 0원 신청서에 현금을
         // 입력하고 실행할 때 창에 계좌 칸·동의가 없는 채 거절된다. 현금 축을 뺀 판정(required_if_cash)이 있으면 입력값과 합친다.
-        refundAccountRequired: judgement
+        // 「장부만 확정」은 PG 에서 이미 나간 돈의 장부만 닫는다 — 보낼 계좌가 없다(서버 실행 게이트도 묻지 않는다).
+        refundAccountRequired: pgResultResolution === 'settled' ? false : judgement
             ? (typeof judgement.required_if_cash === 'boolean'
                 ? judgement.required_if_cash && (amountOrNull(params.refundAmount) ?? 0) > 0
                 : judgement.required === true)
             : params.refundAccountRequired === true || params.refundAccountRequired === 'true',
         refundAccountUsed: judgement ? judgement.used === true : true,
         pointsNotDeducted: params.pointsNotDeducted === true || params.pointsNotDeducted === 'true',
+        pgResultResolution,
     };
 
     // 계좌 칸·동의는 **창을 열 때마다 비운다**. 남겨 두면 앞 신청서에 적은 계좌가 다음 건의
@@ -2917,6 +2934,10 @@ export async function executeClaimRefundHandler(
 
         if (context.refundMethod !== '') {
             body.refund_method = context.refundMethod;
+        }
+
+        if (context.pgResultResolution) {
+            body.pg_result_resolution = context.pgResultResolution;
         }
 
         // 이 창에서 적은 환불 계좌 / 계좌 없이 완료로 기록하겠다는 동의 (T2-D6).
@@ -2980,6 +3001,62 @@ export async function executeClaimRefundHandler(
     } finally {
         // 실패해도 잠금은 풀린다 — 그러지 않으면 한 번 실패한 뒤로 실행 자체를 못 한다.
         G7Core.state.setLocal?.({ isExecutingRefund: false });
+    }
+}
+
+const CLAIM_PAYMENT_ADMIN_URL = '/api/modules/sirsoft-ecommerce/admin/claim-payments';
+
+/**
+ * 추가결제 건의 PG 환급 결과 불명 표식을 운영자가 고른 처리로 닫습니다. (B2-2 — `POST admin/claim-payments/{paymentNumber}/resolve-refund-result`)
+ *
+ * 화면은 처리 버튼을 누르면 그 결제 행 아래에 확인 줄을 열고(`_local.claimPaymentResolution`), 확인 줄의 [확인]이 이 핸들러를
+ * 부른다. 두 값(`settled`·`not_refunded`) 밖은 보내지 않는다 — 서버 검증이 정본이지만 잘못 묶인 값으로 장부를 건드리지 않게 한다.
+ *
+ * @param action 액션 객체 (params: paymentNumber, resolution)
+ * @param _context 액션 컨텍스트
+ */
+export async function resolveClaimPaymentRefundResultHandler(
+    action: ActionWithParams<{ paymentNumber?: string | null; resolution?: string | null }>,
+    _context?: ActionContext,
+): Promise<void> {
+    const G7Core = core();
+    if (!G7Core) return;
+
+    const paymentNumber = String(action.params?.paymentNumber ?? '').trim();
+    const resolution = action.params?.resolution;
+
+    if (paymentNumber === '' || (resolution !== 'settled' && resolution !== 'not_refunded')) {
+        logger.warn('[resolveClaimPaymentRefundResult] 결제 번호나 처리 값이 없습니다.');
+
+        return;
+    }
+
+    G7Core.state.setLocal?.({ isResolvingClaimPayment: true });
+
+    try {
+        const response = await G7Core.api.post(
+            `${CLAIM_PAYMENT_ADMIN_URL}/${encodeURIComponent(paymentNumber)}/resolve-refund-result`,
+            { resolution },
+        );
+
+        if (response?.success === false) {
+            throw new Error(response?.message ?? 'claim payment resolution failed');
+        }
+
+        G7Core.toast?.success?.(
+            t('sirsoft-ecommerce.admin.claim.detail.settlement.refund_result_resolved', '추가결제 환급 결과를 처리했습니다.'),
+        );
+        G7Core.state.setLocal?.({ claimPaymentResolution: null });
+        refetchSources(DETAIL_REFETCH_SOURCES);
+    } catch (error: any) {
+        logger.error('[resolveClaimPaymentRefundResult] 처리 실패:', error);
+        G7Core.toast?.error?.(
+            serverMessageOf(error)
+            ?? t('sirsoft-ecommerce.admin.claim.detail.settlement.refund_result_resolve_error', '추가결제 환급 결과를 처리하지 못했습니다.'),
+        );
+        refetchSources(DETAIL_REFETCH_SOURCES);
+    } finally {
+        G7Core.state.setLocal?.({ isResolvingClaimPayment: false });
     }
 }
 

@@ -14,7 +14,8 @@
     "shipping_ready": "配送準備 {{count}}件",
     "shipping": "配送中 {{count}}件",
     "cancellations": "キャンセル {{count}}件",
-    "returns": "返品 {{count}}件"
+    "returns": "返品 {{count}}件",
+    "personal_payment": "本日の個人決済 {{count}}件 / {{amount}}"
   },
   "community": {
     "sales_graph": "販売状況",
@@ -29,6 +30,43 @@
     "go_to_inquiries": "すべて表示",
     "no_inquiries": "未回答のお問い合わせがありません",
     "updated_at": "最終更新: {{time}}",
-    "anonymous": "匿名"
+    "anonymous": "匿名",
+    "pending_reviews": "承認待ち {{count}}件",
+    "personal_payment_amount": "個人決済",
+    "total_personal_payment": "個人決済合計",
+    "total_personal_payment_value": "{{amount}}({{count}}件)"
+  },
+  "member_grades": {
+    "title": "会員ランク",
+    "go_to": "会員ランク管理",
+    "count": "{{count}}名",
+    "pending": "変更待ち {{count}}名 — 承認する ›",
+    "load_failed": "会員ランクを読み込めませんでした。",
+    "retry": "再試行"
+  },
+  "grade_schedule": {
+    "title": "ランク判定予定・変更待ち",
+    "go_to": "ランクポリシー",
+    "next_date": "次回の判定日",
+    "next_date_value": "{{date}}({{count}}日後)",
+    "promoted": "昇格予定",
+    "demoted": "降格予定",
+    "pending": "承認待ち",
+    "pending_link": "{{count}}名 — 承認する ›",
+    "as_of": "{{time}} の実績に基づく予定人数",
+    "not_counted": "会員数が多いため、予定人数は毎日早朝に集計します。",
+    "load_failed": "ランク判定の予定を読み込めませんでした。"
+  },
+  "coupon_status": {
+    "title": "クーポン状況",
+    "go_to": "クーポン管理",
+    "active": "実施中のクーポン",
+    "active_count": "{{count}}件",
+    "issued_today": "本日の発行",
+    "used_today": "本日の使用",
+    "sheets": "{{count}}枚",
+    "running_out": "残りわずか",
+    "remaining": "残り {{remaining}} / {{total}}",
+    "load_failed": "クーポン状況を読み込めませんでした。"
   }
 }

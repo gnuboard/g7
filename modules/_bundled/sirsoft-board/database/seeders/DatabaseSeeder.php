@@ -14,6 +14,7 @@ use Illuminate\Database\Seeder;
  * 설치 시더:
  * - BoardTypeSeeder - 게시판 유형 3종 (basic·gallery·card)
  * - BoardReactionTypeSeeder - 반응 유형 (like·dislike)
+ * - BoardPermissionNameSeeder - 이미 있는 게시판 권한의 이름·설명을 활성 언어팩 기준으로 다시 쓰기
  *
  * 알림 정의는 module.php::getNotificationDefinitions() 가 SSoT 로,
  * ModuleManager 가 activate/update 시 자동 동기화합니다 (시더 호출 불필요).
@@ -58,6 +59,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             BoardTypeSeeder::class,
             BoardReactionTypeSeeder::class,
+            BoardPermissionNameSeeder::class,
         ]);
         $this->command->info('');
 

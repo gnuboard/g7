@@ -83,8 +83,25 @@
       <!-- 건수 줄 — 형제 관리자 목록과 같은 자리. 필터를 걸었을 때 몇 건이 남았는지 표를 세지 않고 안다. -->
       <div data-ref="table_header_bar" class="board-flex-between board:flex-wrap board:gap-3 board:mb-4">
         <span class="board-text-label"><blur-until-loaded sources="scraps"/>$t:sirsoft-board.admin.scraps.total_count|count={{scraps?.data?.pagination?.total ?? 0}}</span>
+        <select name="per_page" data-ref="per_page_select" aria-label="$t:common.per_page" class="board:w-36" value="{{query.per_page || '20'}}">
+          <options>
+            <option value="20">$t:sirsoft-board.admin.posts.per_page.20</option>
+            <option value="30">$t:sirsoft-board.admin.posts.per_page.30</option>
+            <option value="50">$t:sirsoft-board.admin.posts.per_page.50</option>
+            <option value="100">$t:sirsoft-board.admin.posts.per_page.100</option>
+          </options>
+          <on type="change">
+            <!-- 한 쪽에 몇 건 — 개수를 바꾸면 쪽 번호의 뜻이 달라지므로 1 로 되돌리고, 화면에 없는 행이 선택된 채 남지 않게 비운다 -->
+            <sequence>
+              <set-state target="global" :selectedIds="[]"/>
+              <navigate path="/admin/boards/scraps" :mergeQuery="true" :replace="true" transition_overlay_target="scraps_data_grid__body">
+                <query per_page="{{$event.target.value}}" :page="1"/>
+              </navigate>
+            </sequence>
+          </on>
+        </select>
       </div>
-      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/scraps?page={page}" data-type="composite" data-ref="scraps_data_grid" rowLabelField="post_title" :data-blur-until-loaded="true" data="{{scraps?.data?.data}}" :sortable="true" sortField="created_at" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{scraps?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{scraps?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{scraps?.data?.pagination?.has_more_pages ?? false}}" selectable="{{scraps?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{scraps === undefined ? '' : (scraps === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.scraps.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
+      <data-grid :pageHrefMergeQuery="true" pageHref="/admin/boards/scraps?page={page}" data-type="composite" data-ref="scraps_data_grid" rowLabelField="post_title" :data-blur-until-loaded="true" data="{{raw:scraps?.data?.data}}" :sortable="true" sortField="created_at" sortDirection="{{query.sort_order || 'desc'}}" :pagination="true" :alwaysShowPagination="true" :pageSize="20" :serverSidePagination="true" serverCurrentPage="{{scraps?.data?.pagination?.current_page ?? 1}}" serverTotalPages="{{scraps?.data?.pagination?.last_page ?? null}}" serverHasMorePages="{{scraps?.data?.pagination?.has_more_pages ?? false}}" selectable="{{scraps?.data?.abilities?.can_manage === true}}" selectionScope="page" selectedIds="{{_global.selectedIds || []}}" idField="id" :showColumnSelector="false" :responsiveBreakpoint="768" :showFirstLast="true" emptyMessage="{{scraps === undefined ? '' : (scraps === null ? $t('sirsoft-board.common.list_load_failed') : $t('sirsoft-board.admin.scraps.table_empty'))}}" actionsColumnHeader="$t:common.actions" selectedCountText="">
         <column field="created_at" header="$t:sirsoft-board.admin.scraps.columns.scrapped_at" :sortable="true">
           <cell>
             <!-- 스크랩 시각도 반응 관리와 같은 규약으로 초까지 밝힌다 — 「2시간 전」 상대 표기는 정리 대상을
@@ -112,13 +129,13 @@
                       </case>
                     </switch>
                   </on>
-                  <span title="{{row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{row.member?.name}}</span>
+                  <span title="{{raw:row.member?.real_name ? $t('sirsoft-board.common.real_name_label', { name: row.member?.real_name }) + ' · ' + (row.member?.email ?? '') : (row.member?.email ?? '')}}" class="board-text-heading board:cursor-pointer board:hover:underline">{{raw:row.member?.name}}</span>
                 </action-menu>
-                <span data-if="{{!row.member?.uuid}}" class="board-text-heading">{{row.member?.name}}</span>
+                <span data-if="{{!row.member?.uuid}}" class="board-text-heading">{{raw:row.member?.name}}</span>
                 <badge data-type="composite" data-if="{{row.member?.is_withdrawn}}" color="gray" size="sm">$t:sirsoft-board.admin.scraps.badges.withdrawn</badge>
                 <!-- 실명 보조 — 회원 칸은 표시 이름 한 줄이다(2026-12-05 결정). 눈으로는 이름 풍선과
                   메뉴가 맡고, 이 줄은 화면 낭독기에만 「실명: 홍길동」으로 읽힌다. -->
-                <span data-testid="author-real-name" data-if="{{!!row.member?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}">{{row.member?.real_name}}</span>
+                <span data-testid="author-real-name" data-if="{{!!row.member?.real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.member?.real_name })}}">{{raw:row.member?.real_name}}</span>
               </div>
             </div>
           </cell>
@@ -126,7 +143,7 @@
         <column field="board" :sortable="false" header="$t:sirsoft-board.admin.scraps.columns.board_name">
           <cell>
             <div class="board-flex-center board:gap-2 board:flex-wrap">
-              <span data-if="{{!!row.board}}" class="board:text-sm">{{row.board?.name}}</span>
+              <span data-if="{{!!row.board}}" class="board:text-sm">{{raw:row.board?.name}}</span>
               <badge data-type="composite" data-if="{{!row.board}}" color="gray" size="sm">$t:sirsoft-board.admin.scraps.badges.board_deleted</badge>
               <badge data-type="composite" data-if="{{row.board &amp;&amp; (!row.board.use_scrap || !row.board.is_active)}}" color="yellow" size="sm">$t:sirsoft-board.admin.scraps.badges.scrap_off</badge>
             </div>
@@ -140,9 +157,10 @@
                   <!-- 살아 있는 글이고 게시판도 남아 있을 때만 원글로 건너뛴다 — 삭제글·게시판 삭제 행은 갈 곳이 없다 -->
                   <navigate/>
                 </on>
-                {{row.post_title}}
+                {{raw:row.post_title}}
               </a>
-              <span data-if="{{row.is_deleted || !row.board}}" class="board:font-medium board:truncate board:line-through board-text-muted">{{row.post_title}}</span>
+              <!-- 원글이 지워져 제목이 null 로 오면 빈 칸이 gap 을 차지하므로 제목이 있을 때만 그린다(배지만 남는다) -->
+              <span data-if="{{(row.is_deleted || !row.board) &amp;&amp; !!row.post_title}}" class="board:font-medium board:truncate board:line-through board-text-muted">{{raw:row.post_title}}</span>
               <badge data-type="composite" data-if="{{row.is_deleted}}" color="red" size="sm">$t:sirsoft-board.admin.scraps.badges.deleted_post</badge>
             </div>
           </cell>
@@ -150,20 +168,27 @@
         <column field="author_name" :sortable="false" header="$t:sirsoft-board.admin.scraps.columns.author_name">
           <cell>
             <div class="board:flex board:flex-col">
-              <span class="board-text-heading">{{row.author_name ?? ''}}</span>
-              <!-- 실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다 -->
-              <span data-testid="author-real-name" data-if="{{!!row.author_real_name}}" class="board-text-tertiary" aria-label="{{$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}">{{row.author_real_name}}</span>
+              <!-- 글 작성자도 회원이면 이름 메뉴를 준다. 이 목록의 회원 조건은 「스크랩한 회원」이라 「이 회원으로 검색」은 두지 않는다 -->
+              <action-menu data-type="composite" data-if="{{!!row.author_uuid}}" position="right">
+                <prop name="items">
+                  <item href="/admin/users/{{row.author_uuid}}" target="_blank" id="view_member" label="$t:sirsoft-board.admin.scraps.cell.view_member" iconName="user"/>
+                </prop>
+                <span title="{{raw:row.author_real_name ? $t('sirsoft-board.common.real_name_label', { name: row.author_real_name }) : ''}}" class="board-text-heading board:whitespace-nowrap board:cursor-pointer board:hover:underline">{{raw:row.author_name}}</span>
+              </action-menu>
+              <span data-if="{{!row.author_uuid}}" class="board-text-heading">{{raw:row.author_name || '—'}}</span>
+              <!-- 실명 보조 — 작성자 칸은 표시 이름 한 줄이다. 눈으로는 이름 풍선이 맡고 이 줄은 화면 낭독기만 읽는다 -->
+              <span data-testid="author-real-name" data-if="{{!!row.author_real_name}}" class="board-text-tertiary board:sr-only" aria-label="{{raw:$t('sirsoft-board.common.real_name_label', { name: row.author_real_name })}}">{{raw:row.author_real_name}}</span>
             </div>
           </cell>
         </column>
         <column field="post_status" :sortable="false" header="$t:sirsoft-board.admin.scraps.columns.post_status">
           <cell>
-            <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:text-xs board:font-medium {{row.post_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.post_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.post_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.post_status_label}}</span>
+            <span class="board:inline-flex board:items-center board:px-2.5 board:py-0.5 board:rounded-full board:whitespace-nowrap board:text-xs board:font-medium {{row.post_status === 'published' ? 'board:bg-green-100 board:text-green-800 board:dark:bg-green-900 board:dark:text-green-200' : row.post_status === 'blinded' ? 'board:bg-orange-100 board:text-orange-800 board:dark:bg-orange-900 board:dark:text-orange-200' : row.post_status === 'deleted' ? 'board:bg-gray-600 board:text-white board:dark:bg-gray-600 board:dark:text-gray-100' : 'board:bg-gray-100 board:text-gray-800 board:dark:bg-gray-700 board:dark:text-gray-200'}}">{{row.post_status_label}}</span>
           </cell>
         </column>
         <prop name="rowActions">
           <item href="/admin/board/{{row.board?.slug}}/post/{{row.post_id}}" id="go_to_post" label="$t:sirsoft-board.admin.scraps.actions.go_to_post" iconName="file-lines" disabledField="board.slug"/>
-          <item href="/admin/users/{{row.member?.uuid}}" id="go_to_member" label="$t:sirsoft-board.admin.scraps.actions.go_to_member" iconName="user" disabledField="member.uuid"/>
+          <item href="/admin/users/{{row.member?.uuid}}" target="_blank" id="go_to_member" label="$t:sirsoft-board.admin.scraps.actions.go_to_member" iconName="user" disabledField="member.uuid"/>
           <item id="delete" label="$t:sirsoft-board.admin.scraps.actions.delete" iconName="trash" disabledField="abilities.can_delete"/>
         </prop>
         <on type="change" event="onSelectionChange">
@@ -195,9 +220,6 @@
           <switch>
             <case when="go_to_post">
               <navigate path="/admin/board/{{$args[1]?.board?.slug}}/post/{{$args[1]?.post_id}}"/>
-            </case>
-            <case when="go_to_member">
-              <navigate path="/admin/users/{{$args[1]?.member?.uuid}}"/>
             </case>
             <case when="delete">
               <sequence>

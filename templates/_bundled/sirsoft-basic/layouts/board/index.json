@@ -55,6 +55,15 @@
                 "filters[0][operator]": "{{query['filters[0][operator]'] ?? ''}}",
                 "del": "{{query.del ?? ''}}"
             },
+            "onSuccess": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "local",
+                        "boardDenied": null
+                    }
+                }
+            ],
             "errorHandling": {
                 "401": {
                     "handler": "sequence",
@@ -72,9 +81,11 @@
                     ]
                 },
                 "403": {
-                    "handler": "showErrorPage",
+                    "comment": "서버 문구(「글 목록을 볼 권한이 없습니다.」)를 게시판 거부 조각에 싣는다 — 공통 오류 화면은 문구를 받지 않는다",
+                    "handler": "setState",
                     "params": {
-                        "target": "content"
+                        "target": "local",
+                        "boardDenied": "{{({message: error?.message ?? null, list_only: false})}}"
                     }
                 },
                 "404": {
@@ -97,7 +108,127 @@
             "comment": "글 목록 — 페이지·검색어·분류·삭제글 보기가 모두 URL 질의에서 오므로 뒤로가기와 링크 공유가 그대로 동작한다. 비공개 게시판이면 401(로그인으로 유도)·403(권한 없음 화면)으로 갈린다. 목록은 화면에 다시 들어올 때마다 새로 받는다."
         }
     ],
+    "computed": {
+        "selectableBoardPostIds": "{{(posts?.data?.data ?? []).filter(p => !p.is_reply).map(p => p.id).filter((id, index, all) => all.indexOf(id) === index)}}",
+        "selectedBoardPostIds": "{{(posts?.data?.data ?? []).filter(p => !p.is_reply && (_global.boardSelectedPostIds ?? []).includes(p.id)).map(p => p.id).filter((id, index, all) => all.indexOf(id) === index)}}"
+    },
     "permissions": [],
+    "named_actions": {
+        "loadRelocateBoards": {
+            "comment": "이동·복사 대상으로 고를 수 있는 게시판(관리 권한이 있는 다른 게시판)을 받는다. 실패하면 창 안에서 다시 시도한다",
+            "handler": "sequence",
+            "actions": [
+                {
+                    "handler": "setState",
+                    "params": {
+                        "target": "global",
+                        "relocateBoards": null,
+                        "relocateBoardsError": ""
+                    }
+                },
+                {
+                    "handler": "apiCall",
+                    "target": "/api/modules/sirsoft-board/boards/{{route.slug}}/posts/relocate-targets",
+                    "auth_required": true,
+                    "params": {
+                        "method": "GET"
+                    },
+                    "onSuccess": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "relocateBoards": "{{response?.data?.boards ?? []}}"
+                        }
+                    },
+                    "onError": {
+                        "handler": "setState",
+                        "params": {
+                            "target": "global",
+                            "relocateBoardsError": "{{error.message ?? $t('common.error_occurred')}}"
+                        }
+                    }
+                }
+            ]
+        },
+        "runRelocatePreflight": {
+            "comment": "고른 대상마다 무엇이 옮겨지고 무엇이 빠지는지 미리 받는다(아무것도 바꾸지 않는다). 대상이 하나도 없으면 부르지 않는다.\n       앞 단계가 방금 바꾼 전역 값으로 갈라야 하므로 conditions 가 아니라 switch 로 가른다(conditions 는 그 변경을 보지 못한다)",
+            "handler": "switch",
+            "params": {
+                "value": "{{(_global.relocateTargetIds ?? []).length > 0 ? 'run' : 'none'}}"
+            },
+            "cases": {
+                "run": {
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "relocateChecking": true,
+                                "relocatePreflightError": ""
+                            }
+                        },
+                        {
+                            "handler": "apiCall",
+                            "target": "/api/modules/sirsoft-board/boards/{{route.slug}}/posts/relocate-preflight",
+                            "auth_required": true,
+                            "params": {
+                                "method": "POST",
+                                "body": {
+                                    "action": "{{_global.relocateAction}}",
+                                    "ids": "{{_global.relocateIds}}",
+                                    "target_board_ids": "{{_global.relocateTargetIds}}"
+                                }
+                            },
+                            "onSuccess": {
+                                "comment": "대상을 빠르게 바꾸면 앞선 점검의 응답이 늦게 올 수 있다 — 지금 고른 대상의 응답만 쓴다",
+                                "handler": "switch",
+                                "params": {
+                                    "value": "{{(response?.data?.targets ?? []).map(t => t.board.id).join() === (_global.relocateTargetIds ?? []).join() ? 'current' : 'stale'}}"
+                                },
+                                "cases": {
+                                    "current": {
+                                        "handler": "setState",
+                                        "params": {
+                                            "target": "global",
+                                            "relocateChecking": false,
+                                            "relocatePreflight": "{{response?.data?.targets ?? []}}"
+                                        }
+                                    }
+                                }
+                            },
+                            "onError": {
+                                "handler": "setState",
+                                "params": {
+                                    "target": "global",
+                                    "relocateChecking": false,
+                                    "relocatePreflightError": "{{error.message ?? $t('common.error_occurred')}}"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "init_actions": [
+        {
+            "comment": "같은 레이아웃의 다른 게시판으로 화면 안 이동하면 엔진이 `_local` 을 남긴다 — 앞 화면의 거부 문구가 받는 동안 보이지 않게 들어올 때마다 비운다",
+            "handler": "setState",
+            "params": {
+                "target": "local",
+                "boardDenied": null
+            }
+        },
+        {
+            "comment": "앞 화면에서 고른 글을 비운다 — 이동·복사가 다른 게시판의 글을 싣지 않게. 고를 수 있는 글(계산값 selectableBoardPostIds)은 이 쪽의 원글이고(답변글은 원글과 함께만 간다), 실제로 싣는 글(selectedBoardPostIds)은 고른 글 가운데 지금 화면에 있는 것이다",
+            "handler": "setState",
+            "params": {
+                "target": "global",
+                "boardSelectedPostIds": []
+            }
+        }
+    ],
     "slots": {
         "page_top": [
             {
@@ -118,6 +249,17 @@
                 "partial": "partials/board/index/_loading_error.json"
             },
             {
+                "comment": "목록 보기 거부(403) — 게시판 거부 조각",
+                "type": "basic",
+                "name": "Div",
+                "if": "{{!!_local.boardDenied && !posts?.data?.board}}",
+                "children": [
+                    {
+                        "partial": "partials/board/_access_denied.json"
+                    }
+                ]
+            },
+            {
                 "type": "layout",
                 "name": "Container",
                 "if": "{{posts?.data?.board}}",
@@ -132,5 +274,15 @@
                 ]
             }
         ]
-    }
+    },
+    "modals": [
+        {
+            "comment": "게시물 이동·복사 창 — 관리 권한자에게만 열리는 단추가 연다",
+            "partial": "partials/board/index/_relocate_modal.json"
+        },
+        {
+            "comment": "건너뛴 글이 있을 때 이동·복사 뒤에 뜨는 결과 창",
+            "partial": "partials/board/index/_relocate_result_modal.json"
+        }
+    ]
 }

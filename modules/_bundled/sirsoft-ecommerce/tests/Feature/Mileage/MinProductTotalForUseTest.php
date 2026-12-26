@@ -117,6 +117,7 @@ class MinProductTotalForUseTest extends ModuleTestCase
         $this->assertSame(10000, $service->getMaxUsable($user->id, 60000, null, 60000));
         $this->assertSame(10000, $service->getMaxUsable($user->id, 30000));
         $this->assertSame(50000, $service->getUsagePolicy(30000)['min_product_total_for_use']);
+        $this->assertSame(ecommerce_format_price(50000, 'KRW'), $service->getUsagePolicy(30000)['min_product_total_for_use_formatted']);
 
         try {
             $service->validateUsage($user->id, 1000, 30000, null, 30000);
@@ -128,6 +129,49 @@ class MinProductTotalForUseTest extends ModuleTestCase
         $this->writeMileageSettings(['min_product_total_for_use_enabled' => false, 'min_product_total_for_use' => 50000]);
         $this->assertSame(1000, $service->validateUsage($user->id, 1000, 30000, null, 30000));
         $this->assertSame(0, $service->getUsagePolicy(30000)['min_product_total_for_use']);
+    }
+
+    /**
+     * 마일리지 기능을 끄면 주문서가 사용을 받지 않고, 끄기 전에 적용해 둔 금액으로도 주문되지 않는다.
+     *
+     * 화면은 기능이 꺼지면 마일리지 칸을 숨긴다 — 서버가 적용액을 남겨 두면 되돌릴 방법이 없다.
+     *
+     * @scenario policy=mileage_enabled, setting=changed_after_order, trigger=feature_off
+     *
+     * @effects mileage_off_drops_points_from_checkout, mileage_off_blocks_stale_points_order
+     *
+     * @return void 반환값 없음
+     */
+    public function test_turning_mileage_off_stops_usage_in_open_checkout(): void
+    {
+        $checkout = '/api/modules/sirsoft-ecommerce/checkout';
+        $this->writeMileageSettings([]);
+        $user = $this->createUser();
+        $this->grantMileage($user->id, 10000);
+        $cart = $this->cartFor($user, 30000);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson($checkout, ['item_ids' => [$cart->id], 'use_points' => 1000])
+            ->assertStatus(201);
+
+        $this->writeMileageSettings(['enabled' => false]);
+
+        // 적용해 둔 채 바로 주문하면 금액이 말없이 바뀌지 않게 거절한다
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/modules/sirsoft-ecommerce/user/orders', $this->memberOrderPayload(29000))
+            ->assertStatus(422);
+        $this->assertSame(0, Order::query()->where('user_id', $user->id)->count());
+
+        // 주문서를 다시 열면 적용액이 풀린다
+        $this->actingAs($user, 'sanctum')->getJson($checkout)
+            ->assertOk()
+            ->assertJsonPath('data.use_points', 0)
+            ->assertJsonPath('data.calculation.summary.points_used', 0);
+
+        // 직접 보낸 사용액도 받지 않는다
+        $this->actingAs($user, 'sanctum')->putJson($checkout, ['use_points' => 1000])->assertOk();
+        $this->actingAs($user, 'sanctum')->getJson($checkout)->assertOk()->assertJsonPath('data.use_points', 0);
+        $this->assertSame(0, app(UserMileageService::class)->getMaxUsable($user->id, 30000));
     }
 
     /**

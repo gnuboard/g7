@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -33,7 +34,8 @@ return new class extends Migration
             $table->timestamps();
 
             // 자기 참조 외래키 (FIFO 소비 추적)
-            $table->foreign('source_transaction_id')
+            // 자동 이름은 60자라 허용 최대 DB 접두사(6자)를 붙이면 MySQL 식별자 한도(64자)를 넘는다 — 짧은 이름을 준다
+            $table->foreign('source_transaction_id', DB::getTablePrefix().'ecommerce_mileage_tx_source_fk')
                 ->references('id')
                 ->on('ecommerce_mileage_transactions')
                 ->nullOnDelete();

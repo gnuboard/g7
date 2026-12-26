@@ -42,7 +42,7 @@
 interface AttachmentUploaderContract {
   version: 1;
   mode: 'upload' | 'select';           // select = 파일만 고르고 화면 핸들러가 제출 때 올린다(클레임 신청·리뷰 작성)
-  endpoints: { upload: string; delete: string; reorder: string | null } | null; // select 는 null
+  endpoints: { upload: string; delete: string; reorder: string | null; deleteHeaders?: Record<string, string> } | null; // select 는 null
   fields: Record<string, string | number>;  // 업로드 요청에 함께 싣는 값(temp_key, device 등)
   policy: {
     accept: string;                    // `<input accept>` 형식 목록, 빈 문자열이면 제한 없음
@@ -76,6 +76,7 @@ interface AttachmentUploaderResult {   // triggerEvent 리스너가 돌려주는
 
 - `endpoints.delete` 의 `:id` 는 첨부 id 로 바꿔 부릅니다. 빈 문자열이면 서버 삭제 없이 화면에서만 뺍니다(배너·팝업은 「저장」 때 바뀝니다).
 - `endpoints.reorder` 가 `null` 이면 정렬 요청을 보내지 않습니다. 새 글·새 상품처럼 아직 저장되지 않은 화면과, 정렬 API 가 없는 화면(카테고리·반응 아이콘·배너·팝업·클레임)이 그렇습니다.
+- `endpoints.deleteHeaders`(선택 키)가 있으면 삭제 요청의 헤더로 싣습니다. 비회원이 비밀번호를 확인하고 자기 글의 항목 파일을 지울 때 쓰는 확인 토큰이 여기로 옵니다. 모르는 업로더에서는 그 삭제만 서버가 거절합니다.
 - `context.owner` 는 화면을 소유한 확장 식별자(관리자 환경설정은 `core`), `purpose` 는 그 안의 자리 이름입니다. 업로더가 자리마다 모양을 달리하고 싶을 때 읽습니다.
 - 모르는 `version` 을 받으면 업로더는 주입하지 않은 것처럼 비켜야 합니다(아래 규약).
 
@@ -174,6 +175,7 @@ attachment_descriptions="{{Object.fromEntries((_eventResult.data?.[0]?.allFiles 
 
 - `class="contents"` 로 확장점 상자를 만들지 않아 기존 레이아웃 간격이 그대로입니다.
 - 기본 업로더는 확장점 props 를 받지 못하므로 같은 값을 자기 props 에 **한 번 더** 적습니다(`html_editor` 와 같은 방식). 둘이 갈리면 플러그인 유무에 따라 정책이 달라집니다.
+- 회원·구매자가 올린 파일이면 `initialFiles` 를 **양쪽 모두** `{{raw:…}}` 로 묶습니다. 한쪽만 묶으면 업로더를 바꾼 사이트에서 파일 이름 속 번역 키 모양의 글자가 문구로 바뀝니다. 대체 업로더는 표식이 벗겨진 값을 받습니다.
 - 저장 버튼의 순서(`emit-event` 로 업로드 신호 → `_eventResult` 로 결과 읽기 → 실패가 있으면 저장 중단)는 바꾸지 않습니다. 결과 모양이 같으므로 대체 업로더에서도 그대로 동작합니다.
 - 기본 업로더의 `data-ref`·이벤트는 그대로 둡니다. 확장점 `data-ref` 는 `{기본 업로더 data-ref}_slot` 으로 짓습니다.
 - 끌어 정렬 목록의 행 템플릿(`<sortable>` 의 `<item-template>`) 안에도 확장점을 둘 수 있습니다(7.2.0+).
@@ -208,20 +210,23 @@ function runCallback(callbacks: Record<string, unknown> | undefined, name: strin
 
 ## 확장점이 놓인 자리
 
-21곳입니다. 아래 화면 13개(레이아웃 소스 파일 14개)에 있고, 업로드형 19 · 선택형 2 입니다.
+28곳입니다. 아래 화면 16개(레이아웃 소스 파일 18개)에 있고, 업로드형 26 · 선택형 2 입니다.
 
 | 화면 | 자리 | 소유 | 형식 | 업로드 신호 | 정렬 |
 | --- | --- | --- | --- | --- | --- |
 | 관리자 환경설정 > 일반 | 사이트 로고, 파비콘 | 관리자 템플릿 | upload | `upload:site_logo`, `upload:site_favicon` | 코어 첨부 정렬 |
 | 관리자 환경설정 > SEO | 기본 OG 이미지 | 관리자 템플릿 | upload | `upload:og_image_default` | 코어 첨부 정렬 |
 | 게시판 글쓰기(사용자) | 첨부 | 사용자 템플릿 | upload | `upload:board_attachments` | 수정 화면만 |
+| 게시판 글쓰기(사용자) | 글 추가 항목의 파일·이미지(항목마다 하나) | 사용자 템플릿 | upload | `upload:board_attachments` | 있음 |
 | 마이페이지 클레임 신청 | 증빙 사진 | 사용자 템플릿 | select | 없음 | 없음 |
 | 마이페이지 리뷰 작성 | 사진 | 사용자 템플릿 | select | 없음 | 없음 |
-| 게시판 글쓰기(관리자) | 첨부 | 게시판 | upload | `upload:board_attachments` | 수정 화면만 |
+| 게시판 글쓰기(관리자) | 첨부, 글 추가 항목의 파일·이미지(항목마다 하나) | 게시판 | upload | `upload:board_attachments` | 첨부는 수정 화면만 |
 | 게시판 설정 > 반응 유형 | 아이콘(넓은 표의 행·새 행, 좁은 화면 카드의 행·새 행 — 4곳) | 게시판 | upload(즉시) | 없음 | 없음 |
 | 쇼핑몰 카테고리 관리 | 카테고리 이미지 | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 클레임 상세(관리자) | 운영자 대리 업로드 | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 상품 등록·수정 | 상품 이미지(대표 지정) | 이커머스 | upload | `upload:product_images` | 수정 화면만 |
+| 기획전 등록·수정 > 이미지 | 대표 이미지, 배너 PC·모바일(3곳) | 이커머스 | upload(즉시) | 없음 | 없음 |
+| 기획전 등록·수정 > 이미지 구역 | 구역 이미지 PC·모바일(2곳) | 이커머스 | upload(즉시) | 없음 | 없음 |
 | 페이지 등록·수정 | 첨부 | 페이지 | upload | `upload:page_attachments` | 수정 화면만 |
 | 히어로 배너 등록·수정 | PC·휴대폰 영상, PC·휴대폰 이미지(4곳) | 히어로섹션 | upload(즉시) | 없음 | 없음 |
 | 팝업 등록·수정 | PC·휴대폰 이미지(2곳) | 팝업 | upload(즉시) | 없음 | 없음 |

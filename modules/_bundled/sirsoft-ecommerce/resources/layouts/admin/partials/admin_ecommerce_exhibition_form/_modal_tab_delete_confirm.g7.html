@@ -1,0 +1,38 @@
+<!-- 기획전 폼 — 탭 삭제 확인 창. 구역 카드의 탭 줄 [삭제] 가 대상(`_global.exhibitionTabDeleteTarget` = {key, name, sectionCount})을
+  담고 연다. 그 탭에 놓인 구역도 함께 지워지므로 한 번 더 묻는다. 창은 폼을 직접 고치지 못해 [삭제] 는 사건
+  (`sirsoft-ecommerce:exhibition-tab-delete`)만 보내고, 구역 조각이 받아 탭과 구역을 지운다(저장해야 반영). -->
+<partial description="Exhibition Tab Delete Confirm Modal">
+  <modal data-type="composite" data-ref="exhibition_tab_delete_confirm_modal" title="$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.title" size="md">
+    <div class="ecommerce:flex ecommerce:flex-col ecommerce:gap-2">
+      <p class="ecommerce-text-primary">$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.message|name={{_global.exhibitionTabDeleteTarget?.name ?? ''}}|count={{_global.exhibitionTabDeleteTarget?.sectionCount ?? 0}}</p>
+      <p class="ecommerce:text-sm ecommerce-text-muted">$t:sirsoft-ecommerce.admin.exhibition.tab_delete_modal.hint</p>
+    </div>
+    <footer>
+      <button type="button" class="ecommerce-btn ecommerce-btn-secondary">
+        <on type="click">
+          <!-- 취소 — 아무것도 바꾸지 않고 닫는다 -->
+          <sequence>
+            <close-modal/>
+            <set-state target="global" :exhibitionTabDeleteTarget="null"/>
+          </sequence>
+        </on>
+        <span>$t:common.cancel</span>
+      </button>
+      <button data-ref="exhibition_tab_delete_confirm_button" type="button" class="ecommerce-btn ecommerce-btn-danger">
+        <on type="click">
+          <!-- 삭제 — 대상 탭 열쇠를 사건에 실어 보내고 닫는다. 실제 삭제는 구역 조각이 폼에서 한다 -->
+          <sequence>
+            <emit-event event="sirsoft-ecommerce:exhibition-tab-delete">
+              <field name="data">
+                <field name="key" value="{{_global.exhibitionTabDeleteTarget?.key}}"/>
+              </field>
+            </emit-event>
+            <close-modal/>
+            <set-state target="global" :exhibitionTabDeleteTarget="null"/>
+          </sequence>
+        </on>
+        <span>$t:common.delete</span>
+      </button>
+    </footer>
+  </modal>
+</partial>

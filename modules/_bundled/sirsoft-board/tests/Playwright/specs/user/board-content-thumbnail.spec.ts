@@ -14,9 +14,6 @@
  *
  * @scenario board-content-thumbnail-fallback
  * @axes image_source=content_internal_only image_source=both image_source=none board_type=card
- * @effects content_internal_image_fills_list_thumbnail,
- *          attachment_takes_precedence_over_content_image,
- *          detail_and_og_share_same_fallback
  */
 import { test, expect, authenticatePage } from '../../fixtures/board-auth';
 
@@ -138,6 +135,17 @@ async function uploadImageAttachment(
     );
 }
 
+/**
+ * 그 썸네일을 그리는 이미지 로케이터 — 화면은 서버 이미지 주소 뒤에 크기 값을 붙일 수 있어 앞부분으로 찾는다.
+ *
+ * @param page Playwright 페이지
+ * @param thumbnail 상세 API 의 thumbnail 값
+ * @returns 이미지 로케이터
+ */
+function thumbnailImage(page: import('@playwright/test').Page, thumbnail: string | null) {
+    return page.locator(`img[src^="${thumbnail}"]`).first();
+}
+
 /** 사용자 상세 API 에서 thumbnail 값을 읽는다 (기대값의 SSoT — 상수 박제 금지). */
 async function fetchDetailThumbnail(
     page: import('@playwright/test').Page,
@@ -180,7 +188,7 @@ test.describe('카드형 목록 본문 썸네일 폴백 (공개 #22)', () => {
         await page.waitForLoadState('networkidle', { timeout: 30_000 });
 
         const card = page.locator('a, div').filter({ hasText: '[검수용] 본문 이미지만 있는 글' }).last();
-        await expect(page.locator(`img[src="${thumbnail}"]`).first()).toBeVisible({ timeout: 15_000 });
+        await expect(thumbnailImage(page, thumbnail)).toBeVisible({ timeout: 15_000 });
 
         // 그 카드에는 "이미지 없음" placeholder 가 없어야 한다
         await expect(card.getByText('이미지 없음')).toHaveCount(0);
@@ -210,7 +218,7 @@ test.describe('카드형 목록 본문 썸네일 폴백 (공개 #22)', () => {
         await page.waitForLoadState('networkidle', { timeout: 30_000 });
 
         // 카드에 첨부 preview 가 렌더된다 (본문 favicon 이 아니라)
-        await expect(page.locator(`img[src="${thumbnail}"]`).first()).toBeVisible({ timeout: 15_000 });
+        await expect(thumbnailImage(page, thumbnail)).toBeVisible({ timeout: 15_000 });
     });
 
     // @scenario image_source=none,board_type=card

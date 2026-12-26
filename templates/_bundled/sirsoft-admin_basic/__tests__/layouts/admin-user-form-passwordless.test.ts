@@ -156,7 +156,7 @@ describe('sirsoft-admin_basic 회원 추가 「비밀번호 없이 만들기」 
     expect(saves.length).toBeGreaterThan(0);
     const form = { email: 'a@example.com', create_without_password: true };
     for (const save of saves) {
-      expect(evaluate(save.params?.body, { _local: { form }, memberFields: { data: { fields_version: 'v916' } } })).toEqual({ ...form, fields_version: 'v916' });
+      expect(evaluate(save.params?.body, { _local: { form }, route: {}, memberFields: { data: { fields_version: 'v916' } } })).toEqual({ ...form, fields_version: 'v916' });
       expect(evaluate(save.params?.method, { route: {} })).toBe('POST');
     }
   });

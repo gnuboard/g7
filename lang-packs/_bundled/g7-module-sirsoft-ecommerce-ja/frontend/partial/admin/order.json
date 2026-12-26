@@ -42,7 +42,10 @@
         "discount_code": "割引コード",
         "referral": "流入経路",
         "coupon": "クーポン",
-        "event": "イベント"
+        "event": "イベント",
+        "sale_discount": "販売価格割引",
+        "toggle": "割引内訳 {{count}}",
+        "order_time_basis": "注文時の全体が基準"
       },
       "price_details": {
         "taxable": "課税",
@@ -96,6 +99,12 @@
         "intl_postal_code_placeholder": "郵便番号を入力してください"
       },
       "extra_fields": {
+        "edit": "修正",
+        "empty": "入力された値はありません。",
+        "save_success": "注文書の追加項目を修正しました。",
+        "zipcode": "郵便番号",
+        "address": "基本住所",
+        "address_detail": "詳細住所",
         "title": "注文書の追加項目",
         "section_orderer": "注文者",
         "section_shipping": "配送先"
@@ -129,7 +138,14 @@
         "reason": "理由",
         "detail": "詳細理由"
       },
-      "quantity_value": "{{count}}個"
+      "quantity_value": "{{count}}個",
+      "sale_kind": {
+        "timesale": "タイムセール",
+        "exhibition": "特集",
+        "grade": "ランク常時割引",
+        "unknown": "割引"
+      },
+      "auto_confirmed": "自動確定"
     },
     "tabs": {
       "order_info": "注文情報",
@@ -207,6 +223,7 @@
       "shipping_fee": "配送料",
       "total_discount": "合計割引",
       "coupon": "クーポン",
+      "coupon_discount_total": "クーポン割引",
       "discount_code": "割引コード",
       "event": "イベント",
       "referral": "アクセス経路",
@@ -219,6 +236,7 @@
       "zero_rated_amount": "ゼロ税率金額",
       "cancelled_vat": "取消付加価値税",
       "expected_points": "積立予定ポイント",
+      "earned_points": "積立済みポイント",
       "method": {
         "credit_card": "クレジットカード",
         "bank_transfer": "銀行振込",
@@ -232,7 +250,16 @@
       "refund_mileage_credit_amount": "└ マイレージで返金(現金分)",
       "payment_currency": "決済通貨: {{currency}}",
       "charged_in_payment_currency": "決済通貨 {{currency}} {{amount}} 請求",
-      "claim_additional_paid": "クレーム追加決済合計"
+      "claim_additional_paid": "クレーム追加決済合計",
+      "sale_discount": "販売価格割引",
+      "timesale_discount": "タイムセール",
+      "exhibition_discount": "特集",
+      "grade_discount": "ランク常時割引",
+      "product_coupon": "商品クーポン",
+      "order_coupon": "注文クーポン",
+      "shipping_coupon": "送料クーポン",
+      "auto_applied": "(自動適用)",
+      "grade_shipping_discount": "ランク配送料特典"
     },
     "activity_log": {
       "title": "アクティビティログ",
@@ -263,18 +290,6 @@
       }
     },
     "modal": {
-      "send_sms": {
-        "title": "メッセージを送信",
-        "description": "SMS テキストメッセージを送信します。",
-        "phone": "携帯電話番号",
-        "phone_placeholder": "010-1234-5678",
-        "message": "メッセージ内容",
-        "message_placeholder": "メッセージ内容を入力してください",
-        "char_count": "{{count}}文字",
-        "plugin_label": "SMS プラグイン",
-        "cancel": "キャンセル",
-        "send": "送信"
-      },
       "send_email": {
         "title": "メッセージを送信",
         "description": "メール メッセージを送信します。",
@@ -387,7 +402,8 @@
         "refund_bank_empty_hint": "返金口座に選べる銀行が登録されていません。環境設定 > 注文設定の[銀行管理]で先に登録してください。",
         "refund_bank_partial_notice": "3つのうちいずれかを入力した場合は、残りも入力する必要があります。",
         "partial_unsupported": "この注文の決済手段は全額キャンセルのみ可能です。一部の商品・数量だけをキャンセルすると決済代行会社が拒否します。",
-        "partial_unsupported_vbank_awaiting": "入金前の仮想口座注文は全額キャンセルのみ可能です。発行済みの仮想口座金額は変更できないため、一部だけキャンセルするとお客様が入金しても確認されません。"
+        "partial_unsupported_vbank_awaiting": "入金前の仮想口座注文は全額キャンセルのみ可能です。発行済みの仮想口座金額は変更できないため、一部だけキャンセルするとお客様が入金しても確認されません。",
+        "personal_payment_notice": "決済完了の連携個人決済 {{count}}件 — 注文を取り消しても返金されないため、個人決済の詳細で別途返金してください。"
       },
       "reset_guest_password": {
         "title": "非会員閲覧パスワード再設定",
@@ -462,13 +478,18 @@
     },
     "tax_invoice": {
       "needs_review": "この注文にはキャンセルが発生していますが、発行済みの税金計算書がそのまま残っています。税金計算書の取消・修正発行は自動処理されないため、国税庁ホームタックスで直接処理してください。"
-    }
+    },
+    "personal_payments": {
+      "title": "追加決済(個人決済)",
+      "notice": "元注文の金額・返金には含めません。返金は個人決済の詳細で別途行います。",
+      "create_button": "個人決済を作成"
+    },
+    "user_grade": "注文時のランク",
+    "statement_button": "取引明細書"
   },
   "preset": {
     "label": "検索プリセット",
     "applied": "{{name}}プリセットが適用されました。",
-    "today_payment": "本日決済完了",
-    "bank_pending": "銀行振込入金待ち",
     "add_new": "新しいプリセットを追加",
     "delete_confirm_message": "'{{name}}'プリセットを削除しますか?",
     "delete_confirm_title": "プリセット削除",
@@ -533,73 +554,21 @@
       "cancelled": "注文キャンセル",
       "confirmed": "購入確定"
     },
-    "claim_status": "クレームステータス",
-    "claim_mode": "クレームモード",
-    "claim_refund": "返金",
-    "claim_refund_options": {
-      "requested": "返金申請",
-      "hold": "返金保留",
-      "approved": "返金承認",
-      "rejected": "返金却下",
-      "completed": "返金完了"
-    },
-    "claim_return": "返品",
-    "claim_return_options": {
-      "requested": "返品申請",
-      "payment_pending": "返品決済待機中",
-      "hold": "返品保留",
-      "approved": "返品承認",
-      "pickup_in_progress": "返品回収中",
-      "pickup_completed": "返品回収到着",
-      "rejected": "返品却下",
-      "completed": "返品完了"
-    },
-    "claim_exchange": "交換",
-    "claim_exchange_options": {
-      "requested": "交換申請",
-      "payment_pending": "交換決済待機中",
-      "hold": "交換保留",
-      "approved": "交換承認",
-      "pickup_in_progress": "交換回収中",
-      "pickup_completed": "交換回収到着",
-      "rejected": "交換却下",
-      "reshipping": "交換発送",
-      "reshipping_completed": "交換配送完了",
-      "completed": "交換完了"
-    },
     "delivery_method": "配送方法",
     "delivery_options": {
-      "parcel": "宅配便",
-      "direct": "直接配送",
-      "mail": "郵便",
-      "pickup": "来店受取",
       "quick": "速達配送"
     },
     "payment_method": "決済方法",
-    "payment_options": {
-      "bank": "銀行振込",
-      "card": "クレジットカード",
-      "virtual": "仮想口座",
-      "naver": "Naver Pay",
-      "kakao": "Kakao Pay",
-      "toss": "Toss Pay"
-    },
+    "payment_method_inactive": "(無効)",
+    "payment_method_placeholder": "決済手段を選択",
+    "payment_method_no_options": "選択できる決済手段がありません",
     "category": "商品カテゴリー",
     "category_level": "カテゴリー{{level}}",
     "price": "購入金額",
     "currency_select": "通貨",
     "min_price": "最小金額",
     "max_price": "最大金額",
-    "currency": "ウォン",
     "country": "配送国",
-    "country_options": {
-      "kr": "大韓民国",
-      "us": "アメリカ",
-      "jp": "日本",
-      "cn": "中国",
-      "ru": "ロシア",
-      "tw": "台湾"
-    },
     "device": "購入環境",
     "device_options": {
       "pc": "PC",
@@ -635,13 +604,13 @@
       "cancel": "キャンセル",
       "fault": "帰責",
       "requested_at": "クレーム申請日"
-    }
+    },
+    "user_grade": "注文時のランク",
+    "user_grade_none": "ランクなし"
   },
   "action": {
     "search": "検索",
     "reset": "初期化",
-    "save_preset": "プリセットを保存",
-    "excel_download": "Excelダウンロード",
     "print": "印刷",
     "view": "表示",
     "view_detail": "詳細表示",
@@ -649,74 +618,33 @@
     "search_by_orderer": "注文者で検索"
   },
   "batch": {
-    "selected_count": "{{count}}件選択されました",
-    "status_change": "注文ステータス変更",
-    "shipping_process": "発送処理",
-    "carrier": "配送業者",
     "carrier_options": {
       "cj": "CJ大韓通運",
       "lotte": "ロッテ宅配",
       "hanjin": "ハンジン宅配",
       "post": "郵便局宅配"
-    },
-    "tracking_number": "送り状番号",
-    "batch_change": "一括変更"
+    }
   },
   "table": {
-    "total_count": "合計{{count}}件",
-    "sort": {
-      "latest": "最新注文順",
-      "oldest": "古い注文順",
-      "amount_high": "金額が高い順",
-      "amount_low": "金額が低い順"
-    },
-    "per_page": "{{count}}件",
-    "excel_download": "Excelダウンロード",
     "columns": {
       "checkbox": "選択",
       "no": "番号",
-      "order_date": "注文日時",
-      "order_number": "注文番号",
-      "order_status": "注文ステータス",
-      "order_amount": "注文金額",
-      "product": "注文商品",
-      "orderer": "注文者名",
-      "payment_method": "決済方法",
-      "country": "配送国",
-      "delivery_method": "配送方法",
-      "action": "作業",
-      "actions": "作業"
+      "action": "作業"
     }
   },
   "mobile": {
-    "orderer": "注文者",
     "payment": "決済",
     "shipping": "配送",
-    "shipping_country": "配送国",
-    "payment_delivery": "決済・配送",
-    "country": "配送国"
+    "shipping_country": "配送国"
   },
   "modal": {
-    "excel_download": {
-      "title": "Excelダウンロード",
-      "description": "ダウンロードする注文書の範囲を選択してください。",
-      "option_search": "現在の検索条件でダウンロード",
-      "option_search_desc": "合計{{count}}件の注文書がダウンロードされます。",
-      "option_selected": "選択した注文書のみダウンロード",
-      "option_selected_desc": "{{count}}件の注文書がダウンロードされます。",
-      "cancel": "キャンセル",
-      "download": "ダウンロード"
-    },
     "preset_manage": {
       "title": "プリセット管理",
-      "description": "検索プリセットを管理します。",
-      "add_preset": "新規プリセット追加",
       "add_new": "新規プリセット追加",
       "empty": "保存されたプリセットがありません。"
     },
     "preset_save": {
       "title": "プリセット保存",
-      "description": "現在の検索条件をプリセットとして保存します。",
       "placeholder": "プリセット名を入力してください",
       "save": "保存"
     },
@@ -761,14 +689,6 @@
     "lowest_amount": "金額が低い順"
   },
   "excel": {
-    "title": "Excelダウンロード",
-    "description": "ダウンロードする注文書の範囲を選択してください",
-    "download": "ダウンロード",
-    "download_success": "Excelファイルがダウンロードされました",
-    "option_search": "現在の検索条件でダウンロード",
-    "option_search_desc": "合計{{count}}件の注文書がダウンロードされます",
-    "option_selected": "選択した注文書のみダウンロード",
-    "option_selected_desc": "{{count}}件の注文書がダウンロードされます",
     "download_failed": "Excelファイルをダウンロードできませんでした"
   },
   "bulk": {
@@ -813,7 +733,11 @@
     "action": "作業",
     "mileage_used_short": "マイレージ -{{amount}}",
     "points_earned_short": "ポイント +{{amount}}",
-    "claim": "クレーム"
+    "points_done_short": "積立済 {{amount}}",
+    "claim": "クレーム",
+    "desired_delivery_date": "お届け希望日",
+    "user_grade": "ランク",
+    "discount": "割引"
   },
   "device": {
     "mobile": "モバイル",
@@ -882,6 +806,7 @@
     "shipping_fee": "配送料",
     "total_charge": "請求額 {{amount}}",
     "refund_estimate": "返金予定 {{amount}}",
+    "refund_split": "決済手段 {{amount}} · マイレージ {{points}}",
     "preview_needs_reason": "理由を選択すると配送料と請求額が計算されます。",
     "approve": "受け取りと共に承認",
     "approve_no_permission": "クレームステータス変更の権限がないため、受付のみ行います。承認は権限のある管理者がクレーム詳細で処理します。",

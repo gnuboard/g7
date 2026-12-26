@@ -13,6 +13,30 @@
     },
     "actions": [
         {
+            "comment": "행 메뉴 — 상세는 펼친 줄의 단추와 같은 창을 연다. 삭제는 두지 않는다(감사 자료라 보존기간 정리로만 지운다).",
+            "type": "action",
+            "event": "onRowAction",
+            "handler": "switch",
+            "cases": {
+                "detail": {
+                    "handler": "sequence",
+                    "actions": [
+                        {
+                            "handler": "setState",
+                            "params": {
+                                "target": "global",
+                                "identity_log_modal_data": "{{$args[1]}}"
+                            }
+                        },
+                        {
+                            "handler": "openModal",
+                            "target": "identity_log_detail_modal"
+                        }
+                    ]
+                }
+            }
+        },
+        {
             "comment": "쪽 번호만 주소에 갈아 끼우고 걸어 둔 조건은 그대로 물려받는다. 표 몸통에 덮개를 씌워 새 쪽이 올 때까지 이전 내용이 깜박이지 않게 한다.",
             "type": "change",
             "event": "onPageChange",
@@ -43,6 +67,21 @@
         "selectable": false,
         "expandable": true,
         "emptyMessage": "{{identityLogs === undefined ? '' : $t('common.no_data')}}",
+        "rowActions": [
+            {
+                "id": "detail",
+                "label": "$t:admin.identity.logs.detail_title",
+                "iconName": "eye"
+            },
+            {
+                "id": "view_member",
+                "label": "$t:admin.analytics.visitors.action.view_member",
+                "iconName": "user",
+                "href": "/admin/users/{{row.user.uuid}}",
+                "target": "_blank",
+                "disabledField": "user.uuid"
+            }
+        ],
         "expandChildren": [
             {
                 "type": "basic",
@@ -300,7 +339,7 @@
                         "type": "basic",
                         "name": "Span",
                         "props": {
-                            "className": "{{row.status === 'verified' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : (row.status === 'failed' || row.status === 'policy_violation_logged' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : (row.status === 'expired' || row.status === 'cancelled' ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300' : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'))}}"
+                            "className": "{{row.status === 'verified' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' : (row.status === 'failed' || row.status === 'policy_violation_logged' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' : (row.status === 'expired' || row.status === 'cancelled' ? 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300' : 'inline-flex items-center px-2 py-0.5 rounded-full whitespace-nowrap text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'))}}"
                         },
                         "text": "{{$t('admin.identity.logs.status.' + (row.status ?? 'requested'))}}"
                     }
@@ -309,15 +348,122 @@
             {
                 "field": "user_id",
                 "header": "$t:admin.identity.logs.col.user_id",
-                "width": "100px",
+                "width": "150px",
                 "cellChildren": [
                     {
+                        "type": "composite",
+                        "name": "ActionMenu",
+                        "if": "{{!!row.user?.uuid}}",
+                        "actions": [
+                            {
+                                "comment": "회원 상세는 새 창이라 보던 목록을 잃지 않는다. 「이 회원으로 검색」은 검색 칸(회원 번호)에도 같은 값을 앉혀 무엇으로 좁혔는지 보이게 한다.",
+                                "event": "onItemClick",
+                                "handler": "switch",
+                                "cases": {
+                                    "search_by_member": {
+                                        "handler": "sequence",
+                                        "actions": [
+                                            {
+                                                "handler": "setState",
+                                                "params": {
+                                                    "target": "local",
+                                                    "filter.searchType": "user_id",
+                                                    "filter.search": "{{String(row.user_id ?? '')}}"
+                                                }
+                                            },
+                                            {
+                                                "handler": "navigate",
+                                                "params": {
+                                                    "path": "/admin/identity/logs",
+                                                    "mergeQuery": true,
+                                                    "replace": true,
+                                                    "transition_overlay_target": "identity_log_datagrid__body",
+                                                    "query": {
+                                                        "search_type": "user_id",
+                                                        "search": "{{String(row.user_id ?? '')}}",
+                                                        "page": 1
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ],
+                        "props": {
+                            "position": "right",
+                            "items": [
+                                {
+                                    "id": "view_member",
+                                    "label": "$t:admin.analytics.visitors.action.view_member",
+                                    "iconName": "user",
+                                    "href": "/admin/users/{{row.user.uuid}}",
+                                    "target": "_blank"
+                                },
+                                {
+                                    "id": "search_by_member",
+                                    "label": "$t:admin.analytics.visitors.action.search_by_member",
+                                    "iconName": "search"
+                                }
+                            ]
+                        },
+                        "children": [
+                            {
+                                "type": "basic",
+                                "name": "Div",
+                                "props": {
+                                    "title": "{{raw:[row.user.real_name ? $t('admin.common.real_name.with_label', { name: row.user.real_name }) : '', row.user.email ?? ''].filter(Boolean).join(' · ')}}",
+                                    "className": "flex-center gap-2 hover:bg-gray-50 dark:hover:bg-gray-700 rounded-lg px-1 py-0.5 transition-colors"
+                                },
+                                "children": [
+                                    {
+                                        "type": "basic",
+                                        "name": "Icon",
+                                        "props": {
+                                            "name": "fa-regular fa-user",
+                                            "className": "text-muted flex-shrink-0"
+                                        }
+                                    },
+                                    {
+                                        "type": "basic",
+                                        "name": "Div",
+                                        "props": {
+                                            "className": "min-w-0 flex-1"
+                                        },
+                                        "children": [
+                                            {
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "props": {
+                                                    "className": "font-medium text-gray-900 dark:text-gray-100 truncate block"
+                                                },
+                                                "text": "{{raw:row.user.name}}"
+                                            },
+                                            {
+                                                "id": "identity_log_member_real_name_{{$rowNumber}}",
+                                                "type": "basic",
+                                                "name": "Span",
+                                                "if": "{{!!row.user?.real_name}}",
+                                                "props": {
+                                                    "className": "sr-only"
+                                                },
+                                                "text": "{{raw:$t('admin.common.real_name.with_label', { name: row.user.real_name })}}"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "comment": "비회원 시도는 「-」, 회원이 지워진 뒤 남은 기록은 붙일 이름이 없어 번호만 보인다",
                         "type": "basic",
                         "name": "Span",
+                        "if": "{{!row.user?.uuid}}",
                         "props": {
                             "className": "text-body font-mono"
                         },
-                        "text": "{{row.user_id ?? '-'}}"
+                        "text": "{{row.user_id ? '#' + row.user_id : '-'}}"
                     }
                 ]
             },

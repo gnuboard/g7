@@ -1010,4 +1010,38 @@ class ScheduleControllerRegistryTest extends TestCase
 
         return array_merge($payload, $changes);
     }
+
+    /**
+     * 해석할 수 없는 Cron 식은 등록도 수정도 422 로 막고 저장값을 바꾸지 않는다.
+     *
+     * @scenario case=cron_expression
+     *
+     * @effects invalid_cron_expression_is_rejected_on_save
+     *
+     * @return void 반환값 없음
+     */
+    public function test_invalid_cron_expression_is_rejected(): void
+    {
+        $schedule = $this->makeSchedule('cron', ['is_active' => false, 'frequency' => 'custom', 'expression' => '0 4 * * *']);
+        $payload = [
+            'name' => $this->marker.'-cron-new',
+            'label' => ['ko' => '작업', 'en' => 'task'],
+            'type' => 'artisan',
+            'command' => 'inspire',
+            'frequency' => 'custom',
+            'is_active' => false,
+        ];
+
+        foreach (['abc', '99 * * * *', '* * *'] as $expression) {
+            $this->authRequest()->putJson("/api/admin/schedules/{$schedule->id}", ['expression' => $expression])
+                ->assertStatus(422)->assertJsonValidationErrors(['expression']);
+            $this->authRequest()->postJson('/api/admin/schedules', [...$payload, 'expression' => $expression])
+                ->assertStatus(422)->assertJsonValidationErrors(['expression']);
+        }
+        $this->assertSame('0 4 * * *', $schedule->fresh()->expression);
+
+        // 올바른 식은 그대로 저장된다
+        $this->authRequest()->putJson("/api/admin/schedules/{$schedule->id}", ['expression' => '*/15 9-18 * * 1-5'])->assertOk();
+        $this->assertSame('*/15 9-18 * * 1-5', $schedule->fresh()->expression);
+    }
 }

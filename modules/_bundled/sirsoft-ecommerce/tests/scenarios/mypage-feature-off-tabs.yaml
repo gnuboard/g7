@@ -38,6 +38,8 @@ effects:
   - ecommerce_mileage_default_disabled
   - ecommerce_exposes_mileage_min_product_total_to_frontend
   - ecommerce_exposes_business_footer_fields_to_frontend
+  - ecommerce_exposes_only_show_grade_price_of_member_grade_policy
+  - ecommerce_hides_auto_confirm_and_stack_policy_from_frontend
   # 레이아웃 — 탭 숨김 규칙
   - mypage_tabs_declare_all_nine
   - mypage_tabs_hide_mileage_when_disabled

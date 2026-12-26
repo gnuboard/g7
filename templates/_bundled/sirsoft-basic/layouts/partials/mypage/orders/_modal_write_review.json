@@ -44,7 +44,7 @@
                                         "thumbPreset": "sm",
                                         "loading": "lazy",
                                         "decoding": "async",
-                                        "alt": "{{$parent._local.reviewTarget?.product_name ?? ''}}",
+                                        "alt": "{{raw:$parent._local.reviewTarget?.product_name ?? ''}}",
                                         "className": "w-full h-full object-cover"
                                     }
                                 },
@@ -82,7 +82,7 @@
                                     "props": {
                                         "className": "text-sm font-medium text-gray-900 dark:text-white line-clamp-1"
                                     },
-                                    "text": "{{$parent._local.reviewTarget?.product_name ?? ''}}"
+                                    "text": "{{raw:$parent._local.reviewTarget?.product_name ?? ''}}"
                                 },
                                 {
                                     "type": "basic",
@@ -91,7 +91,7 @@
                                     "props": {
                                         "className": "text-xs text-muted mt-0.5"
                                     },
-                                    "text": "{{$parent._local.reviewTarget?.option_name ?? ''}}"
+                                    "text": "{{raw:$parent._local.reviewTarget?.option_name ?? ''}}"
                                 }
                             ]
                         }
@@ -310,7 +310,7 @@
                             ],
                             "props": {
                                 "aria-label": "$t:mypage.order_detail.review_modal.content_label",
-                                "value": "{{_local.reviewContent ?? ''}}",
+                                "value": "{{raw:_local.reviewContent ?? ''}}",
                                 "placeholder": "$t:mypage.order_detail.review_modal.content_placeholder",
                                 "rows": 5,
                                 "maxLength": 2000,
@@ -405,6 +405,16 @@
                                                 "target": "_local",
                                                 "reviewImages": "{{$event.target.files ?? []}}"
                                             }
+                                        },
+                                        {
+                                            "comment": "장수·용량을 넘거나 빈 파일이라 거절된 사유 — 받지 않으면 고른 사진이 말없이 사라진다",
+                                            "type": "change",
+                                            "event": "onUploadError",
+                                            "handler": "toast",
+                                            "params": {
+                                                "type": "warning",
+                                                "message": "{{$args[0]}}"
+                                            }
                                         }
                                     ],
                                     "props": {
@@ -423,8 +433,45 @@
                                         "target": "_local",
                                         "reviewImages": "{{$event.target.files ?? []}}"
                                     }
+                                },
+                                "onUploadError": {
+                                    "comment": "업로더가 거절한 파일의 사유를 알린다(기본 업로더와 같다)",
+                                    "handler": "toast",
+                                    "params": {
+                                        "type": "warning",
+                                        "message": "{{$event}}"
+                                    }
                                 }
                             }
+                        }
+                    ]
+                },
+                {
+                    "comment": "승인 안내 — 상점이 「관리자 승인 뒤 노출」을 켰으면(공개 리뷰 설정 require_approval) 쓴 후기가 바로 보이지 않는다고 미리 알린다",
+                    "type": "basic",
+                    "name": "Div",
+                    "if": "{{reviewSettings?.data?.review_settings?.require_approval === true}}",
+                    "props": {
+                        "data-testid": "review-approval-notice",
+                        "className": "flex items-center gap-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3"
+                    },
+                    "children": [
+                        {
+                            "type": "basic",
+                            "name": "Icon",
+                            "props": {
+                                "name": "circle-info",
+                                "className": "text-blue-600 dark:text-blue-400 flex-shrink-0",
+                                "size": "sm"
+                            }
+                        },
+                        {
+                            "type": "basic",
+                            "name": "Span",
+                            "props": {
+                                "className": "text-sm text-blue-700 dark:text-blue-300"
+                            },
+                            "text": "$t:mypage.order_detail.review_modal.approval_notice"
                         }
                     ]
                 },

@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Test;
  * 스크랩은 "그때 읽을 수 있던 글" 을 담아 둔다. 담은 뒤 그 게시판이 회원전용으로 바뀌거나
  * 비활성화되면 게시판 목록·상세는 403 인데, 내 스크랩 목록만 제목을 계속 내주던 우회로가
  * 있었다. 같은 구조인 「내가 댓글 단 글」은 이미
- * {@see BoardService::getUnreadableActiveBoardIds()} 로 막혀 있어
+ * {@see BoardService::getUnlistableActiveBoardIds()} 로 막혀 있어
  * 같은 판정을 쓴다.
  *
  * 함정: `board_post_scraps.board_id` 는 nullable 이다(게시판 삭제 시 NULL). SQL 에서

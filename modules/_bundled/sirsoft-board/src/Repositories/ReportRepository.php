@@ -23,6 +23,7 @@ use Modules\Sirsoft\Board\Models\Post;
 use Modules\Sirsoft\Board\Models\Report;
 use Modules\Sirsoft\Board\Models\ReportLog;
 use Modules\Sirsoft\Board\Repositories\Contracts\ReportRepositoryInterface;
+use Modules\Sirsoft\Board\Support\PostBodySearchScope;
 
 /**
  * 신고 Repository
@@ -404,7 +405,7 @@ class ReportRepository implements ReportRepositoryInterface
      * @param  Builder  $query  쿼리 빌더
      * @param  array  $filters  필터 조건 (search, search_field 키 사용)
      * @param  array  $extraFields  추가 검색 필드 목록
-     * @return void
+     * @return void 반환값 없음
      */
     private function applySearchConditions($query, array $filters, array $extraFields = []): void
     {
@@ -674,7 +675,7 @@ class ReportRepository implements ReportRepositoryInterface
      * ID 목록으로 조회하고 ID 키 맵으로 반환합니다 (bulk activity log lookup).
      *
      * @param  array<int, int>  $ids  ID 목록
-     * @return Collection
+     * @return Collection<int, Report> ID 를 키로 하는 신고 목록
      */
     public function findByIdsKeyed(array $ids): Collection
     {
@@ -723,7 +724,7 @@ class ReportRepository implements ReportRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage): LengthAwarePaginator
+    public function paginateLogsByReporter(int $reporterId, array $filters, int $perPage, ?PostBodySearchScope $bodyScope = null): LengthAwarePaginator
     {
         $query = ReportLog::query()
             ->where('reporter_id', $reporterId)
@@ -754,7 +755,22 @@ class ReportRepository implements ReportRepositoryInterface
             });
         }
 
-        $this->applyReporterSearch($query, (string) ($filters['search_field'] ?? 'title_content'), $filters['search'] ?? null);
+        // 열람자가 읽을 수 없는 게시판(읽기 권한·그룹 접근 제한, 서비스가 판정해 넘김)의 신고는 빼고 센다(계획 D7)
+        if (! empty($filters['exclude_board_ids'])) {
+            $excluded = array_map('intval', (array) $filters['exclude_board_ids']);
+            // 게시판이 지워진 신고(board_id NULL)는 읽기 판정 대상이 아니라 그대로 둔다 — SQL 의 NULL NOT IN 은 거짓이다
+            $query->whereHas('report', fn (Builder $r) => $r->withTrashed()->where(
+                fn (Builder $b) => $b->whereNull('board_id')->orWhereNotIn('board_id', $excluded)
+            ));
+        }
+
+        $this->applyReporterSearch(
+            $query,
+            (string) ($filters['search_field'] ?? 'title_content'),
+            $filters['search'] ?? null,
+            $bodyScope ?? new PostBodySearchScope($reporterId),
+            isset($filters['comment_body_board_ids']) ? array_map('intval', (array) $filters['comment_body_board_ids']) : null
+        );
 
         $direction = ($filters['sort'] ?? 'latest') === 'oldest' ? 'asc' : 'desc';
 
@@ -774,9 +790,19 @@ class ReportRepository implements ReportRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function countLogsByReporter(int $reporterId): int
+    public function countLogsByReporter(int $reporterId, array $excludeBoardIds = []): int
     {
-        return ReportLog::query()->where('reporter_id', $reporterId)->count();
+        $query = ReportLog::query()->where('reporter_id', $reporterId);
+
+        // 「내 신고」 목록(paginateLogsByReporter)과 같은 제외 — 게시판이 지워진 신고(board_id NULL)는 남긴다(계획 D7)
+        if ($excludeBoardIds !== []) {
+            $excluded = array_map('intval', $excludeBoardIds);
+            $query->whereHas('report', fn (Builder $r) => $r->withTrashed()->where(
+                fn (Builder $b) => $b->whereNull('board_id')->orWhereNotIn('board_id', $excluded)
+            ));
+        }
+
+        return $query->count();
     }
 
     /**
@@ -851,13 +877,13 @@ class ReportRepository implements ReportRepositoryInterface
     }
 
     /**
-     * 댓글 대상 신고 로그의 부모 글 ID 를 일괄 프리로드합니다.
+     * 댓글 대상 신고 로그의 댓글과 부모 글 ID 를 일괄 프리로드합니다.
      *
      * 댓글 신고는 대상이 댓글이라 "어느 글의 댓글인지" 를 알아야 이동 링크를 만든다 —
      * 로그마다 조회하면 N+1 이므로 한 번에 맵으로 싣는다.
      *
      * @param  \Illuminate\Support\Collection<int, ReportLog>  $logs  신고 로그 목록
-     * @return void
+     * @return void 반환값 없음
      */
     private function hydrateReportLogParentPosts($logs): void
     {
@@ -869,20 +895,68 @@ class ReportRepository implements ReportRepositoryInterface
             ->all();
 
         if ($commentIds === []) {
+            $this->hydrateReportLogTargetPosts($logs);
+
             return;
         }
 
-        $postIds = Comment::query()
+        // 비밀 댓글은 지금 볼 수 있는지 판정해야 발췌를 낼 수 있다 — 판정에 쓰는 컬럼만 함께 읽는다
+        $comments = Comment::query()
             ->withTrashed()
             ->whereIn('id', $commentIds)
-            ->pluck('post_id', 'id');
+            ->get(['id', 'board_id', 'post_id', 'parent_id', 'user_id', 'is_secret', 'deleted_at'])
+            ->keyBy('id');
+        $comments->where('is_secret', true)->load([
+            'post' => fn ($post) => $post->withTrashed()->select(['id', 'board_id', 'parent_id', 'user_id', 'is_secret', 'status', 'deleted_at']),
+            'post.board',
+        ]);
 
         foreach ($logs as $log) {
             if ($log->report?->target_type?->value !== 'comment') {
                 continue;
             }
 
-            $log->parent_post_id_preloaded = $postIds[(int) $log->report->target_id] ?? null;
+            $comment = $comments->get((int) $log->report->target_id);
+            $log->parent_post_id_preloaded = $comment?->post_id;
+            $log->setRelation('reportedComment', $comment);
+        }
+
+        $this->hydrateReportLogTargetPosts($logs);
+    }
+
+    /**
+     * 신고 로그마다 「지금 그 글을 열 수 있는가」 판정에 쓸 대상 글(글 신고는 그 글, 댓글 신고는 부모 글)을 싣습니다.
+     *
+     * 발췌는 글 읽기 권한과 그 범위(본인 글만 등)를 통과할 때만 낸다(1.3.3 B-3 마이페이지 「미리보기=읽기」) — 범위 판정에
+     * 소유자 칸(user_id)이 필요해 한 번에 읽는다. 삭제된 글도 판정 대상이라 휴지통까지 읽는다.
+     *
+     * @param  \Illuminate\Support\Collection<int, ReportLog>  $logs  신고 로그 목록
+     * @return void 반환값 없음
+     */
+    private function hydrateReportLogTargetPosts($logs): void
+    {
+        $postIdOf = function ($log): ?int {
+            if ($log->report === null) {
+                return null;
+            }
+
+            return $log->report->target_type?->value === 'comment'
+                ? ($log->parent_post_id_preloaded === null ? null : (int) $log->parent_post_id_preloaded)
+                : (int) $log->report->target_id;
+        };
+
+        $postIds = $logs->map($postIdOf)->filter()->unique()->values()->all();
+        $posts = $postIds === []
+            ? collect()
+            : Post::query()->withTrashed()->whereIn('id', $postIds)->get(['id', 'board_id', 'parent_id', 'user_id', 'is_secret', 'status', 'deleted_at'])->keyBy('id');
+        // 비밀글이 된 글은 지금 열람할 수 있는지 판정해야 하고, 그 판정에 게시판 슬러그가 필요하다
+        if ($posts->isNotEmpty()) {
+            $posts->where('is_secret', true)->load('board');
+        }
+
+        foreach ($logs as $log) {
+            $postId = $postIdOf($log);
+            $log->setRelation('reportedTargetPost', $postId === null ? null : $posts->get($postId));
         }
     }
 
@@ -896,9 +970,11 @@ class ReportRepository implements ReportRepositoryInterface
      * @param  Builder  $query  대상 쿼리
      * @param  string  $field  검색 대상
      * @param  string|null  $search  검색어
-     * @return void
+     * @param  PostBodySearchScope  $bodyScope  비밀 댓글 본문까지 걸려도 되는 범위 + 글 읽기 범위
+     * @param  array<int, int>|null  $commentBodyBoardIds  댓글 사본 본문이 걸려도 되는 게시판(댓글 조회 권한, null = 제한 없음)
+     * @return void 반환값 없음
      */
-    private function applyReporterSearch(Builder $query, string $field, ?string $search): void
+    private function applyReporterSearch(Builder $query, string $field, ?string $search, PostBodySearchScope $bodyScope, ?array $commentBodyBoardIds = null): void
     {
         if ($search === null || trim($search) === '') {
             return;
@@ -906,18 +982,105 @@ class ReportRepository implements ReportRepositoryInterface
 
         $like = '%'.addcslashes(trim($search), '%_'.chr(92)).'%';
 
-        $query->where(function (Builder $outer) use ($field, $like) {
+        $query->where(function (Builder $outer) use ($field, $like, $bodyScope, $commentBodyBoardIds) {
             if (in_array($field, ['title', 'title_content'], true)) {
                 $outer->orWhereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.title")) LIKE ?', [$like]);
             }
 
             if (in_array($field, ['content', 'title_content'], true)) {
-                $outer->orWhereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.content")) LIKE ?', [$like]);
+                // 지금 볼 수 없는 비밀 댓글은 사본의 본문으로도 걸리지 않는다
+                $outer->orWhere(fn (Builder $body) => $body
+                    ->whereRaw('JSON_UNQUOTE(JSON_EXTRACT(snapshot, "$.content")) LIKE ?', [$like])
+                    ->whereDoesntHave('report', function (Builder $report) use ($bodyScope) {
+                        $commentsTable = (new Comment)->getTable();
+                        $report->withTrashed()->where('target_type', 'comment')->whereExists(function ($comment) use ($bodyScope, $commentsTable) {
+                            $comment->selectRaw('1')
+                                ->from($commentsTable)
+                                ->whereColumn("{$commentsTable}.id", (new Report)->getTable().'.target_id');
+                            $bodyScope->whereHiddenSecretComment($comment, $commentsTable, (new Post)->getTable());
+                        });
+                    })
+                    // 신고 뒤 비밀글이 된 글과 그 글의 댓글도 지금 볼 수 없으면 본문으로 걸리지 않는다 — 발췌와 같은 규칙
+                    ->whereDoesntHave('report', fn (Builder $report) => $this->whereReportTargetPostHiddenSecret($report->withTrashed(), $bodyScope))
+                    // 본문 검색은 지금 그 글을 읽을 수 있을 때만 — 읽기 권한(범위 포함)을 잃은 게시판의 사본은 제목으로만 걸린다.
+                    // 발췌(UserReportResource::canReadTargetBody)와 같은 규칙: 댓글 신고는 부모 글 기준이고 댓글 조회 권한도 본다(1.3.3 B-3)
+                    ->whereHas('report', fn (Builder $report) => $this->whereReportTargetBodyReadable($report->withTrashed(), $bodyScope, $commentBodyBoardIds)));
             }
 
             if ($field === 'reason') {
                 $outer->orWhere('reason_detail', 'like', $like);
             }
+        });
+    }
+
+    /**
+     * 신고 대상 글(댓글 신고는 부모 글)이 지금 볼 수 없는 비밀글인 신고만 남깁니다.
+     *
+     * @param  Builder  $report  신고 케이스 쿼리
+     * @param  PostBodySearchScope  $bodyScope  비밀글 본문까지 걸려도 되는 범위
+     * @return void 반환값 없음
+     */
+    private function whereReportTargetPostHiddenSecret(Builder $report, PostBodySearchScope $bodyScope): void
+    {
+        $reportsTable = (new Report)->getTable();
+        $postsTable = (new Post)->getTable();
+        $commentsTable = (new Comment)->getTable();
+
+        $report->where(fn (Builder $target) => $target
+            ->where(fn (Builder $post) => $post->where("{$reportsTable}.target_type", 'post')
+                ->whereExists(function ($q) use ($reportsTable, $postsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($postsTable)->whereColumn("{$postsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereHiddenSecretPost($q, $postsTable);
+                }))
+            ->orWhere(fn (Builder $comment) => $comment->where("{$reportsTable}.target_type", 'comment')
+                ->whereExists(function ($q) use ($reportsTable, $postsTable, $commentsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($commentsTable)
+                        ->join($postsTable, "{$postsTable}.id", '=', "{$commentsTable}.post_id")
+                        ->whereColumn("{$commentsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereHiddenSecretPost($q, $postsTable);
+                })));
+    }
+
+    /**
+     * 신고 대상 글(댓글 신고는 부모 글)을 지금 글 읽기 권한으로 읽을 수 있는 신고만 남깁니다.
+     *
+     * 사본 본문 검색에만 건다 — 행의 노출(목록 보기)과 제목 검색은 다루지 않는다. 대상 글이 영구 삭제돼 찾을 수 없으면
+     * 본문으로 걸지 않는다(발췌보다 좁게 — 검색은 행마다 게이트를 돌릴 수 없다).
+     *
+     * @param  Builder  $report  신고 케이스 쿼리
+     * @param  PostBodySearchScope  $bodyScope  글 읽기 범위
+     * @param  array<int, int>|null  $commentBodyBoardIds  댓글 조회 권한이 있는 게시판 (null = 제한 없음)
+     * @return void 반환값 없음
+     */
+    private function whereReportTargetBodyReadable(Builder $report, PostBodySearchScope $bodyScope, ?array $commentBodyBoardIds): void
+    {
+        $reportsTable = (new Report)->getTable();
+        $postsTable = (new Post)->getTable();
+        $commentsTable = (new Comment)->getTable();
+
+        $report->where(function (Builder $target) use ($reportsTable, $postsTable, $commentsTable, $bodyScope, $commentBodyBoardIds) {
+            $target->where(fn (Builder $post) => $post->where("{$reportsTable}.target_type", 'post')
+                ->whereExists(function ($q) use ($reportsTable, $postsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($postsTable)->whereColumn("{$postsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereInReadableBoard($q, "{$postsTable}.");
+                }));
+
+            $target->orWhere(function (Builder $comment) use ($reportsTable, $postsTable, $commentsTable, $bodyScope, $commentBodyBoardIds) {
+                $comment->where("{$reportsTable}.target_type", 'comment');
+
+                if ($commentBodyBoardIds !== null) {
+                    $comment->whereIn("{$reportsTable}.board_id", $commentBodyBoardIds);
+                }
+
+                $comment->whereExists(function ($q) use ($reportsTable, $postsTable, $commentsTable, $bodyScope) {
+                    $q->selectRaw('1')->from($commentsTable)
+                        ->join($postsTable, "{$postsTable}.id", '=', "{$commentsTable}.post_id")
+                        ->whereColumn("{$commentsTable}.id", "{$reportsTable}.target_id");
+                    $bodyScope->whereInReadableBoard($q, "{$postsTable}.");
+                    $bodyScope->whereReadGranted($q, "{$postsTable}.");
+                    $bodyScope->whereCommentGranted($q, "{$commentsTable}.");
+                });
+            });
         });
     }
 
@@ -977,5 +1140,23 @@ class ReportRepository implements ReportRepositoryInterface
             });
 
         return $updated;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function moveTargetsToBoard(string $targetType, array $targetIds, int $boardId): int
+    {
+        return $targetIds === []
+            ? 0
+            : Report::withTrashed()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->toBase()->update(['board_id' => $boardId]);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function countTargets(string $targetType, array $targetIds): int
+    {
+        return $targetIds === [] ? 0 : Report::query()->where('target_type', $targetType)->whereIn('target_id', $targetIds)->count();
     }
 }

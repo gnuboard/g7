@@ -5,6 +5,9 @@
  * 공통정보 관리 페이지에서 URL로 직접 접근할 때 해당 항목을 선택 상태로 표시합니다.
  */
 
+import { fetchPanelItem } from '../utils/fetchPanelItem';
+import { watchPanelSelection } from '../utils/panelSelectionGuard';
+
 const logger = ((window as any).G7Core?.createLogger?.('Handler:InitCommonInfo')) ?? {
     log: (...args: unknown[]) => console.log('[Handler:InitCommonInfo]', ...args),
     warn: (...args: unknown[]) => console.warn('[Handler:InitCommonInfo]', ...args),
@@ -57,20 +60,23 @@ export async function initCommonInfoFromUrlHandler(
         return;
     }
 
+    const selectionMoved = watchPanelSelection();
+
     // 목록은 응답 본문의 data.data 다(레이아웃 목록 `commonInfos?.data?.data` 와 같은 경로) — `ds.data` 는 목록·쪽 정보를
     // 담은 객체라 배열이 아니어서 기다리다 포기했다(주소 직접 진입·새 탭에서 빈 패널)
     const data = await waitForDataSource('commonInfos', (ds) => ds?.data?.data);
 
-    if (!data) {
-        logger.warn('[initCommonInfoFromUrl] commonInfos data not available after waiting');
-        return;
-    }
-
     const itemId = parseInt(idParam, 10);
-    const found = data.find((item: any) => item.id === itemId);
+    // 목록은 첫 쪽만 온다 — 거기 없으면 단건으로 받는다
+    const found = data?.find((item: any) => item.id === itemId) ?? (await fetchPanelItem('product-common-infos', itemId));
 
     if (!found) {
         logger.warn('[initCommonInfoFromUrl] Common info not found with id:', itemId);
+        return;
+    }
+
+    // 기다리는 동안 운영자가 다른 항목을 고르거나 등록을 눌렀으면 그 선택을 지킨다
+    if (selectionMoved()) {
         return;
     }
 

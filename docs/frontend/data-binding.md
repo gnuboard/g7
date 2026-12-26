@@ -59,6 +59,8 @@
 | `{{_isolated.property}}` | 격리된 상태 (engine-v1.14.0+) | `{{_isolated.selectedItems}}` |
 | `{{raw:expression}}` | 번역 면제 바인딩 (engine-v1.27.0+) | `{{raw:item.jsonData}}` |
 
+> 데이터 값에 든 `{{식}}` 은 계산하지 않는다. 번역 인자(`$t:키|이름={{식}}`)도 화면 정의에 적힌 식만 계산한다(engine-v1.103.0). 입력칸의 `value`·`defaultValue` 는 번역하지 않는다(engine-v1.103.2). 사용자가 쓴 값은 `{{raw:…}}` 로 묶는다 — [판정 기준](data-binding-i18n.md#어디에-붙이나--판정-기준).
+
 ### 기본 예시
 
 ```html

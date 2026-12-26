@@ -194,6 +194,8 @@ export default defineConfig({
 
 #### 테스트 실행 방법
 
+Linux·macOS 에서는 `powershell -Command "…"` 의 따옴표 안 명령만 그대로 실행합니다([OS별 테스트 실행 규칙](../testing-guide.md#os별-테스트-실행-규칙)).
+
 **루트에서 실행:**
 
 ```powershell
@@ -406,7 +408,7 @@ php artisan module:build sirsoft-ecommerce
 
 ### 직접 npm 사용 시 (Windows)
 
-Windows 환경에서 npm을 직접 사용해야 하는 경우 PowerShell 래퍼를 사용합니다:
+Windows 환경에서 npm을 직접 사용해야 하는 경우 PowerShell 래퍼를 사용합니다(Linux·macOS 는 따옴표 안 명령을 그대로 실행):
 
 ```powershell
 # 코어 빌드

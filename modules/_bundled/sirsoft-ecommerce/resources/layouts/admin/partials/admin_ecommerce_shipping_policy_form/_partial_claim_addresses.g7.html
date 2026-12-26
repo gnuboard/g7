@@ -23,7 +23,7 @@
             <span class="ecommerce-text-required">*</span>
           </label>
           <!-- 교환 회수지의 받는 사람(필수) — 여기에 적는 순간 회수지를 손댄 것으로 표시되어, 정책 저장이 끝난 뒤 회수지만 따로 저장하는 요청이 이어진다. -->
-          <input data-ref="claim_address_exchange_recipient_name" type="text" class="{{_local.errors?.['addresses.exchange.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}" value="{{_local.claimAddresses?.addresses?.exchange?.recipient_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder" disabled="{{_computed.isReadOnly || (!!route.id &amp;&amp; _local.claimAddresses?._loaded !== true)}}">
+          <input data-ref="claim_address_exchange_recipient_name" type="text" class="{{_local.errors?.['addresses.exchange.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}" value="{{raw:_local.claimAddresses?.addresses?.exchange?.recipient_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder" disabled="{{_computed.isReadOnly || (!!route.id &amp;&amp; _local.claimAddresses?._loaded !== true)}}">
             <on type="change">
               <set-state target="local" claimAddresses.addresses.exchange.recipient_name="{{$event.target.value}}" :claimAddressesDirty="true"/>
             </on>
@@ -86,7 +86,7 @@
             <span class="ecommerce-text-required">*</span>
           </label>
           <!-- 반품 회수지의 받는 사람(필수) — 반품 신청은 교환 회수지로 대신하지 않으므로, 같은 창고를 쓰더라도 이 구획을 따로 채워야 반품 신청서에 회수지가 실린다. -->
-          <input data-ref="claim_address_return_recipient_name" type="text" class="{{_local.errors?.['addresses.return.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}" value="{{_local.claimAddresses?.addresses?.return?.recipient_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder" disabled="{{_computed.isReadOnly || (!!route.id &amp;&amp; _local.claimAddresses?._loaded !== true)}}">
+          <input data-ref="claim_address_return_recipient_name" type="text" class="{{_local.errors?.['addresses.return.recipient_name'] ? 'ecommerce-input ecommerce-input-error ecommerce:w-full' : 'ecommerce-input ecommerce:w-full'}}" value="{{raw:_local.claimAddresses?.addresses?.return?.recipient_name ?? ''}}" placeholder="$t:sirsoft-ecommerce.admin.shipping_policy.form.claim_address_recipient_name_placeholder" disabled="{{_computed.isReadOnly || (!!route.id &amp;&amp; _local.claimAddresses?._loaded !== true)}}">
             <on type="change">
               <set-state target="local" claimAddresses.addresses.return.recipient_name="{{$event.target.value}}" :claimAddressesDirty="true"/>
             </on>

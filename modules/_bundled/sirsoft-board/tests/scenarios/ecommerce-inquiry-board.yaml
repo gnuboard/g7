@@ -1,0 +1,25 @@
+feature: 이커머스 상품 문의 게시판 준비
+
+description: |
+  이커머스가 필터 훅 sirsoft-ecommerce.inquiry.ensure_board 로 상품 문의 게시판을 요청하면 게시판 모듈이 답한다.
+  같은 주소 이름의 게시판이 있으면 그대로 쓰고, 없으면 샘플 시더와 같은 정의로 만든다. 만들지 못하면 null 로 답한다.
+
+axes:
+  case: [missing, exists, failure, sample, button]
+
+effects:
+  - inquiry_board_created_from_definition
+  - inquiry_board_not_duplicated
+  - existing_inquiry_board_kept
+  - inquiry_board_failure_returns_null
+  - sample_seeder_shares_inquiry_board_definition
+  - create_button_shown_only_without_linked_board
+  - create_button_selects_new_board_and_reports_failure
+  - inquiry_board_reply_html_roles_match_write
+
+test_files:
+  - modules/_bundled/sirsoft-board/tests/Feature/Ecommerce/EnsureInquiryBoardHookTest.php
+  - modules/_bundled/sirsoft-board/resources/js/__tests__/layouts/adminEcommerceInquiryBoardCreate.test.ts
+
+notes: |
+  E2E: 서버 훅의 응답이라 PHPUnit 이 잰다. 관리자 화면의 단추는 레이아웃 테스트(Vitest)와 브라우저 실측이 잰다.

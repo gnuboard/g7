@@ -102,7 +102,9 @@ describe('실행 이력 — 뒤집힌 기간은 조회하지 않는다', () => {
   }
 
   const runsSource = ((settingsLayout as any).data_sources as any[]).find(source => source.id === 'koreaeximRuns');
-  const gridData = String((grid as any).props?.data ?? (grid as any).children?.[0]?.props?.data);
+  /** 표 위에 도구 줄이 있으므로 자리로 집지 않고 이름으로 찾는다. */
+  const findGrid = (node: any): any => (node?.name === 'DataGrid' ? node : (node?.children ?? []).map(findGrid).find(Boolean));
+  const gridData = String(findGrid(grid)?.props?.data);
 
   /** @scenario flow=filter
    * @effects invalid_date_range_explained */

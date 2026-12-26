@@ -3,6 +3,7 @@
 namespace Modules\Sirsoft\Ecommerce\Exceptions;
 
 use Exception;
+use Modules\Sirsoft\Ecommerce\Support\BaseMoney;
 
 /**
  * 주문 재계산 금액 변동 예외
@@ -13,12 +14,12 @@ use Exception;
 class OrderAmountChangedException extends Exception
 {
     /**
-     * @param  int  $storedAmount  체크아웃 시점 저장 금액
-     * @param  int  $recalculatedAmount  주문 시점 재계산 금액
+     * @param  int|float  $storedAmount  체크아웃 시점 저장 금액
+     * @param  int|float  $recalculatedAmount  주문 시점 재계산 금액
      */
     public function __construct(
-        private int $storedAmount,
-        private int $recalculatedAmount
+        private int|float $storedAmount,
+        private int|float $recalculatedAmount
     ) {
         parent::__construct(
             __('sirsoft-ecommerce::exceptions.order_amount_changed', [
@@ -31,9 +32,9 @@ class OrderAmountChangedException extends Exception
     /**
      * 체크아웃 시점 저장 금액 반환
      *
-     * @return int
+     * @return int|float
      */
-    public function getStoredAmount(): int
+    public function getStoredAmount(): int|float
     {
         return $this->storedAmount;
     }
@@ -41,9 +42,9 @@ class OrderAmountChangedException extends Exception
     /**
      * 주문 시점 재계산 금액 반환
      *
-     * @return int
+     * @return int|float
      */
-    public function getRecalculatedAmount(): int
+    public function getRecalculatedAmount(): int|float
     {
         return $this->recalculatedAmount;
     }
@@ -51,11 +52,11 @@ class OrderAmountChangedException extends Exception
     /**
      * 금액 차이 반환
      *
-     * @return int
+     * @return int|float
      */
-    public function getDifference(): int
+    public function getDifference(): int|float
     {
-        return abs($this->storedAmount - $this->recalculatedAmount);
+        return BaseMoney::tidy(abs($this->storedAmount - $this->recalculatedAmount));
     }
 
     /**

@@ -379,9 +379,37 @@
     "name": "クレーム追加決済",
     "description": "クレーム配送料·差額追加決済"
   },
+  "sirsoft-ecommerce.user-personal-payments": {
+    "name": "ユーザー個人決済",
+    "description": "マイページで自分の個人決済一覧を見る"
+  },
+  "sirsoft-ecommerce.user-personal-payments.read": {
+    "name": "自分の個人決済閲覧",
+    "description": "マイページの個人決済タブ一覧の閲覧"
+  },
   "sirsoft-ecommerce.claims.create": {
     "name": "クレーム職権受付",
     "description": "注文詳細から顧客に代わって交換・返品・キャンセル・返金を受け付け"
+  },
+  "sirsoft-ecommerce.personal-payments": {
+    "name": "個人決済",
+    "description": "運営者が作成した個人決済(決済リンク)の閲覧・作成・削除・返金権限"
+  },
+  "sirsoft-ecommerce.personal-payments.read": {
+    "name": "個人決済閲覧",
+    "description": "個人決済一覧・詳細・アクティビティログの閲覧"
+  },
+  "sirsoft-ecommerce.personal-payments.update": {
+    "name": "個人決済登録・修正",
+    "description": "個人決済の作成・修正・キャンセル・リンク送信・入金確認・現金領収証"
+  },
+  "sirsoft-ecommerce.personal-payments.delete": {
+    "name": "個人決済削除",
+    "description": "決済記録のない個人決済の削除"
+  },
+  "sirsoft-ecommerce.personal-payments.refund": {
+    "name": "個人決済返金",
+    "description": "決済完了した個人決済の一部・全額返金"
   },
   "sirsoft-ecommerce.exports": {
     "name": "エクスポート",
@@ -406,5 +434,93 @@
   "sirsoft-ecommerce.exports.personal_data": {
     "name": "個人情報 含む エクスポート",
     "description": "連絡先·住所 等 個人情報フィールドを選んでエクスポートしてそのファイルを受け取る (理由入力必須)"
+  },
+  "sirsoft-ecommerce.exhibitions": {
+    "name": "特集管理",
+    "description": "特集管理権限"
+  },
+  "sirsoft-ecommerce.exhibitions.read": {
+    "name": "特集閲覧",
+    "description": "特集一覧および詳細の閲覧"
+  },
+  "sirsoft-ecommerce.exhibitions.create": {
+    "name": "特集登録",
+    "description": "新しい特集を登録"
+  },
+  "sirsoft-ecommerce.exhibitions.update": {
+    "name": "特集編集",
+    "description": "特集の情報·セクション·カテゴリの編集"
+  },
+  "sirsoft-ecommerce.exhibitions.delete": {
+    "name": "特集削除",
+    "description": "特集削除"
+  },
+  "sirsoft-ecommerce.user-member-grade": {
+    "name": "マイ会員ランク",
+    "description": "マイページでのランク照会"
+  },
+  "sirsoft-ecommerce.user-member-grade.read": {
+    "name": "マイランク照会",
+    "description": "マイランク・特典・履歴の照会"
+  },
+  "sirsoft-ecommerce.user-time-sale-subscriptions": {
+    "name": "タイムセール通知申込",
+    "description": "タイムセール開始通知の申込権限"
+  },
+  "sirsoft-ecommerce.user-time-sale-subscriptions.manage": {
+    "name": "通知の申込・取消",
+    "description": "タイムセール開始通知の申込・取消"
+  },
+  "sirsoft-ecommerce.member-grades": {
+    "name": "会員ランク管理",
+    "description": "ランク・特典・ポリシーの管理権限"
+  },
+  "sirsoft-ecommerce.member-grades.read": {
+    "name": "会員ランク照会",
+    "description": "ランク一覧・ポリシーの照会"
+  },
+  "sirsoft-ecommerce.member-grades.update": {
+    "name": "会員ランク修正",
+    "description": "ランクの追加・修正・削除・ポリシー保存・今すぐ算定"
+  },
+  "sirsoft-ecommerce.member-grade-assignments": {
+    "name": "会員ランク割当",
+    "description": "会員別ランクの照会・手動指定・承認権限"
+  },
+  "sirsoft-ecommerce.member-grade-assignments.read": {
+    "name": "会員ランク割当照会",
+    "description": "ランク別会員・変更待ち・会員ランク履歴の照会"
+  },
+  "sirsoft-ecommerce.member-grade-assignments.update": {
+    "name": "会員ランク割当変更",
+    "description": "手動指定・固定・変更待ちの承認/却下"
+  },
+  "sirsoft-ecommerce.time-sales": {
+    "name": "タイムセール管理",
+    "description": "タイムセール管理権限"
+  },
+  "sirsoft-ecommerce.time-sales.read": {
+    "name": "タイムセール照会",
+    "description": "タイムセール一覧・詳細の照会"
+  },
+  "sirsoft-ecommerce.time-sales.create": {
+    "name": "タイムセール登録",
+    "description": "新しいタイムセールの登録"
+  },
+  "sirsoft-ecommerce.time-sales.update": {
+    "name": "タイムセール修正",
+    "description": "タイムセール情報・商品・表示の修正"
+  },
+  "sirsoft-ecommerce.time-sales.delete": {
+    "name": "タイムセール削除",
+    "description": "タイムセールの削除"
+  },
+  "sirsoft-ecommerce.exhibitions.discount": {
+    "name": "特集割引設定",
+    "description": "特集の割引率・セクション別割引の設定"
+  },
+  "sirsoft-ecommerce.promotion-coupon.auto-apply": {
+    "name": "自動適用クーポン設定",
+    "description": "条件を満たすと注文書に自動適用されるクーポンの設定"
   }
 }

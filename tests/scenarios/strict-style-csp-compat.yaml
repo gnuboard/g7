@@ -103,7 +103,7 @@ effects:
   - fallback_error_pages_use_core_views              # 전용 뷰가 없던 오류(402·405·419·429·5xx 등)도 코어 화면 + 정적 CSS 로 그린다
   # 엔진 런타임 UI
   - error_screen_styled_by_core_css_classes
-  - error_screen_dark_mode_by_media_query
+  - error_screen_dark_mode_by_css
   - layout_loader_error_ui_styled_by_core_css_classes
   - system_banner_colors_via_cssom
   # 레이아웃 편집기

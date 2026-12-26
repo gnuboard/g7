@@ -25,6 +25,9 @@ final class ContentMediaPolicyRules
     {
         $rules = [
             $prefix => ['nullable', 'array'],
+            // 「직접 정하기」 표지 — 규칙이 없으면 validated() 가 이 키를 버려 스위치만 켠 저장이 빈 정책(null)이 되고,
+            // 값을 함께 보낸 저장도 다시 열 때 스위치가 꺼진 채 보인다. normalizeInput() 이 남긴 표지를 보존한다
+            "{$prefix}.use_custom" => ['nullable', 'boolean'],
             "{$prefix}.max_per_document" => ['nullable', 'integer', 'min:1', 'max:'.ContentMediaPolicy::MAX_PER_DOCUMENT_LIMIT],
         ];
 

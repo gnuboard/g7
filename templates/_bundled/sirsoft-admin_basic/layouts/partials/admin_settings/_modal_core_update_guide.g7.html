@@ -1,21 +1,25 @@
 <!-- 코어를 올리는 방법(터미널 명령)을 적어 둔 안내 창 — 버튼이 아니라 **읽는 창**이다.
   코어 업데이트는 화면에서 실행하지 않기 때문이다.
   이 조각은 설정 화면 소유이지만 **모듈·플러그인·템플릿 목록 세 화면이 함께 빌려 쓴다** —
-  자동 비활성 배너의 안내 링크가 여는 것이 이것이다(안내 내용이 확장 종류와 무관하다). -->
+  자동 비활성 배너의 안내 링크가 여는 것이 이것이다(안내 내용이 확장 종류와 무관하다).
+  명령은 설정 화면이 받은 상태 응답 `commands`(이 서버의 실제 PHP 경로, 7.2.3)를 쓰고, 그 값이 없는 화면(확장 목록)에서는
+  언어 문구의 `php artisan …` 예시로 물러선다. `sudo` 는 넣지 않고 소유자 안내 한 줄을 따로 보인다. -->
 <partial description="코어 업데이트 터미널 안내 모달" editor_label="$t:admin.modal_label.admin_settings.core_update_guide_modal">
   <modal data-type="composite" data-ref="core_update_guide_modal" title="$t:admin.settings.info.update_guide_title" size="md">
     <div class="row-stack">
       <div class="alert-warning">
         <div class="flex gap-2">
-          <icon name="triangle-exclamation" class="text-xl text-yellow-700 dark:text-yellow-400 flex-shrink-0 mt-0.5"/>
+          <icon name="triangle-exclamation" class="text-base text-yellow-700 dark:text-yellow-400 flex-shrink-0"/>
           <p class="text-warning-soft">$t:admin.settings.info.update_guide_warning</p>
         </div>
       </div>
       <p class="text-label">$t:admin.settings.info.update_guide_desc</p>
       <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 space-y-1">
         <p class="text-xs font-mono text-gray-400 dark:text-gray-400">$t:admin.settings.info.update_guide_cmd_comment</p>
-        <p class="text-sm font-mono text-green-400 dark:text-green-400">$t:admin.settings.info.update_guide_cmd</p>
+        <p data-ref="core_update_guide_cmd" class="text-sm font-mono text-green-400 dark:text-green-400">{{_computed.coreUpdateCommands?.update ? '$ ' + _computed.coreUpdateCommands?.update : $t('admin.settings.info.update_guide_cmd')}}</p>
       </div>
+      <p data-if="{{!!_computed.coreUpdateCommands?.php_note}}" class="text-tertiary">{{_computed.coreUpdateCommands?.php_note ?? ''}}</p>
+      <p class="text-tertiary">$t:admin.settings.core_update.owner_hint</p>
       <p class="text-tertiary">$t:admin.settings.info.update_guide_note</p>
       <div class="border-t border-gray-200 dark:border-gray-700 pt-4 mt-2">
         <p class="text-label mb-2">$t:admin.settings.info.upgrade_guide_link_desc</p>
@@ -30,8 +34,9 @@
         <div class="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 space-y-1">
           <p class="text-xs font-mono text-gray-400 dark:text-gray-400">$t:admin.settings.info.manual_update_step1</p>
           <p class="text-xs font-mono text-gray-400 dark:text-gray-400">$t:admin.settings.info.manual_update_step2</p>
-          <p class="text-sm font-mono text-green-400 dark:text-green-400">$t:admin.settings.info.manual_update_cmd</p>
+          <p data-ref="core_update_guide_manual_cmd" class="text-sm font-mono text-green-400 dark:text-green-400">{{_computed.coreUpdateCommands?.manual_update ? '$ ' + _computed.coreUpdateCommands?.manual_update : $t('admin.settings.info.manual_update_cmd')}}</p>
         </div>
+        <p data-ref="core_update_guide_manual_php_note" data-if="{{!!_computed.coreUpdateCommands?.php_note}}" class="text-tertiary mt-2">{{_computed.coreUpdateCommands?.php_note ?? ''}}</p>
       </div>
     </div>
   </modal>

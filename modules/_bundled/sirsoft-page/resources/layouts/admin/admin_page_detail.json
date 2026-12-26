@@ -298,7 +298,7 @@
                                         ],
                                         "props": {
                                             "type": "button",
-                                            "className": "{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded'}}"
+                                            "className": "{{(_local.lang ?? $locale) === loc ? 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-white page:bg-blue-600 page:dark:bg-blue-600 page:rounded page:whitespace-nowrap' : 'page:px-3 page:py-1 page:text-xs page:font-medium page:text-gray-600 page:dark:text-gray-400 page:hover:text-gray-900 page:dark:hover:text-gray-200 page:rounded page:whitespace-nowrap'}}"
                                         },
                                         "children": [
                                             {
@@ -403,7 +403,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "disabled": "{{page?.data?.abilities?.can_update !== true}}",
-                                                            "className": "{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
+                                                            "className": "{{page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-green-100 page:text-green-800 page:dark:bg-green-900 page:dark:text-green-200 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
                                                         },
                                                         "children": [
                                                             {
@@ -457,7 +457,7 @@
                                                         "props": {
                                                             "type": "button",
                                                             "disabled": "{{page?.data?.abilities?.can_update !== true}}",
-                                                            "className": "{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
+                                                            "className": "{{!page?.data?.published ? 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:bg-gray-300 page:text-gray-800 page:dark:bg-gray-600 page:dark:text-gray-100 page:disabled:opacity-50 page:disabled:cursor-not-allowed' : 'page:px-2 page:py-1 page:text-xs page:font-medium page:rounded-md page:whitespace-nowrap page:text-gray-600 page:dark:text-gray-300 page:hover:bg-gray-100 page:dark:hover:bg-gray-700 page:disabled:opacity-50 page:disabled:cursor-not-allowed'}}"
                                                         },
                                                         "children": [
                                                             {
@@ -573,7 +573,7 @@
                                                         "props": {
                                                             "className": "page-text-primary page:text-sm"
                                                         },
-                                                        "text": "{{page?.data?.creator?.name ?? '-'}}"
+                                                        "text": "{{raw:page?.data?.creator?.name ?? '-'}}"
                                                     },
                                                     {
                                                         "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
@@ -583,10 +583,10 @@
                                                         "props": {
                                                             "data-testid": "real-name-sub",
                                                             "role": "note",
-                                                            "aria-label": "{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}",
+                                                            "aria-label": "{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: page.data.creator.real_name })}}",
                                                             "className": "page:block page:mt-0.5 page-text-tertiary"
                                                         },
-                                                        "text": "{{page.data.creator.real_name}}"
+                                                        "text": "{{raw:page.data.creator.real_name}}"
                                                     }
                                                 ]
                                             }
@@ -974,7 +974,7 @@
                                                 "props": {
                                                     "className": "page-text-primary page:mt-1 page:text-sm"
                                                 },
-                                                "text": "{{page?.data?.seo_meta?.title ?? '-'}}"
+                                                "text": "{{raw:page?.data?.seo_meta?.title ?? '-'}}"
                                             }
                                         ]
                                     },
@@ -997,7 +997,7 @@
                                                 "props": {
                                                     "className": "page-text-primary page:mt-1 page:text-sm"
                                                 },
-                                                "text": "{{page?.data?.seo_meta?.description ?? '-'}}"
+                                                "text": "{{raw:page?.data?.seo_meta?.description ?? '-'}}"
                                             }
                                         ]
                                     },
@@ -1086,7 +1086,7 @@
                                     "data_sources": "versions"
                                 },
                                 "props": {
-                                    "data": "{{versions?.data ?? []}}",
+                                    "data": "{{raw:versions?.data ?? []}}",
                                     "idField": "id",
                                     "emptyMessage": "{{versions === undefined ? '' : $t('common.no_data')}}",
                                     "responsiveBreakpoint": 768,
@@ -1134,7 +1134,7 @@
                                                             "props": {
                                                                 "className": "page:block page-text-body"
                                                             },
-                                                            "text": "{{row.creator?.name ?? '-'}}"
+                                                            "text": "{{raw:row.creator?.name ?? '-'}}"
                                                         },
                                                         {
                                                             "comment": "실명 보조 줄 — 회원 조회 권한이 있고 실명이 표시 이름과 다를 때만 응답에 실린다",
@@ -1144,10 +1144,10 @@
                                                             "props": {
                                                                 "data-testid": "real-name-sub",
                                                                 "role": "note",
-                                                                "aria-label": "{{$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}",
+                                                                "aria-label": "{{raw:$t('sirsoft-page.admin.page.detail.real_name_sub', { name: row.creator.real_name })}}",
                                                                 "className": "page:block page-text-tertiary"
                                                             },
-                                                            "text": "{{row.creator.real_name}}"
+                                                            "text": "{{raw:row.creator.real_name}}"
                                                         }
                                                     ]
                                                 }
@@ -1242,7 +1242,7 @@
                                                     ],
                                                     "props": {
                                                         "type": "button",
-                                                        "className": "page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:hover:bg-blue-100 page-soft-button page:transition-colors"
+                                                        "className": "page:inline-flex page:items-center page:gap-1 page:px-2.5 page:py-1 page:text-xs page:font-medium page:text-blue-700 page:dark:text-blue-300 page:bg-blue-50 page:dark:bg-blue-900/20 page:rounded page:whitespace-nowrap page:hover:bg-blue-100 page-soft-button page:transition-colors"
                                                     },
                                                     "children": [
                                                         {
@@ -1754,7 +1754,7 @@
                                             "props": {
                                                 "className": "page:mt-0.5 page-text-body"
                                             },
-                                            "text": "{{_global.previewVersion?.seo_meta?.title ?? '-'}}"
+                                            "text": "{{raw:_global.previewVersion?.seo_meta?.title ?? '-'}}"
                                         }
                                     ]
                                 },
@@ -1777,7 +1777,7 @@
                                             "props": {
                                                 "className": "page:mt-0.5 page-text-body"
                                             },
-                                            "text": "{{_global.previewVersion?.seo_meta?.description ?? '-'}}"
+                                            "text": "{{raw:_global.previewVersion?.seo_meta?.description ?? '-'}}"
                                         }
                                     ]
                                 },

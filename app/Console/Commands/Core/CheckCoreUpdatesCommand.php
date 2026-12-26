@@ -5,6 +5,7 @@ namespace App\Console\Commands\Core;
 use App\Console\Commands\Traits\LocalizesDescription;
 use App\Extension\Integrity\BuiltinTrustKeys;
 use App\Services\CoreUpdateService;
+use App\Support\PhpBinaryResolver;
 use Illuminate\Console\Command;
 
 class CheckCoreUpdatesCommand extends Command
@@ -48,7 +49,7 @@ class CheckCoreUpdatesCommand extends Command
         if ($result['update_available']) {
             $this->newLine();
             $this->warn(__('common.console.core_check_updates.update_available'));
-            $this->info(__('common.console.core_check_updates.update_hint'));
+            $this->info(__('common.console.core_check_updates.update_hint', ['command' => PhpBinaryResolver::artisanCommand('core:update')]));
         } else {
             $this->newLine();
             $this->info(__('common.console.core_check_updates.up_to_date'));

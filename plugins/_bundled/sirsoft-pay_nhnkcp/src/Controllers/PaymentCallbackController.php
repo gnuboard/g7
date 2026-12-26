@@ -31,6 +31,7 @@ use Plugins\Sirsoft\PayNhnkcp\Concerns\ResolvesEasyPayDisplay;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SanitizesPgResponse;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SendsKcpNotifyResponse;
 use Plugins\Sirsoft\PayNhnkcp\Concerns\SerializesPaymentCallbacks;
+use Plugins\Sirsoft\PayNhnkcp\Exceptions\KcpResultUnknownException;
 use Plugins\Sirsoft\PayNhnkcp\Http\Requests\AuthCallbackRequest;
 use Plugins\Sirsoft\PayNhnkcp\Http\Requests\VbankNotifyRequest;
 use Plugins\Sirsoft\PayNhnkcp\Services\NhnKcpApiService;
@@ -92,6 +93,9 @@ class PaymentCallbackController
         'bank_name',
         'cash_yn',
         'receipt_no',
+        // 계좌이체 현금영수증 승인번호·거래번호 — REST 승인 응답 키(가이드 p.29), 영수증 링크가 쓴다
+        'cash_authno',
+        'cash_no',
     ];
 
     private const VBANK_NOTIFY_RESPONSE_KEYS = [
@@ -119,6 +123,7 @@ class PaymentCallbackController
         'vnbank_expire_date',
         'app_time',
         'use_pay_method',
+        'escw_yn',
     ];
 
     /**
@@ -185,6 +190,14 @@ class PaymentCallbackController
             // authenticated close-report path records real window closures.
 
             // 클레임 추가결제(CP 채번)는 체크아웃이 아니라 신청서 상세로 돌려보낸다.
+            if ($this->bridge->isPersonalPaymentNumber($ordrIdxx)) {
+                $personalRedirect = $this->redirectPersonalWindowFailure($ordrIdxx, $isCancelled ? null : $resCd);
+
+                if ($personalRedirect !== null) {
+                    return $personalRedirect;
+                }
+            }
+
             if ($this->bridge->isClaimPaymentNumber($ordrIdxx)) {
                 $claimRedirect = $this->redirectClaimWindowFailure($ordrIdxx, $isCancelled ? null : $resCd);
 
@@ -202,7 +215,7 @@ class PaymentCallbackController
                 'error' => $resCd,
                 // 결제 건을 못 찾은 CP 콜백이 여기까지 떨어질 수 있다. PG 원문은 상점 사이트코드·내부
                 // 상태를 담고 이 경로는 비인증 브라우저 리다이렉트이므로, CP 번호일 때는 코드만 싣는다.
-                'message' => $this->bridge->isClaimPaymentNumber($ordrIdxx) ? null : $resMsg,
+                'message' => ($this->bridge->isClaimPaymentNumber($ordrIdxx) || $this->bridge->isPersonalPaymentNumber($ordrIdxx)) ? null : $resMsg,
                 'orderId' => $ordrIdxx,
             ]));
         }
@@ -218,6 +231,17 @@ class PaymentCallbackController
         // 클레임 추가결제(CP 채번)는 주문이 아니다 — 주문 분기를 태우면 order_not_found 로 끝난다.
         // 승인은 모듈 위임(필터 발화 → 이 플러그인의 승인 리스너)이고, 승인 금액 불일치는 KCP
         // 승인이 확정된 뒤의 거절이므로 취소 API 로 보상한다.
+        // 개인결제(PP 채번) — 승인은 모듈 위임(PersonalPaymentCallback), 결제번호 단위 락으로 직렬화한다.
+        if ($this->bridge->isPersonalPaymentNumber($ordrIdxx)) {
+            $personal = $this->findPersonalPaymentModel($ordrIdxx);
+
+            if (! $personal) {
+                return redirect($this->resolveFailUrl(['error' => 'personal_payment_not_found', 'orderId' => $ordrIdxx]));
+            }
+
+            return $this->approvePersonalPaymentSerialized('authCallback', $personal, $validated + ['cust_ip' => $custIp]);
+        }
+
         if ($this->bridge->isClaimPaymentNumber($ordrIdxx)) {
             $claimPayment = $this->findClaimPayment($ordrIdxx);
 
@@ -325,7 +349,17 @@ class PaymentCallbackController
 
             // 3단계: KCP CLI로 최종 승인 확인. 청구액(ordr_mony)은 주문 저장값에서 산정한 금액을 싣는다 —
             // KCP 가 결제창에서 인증된 금액과 대조해 다르면 승인 자체를 거절한다.
-            $pgResponse = $this->apiService->approvePayment($encData, $encInfo, $ordrIdxx, $custIp, $expectedAmount);
+            $pgResponse = $this->apiService->approvePayment(
+                $encData,
+                $encInfo,
+                $ordrIdxx,
+                $custIp,
+                $expectedAmount,
+                (string) ($validated['tran_cd'] ?? ''),
+                (string) ($order->payment?->paymentMethod ?? ''),
+                // 에스크로 결제창은 에스크로 site_cd 로 인증한다 — 승인도 그 site_cd 로(아니면 KCP 8014)
+                (string) ($validated['site_cd'] ?? ''),
+            );
 
             HookManager::doAction('sirsoft-pay_nhnkcp.payment.after_confirm', $hookOrder, $pgResponse);
 
@@ -430,7 +464,10 @@ class PaymentCallbackController
                 receiptUrl: null,
                 paymentMeta: [
                     'res_cd' => $pgResCd,
-                    ...$this->currentCredentialMeta(),
+                    // 승인한 site_cd 를 남긴다 — 에스크로 결제창이면 에스크로 site_cd(환불·통보 대조가 이 값을 쓴다)
+                    ...$this->currentCredentialMeta($this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''))),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     ...($easyPayMeta === [] ? [] : [
                         'nhnkcp_easy_pay_method' => $easyPayMeta['method'],
                         'nhnkcp_easy_pay_provider' => $easyPayMeta['provider'],
@@ -498,6 +535,12 @@ class PaymentCallbackController
             ]);
 
             $this->autoCancelIfApproved($approvedTno, $ordrIdxx, $approvedAmtForCancel, 'confirm_failed');
+
+            // 승인 요청을 보낸 뒤 결과를 알 수 없다 — KCP 에서 승인됐을 수도 있어 취소할 거래번호도 없다.
+            // 주문 상태는 바꾸지 않고(대부분은 승인되지 않았다) 운영자가 KCP 상점관리자와 대사할 흔적만 남긴다.
+            if ($e instanceof KcpResultUnknownException && ! $this->hasApproval($approvedTno) && $order instanceof OrderRecord) {
+                $this->recordApprovalResultUnknown($order, $ordrIdxx);
+            }
 
             // 승인 이후의 후속 처리 실패만 주문에 반영한다 (위 amount_mismatch catch 와 동일 기준).
             if ($order instanceof OrderRecord && $this->hasApproval($approvedTno)) {
@@ -591,6 +634,13 @@ class PaymentCallbackController
             return $this->kcpNotifyResponse();
         }
 
+        // 개인결제(PP 채번) 입금 통보 — 발급 거래번호(tno)·금액을 모듈이 대조해 반영한다(닫힌 건은 「기한 후 입금」 기록).
+        if ($this->bridge->isPersonalPaymentNumber((string) $orderNo)) {
+            $this->bridge->recordPersonalPaymentDeposit((string) $orderNo, self::KCP_PROVIDER, (float) $ipgmMny, (string) $tno, null);
+
+            return $this->kcpNotifyResponse();
+        }
+
         try {
             $order = $this->bridge->findOrderByNumber($orderNo, self::KCP_PROVIDER);
 
@@ -646,7 +696,9 @@ class PaymentCallbackController
                     'tx_cd' => $txCd,
                     'op_cd' => $opCd,
                     'noti_id' => $notiId,
-                    ...$this->currentCredentialMeta((string) ($validated['site_cd'] ?? '')),
+                    ...$this->currentCredentialMeta((string) ($validated['site_cd'] ?? ''), $order),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     'bank_code' => $validated['bank_code'] ?? null,
                     'ipgm_time' => $validated['tx_tm'] ?? null,
                     'pg_response_sanitized' => true,
@@ -725,6 +777,10 @@ class PaymentCallbackController
         $tno = $validated['tno'] ?? '';
         $pgResponse = [];
         $isMobile = $encData === '' || $encInfo === '';
+        // 발급 site_cd — 서버 승인은 결제창 site_cd 를 설정 허용값으로 거른 값, 모바일 평문 분기는 승인키 발급 때
+        // 서버가 결제창에 실은 site_cd(브라우저 값을 쓰지 않는다)
+        $issuedSiteCd = $this->apiService->resolveApprovalSiteCd((string) ($validated['site_cd'] ?? ''));
+        $isEscrowIssue = false;
 
         if ($isMobile) {
             // 모바일 분기는 PG 서버 호출이 없어 계좌 정보의 유일한 출처가 브라우저 평문이다.
@@ -745,6 +801,11 @@ class PaymentCallbackController
                 ]));
             }
 
+            // 에스크로 여부·발급 site_cd 는 승인키 발급 때 서버가 결제창에 실은 값이다(state 대조를 통과한 뒤라 이 주문의 기록)
+            $windowFacts = $this->mobileVbankWindowFacts($order);
+            $isEscrowIssue = $windowFacts['escrow'];
+            $issuedSiteCd = $this->apiService->resolveApprovalSiteCd($windowFacts['site_cd']);
+
             // 모바일: 콜백 POST 의 평문 필드를 그대로 응답으로 취급
             // KCP 변종 키 모두 대응 (bankname|bank_name, depositor|account_holder, va_date|vnbank_expire_date)
             $pgResponse = [
@@ -760,7 +821,17 @@ class PaymentCallbackController
             // PC: CLI 호출. 호출 자체 실패(권한 누락 / pub.key 부재 등)는 발급 여부 미확정이므로 안전하게 실패 처리.
             // 발급 요청에도 청구액(ordr_mony)을 실어 KCP 가 결제창 금액과 다르면 발급을 거절하게 한다.
             try {
-                $pgResponse = $this->apiService->approvePayment($encData, $encInfo, $ordrIdxx, $custIp, $expectedAmount);
+                $pgResponse = $this->apiService->approvePayment(
+                    $encData,
+                    $encInfo,
+                    $ordrIdxx,
+                    $custIp,
+                    $expectedAmount,
+                    (string) ($validated['tran_cd'] ?? ''),
+                    (string) ($order->payment?->paymentMethod ?? ''),
+                    // 에스크로 가상계좌는 에스크로 site_cd 로 발급을 요청한다(아니면 KCP 8014)
+                    (string) ($validated['site_cd'] ?? ''),
+                );
             } catch (\Exception $e) {
                 Log::error('KCP: vbank CLI exception — treating as issuance failure', [
                     'ordr_idxx' => $ordrIdxx,
@@ -922,11 +993,17 @@ class PaymentCallbackController
                 vbankNumber: $this->stringOrNullValue($account),
                 vbankHolder: $this->stringOrNullValue($pgResponse['depositor'] ?? null),
                 vbankDueAt: $vbankDueAt,
-                paymentDevice: $isMobile ? 'mobile' : 'pc',
+                // 에스크로 가상계좌 — 서버 승인 분기는 KCP 발급 응답의 escw_yn, 모바일 평문 분기는 승인키 발급 때 서버가
+                // 결제창에 에스크로를 실었다는 기록을 근거로 쓴다(브라우저 값은 쓰지 않는다). 아니면 건드리지 않는다.
+                isEscrow: ($isMobile ? $isEscrowIssue : ($pgResponse['escw_yn'] ?? '') === 'Y') ? true : null,
+                paymentDevice: $isMobile ? 'mobile' : DeviceDetector::detect($request),
                 paymentMeta: [
                     'result_code' => $pgResponse['res_cd'] ?? null,
                     'tno' => $tno ?: null,
-                    ...$this->currentCredentialMeta(),
+                    // 발급한 site_cd 를 남긴다 — 에스크로 가상계좌의 입금 통보는 에스크로 site_cd 로 온다
+                    ...$this->currentCredentialMeta($issuedSiteCd),
+                    ...$this->approvalTaxMeta($order),
+                    ...$this->carriedApprovalResultUnknown($order),
                     'bankname' => $bankname,
                     'bankcode' => $pgResponse['bankcode'] ?? $pgResponse['bank_code'] ?? null,
                     'va_date' => $pgResponse['va_date'] ?? $pgResponse['vnbank_expire_date'] ?? null,
@@ -1090,17 +1167,56 @@ class PaymentCallbackController
     /**
      * 결제 당시 KCP 상점 설정을 payment_meta 에 남겨 이후 환불/통보 검증에 사용한다.
      *
-     * site_key 같은 비밀값은 저장하지 않고, 공개 식별자인 site_cd 와 test/live 모드만 저장한다.
+     * site_key 같은 비밀값은 저장하지 않고, 공개 식별자인 site_cd 와 test/live 모드만 저장한다. 승인한 연동 방식
+     * (`kcp_api_mode`: rest·legacy)도 남기지만 **기록만** 한다 — 취소·배송등록은 그때의 설정 방식으로 보낸다(두 방식이
+     * 서로의 거래를 취소한다, 명세 6-2). 이 값은 실패 로그·KCP 상점관리자 대사에서 승인 방식을 가리는 근거다.
      *
      * @param  string  $siteCd  결제 당시 사이트 코드 (빈 값이면 현재 설정)
-     * @return array{site_cd: string, is_test_mode: bool}
+     * @param  OrderRecord|null  $issued  입금 통보처럼 앞선 승인(발급)이 있는 주문 — 그때의 방식을 그대로 넘긴다
+     * @return array{site_cd: string, is_test_mode: bool, kcp_api_mode: string}
      */
-    private function currentCredentialMeta(string $siteCd = ''): array
+    private function currentCredentialMeta(string $siteCd = '', ?OrderRecord $issued = null): array
     {
+        $issuedMode = ($issued?->payment?->paymentMeta ?? [])['kcp_api_mode'] ?? null;
+
         return [
             'site_cd' => $siteCd !== '' ? $siteCd : $this->apiService->getSiteCd(),
             'is_test_mode' => $this->apiService->isTestMode(),
+            'kcp_api_mode' => is_string($issuedMode) && $issuedMode !== '' ? $issuedMode : $this->apiService->getApiMode(),
         ];
+    }
+
+    /**
+     * 앞선 승인의 「결과 불명」 흔적을 이번 승인의 payment_meta 로 넘깁니다.
+     *
+     * 결제완료는 payment_meta 를 통째로 바꾼다. 결과를 받지 못한 첫 승인 뒤 고객이 다시 결제해 성공하면, 흔적이 없어져
+     * 정작 이중 청구를 확인해야 할 주문에서 관리자 안내가 사라진다.
+     *
+     * @param  OrderRecord  $order  주문
+     * @return array{kcp_approval_result_unknown_at?: string} 흔적이 없으면 빈 배열
+     */
+    private function carriedApprovalResultUnknown(OrderRecord $order): array
+    {
+        $at = ($order->payment?->paymentMeta ?? [])['kcp_approval_result_unknown_at'] ?? null;
+
+        return is_string($at) && $at !== '' ? ['kcp_approval_result_unknown_at' => $at] : [];
+    }
+
+    /**
+     * 승인 때의 과세 구분을 payment_meta 에 남긴다 — 이후 부분취소가 같은 구분으로 나가야 한다.
+     *
+     * 결제창은 면세분(면세 + 영세)이 있는 주문을 복합과세(TG03)로 승인한다. 승인 뒤에는 주문 합계와 환불 기록의
+     * 세금 값이 취소·교환으로 바뀌므로, 부분취소의 TG03 판정은 이 값을 근거로 삼는다(PaymentRefundListener).
+     *
+     * @param  OrderRecord  $order  승인한 주문 (아직 취소분이 없는 상태)
+     * @return array{kcp_mixed_tax: bool}
+     */
+    private function approvalTaxMeta(OrderRecord $order): array
+    {
+        // 면세 = 면세 + 영세 — 결제창이 TG03 을 고른 것과 같은 값을 이커머스 결제 계약으로 읽는다
+        $taxFree = $this->bridge->pgTaxSplit($order->orderNumber)->taxFree;
+
+        return ['kcp_mixed_tax' => (int) round($taxFree) > 0];
     }
 
     /**

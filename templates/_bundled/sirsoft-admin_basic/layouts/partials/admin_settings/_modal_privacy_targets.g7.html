@@ -11,6 +11,7 @@
         <span class="text-label">$t:admin.settings.privacy.targets.total|count={{privacyTargets?.data?.pagination?.total ?? 0}}</span>
       </div>
       <div data-ref="privacy_targets_table" data-if="{{(privacyTargets?.data?.data ?? []).length > 0}}" class="border border-gray-200 dark:border-gray-700 rounded-lg">
+        <responsive on="mobile" class="w-full"/>
         <div data-ref="privacy_targets_list" class="max-h-96 overflow-y-auto overflow-x-auto">
           <on type="scroll">
             <!-- 무한 스크롤 — 목록 바닥에서 100px 안에 닿으면 다음 쪽(20건)을 받아 이어 붙인다. 경로는 여는 버튼이 넣은 것
@@ -36,6 +37,7 @@
             </sequence>
           </on>
           <table class="table whitespace-nowrap">
+            <responsive on="mobile" class-merge="table-cards"/>
             <thead class="sticky top-0 z-10 bg-white dark:bg-gray-800">
               <tr>
                 <th>{{privacyTargets?.data?.columns?.title ?? ''}}</th>
@@ -46,13 +48,13 @@
             </thead>
             <tbody>
               <tr data-each="target in {{privacyTargets?.data?.data ?? []}}">
-                <td>
-                  <a data-if="{{target.url}}" href="{{target.url}}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline">{{target.title}}</a>
-                  <span data-if="{{!target.url}}">{{target.title}}</span>
+                <td data-label="{{privacyTargets?.data?.columns?.title ?? ''}}">
+                  <a data-if="{{target.url}}" href="{{target.url}}" target="_blank" class="text-blue-600 dark:text-blue-400 hover:underline">{{raw:target.title}}</a>
+                  <span data-if="{{!target.url}}">{{raw:target.title}}</span>
                 </td>
-                <td data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{target.subtitle ?? ''}}</td>
-                <td data-if="{{privacyTargets?.data?.columns?.context}}">{{target.context ?? ''}}</td>
-                <td data-if="{{privacyTargets?.data?.columns?.date}}" class="tabular-nums">{{target.date ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.subtitle ?? ''}}" data-if="{{privacyTargets?.data?.columns?.subtitle}}">{{raw:target.subtitle ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.context ?? ''}}" data-if="{{privacyTargets?.data?.columns?.context}}">{{raw:target.context ?? ''}}</td>
+                <td data-label="{{privacyTargets?.data?.columns?.date ?? ''}}" data-if="{{privacyTargets?.data?.columns?.date}}" class="tabular-nums">{{target.date ?? ''}}</td>
               </tr>
             </tbody>
           </table>

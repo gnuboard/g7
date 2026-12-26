@@ -11,7 +11,7 @@ return [
     ],
     'diagnose_title' => 'To check whether your server intercepts dynamic responses, compare these two requests:',
     'diagnose_hint' => 'If only the first one fails while the second succeeds, a static-optimization rule is intercepting it. Switch to extensionless.',
-    'switch_hint' => 'Switch with: php artisan g7:asset-url-mode extensionless',
+    'switch_hint' => 'Switch with: :command',
 
     // CLI switch
     'invalid' => 'Unknown style: :mode (use extension or extensionless)',
